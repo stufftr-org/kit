@@ -8,7 +8,7 @@
  */
 
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
 import { serializeForTable } from './infoboxTable';
 import { isRoleField } from './roleRefs';
 import type { WikiManifest } from './types';
@@ -38,7 +38,7 @@ const leadText = (field: PostField, value: unknown): string => {
     (v) => v !== undefined && v !== null && v !== ''
   );
   if (!items.length) return '';
-  const formatted = pluginRegistry.get(field.uiPlugin)?.formatValue?.(items)?.trim();
+  const formatted = getField(field.uiPlugin)?.formatValue?.(items)?.trim();
   return formatted || items.map(serializeForTable).join(', ');
 };
 

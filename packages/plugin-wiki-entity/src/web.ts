@@ -10,16 +10,11 @@
  *   4. On selection: runs resolver → creates WikiEntityData → dispatches 'str-value-changed'
  */
 
+import { getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import './entityView';
 import './pagePublish';
-import {
-  DEFAULT_WIKI_RELAYS,
-  defaultResolver,
-  entityCreatorFor,
-  resolveEntityManifest,
-} from '@stufftr/wiki';
+import { DEFAULT_WIKI_RELAYS, defaultResolver, entityCreatorFor } from '@stufftr/wiki';
 import type { CreatedEntity, WikiEvent } from '@stufftr/wiki';
 import { html, nothing } from 'lit';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -36,7 +31,6 @@ import {
   entitySnippet,
   entityTypeAffixes,
   entityTypeDTag,
-  getEntityManifest,
   pickedEntities,
   wikiEntityPickerPlugin,
 } from './core';
@@ -51,6 +45,7 @@ import { confirmMatch, rejectMatch } from './entityMatch';
 import { isShown, renderMatchActions, renderPickedChip } from './pickedChip';
 import { type EntitySearchResult, searchEntities } from './search';
 import { pickerStyles } from './webStyles';
+import { registerField, getField } from '@stufftr/plugins/fields';
 
 @customElement('wiki-entity-picker')
 export class WikiEntityPicker extends StrElement {
@@ -110,7 +105,7 @@ export class WikiEntityPicker extends StrElement {
 
   /** d-tag prefix/suffix of the picked entity type; empty if the manifest isn't known */
   private get _affixes(): EntityTypeAffixes {
-    const manifest = getEntityManifest(this._config.entityManifest);
+    const manifest = getManifest(this._config.entityManifest);
     return manifest ? entityTypeAffixes(manifest) : { prefix: '', suffix: '' };
   }
 
@@ -153,8 +148,8 @@ export class WikiEntityPicker extends StrElement {
   override updated(changed: Map<string, unknown>): void {
     if (!changed.has('field')) return;
     const ref = this._config.entityManifest;
-    if (ref && !getEntityManifest(ref)) {
-      void resolveEntityManifest(ref).then((manifest) => manifest && this.requestUpdate());
+    if (ref && !getManifest(ref)) {
+      void resolveManifestRef(ref).then((manifest) => manifest && this.requestUpdate());
     }
   }
 
@@ -169,7 +164,7 @@ export class WikiEntityPicker extends StrElement {
     this._searching = true;
     try {
       const results = await searchEntities(this._query, {
-        entityManifest: getEntityManifest(this._config.entityManifest),
+        entityManifest: getManifest(this._config.entityManifest),
         relays: this._relays,
       });
       if (searchId !== this._searchId) return;
@@ -217,7 +212,7 @@ export class WikiEntityPicker extends StrElement {
 
   /** Opens the create dialog for an unlinked entity, with its name and links */
   private _createFor(entity: WikiEntityData): void {
-    const manifest = getEntityManifest(this._config.entityManifest);
+    const manifest = getManifest(this._config.entityManifest);
     if (!manifest) return;
     this._creating = {
       manifest,
@@ -251,7 +246,7 @@ export class WikiEntityPicker extends StrElement {
       })
     );
     if (!proceed) return;
-    const manifest = getEntityManifest(this._config.entityManifest);
+    const manifest = getManifest(this._config.entityManifest);
     if (manifest) {
       this._creating = {
         manifest,
@@ -351,7 +346,7 @@ export class WikiEntityPicker extends StrElement {
     const dTag = this._previewDTag;
     if (!dTag) return nothing;
     // Unknown types: <str-wiki-view> shows the article text (STANDARD_WIKI_MANIFEST)
-    const manifest = getEntityManifest(this._config.entityManifest);
+    const manifest = getManifest(this._config.entityManifest);
     // A picked entity whose page was found automatically: the user says whether it's theirs
     const found = this._picked.find((e) => !e.unlinked && e.dTag === dTag);
     return this._renderModal(
@@ -488,9 +483,9 @@ const tagNames = {
   viewTagName: 'str-wiki-entity-view',
   publishSummaryTagName: 'str-wiki-entity-publish',
 };
-const entry = pluginRegistry.get('wiki-entity-picker');
+const entry = getField('wiki-entity-picker');
 if (entry) Object.assign(entry, tagNames);
-else pluginRegistry.register({ ...wikiEntityPickerPlugin, ...tagNames });
+else registerField({ ...wikiEntityPickerPlugin, ...tagNames });
 
 declare global {
   interface HTMLElementTagNameMap {

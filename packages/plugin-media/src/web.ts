@@ -11,8 +11,6 @@
  */
 
 import { registerOutboxJobs } from '@stufftr/local/browser';
-import { registerSectionView } from '@stufftr/plugins/entities';
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import {
   isMediaQuality,
   MEDIA_QUALITIES,
@@ -31,7 +29,11 @@ import { uploadPrepared } from './browser/uploadLater';
 registerOutboxJobs({ upload: uploadPrepared });
 
 // A page section's `gallery` view (`sections` of a manifest)
-registerSectionView({ view: 'gallery', tagName: 'str-media-gallery' });
+registerView({
+  id: 'str-media-gallery',
+  target: { section: 'gallery' },
+  tagName: 'str-media-gallery',
+});
 
 import { rememberQuality } from './browser/compress';
 import { chooseLabel, mediaMessages } from './mediaMessages';
@@ -41,11 +43,13 @@ import {
   uploadIntoContent,
   uploadQuality,
 } from './browser/upload';
+import { registerField } from '@stufftr/plugins/fields';
+import { registerView } from '@stufftr/plugins/views';
 
 const isMediaFile = (file: File) => /^(image|video)\//.test(file.type);
 
 // Register the plugin with its web component tag names + textarea event handlers
-pluginRegistry.register({
+registerField({
   ...mediaPlugin,
   inputTagName: 'str-media-input',
   viewTagName: 'str-media-view',

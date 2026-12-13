@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./osm', () => ({ fetchOsmElement: vi.fn() }));
 
+import { registerManifest } from '@stufftr/manifest/registered';
 import { clearDryRunEntries, getDryRunEntries, setDryRun } from '@stufftr/signer';
-import { registerEntityManifest } from '@stufftr/wiki';
 import { osm, venue, venueManifest } from './fixtures.testHelpers';
 import { fetchOsmElement } from './osm';
 import { syncVenueEntity } from './wikiSync';
@@ -40,7 +40,7 @@ const field = {
 
 describe('syncVenueEntity in test mode', () => {
   beforeEach(() => {
-    registerEntityManifest(venueManifest);
+    registerManifest(venueManifest);
     vi.stubGlobal('WebSocket', EmptyRelay);
     let n = 0;
     window.nostr = {

@@ -2,9 +2,10 @@
 
 import { waitingCount } from '@stufftr/local/browser';
 import { DEFAULT_LOCAL_MESSAGES } from '@stufftr/local/web';
-import { registerEventMenuItem } from '@stufftr/plugins/entities';
+import { registerAction } from '@stufftr/plugins/actions';
 
-registerEventMenuItem({
+registerAction({
+  place: 'event-menu',
   id: 'local',
   label: DEFAULT_LOCAL_MESSAGES.heading,
   tagName: 'str-post-local',

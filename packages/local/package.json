@@ -79,6 +79,7 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@stufftr/core": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "lit": "^3.3.3",

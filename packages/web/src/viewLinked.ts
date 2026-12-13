@@ -14,13 +14,14 @@ import {
   type ResolvedPostField,
 } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
+import type { FieldPlugin } from '@stufftr/plugins/types';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { DisplayableEvent } from './view';
 
-type RegisteredPlugin = Exclude<ReturnType<typeof pluginRegistry.get>, undefined>;
+type RegisteredPlugin = FieldPlugin;
 
 /**
  * Get a nested value from an object using dot notation (e.g. "ratings.wifi").
@@ -95,7 +96,7 @@ const renderFieldRow = (
  */
 const renderLinkedTagField = (tag: string[], field: PostField, ctx: FieldViewContext) => {
   const rawValue = tag[1];
-  const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+  const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
   let value: unknown = rawValue;
   if (plugin?.deserializeValue) {
     value = plugin.deserializeValue(rawValue, field);
@@ -169,7 +170,7 @@ const renderLinkedTagPlugins = (tags: string[][], fields: PostField[], ctx: Fiel
     for (const field of tagFields) {
       if (field.visibility?.view === 'hidden') continue;
 
-      const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+      const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
 
       const groupValue = getLinkedTagGroupValue(plugin, field, group, tags);
       if (groupValue !== undefined) {
@@ -204,7 +205,7 @@ const renderStructuredContentFields = (
         : data[field.id];
     if (value === undefined || value === null) continue;
 
-    const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+    const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
     results.push(renderFieldRow(field, value, ctx, plugin));
   }
 

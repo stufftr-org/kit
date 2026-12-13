@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EventBundle, NostrPostManifest } from '../../packages/manifest/src/types';
 import { runBeforePublish } from '../../packages/plugins/src/publish';
-import type { NostrUIPlugin } from '../../packages/plugins/src/types';
+import type { FieldPlugin } from '../../packages/plugins/src/types';
 import { withTags } from '../../packages/posts/src/publish';
 
 const manifest = {
@@ -28,7 +28,7 @@ const hookPlugin = {
   id: 'hook-test-plugin',
   type: 'string',
   beforePublish: async (value, field, ctx) => [['a', `30818:${ctx.pubkey}:${field.id}-${value}`]],
-} as unknown as NostrUIPlugin;
+} as unknown as FieldPlugin;
 const getPlugin = (id: string) => (id === 'hook-test-plugin' ? hookPlugin : undefined);
 
 describe('beforePublish hooks', () => {

@@ -10,8 +10,6 @@
  *   // Now venue plugin is available in composer/view automatically
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
-import { registerEntityCreator } from '@stufftr/wiki';
 import { venuePlugin } from './core';
 
 // Import web components (side-effect: defines custom elements)
@@ -20,9 +18,11 @@ import './web/view';
 import './web/wikiPublish';
 import './web/entityCreate';
 import './web/venueList';
+import { registerAction } from '@stufftr/plugins/actions';
+import { registerField } from '@stufftr/plugins/fields';
 
 // Register the plugin with its web component tag names
-pluginRegistry.register({
+registerField({
   ...venuePlugin,
   inputTagName: 'str-venue-input',
   viewTagName: 'str-venue-view',
@@ -30,7 +30,9 @@ pluginRegistry.register({
 });
 
 // The picker's "+ Create" for venue pages (entity types whose fields come from OSM)
-registerEntityCreator({
+registerAction({
+  id: 'str-venue-entity-create',
+  place: 'entity-create',
   tagName: 'str-venue-entity-create',
   matches: (manifest) =>
     manifest.fields.some((f) => {

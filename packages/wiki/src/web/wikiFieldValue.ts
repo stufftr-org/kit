@@ -5,7 +5,7 @@
 
 import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
 import type { PostField } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { templateText } from '../identity';
 
@@ -24,7 +24,7 @@ export const displayValue = (f: PostField, value: unknown): string => {
  * (`viewTagName`, as `<str-post-view>` uses), else its `formatValue`, else as text
  */
 export const renderFieldValue = (f: PostField, value: unknown): unknown => {
-  const plugin = pluginRegistry.get(f.uiPlugin);
+  const plugin = getField(f.uiPlugin);
   if (plugin?.renderView) return plugin.renderView(value, f);
   if (plugin?.viewTagName) {
     const tag = unsafeStatic(plugin.viewTagName);

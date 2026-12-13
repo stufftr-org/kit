@@ -20,7 +20,7 @@ import { CALENDAR_EVENT_MANIFEST, agendaFilters, groupEventsByDay } from '@stuff
 
 `CALENDAR_EVENT_MANIFEST` is ready to use: `<str-post-composer .manifest=${CALENDAR_EVENT_MANIFEST}>`.
 All-day or timed is its publish format. Its fields use the `date`, `venue`, `profile`, `media` and
-`hashtag` plugins, which the composer loads by itself. Its **Source** field marks an event imported
+`hashtag` plugins: import their stubs (`@stufftr/plugin-date/stub`, `@stufftr/plugin-venue/stub`; `@stufftr/web` registers `profile`, `media` and `hashtag`, the CDN bundle all of them) and the composer loads them. Its **Source** field marks an event imported
 from a page (NIP-48 `["proxy", <url>, "web"]`, plus the page as an `r` link, which relays can query);
 views show "Imported from <site>". How to build your own is in
 [MANIFEST.md](../../MANIFEST.md#dates).
@@ -126,8 +126,8 @@ filter misses. `<str-calendar-agenda calendar="31924:…">` is built on these.
 import '@stufftr/calendar/web';
 ```
 
-Defines the elements and plugs them into the views (`@stufftr/plugins/entities`): event actions
-on events made with calendar manifests, and the kind view of 31922/31923.
+Defines the elements and registers them: actions at `event-header` on events made with calendar
+manifests (`@stufftr/plugins/actions`), and the view of kinds 31922/31923 (`@stufftr/plugins/views`).
 
 ### `<str-calendar-agenda>`
 

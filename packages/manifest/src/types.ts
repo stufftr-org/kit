@@ -5,7 +5,6 @@
  * It follows strict functional programming principles and immutable data structures.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 
 /**
@@ -247,7 +246,7 @@ export interface PostSection {
   /**
    * How it shows: `list` (default: short texts, wiki pages opening on demand), `gallery`
    * (photos and videos, `@stufftr/plugin-media`), `agenda` (calendar events,
-   * `@stufftr/calendar`), or another view a package registers (`registerSectionView`)
+   * `@stufftr/calendar`), or another view a package registers (`registerView` with a `section` target)
    */
   view?: string;
   /**
@@ -326,20 +325,6 @@ export interface ValidationError {
   field: string;
   message: string;
   code: string;
-}
-
-/**
- * Plugin interface for UI components.
- * Each plugin is a pure function that takes configuration and returns render metadata.
- *
- * @property id - Unique plugin identifier (e.g., "stars", "media")
- * @property type - The field type(s) this plugin supports
- * @property validate - Optional validation function for this plugin's data
- */
-export interface NostrUIPlugin {
-  id: string;
-  type: FieldType | FieldType[];
-  validate?: (value: unknown, field: PostField) => Result<void, ValidationError>;
 }
 
 /**

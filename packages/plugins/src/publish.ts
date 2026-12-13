@@ -7,12 +7,12 @@
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { pluginRegistry } from './registry';
-import type { NostrUIPlugin, PostField, PublishedEvent } from './types';
+import { getField } from './fields';
+import type { FieldPlugin, PostField, PublishedEvent } from './types';
 
-type GetPlugin = (id: string) => NostrUIPlugin | undefined;
+type GetPlugin = (id: string) => FieldPlugin | undefined;
 
-const defaultGetPlugin: GetPlugin = (id) => pluginRegistry.get(id);
+const defaultGetPlugin: GetPlugin = (id) => getField(id);
 
 const hasValue = (value: unknown): boolean => value !== undefined && value !== null && value !== '';
 
@@ -50,7 +50,7 @@ export const runPublishHooks = async (
   // hook once: a second run could try to create the page the first one just published
   const done = new Map<string, Tag[]>();
   /** Runs the hook for one value (once per identical value) and links it to its page */
-  const runFor = async (plugin: NostrUIPlugin, field: PostField, value: unknown) => {
+  const runFor = async (plugin: FieldPlugin, field: PostField, value: unknown) => {
     const key = `${field.uiPlugin}\u0000${JSON.stringify(value)}`;
     const added = done.get(key) ?? (await plugin.beforePublish?.(value, field, { pubkey })) ?? [];
     done.set(key, added);

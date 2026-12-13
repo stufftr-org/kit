@@ -57,8 +57,8 @@ iCalendar) are [`@stufftr/calendar`](../calendar/README.md), built on this field
 import '@stufftr/plugin-date/web';
 ```
 
-Defines `<str-date-input>` and `<str-date-view>` and registers the plugin with them. The composer
-loads it by itself for manifests with `uiPlugin: 'date'`.
+Defines `<str-date-input>` and `<str-date-view>` and registers the plugin with them. The composer and view load it for manifests with `uiPlugin: 'date'` once its stub is registered
+(`import '@stufftr/plugin-date/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
 
 - `<str-date-input>`: `.value`, `.field`, `.activeKinds` (from the composer: a date picker for
   all-day, date-time pickers and a time zone for timed, searchable through the known zones), an

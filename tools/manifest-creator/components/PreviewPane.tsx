@@ -4,7 +4,7 @@ import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { prepareFormData } from '@stufftr/manifest/enrichment';
 import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
 import {
   NostrPostFeed,
   type NostrPostFeedRef,
@@ -14,7 +14,6 @@ import {
   type SignedEvent,
 } from '@stufftr/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-
 import { registerEntityManifests } from '../lib/entityManifests';
 import { cacheEvents, loadCachedEvents } from './previewPaneHelpers';
 import { styles } from './previewPaneStyles';
@@ -71,6 +70,13 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
     // The article view (kind view of 30023)
     import('@stufftr/article/web');
     import('@stufftr/plugin-wiki-entity/web');
+    // The other built-in fields as stubs: they load when a previewed manifest uses them
+    import('@stufftr/list/stub');
+    import('@stufftr/plugin-date/stub');
+    import('@stufftr/plugin-links/stub');
+    import('@stufftr/plugin-payment/stub');
+    import('@stufftr/plugin-profile/stub');
+    import('@stufftr/plugin-qr/stub');
   }, []);
 
   // Let entity pickers ("+ Create") open a composer for the referenced entity manifest
@@ -152,9 +158,7 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
         return;
       }
 
-      const enrichedData = prepareFormData(manifest, data, (pluginId) =>
-        pluginRegistry.get(pluginId)
-      );
+      const enrichedData = prepareFormData(manifest, data, (pluginId) => getField(pluginId));
 
       const previewManifest: NostrPostManifest = {
         ...manifest,
@@ -166,11 +170,11 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
         createdAt: Math.floor(Date.now() / 1000),
         manifestRef,
         tagSerializer: (value, field) => {
-          const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+          const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
           return plugin?.serializeValue?.(value, field);
         },
         extraTagsFn: (value, field) => {
-          const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+          const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
           return plugin?.extraTags?.(value, field);
         },
       });

@@ -15,8 +15,9 @@ vi.mock('@stufftr/wiki', async (importOriginal) => ({
   checkEntityDTag: vi.fn(async () => 'free'),
 }));
 
+import { registerManifest } from '@stufftr/manifest/registered';
 import { fetchEvents, signEvent } from '@stufftr/signer';
-import { checkEntityDTag, fetchEntityVersions, registerEntityManifest } from '@stufftr/wiki';
+import { checkEntityDTag, fetchEntityVersions } from '@stufftr/wiki';
 import { osm, venue, venueManifest } from './fixtures.testHelpers';
 import { fetchOsmElement } from './osm';
 import { syncVenueEntity } from './wikiSync';
@@ -48,7 +49,7 @@ const signedTags = () => (signEvent as Mock).mock.calls[0]?.[0]?.tags as string[
 
 describe('syncVenueEntity', () => {
   beforeEach(() => {
-    registerEntityManifest(venueManifest);
+    registerManifest(venueManifest);
     vi.clearAllMocks();
     (fetchOsmElement as Mock).mockResolvedValue(osm(5));
     (fetchEvents as Mock).mockResolvedValue([]);

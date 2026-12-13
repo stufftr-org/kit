@@ -1,9 +1,10 @@
 /**
  * @stufftr/plugins - Type definitions
  *
- * Core types for the plugin system. Each plugin is a separate package
- * that registers itself with the shared PluginRegistry.
+ * Types of field plugins. Each plugin package registers its fields (`registerField`).
  */
+
+import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 
 import type {
   FieldMapBehavior,
@@ -20,6 +21,8 @@ export type {
   FieldType,
   NostrTarget,
 } from '@stufftr/manifest/types';
+/** JSON Schema, for contracts (`input`) */
+export type { JsonSchema };
 
 export interface FieldVisibility {
   edit?: 'visible' | 'hidden' | 'readonly';
@@ -49,7 +52,7 @@ export interface PostField {
   attachTo?: string;
 }
 
-/** A completion offered while typing (see NostrUIPlugin.textareaCompletion) */
+/** A completion offered while typing (see FieldPlugin.textareaCompletion) */
 export interface TextCompletion {
   /** What the list shows, e.g. a name */
   label: string;
@@ -180,21 +183,30 @@ export interface FormJsonSuggestion {
 }
 
 /**
- * Plugin interface.
+ * A field plugin (`registerField`, `@stufftr/plugins/fields`): a field type, named by a field's
+ * `uiPlugin`. Data (accepted types, validation, tags, reading values from tags and JSON) and UI
+ * (`inputTagName`, `viewTagName`, set by its `/web` entry).
  *
- * Plugins register core logic (validate, formatValue) and optionally
- * web component tag names for input/view rendering.
+ * To swap a field's UI (e.g. Google Maps instead of OSM for geo), register another field with
+ * the same id: a later registration wins.
  *
- * The /web entrypoint of each plugin package defines the Lit custom elements
- * and sets inputTagName/viewTagName on the registry entry.
- *
- * To swap a plugin's UI (e.g. use Google Maps instead of OSM for geo),
- * import a different package that registers the same plugin ID with
- * different tag names.
+ * Its behaviour hooks (`beforePublish`, `afterPublish`, `enrichFormData`, `parseJson`'s lookups,
+ * `textareaCompletion`, `handleTextarea*`, `getFieldActions`, `publishSummaryTagName`) become
+ * actions (#598) and leave this interface then.
  */
-export interface NostrUIPlugin {
+export interface FieldPlugin {
   id: string;
   type: FieldType | FieldType[];
+
+  /**
+   * Its contract (#559, #557 item 31): the JSON Schema of its input, an object whose `value`
+   * is the values it accepts and whose other properties are its static input (options such as
+   * a star field's `showNumber`)
+   */
+  input?: JsonSchema;
+
+  /** A stub's loader: imports the module that registers the full field (its `/web` entry) */
+  load?: () => Promise<unknown>;
 
   /**
    * Validate field value. The composer runs it on submit for fields with a value, with the

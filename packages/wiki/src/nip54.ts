@@ -4,7 +4,7 @@ import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
 import { manifestLabelTags } from '@stufftr/manifest/nip78';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
 import { escapeInline } from './djotText';
 import { interpolateTemplate } from './identity';
 import {
@@ -138,7 +138,7 @@ function addTagTarget(
 ): void {
   // The title template is the sole source of the title tag when present.
   if (tagName === 'title' && parts.generatedTitle !== undefined) return;
-  const plugin = pluginRegistry.get(field.uiPlugin);
+  const plugin = getField(field.uiPlugin);
   const serialize = (v: unknown): string => {
     if (plugin?.serializeValue) return plugin.serializeValue(v, field);
     // A referenced entity without its plugin loaded: its address
@@ -193,7 +193,7 @@ function addField(parts: WikiEventParts, field: PostField, value: unknown): void
     }
   }
   // Supplemental plugin tags (e.g. `i` tags from wiki-entity-picker), once per field.
-  const plugin = hasTagTarget ? pluginRegistry.get(field.uiPlugin) : undefined;
+  const plugin = hasTagTarget ? getField(field.uiPlugin) : undefined;
   if (plugin?.extraTags) parts.tags.push(...plugin.extraTags(value, field));
 }
 
@@ -253,7 +253,7 @@ function castValues(
 }
 
 function readTagTarget(event: WikiEvent, field: PostField, tagName: string): unknown {
-  const plugin = pluginRegistry.get(field.uiPlugin);
+  const plugin = getField(field.uiPlugin);
   const resolved = plugin?.resolveFromTags?.(event.tags, field); // All tags; undefined: the default
   if (resolved !== undefined) return resolved;
 

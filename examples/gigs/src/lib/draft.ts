@@ -4,13 +4,13 @@ import { agendaFilter, fromSource, importedFilter, similarEvents } from '@stufft
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import type { PostField } from '@stufftr/manifest/types';
 import type { DateValue } from '@stufftr/plugin-date';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
 import { fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { GIG_MANIFEST } from './manifests';
 
 /** What the draft would publish, as an event to preview (unsigned, not sent anywhere) */
 export const previewEvent = (formData: Record<string, unknown>, formatId: string): SignedEvent => {
-  const plugin = (field: PostField) => pluginRegistry.get(field.uiPlugin);
+  const plugin = (field: PostField) => getField(field.uiPlugin);
   const result = coordinateEvents(GIG_MANIFEST, formData, {
     pubkey: '0'.repeat(64),
     selectedFormatId: formatId,

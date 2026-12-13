@@ -160,7 +160,7 @@ deletions and other wiki pages.
   21 and 22), `image` / `thumb` tags, `r` tags of image or video files, links in the text, URLs in
   JSON content. The same file shows once (by its hash).
 - `agenda`: calendar events from today (`@stufftr/calendar`).
-- Another view a package or app registers (`registerSectionView({ view, tagName })`, an element with
+- Another view a package or app registers (`registerView({ id, target: { section: view }, tagName })`, an element with
   `items`, `section` and `relays`). A view that isn't loaded shows as a list.
 
 | Key     | Description                                                                                         |
@@ -487,7 +487,7 @@ was bought. A `ref` field mapped to an `a` tag and to the content:
 - **A published manifest's address** (`30078:<pubkey>:stufftr:<id>`), fetched from relays.
   Works in any app without setup.
 - **An inline manifest object.**
-- **An id registered with `registerEntityManifest(manifest)`**: app-local, e.g. for examples.
+- **An id registered with `registerManifest(manifest)`**: app-local, e.g. for examples.
 
 An entity manifest can `extends` others like any manifest; parents are looked up among registered ids
 first, then on relays.

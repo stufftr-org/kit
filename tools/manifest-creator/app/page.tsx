@@ -48,11 +48,11 @@ async function fetchParentManifests(
 ): Promise<NostrPostManifest[]> {
   // Example manifests are parents by their id (e.g. the BJCP style list); others come from relays
   await registerEntityManifests();
-  const { getEntityManifest } = await import('@stufftr/wiki');
+  const { getManifest } = await import('@stufftr/manifest/registered');
   const { fetchManifestByATag } = await import('@stufftr/manifest/lookup');
   if (signal.aborted) return [];
   const results = await Promise.all(
-    refs.map(async (ref) => getEntityManifest(ref) ?? (await fetchManifestByATag(ref))?.manifest)
+    refs.map(async (ref) => getManifest(ref) ?? (await fetchManifestByATag(ref))?.manifest)
   );
   if (signal.aborted) return [];
   return results.filter((p): p is NostrPostManifest => p !== undefined);

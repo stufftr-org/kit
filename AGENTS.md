@@ -115,12 +115,12 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   the UI-free logic of posts (kind 1 and manifest-made events, NIP-78 included): publishing,
   replies, threads, reactions, feeds, update comments; `web` (Lit) and `react` build their
   components on it and keep only components, templates and styles. `web` knows posts, the
-  outbox (a post whose files upload later is queued there) and the registries; it never depends on a domain package. One exception: plugin autoload (`pluginAutoLoad.ts`) lazy-loads a field's `/web`
-  entry by its `uiPlugin` id, also from a domain package that provides the field (`list`), so a
-  manifest's fields work in any app; it never imports a domain's code statically.
+  outbox (a post whose files upload later is queued there) and the registries; it never depends on a domain package. A field's `/web` entry loads by its `uiPlugin`
+  id from the stub its package registers (`/stub`, `registerField` with `load`; #650), also from a
+  domain package that provides the field (`list`), so `web` never imports a domain's code.
 - `@stufftr/local`: events on the device beside the relays: the outbox, posts published later
   (drafts, timed posts, upload later), and private spaces. Depends only on
-  `signer`, so it could move out of the repo; the other packages use it through its small API.
+  `signer` and `core` (no dependencies), so it could move out of the repo; the other packages use it through its small API.
 - `@stufftr/chat`: chats of one account over transports (NIP-17, 28, 29; `chat-marmot` adds Marmot's
   MLS groups, so apps without it don't load that code). A domain: it uses `web`'s field plugins in
   messages; `web` never depends on it.
@@ -131,7 +131,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   `/web`: its input and view).
 - `@stufftr/<domain>` (`wiki`, `calendar`, `list`): a NIP or domain of its own: its kinds, reading
   and publishing, event actions, and its own elements. Domains plug into `web` through
-  `@stufftr/plugins/entities` (`registerKindView`, `registerEventAction`, `registerSectionView`, entity manifests), and may
+  `@stufftr/plugins` (`registerView`, `registerAction`, `registerField`) and `@stufftr/manifest/registered` (entity manifests), and may
   provide fields and depend on field plugins, never the other way round.
 
 ## Packages are the product

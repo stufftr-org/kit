@@ -8,7 +8,8 @@
  * No DOM dependencies.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { linksInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { DEFAULT_LINK_RULES } from './defaultRules';
 import { profileLink, profileUrls } from './profileLinks';
 import { isShowableLink, normalizeLink, viewLink } from './rules';
@@ -103,7 +104,8 @@ export const storedEntry = (entry: LinkEntry): string | LinkEntry =>
 
 // ── Plugin definition ───────────────────────────────────────────────
 
-export const linksPlugin: NostrUIPlugin = {
+export const linksPlugin: FieldPlugin = {
+  input: linksInput,
   id: 'links',
   type: ['string', 'object'],
 

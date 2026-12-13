@@ -1268,11 +1268,14 @@ npm install @stufftr/plugins
 ### Using Existing Plugins
 
 ```typescript
-import { getPlugin } from "@stufftr/plugins/registry";
+// Each field's stub registers it; its input and view load when a manifest uses it
+import "@stufftr/plugin-stars/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-geo/stub";
+import { getField, loadField } from "@stufftr/plugins/fields";
 
-const starsPlugin = getPlugin("stars");
-const markdownPlugin = getPlugin("markdown");
-const geoPlugin = getPlugin("geo");
+await loadField("stars");
+const starsPlugin = getField("stars");
 ```
 
 ### Available Plugins
@@ -2179,11 +2182,11 @@ import { NostrPostComposer } from "@stufftr/react";
 
 // ❌ Wrong - plugin not registered
 import { NostrPostComposer } from "@stufftr/react";
-// Missing: import '@stufftr/plugin-geo';
+// Missing: import '@stufftr/plugin-geo/stub';
 
-// Verify plugin is registered:
-import { getPlugin } from "@stufftr/plugins/registry";
-console.log(getPlugin("geo")); // Should not be null
+// Verify the field is registered:
+import { getField } from "@stufftr/plugins/fields";
+console.log(getField("geo")); // Should not be undefined
 ```
 
 ---

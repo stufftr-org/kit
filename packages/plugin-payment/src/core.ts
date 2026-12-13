@@ -7,7 +7,8 @@
  * methods add. `metadata.amounts`: the preset amounts in sats. No DOM dependencies.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { paymentInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { detectPayment } from './methods';
 
 /** Preset amounts in sats when a field sets none */
@@ -28,7 +29,8 @@ export const paymentTexts = (value: unknown): string[] =>
     (v): v is string => typeof v === 'string' && v.trim() !== ''
   );
 
-export const paymentPlugin: NostrUIPlugin = {
+export const paymentPlugin: FieldPlugin = {
+  input: paymentInput,
   id: 'payment',
   type: 'string',
 

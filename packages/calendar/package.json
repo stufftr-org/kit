@@ -42,6 +42,7 @@
     "@stufftr/plugin-date": "workspace:*",
     "@stufftr/plugin-media": "workspace:*",
     "@stufftr/plugin-profile": "workspace:*",
+    "@stufftr/plugin-venue": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",

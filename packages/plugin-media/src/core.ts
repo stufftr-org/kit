@@ -6,7 +6,8 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { mediaInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import {
   describeMediaFiles,
   imetaUrls,
@@ -172,7 +173,8 @@ export const extractMediaUrls = (text: string): string[] => {
   return urls;
 };
 
-export const mediaPlugin: NostrUIPlugin = {
+export const mediaPlugin: FieldPlugin = {
+  input: mediaInput,
   id: 'media',
   type: 'string',
 

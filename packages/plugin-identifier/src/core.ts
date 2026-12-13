@@ -1,4 +1,5 @@
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { identifierInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
 export interface IdentifierPluginConfig {
   prefix?: string;
@@ -36,7 +37,8 @@ const normalizeIdentifier = (value: unknown, field?: PostField): string => {
   return `${expectedPrefix}:${parts.body}`;
 };
 
-export const identifierPlugin: NostrUIPlugin = {
+export const identifierPlugin: FieldPlugin = {
+  input: identifierInput,
   id: 'identifier',
   type: 'string',
 

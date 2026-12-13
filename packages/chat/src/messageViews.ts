@@ -1,5 +1,9 @@
-/** Views of typed messages: an app's own element for its data, e.g. an offer or a form's answers */
+/**
+ * Views of typed messages: an app's own element for its data, e.g. an offer or a form's answers.
+ * Registered with `registerView` (`@stufftr/plugins/views`) and a `{ message: type }` target.
+ */
 
+import { viewForMessage } from '@stufftr/plugins/views';
 import { typedContent } from './messages';
 import type { ChatMessage, Conversation, MessageDraft, Result, SecurityLevel } from './types';
 
@@ -15,16 +19,9 @@ export interface MessageViewContext {
 /** Makes the element that shows a message, e.g. an `HTMLElement` */
 export type MessageView = (context: MessageViewContext) => unknown;
 
-// Module state: views register once when their app or package loads
-const views = new Map<string, MessageView>();
-
-/** Shows typed messages of `type` with `view`; returns the function that removes it */
-export function registerMessageView(type: string, view: MessageView): () => void {
-  views.set(type, view);
-  return () => {
-    if (views.get(type) === view) views.delete(type);
-  };
-}
-
+/**
+ * The view of a typed message, registered as a view with a `message` target:
+ * `registerView({ id: 'my-app/offer', target: { message: 'my-app/offer' }, render })`
+ */
 export const messageViewFor = (message: Pick<ChatMessage, 'tags'>): MessageView | undefined =>
-  views.get(typedContent(message)?.type ?? '');
+  viewForMessage(typedContent(message)?.type ?? '')?.render as MessageView | undefined;

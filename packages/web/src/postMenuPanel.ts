@@ -1,9 +1,9 @@
 /** Template parts of <str-post-menu>: the menu's items and the raw-data panel */
 
-import type { EventMenuItem } from '@stufftr/plugins/entities';
 import type { RawEventData } from '@stufftr/posts';
 import type { EventFact } from '@stufftr/ui/web/event-data';
 import '@stufftr/ui/web/event-data';
+import type { Action } from '@stufftr/plugins/actions';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PostMenuMessages } from './postMenuMessages';
 
@@ -26,9 +26,9 @@ export interface MenuItemsOptions {
   onRaw: () => void;
   /** Set when the post is in the test-mode log: publishes it for real */
   onPublish?: () => void;
-  /** Packages' items (`registerEventMenuItem`) */
-  items: readonly EventMenuItem[];
-  onItem: (item: EventMenuItem) => void;
+  /** Packages' items (`registerAction` at `event-menu`) */
+  items: readonly Action[];
+  onItem: (item: Action) => void;
   /** Items' numbers, by id */
   counts: Readonly<Record<string, number>>;
 }

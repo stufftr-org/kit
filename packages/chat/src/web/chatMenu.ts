@@ -2,7 +2,7 @@
 
 import '@stufftr/web/local-menu-item';
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
-import { type EventMenuItem, eventMenuItems } from '@stufftr/plugins/entities';
+import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import { isWithin } from '@stufftr/ui/web';
 import { groupRows, historyOf } from '../browser/history';
 import type { Chat } from '../chat';
@@ -46,7 +46,7 @@ export const menuItems = (
   chat: Chat,
   { id, transport }: Conversation,
   m: ChatMessages
-): EventMenuItem[] => [
+): Action[] => [
   ...(chat.transports.find((t) => t.id === transport)?.capabilities.disappearing
     ? [
         {
@@ -90,20 +90,21 @@ export const menuItems = (
         },
       ]
     : []),
-  ...eventMenuItems().filter((item) => !isWithin(element, `no-${item.id}`)),
+  ...actionsAt('event-menu').filter((item) => item.tagName && !isWithin(element, `no-${item.id}`)),
 ];
 
 /** An item's element, for a dialog */
 export async function menuItemView(
-  item: EventMenuItem,
+  item: Action,
   chat: Chat,
   conversation: Conversation,
   messages: ChatMessages
 ): Promise<HTMLElement> {
   await item.load?.();
-  const view = document.createElement(item.tagName);
+  const tagName = item.tagName ?? 'div';
+  const view = document.createElement(tagName);
   for (const [name, value] of Object.entries(item.attributes ?? {})) view.setAttribute(name, value);
-  if (OWN.includes(item.tagName)) {
+  if (OWN.includes(tagName)) {
     return Object.assign(view, { chat, conversation: conversation.id, messages });
   }
   const level = chat.transports.find((t) => t.id === conversation.transport)?.level ?? 'public';

@@ -6,14 +6,14 @@
  * 2. Registers the `payment` field plugin (with tag names) in the shared PluginRegistry
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import { paymentPlugin } from './core';
 
 import './web/lightning';
 import './web/paymentField';
 import './web/paymentQr';
+import { registerField } from '@stufftr/plugins/fields';
 
-pluginRegistry.register({
+registerField({
   ...paymentPlugin,
   inputTagName: 'str-payment-input',
   viewTagName: 'str-payment-view',

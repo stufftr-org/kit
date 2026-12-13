@@ -1,8 +1,17 @@
-import { fetchManifestByATag } from '@stufftr/manifest/lookup';
-import { resolveManifest } from '@stufftr/manifest/manifest';
-import type { NostrPostManifest } from '@stufftr/manifest/types';
+/**
+ * @stufftr/manifest - Registered manifests, and resolving references to manifests
+ *
+ * An app registers manifests by id (`registerManifest`), e.g. entity manifests that pickers and
+ * venue fields name; a reference is resolved from those, from an inline manifest, or from relays
+ * by a published manifest's `30078:` address. `extends` parents are merged in. Installed
+ * manifests (#561) will join here.
+ */
 
-/** Entity manifests by id, and by the `30078:` address they were fetched from */
+import { fetchManifestByATag } from './lookup';
+import { resolveManifest } from './manifest';
+import type { NostrPostManifest } from './types';
+
+/** Manifests by id, and by the `30078:` address they were fetched from */
 const entityManifests = new Map<string, NostrPostManifest>();
 
 /** Parents fetched from relays for `extends`, by reference (address or bare id) */
@@ -68,27 +77,25 @@ async function fetchMissingParents(manifest: NostrPostManifest, depth = 0): Prom
 }
 
 /** A reference to an entity manifest: its id, a published manifest's address, or the manifest */
-export type EntityManifestRef = string | NostrPostManifest;
+export type ManifestReference = string | NostrPostManifest;
 
 /**
  * Make an entity manifest available by its id, e.g. to entity pickers
  * (`metadata.entityManifest`) and venue fields (`metadata.wikiEntity`), and as
  * a parent other entity manifests can `extends` by that id.
  */
-export function registerEntityManifest(manifest: NostrPostManifest): void {
+export function registerManifest(manifest: NostrPostManifest): void {
   entityManifests.set(manifest.id, manifest);
   registryVersion++;
 }
 
 /**
  * Resolve an entity manifest reference, if already known: an inline manifest,
- * a registered id, or an address resolved before (see resolveEntityManifest).
+ * a registered id, or an address resolved before (see resolveManifestRef).
  * `extends` parents are merged in; while one hasn't been looked up yet, the
- * result is undefined and resolveEntityManifest looks it up.
+ * result is undefined and resolveManifestRef looks it up.
  */
-export function getEntityManifest(
-  ref: EntityManifestRef | undefined
-): NostrPostManifest | undefined {
+export function getManifest(ref: ManifestReference | undefined): NostrPostManifest | undefined {
   if (!ref) return undefined;
   const manifest = typeof ref === 'string' ? entityManifests.get(ref) : ref;
   return manifest && withParents(manifest);
@@ -97,17 +104,17 @@ export function getEntityManifest(
 const pending = new Map<string, Promise<NostrPostManifest | undefined>>();
 
 /**
- * Like getEntityManifest, but also fetches a published manifest from relays
+ * Like getManifest, but also fetches a published manifest from relays
  * when the reference is its address (`30078:<pubkey>:stufftr:<id>`), so any
  * app can use custom entity manifests without registering them in code, and
  * looks up `extends` parents that aren't registered (by address or bare id).
- * Fetched manifests are remembered, so getEntityManifest finds them afterwards.
+ * Fetched manifests are remembered, so getManifest finds them afterwards.
  */
-export async function resolveEntityManifest(
-  ref: EntityManifestRef | undefined,
+export async function resolveManifestRef(
+  ref: ManifestReference | undefined,
   relays?: string[]
 ): Promise<NostrPostManifest | undefined> {
-  const known = getEntityManifest(ref);
+  const known = getManifest(ref);
   if (known || !ref) return known;
   const local = typeof ref === 'string' ? entityManifests.get(ref) : ref;
   if (local) {

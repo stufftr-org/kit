@@ -57,14 +57,23 @@ the message's menu.
 Messages can carry data other code reads. Clients that don't know the type show the text.
 
 ```ts
-import { registerMessageAction, registerMessageView, typedMessage } from '@stufftr/chat';
+import { typedMessage } from '@stufftr/chat';
+import { registerAction } from '@stufftr/plugins/actions';
+import { registerView } from '@stufftr/plugins/views';
 
 await chat.send(id, typedMessage({ type: 'my-app/offer', data: { price: 20 } }, 'Offer: 20 €'));
 
-registerMessageView('my-app/offer', ({ data }) => offerElement(data));
-registerMessageAction({
+// A view with a `message` target shows typed messages of that type
+registerView({
+  id: 'my-app/offer',
+  target: { message: 'my-app/offer' },
+  render: ({ data }: MessageViewContext) => offerElement(data),
+});
+// An action at the place `message-menu` (a `MessageAction`)
+registerAction({
   id: 'accept',
   label: 'Accept',
+  place: 'message-menu',
   types: ['my-app/offer'],
   minSecurity: 'basic', // not offered in public chats
   run: ({ reply }) => reply(typedMessage({ type: 'my-app/accepted', data: null }, 'Accepted')),

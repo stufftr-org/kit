@@ -11,9 +11,9 @@
  * `saveField` the post manifest's own.
  */
 
+import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { entityManifests } from '@stufftr/plugins/entities';
-import type { NostrUIPlugin, PostField } from '@stufftr/plugins/types';
+import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
 import {
   entityItems,
   itemForEvent,
@@ -22,6 +22,7 @@ import {
   listAtAddress,
   manifestListPresets,
 } from './core';
+import { listInput } from './input';
 import { addItemsToList, createList } from './lists';
 import { BOOKMARK_SET_KIND, type ListItem } from './types';
 
@@ -55,9 +56,10 @@ export async function fieldPresets(
   if (typeof saveField !== 'string') return manifestListPresets(manifest);
   const target = manifest?.fields.find((f) => f.id === saveField);
   const ref = target?.metadata?.wikiEntity ?? target?.metadata?.entityManifest;
-  const resolver = entityManifests();
-  if (!ref || !resolver) return [];
-  return manifestListPresets(await resolver.resolve(ref).catch(() => undefined));
+  if (!ref) return [];
+  return manifestListPresets(
+    await resolveManifestRef(ref as ManifestReference).catch(() => undefined)
+  );
 }
 
 /** What the field saves: the entity of `metadata.saveField`, else the post's first event */
@@ -121,7 +123,8 @@ export const listField = (options: {
   },
 });
 
-export const listFieldPlugin: NostrUIPlugin = {
+export const listFieldPlugin: FieldPlugin = {
+  input: listInput,
   id: 'list',
   type: 'string',
   // The lists aren't part of the post

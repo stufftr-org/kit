@@ -1,5 +1,5 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { registerField } from '@stufftr/plugins/fields';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WIKI_KIND } from './nip54';
 import { validateWikiForm } from './validate';
@@ -10,9 +10,11 @@ const manifest = (fields: NostrPostManifest['fields']): NostrPostManifest => ({
   fields,
 });
 
+let unregister = () => {};
+
 describe('validateWikiForm', () => {
   afterEach(() => {
-    pluginRegistry.unregister('test-validating');
+    unregister();
   });
 
   it('passes when required fields are filled', () => {
@@ -57,7 +59,7 @@ describe('validateWikiForm', () => {
   });
 
   it('uses the plugin validate hook when present', () => {
-    pluginRegistry.register({
+    unregister = registerField({
       id: 'test-validating',
       type: 'ref',
       validate: (value: unknown) =>

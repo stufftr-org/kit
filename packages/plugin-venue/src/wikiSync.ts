@@ -4,6 +4,7 @@
  */
 
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
+import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { fetchEvents, getPublishRelays, publishToRelays, signEvent } from '@stufftr/signer';
 import {
@@ -12,11 +13,9 @@ import {
   DEFAULT_WIKI_RELAYS,
   type DTagAvailability,
   defaultResolver,
-  type EntityManifestRef,
   entityTitleFor,
   fetchEntityVersions,
   manifestToWikiEvent,
-  resolveEntityManifest,
   selectNewestEntity,
   WIKI_KIND,
   type WikiEvent,
@@ -183,7 +182,7 @@ function addMissingTags(tags: Tag[], extra: Tag[]): Tag[] {
  */
 export async function syncVenueEntity(venue: VenueData, field: PostField): Promise<Tag[]> {
   // A registered id, an inline manifest, or a published manifest's address
-  const manifest = await resolveEntityManifest(field.metadata?.wikiEntity as EntityManifestRef);
+  const manifest = await resolveManifestRef(field.metadata?.wikiEntity as ManifestReference);
   if (!manifest || !canHaveVenuePage(venue)) return [];
 
   const relays = DEFAULT_WIKI_RELAYS;

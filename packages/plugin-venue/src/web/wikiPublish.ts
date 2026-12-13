@@ -7,17 +7,15 @@
  * an optional Google Maps link for a venue from OpenStreetMap.
  */
 
+import {
+  getManifest,
+  type ManifestReference,
+  resolveManifestRef,
+} from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import {
-  type DTagAvailability,
-  type EntityManifestRef,
-  entityTypeAffixes,
-  getEntityManifest,
-  normalizeDTag,
-  resolveEntityManifest,
-} from '@stufftr/wiki';
+import { type DTagAvailability, entityTypeAffixes, normalizeDTag } from '@stufftr/wiki';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { VenueData } from '../core';
@@ -72,17 +70,17 @@ export class StrVenueWikiPublish extends StrElement {
   }
 
   private get _manifest(): NostrPostManifest | undefined {
-    return getEntityManifest(this.field?.metadata?.wikiEntity as EntityManifestRef | undefined);
+    return getManifest(this.field?.metadata?.wikiEntity as ManifestReference | undefined);
   }
 
   private _resolvedRef?: unknown;
 
   /** Fetch a manifest given by its published address once; re-render when it arrives */
   private _resolveManifest(): void {
-    const ref = this.field?.metadata?.wikiEntity as EntityManifestRef | undefined;
+    const ref = this.field?.metadata?.wikiEntity as ManifestReference | undefined;
     if (!ref || ref === this._resolvedRef || this._manifest) return;
     this._resolvedRef = ref;
-    void resolveEntityManifest(ref).then((manifest) => {
+    void resolveManifestRef(ref).then((manifest) => {
       if (manifest) this.requestUpdate();
     });
   }

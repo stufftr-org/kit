@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
+
+import { registerManifest } from '@stufftr/manifest/registered';
 import { describe, expect, it, vi } from 'vitest';
-import { registerEntityManifest } from './core';
 
 const wikiEvent = (d: string, title: string, pubkey = 'pk') => ({
   id: `${d}-${pubkey}`,
@@ -64,7 +65,7 @@ async function pickerWithQuery(query: string, metadata: Record<string, unknown>)
 
 describe('<wiki-entity-picker> create', () => {
   it('opens a prefilled composer whose page is picked, to publish with the post', async () => {
-    registerEntityManifest(breweryManifest);
+    registerManifest(breweryManifest);
     const { picker, p } = await pickerWithQuery('Moonshine', {
       entityManifest: 'brewery-entity-test',
     });
@@ -149,7 +150,7 @@ describe('<wiki-entity-picker> create', () => {
 
 describe('<wiki-entity-picker> search', () => {
   it('lists only entities of the picked type', async () => {
-    registerEntityManifest({
+    registerManifest({
       id: 'beer-entity-test',
       version: '1.0.0',
       wikiConfig: { titleTemplate: '{title} (Beer)', dTagTemplate: '{title}-(beer)' },
@@ -219,7 +220,7 @@ describe('<wiki-entity-picker> result details and preview', () => {
 
 describe('<wiki-entity-picker> unlinked entities', () => {
   it('shows them with "Create page"; the created page takes their place with their links', async () => {
-    registerEntityManifest(breweryManifest);
+    registerManifest(breweryManifest);
     const picker = document.createElement('wiki-entity-picker') as WikiEntityPicker;
     picker.field = {
       id: 'brewery',
@@ -265,7 +266,7 @@ describe('<wiki-entity-picker> unlinked entities', () => {
 describe('<str-wiki-entity-view> page links', () => {
   it("links each page to the app's own page for it, when the app has one", async () => {
     const { setEntityPageHref } = await import('./entityPageHref');
-    registerEntityManifest(breweryManifest);
+    registerManifest(breweryManifest);
     setEntityPageHref((entity, manifest) =>
       manifest?.id === 'brewery-entity-test' ? `#/brewery/${entity.dTag}` : undefined
     );

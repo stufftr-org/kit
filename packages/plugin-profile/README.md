@@ -70,7 +70,8 @@ import '@stufftr/plugin-profile/web';
 ```
 
 Defines `<str-profile-input>`, `<str-profile-view>` and `<str-people-search>` and registers the
-plugin with them. The composer loads it by itself for manifests with `uiPlugin: 'profile'`.
+plugin with them. The composer and view load it for manifests with `uiPlugin: 'profile'` once its stub is registered
+(`import '@stufftr/plugin-profile/stub'`, small: it loads `/web` when needed; the CDN bundle registers it). `@stufftr/web` registers it: the kind-1 note uses it.
 
 - `<str-profile-input>`: `.value`, `.field`. The picked people with a role input each (suggestions
   from `metadata.roles`), and a `<str-people-search>` to add more. Dispatches `str-value-changed`.

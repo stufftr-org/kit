@@ -1,10 +1,9 @@
-import { pluginRegistry } from '@stufftr/plugins/registry';
-
 import { referencePlugin } from './core';
 import './web/input';
 import './web/view';
+import { registerField } from '@stufftr/plugins/fields';
 
-pluginRegistry.register({
+registerField({
   ...referencePlugin,
   inputTagName: 'str-reference-input',
   viewTagName: 'str-reference-view',

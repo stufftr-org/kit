@@ -6,13 +6,13 @@ vi.mock('@stufftr/signer', () => ({
   fetchEvents: (...args: unknown[]) => fetchEvents(...args),
 }));
 
-const { pluginRegistry } = await import('@stufftr/plugins/registry');
+const { registerField } = await import('@stufftr/plugins/fields');
 const { wikiEntityPickerPlugin } = await import('./core');
 const { entityItems, entityJsonSchema } = await import('./entityJson');
 const { resolveEntities } = await import('./resolveEntities');
 
 // A link field plugin writing `i` tags for its links (as plugin-links does for profiles)
-pluginRegistry.register({
+registerField({
   id: 'links',
   type: 'string',
   jsonSchema: () => ({ type: 'array', items: { type: 'string' } }),

@@ -3,14 +3,13 @@
  *
  * A page's sections (`sections` of its manifest, `PostSection`): for each, the posts referencing
  * the page or event that match it (`fetchSection`, `@stufftr/posts`), shown by its view
- * (`list` here; `gallery`, `agenda`… registered by other packages, `registerSectionView`), with
+ * (`list` here; `gallery`, `agenda`… registered by other packages, `registerView` with a `section` target), with
  * stats and an optional "Add" composer linking the page. Wiki pages and calendar events' pages
  * show their manifest's sections with it.
  */
 
-import { fetchManifestByATag } from '@stufftr/manifest/lookup';
+import { resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
-import { entityManifests } from '@stufftr/plugins/entities';
 import {
   type AlsoLinkOption,
   alsoLinkTags,
@@ -31,16 +30,13 @@ import { DEFAULT_SECTIONS_MESSAGES, type SectionsMessages } from './sectionsMess
 import { addPrefill, renderAlso, renderList, renderStats, renderView } from './sectionsParts';
 import { sectionsStyles } from './sectionsStyles';
 
-/** A manifest by reference: the manifest, a `30078:` address, or an id the wiki package knows */
+/** A manifest by reference: the manifest, a `30078:` address, or a registered id */
 const resolveManifest = async (
   ref: string | NostrPostManifest,
   relays: string[]
 ): Promise<NostrPostManifest | undefined> => {
   if (typeof ref === 'object') return ref;
-  if (ref.startsWith('30078:')) {
-    return (await fetchManifestByATag(ref, relays).catch(() => undefined))?.manifest;
-  }
-  return entityManifests()?.resolve(ref);
+  return resolveManifestRef(ref, relays).catch(() => undefined);
 };
 
 @customElement('str-post-sections')

@@ -6,7 +6,8 @@
  * checks that each fits in a QR code. No DOM dependencies.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { qrInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { qrMatrix } from './qr';
 
 /** The texts of a field's value: one or a list, empty ones left out */
@@ -15,7 +16,8 @@ export const qrTexts = (value: unknown): string[] =>
     (v): v is string => typeof v === 'string' && v.trim() !== ''
   );
 
-export const qrPlugin: NostrUIPlugin = {
+export const qrPlugin: FieldPlugin = {
+  input: qrInput,
   id: 'qr',
   type: 'string',
 

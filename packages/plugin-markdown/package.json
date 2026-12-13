@@ -23,6 +23,10 @@
     "./web/toolbar": {
       "types": "./dist/web/toolbar.d.ts",
       "import": "./dist/web/toolbar.js"
+    },
+    "./stub": {
+      "types": "./dist/stub.d.ts",
+      "import": "./dist/stub.js"
     }
   },
   "scripts": {

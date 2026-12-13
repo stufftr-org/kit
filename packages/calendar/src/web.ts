@@ -2,7 +2,7 @@
  * @stufftr/calendar/web
  *
  * Importing this module defines the calendar's elements and plugs them into the views
- * (`@stufftr/plugins/entities`):
+ * (`@stufftr/plugins/views`, `@stufftr/plugins/actions`):
  * - <str-calendar-agenda>: events of a date window or a month, by day
  * - <str-calendar-event>: one event by address, also the kind view of 31922/31923: a post
  *   linking an event shows it
@@ -11,12 +11,10 @@
  *   (<str-calendar-save>), `.ics` (<str-ics-download>)
  */
 
+// The calendar manifest's fields `@stufftr/web` doesn't register, loaded on demand
+import '@stufftr/plugin-date/stub';
+import '@stufftr/plugin-venue/stub';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
-import {
-  registerEventAction,
-  registerKindView,
-  registerSectionView,
-} from '@stufftr/plugins/entities';
 import { publishesCalendarEvents } from './calendars';
 
 import './web/agenda';
@@ -25,16 +23,38 @@ import './web/rsvpButtons';
 import './web/calendarSave';
 import './web/icsDownload';
 import './web/sectionAgenda';
+import { registerView } from '@stufftr/plugins/views';
+import { registerAction } from '@stufftr/plugins/actions';
 
-registerKindView({
-  kinds: [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND],
+registerView({
+  id: 'str-calendar-event',
+  target: { kinds: [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND] },
   tagName: 'str-calendar-event',
 });
 // A page section's `agenda` view (`sections` of a manifest), e.g. an artist's gigs
-registerSectionView({ view: 'agenda', tagName: 'str-calendar-section-agenda' });
-registerEventAction({ tagName: 'str-rsvp', matches: publishesCalendarEvents });
-registerEventAction({ tagName: 'str-calendar-save', matches: publishesCalendarEvents });
-registerEventAction({ tagName: 'str-ics-download', matches: publishesCalendarEvents });
+registerView({
+  id: 'str-calendar-section-agenda',
+  target: { section: 'agenda' },
+  tagName: 'str-calendar-section-agenda',
+});
+registerAction({
+  id: 'str-rsvp',
+  place: 'event-header',
+  tagName: 'str-rsvp',
+  matches: publishesCalendarEvents,
+});
+registerAction({
+  id: 'str-calendar-save',
+  place: 'event-header',
+  tagName: 'str-calendar-save',
+  matches: publishesCalendarEvents,
+});
+registerAction({
+  id: 'str-ics-download',
+  place: 'event-header',
+  tagName: 'str-ics-download',
+  matches: publishesCalendarEvents,
+});
 
 export { NostrCalendarAgenda } from './web/agenda';
 export { NostrCalendarDays } from './web/agendaDays';

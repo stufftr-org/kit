@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/signer', () => import('./testRelay.testHelpers').then((m) => m.signerMock));
 
-import { provideEntityManifests } from '@stufftr/plugins/entities';
 import { runAfterPublish } from '@stufftr/plugins/publish';
 import type { PostField } from '@stufftr/plugins/types';
 import { itemsToSave, listFieldPlugin } from './listField';
@@ -23,11 +22,6 @@ const venueAddress = '30818:hub:tap-house-venue';
 const post = { id: 'post1', kind: 1, pubkey: 'me', created_at: 1, tags: [], content: '' };
 
 beforeEach(() => relay.reset());
-
-// What @stufftr/wiki provides: inline manifests resolve to themselves
-provideEntityManifests({
-  resolve: async (ref) => (typeof ref === 'object' ? (ref as never) : undefined),
-});
 
 describe('list field', () => {
   it('saves the entity of saveField, else the post itself', () => {

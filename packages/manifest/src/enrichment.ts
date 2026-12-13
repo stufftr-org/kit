@@ -6,13 +6,13 @@
  * without DOM dependencies.
  *
  * Usage:
- *   import { prepareFormData } from './enrichment';
- *   import { pluginRegistry } from '@stufftr/plugins/registry';
+ *   import { prepareFormData } from '@stufftr/manifest/enrichment';
+ *   import { getField } from '@stufftr/plugins/fields';
  *
- *   const enriched = prepareFormData(manifest, formData, (id) => pluginRegistry.get(id));
+ *   const enriched = prepareFormData(manifest, formData, (id) => getField(id));
  *   const result  = coordinateEvents(manifest, enriched, {
- *     tagSerializer: (v, f) => pluginRegistry.get(f.uiPlugin)?.serializeValue?.(v, f),
- *     extraTagsFn:   (v, f) => pluginRegistry.get(f.uiPlugin)?.extraTags?.(v, f),
+ *     tagSerializer: (v, f) => getField(f.uiPlugin)?.serializeValue?.(v, f),
+ *     extraTagsFn:   (v, f) => getField(f.uiPlugin)?.extraTags?.(v, f),
  *   });
  */
 
@@ -33,7 +33,7 @@ export interface EnrichablePlugin {
  *
  * @param manifest  - The post manifest defining fields and their plugins
  * @param formData  - Raw form data (from the composer or an API caller)
- * @param getPlugin - Resolver to look up a plugin by ID (e.g. pluginRegistry.get)
+ * @param getPlugin - Resolver to look up a plugin by ID (e.g. getField of `@stufftr/plugins/fields`)
  * @returns New form data object with all plugin enrichments applied
  */
 export const prepareFormData = (

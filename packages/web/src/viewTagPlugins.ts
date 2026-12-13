@@ -10,11 +10,12 @@ import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldLabel, viewFieldOrder } from '@stufftr/manifest/manifest';
 import { getFieldsByKind, getFieldTargets } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
+import type { FieldPlugin } from '@stufftr/plugins/types';
 import { html, nothing, type TemplateResult } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 
-type RegisteredPlugin = Exclude<ReturnType<typeof pluginRegistry.get>, undefined>;
+type RegisteredPlugin = FieldPlugin;
 
 export type TagPluginsInput = {
   kind: number;
@@ -127,7 +128,7 @@ const renderTagField = (
   tags: string[][],
   author?: string
 ): TemplateResult | undefined => {
-  const plugin = pluginRegistry.get(field.uiPlugin);
+  const plugin = getField(field.uiPlugin);
   if (!plugin) {
     // A field of one value shows its own, the first: later tags of the name are plugins' extra
     // tags (e.g. a venue's `location` after a gig's place text)
@@ -183,7 +184,7 @@ const renderContent = (
   text: string | undefined,
   content: TemplateResult | typeof nothing | undefined
 ): TemplateResult | undefined => {
-  const viewTagName = field ? pluginRegistry.get(field.uiPlugin)?.viewTagName : undefined;
+  const viewTagName = field ? getField(field.uiPlugin)?.viewTagName : undefined;
   if (field && viewTagName && text) {
     const viewTag = unsafeStatic(viewTagName);
     return staticHtml`<${viewTag} .value=${text} .field=${field}></${viewTag}>`;

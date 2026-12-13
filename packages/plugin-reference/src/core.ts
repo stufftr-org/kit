@@ -8,7 +8,8 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import type { NostrUIPlugin, PostField } from '@stufftr/plugins/types';
+import { referenceInput } from './input';
+import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
 import { nip19 } from 'nostr-tools';
 
 export interface ReferencePluginConfig {
@@ -155,7 +156,8 @@ const decode = (raw: unknown): ReferenceValue => {
 
 // ── Plugin ────────────────────────────────────────────────────────────────────
 
-export const referencePlugin: NostrUIPlugin = {
+export const referencePlugin: FieldPlugin = {
+  input: referenceInput,
   id: 'reference',
   type: 'string',
 

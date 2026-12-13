@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+
+import { registerField } from '@stufftr/plugins/fields';
 import { describe, expect, it, vi } from 'vitest';
 
 const text = (el: Element) => el.shadowRoot?.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -6,7 +8,6 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe('composer submit area', async () => {
   await import('./index');
-  const { pluginRegistry } = await import('@stufftr/plugins/registry');
 
   const make = async (manifest: unknown, prefill: Record<string, unknown>) => {
     const c = document.createElement('str-post-composer') as unknown as HTMLElement &
@@ -46,7 +47,7 @@ describe('composer submit area', async () => {
 
   it('hooks-only format: runs the publish hooks and after-publish steps, publishes no post', async () => {
     const after = vi.fn(async () => {});
-    pluginRegistry.register({
+    registerField({
       id: 'save-test',
       type: 'string',
       beforePublish: async () => [['a', '30818:hub:tap-house-venue']],
@@ -81,7 +82,7 @@ describe('composer submit area', async () => {
 
   it('shows the running step, then a timeout error when a hook never settles', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
-    pluginRegistry.register({
+    registerField({
       id: 'hang',
       type: 'string',
       beforePublish: () => new Promise(() => {}),
@@ -120,7 +121,7 @@ describe('composer submit area', async () => {
       getPublicKey: async () => 'a'.repeat(64),
       signEvent: () => new Promise(() => {}),
     } as unknown as typeof window.nostr;
-    pluginRegistry.register({
+    registerField({
       id: 'signs',
       type: 'string',
       beforePublish: async () => {

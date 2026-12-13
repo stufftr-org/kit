@@ -1,7 +1,7 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { describe, expect, it } from 'vitest';
 import { formJsonSchema, parseFormJson } from './formJson';
-import type { NostrUIPlugin } from './types';
+import type { FieldPlugin } from './types';
 
 const manifest: NostrPostManifest = {
   id: 'test-v1',
@@ -14,7 +14,7 @@ const manifest: NostrPostManifest = {
   ],
 };
 
-const plugins: Record<string, NostrUIPlugin> = {
+const plugins: Record<string, FieldPlugin> = {
   date: { id: 'date', type: 'date', jsonSchema: () => ({ type: 'string' }) },
   geo: { id: 'geo', type: 'geo' },
   who: {

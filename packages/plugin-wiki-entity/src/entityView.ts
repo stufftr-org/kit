@@ -8,18 +8,14 @@
  */
 
 import { fieldLabel } from '@stufftr/manifest/manifest';
+import { getManifest } from '@stufftr/manifest/registered';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import type { WikiEvent } from '@stufftr/wiki';
 import { DEFAULT_WIKI_RELAYS } from '@stufftr/wiki';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import {
-  entityTypeAffixes,
-  getEntityManifest,
-  type WikiEntityData,
-  type WikiEntityPickerConfig,
-} from './core';
+import { entityTypeAffixes, type WikiEntityData, type WikiEntityPickerConfig } from './core';
 import { entityPageHref } from './entityPageHref';
 import { entityPages, entityRows, titlesOf } from './pageTitles';
 import { DEFAULT_WIKI_ENTITY_VIEW_MESSAGES, type WikiEntityViewMessages } from './pickerMessages';
@@ -80,13 +76,13 @@ export class StrWikiEntityView extends StrElement {
       relays?: string[];
     };
     view.entityId = entity.dTag;
-    view.manifest = getEntityManifest(this._config.entityManifest);
+    view.manifest = getManifest(this._config.entityManifest);
     if (this._config.relays) view.relays = this._config.relays;
     details.appendChild(view);
   }
 
   /** The link to the entity's own page in the app, if it has one */
-  private _pageLink(entity: WikiEntityData, manifest: ReturnType<typeof getEntityManifest>) {
+  private _pageLink(entity: WikiEntityData, manifest: ReturnType<typeof getManifest>) {
     const href = entityPageHref(entity, manifest);
     if (!href) return nothing;
     const m = { ...DEFAULT_WIKI_ENTITY_VIEW_MESSAGES, ...this.messages };
@@ -96,7 +92,7 @@ export class StrWikiEntityView extends StrElement {
   }
 
   override render() {
-    const manifest = getEntityManifest(this._config.entityManifest);
+    const manifest = getManifest(this._config.entityManifest);
     const affixes = manifest ? entityTypeAffixes(manifest) : undefined;
     const { linked, named, links } = entityRows(this.value, this._pages, affixes);
     if (!linked.length && !named.length && !links.length) return nothing;

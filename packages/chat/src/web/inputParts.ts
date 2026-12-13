@@ -7,12 +7,12 @@
 
 import type { MediaPluginConfig } from '@stufftr/plugin-media';
 import { deferredFile } from '@stufftr/plugin-media/browser';
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import '@stufftr/web/field-action-panel';
 import type { StrIconName } from '@stufftr/ui';
 import { icon, iconOrText } from '@stufftr/ui/web';
 import '@stufftr/ui/web/choice-list';
 import '@stufftr/ui/web/drop-zone';
+import { getField } from '@stufftr/plugins/fields';
 import type { PanelFieldAction } from '@stufftr/web/field-action-panel';
 import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
@@ -47,7 +47,7 @@ function mediaAction(input: StrChatInput) {
   if (!files || !input._mediaReady) return undefined;
   const label = fieldLabel(input, files);
   const [field] = fieldForm('media', label, files).fields;
-  const [media] = (field && pluginRegistry.get('media')?.getFieldActions?.(field)) || [];
+  const [media] = (field && getField('media')?.getFieldActions?.(field)) || [];
   if (!media) return undefined;
   const config = files.metadata as MediaPluginConfig | undefined;
   return { media, label, run: () => pickFiles(input, config?.accept) };

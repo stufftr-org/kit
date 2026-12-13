@@ -15,7 +15,7 @@ import {
 import { getFieldsByKind, isStructuredContentKind } from '@stufftr/manifest/manifestMappings';
 import { readPostRoles } from '@stufftr/manifest/postRoles';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
 
 /**
  * The field updates of the editors' update comments (`eventEditors`), one per line, in the
@@ -47,7 +47,7 @@ function serializeFieldValue(field: PostField, value: unknown): string | undefin
   if (typeof v === 'number' || typeof v === 'boolean') return String(v);
   if (Array.isArray(v)) return v.map(String).join(',');
   if (typeof v === 'object' && v !== null) {
-    const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+    const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
     const s = plugin?.serializeValue?.(v, field);
     return s || undefined;
   }
@@ -120,7 +120,7 @@ const contentValue = (
  * returns undefined) one value or all of them
  */
 const tagValue = (field: PostField, tagName: string, tags: string[][]): unknown => {
-  const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+  const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
   // Plugins that aggregate multiple tags (e.g. venue: g + i + location); undefined: the default
   const resolved = plugin?.resolveFromTags?.(tags, field);
   if (resolved === null) return undefined;

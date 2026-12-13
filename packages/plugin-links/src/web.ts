@@ -5,11 +5,9 @@
  * 1. Defines <str-link>, <str-embed>, <str-links-view> and <str-links-input>
  * 2. Registers the `links` field plugin (with tag names) in the shared PluginRegistry
  * 3. Shows links in note text that have a player (YouTube, Spotify, SoundCloud…) as the player
- *    (`registerLinkView`), e.g. in comments
+ *    (`registerView` with a `link` target), e.g. in comments
  */
 
-import { registerLinkView } from '@stufftr/plugins/entities';
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import { linksPlugin } from './core';
 import { viewLink } from './rules';
 import { linkRules } from './settings';
@@ -17,15 +15,18 @@ import { linkRules } from './settings';
 import './web/embed';
 import './web/link';
 import './web/linksField';
+import { registerField } from '@stufftr/plugins/fields';
+import { registerView } from '@stufftr/plugins/views';
 
-pluginRegistry.register({
+registerField({
   ...linksPlugin,
   inputTagName: 'str-links-input',
   viewTagName: 'str-links-view',
 });
 
-registerLinkView({
-  matches: (url) => viewLink(url, linkRules()).format === 'embed',
+registerView({
+  id: 'str-embed',
+  target: { link: (url) => viewLink(url, linkRules()).format === 'embed' },
   tagName: 'str-embed',
 });
 

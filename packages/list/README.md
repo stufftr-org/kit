@@ -101,8 +101,8 @@ published.
 
 - `listField(options)`, `listFieldPlugin`, `listChoices(value)`, `choiceValue(choice)`
 - `fieldPresets(field, manifest)`: the lists to offer first, those of the `saveField`'s entity manifest
-  (a `venue` field's `wikiEntity`, a `wiki-entity-picker`'s `entityManifest`, resolved through
-  `@stufftr/plugins/entities` once `@stufftr/wiki` is loaded), else the post manifest's own
+  (a `venue` field's `wikiEntity`, a `wiki-entity-picker`'s `entityManifest`, resolved with
+  `resolveManifestRef` of `@stufftr/manifest/registered`), else the post manifest's own
 - `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items, options)`: what the hook
   saves, and saving it
 
@@ -111,7 +111,7 @@ published.
 The web components use these, and so can any UI:
 
 ```typescript
-import { pluginRegistry } from "@stufftr/plugins/registry";
+import { registerField } from "@stufftr/plugins/fields";
 import {
   fieldPresets,
   listFieldPlugin,
@@ -122,7 +122,7 @@ import {
 } from "@stufftr/list";
 
 // Your input for the list field (the composer then doesn't load the web entry)
-pluginRegistry.register({ ...listFieldPlugin, inputTagName: "my-list-input" });
+registerField({ ...listFieldPlugin, inputTagName: "my-list-input" });
 
 // In your input: the user's lists, step by step
 let state = NOT_LOADED;
@@ -179,6 +179,9 @@ interface BookmarkList {
 
 ## `@stufftr/list/web`: the web components
 
+The composer and view load it for manifests with `uiPlugin: 'list'` once its stub is registered
+(`import '@stufftr/list/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
+
 ```html
 <script type="module">
   import "@stufftr/list/web";
@@ -201,8 +204,8 @@ interface BookmarkList {
 Importing it also:
 
 - gives the `list` field its input, `<str-list-input>`;
-- adds `<str-list-save>` to events made with manifests that have `lists` (`registerEventAction` of
-  `@stufftr/plugins/entities`): `<str-post-view>` shows it in the header, `<str-wiki-view>` next
+- adds `<str-list-save>` to events made with manifests that have `lists` (an action at
+  `event-header`, `registerAction` of `@stufftr/plugins/actions`): `<str-post-view>` shows it in the header, `<str-wiki-view>` next
   to the title, `<str-venue-view>` next to the venue's name.
 
 `<str-list-save>` and `<str-list-input>` show what they wait for: the signer (a remote signer or a

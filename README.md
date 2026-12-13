@@ -342,19 +342,17 @@ await signer.signEvent(event);
 
 **Status:** Complete
 
-Framework-agnostic plugin definitions and registry. Includes plugins for:
-
-- Stars (ratings)
-- Media (images/videos)
-- Markdown
-- Geo (location)
-- Hashtags
-- Venues
+The plugin interface: fields, views, actions and components, registered by id (see
+[PLUGINS.md](./PLUGINS.md)). The field plugins themselves (stars, media, Markdown, geo, hashtags,
+venues, …) are packages of their own (`@stufftr/plugin-*`); their `/stub` entries register them so
+they load when a manifest uses them.
 
 ```typescript
-import { getPlugin } from "@stufftr/plugins/registry";
+import "@stufftr/plugin-stars/stub";
+import { getField, loadField } from "@stufftr/plugins/fields";
 
-const starsPlugin = getPlugin("stars");
+await loadField("stars");
+const stars = getField("stars");
 ```
 
 ### [@stufftr/web](./packages/web) ✅

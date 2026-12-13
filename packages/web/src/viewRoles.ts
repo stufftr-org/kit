@@ -8,13 +8,12 @@ import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { fieldLabel } from '@stufftr/manifest/manifest';
 import { readPostRoles } from '@stufftr/manifest/postRoles';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
 import { html, nothing, type TemplateResult } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 
 /** The view element of a field's plugin, if it has one */
-const viewTagOf = (field: PostField): string | undefined =>
-  pluginRegistry.get(field.uiPlugin)?.viewTagName;
+const viewTagOf = (field: PostField): string | undefined => getField(field.uiPlugin)?.viewTagName;
 
 type EntityValue = { dTag?: string; displayName?: string; unlinked?: boolean };
 

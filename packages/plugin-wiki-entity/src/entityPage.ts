@@ -12,7 +12,8 @@
  * none is free, nothing is published, so another entity's page is never overwritten.
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
+import { getField } from '@stufftr/plugins/fields';
 import type { PostField } from '@stufftr/plugins/types';
 import {
   fetchEvents,
@@ -27,13 +28,11 @@ import {
   DEFAULT_WIKI_RELAYS,
   defaultResolver,
   distinguishingSuggestions,
-  type EntityManifestRef,
   entityDTagFor,
   entityTitleFor,
   entityTypeAffixes,
   fetchEntityVersions,
   manifestToWikiEvent,
-  resolveEntityManifest,
   WIKI_KIND,
   type WikiEvent,
 } from '@stufftr/wiki';
@@ -122,8 +121,8 @@ export async function createEntityPage(value: unknown, field: PostField): Promis
   if (!entity || typeof entity !== 'object' || !createsPage(entity)) return [];
   const config = (field.metadata ?? {}) as WikiEntityPickerConfig;
   const relays = config.relays ?? DEFAULT_WIKI_RELAYS;
-  const ref = config.entityManifest as EntityManifestRef;
-  const manifest = await resolveEntityManifest(ref, relays);
+  const ref = config.entityManifest as ManifestReference;
+  const manifest = await resolveManifestRef(ref, relays);
   if (!manifest) throw new Error(`Can't create the page of ${entity.displayName}: no page type`);
 
   const created = createdPages.get(createdKey(manifest.id, entity));
@@ -136,7 +135,7 @@ export async function createEntityPage(value: unknown, field: PostField): Promis
   const own = baseDTag ? await ownPageAt(baseDTag, entity, relays) : undefined;
   if (own && baseDTag) return [['a', buildWikiATag(own.pubkey, baseDTag)]];
   const candidates = distinguishingSuggestions(manifest, data, (f, v) =>
-    pluginRegistry.get(f.uiPlugin)?.qualifiers?.(v, f)
+    getField(f.uiPlugin)?.qualifiers?.(v, f)
   );
   const { status, qualifier } = await checkEntitySlug(manifest, data, { candidates, relays });
   const dTag = entityDTagFor(manifest, data, qualifier);

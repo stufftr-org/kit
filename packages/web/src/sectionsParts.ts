@@ -6,7 +6,7 @@
 
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
-import { kindViewFor, sectionViewFor } from '@stufftr/plugins/entities';
+import { viewForKind, viewForSection } from '@stufftr/plugins/views';
 import { type AlsoLinkOption, addressOf, postSnippet } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/signer';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -25,7 +25,7 @@ const openItem = (e: Event, item: SignedEvent) => {
   const details = e.target as HTMLDetailsElement;
   if (!details.open || details.querySelector('.item-view')) return;
   const address = addressOf(item);
-  const kindView = address ? kindViewFor(item.kind) : undefined;
+  const kindView = address ? viewForKind(item.kind) : undefined;
   const view = document.createElement(kindView?.tagName ?? 'str-post-view') as HTMLElement & {
     address?: string;
     event?: SignedEvent;
@@ -62,8 +62,8 @@ export const renderView = (
   list: () => TemplateResult
 ): TemplateResult => {
   const registered =
-    section.view && section.view !== 'list' ? sectionViewFor(section.view) : undefined;
-  if (!registered) return list();
+    section.view && section.view !== 'list' ? viewForSection(section.view) : undefined;
+  if (!registered?.tagName) return list();
   const tag = unsafeStatic(registered.tagName);
   return staticHtml`<${tag} .items=${items} .section=${section} .relays=${relays}></${tag}>`;
 };

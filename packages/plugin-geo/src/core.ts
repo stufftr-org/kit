@@ -13,8 +13,9 @@
  *   9 chars ≈ ±2.4 m  (a door; chat shares places this way)
  */
 
+import { geoInput } from './input';
 import { decodeGeohash, isValidGeohash } from '@stufftr/core/helpers/geohash';
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
 export interface GeoPluginConfig {
   /** Geohash precision (4-9 chars). Default 6 (~610 m). */
@@ -29,7 +30,8 @@ export { decodeGeohash, encodeGeohash, type GeoCoordinates } from '@stufftr/core
 
 // ── Plugin definition ───────────────────────────────────────────────
 
-export const geoPlugin: NostrUIPlugin = {
+export const geoPlugin: FieldPlugin = {
+  input: geoInput,
   id: 'geo',
   type: 'geo',
 

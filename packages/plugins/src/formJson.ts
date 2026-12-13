@@ -14,12 +14,12 @@ import {
   type JsonSchema,
 } from '@stufftr/manifest/formJson';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { pluginRegistry } from './registry';
-import type { FormJsonSuggestion, NostrUIPlugin } from './types';
+import { getField } from './fields';
+import type { FieldPlugin, FormJsonSuggestion } from './types';
 
-type GetPlugin = (id: string) => NostrUIPlugin | undefined;
+type GetPlugin = (id: string) => FieldPlugin | undefined;
 
-const defaultGetPlugin: GetPlugin = (id) => pluginRegistry.get(id);
+const defaultGetPlugin: GetPlugin = (id) => getField(id);
 
 /**
  * The JSON Schema of `manifest`'s form data, with the registered plugins' schemas. Fields of a

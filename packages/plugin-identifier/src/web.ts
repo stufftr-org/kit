@@ -1,7 +1,6 @@
-import { pluginRegistry } from '@stufftr/plugins/registry';
-
 import { identifierPlugin } from './core';
+import { registerField } from '@stufftr/plugins/fields';
 
-pluginRegistry.register(identifierPlugin);
+registerField(identifierPlugin);
 
 export { identifierPlugin } from './core';

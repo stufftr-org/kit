@@ -4,6 +4,9 @@
  * Universal, framework-independent UI for stufftr.
  */
 
+// The standard kind-1 manifest's fields, loaded on demand
+import './standardFields';
+
 // Components
 export { NostrPostComposer } from './composer';
 export { addFilesToComposer } from './composerFiles';

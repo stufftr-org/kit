@@ -38,7 +38,7 @@ with a map field):
 
 ```html
 <script type="module">
-  import { pluginRegistry } from 'https://stufftr-org.github.io/kit/split/base.js';
+  import { registerField } from 'https://stufftr-org.github.io/kit/split/base.js';
   import 'https://stufftr-org.github.io/kit/split/calendar.js';
 </script>
 ```
@@ -106,7 +106,7 @@ Exports: `accountChat`, `addChatTransport`, `allowNotifications`, `browserChatSi
 `canSaveChat`, `chatHistoryPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`,
 `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `messageActionsFor`, `nameOf`,
 `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `parsePeople`,
-`pictureOf`, `registerMessageAction`, `registerMessageView`, `saveChat`, `showNotifications`,
+`pictureOf`, `saveChat`, `showNotifications`,
 `startChatHistory`, `startOfflineCache`, `textMessage`,
 `typedContent`, `typedMessage`. See [@stufftr/chat](../chat/README.md).
 
@@ -175,7 +175,7 @@ The bundle re-exports utilities for advanced usage:
 ```html
 <script type="module">
   import {
-    pluginRegistry,
+    getField,
     signAndPublish,
     getUserRelays,
     validateManifest,
@@ -193,7 +193,7 @@ The bundle re-exports utilities for advanced usage:
 ```html
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 <script>
-  const { pluginRegistry, signAndPublish, getUserRelays, decodeGeohash } =
+  const { getField, signAndPublish, getUserRelays, decodeGeohash } =
     NostrPost;
 
   console.log(decodeGeohash("dr5reg"));
@@ -209,9 +209,20 @@ The bundle re-exports utilities for advanced usage:
 - `fieldOptionLabel(field, value)`, `groupFieldOptions(field)`, `matchFieldOption(field, text)`: an enum field's option labels and groups, and the option a stored text stands for (see [MANIFEST.md](../../MANIFEST.md#enum-options))
 - `coordinateEvents`, `validateFormData`
 
-**Plugin Registry**
+**Plugins** (fields, views, actions, components by id; see [PLUGINS.md](../../PLUGINS.md))
 
-- `pluginRegistry`
+The bundle registers every built-in field as a stub: a field's input and view load when a manifest
+uses it.
+
+- `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`: field plugins
+  (a stub with `load`, or the whole plugin; a later registration wins)
+- `registerView({ id, target, tagName })`, `viewForKind`, `viewForLink`, `viewForSection`: how
+  events of a kind, links or a page section's items show
+- `registerAction({ id, place, tagName, matches?, … })`, `getAction`, `loadAction`, `actionsAt(place)`,
+  `actionsFor(place, manifest)`: controls and menu items (`event-header`, `event-menu`,
+  `message-menu`, `entity-create`, …)
+- `registerComponent`, `getComponent`, `loadComponent`: components by registry id
+- `registerAll(plugins)`, `addSort(sort, register)`: plugins as data (`{ sort, id, … }`)
 
 **Form data as JSON** (e.g. an AI's structured output; see [PLUGINS.md](../../PLUGINS.md#a-posts-form-data-as-json))
 
@@ -535,14 +546,14 @@ The bundle re-exports utilities for advanced usage:
 - `manifestToWikiEvent`, `wikiEventToManifestData`, `unmappedTableRows`, `buildWikiATag`,
   `extractExternalIds`, `externalIdLink`, `entityLinks`, `manifestLinks`, `normalizeDTag`
 - `defaultResolver`, `collectEntityATags`, `fetchEntityVersions`, `checkEntityDTag`
-- `registerEntityManifest`, `getEntityManifest`, `resolveEntityManifest`: entity manifests by id,
+- `registerManifest`, `getManifest`, `resolveManifestRef`: entity manifests by id,
   inline, or by a published manifest's `30078:` address
 - `pageLinkValue(page)`: a field value linking a wiki page (for a section's "Add"); the posts linking
   a page come from `fetchSection` with `sectionTarget(versions)`
 - Sections (`sections` of a manifest, MANIFEST.md): `fetchSection(section, target)`,
   `sectionFilters`, `matchesSection`, `sectionStats`, `sectionTarget(events)`, `postSnippet(event)`;
   `<str-post-sections .sections .target>` shows them (wiki pages and calendar events' pages do;
-  `hide-sections` hides them); `registerSectionView({ view, tagName })` adds a view. With
+  `hide-sections` hides them); `registerView({ id, target: { section: view }, tagName })` adds a view. With
   `.manifest` (the page's or event's own), "Add" offers the pages its fields link (`add.also`) as
   "Also show on" checkboxes: `loadAlsoLinks(section, manifest, address)`, `alsoLinkOptions`,
   `alsoLinkTags(addresses)` (the composer's `extraTags`)
@@ -552,14 +563,13 @@ The bundle re-exports utilities for advanced usage:
   keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the
   posts referencing addresses or event ids (comments included); `<str-media-gallery>` shows their
   media (a section's `gallery` view); a photo opens in `<str-lightbox>` (see the design system)
-- `registerEntityCreator({ tagName, matches })`, `entityCreatorFor(manifest)`: a plugin's own "+ Create"
-  form in the entity picker for the types it can fill (the venue plugin creates venue pages from OSM)
+- `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it
+  can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
 - `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`);
   `deploySite(files, options)` (see `@stufftr/nsite`)
-- `registerEventMenuItem({ id, label, tagName, load?, attributes? })`: an item in posts' "⋯" menu (see
-  [PLUGINS.md](../../PLUGINS.md))
-- `registerEventAction({ tagName, matches })`, `eventActionsFor(manifest)`: a plugin's control shown with
-  events made with a manifest, in `<str-post-view>` and `<str-wiki-view>` (the list plugin's Save button)
+- An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a
+  manifest (in `<str-post-view>` and `<str-wiki-view>`, the list plugin's Save button) one at
+  `event-header` with `matches` (see [PLUGINS.md](../../PLUGINS.md))
 - `searchEntities`, `entityTypeAffixes`
 - `setEntityPageHref((entity, manifest) => href)`: where an entity's own page opens in your app;
   a post's view (`<str-wiki-entity-view>`, e.g. a gig's performers) links each page there ("Open page")

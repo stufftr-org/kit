@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { registerEventAction } from '@stufftr/plugins/entities';
+
+import { registerAction } from '@stufftr/plugins/actions';
 import { describe, expect, it } from 'vitest';
 import { eventTarget } from './viewActions';
 
@@ -12,7 +13,12 @@ describe('<str-post-view> event actions', () => {
         target?: string;
       }
     );
-    registerEventAction({ tagName: 'test-post-action', matches: (m) => m.id === 'review-test' });
+    registerAction({
+      id: 'test-post-action',
+      place: 'event-header',
+      tagName: 'test-post-action',
+      matches: (m) => m.id === 'review-test',
+    });
     const view = document.createElement('str-post-view') as unknown as HTMLElement &
       Record<string, unknown>;
     view.manifest = { id: 'review-test', version: '1', fields: [] };

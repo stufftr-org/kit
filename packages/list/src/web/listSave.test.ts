@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/signer', () => import('../testRelay.testHelpers').then((m) => m.signerMock));
 
-import { provideEntityManifests } from '@stufftr/plugins/entities';
 import { createList } from '../lists';
 import { relay } from '../testRelay.testHelpers';
 import './listSave';
@@ -122,11 +121,6 @@ const venueManifest = {
   listType: 'venue',
   fields: [],
 };
-
-// What @stufftr/wiki provides: inline manifests resolve to themselves
-provideEntityManifests({
-  resolve: async (ref) => (typeof ref === 'object' ? (ref as never) : undefined),
-});
 
 describe('preset lists', () => {
   it('<str-list-save> offers the manifest presets first and creates one when ticked', async () => {

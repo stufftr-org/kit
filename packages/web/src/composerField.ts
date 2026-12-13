@@ -9,11 +9,10 @@ import type { Completer } from './composerCompletion';
 import './composerCompletion';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import type {
   FieldActionContext,
   FieldActionSetting,
-  NostrUIPlugin,
+  FieldPlugin,
   TextareaEventContext,
 } from '@stufftr/plugins/types';
 import { iconOrText } from '@stufftr/ui/web';
@@ -23,6 +22,7 @@ import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { CompletionMessages } from './completionMessages';
 import { renderEnumInput } from './composerEnum';
 import './fieldActionPanel';
+import { getField } from '@stufftr/plugins/fields';
 
 type NumberFieldConfig = {
   min?: number;
@@ -110,7 +110,7 @@ function getPluginIcon(field: PostField): string {
  */
 export function renderFieldView(field: PostField, value: unknown): TemplateResult {
   if (field.uiPlugin) {
-    const plugin = pluginRegistry.get(field.uiPlugin);
+    const plugin = getField(field.uiPlugin);
     if (plugin?.viewTagName) {
       const tag = unsafeStatic(plugin.viewTagName);
       return staticHtml`<${tag} .value=${value} .field=${field}></${tag}>`;
@@ -128,7 +128,7 @@ export function renderFieldInput(
   ctx: FieldRenderContext
 ): TemplateResult {
   if (field.uiPlugin) {
-    const plugin = pluginRegistry.get(field.uiPlugin);
+    const plugin = getField(field.uiPlugin);
     if (plugin?.inputTagName) {
       const tag = unsafeStatic(plugin.inputTagName);
       // The manifest too, for inputs that use other fields (e.g. the list field's saveField)
@@ -221,7 +221,7 @@ function renderTextarea(
 /** Completions while typing (e.g. `@` mentions) from the plugins attached to this field */
 function getTextareaCompleters(field: PostField, ctx: FieldRenderContext): Completer[] {
   return (ctx.attachedByTarget.get(field.id) ?? []).flatMap((attachedField) => {
-    const completion = pluginRegistry.get(attachedField.uiPlugin)?.textareaCompletion;
+    const completion = getField(attachedField.uiPlugin)?.textareaCompletion;
     return completion ? [{ ...completion, field: attachedField }] : [];
   });
 }
@@ -239,11 +239,11 @@ function getTextareaEventHandlers(
 } {
   const attached = ctx.attachedByTarget.get(field.id) ?? [];
   type Bound<H> = { handler: NonNullable<H>; attachedField: PostField };
-  const pasteHandlers: Bound<NostrUIPlugin['handleTextareaPaste']>[] = [];
-  const dropHandlers: Bound<NostrUIPlugin['handleTextareaDrop']>[] = [];
+  const pasteHandlers: Bound<FieldPlugin['handleTextareaPaste']>[] = [];
+  const dropHandlers: Bound<FieldPlugin['handleTextareaDrop']>[] = [];
 
   for (const attachedField of attached) {
-    const plugin = pluginRegistry.get(attachedField.uiPlugin) as NostrUIPlugin | undefined;
+    const plugin = getField(attachedField.uiPlugin) as FieldPlugin | undefined;
     if (plugin?.handleTextareaPaste) {
       pasteHandlers.push({ handler: plugin.handleTextareaPaste.bind(plugin), attachedField });
     }
@@ -286,7 +286,7 @@ function getFieldActions(field: PostField, ctx: FieldRenderContext): BoundFieldA
   const actions: BoundFieldAction[] = [];
 
   for (const attachedField of attached) {
-    const plugin = pluginRegistry.get(attachedField.uiPlugin) as NostrUIPlugin | undefined;
+    const plugin = getField(attachedField.uiPlugin) as FieldPlugin | undefined;
     if (!plugin?.getFieldActions) continue;
     const fieldActions = plugin.getFieldActions(attachedField);
     // Wire up onClick context
@@ -317,8 +317,7 @@ function getFieldActions(field: PostField, ctx: FieldRenderContext): BoundFieldA
 
 /** An attached field whose plugin adds its own toolbar buttons (e.g. media's "Add media") */
 const hasOwnActions = (field: PostField): boolean =>
-  ((pluginRegistry.get(field.uiPlugin) as NostrUIPlugin | undefined)?.getFieldActions?.(field)
-    .length ?? 0) > 0;
+  ((getField(field.uiPlugin) as FieldPlugin | undefined)?.getFieldActions?.(field).length ?? 0) > 0;
 
 const hasValue = (value: unknown): boolean =>
   Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== '';

@@ -31,6 +31,9 @@ import '@stufftr/plugin-qr/web';
 html`<str-qr .text=${'bitcoin:bc1q…'}></str-qr>`;
 ```
 
+The composer and view load it for manifests with `uiPlugin: 'qr'` once its stub is registered
+(`import '@stufftr/plugin-qr/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
+
 - `<str-qr>`: the code, the text under it (long ones, like invoices, shortened in the middle; Copy
   copies all of it), Copy (`<str-copy>` of `@stufftr/ui`) and a link that opens it: "Open in
   wallet" for `lightning:`, `bitcoin:` and `nostr:` URIs, "Open link" for `https:` (new tab,

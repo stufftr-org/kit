@@ -16,9 +16,7 @@
       "@stufftr/list": ["../list/dist/index.d.ts"],
       "@stufftr/list/web": ["../list/dist/web.d.ts"],
       "@stufftr/plugin-profile/web": ["../plugin-profile/dist/web.d.ts"],
-      "@stufftr/plugins/entities": ["../plugins/dist/entities.d.ts"],
-      "@stufftr/plugins/registry": ["../plugins/dist/registry.d.ts"],
-      "@stufftr/plugins/types": ["../plugins/dist/types.d.ts"]
+      "@stufftr/plugins/*": ["../plugins/dist/*.d.ts"]
     }
   },
   "include": ["src/**/*"]

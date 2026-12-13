@@ -5,12 +5,11 @@
  * found on) and its JSON, or open the raw-data panel (`rawEventData`, `@stufftr/posts`).
  * <str-post-view> shows it in every post's header; `hide-menu` there turns it off. A post in
  * the test-mode log also gets "Publish for real", which opens <str-dry-run-publish>. Packages
- * add items of their own (`registerEventMenuItem`); "On this device" is one.
+ * add items of their own (`registerAction` at `event-menu`); "On this device" is one.
  * `no-<id>` on the menu or anything around it leaves an item out (`no-embed`, `no-local`).
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { type EventMenuItem, eventMenuItems } from '@stufftr/plugins/entities';
 import { type RawEventData, rawEventData } from '@stufftr/posts';
 import { DRY_RUN_CHANGE_EVENT, getDryRunEntries, type SignedEvent } from '@stufftr/signer';
 import { isWithin, StrElement, strStyles } from '@stufftr/ui/web';
@@ -22,6 +21,7 @@ import '@stufftr/ui/web/dialog';
 import type { StrDialog } from '@stufftr/ui/web/dialog';
 import './dryRunPublish';
 import './localMenuItem';
+import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import type { DryRunPublishMessages } from './dryRunPublishMessages';
 import { DEFAULT_POST_MENU_MESSAGES, type PostMenuMessages } from './postMenuMessages';
 import { type CopyTarget, copyText, renderMenuItems, renderRawPanel } from './postMenuPanel';
@@ -46,7 +46,8 @@ const itemProperties = (event?: SignedEvent, composer?: MenuComposer): object =>
 };
 
 /** An item's element, with its attributes and properties */
-const renderItem = (item: EventMenuItem, properties: object) => {
+const renderItem = (item: Action, properties: object) => {
+  if (!item.tagName) return nothing;
   const attributes = Object.entries(item.attributes ?? {}).map(([k, v]) => `${k}="${v}"`);
   const tag = unsafeStatic(item.tagName);
   return staticHtml`<${tag}
@@ -77,7 +78,7 @@ export class NostrPostMenu extends StrElement {
   /** The "Publish for real" dialog is open: its panel is made fresh each time */
   @state() _publishOpen = false;
   /** The package's item whose dialog is open */
-  @state() _item?: EventMenuItem;
+  @state() _item?: Action;
   @state() _counts: Record<string, number> = {};
   @query('str-dialog.raw-dialog') _dialog?: StrDialog;
   @query('str-dialog.publish-dialog') _publishDialog?: StrDialog;
@@ -131,7 +132,7 @@ export class NostrPostMenu extends StrElement {
   _toggle(): void {
     this._open = !this._open;
     if (!this._open) return;
-    for (const { id, count } of eventMenuItems()) {
+    for (const { id, count } of actionsAt('event-menu')) {
       void count?.().then(
         (n) => {
           this._counts = { ...this._counts, [id]: n };
@@ -141,7 +142,7 @@ export class NostrPostMenu extends StrElement {
     }
   }
 
-  async _showItem(item: EventMenuItem): Promise<void> {
+  async _showItem(item: Action): Promise<void> {
     this._open = false;
     await item.load?.();
     this._item = item;
@@ -178,7 +179,7 @@ export class NostrPostMenu extends StrElement {
               copied: this._copied,
               onCopy: (target) => void this._copy(target),
               onRaw: () => this._showRaw(),
-              items: eventMenuItems().filter((item) => !isWithin(this, `no-${item.id}`)),
+              items: actionsAt('event-menu').filter((item) => !isWithin(this, `no-${item.id}`)),
               onItem: (item) => void this._showItem(item),
               counts: this._counts,
               onPublish: this._logged

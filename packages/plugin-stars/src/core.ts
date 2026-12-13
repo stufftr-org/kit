@@ -5,7 +5,8 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { starsInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
 export interface StarsPluginConfig {
   min?: number;
@@ -14,7 +15,8 @@ export interface StarsPluginConfig {
   showNumber?: boolean;
 }
 
-export const starsPlugin: NostrUIPlugin = {
+export const starsPlugin: FieldPlugin = {
+  input: starsInput,
   id: 'stars',
   type: 'number',
 

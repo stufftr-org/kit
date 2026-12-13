@@ -7,14 +7,13 @@
  * `@city` and `@name` are derived from the picked venue's address.
  */
 
+import { getManifest, type ManifestReference } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import {
-  type EntityManifestRef,
   type EntityTypeAffixes,
   entityDTagFor,
   entityTypeAffixes,
-  getEntityManifest,
   normalizeDTag,
   type WikiEvent,
 } from '@stufftr/wiki';
@@ -266,7 +265,7 @@ export function venuePageOf(
   tags: string[][],
   field: PostField | undefined
 ): { pubkey: string; dTag: string } | undefined {
-  const manifest = getEntityManifest(field?.metadata?.wikiEntity as EntityManifestRef | undefined);
+  const manifest = getManifest(field?.metadata?.wikiEntity as ManifestReference | undefined);
   const { prefix, suffix } = manifest
     ? entityTypeAffixes(manifest)
     : { prefix: '', suffix: VENUE_SUFFIX };

@@ -8,7 +8,8 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { hashtagInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
 export interface HashtagPluginConfig {
   /** Maximum number of hashtags allowed. Default: 20 */
@@ -42,7 +43,8 @@ export const extractHashtags = (text: string): string[] => {
   return [...new Set(matches.map(normalizeTag).filter((tag) => tag && !isNumber(tag)))];
 };
 
-export const hashtagPlugin: NostrUIPlugin = {
+export const hashtagPlugin: FieldPlugin = {
+  input: hashtagInput,
   id: 'hashtag',
   type: 'string',
 

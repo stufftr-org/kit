@@ -6,13 +6,13 @@
  * 2. Registers the profile plugin (with tag names) in the shared PluginRegistry
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import { profilePlugin } from './core';
 
 import './web/profileInput';
 import './web/profileView';
+import { registerField } from '@stufftr/plugins/fields';
 
-pluginRegistry.register({
+registerField({
   ...profilePlugin,
   inputTagName: 'str-profile-input',
   viewTagName: 'str-profile-view',

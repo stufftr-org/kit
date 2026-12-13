@@ -1,7 +1,7 @@
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { registerField } from '@stufftr/plugins/fields';
 import { describe, expect, it } from 'vitest';
 import { alsoLinkOptions, alsoLinkTags } from './alsoLinks';
 
@@ -11,7 +11,7 @@ const band = `30818:${pk}:naraka-musician`;
 const gig = `31923:${pk}:gig`;
 
 // A venue field reading its page from the tags, as the venue plugin does
-pluginRegistry.register({
+registerField({
   id: 'test-venue',
   validate: () => ({ success: true, data: undefined }),
   formatValue: () => '',

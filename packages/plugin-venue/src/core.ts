@@ -13,8 +13,9 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { venueInput } from './input';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { googleCidIdentifier } from './googleLink';
 import { parseVenueJson, venueJsonSchema } from './venueJson';
 import { venuePageOf } from './wikiEntity';
@@ -296,7 +297,8 @@ const publishedLevel = (venue: VenueData, field: PostField): VenueLevel => {
 
 // ── Plugin definition ───────────────────────────────────────────────
 
-export const venuePlugin: NostrUIPlugin = {
+export const venuePlugin: FieldPlugin = {
+  input: venueInput,
   id: 'venue',
   type: 'geo',
 

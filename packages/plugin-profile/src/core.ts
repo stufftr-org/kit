@@ -6,9 +6,10 @@
  * mention). No DOM dependencies — safe for SSR/Node.
  */
 
+import { profileInput } from './input';
 import { decodeProfile, encodeNpub } from '@stufftr/core/nostr/nip19';
 import type {
-  NostrUIPlugin,
+  FieldPlugin,
   PostField,
   Result,
   TextCompletion,
@@ -133,7 +134,8 @@ const invalid = (field: PostField, message: string, code: string) => ({
 
 // ── Plugin definition ───────────────────────────────────────────────
 
-export const profilePlugin: NostrUIPlugin = {
+export const profilePlugin: FieldPlugin = {
+  input: profileInput,
   id: 'profile',
   type: 'profile',
 

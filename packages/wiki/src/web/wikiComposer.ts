@@ -1,6 +1,6 @@
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
 import { SIGNING_EVENT, type SigningDetail } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -177,7 +177,7 @@ export class NostrWikiComposer extends StrElement {
   private _suggestions(): string[] {
     if (!this.manifest) return [];
     return distinguishingSuggestions(this.manifest, this._formData, (field, value) =>
-      pluginRegistry.get(field.uiPlugin)?.qualifiers?.(value, field)
+      getField(field.uiPlugin)?.qualifiers?.(value, field)
     );
   }
 
@@ -456,7 +456,7 @@ export class NostrWikiComposer extends StrElement {
     }
 
     // Plugin web components aren't labelable elements, so their label has no `for`.
-    const plugin = pluginRegistry.get(f.uiPlugin);
+    const plugin = getField(f.uiPlugin);
     const control = plugin?.inputTagName
       ? this._renderPluginControl(f, value, plugin.inputTagName)
       : renderNativeControl(f, value, (v) => this._onFieldChange(f.id, v), this._m);

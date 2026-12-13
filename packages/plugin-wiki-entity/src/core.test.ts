@@ -1,4 +1,4 @@
-import type { NostrUIPlugin, PostField } from '@stufftr/plugins/types';
+import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import {
   createTarget,
@@ -12,10 +12,10 @@ import {
 } from './core';
 
 // Resolve optional plugin hooks once, failing loudly if one is missing.
-function hook<K extends keyof NostrUIPlugin>(name: K): NonNullable<NostrUIPlugin[K]> {
+function hook<K extends keyof FieldPlugin>(name: K): NonNullable<FieldPlugin[K]> {
   const fn = wikiEntityPickerPlugin[name];
   if (!fn) throw new Error(`wikiEntityPickerPlugin.${String(name)} is not defined`);
-  return fn as NonNullable<NostrUIPlugin[K]>;
+  return fn as NonNullable<FieldPlugin[K]>;
 }
 const validate = hook('validate');
 const serializeValue = hook('serializeValue');

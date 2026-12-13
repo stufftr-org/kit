@@ -9,9 +9,10 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { dateInput } from './input';
 import type {
   NostrTarget,
-  NostrUIPlugin,
+  FieldPlugin,
   PostField,
   Result,
   ValidationError,
@@ -141,7 +142,8 @@ const fieldError = (field: PostField, message: string, code: string): Validation
 
 // ── Plugin definition ───────────────────────────────────────────────
 
-export const datePlugin: NostrUIPlugin = {
+export const datePlugin: FieldPlugin = {
+  input: dateInput,
   id: 'date',
   type: 'date',
 

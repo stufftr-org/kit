@@ -1,6 +1,7 @@
 import { memorySettings } from '@stufftr/local';
+import { registerAction } from '@stufftr/plugins/actions';
 import { describe, expect, it } from 'vitest';
-import { messageActionsFor, registerMessageAction } from './actions';
+import { type MessageAction, messageActionsFor } from './actions';
 import {
   deletion,
   edit,
@@ -141,13 +142,14 @@ describe('typed messages', () => {
   });
 
   it('get the actions registered for them, in chats secure enough', () => {
-    const stop = registerMessageAction({
+    const stop = registerAction({
       id: 'accept',
       label: 'Accept',
+      place: 'message-menu',
       types: ['app/offer'],
       minSecurity: 'high',
       run: () => undefined,
-    });
+    } satisfies MessageAction);
     expect(messageActionsFor(message(offer), 'high')).toHaveLength(1);
     expect(messageActionsFor(message(offer), 'basic')).toHaveLength(0);
     expect(messageActionsFor(message(textMessage('hi')), 'high')).toHaveLength(0);

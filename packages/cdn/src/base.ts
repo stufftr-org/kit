@@ -8,6 +8,22 @@
  */
 
 import '@stufftr/web';
+// Every built-in field as a stub: its input and view load when a manifest uses it
+import '@stufftr/list/stub';
+import '@stufftr/plugin-date/stub';
+import '@stufftr/plugin-geo/stub';
+import '@stufftr/plugin-hashtag/stub';
+import '@stufftr/plugin-identifier/stub';
+import '@stufftr/plugin-links/stub';
+import '@stufftr/plugin-markdown/stub';
+import '@stufftr/plugin-media/stub';
+import '@stufftr/plugin-payment/stub';
+import '@stufftr/plugin-profile/stub';
+import '@stufftr/plugin-qr/stub';
+import '@stufftr/plugin-reference/stub';
+import '@stufftr/plugin-stars/stub';
+import '@stufftr/plugin-venue/stub';
+import '@stufftr/plugin-wiki-entity/stub';
 import '@stufftr/embed/web';
 import '@stufftr/local/web';
 import '@stufftr/local/web/relay-health';
@@ -142,6 +158,15 @@ export {
 } from '@stufftr/manifest/manifest';
 export { type PostSection, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
 export { deploySite } from '@stufftr/nsite';
+// Plugins: fields, views, actions, components, registered by id (later wins), loaded on demand
+export {
+  type Action,
+  actionsAt,
+  actionsFor,
+  getAction,
+  loadAction,
+  registerAction,
+} from '@stufftr/plugins/actions';
 // Background work (uploads, relay sends) shown by <str-activity> in a corner of the page
 export {
   type Activity,
@@ -154,19 +179,27 @@ export {
   subscribeActivities,
   waitForPublishBlockers,
 } from '@stufftr/plugins/activity';
-// How a page section shows (`view`): register your own element under a name
+export { getComponent, loadComponent, registerComponent } from '@stufftr/plugins/components';
 export {
-  registerEventMenuItem,
-  registerSectionView,
-  type SectionView,
-  sectionViewFor,
-} from '@stufftr/plugins/entities';
+  getField,
+  listFields,
+  loadField,
+  loadFieldsFor,
+  registerField,
+} from '@stufftr/plugins/fields';
 // A manifest's form data as JSON (e.g. an AI's structured output); the plugins' versions
 export { formJsonSchema, parseFormJson } from '@stufftr/plugins/formJson';
-// Plugin registry
-export { pluginRegistry } from '@stufftr/plugins/registry';
+export { addSort, registerAll } from '@stufftr/plugins/registerAll';
 // Asking the app to sign the user in (uploads, publishing)
 export { onSignInNeeded, requestSignIn, type SignInReason } from '@stufftr/plugins/signIn';
+// How a page section shows (`view`): register your own element under a name
+export {
+  registerView,
+  type View,
+  viewForKind,
+  viewForLink,
+  viewForSection,
+} from '@stufftr/plugins/views';
 // Publishing and reading posts without the components (@stufftr/posts)
 // Post presets (#427): a manifest, values and settings the user picks; kept as settings (on the
 // device, or synced with split/sync.js and presetSyncPart)

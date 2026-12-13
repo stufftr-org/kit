@@ -1,5 +1,5 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { registerField } from '@stufftr/plugins/fields';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   manifestToWikiEvent,
@@ -595,13 +595,15 @@ describe('manifestToWikiEvent edge cases', () => {
   });
 });
 
+let unregister = () => {};
+
 describe('manifestToWikiEvent plugin extraTags', () => {
   afterEach(() => {
-    pluginRegistry.unregister('test-extra');
+    unregister();
   });
 
   it('emits extraTags once per field even with several tag targets', () => {
-    pluginRegistry.register({
+    unregister = registerField({
       id: 'test-extra',
       type: 'string',
       extraTags: () => [['i', 'ext:1']],

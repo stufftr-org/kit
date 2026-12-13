@@ -125,8 +125,8 @@ import '@stufftr/plugin-links/web';
 ```
 
 Defines `<str-link>`, `<str-embed>`, `<str-links-view>` and `<str-links-input>`, and registers the
-plugin with the last two. The composer and view load it by themselves for manifests that use it. It also registers `<str-embed>` as the link view (`registerLinkView`,
-`@stufftr/plugins/entities`) for links with a player, so a post's or comment's YouTube link
+plugin with the last two. The composer and view load it for manifests that use it once its stub is registered (`import '@stufftr/plugin-links/stub'`; the CDN bundle does). It also registers `<str-embed>` as the link view (`registerView` with a `link` target,
+`@stufftr/plugins/views`) for links with a player, so a post's or comment's YouTube link
 shows as the player.
 
 - `<str-link>`: one link (`.url`, or `.entry` with a label, icon and description), as its rule

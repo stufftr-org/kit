@@ -6,13 +6,13 @@
  * 2. Registers the `qr` field plugin (with tag names) in the shared PluginRegistry
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import { qrPlugin } from './core';
 
 import './web/qr';
 import './web/qrField';
+import { registerField } from '@stufftr/plugins/fields';
 
-pluginRegistry.register({
+registerField({
   ...qrPlugin,
   inputTagName: 'str-qr-input',
   viewTagName: 'str-qr-view',

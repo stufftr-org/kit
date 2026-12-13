@@ -15,8 +15,8 @@ import type {
   NostrPostManifest,
 } from '@stufftr/manifest/types';
 import { publishBlockers, waitForPublishBlockers } from '@stufftr/plugins/activity';
+import { getField } from '@stufftr/plugins/fields';
 import { runAfterPublish, runPublishHooks } from '@stufftr/plugins/publish';
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import { requestSignIn } from '@stufftr/plugins/signIn';
 import { getPublicKey, isSignerTimeout, type SignedEvent, signAndPublish } from '@stufftr/signer';
 import { parseExtraTags } from './formData';
@@ -81,7 +81,7 @@ export const validateWithPlugins = (
   const errors: Record<string, string> = {};
   for (const field of manifest.fields) {
     const value = formData[field.id];
-    const validate = pluginRegistry.get(field.uiPlugin)?.validate;
+    const validate = getField(field.uiPlugin)?.validate;
     if (value === undefined || !validate) continue;
     const activeTargets = getFieldTargets(field).filter((t) => activeKinds.includes(t.kind));
     const result = validate(
@@ -117,9 +117,7 @@ export const validateAndCoordinate = (
     return { validationError: { type: 'manifest', message: `Invalid manifest: ${message}` } };
   }
 
-  const enrichedData = prepareFormData(manifest, formData, (pluginId) =>
-    pluginRegistry.get(pluginId)
-  );
+  const enrichedData = prepareFormData(manifest, formData, (pluginId) => getField(pluginId));
 
   const pluginErrors = validateWithPlugins(manifest, enrichedData, opts.selectedFormatId);
   if (Object.keys(pluginErrors).length > 0) {
@@ -135,11 +133,11 @@ export const validateAndCoordinate = (
     manifestRef: opts.manifestRef,
     dTag: addressableDTag,
     tagSerializer: (value, field) => {
-      const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+      const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
       return plugin?.serializeValue?.(value, field);
     },
     extraTagsFn: (value, field) => {
-      const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+      const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
       return plugin?.extraTags?.(value, field);
     },
   });

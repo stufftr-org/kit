@@ -3,6 +3,7 @@
  * form, a flow step, another app). Outputs come back as messages through `reply`.
  */
 
+import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import { typedContent } from './messages';
 import { isAtLeast } from './security';
 import type { ChatMessage, Conversation, MessageDraft, Result, SecurityLevel } from './types';
@@ -17,10 +18,15 @@ export interface MessageActionContext {
   reply: (draft: MessageDraft) => Promise<Result<ChatMessage>>;
 }
 
-export interface MessageAction {
+/**
+ * An action offered in messages' menus: registered with `registerAction`
+ * (`@stufftr/plugins/actions`) at the place `message-menu`
+ */
+export interface MessageAction extends Action {
   /** A later action with the same id replaces it */
   id: string;
   label: string;
+  place: 'message-menu';
   /** Messages it applies to: a kind, a typed message's type, or a manifest's address */
   kinds?: readonly number[];
   types?: readonly string[];
@@ -32,20 +38,6 @@ export interface MessageAction {
    * `close`.
    */
   run: (context: MessageActionContext) => unknown;
-}
-
-// Module state: actions register once when their app or package loads
-const actions: MessageAction[] = [];
-
-/** Adds an action to messages; returns the function that removes it */
-export function registerMessageAction(action: MessageAction): () => void {
-  const at = actions.findIndex((a) => a.id === action.id);
-  if (at >= 0) actions[at] = action;
-  else actions.push(action);
-  return () => {
-    const index = actions.indexOf(action);
-    if (index >= 0) actions.splice(index, 1);
-  };
 }
 
 /** The actions for a message in a chat of this security level */
@@ -62,5 +54,7 @@ export function messageActionsFor(
       (!!typed?.manifest && !!a.manifests?.includes(typed.manifest))
     );
   };
-  return actions.filter((a) => isAtLeast(level, a.minSecurity ?? 'public') && matches(a));
+  return (actionsAt('message-menu') as MessageAction[]).filter(
+    (a) => isAtLeast(level, a.minSecurity ?? 'public') && matches(a)
+  );
 }

@@ -5,7 +5,8 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { markdownInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
 export interface MarkdownPluginConfig {
   /** Minimum length (default: 0) */
@@ -20,7 +21,8 @@ export interface MarkdownPluginConfig {
   defaultMode?: 'raw' | 'wysiwyg';
 }
 
-export const markdownPlugin: NostrUIPlugin = {
+export const markdownPlugin: FieldPlugin = {
+  input: markdownInput,
   id: 'markdown',
   type: 'string',
 

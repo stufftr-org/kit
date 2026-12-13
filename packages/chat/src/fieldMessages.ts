@@ -4,7 +4,7 @@
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
 import type { FieldType, PostField } from '@stufftr/plugins/types';
 import type { ChatField } from './chatForm';
 import { typedContent, typedMessage } from './messages';
@@ -16,7 +16,7 @@ export const FIELD_MESSAGE = 'stufftr/field';
 const FIELD_ID = 'value';
 
 const typeOf = (plugin: string): FieldType => {
-  const type = pluginRegistry.get(plugin)?.type;
+  const type = getField(plugin)?.type;
   return (Array.isArray(type) ? type[0] : type) ?? 'string';
 };
 
@@ -47,7 +47,7 @@ export const loadsNothing = (plugin: string): boolean => ['date', 'stars'].inclu
 
 /** The value as a message; `label`: what it's about. Other clients show its text. */
 export const fieldMessage = (plugin: string, value: unknown, label: string): MessageDraft => {
-  const text = pluginRegistry.get(plugin)?.formatValue?.(value) ?? textOf(value);
+  const text = getField(plugin)?.formatValue?.(value) ?? textOf(value);
   return typedMessage({ type: FIELD_MESSAGE, data: { plugin, value, label } }, `${label}: ${text}`);
 };
 

@@ -10,10 +10,13 @@
  * delegates entirely to <str-geo-view>.
  */
 
-import { eventActionsFor } from '@stufftr/plugins/entities';
+import {
+  getManifest,
+  type ManifestReference,
+  resolveManifestRef,
+} from '@stufftr/manifest/registered';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import { type EntityManifestRef, getEntityManifest, resolveEntityManifest } from '@stufftr/wiki';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
@@ -28,6 +31,7 @@ import { DEFAULT_VENUE_VIEW_MESSAGES, type VenueViewMessages } from './venueMess
 // Ensure <str-geo-view> and <str-wiki-view> are defined
 import '@stufftr/plugin-geo/web';
 import '@stufftr/wiki/web';
+import { actionsFor } from '@stufftr/plugins/actions';
 
 @customElement('str-venue-view')
 export class StrVenueView extends StrElement {
@@ -202,18 +206,19 @@ export class StrVenueView extends StrElement {
   }
 
   /**
-   * Plugins' controls for the venue's entity type (`@stufftr/plugins/entities`), like
+   * Plugins' controls for the venue's entity type (`actionsFor` at `event-header`), like
    * <str-wiki-view> shows them, e.g. Save to lists when the type has `wikiConfig.lists`
    */
   private _renderActions(v: VenueData) {
     if (!v.wikiEntity) return nothing;
-    const ref = this.field?.metadata?.wikiEntity as EntityManifestRef | undefined;
-    const manifest = getEntityManifest(ref);
+    const ref = this.field?.metadata?.wikiEntity as ManifestReference | undefined;
+    const manifest = getManifest(ref);
     if (!manifest && ref) {
-      void resolveEntityManifest(ref).then((found) => found && this.requestUpdate());
+      void resolveManifestRef(ref).then((found) => found && this.requestUpdate());
     }
     if (!manifest) return nothing;
-    return eventActionsFor(manifest).map((action) => {
+    return actionsFor('event-header', manifest).flatMap((action) => {
+      if (!action.tagName) return [];
       const tag = unsafeStatic(action.tagName);
       return staticHtml`<${tag}
         class="venue-action"
@@ -245,11 +250,11 @@ export class StrVenueView extends StrElement {
   /** The venue's wiki page, loaded only when opened (feeds show many posts) */
   private renderWikiPage(v: VenueData) {
     if (!this._mayHavePage(v)) return nothing;
-    const ref = this.field?.metadata?.wikiEntity as EntityManifestRef | undefined;
-    const known = getEntityManifest(ref);
+    const ref = this.field?.metadata?.wikiEntity as ManifestReference | undefined;
+    const known = getManifest(ref);
     // A published manifest's address: fetch it once; unknown manifests show the article text
     if (!known && ref && this.wikiOpen) {
-      void resolveEntityManifest(ref).then((manifest) => manifest && this.requestUpdate());
+      void resolveManifestRef(ref).then((manifest) => manifest && this.requestUpdate());
     }
     const found = this._foundPage;
     const page = v.wikiEntity ?? (found && found !== 'looking' ? found : undefined);

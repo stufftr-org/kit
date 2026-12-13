@@ -1,11 +1,11 @@
 /**
- * Plugins' controls for a post (`@stufftr/plugins/entities` event actions), shown in
+ * Plugins' controls for a post (actions at `event-header`, `@stufftr/plugins/actions`), shown in
  * <str-post-view>'s header, e.g. the list plugin's Save for manifests with `lists`
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { eventActionsFor } from '@stufftr/plugins/entities';
+import { actionsFor } from '@stufftr/plugins/actions';
 import { nothing } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 
@@ -23,7 +23,8 @@ export function renderEventActions(
 ) {
   const target = eventTarget(event);
   if (!manifest || !target) return nothing;
-  return eventActionsFor(manifest).map((action) => {
+  return actionsFor('event-header', manifest).flatMap((action) => {
+    if (!action.tagName) return [];
     const tag = unsafeStatic(action.tagName);
     return staticHtml`<${tag} class="view-action" .target=${target} .manifest=${manifest}></${tag}>`;
   });

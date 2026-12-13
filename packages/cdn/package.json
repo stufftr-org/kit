@@ -28,6 +28,7 @@
     "@stufftr/plugin-date": "workspace:*",
     "@stufftr/plugin-geo": "workspace:*",
     "@stufftr/plugin-hashtag": "workspace:*",
+    "@stufftr/plugin-identifier": "workspace:*",
     "@stufftr/plugin-links": "workspace:*",
     "@stufftr/plugin-markdown": "workspace:*",
     "@stufftr/plugin-media": "workspace:*",

@@ -227,10 +227,10 @@ Tables written that way by older versions are still read correctly.
 ## Entity manifest references and the venue hub
 
 Pickers and venue fields refer to an entity manifest by a published `30078:` address, an inline
-object or a registered id: `resolveEntityManifest(ref)` fetches and remembers it,
-`getEntityManifest(ref)` returns a known one, `registerEntityManifest(manifest)` registers one.
+object or a registered id: `resolveManifestRef(ref)` (`@stufftr/manifest/registered`) fetches and remembers it,
+`getManifest(ref)` returns a known one, `registerManifest(manifest)` registers one.
 An entity manifest's `extends` parents are merged in: registered ids first, else fetched from relays
-(`getEntityManifest` returns undefined until `resolveEntityManifest` has looked them up).
+(`getManifest` returns undefined until `resolveManifestRef` has looked them up).
 `@stufftr/plugin-venue` uses a wiki entity as the hub for a venue's data, filled from
 OpenStreetMap when a review is published. See [MANIFEST.md](../../MANIFEST.md#referencing-entity-manifests) and
 [the venue hub](../../MANIFEST.md#venue-hub).
@@ -302,18 +302,20 @@ When the post then fails (a relay, the signer), publishing again links the pages
 instead of making them again: those made in this browser session, and after a reload the user's own
 page with the entity's name and links at its slug.
 That's unless a plugin registered its own form
-for that type with `registerEntityCreator({ tagName, matches })`: a custom element with `manifest`,
+for that type as an action at the place `entity-create` (`registerAction({ id, place:
+'entity-create', tagName, matches })`, `@stufftr/plugins/actions`): a custom element with `manifest`,
 `query` and `relays` properties that dispatches `wiki-entity-created` with `{ dTag, pubkey,
 displayName }` once the entity exists. `@stufftr/plugin-venue/web` registers one for venue pages
 (entity manifests with `sources.osm` fields): search OpenStreetMap, then create or link the page. Without `entityManifest` the picker searches all wiki
 articles and can't create entities.
 
-Plugins add controls to pages: `registerEventAction({ tagName, matches })` (from
-`@stufftr/plugins/entities`, re-exported here) names a custom element with `target` (the shown
-version's address, `30818:<pubkey>:<d-tag>`) and `manifest` properties, which `<str-wiki-view>` shows
-next to the title for the manifests `matches` accepts (`eventActionsFor(manifest)` lists them). Loading
-this package also lets plugins resolve entity manifests there (`entityManifests()`), so they don't
-depend on it, see [PLUGINS.md](../../PLUGINS.md#event-actions-and-entity-manifests).
+Plugins add controls to pages: an action at `event-header` (`registerAction({ id, place:
+'event-header', tagName, matches })` of `@stufftr/plugins/actions`, re-exported here) names a custom
+element with `target` (the shown version's address, `30818:<pubkey>:<d-tag>`) and `manifest`
+properties, which `<str-wiki-view>` shows next to the title for the manifests `matches` accepts
+(`actionsFor('event-header', manifest)` lists them). Entity manifests resolve with
+`@stufftr/manifest/registered`, so plugins don't depend on this package, see
+[PLUGINS.md](../../PLUGINS.md#actions).
 
 ---
 
@@ -353,7 +355,7 @@ Displays a resolved wiki entity as a read-only infobox and its article, with:
 - the attribution line from a `source` tag;
 - contributors and all versions;
 - a collapsed "All data" section: infobox rows the manifest doesn't know, all tags and the source;
-- next to the title, plugins' controls for the manifest (`registerEventAction`), e.g. Save to lists for
+- next to the title, plugins' controls for the manifest (actions at `event-header`), e.g. Save to lists for
   manifests with [`lists`](../../MANIFEST.md#lists) (`@stufftr/list/web`).
 
 | Attribute / Property        | Type                        | Description                                                   |

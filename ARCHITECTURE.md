@@ -73,7 +73,7 @@ Benefits:
 Plugins return DOM elements, not JSX or framework-specific code:
 
 ```typescript
-export const starsPlugin: NostrUIPlugin = {
+export const starsPlugin: FieldPlugin = {
   id: "stars",
   type: "number",
 

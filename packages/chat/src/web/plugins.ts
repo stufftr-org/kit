@@ -2,7 +2,7 @@
 
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getField } from '@stufftr/plugins/fields';
 import { type FieldValue, fieldForm } from '../fieldMessages';
 import type { TypedContent } from '../messages';
 import type { ChatMessage } from '../types';
@@ -14,7 +14,7 @@ export async function loadPlugin(plugin: string): Promise<void> {
 
 export async function fieldView(value: FieldValue): Promise<HTMLElement | undefined> {
   await loadPlugin(value.plugin);
-  const plugin = pluginRegistry.get(value.plugin);
+  const plugin = getField(value.plugin);
   if (!plugin?.viewTagName) return plugin?.renderView?.(value.value, value.field);
   const view = document.createElement(plugin.viewTagName);
   return Object.assign(view, { value: value.value, field: value.field });
