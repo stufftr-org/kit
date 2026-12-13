@@ -22,8 +22,8 @@ const venueField = (manifest: NostrPostManifest): PostField => ({
   id: 'venue',
   type: 'geo',
   uiPlugin: 'venue',
-  mapTo: { kind: 30818, target: 'tag', tagName: 'g' },
-  metadata: { wikiEntity: manifest },
+  input: { wikiEntity: manifest },
+  mapTo: [{ kind: 30818, target: 'tag', tagName: 'g' }],
 });
 
 /** The page a linking `a` tag names: `30818:<pubkey>:<d-tag>` */

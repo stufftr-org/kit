@@ -9,7 +9,7 @@ const field = (uiPlugin: string): PostField => ({
   id: 'media',
   type: 'string',
   uiPlugin,
-  mapTo: { kind: 30818, target: 'tag', tagName: 'r' },
+  mapTo: [{ kind: 30818, target: 'tag', tagName: 'r' }],
 });
 
 const shown = (value: unknown) => {

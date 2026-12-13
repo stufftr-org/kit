@@ -80,7 +80,7 @@ export class StrVenueInput extends StrElement {
   private resolvedOsmId: string | null = null; // Track resolved OSM IDs to avoid re-resolving
 
   private get config(): VenuePluginConfig {
-    return (this.field?.metadata ?? {}) as VenuePluginConfig;
+    return (this.field?.input ?? {}) as VenuePluginConfig;
   }
 
   private get precision(): number {
@@ -386,7 +386,7 @@ export class StrVenueInput extends StrElement {
   // ── Render ─────────────────────────────────────────────────────
 
   render() {
-    // Several venues (`metadata.multiple`): the list adds them through this input's search
+    // Several venues (`input?.multiple`): the list adds them through this input's search
     if (this.config.multiple) {
       return html`<str-venue-list .value=${this.value ?? []} .field=${this.field}></str-venue-list>`;
     }

@@ -7,6 +7,7 @@
     "useDefineForClassFields": false,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "paths": {
+      "@stufftr/manifest/*": ["../manifest/dist/*.d.ts"],
       "@stufftr/plugins/*": ["../plugins/dist/*.d.ts"]
     }
   },

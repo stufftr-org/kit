@@ -1,13 +1,14 @@
+import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import { qrPlugin, qrTexts } from './core';
 import { isQrPayload, qrMatrix, qrScheme, qrSvg } from './qr';
 
-const field = {
+const field: PostField = {
   id: 'pay',
   type: 'string',
   uiPlugin: 'qr',
-  mapTo: { kind: 1, target: 'tag', tagName: 'pay' },
-} as const;
+  mapTo: [{ kind: 1, target: 'tag', tagName: 'pay' }],
+};
 
 describe('isQrPayload', () => {
   it('accepts the payment and share schemes in any case', () => {

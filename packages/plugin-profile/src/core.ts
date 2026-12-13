@@ -6,6 +6,7 @@
  * mention). No DOM dependencies — safe for SSR/Node.
  */
 
+import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import { profileInput } from './input';
 import { decodeProfile, encodeNpub } from '@stufftr/core/nostr/nip19';
 import type {
@@ -54,9 +55,9 @@ export const personFromText = (text: string): Person | undefined => {
   return relay ? { pubkey: pointer.pubkey, relay } : { pubkey: pointer.pubkey };
 };
 
-/** The roles a field offers (`metadata.roles`), e.g. `['host', 'speaker']` */
+/** The roles a field offers (`input?.roles`), e.g. `['host', 'speaker']` */
 export const fieldRoles = (field: PostField | undefined): string[] => {
-  const roles = field?.metadata?.roles;
+  const roles = field?.input?.roles;
   return Array.isArray(roles) ? roles.filter((r): r is string => typeof r === 'string') : [];
 };
 
@@ -121,7 +122,7 @@ export const mentionCompletion = (
 };
 
 const searchRelaysOf = (field: PostField): string[] | undefined => {
-  const relays = field.metadata?.searchRelays;
+  const relays = field.input?.searchRelays;
   return Array.isArray(relays)
     ? relays.filter((r): r is string => typeof r === 'string')
     : undefined;
@@ -143,7 +144,7 @@ export const profilePlugin: FieldPlugin = {
     const items = Array.isArray(value) ? value : [value];
     if (!items.every(isPerson))
       return invalid(field, 'Pick people from the list', 'INVALID_PERSON');
-    const max = field.metadata?.max;
+    const max = schemaNumber(field, 'maxItems');
     if (typeof max === 'number' && items.length > max) {
       return invalid(field, `At most ${max} people`, 'TOO_MANY_PEOPLE');
     }
@@ -186,7 +187,7 @@ export const profilePlugin: FieldPlugin = {
   },
 
   resolveFromTags: (tags: string[][], field: PostField): unknown => {
-    const target = Array.isArray(field.mapTo) ? field.mapTo[0] : field.mapTo;
+    const target = field.mapTo[0];
     return peopleFromTags(tags, target?.tagName ?? 'p');
   },
 };

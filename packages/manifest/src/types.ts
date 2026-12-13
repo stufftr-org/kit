@@ -5,7 +5,12 @@
  * It follows strict functional programming principles and immutable data structures.
  */
 
+import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import type { Rule } from './rules';
+import type { ManifestView } from './viewTypes';
+
+export type { AggregateOp, Aggregation, ManifestView, PostSection } from './viewTypes';
 
 /**
  * Defines where and how a field's data is stored in the Nostr event ecosystem.
@@ -43,6 +48,11 @@ export interface PublishFormat {
   default?: boolean;
   userSelectable?: boolean;
   /**
+   * The `alt` text (NIP-31) of its events, a template like `titleTemplate` (`{fieldId}`); without
+   * it the manifest's `alt`, else generated
+   */
+  alt?: string;
+  /**
    * Chosen by itself when all files of `field` are photos or videos (`media`), for `portrait`
    * only portrait ones (taller than wide), e.g. a short video. The composer picks the format
    * that fits (a portrait one before others, else the first), until the user picks one; the
@@ -68,17 +78,6 @@ export type FieldType =
   | 'object';
 
 /**
- * Defines a single field in a post manifest.
- *
- * @property id - Unique identifier for the field within the manifest
- * @property type - The data type for validation and UI rendering
- * @property uiPlugin - ID of the UI plugin to use (e.g., "stars", "media", "markdown")
- * @property mapTo - Single source of truth: where this field's data lives in Nostr
- * @property required - Whether this field must be present (defaults to false)
- * @property options - For enum types, the allowed values
- * @property metadata - Additional plugin-specific configuration
- */
-/**
  * Controls whether a field is shown in the composer (edit) and/or the viewer.
  * Defaults to visible everywhere when omitted.
  */
@@ -90,8 +89,7 @@ export interface FieldVisibility {
 }
 
 /**
- * A field's descriptive metadata. Plugins add their own keys (e.g. the venue
- * field's `wikiEntity`, the picker's `entityManifest`); see MANIFEST.md.
+ * A field's human text. The plugin's options are its `input` (`FieldInput`).
  */
 export interface FieldMetadata {
   /** Label shown in composers and views (default: the field id) */
@@ -108,7 +106,33 @@ export interface FieldMetadata {
    * `text` (the shared text) or `url` (the shared link). Without it, text goes to `content`
    */
   share?: 'text' | 'url';
+}
+
+/**
+ * A field's input (#651): what its plugin's elements receive. `value` is the one input that comes
+ * from the user, with its contract as JSON Schema (`value.schema`); every other key is static input
+ * to the plugin (`showNumber` of a stars field), checked against the plugin's `input` contract.
+ * Limits the schema holds (a rating's `maximum`) are read from it, not repeated here.
+ */
+export interface FieldInput {
+  /** The value's contract; the short form `type` (and `options`, `multiple`) expand into it */
+  value?: { schema?: JsonSchema };
+  /** Allowed values of an `enum` field (the select's options); the schema's `enum` comes from them */
+  options?: FieldOption[];
+  /** Several values (a list) instead of one; the schema becomes an array of them */
+  multiple?: boolean;
   [key: string]: unknown;
+}
+
+/** A rule (#557 item 16): a JSON Logic check over the values by field id and `constants` */
+export interface ManifestRule {
+  /** Unique within the manifest */
+  id: string;
+  /** JSON Logic (`@stufftr/manifest/rules`); publishing waits while it's false */
+  check: Rule;
+  /** The field it belongs to: set by the loader for a field's own `rules`, shown at that field */
+  field?: string;
+  metadata?: { message?: string };
 }
 
 /**
@@ -131,19 +155,29 @@ export interface EnumOption {
 
 export type FieldOption = string | EnumOption;
 
+/**
+ * One field of a manifest
+ *
+ * - `id`: unique within the manifest; values, rules and `mapTo` refer to it
+ * - `type`: the short form of the value's contract (`input.value.schema`); a JSON Schema type or
+ *   one of ours (`geo`, `ref`, `date`, `profile`), filled in by the loader from the schema
+ * - `uiPlugin`: the field plugin showing it ("stars", "media"); it must take the `type`
+ * - `input`: what the plugin's elements receive (the value's schema, options)
+ * - `mapTo`: where the value lives in the events, the short form of the publish action's mapping
+ * - `metadata`: human text (label, description, placeholder)
+ */
 export interface PostField {
   id: string;
   type: FieldType;
   uiPlugin: string;
-  mapTo: NostrTarget | NostrTarget[];
+  input?: FieldInput;
+  mapTo: NostrTarget[];
   /** How to apply multiple mappings when more than one active kind matches. Defaults to 'first-active'. */
   mapBehavior?: FieldMapBehavior;
   required?: boolean;
-  /** Allowed values of an `enum` field */
-  options?: FieldOption[];
   metadata?: FieldMetadata;
-  /** Default value to prefill in the composer. For hashtags: string[], for geo: geohash, etc. */
-  defaultValue?: unknown;
+  /** The field's invariants beyond its schema (conditions on other fields, constants) */
+  rules?: ManifestRule[];
   /** Controls field visibility in the composer and viewer. */
   visibility?: FieldVisibility;
   /**
@@ -175,7 +209,12 @@ export interface PostField {
  * @property fields - The field definitions that make up the post structure
  * @property metadata - Optional manifest-level metadata (author, description, etc.)
  */
+/** The manifest format's version this code reads (#651) */
+export const MANIFEST_FORMAT = 2;
+
 export interface NostrPostManifest {
+  /** The manifest format's version: `2` (a published manifest without it isn't read) */
+  format?: typeof MANIFEST_FORMAT;
   id: string;
   version: string;
   publishFormats?: PublishFormat[];
@@ -209,78 +248,19 @@ export interface NostrPostManifest {
    * user's lists (e.g. `venue` for `venue-entity-v1`).
    */
   listType?: string;
-  /**
-   * Field ids in the order views show them (e.g. the rating above the text); fields not
-   * listed follow in manifest order. Without it, views follow the manifest's field order.
-   */
-  viewOrder?: string[];
-  /**
-   * How views lay out the fields: `list` (default: each field a row with its label) or `cards`
-   * (text fields such as Markdown first, without labels; the other plugin fields as one grid of
-   * cards, e.g. a support page's ways to pay)
-   */
-  viewLayout?: 'list' | 'cards';
-  /**
-   * What the page of an event made with this manifest lists besides the event itself (a wiki
-   * page, a calendar event's page): posts referencing it, filtered and shown each its way, e.g.
-   * a venue's reviews, photos and upcoming events, an artist's gigs (`<str-post-sections>`)
-   */
-  sections?: PostSection[];
+  /** How views show its events */
+  view?: ManifestView;
+  /** Checks across fields (JSON Logic); fields' own `rules` are collected here when it loads */
+  rules?: ManifestRule[];
+  /** Named values rules and formulas read (`{ "var": "constants.maxScore" }`) */
+  constants?: Record<string, unknown>;
+  /** The default `alt` template (NIP-31) of every kind it publishes; see `PublishFormat.alt` */
+  alt?: string;
   metadata?: {
     name?: string;
     description?: string;
     author?: string;
     tags?: string[];
-  };
-}
-
-/**
- * One section of a page (`sections`): which posts referencing the event it lists, how it shows
- * them, and an optional "Add". Merged by `id` (else `label`) when a manifest `extends` another.
- */
-export interface PostSection {
-  /** Stable key for `extends` (e.g. to translate the label) */
-  id?: string;
-  /** Heading, e.g. "Reviews" */
-  label: string;
-  /**
-   * How it shows: `list` (default: short texts, wiki pages opening on demand), `gallery`
-   * (photos and videos, `@stufftr/plugin-media`), `agenda` (calendar events,
-   * `@stufftr/calendar`), or another view a package registers (`registerView` with a `section` target)
-   */
-  view?: string;
-  /**
-   * Only these kinds; default any kind but reactions, deletions and other wiki pages (a beer's
-   * label isn't a photo of its brewery)
-   */
-  kinds?: number[];
-  /** Only posts made with these manifests (their ids, the `l` label), e.g. `venue-review-v1` */
-  manifests?: string[];
-  /** Only posts with these tag values, e.g. `{ t: ['punk'] }` */
-  tags?: Record<string, string[]>;
-  /** Also posts with one of the event's `i` links, e.g. gigs naming an artist's profiles */
-  links?: boolean;
-  /** The event itself counts too, e.g. a page's own photo in its gallery */
-  self?: boolean;
-  /** Addressable items of one type, by the end of their d-tag (e.g. wiki pages `-beer`) */
-  dTagSuffix?: string;
-  /** Wiki pages whose role row (this field id) links the page, e.g. beers brewed at a brewery */
-  role?: string;
-  /** Shown at first (default 20; galleries 12); "Show more" shows more */
-  limit?: number;
-  /** A count, and the average of a numeric tag: `{ tag: 'rating', max: 5 }` */
-  stats?: { tag: string; max?: number };
-  /**
-   * "Add": the composer of this manifest (its id, a published manifest's `30078:` address, or
-   * the manifest), with `field` linking the event where the page knows how (wiki pages).
-   * `also`: fields of the page's or event's own manifest whose linked pages "Add" offers to
-   * link too (`a` tags), ticked with `checked`, e.g. a gig's venue and performers, so one
-   * photo shows in the gig's, the venue's and an artist's gallery
-   */
-  add?: {
-    manifest: string | NostrPostManifest;
-    field?: string;
-    also?: { field: string; checked?: boolean }[];
   };
 }
 
@@ -348,7 +328,7 @@ export const DEFAULT_KIND1_MANIFEST: NostrPostManifest = {
       id: 'content',
       type: 'string',
       uiPlugin: 'textarea',
-      mapTo: { kind: 1, target: 'content' },
+      mapTo: [{ kind: 1, target: 'content' }],
       required: true,
     },
   ],
@@ -378,7 +358,7 @@ export const STANDARD_KIND1_POST_MANIFEST: NostrPostManifest = {
       id: 'content',
       type: 'string',
       uiPlugin: 'textarea',
-      mapTo: { kind: 1, target: 'content' },
+      mapTo: [{ kind: 1, target: 'content' }],
       required: true,
       metadata: {
         label: 'Post',
@@ -389,30 +369,28 @@ export const STANDARD_KIND1_POST_MANIFEST: NostrPostManifest = {
       id: 'media',
       type: 'string',
       uiPlugin: 'media',
+      input: {
+        value: { schema: { maxItems: 4 } },
+        accept: ['image/*', 'video/*'],
+        expandable: true,
+      },
       // Attaches to the content field: adds a media toolbar icon + handles paste/drop there.
       // Still maps uploaded image/video URLs to r tags on the event.
       attachTo: 'content',
-      mapTo: { kind: 1, target: 'tag', tagName: 'r' },
-      metadata: {
-        label: 'Media',
-        accept: ['image/*', 'video/*'],
-        maxFiles: 4,
-        expandable: true,
-      },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
+      metadata: { label: 'Media' },
     },
     {
       id: 'refs',
       type: 'string',
       uiPlugin: 'reference',
+      input: { expandable: true },
       // Attaches to content field for enrichment and optional manual URL entry.
       // Extracts all http(s) URLs + nostr identifiers and emits r/p/q/a tags.
       attachTo: 'content',
-      mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
       visibility: { view: 'hidden' },
-      metadata: {
-        label: 'Links',
-        expandable: true,
-      },
+      metadata: { label: 'Links' },
     },
     {
       id: 'mentions',
@@ -421,7 +399,7 @@ export const STANDARD_KIND1_POST_MANIFEST: NostrPostManifest = {
       // Attaches to content field: typing @name suggests profiles and inserts nostr:npub…
       // (NIP-27); the people mentioned get p tags. The text shows them, so the view doesn't.
       attachTo: 'content',
-      mapTo: { kind: 1, target: 'tag', tagName: 'p' },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'p' }],
       visibility: { view: 'hidden' },
       metadata: { label: 'Mentions' },
     },
@@ -429,13 +407,11 @@ export const STANDARD_KIND1_POST_MANIFEST: NostrPostManifest = {
       id: 'tags',
       type: 'string',
       uiPlugin: 'hashtag',
+      input: { expandable: true },
       // Attaches to content field: toolbar shows # icon, extracts #hashtags on submit.
       attachTo: 'content',
-      mapTo: { kind: 1, target: 'tag', tagName: 't' },
-      metadata: {
-        label: 'Tags',
-        expandable: true,
-      },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
+      metadata: { label: 'Tags' },
     },
   ],
   metadata: {

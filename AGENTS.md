@@ -198,7 +198,7 @@ not a dependency.
 - When a change adds or changes public API (exports, component properties/events, plugin
   hooks), update the package README in the same commit; for the CDN bundle also
   packages/cdn/README.md's export list. Plugin hooks are documented in PLUGINS.md.
-- Manifest keys (manifest, field, plugin `metadata`, `wikiConfig`) are documented in MANIFEST.md.
+- Manifest keys (manifest, field, plugin `input`, `wikiConfig`) are documented in MANIFEST.md.
   What a specific manifest's fields mean belongs in the manifest itself: `metadata.description`
   of the manifest and of each field, not in a README.
 - When a change alters behaviour a doc describes, fix that doc. Don't add new docs for it;

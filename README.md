@@ -127,14 +127,14 @@ const manifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 30023, target: "title" },
-      defaultValue: "Untitled Article",
+      input: { value: { schema: { default: "Untitled Article" } } },
+      mapTo: [{ kind: 30023, target: "title" }],
     },
     {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 30023, target: "content" },
+      mapTo: [{ kind: 30023, target: "content" }],
       required: true,
     },
   ],
@@ -211,7 +211,7 @@ Visibility, defaults, prefill, readonly, exclusion, and field attachment:
     edit: "visible",    // Author can edit
     view: "hidden"      // Viewers cannot see
   },
-  defaultValue: "My notes...",
+  input: { value: { schema: { default: "My notes..." } } },
 }
 
 // attachTo: attach a plugin field to a target field's toolbar
@@ -222,7 +222,7 @@ Visibility, defaults, prefill, readonly, exclusion, and field attachment:
   type: "string",
   uiPlugin: "hashtag",
   attachTo: "content",  // auto-extract #hashtags from 'content', show # button in its toolbar
-  mapTo: { kind: 1, target: "tag", tagName: "t" },
+  mapTo: [{ kind: 1, target: "tag", tagName: "t" }],
 }
 ```
 
@@ -582,7 +582,7 @@ kit/
 
 - **[Quick Start Guide](./QUICKSTART.md)** - Get started from installation to working examples
 - **[Usage Guide](./USAGE_GUIDE.md)** - Complete API reference for all packages
-- **[Manifest Reference](./MANIFEST.md)** - Every manifest, field and plugin `metadata` key
+- **[Manifest Reference](./MANIFEST.md)** - Every manifest, field and plugin `input` key
 - **[Examples](./EXAMPLES.md)** - Real-world usage examples and code samples
 - **[Development Guide](./DEVELOPMENT_GUIDE.md)** - Comprehensive guide for contributors
 - **[Architecture](./ARCHITECTURE.md)** - System design and technical architecture
@@ -619,7 +619,7 @@ pnpm format
 | -------------------------------------------------- | -------------------------------------------------------------------- |
 | **[QUICKSTART.md](./QUICKSTART.md)**               | Setup for Web Components, React, Next.js                             |
 | **[USAGE_GUIDE.md](./USAGE_GUIDE.md)**             | Complete API reference for all packages                              |
-| **[MANIFEST.md](./MANIFEST.md)**                   | Manifest reference: fields, plugin `metadata`, wiki entity manifests |
+| **[MANIFEST.md](./MANIFEST.md)**                   | Manifest reference: fields, plugin `input`, wiki entity manifests |
 | **[ARCHITECTURE.md](./ARCHITECTURE.md)**           | Design decisions, NIP support, patterns                              |
 | **[DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md)** | Contributing, technical standards                                    |
 | **[EXAMPLES.md](./EXAMPLES.md)**                   | Real-world code examples                                             |

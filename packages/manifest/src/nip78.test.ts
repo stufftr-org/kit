@@ -108,6 +108,7 @@ describe('parseManifestATag', () => {
 
 describe('manifestToEvent', () => {
   const manifest: NostrPostManifest = {
+    format: 2,
     id: 'restaurant-review-v1',
     version: '1.0.0',
     publishFormats: [{ id: 'default', label: 'Default', kinds: [1, 30078], default: true }],
@@ -116,13 +117,14 @@ describe('manifestToEvent', () => {
         id: 'review',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
       },
       {
         id: 'rating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+        input: { value: { schema: { minimum: 1, maximum: 5 } } },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
       },
     ],
     metadata: {
@@ -166,7 +168,7 @@ describe('manifestToEvent', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     };
@@ -189,6 +191,7 @@ describe('manifestToEvent', () => {
 
 describe('eventToManifest', () => {
   const manifest: NostrPostManifest = {
+    format: 2,
     id: 'test-manifest',
     version: '1.0.0',
     publishFormats: [{ id: 'default', label: 'Default', kinds: [1], default: true }],
@@ -197,7 +200,7 @@ describe('eventToManifest', () => {
         id: 'content',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
       },
     ],
   };
@@ -331,6 +334,7 @@ describe('manifestDeleteEvent', () => {
 describe('Round-trip event/manifest conversion', () => {
   it('should survive round-trip conversion', () => {
     const originalManifest: NostrPostManifest = {
+      format: 2,
       id: 'roundtrip-test',
       version: '2.0.0',
       publishFormats: [{ id: 'default', label: 'Default', kinds: [1, 30078], default: true }],
@@ -339,20 +343,21 @@ describe('Round-trip event/manifest conversion', () => {
           id: 'title',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
         {
           id: 'rating',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
         },
         {
           id: 'venue',
           type: 'geo',
           uiPlugin: 'venue',
-          mapTo: { kind: 30078, target: 'content', path: 'venue' },
+          mapTo: [{ kind: 30078, target: 'content', path: 'venue' }],
         },
       ],
       metadata: {
@@ -399,12 +404,18 @@ describe('manifest label helpers', () => {
       id: 'beer-review-v1',
       version: '1',
       fields: [
-        { id: 'text', type: 'string', uiPlugin: 'textarea', mapTo: { kind: 1, target: 'content' } },
+        {
+          id: 'text',
+          type: 'string',
+          uiPlugin: 'textarea',
+          mapTo: [{ kind: 1, target: 'content' }],
+        },
         {
           id: 'rating',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 1, target: 'tag', tagName: 'rating' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'rating' }],
         },
       ],
     } as NostrPostManifest;
@@ -445,7 +456,7 @@ describe('the namespace from before the rename (#648)', () => {
     expect(eventUsesManifest([['a', legacy]], 'beer-review-v1')).toBe(true);
     const stored = eventToManifest({
       kind: 30078,
-      content: JSON.stringify({ id: 'old', version: '1', fields: [] }),
+      content: JSON.stringify({ format: 2, id: 'old', version: '1', fields: [] }),
       tags: [['d', 'nostr-post:old']],
       pubkey: 'pk',
       created_at: 1,

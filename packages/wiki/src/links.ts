@@ -1,7 +1,7 @@
 import { matchFieldOption } from '@stufftr/manifest/enumOptions';
+import { templateText } from '@stufftr/manifest/template';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import type { ExternalIdLink } from './externalIds';
-import { templateText } from './identity';
 import type { WikiLinkTemplate, WikiManifest } from './types';
 
 const encode = (value: string): string => encodeURIComponent(value).replace(/%3A/gi, ':');

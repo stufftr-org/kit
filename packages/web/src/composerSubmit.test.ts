@@ -34,10 +34,15 @@ describe('composer submit area', async () => {
           type: 'string',
           uiPlugin: 'text',
           required: true,
-          mapTo: { kind: 1, target: 'tag', tagName: 'title' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'title' }],
           metadata: { label: 'Title' },
         },
-        { id: 'body', type: 'string', uiPlugin: 'textarea', mapTo: { kind: 1, target: 'content' } },
+        {
+          id: 'body',
+          type: 'string',
+          uiPlugin: 'textarea',
+          mapTo: [{ kind: 1, target: 'content' }],
+        },
       ],
     };
     const c = await make(manifest, { body: 'hi' });
@@ -62,7 +67,7 @@ describe('composer submit area', async () => {
           id: 'x',
           type: 'string',
           uiPlugin: 'save-test',
-          mapTo: { kind: 1, target: 'tag', tagName: 'x' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'x' }],
         },
       ],
     };
@@ -91,7 +96,7 @@ describe('composer submit area', async () => {
       id: 'h',
       version: '1',
       fields: [
-        { id: 'x', type: 'string', uiPlugin: 'hang', mapTo: { kind: 1, target: 'content' } },
+        { id: 'x', type: 'string', uiPlugin: 'hang', mapTo: [{ kind: 1, target: 'content' }] },
       ],
     };
     const c = document.createElement('str-post-composer') as unknown as HTMLElement &
@@ -135,7 +140,7 @@ describe('composer submit area', async () => {
       id: 's',
       version: '1',
       fields: [
-        { id: 'x', type: 'string', uiPlugin: 'signs', mapTo: { kind: 1, target: 'content' } },
+        { id: 'x', type: 'string', uiPlugin: 'signs', mapTo: [{ kind: 1, target: 'content' }] },
       ],
     };
     c.autoPublish = true;
@@ -161,7 +166,12 @@ describe('composer submit area', async () => {
       id: 'u',
       version: '1',
       fields: [
-        { id: 'body', type: 'string', uiPlugin: 'textarea', mapTo: { kind: 1, target: 'content' } },
+        {
+          id: 'body',
+          type: 'string',
+          uiPlugin: 'textarea',
+          mapTo: [{ kind: 1, target: 'content' }],
+        },
       ],
     };
     c.pubkey = 'a'.repeat(64);

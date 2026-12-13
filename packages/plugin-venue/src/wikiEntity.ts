@@ -2,7 +2,7 @@
  * Mapping between OSM venues and venue wiki entities (pure, no network).
  *
  * Entity manifest fields declare where their value comes from per provider,
- * e.g. `metadata.sources: { osm: 'opening_hours' }`. Alternatives are
+ * e.g. `input?.sources: { osm: 'opening_hours' }`. Alternatives are
  * separated by `|` (`amenity|shop|craft`, first present wins); `@street`,
  * `@city` and `@name` are derived from the picked venue's address.
  */
@@ -43,7 +43,7 @@ export function syncedOsmVersion(event: WikiEvent): number | undefined {
 }
 
 const osmSourceKey = (field: NostrPostManifest['fields'][number]): string | undefined =>
-  (field.metadata?.sources as { osm?: unknown } | undefined)?.osm as string | undefined;
+  (field.input?.sources as { osm?: unknown } | undefined)?.osm as string | undefined;
 
 /** Ids of the manifest fields that are filled from OSM */
 export const osmSourcedFieldIds = (manifest: NostrPostManifest): string[] =>
@@ -102,18 +102,18 @@ export function mergeOsmFields(
 /** External identifiers of a venue as `i` values (`osm:`, `gplace:`, `gcid:`: our namespaces) */
 /**
  * Whether the field always creates/updates the venue's page: the manifest requires it
- * (`metadata.requirePage`), or the post has nothing else for the venue (`linkOnly`: only the
+ * (`input?.requirePage`), or the post has nothing else for the venue (`linkOnly`: only the
  * page's `a` tag). Otherwise the user may opt out (`VenueData.syncWiki`)
  */
 export const venuePageRequired = (field: PostField): boolean =>
-  field.metadata?.requirePage === true || field.metadata?.linkOnly === true;
+  field.input?.requirePage === true || field.input?.linkOnly === true;
 
 /**
  * Whether publishing creates/updates venues' pages unless the author chooses: the app's
- * `configureVenuePlugin({ createPages })`, else the manifest's `metadata.createPage`, else yes
+ * `configureVenuePlugin({ createPages })`, else the manifest's `input?.createPage`, else yes
  */
 export const createsVenuePages = (field: PostField): boolean =>
-  venueSettings().createPages ?? field.metadata?.createPage !== false;
+  venueSettings().createPages ?? field.input?.createPage !== false;
 
 /**
  * Whether publishing creates/updates the venue's page: required, else the author's tick
@@ -258,14 +258,14 @@ const VENUE_SUFFIX = '-venue';
 
 /**
  * The venue's page among a post's tags: the last `a` tag to a wiki page of the venue page type
- * (its d-tag's fixed prefix and suffix, from the field's `metadata.wikiEntity`, else `-venue`).
+ * (its d-tag's fixed prefix and suffix, from the field's `input?.wikiEntity`, else `-venue`).
  * Other pages the post links (a gig's performers) aren't its page; a post without one has none
  */
 export function venuePageOf(
   tags: string[][],
   field: PostField | undefined
 ): { pubkey: string; dTag: string } | undefined {
-  const manifest = getManifest(field?.metadata?.wikiEntity as ManifestReference | undefined);
+  const manifest = getManifest(field?.input?.wikiEntity as ManifestReference | undefined);
   const { prefix, suffix } = manifest
     ? entityTypeAffixes(manifest)
     : { prefix: '', suffix: VENUE_SUFFIX };

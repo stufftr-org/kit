@@ -376,7 +376,7 @@ export const getFieldsByKind = (manifest: NostrPostManifest, kind: number): Post
  */
 export const viewFieldOrder = (manifest: NostrPostManifest): string[] => {
   const ids = manifest.fields.map((field) => field.id);
-  const listed = new Set((manifest.viewOrder ?? []).filter((id) => ids.includes(id)));
+  const listed = new Set((manifest.view?.order ?? []).filter((id) => ids.includes(id)));
   return [...listed, ...ids.filter((id) => !listed.has(id))];
 };
 

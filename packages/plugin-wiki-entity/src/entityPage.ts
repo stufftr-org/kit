@@ -119,7 +119,7 @@ async function ownPageAt(dTag: string, entity: WikiEntityData, relays: string[])
 export async function createEntityPage(value: unknown, field: PostField): Promise<Tag[]> {
   const entity = value as WikiEntityData;
   if (!entity || typeof entity !== 'object' || !createsPage(entity)) return [];
-  const config = (field.metadata ?? {}) as WikiEntityPickerConfig;
+  const config = (field.input ?? {}) as WikiEntityPickerConfig;
   const relays = config.relays ?? DEFAULT_WIKI_RELAYS;
   const ref = config.entityManifest as ManifestReference;
   const manifest = await resolveManifestRef(ref, relays);

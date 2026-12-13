@@ -5,7 +5,8 @@
  */
 
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
-import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
+import { type AggregateValue, schemaRange } from '@stufftr/manifest/aggregate';
+import type { Aggregation, NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 import { viewForKind, viewForSection } from '@stufftr/plugins/views';
 import { type AlsoLinkOption, addressOf, postSnippet } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/signer';
@@ -77,7 +78,7 @@ export const addPrefill = (
   const fieldId = section.add?.field;
   if (!fieldId || linkValue === undefined) return {};
   const field = manifest.fields.find((f) => f.id === fieldId);
-  return { [fieldId]: field?.metadata?.multiple ? [linkValue] : linkValue };
+  return { [fieldId]: field?.input?.multiple ? [linkValue] : linkValue };
 };
 
 /** "Also show on": the pages "Add" can link too (`add.also`), as checkboxes */
@@ -104,12 +105,39 @@ export const renderAlso = (
         )}
       </fieldset>`;
 
-/** The stats line, when the section has `stats` */
+/** One aggregate result as text: `count` as a total, others with their field's label and maximum */
+const aggregateText = (
+  entry: Aggregation,
+  value: AggregateValue,
+  manifest: NostrPostManifest | undefined,
+  m: SectionsMessages
+): string | undefined => {
+  if (value === undefined) return undefined;
+  if (typeof value === 'object') {
+    const groups = Object.entries(value).filter(
+      (pair): pair is [string, number] => pair[1] !== undefined
+    );
+    return groups.length ? m.grouped(entry.as, groups) : undefined;
+  }
+  if ('formula' in entry) return m.aggregate(entry.as, value, undefined);
+  if (entry.op === 'count') return m.count(value);
+  const field = manifest?.fields.find((f) => f.id === entry.field);
+  const label = field?.metadata?.label ?? entry.field ?? entry.as;
+  const max = entry.normalize ? 1 : schemaRange(field)?.[1];
+  return m.aggregate(label, value, max);
+};
+
+/** The numbers line, when the section has `aggregate` */
 export const renderStats = (
   section: PostSection,
-  stats: { count: number; average?: number } | undefined,
+  values: Readonly<Record<string, AggregateValue>> | undefined,
+  manifest: NostrPostManifest | undefined,
   m: SectionsMessages
-): TemplateResult | typeof nothing =>
-  section.stats && stats
-    ? html`<div class="stats">${m.stats(stats.count, stats.average, section.stats.max)}</div>`
-    : nothing;
+): TemplateResult | typeof nothing => {
+  if (!values || !section.aggregate?.length) return nothing;
+  const texts = section.aggregate.flatMap((entry) => {
+    const text = aggregateText(entry, values[entry.as], manifest, m);
+    return text ? [text] : [];
+  });
+  return texts.length ? html`<div class="stats">${texts.join(m.statsSeparator)}</div>` : nothing;
+};

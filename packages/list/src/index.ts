@@ -1,3 +1,4 @@
+export { LIST_KEYS_SCHEMA } from './listPart';
 export {
   currentLists,
   deletionEvent,

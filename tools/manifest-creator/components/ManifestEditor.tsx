@@ -70,7 +70,7 @@ export function ManifestEditor({ manifest, resolvedManifest, onChange }: Manifes
       id: `field_${Date.now()}`,
       type: 'string',
       uiPlugin: 'text',
-      mapTo: { kind: manifestKinds[0] ?? 1, target: 'content' },
+      mapTo: [{ kind: manifestKinds[0] ?? 1, target: 'content' }],
       required: false,
       metadata: {
         label: 'New Field',
@@ -204,9 +204,12 @@ export function ManifestEditor({ manifest, resolvedManifest, onChange }: Manifes
       />
 
       <SectionsEditor
-        sections={manifest.sections ?? []}
+        sections={manifest.view?.sections ?? []}
         onChange={(sections) =>
-          onChange({ ...manifest, sections: sections.length > 0 ? sections : undefined })
+          onChange({
+            ...manifest,
+            view: { ...manifest.view, sections: sections.length > 0 ? sections : undefined },
+          })
         }
       />
 

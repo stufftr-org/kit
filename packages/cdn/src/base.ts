@@ -130,6 +130,7 @@ export {
   spaces,
 } from '@stufftr/local/private';
 export { DEFAULT_OUTBOX_MESSAGES, type OutboxMessages } from '@stufftr/local/web';
+export { aggregate } from '@stufftr/manifest/aggregate';
 export { coordinateEvents, validateFormData } from '@stufftr/manifest/coordinator';
 export {
   fieldOptionLabel,
@@ -137,6 +138,14 @@ export {
   matchFieldOption,
 } from '@stufftr/manifest/enumOptions';
 export { findJsonObject, PUBLISH_FORMAT_KEY } from '@stufftr/manifest/formJson';
+export {
+  composable,
+  type LoadedManifest,
+  loadManifest,
+  loadManifestJson,
+  type ManifestIssue,
+  registerManifestPart,
+} from '@stufftr/manifest/loader';
 export {
   clearManifestCache,
   type EventManifest,
@@ -156,7 +165,13 @@ export {
   getUsedKinds,
   validateManifest,
 } from '@stufftr/manifest/manifest';
-export { type PostSection, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
+export { manifestContent } from '@stufftr/manifest/nip78';
+export { evaluateRule } from '@stufftr/manifest/rules';
+export {
+  MANIFEST_FORMAT,
+  type PostSection,
+  STANDARD_KIND1_POST_MANIFEST,
+} from '@stufftr/manifest/types';
 export { deploySite } from '@stufftr/nsite';
 // Plugins: fields, views, actions, components, registered by id (later wins), loaded on demand
 export {
@@ -248,8 +263,9 @@ export {
   referenceFilters,
   type SectionTarget,
   saveDraftItem,
+  sectionAggregates,
   sectionFilters,
-  sectionStats,
+  sectionRows,
   sectionTarget,
   // The publish format chosen by the files picked (a format's `select`)
   selectedFormatFor,

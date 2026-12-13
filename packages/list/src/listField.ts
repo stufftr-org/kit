@@ -3,7 +3,7 @@
  *
  * A field of a post manifest where the author picks lists; once the post is published,
  * its afterPublish hook saves to them the wiki entity of the field named by
- * `metadata.saveField` (e.g. the review's venue, whose page the venue field may just
+ * `input?.saveField` (e.g. the review's venue, whose page the venue field may just
  * have created), or without it the post itself. Nothing is added to the post's events.
  * With a hooks-only publish format (`kinds: []`) a manifest only saves, e.g. a place.
  *
@@ -44,7 +44,7 @@ export const listChoices = (value: unknown): ListChoice[] =>
     .map((v) => (v.startsWith(NEW) ? { title: v.slice(NEW.length) } : { address: v }));
 
 /**
- * The lists to offer first: the entity manifest of `metadata.saveField` (a venue field's
+ * The lists to offer first: the entity manifest of `input?.saveField` (a venue field's
  * `wikiEntity`, a picker's `entityManifest`), resolved by `@stufftr/wiki`; without
  * `saveField`, the post manifest's own
  */
@@ -52,22 +52,22 @@ export async function fieldPresets(
   field: PostField | null,
   manifest: NostrPostManifest | undefined
 ): Promise<ListPreset[]> {
-  const saveField = field?.metadata?.saveField;
+  const saveField = field?.input?.saveField;
   if (typeof saveField !== 'string') return manifestListPresets(manifest);
   const target = manifest?.fields.find((f) => f.id === saveField);
-  const ref = target?.metadata?.wikiEntity ?? target?.metadata?.entityManifest;
+  const ref = target?.input?.wikiEntity ?? target?.input?.entityManifest;
   if (!ref) return [];
   return manifestListPresets(
     await resolveManifestRef(ref as ManifestReference).catch(() => undefined)
   );
 }
 
-/** What the field saves: the entity of `metadata.saveField`, else the post's first event */
+/** What the field saves: the entity of `input?.saveField`, else the post's first event */
 export function itemsToSave(
   field: PostField,
   ctx: { formData: Record<string, unknown>; events: Array<Parameters<typeof itemForEvent>[0]> }
 ): ListItem[] {
-  const saveField = field.metadata?.saveField;
+  const saveField = field.input?.saveField;
   if (typeof saveField === 'string') return entityItems(ctx.formData[saveField]);
   const item = ctx.events[0] && itemForEvent(ctx.events[0]);
   return item ? [item] : [];
@@ -115,12 +115,10 @@ export const listField = (options: {
   type: 'string',
   uiPlugin: 'list',
   // Nothing goes into the post (serializeValue is ''); a mapping is required, though
-  mapTo: { kind: 1, target: 'tag', tagName: 'lists' },
+  mapTo: [{ kind: 1, target: 'tag', tagName: 'lists' }],
   required: options.required,
-  metadata: {
-    label: options.label,
-    ...(options.saveField ? { saveField: options.saveField } : {}),
-  },
+  metadata: { label: options.label },
+  ...(options.saveField ? { input: { saveField: options.saveField } } : {}),
 });
 
 export const listFieldPlugin: FieldPlugin = {
@@ -134,7 +132,7 @@ export const listFieldPlugin: FieldPlugin = {
       .map((c) => c.title ?? c.address)
       .join(', '),
   afterPublish: async (value, field, ctx) => {
-    const relays = field.metadata?.relays;
+    const relays = field.input?.relays;
     await saveToChoices(listChoices(value), itemsToSave(field, ctx), {
       relays: Array.isArray(relays) ? (relays as string[]) : undefined,
       presets: await fieldPresets(field, ctx.manifest),

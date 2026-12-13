@@ -9,20 +9,22 @@ import {
   validateFieldOptions,
 } from './enumOptions';
 import { applyUpdateCommentsToEvent } from './eventUpdates';
-import type { NostrPostManifest, PostField } from './types';
+import type { FieldOption, NostrPostManifest, PostField } from './types';
 
 const style: PostField = {
   id: 'style',
   type: 'enum',
   uiPlugin: 'select',
-  mapTo: { kind: 1, target: 'tag', tagName: 't' },
-  options: [
-    { value: 'american-ipa', label: 'American IPA', group: '21. IPA', code: '21A' },
-    { value: 'hazy-ipa', label: 'Hazy IPA', group: '21. IPA', code: '21C' },
-    { value: 'kellerbier', label: 'Kellerbier', group: '27. Historical Beer', code: '27A' },
-    { value: 'sahti', label: 'Sahti', group: '27. Historical Beer', code: '27A' },
-    'other',
-  ],
+  input: {
+    options: [
+      { value: 'american-ipa', label: 'American IPA', group: '21. IPA', code: '21A' },
+      { value: 'hazy-ipa', label: 'Hazy IPA', group: '21. IPA', code: '21C' },
+      { value: 'kellerbier', label: 'Kellerbier', group: '27. Historical Beer', code: '27A' },
+      { value: 'sahti', label: 'Sahti', group: '27. Historical Beer', code: '27A' },
+      'other',
+    ],
+  },
+  mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
 };
 
 describe('enum options', () => {
@@ -47,7 +49,7 @@ describe('enum options', () => {
   it('validates option shapes; codes may repeat, values may not', () => {
     expect(validateFieldOptions(style).success).toBe(true);
     const bad = (options: unknown[]) =>
-      validateFieldOptions({ ...style, options: options as PostField['options'] });
+      validateFieldOptions({ ...style, input: { options: options as FieldOption[] } });
     expect(bad([]).success).toBe(false);
     expect(bad([{ label: 'no value' }]).success).toBe(false);
     expect(bad([{ value: 'a', group: 1 }]).success).toBe(false);
@@ -64,7 +66,7 @@ describe('enum options', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         style,
       ],
@@ -92,14 +94,12 @@ describe('enum options', () => {
     expect(applyUpdateCommentsToEvent(event, manifest, [update]).tags).toEqual([['t', 'hazy-ipa']]);
   });
 
-  it('searches long lists, or when metadata.searchable says so', () => {
+  it('searches long lists, or when input?.searchable says so', () => {
     expect(isSearchableEnum(style)).toBe(false);
     const many = Array.from({ length: 21 }, (_, n) => `o${n}`);
-    expect(isSearchableEnum({ ...style, options: many })).toBe(true);
-    expect(isSearchableEnum({ ...style, options: many, metadata: { searchable: false } })).toBe(
-      false
-    );
-    expect(isSearchableEnum({ ...style, metadata: { searchable: true } })).toBe(true);
+    expect(isSearchableEnum({ ...style, input: { options: many } })).toBe(true);
+    expect(isSearchableEnum({ ...style, input: { options: many, searchable: false } })).toBe(false);
+    expect(isSearchableEnum({ ...style, input: { ...style.input, searchable: true } })).toBe(true);
   });
 
   it('maps typed text to a value, or clears it', () => {

@@ -16,22 +16,23 @@ describe('validateFormData', () => {
         id: 'content',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
         required: true,
       },
       {
         id: 'rating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+        input: { value: { schema: { minimum: 1, maximum: 5 } } },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
         required: false,
       },
       {
         id: 'category',
         type: 'enum',
         uiPlugin: 'select',
-        mapTo: { kind: 1, target: 'tag', tagName: 'category' },
-        options: ['food', 'tech', 'art'],
+        input: { options: ['food', 'tech', 'art'] },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'category' }],
       },
     ],
   };
@@ -92,7 +93,7 @@ describe('validateFormData', () => {
     const result = validateFormData(manifest, formData);
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.some((e) => e.code === 'INVALID_TYPE')).toBe(true);
+      expect(result.error.some((e) => e.code === 'INVALID_VALUE')).toBe(true);
     }
   });
 
@@ -131,7 +132,7 @@ describe('validateFormData', () => {
     const result = validateFormData(manifest, formData);
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.some((e) => e.code === 'INVALID_ENUM_VALUE')).toBe(true);
+      expect(result.error.some((e) => e.code === 'INVALID_VALUE')).toBe(true);
     }
   });
 
@@ -144,7 +145,7 @@ describe('validateFormData', () => {
           id: 'published',
           type: 'boolean',
           uiPlugin: 'checkbox',
-          mapTo: { kind: 1, target: 'tag', tagName: 'published' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'published' }],
         },
       ],
     };
@@ -165,7 +166,7 @@ describe('validateFormData', () => {
           id: 'location',
           type: 'geo',
           uiPlugin: 'geo',
-          mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
         },
       ],
     };
@@ -186,7 +187,7 @@ describe('validateFormData', () => {
           id: 'location',
           type: 'geo',
           uiPlugin: 'geo',
-          mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
         },
       ],
     };
@@ -207,7 +208,7 @@ describe('validateFormData', () => {
           id: 'venue',
           type: 'geo',
           uiPlugin: 'venue',
-          mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
         },
       ],
     };
@@ -228,7 +229,7 @@ describe('validateFormData', () => {
           id: 'parentId',
           type: 'ref',
           uiPlugin: 'hidden',
-          mapTo: { kind: 1, target: 'tag', tagName: 'e' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'e' }],
         },
       ],
     };
@@ -258,7 +259,7 @@ describe('coordinateEvents', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     };
@@ -293,13 +294,13 @@ describe('coordinateEvents', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'hashtags',
           type: 'string',
           uiPlugin: 'hashtag',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
@@ -328,13 +329,14 @@ describe('coordinateEvents', () => {
           id: 'venue',
           type: 'geo',
           uiPlugin: 'venue',
-          mapTo: { kind: 30078, target: 'content', path: 'venue.location' },
+          mapTo: [{ kind: 30078, target: 'content', path: 'venue.location' }],
         },
         {
           id: 'rating',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 30078, target: 'content', path: 'rating' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 30078, target: 'content', path: 'rating' }],
         },
       ],
     };
@@ -370,7 +372,7 @@ describe('coordinateEvents', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     };
@@ -399,7 +401,7 @@ describe('coordinateEvents', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     };
@@ -427,14 +429,14 @@ describe('coordinateEvents', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'tags',
           type: 'string',
           uiPlugin: 'hashtag',
           attachTo: 'content',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
@@ -478,7 +480,7 @@ describe('coordinateEvents', () => {
           id: 'location',
           type: 'geo',
           uiPlugin: 'geo',
-          mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
         },
       ],
     };
@@ -510,7 +512,7 @@ describe('coordinateEvents', () => {
           id: 'venue',
           type: 'geo',
           uiPlugin: 'venue',
-          mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
         },
       ],
     };
@@ -538,19 +540,20 @@ describe('coordinateEvents', () => {
           id: 'review',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'rating',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
         },
         {
           id: 'venue',
           type: 'geo',
           uiPlugin: 'venue',
-          mapTo: { kind: 30078, target: 'content', path: 'venue' },
+          mapTo: [{ kind: 30078, target: 'content', path: 'venue' }],
         },
       ],
     };
@@ -683,14 +686,15 @@ describe('coordinateEvents', () => {
           id: 'review',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
         {
           id: 'structuredRating',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 30078, target: 'content', path: 'ratings.overall' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 30078, target: 'content', path: 'ratings.overall' }],
         },
       ],
     };
@@ -752,14 +756,14 @@ describe('coordinateEvents', () => {
           id: 'review',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
         {
           id: 'structuredOnly',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: 30078, target: 'content', path: 'structuredOnly' },
+          mapTo: [{ kind: 30078, target: 'content', path: 'structuredOnly' }],
           required: true,
         },
       ],
@@ -783,7 +787,7 @@ describe('coordinateEvents', () => {
           id: 'tags',
           type: 'string',
           uiPlugin: 'hashtag',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
@@ -819,7 +823,7 @@ describe('coordinateEvents', () => {
           id: 'data',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: 30000, target: 'content' },
+          mapTo: [{ kind: 30000, target: 'content' }],
         },
       ],
     };
@@ -858,7 +862,7 @@ describe('coordinateEvents', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
       ],
@@ -876,7 +880,7 @@ describe('manifest label', () => {
     id: 'beer-review-v1',
     version: '1.0.0',
     fields: [
-      { id: 'text', type: 'string', uiPlugin: 'textarea', mapTo: { kind: 1, target: 'content' } },
+      { id: 'text', type: 'string', uiPlugin: 'textarea', mapTo: [{ kind: 1, target: 'content' }] },
     ],
   };
   const tagsOf = (m: NostrPostManifest, config: CoordinatorConfig = {}) => {
@@ -911,7 +915,7 @@ describe('hooks-only publish format (kinds: [])', () => {
         type: 'string',
         uiPlugin: 'text',
         required: true,
-        mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
       },
     ],
   };

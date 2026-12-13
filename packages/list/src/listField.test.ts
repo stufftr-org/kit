@@ -8,13 +8,13 @@ import { itemsToSave, listFieldPlugin } from './listField';
 import { createList } from './lists';
 import { relay } from './testRelay.testHelpers';
 
-const field = (metadata: Record<string, unknown> = {}): PostField =>
+const field = (input: Record<string, unknown> = {}): PostField =>
   ({
     id: 'lists',
     type: 'string',
     uiPlugin: 'list',
-    mapTo: { kind: 1, target: 'tag' },
-    metadata,
+    mapTo: [{ kind: 1, target: 'tag' }],
+    input,
   }) as PostField;
 
 const venueValue = { name: 'Tap House', wikiEntity: { pubkey: 'hub', dTag: 'tap-house-venue' } };
@@ -54,9 +54,7 @@ describe('list field', () => {
           id: 'venue',
           type: 'geo',
           uiPlugin: 'venue',
-          mapTo: { kind: 1, target: 'tag' },
-          // The venue's entity manifest names the list (its title comes from there)
-          metadata: {
+          input: {
             wikiEntity: {
               id: 'venue-e',
               version: '1',
@@ -65,6 +63,8 @@ describe('list field', () => {
               fields: [],
             },
           },
+          mapTo: [{ kind: 1, target: 'tag' }],
+          // The venue's entity manifest names the list (its title comes from there)
         },
         field({ saveField: 'venue' }),
       ],

@@ -626,6 +626,9 @@ importers:
 
   packages/manifest:
     dependencies:
+      '@cfworker/json-schema':
+        specifier: 4.1.8
+        version: 4.1.8
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
@@ -699,6 +702,9 @@ importers:
 
   packages/plugin-hashtag:
     dependencies:
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -750,6 +756,9 @@ importers:
 
   packages/plugin-markdown:
     dependencies:
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -834,6 +843,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -894,6 +906,9 @@ importers:
 
   packages/plugin-stars:
     dependencies:
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -1463,6 +1478,9 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@cfworker/json-schema@4.1.8':
+    resolution: {integrity: sha512-VwbbNDbsYFimYnp9xSdm37HwWj8EAomlWWdPB37wzxUF6CREMB5jXvJB2+/EwLiOVmbyotefzWekLWCwVhMM8Q==}
 
   '@djot/djot@0.3.2':
     resolution: {integrity: sha512-joMKR24B8rxueyFiJbpZAqEiypjvOyzTxzkhyr0q5mM/sUBaOD3unna/9IxtOotFugViyYlkIRaiXg3xM//zxg==}
@@ -3292,6 +3310,8 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.7':
     optional: true
+
+  '@cfworker/json-schema@4.1.8': {}
 
   '@djot/djot@0.3.2': {}
 

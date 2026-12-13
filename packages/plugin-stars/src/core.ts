@@ -5,15 +5,20 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import { starsInput } from './input';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
 export interface StarsPluginConfig {
-  min?: number;
-  max?: number;
   step?: number;
   showNumber?: boolean;
 }
+
+/** A rating's range: its schema's `minimum` and `maximum`, default 1 to 5 */
+export const starsRange = (field?: PostField | null): { min: number; max: number } => ({
+  min: (field && schemaNumber(field, 'minimum')) ?? 1,
+  max: (field && schemaNumber(field, 'maximum')) ?? 5,
+});
 
 export const starsPlugin: FieldPlugin = {
   input: starsInput,
@@ -32,9 +37,8 @@ export const starsPlugin: FieldPlugin = {
       };
     }
 
-    const config = (field.metadata as StarsPluginConfig) || {};
-    const min = config.min ?? 1;
-    const max = config.max ?? 5;
+    const config = (field.input as StarsPluginConfig) || {};
+    const { min, max } = starsRange(field);
     const step = config.step && config.step > 0 ? config.step : undefined;
 
     if (value < min || value > max) {
@@ -66,8 +70,8 @@ export const starsPlugin: FieldPlugin = {
   },
 
   jsonSchema: (field: PostField) => {
-    const config = (field.metadata as StarsPluginConfig) || {};
-    return { type: 'number', description: `From ${config.min ?? 1} to ${config.max ?? 5}` };
+    const { min, max } = starsRange(field);
+    return { type: 'number', description: `From ${min} to ${max}` };
   },
 
   formatValue: (value: unknown): string => {
@@ -78,8 +82,7 @@ export const starsPlugin: FieldPlugin = {
 
   serializeValue: (value: unknown, field?: PostField): string => {
     const num = typeof value === 'number' ? value : 0;
-    const config = (field?.metadata as StarsPluginConfig) || {};
-    const max = config.max ?? 5;
+    const { max } = starsRange(field);
     return `${num.toString()}/${max}`;
   },
 

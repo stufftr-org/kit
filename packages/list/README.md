@@ -87,8 +87,9 @@ import { listField } from "@stufftr/list";
 listField({ saveField: "venue", label: "Save the venue to lists" });
 // {
 //   id: "venue_lists", type: "string", uiPlugin: "list",
-//   mapTo: { kind: 1, target: "tag", tagName: "lists" }, // nothing is added to the post
-//   metadata: { label: "Save the venue to lists", saveField: "venue" },
+//   mapTo: [{ kind: 1, target: "tag", tagName: "lists" }], // nothing is added to the post
+//   input: { saveField: "venue" },
+//   metadata: { label: "Save the venue to lists" },
 // }
 ```
 
@@ -145,6 +146,8 @@ await loadMyLists(relays, messages, (patch) => {
 - `listTitle(list, names)`, `listTitles(lists, names)`: what lists are called; `names`: `bookmarks`,
   `untitled`, `titleWithType(title, type)` (`ListTitleNames`)
 - `manifestListPresets(manifest)`: a manifest's lists with their d-tags
+- `LIST_KEYS_SCHEMA`: the JSON Schema of the manifest keys `lists` and `listType`; importing
+  `@stufftr/list` registers it (`registerManifestPart`), so `loadManifest` checks them
 - `listWithTitle(lists, title, titleOf?)`: an existing list with that name, to reuse it
 
 ### Helpers

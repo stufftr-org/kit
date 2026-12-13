@@ -26,7 +26,7 @@ const field = {
   id: 'venue',
   type: 'geo',
   uiPlugin: 'venue',
-  metadata: { wikiEntity: 'venue-entity-test' },
+  input: { wikiEntity: 'venue-entity-test' },
 } as never;
 
 const existing = (version: number, extra: string[][] = []) => ({
@@ -145,7 +145,7 @@ describe('syncVenueEntity', () => {
       id: 'venue',
       type: 'geo',
       uiPlugin: 'venue',
-      metadata: { wikiEntity: { ...venueManifest, id: 'inline-venue-entity' } },
+      input: { wikiEntity: { ...venueManifest, id: 'inline-venue-entity' } },
     } as never);
     expect(tags[0]?.[0]).toBe('a');
     expect(signedTags()).toContainEqual(['d', 'café-louvre-prague-venue']);
@@ -173,7 +173,7 @@ describe('syncVenueEntity', () => {
     configureVenuePlugin({ createPages: undefined });
     const unticked = {
       ...(field as object),
-      metadata: { wikiEntity: 'venue-entity-test', createPage: false },
+      input: { wikiEntity: 'venue-entity-test', createPage: false },
     };
     expect(await syncVenueEntity(venue, unticked as never)).toEqual([]);
     expect(await syncVenueEntity({ ...venue, syncWiki: true }, unticked as never)).toHaveLength(1);
@@ -182,12 +182,12 @@ describe('syncVenueEntity', () => {
   it.each([
     ['requirePage', { requirePage: true }],
     ['linkOnly', { linkOnly: true }],
-  ])('ignores the opt-out when the field requires the page (%s)', async (_, metadata) => {
+  ])('ignores the opt-out when the field requires the page (%s)', async (_, input) => {
     const required = {
       id: 'venue',
       type: 'geo',
       uiPlugin: 'venue',
-      metadata: { wikiEntity: 'venue-entity-test', ...metadata },
+      input: { wikiEntity: 'venue-entity-test', ...input },
     } as never;
     const tags = await syncVenueEntity({ ...venue, syncWiki: false }, required);
     expect(tags[0]?.[0]).toBe('a');

@@ -7,6 +7,7 @@
 export {
   mediaPlugin,
   type MediaPluginConfig,
+  maxFiles,
   toArray,
   isImageUrl,
   isVideoUrl,

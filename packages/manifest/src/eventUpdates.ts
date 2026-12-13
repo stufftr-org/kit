@@ -111,8 +111,9 @@ const applyContentUpdate = (
     }
   }
 
-  if (!Array.isArray(field.mapTo) && field.mapTo.path) {
-    setNestedValue(structuredContent, field.mapTo.path, value);
+  const [only, ...more] = field.mapTo;
+  if (only?.path && more.length === 0) {
+    setNestedValue(structuredContent, only.path, value);
   } else {
     structuredContent[field.id] = value;
   }
@@ -125,7 +126,7 @@ const applyTagUpdate = (
   field: PostField,
   value: string | number | boolean | string[]
 ): DisplayableEvent => {
-  const targets = Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+  const targets = field.mapTo;
   const target = targets.find(
     (candidate) => candidate.kind === event.kind && candidate.target === 'tag'
   );
@@ -141,7 +142,7 @@ const applyTagUpdate = (
 };
 
 const getTagTarget = (field: PostField, eventKind: number) => {
-  const targets = Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+  const targets = field.mapTo;
   return targets.find((candidate) => candidate.kind === eventKind && candidate.target === 'tag');
 };
 
@@ -152,7 +153,7 @@ const countExistingTagsForField = (event: DisplayableEvent, field: PostField): n
   }).length;
 
 const resolveTarget = (field: PostField, eventKind: number) => {
-  const targets = Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+  const targets = field.mapTo;
   return targets.find((candidate) => candidate.kind === eventKind);
 };
 

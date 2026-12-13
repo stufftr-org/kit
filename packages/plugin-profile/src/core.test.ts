@@ -20,8 +20,8 @@ const field: PostField = {
   id: 'participants',
   type: 'profile',
   uiPlugin: 'profile',
-  mapTo: { kind: 31923, target: 'tag', tagName: 'p' },
-  metadata: { roles: ['host', 'speaker'], max: 2 },
+  input: { value: { schema: { maxItems: 2 } }, roles: ['host', 'speaker'] },
+  mapTo: [{ kind: 31923, target: 'tag', tagName: 'p' }],
 };
 
 describe('personFromText', () => {
@@ -91,7 +91,7 @@ describe('mentions', () => {
     type: 'profile',
     uiPlugin: 'profile',
     attachTo: 'content',
-    mapTo: { kind: 1, target: 'tag', tagName: 'p' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 'p' }],
   };
 
   it('finds nostr: mentions in a text, each once', () => {

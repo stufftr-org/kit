@@ -70,7 +70,7 @@
 - ✅ Multi-event coordination (split across kinds)
 - ✅ Manifest validation
 - ✅ Form data validation with type checking
-- ✅ defaultValue support (manifest-level defaults)
+- ✅ Default values (manifest-level defaults: the value schema's `default`)
 - ✅ Field visibility (hidden/visible/readonly in edit/view)
 - ✅ extraTagsFn hook for plugin tag emission
 - ✅ Geohash prefix tag expansion (NIP-52)
@@ -414,28 +414,29 @@ const restaurantReviewManifest: NostrPostManifest = {
       id: "reviewText",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
     {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
-      mapTo: { kind: 1, target: "tag", tagName: "r" },
+      input: { value: { schema: { minimum: 1, maximum: 5 } } },
+      mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
       required: true,
     },
     {
       id: "venueName",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "venue.name" },
+      mapTo: [{ kind: 30078, target: "content", path: "venue.name" }],
       required: true,
     },
     {
       id: "location",
       type: "geo",
       uiPlugin: "map",
-      mapTo: { kind: 30078, target: "content", path: "venue.location" },
+      mapTo: [{ kind: 30078, target: "content", path: "venue.location" }],
     },
   ],
 };
@@ -455,27 +456,27 @@ const articleManifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30023, target: "tag", tagName: "title" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
       required: true,
     },
     {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 30023, target: "content" },
+      mapTo: [{ kind: 30023, target: "content" }],
       required: true,
     },
     {
       id: "coverImage",
       type: "string",
       uiPlugin: "media",
-      mapTo: { kind: 30023, target: "tag", tagName: "image" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
     },
     {
       id: "socialText",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
     },
   ],
 };
@@ -508,7 +509,7 @@ const articleManifest: NostrPostManifest = {
 - [x] Type definitions (PostField, NostrTarget, FieldVisibility)
 - [x] Manifest validation with comprehensive error messages
 - [x] EventCoordinator with multi-event splitting
-- [x] defaultValue support at field level
+- [x] Default values at field level (the value schema's `default`)
 - [x] Field visibility (hidden/visible/readonly)
 - [x] Plugin hook support (extraTags, resolveFromTags)
 - [x] Geohash prefix tag expansion (NIP-52)

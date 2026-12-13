@@ -83,7 +83,7 @@ registerAction({
 **The input's form.** What the input offers is a form like a post composer's manifest (`ChatForm`):
 the field `content` is the text box (`uiPlugin: 'markdown'` formats it), a `media` field adds photos
 and files (its label, default "Photo or file"), and every other field is a value to attach under +, each with its plugin's own input and
-config (`metadata`, e.g. a photo `quality`, `alt`, `accept`, or a place's `precision`).
+config (`input`, e.g. a photo `quality`, `alt`, `accept`, or a place's `precision`).
 `chatFormOf(plugins)` makes the usual form from a plugin list (a place is exact there, and any file
 type is taken); `formParts(form)` says what each field is, `parseChatForm(json)` reads one.
 `viewPluginsOf(form, list?)` are the plugins whose views show in messages: the form's, `links` and

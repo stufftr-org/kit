@@ -34,7 +34,7 @@ describe('<str-wiki-view> without a manifest', () => {
           id: 'beans',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: 30818, target: 'table' },
+          mapTo: [{ kind: 30818, target: 'table' }],
           metadata: { label: 'Coffee beans' },
         },
       ],

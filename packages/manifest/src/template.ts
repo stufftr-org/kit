@@ -1,4 +1,9 @@
 /**
+ * @stufftr/manifest/template - The template syntax of manifests: `{fieldId}` placeholders filled
+ * with a post's values as plain text (`titleTemplate`, link templates, `alt`)
+ */
+
+/**
  * A form value as plain text for templates: a reference to another entity
  * (e.g. a picked brewery) becomes that entity's name without its type
  * ("Russian River Brewing (Brewery)" → "Russian River Brewing"), lists are

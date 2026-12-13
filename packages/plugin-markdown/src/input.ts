@@ -9,15 +9,6 @@ export const markdownInput: JsonSchema = {
     value: {
       type: 'string',
     },
-    minLength: {
-      type: 'integer',
-    },
-    maxLength: {
-      type: 'integer',
-    },
-    placeholder: {
-      type: 'string',
-    },
     minHeight: {
       type: 'number',
     },

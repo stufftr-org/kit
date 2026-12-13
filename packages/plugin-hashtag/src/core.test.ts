@@ -79,7 +79,7 @@ describe('hashtagPlugin.validate', () => {
     id: 'hashtags',
     type: 'string',
     uiPlugin: 'hashtag',
-    mapTo: { kind: 1, target: 'tag', tagName: 't' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
   };
 
   it('should validate array of strings', () => {
@@ -111,7 +111,7 @@ describe('hashtagPlugin.validate', () => {
   it('should enforce maxTags limit', () => {
     const fieldWithLimit: PostField = {
       ...field,
-      metadata: { maxTags: 3 },
+      input: { value: { schema: { maxItems: 3 } } },
     };
     const result = validate(['tag1', 'tag2', 'tag3', 'tag4'], fieldWithLimit);
     expect(result.success).toBe(false);
@@ -123,7 +123,7 @@ describe('hashtagPlugin.validate', () => {
   it('should accept up to maxTags', () => {
     const fieldWithLimit: PostField = {
       ...field,
-      metadata: { maxTags: 3 },
+      input: { value: { schema: { maxItems: 3 } } },
     };
     const result = validate(['tag1', 'tag2', 'tag3'], fieldWithLimit);
     expect(result.success).toBe(true);
@@ -173,7 +173,7 @@ describe('hashtagPlugin.deserializeValue', () => {
     id: 'hashtags',
     type: 'string',
     uiPlugin: 'hashtag',
-    mapTo: { kind: 1, target: 'tag', tagName: 't' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
   };
 
   it('should deserialize comma-separated string to array', () => {
@@ -202,7 +202,7 @@ describe('hashtagPlugin.enrichFormData', () => {
     id: 'hashtags',
     type: 'string',
     uiPlugin: 'hashtag',
-    mapTo: { kind: 1, target: 'tag', tagName: 't' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
   };
 
   it('does nothing when no source field is configured', () => {
@@ -228,19 +228,5 @@ describe('hashtagPlugin.enrichFormData', () => {
     );
 
     expect(result).toEqual({ hashtags: ['nostr', 'bitcoin'] });
-  });
-
-  it('supports legacy autoExtractFrom metadata', () => {
-    const result = enrichFormData(
-      {
-        body: 'Hello #nostr',
-      },
-      {
-        ...field,
-        metadata: { autoExtractFrom: 'body' },
-      }
-    );
-
-    expect(result).toEqual({ hashtags: ['nostr'] });
   });
 });

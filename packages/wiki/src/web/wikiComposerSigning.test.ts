@@ -27,7 +27,7 @@ const manifest = {
       type: 'string',
       uiPlugin: 'text',
       required: true,
-      mapTo: { kind: 30818, target: 'table' },
+      mapTo: [{ kind: 30818, target: 'table' }],
       metadata: { label: 'Name' },
     },
   ],

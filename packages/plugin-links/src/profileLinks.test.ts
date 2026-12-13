@@ -62,7 +62,7 @@ describe('profile links as i tags', () => {
       id: 'media',
       type: 'string' as const,
       uiPlugin: 'links',
-      mapTo: { kind: 30818, target: 'tag' as const, tagName: 'r' },
+      mapTo: [{ kind: 30818, target: 'tag' as const, tagName: 'r' }],
     };
     expect(linksPlugin.extraTags?.(links, field)).toEqual([['i', 'https://doomsday.bandcamp.com']]);
   });
@@ -80,7 +80,7 @@ describe('profile handles as qualifiers', () => {
         id: 'media',
         type: 'string',
         uiPlugin: 'links',
-        mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
       })
     ).toEqual(['doomsday']);
   });

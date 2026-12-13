@@ -40,7 +40,7 @@ const optionText = (option: FieldOption): string =>
 
 /** A field's value by its type alone */
 const typeSchema = (field: PostField): JsonSchema | null => {
-  const multiple = field.metadata?.multiple === true;
+  const multiple = field.input?.multiple === true;
   const one = (schema: JsonSchema): JsonSchema =>
     multiple ? { type: 'array', items: schema } : schema;
   switch (field.type) {
@@ -51,7 +51,9 @@ const typeSchema = (field: PostField): JsonSchema | null => {
     case 'boolean':
       return { type: 'boolean' };
     case 'enum':
-      return field.options?.length ? one({ enum: field.options.map(optionValue) }) : null;
+      return field.input?.options?.length
+        ? one({ enum: field.input?.options.map(optionValue) })
+        : null;
     default:
       return null;
   }
@@ -62,8 +64,8 @@ const fieldText = (field: PostField): string => {
   const label = field.metadata?.label ?? field.id;
   const description = field.metadata?.description;
   const options =
-    field.type === 'enum' && field.options?.some((o) => typeof o !== 'string' && o.label)
-      ? `One of: ${field.options.map(optionText).join(', ')}`
+    field.type === 'enum' && field.input?.options?.some((o) => typeof o !== 'string' && o.label)
+      ? `One of: ${field.input?.options.map(optionText).join(', ')}`
       : undefined;
   return [description ? `${label}: ${description}` : label, options].filter(Boolean).join('. ');
 };

@@ -7,9 +7,9 @@
  * wiki client shows as links; reading matches those links to the `a` tags.
  */
 
+import { templateText } from '@stufftr/manifest/template';
 import type { NostrTarget, PostField } from '@stufftr/manifest/types';
 import { escapeInline } from './djotText';
-import { templateText } from './identity';
 import { normalizeDTag } from './normalizeDTag';
 
 const WIKI_KIND = 30818;
@@ -32,7 +32,7 @@ export interface WikiLink {
 }
 
 const wikiTargets = (field: PostField): NostrTarget[] =>
-  [field.mapTo].flat().filter((t) => t.kind === WIKI_KIND);
+  field.mapTo.filter((t) => t.kind === WIKI_KIND);
 
 /**
  * A field mapped to an `a` tag and to an infobox row: its row names the role.
@@ -108,13 +108,13 @@ export function refsFromLinks(links: WikiLink[], tags: string[][]): EntityRef[] 
   });
 }
 
-/** A role field's value: its entities, or the first one unless `metadata.multiple` */
+/** A role field's value: its entities, or the first one unless `input?.multiple` */
 export function roleFieldValue(
   field: PostField,
   refs: EntityRef[]
 ): EntityRef | EntityRef[] | undefined {
   if (refs.length === 0) return undefined;
-  return field.metadata?.multiple === true ? refs : refs[0];
+  return field.input?.multiple === true ? refs : refs[0];
 }
 
 /** Tags without the wiki `a` tags whose d-tag a role row claims */

@@ -28,7 +28,7 @@ The precision a field is written at (`datePrecision(field, activeKinds?)`):
 | --------------- | --------------------------------------- | --------------------------------------------------------------------- |
 | 31922 (all-day) | `day`                                   | `start`/`end` as `YYYY-MM-DD` (`end` exclusive, per NIP-52), `D` tags |
 | 31923 (timed)   | `time`                                  | `start`/`end` as unix seconds, `start_tzid`/`end_tzid`, `D` tags      |
-| any other       | `metadata.precision` (`day` by default) | only the field's `mapTo` tag                                          |
+| any other       | `input.precision` (`day` by default) | only the field's `mapTo` tag                                          |
 
 `D` tags are unix day numbers (`floor(unix / 86400)`), one per day the value covers, at most
 `MAX_DAY_TAGS` (366). NIP-52 defines them for timed events only; all-day events get them too, so

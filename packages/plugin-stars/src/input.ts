@@ -9,12 +9,6 @@ export const starsInput: JsonSchema = {
     value: {
       type: 'number',
     },
-    min: {
-      type: 'number',
-    },
-    max: {
-      type: 'number',
-    },
     step: {
       type: 'number',
     },

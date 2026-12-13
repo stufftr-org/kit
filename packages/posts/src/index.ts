@@ -147,7 +147,8 @@ export {
   type SectionTarget,
   sectionFilters,
   sectionReadLimit,
-  sectionStats,
+  sectionAggregates,
+  sectionRows,
   sectionTarget,
 } from './sections';
 

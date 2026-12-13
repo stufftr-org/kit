@@ -28,7 +28,7 @@ registerField({
   id: 'test-date',
   type: 'date',
   validate: (value, field) => {
-    const targets = Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+    const targets = field.mapTo;
     seenKinds.push(targets.map((t) => t.kind));
     const { start, end } = value as { start: string; end?: string };
     return end && end < start

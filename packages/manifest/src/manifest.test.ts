@@ -107,7 +107,7 @@ describe('validatePostField', () => {
       id: 'content',
       type: 'string',
       uiPlugin: 'textarea',
-      mapTo: { kind: 1, target: 'content' },
+      mapTo: [{ kind: 1, target: 'content' }],
       required: true,
     };
     const result = validatePostField(field);
@@ -119,7 +119,7 @@ describe('validatePostField', () => {
       id: '',
       type: 'string',
       uiPlugin: 'textarea',
-      mapTo: { kind: 1, target: 'content' },
+      mapTo: [{ kind: 1, target: 'content' }],
     } as PostField;
     const result = validatePostField(field);
     expect(result.success).toBe(false);
@@ -133,7 +133,7 @@ describe('validatePostField', () => {
       id: 'test',
       type: 'string',
       uiPlugin: '',
-      mapTo: { kind: 1, target: 'content' },
+      mapTo: [{ kind: 1, target: 'content' }],
     } as PostField;
     const result = validatePostField(field);
     expect(result.success).toBe(false);
@@ -147,7 +147,7 @@ describe('validatePostField', () => {
       id: 'category',
       type: 'enum',
       uiPlugin: 'select',
-      mapTo: { kind: 1, target: 'tag', tagName: 'category' },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'category' }],
     };
     const result = validatePostField(field);
     expect(result.success).toBe(false);
@@ -161,8 +161,8 @@ describe('validatePostField', () => {
       id: 'category',
       type: 'enum',
       uiPlugin: 'select',
-      mapTo: { kind: 1, target: 'tag', tagName: 'category' },
-      options: ['food', 'tech', 'art'],
+      input: { options: ['food', 'tech', 'art'] },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'category' }],
     };
     const result = validatePostField(field);
     expect(result.success).toBe(true);
@@ -180,7 +180,7 @@ describe('validateManifest', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
       ],
@@ -226,7 +226,7 @@ describe('validateManifest', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     } as NostrPostManifest;
@@ -244,7 +244,7 @@ describe('validateManifest', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     };
@@ -291,7 +291,7 @@ describe('validateManifest', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     } as NostrPostManifest;
@@ -313,7 +313,7 @@ describe('validateManifest', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     } as NostrPostManifest;
@@ -335,7 +335,7 @@ describe('validateManifest', () => {
           id: 'title',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
         {
@@ -343,7 +343,7 @@ describe('validateManifest', () => {
           type: 'string',
           uiPlugin: 'reference',
           attachTo: 'body',
-          mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
         },
       ],
     };
@@ -365,7 +365,7 @@ describe('validateManifest', () => {
           id: 'body',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
         {
@@ -373,7 +373,7 @@ describe('validateManifest', () => {
           type: 'string',
           uiPlugin: 'hashtag',
           attachTo: 'tags',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
@@ -395,13 +395,13 @@ describe('validateManifest', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
@@ -422,7 +422,7 @@ describe('validateManifest', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     };
@@ -443,21 +443,22 @@ describe('validateManifest', () => {
           id: 'review',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
         {
           id: 'stars',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
           required: true,
         },
         {
           id: 'venue',
           type: 'geo',
           uiPlugin: 'venue',
-          mapTo: { kind: 30078, target: 'content', path: 'venue' },
+          mapTo: [{ kind: 30078, target: 'content', path: 'venue' }],
         },
       ],
       metadata: {
@@ -505,19 +506,19 @@ describe('getFieldsByKind', () => {
         id: 'content',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
       },
       {
         id: 'hashtags',
         type: 'string',
         uiPlugin: 'hashtag',
-        mapTo: { kind: 1, target: 'tag', tagName: 't' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
       },
       {
         id: 'venue',
         type: 'geo',
         uiPlugin: 'venue',
-        mapTo: { kind: 30078, target: 'content', path: 'venue' },
+        mapTo: [{ kind: 30078, target: 'content', path: 'venue' }],
       },
     ],
   };
@@ -566,10 +567,8 @@ describe('getFieldsByKind', () => {
       getActiveKinds(formatManifest, { selectedFormatId: 'nip78' })
     );
     expect(fields).toHaveLength(1);
-    expect(Array.isArray(fields[0].mapTo)).toBe(false);
-    if (!Array.isArray(fields[0].mapTo)) {
-      expect(fields[0].mapTo.kind).toBe(30078);
-    }
+    expect(fields[0]?.mapTo).toHaveLength(1);
+    expect(fields[0]?.target.kind).toBe(30078);
   });
 
   it('should fall back to the default publish format when selectedFormatId is unknown', () => {
@@ -607,19 +606,19 @@ describe('getUsedKinds', () => {
           id: 'field1',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'field2',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
         {
           id: 'field3',
           type: 'geo',
           uiPlugin: 'venue',
-          mapTo: { kind: 30078, target: 'content' },
+          mapTo: [{ kind: 30078, target: 'content' }],
         },
       ],
     };
@@ -636,19 +635,19 @@ describe('getUsedKinds', () => {
           id: 'field1',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 30078, target: 'content' },
+          mapTo: [{ kind: 30078, target: 'content' }],
         },
         {
           id: 'field2',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'field3',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 30023, target: 'content' },
+          mapTo: [{ kind: 30023, target: 'content' }],
         },
       ],
     };
@@ -692,13 +691,14 @@ describe('findFieldById', () => {
         id: 'content',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
       },
       {
         id: 'rating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+        input: { value: { schema: { minimum: 1, maximum: 5 } } },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
       },
     ],
   };
@@ -725,21 +725,22 @@ describe('getRequiredFields', () => {
         id: 'content',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
         required: true,
       },
       {
         id: 'rating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+        input: { value: { schema: { minimum: 1, maximum: 5 } } },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
         required: true,
       },
       {
         id: 'optional',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 1, target: 'tag', tagName: 'optional' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'optional' }],
         required: false,
       },
     ],
@@ -771,7 +772,7 @@ describe('resolveManifest', () => {
         id: 'body',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
         required: true,
         metadata: { label: 'Review', placeholder: 'Write your review...' },
       },
@@ -779,7 +780,8 @@ describe('resolveManifest', () => {
         id: 'rating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+        input: { value: { schema: { minimum: 1, maximum: 5 } } },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
         required: true,
       },
     ],
@@ -855,7 +857,8 @@ describe('resolveManifest', () => {
           id: 'rating',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
           required: false, // parent has required: true
         },
       ],
@@ -875,7 +878,7 @@ describe('resolveManifest', () => {
           id: 'cuisine',
           type: 'string',
           uiPlugin: 'hashtag',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
@@ -894,7 +897,7 @@ describe('resolveManifest', () => {
           id: 'body',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
           metadata: { label: 'Restaurant Review' }, // only override label
         },
@@ -986,7 +989,7 @@ describe('resolveManifest', () => {
           id: 'cuisine',
           type: 'string',
           uiPlugin: 'hashtag',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
@@ -1079,7 +1082,7 @@ describe('field label and description', () => {
     id: 'abv',
     type: 'number' as const,
     uiPlugin: 'text',
-    mapTo: { kind: 1, target: 'tag' as const, tagName: 'abv' },
+    mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'abv' }],
   };
 
   it('falls back to the id and ignores empty descriptions', () => {
@@ -1105,7 +1108,7 @@ describe('viewFieldOrder', () => {
     id,
     type: 'string' as const,
     uiPlugin: 'text',
-    mapTo: { kind: 1, target: 'content' as const },
+    mapTo: [{ kind: 1, target: 'content' as const }],
   }));
 
   it('follows the field order without viewOrder', () => {
@@ -1118,7 +1121,12 @@ describe('viewFieldOrder', () => {
 
   it('puts listed fields first, skipping unknown ids, then the rest in field order', () => {
     expect(
-      viewFieldOrder({ id: 'm', version: '1', fields, viewOrder: ['rating', 'gone', 'rating'] })
+      viewFieldOrder({
+        id: 'm',
+        version: '1',
+        fields,
+        view: { order: ['rating', 'gone', 'rating'] },
+      })
     ).toEqual(['rating', 'review', 'photos']);
   });
 });

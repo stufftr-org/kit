@@ -4,10 +4,10 @@
  */
 
 import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
+import { templateText } from '@stufftr/manifest/template';
 import type { PostField } from '@stufftr/manifest/types';
 import { getField } from '@stufftr/plugins/fields';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
-import { templateText } from '../identity';
 
 /** A field value as text: lists joined, enum values as their option's label, references as names */
 export const displayValue = (f: PostField, value: unknown): string => {

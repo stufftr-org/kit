@@ -156,28 +156,28 @@ const articleManifest: NostrPostManifest = {
     {
       id: "title",
       type: "string",
-      mapTo: { kind: 30023, target: "title" },
+      input: { value: { schema: { default: "Untitled Article" } } },
+      mapTo: [{ kind: 30023, target: "title" }],
       required: true,
-      defaultValue: "Untitled Article",
     },
     {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 30023, target: "content" },
+      mapTo: [{ kind: 30023, target: "content" }],
       required: true,
     },
     {
       id: "coverImage",
       type: "string",
       uiPlugin: "media",
-      mapTo: { kind: 30023, target: "image" },
+      mapTo: [{ kind: 30023, target: "image" }],
     },
     {
       id: "location",
       type: "string",
       uiPlugin: "geo",
-      mapTo: { kind: 30023, target: "location-tag" },
+      mapTo: [{ kind: 30023, target: "location-tag" }],
     },
     {
       id: "draftNotes",
@@ -186,7 +186,7 @@ const articleManifest: NostrPostManifest = {
         edit: "visible",
         view: "hidden", // Hidden from viewers
       },
-      mapTo: { kind: 30023, target: "draft" },
+      mapTo: [{ kind: 30023, target: "draft" }],
     },
   ],
 };
@@ -331,9 +331,9 @@ const manifest: NostrPostManifest = {
     {
       id: "content",
       type: "string",
-      mapTo: { kind: 1, target: "content" },
+      input: { value: { schema: { default: "Type your post..." } } },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
-      defaultValue: "Type your post...",
     },
   ],
 };
@@ -514,7 +514,7 @@ const manifest: NostrPostManifest = {
 ## 💡 Tips
 
 1. **Always import plugins** - They register on import
-2. **Use defaultValue** - Set field defaults in manifest
+2. **Use schema defaults** - Set field defaults in the manifest (`input.value.schema.default`)
 3. **Leverage visibility** - Control what users can see/edit
 4. **Enable dark mode** - Use `dark` prop or `class="dark"` wrapper
 5. **Check relays** - Ensure relay URLs are accessible

@@ -38,7 +38,7 @@ const styles = {
 /** A wiki entity manifest: has wikiConfig, or maps only to kind 30818 */
 function isWikiManifest(m: NostrPostManifest): boolean {
   if ('wikiConfig' in m) return true;
-  const targets = m.fields.flatMap((f) => (f.mapTo ? [f.mapTo].flat() : []));
+  const targets = m.fields.flatMap((f) => f.mapTo);
   return targets.length > 0 && targets.every((t) => t.kind === 30818);
 }
 

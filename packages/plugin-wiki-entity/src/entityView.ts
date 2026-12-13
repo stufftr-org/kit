@@ -55,7 +55,7 @@ export class StrWikiEntityView extends StrElement {
   @state() private _pages: WikiEvent[] = [];
 
   private get _config(): WikiEntityPickerConfig {
-    return (this.field?.metadata as WikiEntityPickerConfig | undefined) ?? {};
+    return (this.field?.input as WikiEntityPickerConfig | undefined) ?? {};
   }
 
   override updated(changed: Map<string, unknown>): void {

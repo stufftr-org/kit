@@ -5,6 +5,7 @@
  * in its own file, separate from lifecycle, state, and event publishing.
  */
 
+import { fieldDefault, schemaNumber } from '@stufftr/manifest/valueSchema';
 import type { Completer } from './composerCompletion';
 import './composerCompletion';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
@@ -31,11 +32,11 @@ type NumberFieldConfig = {
 };
 
 function getNumberFieldConfig(field: PostField): NumberFieldConfig {
-  const metadata = (field.metadata as Record<string, unknown> | undefined) ?? {};
+  const step = field.input?.step;
   return {
-    min: typeof metadata.min === 'number' ? metadata.min : undefined,
-    max: typeof metadata.max === 'number' ? metadata.max : undefined,
-    step: typeof metadata.step === 'number' && metadata.step > 0 ? metadata.step : undefined,
+    min: schemaNumber(field, 'minimum'),
+    max: schemaNumber(field, 'maximum'),
+    step: typeof step === 'number' && step > 0 ? step : undefined,
   };
 }
 
@@ -333,7 +334,7 @@ function renderFieldToolbar(
   const attached = ctx.attachedByTarget.get(field.id) ?? [];
   const expandableAttached = attached.filter(
     (f) =>
-      (f.metadata as Record<string, unknown>)?.expandable &&
+      (f.input as Record<string, unknown>)?.expandable &&
       f.visibility?.edit !== 'hidden' &&
       !hasOwnActions(f)
   );
@@ -402,7 +403,7 @@ export function renderField(
   isHidden: boolean,
   ctx: FieldRenderContext
 ): TemplateResult {
-  const value = ctx.formData[field.id] ?? field.defaultValue ?? '';
+  const value = ctx.formData[field.id] ?? fieldDefault(field) ?? '';
   const error = ctx.errors[field.id];
   const isRequired = field.required === true;
   const readonly = ctx.isReadonly(field);

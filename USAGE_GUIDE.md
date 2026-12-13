@@ -49,7 +49,7 @@ const manifest: NostrPostManifest = {
       id: "content",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
   ],
@@ -435,7 +435,7 @@ viewer.interactionEvents = updateCommentReplies; // kind-1 events from same pubk
         id: "review",
         type: "string",
         uiPlugin: "textarea",
-        mapTo: { kind: 1, target: "content" },
+        mapTo: [{ kind: 1, target: "content" }],
         visibility: { view: "visible" },
       },
     ],
@@ -514,7 +514,7 @@ theirs (e.g. kind 30078 with a fixed d-tag) made with a manifest whose fields ar
 - `payment`: Lightning zaps and invoices, on-chain Bitcoin;
 - `links`: tip pages as their own buttons.
 
-`viewLayout: 'cards'` shows the ways to pay as one grid of cards; a payment view zaps the event's
+`view.layout: 'cards'` shows the ways to pay as one grid of cards; a payment view zaps the event's
 author. Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, and create
 or edit it with `<str-post-composer .manifest d-tag="<d-tag>" auto-publish>`.
 `<str-dialog-button label="♥ Support">` (`@stufftr/ui`) puts it behind a button.
@@ -639,12 +639,12 @@ export function ReviewForm() {
 | Admin/system fields | Manifest `visibility.edit = "readonly"`                     | Always read-only                             |
 | OSM-derived data    | Manifest `visibility.edit = "hidden"` + Component `prefill` | User doesn't enter; filled programmatically  |
 | Conditional display | Component `excludeFields`/`readonly-fields`                 | Runtime decision (user role, context)        |
-| Default values      | Field `defaultValue` in manifest                            | Static defaults                              |
+| Default values      | The value schema's `default` in manifest                   | Static defaults                              |
 | Dynamic pre-fill    | Component `prefill`                                         | Data from context (OSM, previous post, etc.) |
 
-#### defaultValue in Manifest
+#### Default values in the manifest
 
-Define default field values in the manifest itself:
+Define default field values in the manifest itself, as the `default` of the field's value schema:
 
 ```typescript
 const manifest: NostrPostManifest = {
@@ -658,15 +658,15 @@ const manifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 1, target: "content" },
-      defaultValue: "Untitled Post", // ← Sets default
+      input: { value: { schema: { default: "Untitled Post" } } }, // ← Sets default
+      mapTo: [{ kind: 1, target: "content" }],
     },
     {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
-      mapTo: { kind: 1, target: "rating-tag" },
-      defaultValue: 3, // ← Pre-selected rating
+      input: { value: { schema: { minimum: 1, maximum: 5, default: 3 } } },
+      mapTo: [{ kind: 1, target: "rating-tag" }], // ← Pre-selected rating
     },
   ],
 };
@@ -1181,7 +1181,7 @@ const manifest: NostrPostManifest = {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
   ],
@@ -1291,8 +1291,9 @@ Rate items on a scale (1-5, customizable).
   id: "rating",
   type: "number",
   uiPlugin: "stars",
-  mapTo: { kind: 1, target: "rating-tag" },
-  metadata: { max: 5 }  // Default: 5
+  input: { value: { schema: { maximum: 5 } } },
+  mapTo: [{ kind: 1, target: "rating-tag" }],
+  // Default: 5
 }
 ```
 
@@ -1311,8 +1312,9 @@ Select location via map or geohash string (NIP-52 compatible).
   id: "location",
   type: "string",
   uiPlugin: "geo",
-  mapTo: { kind: 1, target: "geohash-tag" },
-  metadata: { precision: 6 }  // Geohash length (4-8)
+  input: { precision: 6 },
+  mapTo: [{ kind: 1, target: "geohash-tag" }],
+  // Geohash length (4-8)
 }
 ```
 
@@ -1339,9 +1341,10 @@ Select location via map or geohash string (NIP-52 compatible).
   id: "venue",
   type: "string",
   uiPlugin: "geo",
-  mapTo: { kind: 30023, target: "geohash-tag" },
-  metadata: { precision: 7 },
-  defaultValue: "u09tvw"  // Pre-set location
+  input: { value: { schema: { default: "u09tvw" } },
+precision: 7 },
+  mapTo: [{ kind: 30023, target: "geohash-tag" }],
+  // Pre-set location
 }
 ```
 
@@ -1356,8 +1359,8 @@ Search and select venues (wraps geo, adds OSM integration).
   id: "venue",
   type: "string",
   uiPlugin: "venue",
-  mapTo: { kind: 30023, target: "venue" },
-  metadata: { precision: 8 }
+  input: { precision: 8 },
+  mapTo: [{ kind: 30023, target: "venue" }],
 }
 ```
 
@@ -1381,8 +1384,8 @@ Search and select venues (wraps geo, adds OSM integration).
   id: "restaurant",
   type: "string",
   uiPlugin: "venue",
-  mapTo: { kind: 30023, target: "venue" },
-  defaultValue: "u09tvw"
+  input: { value: { schema: { default: "u09tvw" } } },
+  mapTo: [{ kind: 30023, target: "venue" }],
 }
 ```
 
@@ -1397,11 +1400,9 @@ Upload and manage image and video files with array support.
   id: "photos",
   type: "array",  // Must be array type
   uiPlugin: "media",
-  mapTo: { kind: 1, target: "image-tags" },
-  metadata: {
-    maxFiles: 10,
-    acceptedTypes: ["image/*", "video/*"]
-  }
+  input: { value: { schema: { maxItems: 10 } },
+acceptedTypes: ["image/*", "video/*"] },
+  mapTo: [{ kind: 1, target: "image-tags" }],
 }
 ```
 
@@ -1429,8 +1430,8 @@ Upload and manage image and video files with array support.
   id: "gallery",
   type: "array",
   uiPlugin: "media",
-  mapTo: { kind: 30023, target: "image-tags" },
-  metadata: { maxFiles: 20 }
+  input: { value: { schema: { maxItems: 20 } } },
+  mapTo: [{ kind: 30023, target: "image-tags" }],
 }
 ```
 
@@ -1445,11 +1446,9 @@ Rich text editor with live preview and HTML rendering.
   id: "content",
   type: "string",
   uiPlugin: "markdown",
-  mapTo: { kind: 30023, target: "content" },
-  metadata: {
-    wysiwyg: true,      // Enable WYSIWYG mode toggle
-    maxLength: 50000
-  }
+  input: { value: { schema: { maxLength: 50000 } },
+wysiwyg: true },
+  mapTo: [{ kind: 30023, target: "content" }],
 }
 ```
 
@@ -1470,8 +1469,8 @@ Rich text editor with live preview and HTML rendering.
   id: "article",
   type: "string",
   uiPlugin: "markdown",
-  mapTo: { kind: 30023, target: "content" },
-  defaultValue: "# Untitled Article\n\n",
+  input: { value: { schema: { default: "# Untitled Article\n\n" } } },
+  mapTo: [{ kind: 30023, target: "content" }],
 }
 ```
 
@@ -1486,7 +1485,7 @@ Add and manage hashtags with array support.
   id: "tags",
   type: "array",  // Must be array type
   uiPlugin: "hashtag",
-  mapTo: { kind: 1, target: "hashtag-tags" }
+  mapTo: [{ kind: 1, target: "hashtag-tags" }]
 }
 ```
 
@@ -1507,8 +1506,8 @@ Add and manage hashtags with array support.
   id: "topics",
   type: "array",
   uiPlugin: "hashtag",
-  mapTo: { kind: 1, target: "hashtag-tags" },
-  defaultValue: ["nostr", "bitcoin"]
+  input: { value: { schema: { default: ["nostr", "bitcoin"] } } },
+  mapTo: [{ kind: 1, target: "hashtag-tags" }],
 }
 ```
 
@@ -1693,20 +1692,20 @@ const articleManifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 30023, target: "title" },
+      mapTo: [{ kind: 30023, target: "title" }],
       required: true,
     },
     {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 30023, target: "content" },
+      mapTo: [{ kind: 30023, target: "content" }],
       required: true,
     },
     {
       id: "summary",
       type: "string",
-      mapTo: { kind: 30023, target: "summary" },
+      mapTo: [{ kind: 30023, target: "summary" }],
     },
   ],
 };
@@ -1754,6 +1753,7 @@ const manifest: NostrPostManifest = {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
+      input: { value: { schema: { minimum: 1, maximum: 5 } } },
       visibility: {
         edit: "visible",
         view: "visible",
@@ -1806,28 +1806,28 @@ const eventManifest: NostrPostManifest = {
     {
       id: "event-name",
       type: "string",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
     {
       id: "venue",
       type: "string",
       uiPlugin: "venue",
-      mapTo: { kind: 1, target: "venue" },
+      mapTo: [{ kind: 1, target: "venue" }],
     },
     {
       id: "photos",
       type: "array", // ← Array type
       uiPlugin: "media",
-      mapTo: { kind: 1, target: "image-tags" },
-      metadata: { maxFiles: 10 },
+      input: { value: { schema: { maxItems: 10 } } },
+      mapTo: [{ kind: 1, target: "image-tags" }],
     },
     {
       id: "topics",
       type: "array", // ← Array type
       uiPlugin: "hashtag",
-      mapTo: { kind: 1, target: "hashtag-tags" },
-      defaultValue: ["event"],
+      input: { value: { schema: { default: ["event"] } } },
+      mapTo: [{ kind: 1, target: "hashtag-tags" }],
     },
   ],
 };
@@ -1907,8 +1907,8 @@ async function publishWithValidation(
 
    ```typescript
    const field: PostField = {
-     defaultValue: "Initial value",
      // ← Preferred over prefill component prop
+     input: { value: { schema: { default: "Initial value" } } },
    };
    ```
 

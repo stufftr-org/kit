@@ -19,8 +19,9 @@
  */
 
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { loadManifestJson, type ManifestIssue } from './loader';
 import { getFieldTargets, getManifestAvailableKinds } from './manifestMappings';
-import type { NostrPostManifest } from './types';
+import { MANIFEST_FORMAT, type NostrPostManifest } from './types';
 
 /** Kind number for NIP-78 application-specific data */
 export const NIP78_KIND = 30078;
@@ -57,6 +58,8 @@ export interface StoredManifest {
   dTag: string;
   /** The event ID (if from a signed event) */
   eventId?: string;
+  /** What `loadManifest` found wrong in it (`composable` says whether a composer may use it) */
+  issues?: readonly ManifestIssue[];
 }
 
 /**
@@ -134,6 +137,16 @@ export function parseManifestATag(aTagValue: string): ManifestRef | undefined {
 }
 
 /**
+ * A manifest as it's published: with `format: 2`, without the rules the loader collected from
+ * fields (those with `field`: they stay in their field's `rules`)
+ */
+export function manifestContent(manifest: NostrPostManifest): NostrPostManifest {
+  const { format: _format, rules, ...rest } = manifest;
+  const own = rules?.filter((rule) => rule.field === undefined);
+  return { format: MANIFEST_FORMAT, ...rest, ...(own?.length ? { rules: own } : {}) };
+}
+
+/**
  * Serialize a NostrPostManifest into an unsigned kind 30078 event.
  * The event can then be signed and published to relays.
  */
@@ -165,7 +178,7 @@ export function manifestToEvent(manifest: NostrPostManifest, pubkey = ''): Unsig
     kind: NIP78_KIND,
     created_at: Math.floor(Date.now() / 1000),
     tags,
-    content: JSON.stringify(manifest),
+    content: JSON.stringify(manifestContent(manifest)),
     pubkey,
   };
 }
@@ -191,24 +204,17 @@ export function eventToManifest(event: {
   const dTag = dTagEntry[1];
   if (!dTagPrefixOf(dTag)) return undefined;
 
-  try {
-    const manifest = JSON.parse(event.content) as NostrPostManifest;
-
-    // Basic sanity check
-    if (!manifest.id || !manifest.fields || !Array.isArray(manifest.fields)) {
-      return undefined;
-    }
-
-    return {
-      manifest,
-      pubkey: event.pubkey,
-      createdAt: event.created_at,
-      dTag,
-      eventId: event.id,
-    };
-  } catch {
-    return undefined;
-  }
+  // Format 2 only: an older or broken manifest isn't read (#651)
+  const { manifest, issues } = loadManifestJson(event.content);
+  if (!manifest) return undefined;
+  return {
+    manifest,
+    pubkey: event.pubkey,
+    createdAt: event.created_at,
+    dTag,
+    eventId: event.id,
+    issues,
+  };
 }
 
 /**

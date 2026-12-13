@@ -5,7 +5,7 @@
  * events (kind 31922) store `YYYY-MM-DD` dates, timed events (kind 31923) unix seconds
  * plus `start_tzid`/`end_tzid`. Both get the `end` tag and one `D` tag per covered day.
  * NIP-52 defines `D` only for timed events; on all-day events it is an extra tag so relays
- * can return them by day too. On other kinds `metadata.precision` decides ('day' default).
+ * can return them by day too. On other kinds `input?.precision` decides ('day' default).
  * No DOM dependencies — safe for SSR/Node.
  */
 
@@ -43,8 +43,7 @@ export const TIMED_EVENT_KIND = 31923;
 const isCalendarKind = (kind: number | undefined): boolean =>
   kind === ALL_DAY_EVENT_KIND || kind === TIMED_EVENT_KIND;
 
-const targetsOf = (field: PostField): NostrTarget[] =>
-  Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+const targetsOf = (field: PostField): NostrTarget[] => field.mapTo;
 
 /** The target the field writes: the first one of an active kind, else its first */
 const activeTarget = (field: PostField, activeKinds?: number[]): NostrTarget | undefined => {
@@ -54,13 +53,13 @@ const activeTarget = (field: PostField, activeKinds?: number[]): NostrTarget | u
 
 /**
  * The precision a field is written at: from the calendar event kind it writes
- * (`activeKinds`: the composer's selected publish format), else `metadata.precision`.
+ * (`activeKinds`: the composer's selected publish format), else `input?.precision`.
  */
 export const datePrecision = (field: PostField, activeKinds?: number[]): DatePrecision => {
   const kind = activeTarget(field, activeKinds)?.kind;
   if (kind === ALL_DAY_EVENT_KIND) return 'day';
   if (kind === TIMED_EVENT_KIND) return 'time';
-  return field.metadata?.precision === 'time' ? 'time' : 'day';
+  return field.input?.precision === 'time' ? 'time' : 'day';
 };
 
 /** Tags of a value besides its primary `start` tag, on calendar event kinds */
@@ -193,11 +192,11 @@ export const datePlugin: FieldPlugin = {
   },
 
   /**
-   * `metadata.defaultNow`: an empty value is the time of publishing, e.g. an article's
+   * `input?.defaultNow`: an empty value is the time of publishing, e.g. an article's
    * `published_at` (NIP-23: when it was first published; an edit keeps the value it opened with)
    */
   enrichFormData: (formData: Record<string, unknown>, field: PostField): Record<string, unknown> =>
-    field.metadata?.defaultNow === true && !isDateValue(formData[field.id])
+    field.input?.defaultNow === true && !isDateValue(formData[field.id])
       ? { [field.id]: nowValue(datePrecision(field)) }
       : {},
 

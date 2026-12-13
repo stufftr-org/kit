@@ -32,7 +32,7 @@ describe('runPublishHooks', () => {
       id,
       type: 'geo' as const,
       uiPlugin: 'venue',
-      mapTo: { kind: 1, target: 'tag' as const, tagName: 'a' },
+      mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'a' }],
     });
     const venue = { geohash: 'u2fkb', lat: 50, lon: 14, osmType: 'node', osmId: '1' };
     const result = await runPublishHooks(

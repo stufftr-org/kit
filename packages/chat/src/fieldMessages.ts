@@ -25,7 +25,7 @@ const fieldOf = (plugin: string, label?: string, field?: ChatField): PostField =
   id: FIELD_ID,
   type: field?.type ?? typeOf(plugin),
   uiPlugin: plugin,
-  mapTo: { kind: 1, target: 'tag', tagName: plugin },
+  mapTo: [{ kind: 1, target: 'tag', tagName: plugin }],
   metadata: { ...field?.metadata, ...(label ? { label } : {}) },
 });
 

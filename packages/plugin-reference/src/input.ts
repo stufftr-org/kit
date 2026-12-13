@@ -22,8 +22,5 @@ export const referenceInput: JsonSchema = {
     urlDedupeMode: {
       enum: ['exact', 'normalized', 'origin-path'],
     },
-    enrichFrom: {
-      type: 'string',
-    },
   },
 };

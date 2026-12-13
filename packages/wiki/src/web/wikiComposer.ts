@@ -197,7 +197,7 @@ export class NostrWikiComposer extends StrElement {
 
   private _titleFieldId(): string | undefined {
     return this.manifest?.fields.find((f) => {
-      const targets = Array.isArray(f.mapTo) ? f.mapTo : [f.mapTo];
+      const targets = f.mapTo;
       return targets.some(
         (t) => t.kind === WIKI_KIND && t.target === 'tag' && t.tagName === 'title'
       );

@@ -2,6 +2,7 @@
 
 import { getFieldTargets, isStructuredContentKind } from '@stufftr/manifest/manifestMappings';
 import type { NostrTarget, PostField } from '@stufftr/manifest/types';
+import { fieldDefault } from '@stufftr/manifest/valueSchema';
 import { AdditionalMappings } from './AdditionalMappings';
 import { EntityManifestInput, WIKI_MANIFEST_KEYS } from './EntityManifestInput';
 import { styles } from './fieldEditorStyles';
@@ -20,10 +21,10 @@ interface FieldEditorProps {
 
 /** Default value as shown in the text input (lists comma-separated) */
 const formatDefaultValue = (field: PostField): string => {
-  if (field.defaultValue === undefined) return '';
-  return Array.isArray(field.defaultValue)
-    ? (field.defaultValue as string[]).join(', ')
-    : String(field.defaultValue);
+  if (fieldDefault(field) === undefined) return '';
+  return Array.isArray(fieldDefault(field))
+    ? (fieldDefault(field) as string[]).join(', ')
+    : String(fieldDefault(field));
 };
 
 /** Default value from the text input, typed for the field */
@@ -114,6 +115,21 @@ export function FieldEditor({ field, kinds, fieldIds = [], onChange, onDelete }:
     });
   };
 
+  const updateInput = (key: string, value: unknown) => {
+    onChange({ ...field, input: { ...field.input, [key]: value } });
+  };
+
+  /** Writes the default value into the field's value schema */
+  const updateDefault = (value: unknown) => {
+    const given = field.input?.value?.schema;
+    const schema: Record<string, unknown> = {
+      ...(typeof given === 'object' ? given : {}),
+      default: value,
+    };
+    if (value === undefined) delete schema.default;
+    onChange({ ...field, input: { ...field.input, value: { ...field.input?.value, schema } } });
+  };
+
   const updateMetadata = (key: string, value: unknown) => {
     onChange({
       ...field,
@@ -128,7 +144,7 @@ export function FieldEditor({ field, kinds, fieldIds = [], onChange, onDelete }:
     const normalizedTargets = targets.map(normalizeTarget);
     onChange({
       ...field,
-      mapTo: normalizedTargets.length === 1 ? normalizedTargets[0] : normalizedTargets,
+      mapTo: normalizedTargets,
     });
   };
 
@@ -348,13 +364,13 @@ export function FieldEditor({ field, kinds, fieldIds = [], onChange, onDelete }:
           <EntityManifestInput
             label={wikiManifest.label}
             inputId={`field-${wikiManifest.key}`}
-            value={(field.metadata?.[wikiManifest.key] as string | undefined) ?? ''}
-            onChange={(v) => updateMetadata(wikiManifest.key, v || undefined)}
+            value={(field.input?.[wikiManifest.key] as string | undefined) ?? ''}
+            onChange={(v) => updateInput(wikiManifest.key, v || undefined)}
           />
         )}
 
-        <PickerSettings field={field} onMetadataChange={updateMetadata} />
-        <VenueSettings field={field} onMetadataChange={updateMetadata} />
+        <PickerSettings field={field} onInputChange={updateInput} />
+        <VenueSettings field={field} onInputChange={updateInput} />
 
         <div style={styles.formGroup}>
           <label style={styles.label} htmlFor="field-default">
@@ -365,7 +381,7 @@ export function FieldEditor({ field, kinds, fieldIds = [], onChange, onDelete }:
             style={styles.input}
             type="text"
             value={formatDefaultValue(field)}
-            onChange={(e) => update('defaultValue', parseDefaultValue(field, e.target.value))}
+            onChange={(e) => updateDefault(parseDefaultValue(field, e.target.value))}
             placeholder={field.uiPlugin === 'hashtag' ? 'tag1, tag2, ...' : 'Default value'}
           />
         </div>

@@ -49,9 +49,9 @@ const nameAndRole = (item: unknown): { name?: string; role?: unknown } => {
   return typeof name === 'string' && name.trim() ? { name, role } : {};
 };
 
-/** The field's search relays (`metadata.searchRelays`), if set */
+/** The field's search relays (`input?.searchRelays`), if set */
 const searchRelaysOf = (field: PostField): string[] | undefined => {
-  const relays = field.metadata?.searchRelays;
+  const relays = field.input?.searchRelays;
   return Array.isArray(relays) && relays.length ? (relays as string[]) : undefined;
 };
 

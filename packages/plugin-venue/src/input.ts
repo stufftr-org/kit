@@ -23,9 +23,6 @@ export const venueInput: JsonSchema = {
         enum: ['osm', 'google'],
       },
     },
-    googleApiKey: {
-      type: 'string',
-    },
     levels: {
       type: 'array',
       items: {

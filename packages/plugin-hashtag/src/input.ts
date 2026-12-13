@@ -12,9 +12,6 @@ export const hashtagInput: JsonSchema = {
         type: 'string',
       },
     },
-    maxTags: {
-      type: 'integer',
-    },
     suggestions: {
       type: 'array',
       items: {
@@ -23,10 +20,6 @@ export const hashtagInput: JsonSchema = {
     },
     autoExtract: {
       type: 'boolean',
-    },
-    autoExtractFrom: {
-      type: 'string',
-      description: 'The field whose text the hashtags come from',
     },
   },
 };

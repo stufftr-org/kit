@@ -20,7 +20,7 @@ import type { PostField } from './types';
 
 // ── Role fields ──────────────────────────────────────────────────────
 
-const targetsOf = (field: PostField) => [field.mapTo].flat();
+const targetsOf = (field: PostField) => field.mapTo;
 
 /**
  * A field mapped to an `a` tag and to the content of a plain-text kind: a `ref`
@@ -190,7 +190,7 @@ export function plainTextContent(fields: PostField[], formData: Record<string, u
 
 /** A value in structured (JSON) content: a referenced entity is stored as its address */
 export const structuredContentValue = (field: PostField, value: unknown): unknown =>
-  field.type === 'ref' || field.metadata?.linkOnly === true
+  field.type === 'ref' || field.input?.linkOnly === true
     ? (refAddresses(value)[0] ?? value)
     : value;
 
@@ -247,7 +247,7 @@ export function readPostRoles(
       ...names.map(entityFromName),
     ];
     if (entities.length === 0) continue;
-    values[field.id] = field.metadata?.multiple
+    values[field.id] = field.input?.multiple
       ? [...entities, ...otherLinks(event.tags, names)]
       : entities[0];
   }

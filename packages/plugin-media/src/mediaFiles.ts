@@ -27,11 +27,11 @@ export const mediaFileOf = (url: string): MediaFileInfo => {
   return { ...info, ...(sha256 ? { sha256 } : {}), ...(type ? { type } : {}) };
 };
 
-const targetsOf = (field: PostField) => [field.mapTo].flat();
+const targetsOf = (field: PostField) => field.mapTo;
 
 /** Whether the field writes `imeta` tags: mapped to the `imeta` tag, or `imeta: true` */
 export const writesImeta = (field: PostField): boolean =>
-  (field.metadata as MediaPluginConfig | undefined)?.imeta === true ||
+  (field.input as MediaPluginConfig | undefined)?.imeta === true ||
   targetsOf(field).some((t) => t.target === 'tag' && t.tagName === 'imeta');
 
 /** Whether the field's files live in `imeta` tags (its tag is `imeta`) */

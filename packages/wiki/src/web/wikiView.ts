@@ -338,7 +338,7 @@ export class NostrWikiView extends StrElement {
     const infoFields = manifest.fields
       .filter((f) => f.visibility?.view !== 'hidden' && !f.attachTo)
       .filter((f) => {
-        const targets = Array.isArray(f.mapTo) ? f.mapTo : [f.mapTo];
+        const targets = f.mapTo;
         return targets.some((t) => {
           if (t.kind !== WIKI_KIND) return false;
           if (t.target === 'table') return true;
@@ -349,7 +349,7 @@ export class NostrWikiView extends StrElement {
       .filter((f) => data[f.id] !== undefined);
 
     const titleField = manifest.fields.find((f) => {
-      const targets = Array.isArray(f.mapTo) ? f.mapTo : [f.mapTo];
+      const targets = f.mapTo;
       return targets.some(
         (t) => t.kind === WIKI_KIND && t.target === 'tag' && t.tagName === 'title'
       );
@@ -407,7 +407,7 @@ export class NostrWikiView extends StrElement {
           this.hideSections
             ? nothing
             : renderWikiSections({
-                sections: this._manifest.sections,
+                sections: this._manifest.view?.sections,
                 page: this._winningEvent,
                 versions: this._allEvents,
                 relays: this.relays,
@@ -439,7 +439,7 @@ export class NostrWikiView extends StrElement {
   private _renderProseField() {
     if (!this._formData) return nothing;
     const contentField = this._manifest.fields.find((f) => {
-      const targets = Array.isArray(f.mapTo) ? f.mapTo : [f.mapTo];
+      const targets = f.mapTo;
       return targets.some((t) => t.kind === WIKI_KIND && t.target === 'content');
     });
     if (!contentField) return nothing;

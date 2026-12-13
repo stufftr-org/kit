@@ -6,10 +6,10 @@ import type {
   PublishFormat,
 } from './types';
 
-export type ResolvedPostField = Omit<PostField, 'mapTo'> & { mapTo: NostrTarget };
+/** A field with one of its targets: the one a kind's event writes (`target`, also its only `mapTo`) */
+export type ResolvedPostField = PostField & { target: NostrTarget };
 
-export const getFieldTargets = (field: PostField): NostrTarget[] =>
-  Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+export const getFieldTargets = (field: PostField): NostrTarget[] => field.mapTo;
 
 export const getFieldMapBehavior = (field: PostField): FieldMapBehavior =>
   field.mapBehavior ?? 'first-active';
@@ -99,10 +99,7 @@ export const getFieldsByKind = (
     const targetsForKind = writesKind ? activeTargets.filter((target) => target.kind === kind) : [];
 
     for (const target of targetsForKind) {
-      resolved.push({
-        ...field,
-        mapTo: target,
-      });
+      resolved.push({ ...field, mapTo: [target], target });
     }
   }
 

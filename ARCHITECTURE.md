@@ -260,14 +260,14 @@ const restaurantReview = {
     {
       id: "body",
       uiPlugin: "textarea",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       metadata: { label: "Restaurant Review" },
     },
     // Append a new field not in the parent
     {
       id: "cuisine",
       uiPlugin: "hashtag",
-      mapTo: { kind: 1, target: "tag", tagName: "t" },
+      mapTo: [{ kind: 1, target: "tag", tagName: "t" }],
     },
   ],
 };
@@ -290,7 +290,7 @@ const coffeeInCafe = {
     {
       id: "notes",
       uiPlugin: "textarea",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       metadata: {
         label: "Review",
         placeholder: "How was the coffee and the cafe?",
@@ -307,11 +307,11 @@ This avoids the awkward chain `coffee-review extends cafe-visit` (which would im
 | Property         | Rule                                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`, `version`  | Child's value always wins                                                                                                                               |
-| `fields`         | Parent fields are the base; child overrides by `id`; field `metadata` is **shallow-merged** (child patches individual keys); child-only fields appended |
+| `fields`         | Parent fields are the base; child overrides by `id`; field `metadata` and `input` are **shallow-merged** (child patches individual keys); child-only fields appended |
 | `publishFormats` | Same override-then-append as fields                                                                                                                     |
 | `metadata`       | Shallow-merged; child wins on conflicts                                                                                                                 |
 | `linkManifest`   | Child takes priority; falls back to parent                                                                                                              |
-| Other objects    | Keys whose values are objects in both, e.g. `wikiConfig`, merge per key; a list of labelled entries (`links`, `related`) keeps the parent's, a child entry with the same `id` (else `label`) replacing its parent's, then appends the child's new ones; with ids, a child can translate labels; any other value is the child's |
+| Other objects    | Keys whose values are objects in both, e.g. `wikiConfig`, merge per key; a list of entries with ids (`rules`, `view.sections`, `wikiConfig.links`, `lists`) keeps the parent's, a child entry with the same `id` replacing its parent's, then appends the child's new ones (by `id` only, never by label), so a child can translate labels; any other value is the child's |
 | `extends`        | Consumed and **not** forwarded to the resolved manifest                                                                                                 |
 
 For array `extends`, sibling parents are merged in the same left-to-right fashion before the child is applied.

@@ -2,9 +2,9 @@
  * @stufftr/plugin-payment - Core
  *
  * The `payment` field plugin: ways to pay, one or a list
- * (`metadata.multiple`), each a value a payment method recognises: a Lightning address
+ * (`input?.multiple`), each a value a payment method recognises: a Lightning address
  * (`alice@getalby.com`), an LNURL or an npub, an on-chain Bitcoin address, or what an app's
- * methods add. `metadata.amounts`: the preset amounts in sats. No DOM dependencies.
+ * methods add. `input?.amounts`: the preset amounts in sats. No DOM dependencies.
  */
 
 import { paymentInput } from './input';
@@ -14,9 +14,9 @@ import { detectPayment } from './methods';
 /** Preset amounts in sats when a field sets none */
 export const DEFAULT_AMOUNTS = [21, 100, 1000, 5000];
 
-/** A field's preset amounts in sats (`metadata.amounts`), else the defaults */
+/** A field's preset amounts in sats (`input?.amounts`), else the defaults */
 export const presetAmounts = (field?: PostField): number[] => {
-  const amounts = field?.metadata?.amounts;
+  const amounts = field?.input?.amounts;
   const valid = Array.isArray(amounts)
     ? amounts.filter((a): a is number => typeof a === 'number' && a > 0 && Number.isInteger(a))
     : [];
@@ -54,7 +54,7 @@ export const paymentPlugin: FieldPlugin = {
       type: 'string',
       description: 'A Lightning address (name@domain), an npub or a Bitcoin address',
     };
-    return field.metadata?.multiple === true ? { type: 'array', items: one } : one;
+    return field.input?.multiple === true ? { type: 'array', items: one } : one;
   },
 
   formatValue: (value: unknown): string => paymentTexts(value).join(', '),

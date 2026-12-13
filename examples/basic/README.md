@@ -99,7 +99,7 @@ import '@stufftr/web';
       "id": "content",
       "type": "string",
       "uiPlugin": "textarea",
-      "mapTo": { "kind": 1, "target": "content" },
+      "mapTo": [{ "kind": 1, "target": "content" }],
       "required": true
     }
   ]
@@ -120,21 +120,22 @@ import '@stufftr/web';
       "id": "reviewText",
       "type": "string",
       "uiPlugin": "markdown",
-      "mapTo": { "kind": 1, "target": "content" },
+      "mapTo": [{ "kind": 1, "target": "content" }],
       "required": true
     },
     {
       "id": "rating",
       "type": "number",
       "uiPlugin": "stars",
-      "mapTo": { "kind": 1, "target": "tag", "tagName": "r" },
+      input: { value: { schema: { minimum: 1, maximum: 5 } } },
+      "mapTo": [{ "kind": 1, "target": "tag", "tagName": "r" }],
       "required": true
     },
     {
       "id": "venueName",
       "type": "string",
       "uiPlugin": "text",
-      "mapTo": { "kind": 30078, "target": "content", "path": "venue.name" },
+      "mapTo": [{ "kind": 30078, "target": "content", "path": "venue.name" }],
       "required": true
     }
   ]

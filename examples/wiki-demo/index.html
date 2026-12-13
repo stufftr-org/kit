@@ -208,17 +208,18 @@
 &lt;!-- 2. Define your entity manifest --&gt;
 &lt;script&gt;
 const BEER_MANIFEST = {
+  format: 2,
   id: "beer-entity-v1",
   version: "1.0.0",
   fields: [
     { id: 'title',       type: 'string', uiPlugin: 'text',   required: true,
-      mapTo: { kind: 30818, target: "tag",     tagName: "title" } },
+      mapTo: [{ kind: 30818, target: "tag",     tagName: "title" }] },
     { id: 'style',       type: 'string', uiPlugin: 'text',
-      mapTo: { kind: 30818, target: "tag",     tagName: "t" } },
+      mapTo: [{ kind: 30818, target: "tag",     tagName: "t" }] },
     { id: 'abv',         type: 'number', uiPlugin: 'number',
-      mapTo: { kind: 30818, target: "table" } },
+      mapTo: [{ kind: 30818, target: "table" }] },
     { id: 'description', type: 'string', uiPlugin: 'textarea',
-      mapTo: { kind: 30818, target: "content" } }
+      mapTo: [{ kind: 30818, target: "content" }] }
   ]
 };
 &lt;/script&gt;
@@ -243,21 +244,22 @@ const BEER_MANIFEST = {
 
     // ── Beer entity manifest ─────────────────────────────────────────────────
     const BEER_MANIFEST = {
+      format: 2,
       id: 'beer-entity-v1',
       version: '1.0.0',
       fields: [
         { id: 'title',       type: 'string', uiPlugin: 'text',    required: true,
-          mapTo: { kind: 30818, target: 'tag',     tagName: 'title' } },
+          mapTo: [{ kind: 30818, target: 'tag',     tagName: 'title' }] },
         { id: 'style',       type: 'string', uiPlugin: 'text',
-          mapTo: { kind: 30818, target: 'tag',     tagName: 't' } },
+          mapTo: [{ kind: 30818, target: 'tag',     tagName: 't' }] },
         { id: 'abv',         type: 'number', uiPlugin: 'number',
-          mapTo: { kind: 30818, target: 'table' } },
+          mapTo: [{ kind: 30818, target: 'table' }] },
         { id: 'ibu',         type: 'number', uiPlugin: 'number',
-          mapTo: { kind: 30818, target: 'table' } },
+          mapTo: [{ kind: 30818, target: 'table' }] },
         { id: 'external_ids', type: 'string', uiPlugin: 'text',
-          mapTo: { kind: 30818, target: 'tag',     tagName: 'i' } },
+          mapTo: [{ kind: 30818, target: 'tag',     tagName: 'i' }] },
         { id: 'description', type: 'string', uiPlugin: 'textarea',
-          mapTo: { kind: 30818, target: 'content' } },
+          mapTo: [{ kind: 30818, target: 'content' }] },
       ],
     };
 

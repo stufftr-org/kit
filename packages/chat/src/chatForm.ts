@@ -53,7 +53,7 @@ export function chatFormOf(plugins: readonly string[]): ChatForm {
         id: p,
         type: 'string',
         uiPlugin: p,
-        ...(CHAT_DEFAULTS[p] ? { metadata: CHAT_DEFAULTS[p] } : {}),
+        ...(CHAT_DEFAULTS[p] ? { input: CHAT_DEFAULTS[p] } : {}),
       })
     );
   return { fields: [text, ...others] };

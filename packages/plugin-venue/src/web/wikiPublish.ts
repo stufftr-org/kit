@@ -1,6 +1,6 @@
 /**
  * <str-venue-wiki-publish>: next to the publish button (publishSummaryTagName),
- * for a venue field with `metadata.wikiEntity`: whether the venue's wiki page
+ * for a venue field with `input?.wikiEntity`: whether the venue's wiki page
  * will be created, updated or just linked, with the checkbox to opt out. For a
  * new page it shows the slug (it can't be changed later) as an editable input
  * with its availability, plus suggested details when another venue has it, and
@@ -44,7 +44,7 @@ type Plan =
 export class StrVenueWikiPublish extends StrElement {
   static override styles = [...strStyles, wikiPublishStyles];
 
-  /** One venue, or a list (`metadata.multiple`): then one panel per venue */
+  /** One venue, or a list (`input?.multiple`): then one panel per venue */
   @property({ attribute: false }) value: VenueData | VenueData[] | null = null;
   @property({ attribute: false }) field: PostField | null = null;
   /** Overrides for the user-facing text */
@@ -70,14 +70,14 @@ export class StrVenueWikiPublish extends StrElement {
   }
 
   private get _manifest(): NostrPostManifest | undefined {
-    return getManifest(this.field?.metadata?.wikiEntity as ManifestReference | undefined);
+    return getManifest(this.field?.input?.wikiEntity as ManifestReference | undefined);
   }
 
   private _resolvedRef?: unknown;
 
   /** Fetch a manifest given by its published address once; re-render when it arrives */
   private _resolveManifest(): void {
-    const ref = this.field?.metadata?.wikiEntity as ManifestReference | undefined;
+    const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
     if (!ref || ref === this._resolvedRef || this._manifest) return;
     this._resolvedRef = ref;
     void resolveManifestRef(ref).then((manifest) => {

@@ -35,7 +35,7 @@ const field = {
   id: 'venue',
   type: 'geo',
   uiPlugin: 'venue',
-  metadata: { wikiEntity: 'venue-entity-test' },
+  input: { wikiEntity: 'venue-entity-test' },
 } as never;
 
 describe('syncVenueEntity in test mode', () => {

@@ -33,20 +33,20 @@ const MUSICIAN = {
       type: 'string',
       uiPlugin: 'text',
       required: true,
-      mapTo: { kind: 30818, target: 'table' },
+      mapTo: [{ kind: 30818, target: 'table' }],
     },
     {
       id: 'genres',
       type: 'string',
       uiPlugin: 'hashtag',
-      mapTo: { kind: 30818, target: 'tag', tagName: 't' },
+      mapTo: [{ kind: 30818, target: 'tag', tagName: 't' }],
     },
     {
       id: 'media',
       type: 'string',
       uiPlugin: 'links',
-      mapTo: { kind: 30818, target: 'tag', tagName: 'r' },
-      metadata: { multiple: true },
+      input: { multiple: true },
+      mapTo: [{ kind: 30818, target: 'tag', tagName: 'r' }],
     },
   ],
 } as unknown as NostrPostManifest;
@@ -165,8 +165,8 @@ describe('wikiEntityPickerPlugin', () => {
     id: 'performers',
     type: 'ref' as const,
     uiPlugin: 'wiki-entity-picker',
-    mapTo: { kind: 31923, target: 'tag' as const, tagName: 'a' },
-    metadata: { entityManifest: MUSICIAN, multiple: true },
+    input: { entityManifest: MUSICIAN, multiple: true },
+    mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
   };
 
   it("asks for a list of the entity manifest's items", () => {

@@ -39,13 +39,14 @@ const MANIFEST: NostrPostManifest = {
       id: 'review',
       type: 'string',
       uiPlugin: 'textarea',
-      mapTo: { kind: 1, target: 'content' },
+      mapTo: [{ kind: 1, target: 'content' }],
     },
     {
       id: 'rating',
       type: 'number',
       uiPlugin: 'stars',
-      mapTo: { kind: 1, target: 'tag', tagName: 'rating' },
+      input: { value: { schema: { minimum: 1, maximum: 5 } } },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'rating' }],
     },
   ],
 };
@@ -217,7 +218,7 @@ describe('update comments by the event editors', () => {
         id: 'title',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 31922, target: 'tag', tagName: 'title' },
+        mapTo: [{ kind: 31922, target: 'tag', tagName: 'title' }],
       },
     ],
   };

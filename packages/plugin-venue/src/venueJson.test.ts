@@ -2,13 +2,13 @@ import type { PostField } from '@stufftr/plugins/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { venuePlugin } from './core';
 
-const field = (metadata: Record<string, unknown> = {}) =>
+const field = (input: Record<string, unknown> = {}) =>
   ({
     id: 'location',
     type: 'geo',
     uiPlugin: 'venue',
-    mapTo: { kind: 31923, target: 'tag', tagName: 'g' },
-    metadata,
+    mapTo: [{ kind: 31923, target: 'tag', tagName: 'g' }],
+    input,
   }) as PostField;
 
 const JAM = {

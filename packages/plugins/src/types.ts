@@ -6,51 +6,22 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 
-import type {
-  FieldMapBehavior,
-  FieldOption,
-  FieldType,
-  NostrPostManifest,
-  NostrTarget,
-} from '@stufftr/manifest/types';
+import type { FieldType, NostrPostManifest, PostField } from '@stufftr/manifest/types';
 
+// The manifest's own types, for plugins (one definition, in @stufftr/manifest)
 export type {
   EnumOption,
+  FieldInput,
   FieldMapBehavior,
+  FieldMetadata,
   FieldOption,
   FieldType,
+  FieldVisibility,
   NostrTarget,
+  PostField,
 } from '@stufftr/manifest/types';
 /** JSON Schema, for contracts (`input`) */
 export type { JsonSchema };
-
-export interface FieldVisibility {
-  edit?: 'visible' | 'hidden' | 'readonly';
-  view?: 'visible' | 'hidden';
-}
-
-export interface PostField {
-  id: string;
-  type: FieldType;
-  uiPlugin: string;
-  mapTo: NostrTarget | NostrTarget[];
-  mapBehavior?: FieldMapBehavior;
-  required?: boolean;
-  options?: FieldOption[];
-  metadata?: Record<string, unknown>;
-  defaultValue?: unknown;
-  visibility?: FieldVisibility;
-  /**
-   * Manifest field ID that this field attaches to.
-   *
-   * This is a field-to-field relationship within the manifest, not a Nostr
-   * target such as event content.
-   *
-   * The attached field can be any field ID in the same manifest.
-   * When set, this field does not render as a standalone composer element.
-   */
-  attachTo?: string;
-}
 
 /** A completion offered while typing (see FieldPlugin.textareaCompletion) */
 export interface TextCompletion {

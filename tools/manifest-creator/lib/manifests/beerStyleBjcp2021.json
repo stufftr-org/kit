@@ -1,4 +1,5 @@
 {
+  "format": 2,
   "id": "beer-style-bjcp-2021",
   "version": "1.0.0",
   "fields": [
@@ -6,6 +7,852 @@
       "id": "style",
       "type": "enum",
       "uiPlugin": "select",
+      "input": {
+        "options": [
+          {
+            "value": "american-light-lager",
+            "label": "American Light Lager",
+            "group": "1. Standard American Beer",
+            "code": "1A",
+            "category": "1"
+          },
+          {
+            "value": "american-lager",
+            "label": "American Lager",
+            "group": "1. Standard American Beer",
+            "code": "1B",
+            "category": "1"
+          },
+          {
+            "value": "cream-ale",
+            "label": "Cream Ale",
+            "group": "1. Standard American Beer",
+            "code": "1C",
+            "category": "1"
+          },
+          {
+            "value": "american-wheat-beer",
+            "label": "American Wheat Beer",
+            "group": "1. Standard American Beer",
+            "code": "1D",
+            "category": "1"
+          },
+          {
+            "value": "international-pale-lager",
+            "label": "International Pale Lager",
+            "group": "2. International Lager",
+            "code": "2A",
+            "category": "2"
+          },
+          {
+            "value": "international-amber-lager",
+            "label": "International Amber Lager",
+            "group": "2. International Lager",
+            "code": "2B",
+            "category": "2"
+          },
+          {
+            "value": "international-dark-lager",
+            "label": "International Dark Lager",
+            "group": "2. International Lager",
+            "code": "2C",
+            "category": "2"
+          },
+          {
+            "value": "czech-pale-lager",
+            "label": "Czech Pale Lager",
+            "group": "3. Czech Lager",
+            "code": "3A",
+            "category": "3"
+          },
+          {
+            "value": "czech-premium-pale-lager",
+            "label": "Czech Premium Pale Lager",
+            "group": "3. Czech Lager",
+            "code": "3B",
+            "category": "3"
+          },
+          {
+            "value": "czech-amber-lager",
+            "label": "Czech Amber Lager",
+            "group": "3. Czech Lager",
+            "code": "3C",
+            "category": "3"
+          },
+          {
+            "value": "czech-dark-lager",
+            "label": "Czech Dark Lager",
+            "group": "3. Czech Lager",
+            "code": "3D",
+            "category": "3"
+          },
+          {
+            "value": "munich-helles",
+            "label": "Munich Helles",
+            "group": "4. Pale Malty European Lager",
+            "code": "4A",
+            "category": "4"
+          },
+          {
+            "value": "festbier",
+            "label": "Festbier",
+            "group": "4. Pale Malty European Lager",
+            "code": "4B",
+            "category": "4"
+          },
+          {
+            "value": "helles-bock",
+            "label": "Helles Bock",
+            "group": "4. Pale Malty European Lager",
+            "code": "4C",
+            "category": "4"
+          },
+          {
+            "value": "german-leichtbier",
+            "label": "German Leichtbier",
+            "group": "5. Pale Bitter European Beer",
+            "code": "5A",
+            "category": "5"
+          },
+          {
+            "value": "kölsch",
+            "label": "Kölsch",
+            "group": "5. Pale Bitter European Beer",
+            "code": "5B",
+            "category": "5"
+          },
+          {
+            "value": "german-helles-exportbier",
+            "label": "German Helles Exportbier",
+            "group": "5. Pale Bitter European Beer",
+            "code": "5C",
+            "category": "5"
+          },
+          {
+            "value": "german-pils",
+            "label": "German Pils",
+            "group": "5. Pale Bitter European Beer",
+            "code": "5D",
+            "category": "5"
+          },
+          {
+            "value": "märzen",
+            "label": "Märzen",
+            "group": "6. Amber Malty European Lager",
+            "code": "6A",
+            "category": "6"
+          },
+          {
+            "value": "rauchbier",
+            "label": "Rauchbier",
+            "group": "6. Amber Malty European Lager",
+            "code": "6B",
+            "category": "6"
+          },
+          {
+            "value": "dunkles-bock",
+            "label": "Dunkles Bock",
+            "group": "6. Amber Malty European Lager",
+            "code": "6C",
+            "category": "6"
+          },
+          {
+            "value": "vienna-lager",
+            "label": "Vienna Lager",
+            "group": "7. Amber Bitter European Beer",
+            "code": "7A",
+            "category": "7"
+          },
+          {
+            "value": "altbier",
+            "label": "Altbier",
+            "group": "7. Amber Bitter European Beer",
+            "code": "7B",
+            "category": "7"
+          },
+          {
+            "value": "munich-dunkel",
+            "label": "Munich Dunkel",
+            "group": "8. Dark European Lager",
+            "code": "8A",
+            "category": "8"
+          },
+          {
+            "value": "schwarzbier",
+            "label": "Schwarzbier",
+            "group": "8. Dark European Lager",
+            "code": "8B",
+            "category": "8"
+          },
+          {
+            "value": "doppelbock",
+            "label": "Doppelbock",
+            "group": "9. Strong European Beer",
+            "code": "9A",
+            "category": "9"
+          },
+          {
+            "value": "eisbock",
+            "label": "Eisbock",
+            "group": "9. Strong European Beer",
+            "code": "9B",
+            "category": "9"
+          },
+          {
+            "value": "baltic-porter",
+            "label": "Baltic Porter",
+            "group": "9. Strong European Beer",
+            "code": "9C",
+            "category": "9"
+          },
+          {
+            "value": "weissbier",
+            "label": "Weissbier",
+            "group": "10. German Wheat Beer",
+            "code": "10A",
+            "category": "10"
+          },
+          {
+            "value": "dunkles-weissbier",
+            "label": "Dunkles Weissbier",
+            "group": "10. German Wheat Beer",
+            "code": "10B",
+            "category": "10"
+          },
+          {
+            "value": "weizenbock",
+            "label": "Weizenbock",
+            "group": "10. German Wheat Beer",
+            "code": "10C",
+            "category": "10"
+          },
+          {
+            "value": "ordinary-bitter",
+            "label": "Ordinary Bitter",
+            "group": "11. British Bitter",
+            "code": "11A",
+            "category": "11"
+          },
+          {
+            "value": "best-bitter",
+            "label": "Best Bitter",
+            "group": "11. British Bitter",
+            "code": "11B",
+            "category": "11"
+          },
+          {
+            "value": "strong-bitter",
+            "label": "Strong Bitter",
+            "group": "11. British Bitter",
+            "code": "11C",
+            "category": "11"
+          },
+          {
+            "value": "british-golden-ale",
+            "label": "British Golden Ale",
+            "group": "12. Pale Commonwealth Beer",
+            "code": "12A",
+            "category": "12"
+          },
+          {
+            "value": "australian-sparkling-ale",
+            "label": "Australian Sparkling Ale",
+            "group": "12. Pale Commonwealth Beer",
+            "code": "12B",
+            "category": "12"
+          },
+          {
+            "value": "english-ipa",
+            "label": "English IPA",
+            "group": "12. Pale Commonwealth Beer",
+            "code": "12C",
+            "category": "12"
+          },
+          {
+            "value": "dark-mild",
+            "label": "Dark Mild",
+            "group": "13. Brown British Beer",
+            "code": "13A",
+            "category": "13"
+          },
+          {
+            "value": "british-brown-ale",
+            "label": "British Brown Ale",
+            "group": "13. Brown British Beer",
+            "code": "13B",
+            "category": "13"
+          },
+          {
+            "value": "english-porter",
+            "label": "English Porter",
+            "group": "13. Brown British Beer",
+            "code": "13C",
+            "category": "13"
+          },
+          {
+            "value": "scottish-light",
+            "label": "Scottish Light",
+            "group": "14. Scottish Ale",
+            "code": "14A",
+            "category": "14"
+          },
+          {
+            "value": "scottish-heavy",
+            "label": "Scottish Heavy",
+            "group": "14. Scottish Ale",
+            "code": "14B",
+            "category": "14"
+          },
+          {
+            "value": "scottish-export",
+            "label": "Scottish Export",
+            "group": "14. Scottish Ale",
+            "code": "14C",
+            "category": "14"
+          },
+          {
+            "value": "irish-red-ale",
+            "label": "Irish Red Ale",
+            "group": "15. Irish Beer",
+            "code": "15A",
+            "category": "15"
+          },
+          {
+            "value": "irish-stout",
+            "label": "Irish Stout",
+            "group": "15. Irish Beer",
+            "code": "15B",
+            "category": "15"
+          },
+          {
+            "value": "irish-extra-stout",
+            "label": "Irish Extra Stout",
+            "group": "15. Irish Beer",
+            "code": "15C",
+            "category": "15"
+          },
+          {
+            "value": "sweet-stout",
+            "label": "Sweet Stout",
+            "group": "16. Dark British Beer",
+            "code": "16A",
+            "category": "16"
+          },
+          {
+            "value": "oatmeal-stout",
+            "label": "Oatmeal Stout",
+            "group": "16. Dark British Beer",
+            "code": "16B",
+            "category": "16"
+          },
+          {
+            "value": "tropical-stout",
+            "label": "Tropical Stout",
+            "group": "16. Dark British Beer",
+            "code": "16C",
+            "category": "16"
+          },
+          {
+            "value": "foreign-extra-stout",
+            "label": "Foreign Extra Stout",
+            "group": "16. Dark British Beer",
+            "code": "16D",
+            "category": "16"
+          },
+          {
+            "value": "british-strong-ale",
+            "label": "British Strong Ale",
+            "group": "17. Strong British Ale",
+            "code": "17A",
+            "category": "17"
+          },
+          {
+            "value": "old-ale",
+            "label": "Old Ale",
+            "group": "17. Strong British Ale",
+            "code": "17B",
+            "category": "17"
+          },
+          {
+            "value": "wee-heavy",
+            "label": "Wee Heavy",
+            "group": "17. Strong British Ale",
+            "code": "17C",
+            "category": "17"
+          },
+          {
+            "value": "english-barley-wine",
+            "label": "English Barley Wine",
+            "group": "17. Strong British Ale",
+            "code": "17D",
+            "category": "17"
+          },
+          {
+            "value": "blonde-ale",
+            "label": "Blonde Ale",
+            "group": "18. Pale American Ale",
+            "code": "18A",
+            "category": "18"
+          },
+          {
+            "value": "american-pale-ale",
+            "label": "American Pale Ale",
+            "group": "18. Pale American Ale",
+            "code": "18B",
+            "category": "18"
+          },
+          {
+            "value": "american-amber-ale",
+            "label": "American Amber Ale",
+            "group": "19. Amber and Brown American Beer",
+            "code": "19A",
+            "category": "19"
+          },
+          {
+            "value": "california-common",
+            "label": "California Common",
+            "group": "19. Amber and Brown American Beer",
+            "code": "19B",
+            "category": "19"
+          },
+          {
+            "value": "american-brown-ale",
+            "label": "American Brown Ale",
+            "group": "19. Amber and Brown American Beer",
+            "code": "19C",
+            "category": "19"
+          },
+          {
+            "value": "american-porter",
+            "label": "American Porter",
+            "group": "20. American Porter and Stout",
+            "code": "20A",
+            "category": "20"
+          },
+          {
+            "value": "american-stout",
+            "label": "American Stout",
+            "group": "20. American Porter and Stout",
+            "code": "20B",
+            "category": "20"
+          },
+          {
+            "value": "imperial-stout",
+            "label": "Imperial Stout",
+            "group": "20. American Porter and Stout",
+            "code": "20C",
+            "category": "20"
+          },
+          {
+            "value": "american-ipa",
+            "label": "American IPA",
+            "group": "21. IPA",
+            "code": "21A",
+            "category": "21"
+          },
+          {
+            "value": "specialty-ipa",
+            "label": "Specialty IPA",
+            "group": "21. IPA",
+            "code": "21B",
+            "category": "21"
+          },
+          {
+            "value": "hazy-ipa",
+            "label": "Hazy IPA",
+            "group": "21. IPA",
+            "code": "21C",
+            "category": "21"
+          },
+          {
+            "value": "double-ipa",
+            "label": "Double IPA",
+            "group": "22. Strong American Ale",
+            "code": "22A",
+            "category": "22"
+          },
+          {
+            "value": "american-strong-ale",
+            "label": "American Strong Ale",
+            "group": "22. Strong American Ale",
+            "code": "22B",
+            "category": "22"
+          },
+          {
+            "value": "american-barleywine",
+            "label": "American Barleywine",
+            "group": "22. Strong American Ale",
+            "code": "22C",
+            "category": "22"
+          },
+          {
+            "value": "wheatwine",
+            "label": "Wheatwine",
+            "group": "22. Strong American Ale",
+            "code": "22D",
+            "category": "22"
+          },
+          {
+            "value": "berliner-weisse",
+            "label": "Berliner Weisse",
+            "group": "23. European Sour Ale",
+            "code": "23A",
+            "category": "23"
+          },
+          {
+            "value": "flanders-red-ale",
+            "label": "Flanders Red Ale",
+            "group": "23. European Sour Ale",
+            "code": "23B",
+            "category": "23"
+          },
+          {
+            "value": "oud-bruin",
+            "label": "Oud Bruin",
+            "group": "23. European Sour Ale",
+            "code": "23C",
+            "category": "23"
+          },
+          {
+            "value": "lambic",
+            "label": "Lambic",
+            "group": "23. European Sour Ale",
+            "code": "23D",
+            "category": "23"
+          },
+          {
+            "value": "gueuze",
+            "label": "Gueuze",
+            "group": "23. European Sour Ale",
+            "code": "23E",
+            "category": "23"
+          },
+          {
+            "value": "fruit-lambic",
+            "label": "Fruit Lambic",
+            "group": "23. European Sour Ale",
+            "code": "23F",
+            "category": "23"
+          },
+          {
+            "value": "gose",
+            "label": "Gose",
+            "group": "23. European Sour Ale",
+            "code": "23G",
+            "category": "23"
+          },
+          {
+            "value": "witbier",
+            "label": "Witbier",
+            "group": "24. Belgian Ale",
+            "code": "24A",
+            "category": "24"
+          },
+          {
+            "value": "belgian-pale-ale",
+            "label": "Belgian Pale Ale",
+            "group": "24. Belgian Ale",
+            "code": "24B",
+            "category": "24"
+          },
+          {
+            "value": "bière-de-garde",
+            "label": "Bière de Garde",
+            "group": "24. Belgian Ale",
+            "code": "24C",
+            "category": "24"
+          },
+          {
+            "value": "belgian-blond-ale",
+            "label": "Belgian Blond Ale",
+            "group": "25. Strong Belgian Ale",
+            "code": "25A",
+            "category": "25"
+          },
+          {
+            "value": "saison",
+            "label": "Saison",
+            "group": "25. Strong Belgian Ale",
+            "code": "25B",
+            "category": "25"
+          },
+          {
+            "value": "belgian-golden-strong-ale",
+            "label": "Belgian Golden Strong Ale",
+            "group": "25. Strong Belgian Ale",
+            "code": "25C",
+            "category": "25"
+          },
+          {
+            "value": "belgian-single",
+            "label": "Belgian Single",
+            "group": "26. Monastic Ale",
+            "code": "26A",
+            "category": "26"
+          },
+          {
+            "value": "belgian-dubbel",
+            "label": "Belgian Dubbel",
+            "group": "26. Monastic Ale",
+            "code": "26B",
+            "category": "26"
+          },
+          {
+            "value": "belgian-tripel",
+            "label": "Belgian Tripel",
+            "group": "26. Monastic Ale",
+            "code": "26C",
+            "category": "26"
+          },
+          {
+            "value": "belgian-dark-strong-ale",
+            "label": "Belgian Dark Strong Ale",
+            "group": "26. Monastic Ale",
+            "code": "26D",
+            "category": "26"
+          },
+          {
+            "value": "kellerbier",
+            "label": "Kellerbier",
+            "group": "27. Historical Beer",
+            "code": "27A",
+            "category": "27"
+          },
+          {
+            "value": "kentucky-common",
+            "label": "Kentucky Common",
+            "group": "27. Historical Beer",
+            "code": "27A",
+            "category": "27"
+          },
+          {
+            "value": "lichtenhainer",
+            "label": "Lichtenhainer",
+            "group": "27. Historical Beer",
+            "code": "27A",
+            "category": "27"
+          },
+          {
+            "value": "london-brown-ale",
+            "label": "London Brown Ale",
+            "group": "27. Historical Beer",
+            "code": "27A",
+            "category": "27"
+          },
+          {
+            "value": "piwo-grodziskie",
+            "label": "Piwo Grodziskie",
+            "group": "27. Historical Beer",
+            "code": "27A",
+            "category": "27"
+          },
+          {
+            "value": "pre-prohibition-lager",
+            "label": "Pre-Prohibition Lager",
+            "group": "27. Historical Beer",
+            "code": "27A",
+            "category": "27"
+          },
+          {
+            "value": "pre-prohibition-porter",
+            "label": "Pre-Prohibition Porter",
+            "group": "27. Historical Beer",
+            "code": "27A",
+            "category": "27"
+          },
+          {
+            "value": "roggenbier",
+            "label": "Roggenbier",
+            "group": "27. Historical Beer",
+            "code": "27A",
+            "category": "27"
+          },
+          {
+            "value": "sahti",
+            "label": "Sahti",
+            "group": "27. Historical Beer",
+            "code": "27A",
+            "category": "27"
+          },
+          {
+            "value": "brett-beer",
+            "label": "Brett Beer",
+            "group": "28. American Wild Ale",
+            "code": "28A",
+            "category": "28"
+          },
+          {
+            "value": "mixed-fermentation-sour-beer",
+            "label": "Mixed-Fermentation Sour Beer",
+            "group": "28. American Wild Ale",
+            "code": "28B",
+            "category": "28"
+          },
+          {
+            "value": "wild-specialty-beer",
+            "label": "Wild Specialty Beer",
+            "group": "28. American Wild Ale",
+            "code": "28C",
+            "category": "28"
+          },
+          {
+            "value": "straight-sour-beer",
+            "label": "Straight Sour Beer",
+            "group": "28. American Wild Ale",
+            "code": "28D",
+            "category": "28"
+          },
+          {
+            "value": "fruit-beer",
+            "label": "Fruit Beer",
+            "group": "29. Fruit Beer",
+            "code": "29A",
+            "category": "29"
+          },
+          {
+            "value": "fruit-and-spice-beer",
+            "label": "Fruit and Spice Beer",
+            "group": "29. Fruit Beer",
+            "code": "29B",
+            "category": "29"
+          },
+          {
+            "value": "specialty-fruit-beer",
+            "label": "Specialty Fruit Beer",
+            "group": "29. Fruit Beer",
+            "code": "29C",
+            "category": "29"
+          },
+          {
+            "value": "grape-ale",
+            "label": "Grape Ale",
+            "group": "29. Fruit Beer",
+            "code": "29D",
+            "category": "29"
+          },
+          {
+            "value": "spice-herb-or-vegetable-beer",
+            "label": "Spice, Herb, or Vegetable Beer",
+            "group": "30. Spiced Beer",
+            "code": "30A",
+            "category": "30"
+          },
+          {
+            "value": "autumn-seasonal-beer",
+            "label": "Autumn Seasonal Beer",
+            "group": "30. Spiced Beer",
+            "code": "30B",
+            "category": "30"
+          },
+          {
+            "value": "winter-seasonal-beer",
+            "label": "Winter Seasonal Beer",
+            "group": "30. Spiced Beer",
+            "code": "30C",
+            "category": "30"
+          },
+          {
+            "value": "specialty-spice-beer",
+            "label": "Specialty Spice Beer",
+            "group": "30. Spiced Beer",
+            "code": "30D",
+            "category": "30"
+          },
+          {
+            "value": "alternative-grain-beer",
+            "label": "Alternative Grain Beer",
+            "group": "31. Alternative Fermentables Beer",
+            "code": "31A",
+            "category": "31"
+          },
+          {
+            "value": "alternative-sugar-beer",
+            "label": "Alternative Sugar Beer",
+            "group": "31. Alternative Fermentables Beer",
+            "code": "31B",
+            "category": "31"
+          },
+          {
+            "value": "classic-style-smoked-beer",
+            "label": "Classic Style Smoked Beer",
+            "group": "32. Smoked Beer",
+            "code": "32A",
+            "category": "32"
+          },
+          {
+            "value": "specialty-smoked-beer",
+            "label": "Specialty Smoked Beer",
+            "group": "32. Smoked Beer",
+            "code": "32B",
+            "category": "32"
+          },
+          {
+            "value": "wood-aged-beer",
+            "label": "Wood-Aged Beer",
+            "group": "33. Wood Beer",
+            "code": "33A",
+            "category": "33"
+          },
+          {
+            "value": "specialty-wood-aged-beer",
+            "label": "Specialty Wood-Aged Beer",
+            "group": "33. Wood Beer",
+            "code": "33B",
+            "category": "33"
+          },
+          {
+            "value": "commercial-specialty-beer",
+            "label": "Commercial Specialty Beer",
+            "group": "34. Specialty Beer",
+            "code": "34A",
+            "category": "34"
+          },
+          {
+            "value": "mixed-style-beer",
+            "label": "Mixed-Style Beer",
+            "group": "34. Specialty Beer",
+            "code": "34B",
+            "category": "34"
+          },
+          {
+            "value": "experimental-beer",
+            "label": "Experimental Beer",
+            "group": "34. Specialty Beer",
+            "code": "34C",
+            "category": "34"
+          },
+          {
+            "value": "dorada-pampeana",
+            "label": "Dorada Pampeana",
+            "group": "X. Argentine Styles",
+            "code": "X1"
+          },
+          {
+            "value": "ipa-argenta",
+            "label": "IPA Argenta",
+            "group": "X. Argentine Styles",
+            "code": "X2"
+          },
+          {
+            "value": "italian-grape-ale",
+            "label": "Italian Grape Ale",
+            "group": "X. Italian Styles",
+            "code": "X3"
+          },
+          {
+            "value": "catharina-sour",
+            "label": "Catharina Sour",
+            "group": "X. Brazilian Styles",
+            "code": "X4"
+          },
+          {
+            "value": "new-zealand-pilsner",
+            "label": "New Zealand Pilsner",
+            "group": "X. New Zealand Styles",
+            "code": "X5"
+          }
+        ]
+      },
       "mapTo": [
         {
           "kind": 1,
@@ -21,851 +868,7 @@
       "metadata": {
         "label": "Style",
         "description": "The beer style, from the BJCP 2021 style guidelines (bjcp.org)"
-      },
-      "options": [
-        {
-          "value": "american-light-lager",
-          "label": "American Light Lager",
-          "group": "1. Standard American Beer",
-          "code": "1A",
-          "category": "1"
-        },
-        {
-          "value": "american-lager",
-          "label": "American Lager",
-          "group": "1. Standard American Beer",
-          "code": "1B",
-          "category": "1"
-        },
-        {
-          "value": "cream-ale",
-          "label": "Cream Ale",
-          "group": "1. Standard American Beer",
-          "code": "1C",
-          "category": "1"
-        },
-        {
-          "value": "american-wheat-beer",
-          "label": "American Wheat Beer",
-          "group": "1. Standard American Beer",
-          "code": "1D",
-          "category": "1"
-        },
-        {
-          "value": "international-pale-lager",
-          "label": "International Pale Lager",
-          "group": "2. International Lager",
-          "code": "2A",
-          "category": "2"
-        },
-        {
-          "value": "international-amber-lager",
-          "label": "International Amber Lager",
-          "group": "2. International Lager",
-          "code": "2B",
-          "category": "2"
-        },
-        {
-          "value": "international-dark-lager",
-          "label": "International Dark Lager",
-          "group": "2. International Lager",
-          "code": "2C",
-          "category": "2"
-        },
-        {
-          "value": "czech-pale-lager",
-          "label": "Czech Pale Lager",
-          "group": "3. Czech Lager",
-          "code": "3A",
-          "category": "3"
-        },
-        {
-          "value": "czech-premium-pale-lager",
-          "label": "Czech Premium Pale Lager",
-          "group": "3. Czech Lager",
-          "code": "3B",
-          "category": "3"
-        },
-        {
-          "value": "czech-amber-lager",
-          "label": "Czech Amber Lager",
-          "group": "3. Czech Lager",
-          "code": "3C",
-          "category": "3"
-        },
-        {
-          "value": "czech-dark-lager",
-          "label": "Czech Dark Lager",
-          "group": "3. Czech Lager",
-          "code": "3D",
-          "category": "3"
-        },
-        {
-          "value": "munich-helles",
-          "label": "Munich Helles",
-          "group": "4. Pale Malty European Lager",
-          "code": "4A",
-          "category": "4"
-        },
-        {
-          "value": "festbier",
-          "label": "Festbier",
-          "group": "4. Pale Malty European Lager",
-          "code": "4B",
-          "category": "4"
-        },
-        {
-          "value": "helles-bock",
-          "label": "Helles Bock",
-          "group": "4. Pale Malty European Lager",
-          "code": "4C",
-          "category": "4"
-        },
-        {
-          "value": "german-leichtbier",
-          "label": "German Leichtbier",
-          "group": "5. Pale Bitter European Beer",
-          "code": "5A",
-          "category": "5"
-        },
-        {
-          "value": "kölsch",
-          "label": "Kölsch",
-          "group": "5. Pale Bitter European Beer",
-          "code": "5B",
-          "category": "5"
-        },
-        {
-          "value": "german-helles-exportbier",
-          "label": "German Helles Exportbier",
-          "group": "5. Pale Bitter European Beer",
-          "code": "5C",
-          "category": "5"
-        },
-        {
-          "value": "german-pils",
-          "label": "German Pils",
-          "group": "5. Pale Bitter European Beer",
-          "code": "5D",
-          "category": "5"
-        },
-        {
-          "value": "märzen",
-          "label": "Märzen",
-          "group": "6. Amber Malty European Lager",
-          "code": "6A",
-          "category": "6"
-        },
-        {
-          "value": "rauchbier",
-          "label": "Rauchbier",
-          "group": "6. Amber Malty European Lager",
-          "code": "6B",
-          "category": "6"
-        },
-        {
-          "value": "dunkles-bock",
-          "label": "Dunkles Bock",
-          "group": "6. Amber Malty European Lager",
-          "code": "6C",
-          "category": "6"
-        },
-        {
-          "value": "vienna-lager",
-          "label": "Vienna Lager",
-          "group": "7. Amber Bitter European Beer",
-          "code": "7A",
-          "category": "7"
-        },
-        {
-          "value": "altbier",
-          "label": "Altbier",
-          "group": "7. Amber Bitter European Beer",
-          "code": "7B",
-          "category": "7"
-        },
-        {
-          "value": "munich-dunkel",
-          "label": "Munich Dunkel",
-          "group": "8. Dark European Lager",
-          "code": "8A",
-          "category": "8"
-        },
-        {
-          "value": "schwarzbier",
-          "label": "Schwarzbier",
-          "group": "8. Dark European Lager",
-          "code": "8B",
-          "category": "8"
-        },
-        {
-          "value": "doppelbock",
-          "label": "Doppelbock",
-          "group": "9. Strong European Beer",
-          "code": "9A",
-          "category": "9"
-        },
-        {
-          "value": "eisbock",
-          "label": "Eisbock",
-          "group": "9. Strong European Beer",
-          "code": "9B",
-          "category": "9"
-        },
-        {
-          "value": "baltic-porter",
-          "label": "Baltic Porter",
-          "group": "9. Strong European Beer",
-          "code": "9C",
-          "category": "9"
-        },
-        {
-          "value": "weissbier",
-          "label": "Weissbier",
-          "group": "10. German Wheat Beer",
-          "code": "10A",
-          "category": "10"
-        },
-        {
-          "value": "dunkles-weissbier",
-          "label": "Dunkles Weissbier",
-          "group": "10. German Wheat Beer",
-          "code": "10B",
-          "category": "10"
-        },
-        {
-          "value": "weizenbock",
-          "label": "Weizenbock",
-          "group": "10. German Wheat Beer",
-          "code": "10C",
-          "category": "10"
-        },
-        {
-          "value": "ordinary-bitter",
-          "label": "Ordinary Bitter",
-          "group": "11. British Bitter",
-          "code": "11A",
-          "category": "11"
-        },
-        {
-          "value": "best-bitter",
-          "label": "Best Bitter",
-          "group": "11. British Bitter",
-          "code": "11B",
-          "category": "11"
-        },
-        {
-          "value": "strong-bitter",
-          "label": "Strong Bitter",
-          "group": "11. British Bitter",
-          "code": "11C",
-          "category": "11"
-        },
-        {
-          "value": "british-golden-ale",
-          "label": "British Golden Ale",
-          "group": "12. Pale Commonwealth Beer",
-          "code": "12A",
-          "category": "12"
-        },
-        {
-          "value": "australian-sparkling-ale",
-          "label": "Australian Sparkling Ale",
-          "group": "12. Pale Commonwealth Beer",
-          "code": "12B",
-          "category": "12"
-        },
-        {
-          "value": "english-ipa",
-          "label": "English IPA",
-          "group": "12. Pale Commonwealth Beer",
-          "code": "12C",
-          "category": "12"
-        },
-        {
-          "value": "dark-mild",
-          "label": "Dark Mild",
-          "group": "13. Brown British Beer",
-          "code": "13A",
-          "category": "13"
-        },
-        {
-          "value": "british-brown-ale",
-          "label": "British Brown Ale",
-          "group": "13. Brown British Beer",
-          "code": "13B",
-          "category": "13"
-        },
-        {
-          "value": "english-porter",
-          "label": "English Porter",
-          "group": "13. Brown British Beer",
-          "code": "13C",
-          "category": "13"
-        },
-        {
-          "value": "scottish-light",
-          "label": "Scottish Light",
-          "group": "14. Scottish Ale",
-          "code": "14A",
-          "category": "14"
-        },
-        {
-          "value": "scottish-heavy",
-          "label": "Scottish Heavy",
-          "group": "14. Scottish Ale",
-          "code": "14B",
-          "category": "14"
-        },
-        {
-          "value": "scottish-export",
-          "label": "Scottish Export",
-          "group": "14. Scottish Ale",
-          "code": "14C",
-          "category": "14"
-        },
-        {
-          "value": "irish-red-ale",
-          "label": "Irish Red Ale",
-          "group": "15. Irish Beer",
-          "code": "15A",
-          "category": "15"
-        },
-        {
-          "value": "irish-stout",
-          "label": "Irish Stout",
-          "group": "15. Irish Beer",
-          "code": "15B",
-          "category": "15"
-        },
-        {
-          "value": "irish-extra-stout",
-          "label": "Irish Extra Stout",
-          "group": "15. Irish Beer",
-          "code": "15C",
-          "category": "15"
-        },
-        {
-          "value": "sweet-stout",
-          "label": "Sweet Stout",
-          "group": "16. Dark British Beer",
-          "code": "16A",
-          "category": "16"
-        },
-        {
-          "value": "oatmeal-stout",
-          "label": "Oatmeal Stout",
-          "group": "16. Dark British Beer",
-          "code": "16B",
-          "category": "16"
-        },
-        {
-          "value": "tropical-stout",
-          "label": "Tropical Stout",
-          "group": "16. Dark British Beer",
-          "code": "16C",
-          "category": "16"
-        },
-        {
-          "value": "foreign-extra-stout",
-          "label": "Foreign Extra Stout",
-          "group": "16. Dark British Beer",
-          "code": "16D",
-          "category": "16"
-        },
-        {
-          "value": "british-strong-ale",
-          "label": "British Strong Ale",
-          "group": "17. Strong British Ale",
-          "code": "17A",
-          "category": "17"
-        },
-        {
-          "value": "old-ale",
-          "label": "Old Ale",
-          "group": "17. Strong British Ale",
-          "code": "17B",
-          "category": "17"
-        },
-        {
-          "value": "wee-heavy",
-          "label": "Wee Heavy",
-          "group": "17. Strong British Ale",
-          "code": "17C",
-          "category": "17"
-        },
-        {
-          "value": "english-barley-wine",
-          "label": "English Barley Wine",
-          "group": "17. Strong British Ale",
-          "code": "17D",
-          "category": "17"
-        },
-        {
-          "value": "blonde-ale",
-          "label": "Blonde Ale",
-          "group": "18. Pale American Ale",
-          "code": "18A",
-          "category": "18"
-        },
-        {
-          "value": "american-pale-ale",
-          "label": "American Pale Ale",
-          "group": "18. Pale American Ale",
-          "code": "18B",
-          "category": "18"
-        },
-        {
-          "value": "american-amber-ale",
-          "label": "American Amber Ale",
-          "group": "19. Amber and Brown American Beer",
-          "code": "19A",
-          "category": "19"
-        },
-        {
-          "value": "california-common",
-          "label": "California Common",
-          "group": "19. Amber and Brown American Beer",
-          "code": "19B",
-          "category": "19"
-        },
-        {
-          "value": "american-brown-ale",
-          "label": "American Brown Ale",
-          "group": "19. Amber and Brown American Beer",
-          "code": "19C",
-          "category": "19"
-        },
-        {
-          "value": "american-porter",
-          "label": "American Porter",
-          "group": "20. American Porter and Stout",
-          "code": "20A",
-          "category": "20"
-        },
-        {
-          "value": "american-stout",
-          "label": "American Stout",
-          "group": "20. American Porter and Stout",
-          "code": "20B",
-          "category": "20"
-        },
-        {
-          "value": "imperial-stout",
-          "label": "Imperial Stout",
-          "group": "20. American Porter and Stout",
-          "code": "20C",
-          "category": "20"
-        },
-        {
-          "value": "american-ipa",
-          "label": "American IPA",
-          "group": "21. IPA",
-          "code": "21A",
-          "category": "21"
-        },
-        {
-          "value": "specialty-ipa",
-          "label": "Specialty IPA",
-          "group": "21. IPA",
-          "code": "21B",
-          "category": "21"
-        },
-        {
-          "value": "hazy-ipa",
-          "label": "Hazy IPA",
-          "group": "21. IPA",
-          "code": "21C",
-          "category": "21"
-        },
-        {
-          "value": "double-ipa",
-          "label": "Double IPA",
-          "group": "22. Strong American Ale",
-          "code": "22A",
-          "category": "22"
-        },
-        {
-          "value": "american-strong-ale",
-          "label": "American Strong Ale",
-          "group": "22. Strong American Ale",
-          "code": "22B",
-          "category": "22"
-        },
-        {
-          "value": "american-barleywine",
-          "label": "American Barleywine",
-          "group": "22. Strong American Ale",
-          "code": "22C",
-          "category": "22"
-        },
-        {
-          "value": "wheatwine",
-          "label": "Wheatwine",
-          "group": "22. Strong American Ale",
-          "code": "22D",
-          "category": "22"
-        },
-        {
-          "value": "berliner-weisse",
-          "label": "Berliner Weisse",
-          "group": "23. European Sour Ale",
-          "code": "23A",
-          "category": "23"
-        },
-        {
-          "value": "flanders-red-ale",
-          "label": "Flanders Red Ale",
-          "group": "23. European Sour Ale",
-          "code": "23B",
-          "category": "23"
-        },
-        {
-          "value": "oud-bruin",
-          "label": "Oud Bruin",
-          "group": "23. European Sour Ale",
-          "code": "23C",
-          "category": "23"
-        },
-        {
-          "value": "lambic",
-          "label": "Lambic",
-          "group": "23. European Sour Ale",
-          "code": "23D",
-          "category": "23"
-        },
-        {
-          "value": "gueuze",
-          "label": "Gueuze",
-          "group": "23. European Sour Ale",
-          "code": "23E",
-          "category": "23"
-        },
-        {
-          "value": "fruit-lambic",
-          "label": "Fruit Lambic",
-          "group": "23. European Sour Ale",
-          "code": "23F",
-          "category": "23"
-        },
-        {
-          "value": "gose",
-          "label": "Gose",
-          "group": "23. European Sour Ale",
-          "code": "23G",
-          "category": "23"
-        },
-        {
-          "value": "witbier",
-          "label": "Witbier",
-          "group": "24. Belgian Ale",
-          "code": "24A",
-          "category": "24"
-        },
-        {
-          "value": "belgian-pale-ale",
-          "label": "Belgian Pale Ale",
-          "group": "24. Belgian Ale",
-          "code": "24B",
-          "category": "24"
-        },
-        {
-          "value": "bière-de-garde",
-          "label": "Bière de Garde",
-          "group": "24. Belgian Ale",
-          "code": "24C",
-          "category": "24"
-        },
-        {
-          "value": "belgian-blond-ale",
-          "label": "Belgian Blond Ale",
-          "group": "25. Strong Belgian Ale",
-          "code": "25A",
-          "category": "25"
-        },
-        {
-          "value": "saison",
-          "label": "Saison",
-          "group": "25. Strong Belgian Ale",
-          "code": "25B",
-          "category": "25"
-        },
-        {
-          "value": "belgian-golden-strong-ale",
-          "label": "Belgian Golden Strong Ale",
-          "group": "25. Strong Belgian Ale",
-          "code": "25C",
-          "category": "25"
-        },
-        {
-          "value": "belgian-single",
-          "label": "Belgian Single",
-          "group": "26. Monastic Ale",
-          "code": "26A",
-          "category": "26"
-        },
-        {
-          "value": "belgian-dubbel",
-          "label": "Belgian Dubbel",
-          "group": "26. Monastic Ale",
-          "code": "26B",
-          "category": "26"
-        },
-        {
-          "value": "belgian-tripel",
-          "label": "Belgian Tripel",
-          "group": "26. Monastic Ale",
-          "code": "26C",
-          "category": "26"
-        },
-        {
-          "value": "belgian-dark-strong-ale",
-          "label": "Belgian Dark Strong Ale",
-          "group": "26. Monastic Ale",
-          "code": "26D",
-          "category": "26"
-        },
-        {
-          "value": "kellerbier",
-          "label": "Kellerbier",
-          "group": "27. Historical Beer",
-          "code": "27A",
-          "category": "27"
-        },
-        {
-          "value": "kentucky-common",
-          "label": "Kentucky Common",
-          "group": "27. Historical Beer",
-          "code": "27A",
-          "category": "27"
-        },
-        {
-          "value": "lichtenhainer",
-          "label": "Lichtenhainer",
-          "group": "27. Historical Beer",
-          "code": "27A",
-          "category": "27"
-        },
-        {
-          "value": "london-brown-ale",
-          "label": "London Brown Ale",
-          "group": "27. Historical Beer",
-          "code": "27A",
-          "category": "27"
-        },
-        {
-          "value": "piwo-grodziskie",
-          "label": "Piwo Grodziskie",
-          "group": "27. Historical Beer",
-          "code": "27A",
-          "category": "27"
-        },
-        {
-          "value": "pre-prohibition-lager",
-          "label": "Pre-Prohibition Lager",
-          "group": "27. Historical Beer",
-          "code": "27A",
-          "category": "27"
-        },
-        {
-          "value": "pre-prohibition-porter",
-          "label": "Pre-Prohibition Porter",
-          "group": "27. Historical Beer",
-          "code": "27A",
-          "category": "27"
-        },
-        {
-          "value": "roggenbier",
-          "label": "Roggenbier",
-          "group": "27. Historical Beer",
-          "code": "27A",
-          "category": "27"
-        },
-        {
-          "value": "sahti",
-          "label": "Sahti",
-          "group": "27. Historical Beer",
-          "code": "27A",
-          "category": "27"
-        },
-        {
-          "value": "brett-beer",
-          "label": "Brett Beer",
-          "group": "28. American Wild Ale",
-          "code": "28A",
-          "category": "28"
-        },
-        {
-          "value": "mixed-fermentation-sour-beer",
-          "label": "Mixed-Fermentation Sour Beer",
-          "group": "28. American Wild Ale",
-          "code": "28B",
-          "category": "28"
-        },
-        {
-          "value": "wild-specialty-beer",
-          "label": "Wild Specialty Beer",
-          "group": "28. American Wild Ale",
-          "code": "28C",
-          "category": "28"
-        },
-        {
-          "value": "straight-sour-beer",
-          "label": "Straight Sour Beer",
-          "group": "28. American Wild Ale",
-          "code": "28D",
-          "category": "28"
-        },
-        {
-          "value": "fruit-beer",
-          "label": "Fruit Beer",
-          "group": "29. Fruit Beer",
-          "code": "29A",
-          "category": "29"
-        },
-        {
-          "value": "fruit-and-spice-beer",
-          "label": "Fruit and Spice Beer",
-          "group": "29. Fruit Beer",
-          "code": "29B",
-          "category": "29"
-        },
-        {
-          "value": "specialty-fruit-beer",
-          "label": "Specialty Fruit Beer",
-          "group": "29. Fruit Beer",
-          "code": "29C",
-          "category": "29"
-        },
-        {
-          "value": "grape-ale",
-          "label": "Grape Ale",
-          "group": "29. Fruit Beer",
-          "code": "29D",
-          "category": "29"
-        },
-        {
-          "value": "spice-herb-or-vegetable-beer",
-          "label": "Spice, Herb, or Vegetable Beer",
-          "group": "30. Spiced Beer",
-          "code": "30A",
-          "category": "30"
-        },
-        {
-          "value": "autumn-seasonal-beer",
-          "label": "Autumn Seasonal Beer",
-          "group": "30. Spiced Beer",
-          "code": "30B",
-          "category": "30"
-        },
-        {
-          "value": "winter-seasonal-beer",
-          "label": "Winter Seasonal Beer",
-          "group": "30. Spiced Beer",
-          "code": "30C",
-          "category": "30"
-        },
-        {
-          "value": "specialty-spice-beer",
-          "label": "Specialty Spice Beer",
-          "group": "30. Spiced Beer",
-          "code": "30D",
-          "category": "30"
-        },
-        {
-          "value": "alternative-grain-beer",
-          "label": "Alternative Grain Beer",
-          "group": "31. Alternative Fermentables Beer",
-          "code": "31A",
-          "category": "31"
-        },
-        {
-          "value": "alternative-sugar-beer",
-          "label": "Alternative Sugar Beer",
-          "group": "31. Alternative Fermentables Beer",
-          "code": "31B",
-          "category": "31"
-        },
-        {
-          "value": "classic-style-smoked-beer",
-          "label": "Classic Style Smoked Beer",
-          "group": "32. Smoked Beer",
-          "code": "32A",
-          "category": "32"
-        },
-        {
-          "value": "specialty-smoked-beer",
-          "label": "Specialty Smoked Beer",
-          "group": "32. Smoked Beer",
-          "code": "32B",
-          "category": "32"
-        },
-        {
-          "value": "wood-aged-beer",
-          "label": "Wood-Aged Beer",
-          "group": "33. Wood Beer",
-          "code": "33A",
-          "category": "33"
-        },
-        {
-          "value": "specialty-wood-aged-beer",
-          "label": "Specialty Wood-Aged Beer",
-          "group": "33. Wood Beer",
-          "code": "33B",
-          "category": "33"
-        },
-        {
-          "value": "commercial-specialty-beer",
-          "label": "Commercial Specialty Beer",
-          "group": "34. Specialty Beer",
-          "code": "34A",
-          "category": "34"
-        },
-        {
-          "value": "mixed-style-beer",
-          "label": "Mixed-Style Beer",
-          "group": "34. Specialty Beer",
-          "code": "34B",
-          "category": "34"
-        },
-        {
-          "value": "experimental-beer",
-          "label": "Experimental Beer",
-          "group": "34. Specialty Beer",
-          "code": "34C",
-          "category": "34"
-        },
-        {
-          "value": "dorada-pampeana",
-          "label": "Dorada Pampeana",
-          "group": "X. Argentine Styles",
-          "code": "X1"
-        },
-        {
-          "value": "ipa-argenta",
-          "label": "IPA Argenta",
-          "group": "X. Argentine Styles",
-          "code": "X2"
-        },
-        {
-          "value": "italian-grape-ale",
-          "label": "Italian Grape Ale",
-          "group": "X. Italian Styles",
-          "code": "X3"
-        },
-        {
-          "value": "catharina-sour",
-          "label": "Catharina Sour",
-          "group": "X. Brazilian Styles",
-          "code": "X4"
-        },
-        {
-          "value": "new-zealand-pilsner",
-          "label": "New Zealand Pilsner",
-          "group": "X. New Zealand Styles",
-          "code": "X5"
-        }
-      ]
+      }
     }
   ],
   "metadata": {

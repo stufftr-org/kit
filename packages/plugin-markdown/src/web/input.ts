@@ -38,7 +38,7 @@ export class StrMarkdownInput extends StrElement {
   @query('.editor') _editor?: StrMarkdownWysiwyg | StrMarkdownLive;
 
   get _config(): MarkdownPluginConfig {
-    return (this.field?.metadata as MarkdownPluginConfig) || {};
+    return (this.field?.input as MarkdownPluginConfig) || {};
   }
 
   get _current(): EditorMode {
@@ -75,7 +75,7 @@ export class StrMarkdownInput extends StrElement {
     const text = this.value ?? '';
     const editor = {
       label: this.field?.metadata?.label ?? '',
-      placeholder: this._config.placeholder ?? m.placeholder,
+      placeholder: this.field?.metadata?.placeholder ?? m.placeholder,
       style: `--str-markdown-input-min-height:${this._config.minHeight ?? 200}px`,
     };
     const onInput = (e: Event) => this._onInput(e);

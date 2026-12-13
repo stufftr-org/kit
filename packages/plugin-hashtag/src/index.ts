@@ -9,4 +9,5 @@ export {
   normalizeTag,
   extractHashtags,
   type HashtagPluginConfig,
+  maxTags,
 } from './core';

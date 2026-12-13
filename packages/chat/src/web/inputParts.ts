@@ -49,7 +49,7 @@ function mediaAction(input: StrChatInput) {
   const [field] = fieldForm('media', label, files).fields;
   const [media] = (field && getField('media')?.getFieldActions?.(field)) || [];
   if (!media) return undefined;
-  const config = files.metadata as MediaPluginConfig | undefined;
+  const config = files.input as MediaPluginConfig | undefined;
   return { media, label, run: () => pickFiles(input, config?.accept) };
 }
 

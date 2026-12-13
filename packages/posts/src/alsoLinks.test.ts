@@ -33,23 +33,24 @@ const manifest: NostrPostManifest = {
       id: 'title',
       type: 'string',
       uiPlugin: 'text',
-      mapTo: { kind: 31923, target: 'tag', tagName: 'title' },
+      mapTo: [{ kind: 31923, target: 'tag', tagName: 'title' }],
     },
     {
       id: 'location',
       type: 'geo',
       uiPlugin: 'test-venue',
-      mapTo: { kind: 31923, target: 'tag', tagName: 'g' },
+      mapTo: [{ kind: 31923, target: 'tag', tagName: 'g' }],
     },
     {
       id: 'performers',
       type: 'ref',
       uiPlugin: 'wiki-entity-picker',
+      input: { multiple: true },
       mapTo: [
         { kind: 31923, target: 'tag', tagName: 'a' },
         { kind: 31923, target: 'content' },
       ],
-      metadata: { label: 'Performers', multiple: true },
+      metadata: { label: 'Performers' },
     },
   ],
 };
@@ -71,6 +72,7 @@ const event: DisplayableEvent = {
 };
 
 const section = (also: { field: string; checked?: boolean }[]): PostSection => ({
+  id: 'photos',
   label: 'Photos',
   add: { manifest: 'event-media-v1', field: 'event', also },
 });
@@ -91,9 +93,9 @@ describe('alsoLinkOptions', () => {
   });
 
   it('offers nothing without `also`, and each page once', () => {
-    expect(alsoLinkOptions({ label: 'Photos', add: { manifest: 'm' } }, manifest, event)).toEqual(
-      []
-    );
+    expect(
+      alsoLinkOptions({ id: 'photos', label: 'Photos', add: { manifest: 'm' } }, manifest, event)
+    ).toEqual([]);
     const twice = alsoLinkOptions(
       section([{ field: 'performers' }, { field: 'performers' }]),
       manifest,

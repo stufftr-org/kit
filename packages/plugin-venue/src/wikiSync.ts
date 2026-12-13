@@ -182,7 +182,7 @@ function addMissingTags(tags: Tag[], extra: Tag[]): Tag[] {
  */
 export async function syncVenueEntity(venue: VenueData, field: PostField): Promise<Tag[]> {
   // A registered id, an inline manifest, or a published manifest's address
-  const manifest = await resolveManifestRef(field.metadata?.wikiEntity as ManifestReference);
+  const manifest = await resolveManifestRef(field.input?.wikiEntity as ManifestReference);
   if (!manifest || !canHaveVenuePage(venue)) return [];
 
   const relays = DEFAULT_WIKI_RELAYS;
@@ -211,7 +211,7 @@ export async function syncVenueEntity(venue: VenueData, field: PostField): Promi
           keepTags: action.base.tags.filter((t) => t[0] === 'i' || t[0] === 't') as Tag[],
         };
 
-  const ref = field.metadata?.wikiEntity;
+  const ref = field.input?.wikiEntity;
   // A published manifest's address: the page links it, like posts do
   const manifestRef = typeof ref === 'string' && ref.startsWith('30078:') ? ref : undefined;
   const unsigned = manifestToWikiEvent(manifest, data, { dTag, title, manifestRef });

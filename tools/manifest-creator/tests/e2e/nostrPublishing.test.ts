@@ -16,13 +16,13 @@ const buildEventForKind = (
     const value = formData[field.id];
     if (value === undefined) continue;
 
-    if (field.mapTo.target === 'content') {
+    if (field.mapTo[0]?.target === 'content') {
       content = String(value);
       continue;
     }
 
-    if (field.mapTo.target === 'tag' && field.mapTo.tagName) {
-      tags.push([field.mapTo.tagName, String(value)]);
+    if (field.mapTo[0]?.target === 'tag' && field.mapTo[0]?.tagName) {
+      tags.push([field.mapTo[0]?.tagName, String(value)]);
     }
   }
 
@@ -38,11 +38,11 @@ const buildEventsByKind = (
   fields: NostrPostManifest['fields'],
   formData: FormDataRecord
 ): BuiltEvent[] => {
-  const kinds = new Set(fields.map((field) => field.mapTo.kind));
+  const kinds = new Set(fields.map((field) => field.mapTo[0]?.kind));
   const events: BuiltEvent[] = [];
 
   for (const kind of kinds) {
-    const fieldsForKind = fields.filter((field) => field.mapTo.kind === kind);
+    const fieldsForKind = fields.filter((field) => field.mapTo[0]?.kind === kind);
     events.push(buildEventForKind(fieldsForKind, formData, kind));
   }
 
@@ -125,7 +125,7 @@ describe('Nostr Publishing E2E', () => {
             id: 'content',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
             required: true,
           },
         ],
@@ -218,7 +218,7 @@ describe('Nostr Publishing E2E', () => {
             id: 'test',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
           },
         ],
       };
@@ -249,7 +249,7 @@ describe('Nostr Publishing E2E', () => {
             id: 'review',
             type: 'string',
             uiPlugin: 'textarea',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
             required: true,
             metadata: { label: 'Your Review' },
           },
@@ -257,9 +257,10 @@ describe('Nostr Publishing E2E', () => {
             id: 'rating',
             type: 'number',
             uiPlugin: 'stars',
-            mapTo: { kind: 1, target: 'tag', tagName: 'rating' },
+            input: { value: { schema: { maximum: 5 } } },
+            mapTo: [{ kind: 1, target: 'tag', tagName: 'rating' }],
             required: true,
-            metadata: { label: 'Rating', max: 5 },
+            metadata: { label: 'Rating' },
           },
         ],
       };
@@ -288,21 +289,21 @@ describe('Nostr Publishing E2E', () => {
             id: 'title',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 30023, target: 'tag', tagName: 'title' },
+            mapTo: [{ kind: 30023, target: 'tag', tagName: 'title' }],
             required: true,
           },
           {
             id: 'content',
             type: 'string',
             uiPlugin: 'textarea',
-            mapTo: { kind: 30023, target: 'content' },
+            mapTo: [{ kind: 30023, target: 'content' }],
             required: true,
           },
           {
             id: 'announcement',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
             required: false,
           },
         ],
@@ -371,7 +372,7 @@ describe('Nostr Publishing E2E', () => {
             id: 'content',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
           },
         ],
       };
@@ -385,7 +386,7 @@ describe('Nostr Publishing E2E', () => {
             id: 'tags',
             type: 'string',
             uiPlugin: 'hashtag',
-            mapTo: { kind: 1, target: 'tag', tagName: 't' },
+            mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
           },
         ],
       };

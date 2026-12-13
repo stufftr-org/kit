@@ -56,7 +56,7 @@ registerField({
   handleTextareaPaste: handleMediaPaste,
   handleTextareaDrop: handleMediaDrop,
   getFieldActions: (field) => {
-    const config = (field.metadata as MediaPluginConfig | undefined) ?? {};
+    const config = (field.input as MediaPluginConfig | undefined) ?? {};
     const m = mediaMessages();
     return [
       {

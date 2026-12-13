@@ -31,6 +31,7 @@ import {
   MEDIA_QUALITIES,
   MEDIA_QUALITY_PRESETS,
   type MediaPluginConfig,
+  maxFiles,
   toArray,
 } from '../core';
 import { rememberMediaFile } from '../mediaFiles';
@@ -92,7 +93,7 @@ export class StrMediaInput extends StrElement {
   }
 
   private get _config(): MediaPluginConfig {
-    return (this.field?.metadata as MediaPluginConfig) || {};
+    return (this.field?.input as MediaPluginConfig) || {};
   }
 
   private get _accept(): string {
@@ -108,7 +109,7 @@ export class StrMediaInput extends StrElement {
   }
 
   private get _maxFiles(): number {
-    return this._config.maxFiles ?? 10;
+    return maxFiles(this.field);
   }
 
   private get _urls(): string[] {

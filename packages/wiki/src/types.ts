@@ -61,9 +61,9 @@ export interface WikiConfig {
 export interface WikiLinkTemplate {
   /**
    * Stable key for `extends`: a child manifest's link with the same id replaces this one,
-   * e.g. to translate its label. Without it, links merge by `label`
+   * e.g. to translate its label
    */
-  id?: string;
+  id: string;
   /** Link text, e.g. the site's name */
   label: string;
   /**

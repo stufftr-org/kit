@@ -5,8 +5,8 @@ const field = {
   id: 'tasting_at',
   type: 'geo' as const,
   uiPlugin: 'venue',
-  mapTo: { kind: 1, target: 'tag' as const, tagName: 'a' },
-  metadata: { linkOnly: true },
+  input: { linkOnly: true },
+  mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'a' }],
 };
 
 const page = {

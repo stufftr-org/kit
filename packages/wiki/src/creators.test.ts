@@ -12,8 +12,8 @@ describe('entity creators', () => {
           id: 'name',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: 30818, target: 'table' },
-          metadata: { sources: { osm: 'name' } },
+          input: { sources: { osm: 'name' } },
+          mapTo: [{ kind: 30818, target: 'table' }],
         },
       ],
     } as never;
@@ -22,8 +22,8 @@ describe('entity creators', () => {
       id: 'x-create',
       place: 'entity-create' as const,
       tagName: 'x-create',
-      matches: (m: { fields: { metadata?: { sources?: unknown } }[] }) =>
-        m.fields.some((f) => f.metadata?.sources !== undefined),
+      matches: (m: { fields: { input?: { sources?: unknown } }[] }) =>
+        m.fields.some((f) => f.input?.sources !== undefined),
     };
     registerAction(creator as never);
     registerAction(creator as never);

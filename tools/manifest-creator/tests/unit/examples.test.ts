@@ -1,6 +1,27 @@
+import '@stufftr/list';
+import '@stufftr/list/stub';
+import '@stufftr/wiki';
+import '@stufftr/plugin-date/stub';
+import '@stufftr/plugin-geo/stub';
+import '@stufftr/plugin-hashtag/stub';
+import '@stufftr/plugin-identifier/stub';
+import '@stufftr/plugin-links/stub';
+import '@stufftr/plugin-markdown/stub';
+import '@stufftr/plugin-media/stub';
+import '@stufftr/plugin-payment/stub';
+import '@stufftr/plugin-profile/stub';
+import '@stufftr/plugin-qr/stub';
+import '@stufftr/plugin-reference/stub';
+import '@stufftr/plugin-stars/stub';
+import '@stufftr/plugin-venue/stub';
+import '@stufftr/plugin-wiki-entity/stub';
+import { loadManifest, pluginIssues } from '@stufftr/manifest/loader';
 import { resolveManifest } from '@stufftr/manifest/manifest';
 import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
+import { manifestContent } from '@stufftr/manifest/nip78';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { schemaNumber } from '@stufftr/manifest/valueSchema';
+import { getField } from '@stufftr/plugins/fields';
 import { describe, expect, it } from 'vitest';
 import { EXAMPLE_MANIFESTS } from '../../lib/examples';
 
@@ -34,7 +55,7 @@ describe('EXAMPLE_MANIFESTS', () => {
 
       const tagsField = manifest.fields.find((f) => f.uiPlugin === 'hashtag' || f.id === 'tags');
       expect(tagsField).toBeDefined();
-      expect(tagsField?.mapTo).toEqual({ kind: 1, target: 'tag', tagName: 't' });
+      expect(tagsField?.mapTo).toEqual([{ kind: 1, target: 'tag', tagName: 't' }]);
       expect(tagsField?.defaultValue).toEqual(['test', 'stufftr']);
     });
   });
@@ -53,7 +74,7 @@ describe('EXAMPLE_MANIFESTS', () => {
       expect(locationField?.type).toBe('geo');
       expect(locationField?.uiPlugin).toBe('geo');
       expect(locationField?.required).toBe(true);
-      expect(locationField?.metadata?.precision).toBe(6);
+      expect(locationField?.input?.precision).toBe(6);
     });
 
     it('should have photos field with media plugin', () => {
@@ -61,7 +82,7 @@ describe('EXAMPLE_MANIFESTS', () => {
       const photosField = manifest.fields.find((f) => f.id === 'photos');
       expect(photosField).toBeDefined();
       expect(photosField?.uiPlugin).toBe('media');
-      expect(photosField?.metadata?.maxFiles).toBe(5);
+      expect(photosField && schemaNumber(photosField, 'maxItems')).toBe(5);
     });
 
     it('should have tags field with hashtag plugin', () => {
@@ -69,7 +90,7 @@ describe('EXAMPLE_MANIFESTS', () => {
       const tagsField = manifest.fields.find((f) => f.id === 'tags');
       expect(tagsField).toBeDefined();
       expect(tagsField?.uiPlugin).toBe('hashtag');
-      expect(tagsField?.metadata?.suggestions).toBeDefined();
+      expect(tagsField?.input?.suggestions).toBeDefined();
     });
   });
 
@@ -79,7 +100,7 @@ describe('EXAMPLE_MANIFESTS', () => {
       expect(manifest.id).toBe('calendar-event-venue-v1');
       const location = manifest.fields.find((f) => f.id === 'location');
       expect(location?.uiPlugin).toBe('venue');
-      expect(location?.metadata?.wikiEntity).toBe('venue-entity-v1');
+      expect(location?.input?.wikiEntity).toBe('venue-entity-v1');
       expect(manifest.publishFormats?.map((f) => f.kinds)).toEqual([[31922], [31923]]);
     });
   });
@@ -97,7 +118,7 @@ describe('EXAMPLE_MANIFESTS', () => {
       expect(venueField).toBeDefined();
       expect(venueField?.type).toBe('geo');
       expect(venueField?.uiPlugin).toBe('venue');
-      expect(venueField?.metadata?.providers).toEqual(['osm']);
+      expect(venueField?.input?.providers).toEqual(['osm']);
     });
   });
 
@@ -141,9 +162,7 @@ describe('EXAMPLE_MANIFESTS', () => {
       const fields = Object.values(EXAMPLE_MANIFESTS).flatMap((manifest) => manifest.fields);
       for (const field of fields) expect(field.mapTo).toBeDefined();
 
-      const targets = fields.flatMap((field) =>
-        Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo]
-      );
+      const targets = fields.flatMap((field) => field.mapTo);
       for (const target of targets) {
         expect(target.kind).toBeTypeOf('number');
         expect(['content', 'tag', 'table']).toContain(target.target);
@@ -164,7 +183,7 @@ describe('beer venue manifest', () => {
       sections: { label: string }[];
     };
     expect(resolvedVenue.wikiConfig.dTagTemplate).toBe('{name}-{city}-(venue)');
-    expect(resolvedVenue.sections.map((section) => section.label)).toEqual([
+    expect(resolvedVenue.view?.sections?.map((section) => section.label)).toEqual([
       'Photos and videos',
       'Reviews',
       'Upcoming events',
@@ -172,10 +191,21 @@ describe('beer venue manifest', () => {
       'Taproom of',
     ]);
     const venue = EXAMPLE_MANIFESTS['wiki-venue-entity'] as NostrPostManifest;
-    expect(venue.sections?.map((section) => section.label)).toEqual([
+    expect(venue.view?.sections?.map((section) => section.label)).toEqual([
       'Photos and videos',
       'Reviews',
       'Upcoming events',
     ]);
+  });
+});
+
+describe('examples and their field plugins', () => {
+  it.each(Object.entries(EXAMPLE_MANIFESTS))("%s: each field's plugin takes its type", (_, m) => {
+    expect(pluginIssues(resolved(m), getField)).toEqual([]);
+  });
+
+  it.each(Object.entries(EXAMPLE_MANIFESTS))('%s: loads as published, without issues', (_, m) => {
+    const published = JSON.parse(JSON.stringify(manifestContent(m)));
+    expect(loadManifest(published).issues).toEqual([]);
   });
 });

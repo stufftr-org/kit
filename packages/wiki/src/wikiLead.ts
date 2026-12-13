@@ -17,7 +17,7 @@ const WIKI_KIND = 30818;
 
 /** A field the lead can show: mapped to wiki tags only (other than title and d), not a reference */
 const isTagOnly = (field: PostField): boolean => {
-  const targets = [field.mapTo].flat().filter((t) => t.kind === WIKI_KIND);
+  const targets = field.mapTo.filter((t) => t.kind === WIKI_KIND);
   return (
     targets.length > 0 &&
     targets.every((t) => t.target === 'tag' && t.tagName !== 'title' && t.tagName !== 'd') &&

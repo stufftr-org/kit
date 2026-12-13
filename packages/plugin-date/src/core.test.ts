@@ -27,7 +27,7 @@ const calendarField: PostField = {
 /** The field as the coordinator passes it for one kind */
 const resolvedFor = (kind: number): PostField => ({
   ...calendarField,
-  mapTo: { kind, target: 'tag', tagName: 'start' },
+  mapTo: [{ kind, target: 'tag', tagName: 'start' }],
 });
 
 const value = { start: '2026-10-21T19:00', end: '2026-10-22T09:00', tzid: 'Europe/Prague' };
@@ -39,13 +39,13 @@ describe('datePrecision', () => {
     expect(datePrecision(resolvedFor(TIMED_EVENT_KIND))).toBe('time');
   });
 
-  it('uses metadata.precision on other kinds, day by default', () => {
+  it('uses input?.precision on other kinds, day by default', () => {
     const field: PostField = {
       ...calendarField,
-      mapTo: { kind: 1, target: 'tag', tagName: 'date' },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'date' }],
     };
     expect(datePrecision(field)).toBe('day');
-    expect(datePrecision({ ...field, metadata: { precision: 'time' } })).toBe('time');
+    expect(datePrecision({ ...field, input: { precision: 'time' } })).toBe('time');
   });
 });
 
@@ -84,7 +84,7 @@ describe('datePlugin tags', () => {
   it('adds no calendar tags on other kinds', () => {
     const field: PostField = {
       ...calendarField,
-      mapTo: { kind: 1, target: 'tag', tagName: 'date' },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'date' }],
     };
     expect(datePlugin.serializeValue?.(value, field)).toBe('2026-10-21');
     expect(datePlugin.extraTags?.(value, field)).toEqual([]);
@@ -163,8 +163,8 @@ describe('defaultNow', () => {
     id: 'published',
     type: 'date',
     uiPlugin: 'date',
-    mapTo: { kind: 30023, target: 'tag' as const, tagName: 'published_at' },
-    metadata: { precision: 'time', defaultNow: true },
+    input: { precision: 'time', defaultNow: true },
+    mapTo: [{ kind: 30023, target: 'tag' as const, tagName: 'published_at' }],
   };
 
   it('fills an empty value with the time of publishing, written as unix seconds', () => {
@@ -179,8 +179,6 @@ describe('defaultNow', () => {
   it('keeps a value it has (an edit), and leaves fields without defaultNow alone', () => {
     const kept = { start: '2020-01-02T10:00', tzid: 'UTC' };
     expect(datePlugin.enrichFormData?.({ published: kept }, field)).toEqual({});
-    expect(datePlugin.enrichFormData?.({}, { ...field, metadata: { precision: 'time' } })).toEqual(
-      {}
-    );
+    expect(datePlugin.enrichFormData?.({}, { ...field, input: { precision: 'time' } })).toEqual({});
   });
 });

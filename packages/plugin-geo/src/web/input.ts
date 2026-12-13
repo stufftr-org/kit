@@ -80,7 +80,7 @@ export class StrGeoInput extends StrElement {
   private _mapInitialized = false;
 
   private get config(): GeoPluginConfig {
-    return (this.field?.metadata as GeoPluginConfig) || {};
+    return (this.field?.input as GeoPluginConfig) || {};
   }
 
   private get precision(): number {

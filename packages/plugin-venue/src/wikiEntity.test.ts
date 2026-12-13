@@ -195,15 +195,15 @@ describe("a venue OpenStreetMap and Google don't have", () => {
       id: 'location',
       type: 'geo',
       uiPlugin: 'venue',
-      mapTo: { kind: 1, target: 'tag' },
+      mapTo: [{ kind: 1, target: 'tag' }],
     };
-    const noPages = { ...field, metadata: { createPage: false } };
+    const noPages = { ...field, input: { createPage: false } };
     expect(syncsVenuePage(pinned, field)).toBe(true);
     expect(syncsVenuePage(pinned, noPages)).toBe(false);
     expect(syncsVenuePage({ ...pinned, syncWiki: true }, noPages)).toBe(true);
     expect(syncsVenuePage({ ...pinned, syncWiki: false }, field)).toBe(false);
     expect(
-      syncsVenuePage({ ...pinned, syncWiki: false }, { ...field, metadata: { requirePage: true } })
+      syncsVenuePage({ ...pinned, syncWiki: false }, { ...field, input: { requirePage: true } })
     ).toBe(true);
   });
 

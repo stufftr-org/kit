@@ -6,8 +6,8 @@ export interface IdentifierPluginConfig {
 }
 
 const getPrefix = (field?: PostField): string | undefined => {
-  const metadata = (field?.metadata as IdentifierPluginConfig | undefined) ?? {};
-  const prefix = metadata.prefix?.trim().toLowerCase();
+  const input = (field?.input as IdentifierPluginConfig | undefined) ?? {};
+  const prefix = input.prefix?.trim().toLowerCase();
   return prefix || undefined;
 };
 

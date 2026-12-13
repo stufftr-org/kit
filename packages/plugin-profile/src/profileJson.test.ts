@@ -13,8 +13,8 @@ const field = {
   id: 'participants',
   type: 'profile',
   uiPlugin: 'profile',
-  mapTo: { kind: 31923, target: 'tag', tagName: 'p' },
-  metadata: { roles: ['host', 'performer'] },
+  input: { roles: ['host', 'performer'] },
+  mapTo: [{ kind: 31923, target: 'tag', tagName: 'p' }],
 } as PostField;
 
 const profile = (pubkey: string, name: string) => ({

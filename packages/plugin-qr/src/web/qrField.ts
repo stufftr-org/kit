@@ -1,7 +1,7 @@
 /**
  * <str-qr-view> and <str-qr-input>: the `qr` field. The view shows each text of the value as a QR
  * code (<str-qr>); the input edits the texts, one box each ("Add" for more with
- * `metadata.multiple`), with the code of a filled one under it.
+ * `input?.multiple`), with the code of a filled one under it.
  * Both accept .value (a text or a list) and .field.
  */
 
@@ -47,7 +47,7 @@ export class StrQrInput extends StrElement {
   }
 
   get _multiple(): boolean {
-    return this.field?.metadata?.multiple === true;
+    return this.field?.input?.multiple === true;
   }
 
   get _rows(): string[] {

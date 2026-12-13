@@ -22,7 +22,7 @@ export const renderFieldList = (
   // Only the chosen publish format's fields: a photo post doesn't ask for a video
   const forActiveKinds = (field: PostField) =>
     ctx.activeKinds.length === 0 ||
-    [field.mapTo].flat().some((target) => ctx.activeKinds.includes(target.kind));
+    field.mapTo.some((target) => ctx.activeKinds.includes(target.kind));
 
   return manifest.fields.map((field) => {
     if (!forActiveKinds(field)) return '';
@@ -37,7 +37,7 @@ export const renderFieldList = (
     const isHidden =
       isExcludedButPrefilled(field, excludeFields, prefill) || field.visibility?.edit === 'hidden';
 
-    if (!isHidden && (field.metadata as Record<string, unknown>)?.expandable) {
+    if (!isHidden && (field.input as Record<string, unknown>)?.expandable) {
       return renderExpandableField(field, fullCtx);
     }
     return renderField(field, isHidden, fullCtx);

@@ -57,7 +57,7 @@ IDs. We also write our own namespaces:
 | `gplace:<place id>`          | venue field (Google provider; a pasted short link) | A Google Places place ID: the only thing kept from Google (its terms allow keeping coordinates 30 days at most) |
 | `gcid:<cid>`                 | venue field (Google Maps link) | A Google Maps CID, link worked out from it               |
 | `wikidata:Q<id>`             | venue field (cities, countries) | A Wikidata item                                        |
-| `<prefix>:<id>`              | `identifier` field            | Any prefix a manifest sets (`metadata.prefix`), e.g. the examples' `gtin`, `ean`, `upc`, `asin` |
+| `<prefix>:<id>`              | `identifier` field            | Any prefix a manifest sets (`input.prefix`), e.g. the examples' `gtin`, `ean`, `upc`, `asin` |
 
 Each kind of `i` tag on an event also gets NIP-73's `k` tag (`@stufftr/core/nostr/nip73`): a URL is
 `web`, a hashtag `#`, any other ID its prefix (`iso3166:CZ` → `iso3166`), our own namespaces

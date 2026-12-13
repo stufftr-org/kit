@@ -51,11 +51,11 @@ const tagFieldMap = (manifest: NostrPostManifest | undefined, kind: number) => {
   if (!manifest) return map;
   const apart = shownApart(manifest);
   for (const field of getFieldsByKind(manifest, kind, [kind])) {
-    if (Array.isArray(field.mapTo) || apart.has(field.id)) continue;
-    if (field.mapTo.target === 'tag' && field.mapTo.tagName) {
-      const fields = map.get(field.mapTo.tagName) ?? [];
+    if (apart.has(field.id)) continue;
+    if (field.target.target === 'tag' && field.target.tagName) {
+      const fields = map.get(field.target.tagName) ?? [];
       fields.push(field);
-      map.set(field.mapTo.tagName, fields);
+      map.set(field.target.tagName, fields);
     }
   }
   return map;
@@ -132,7 +132,7 @@ const renderTagField = (
   if (!plugin) {
     // A field of one value shows its own, the first: later tags of the name are plugins' extra
     // tags (e.g. a venue's `location` after a gig's place text)
-    const own = field.metadata?.multiple === true ? values : values.slice(0, 1);
+    const own = field.input?.multiple === true ? values : values.slice(0, 1);
     return BUILT_IN_INPUTS.has(field.uiPlugin)
       ? renderPlainTagField(field, tagName, own)
       : undefined;
@@ -197,7 +197,7 @@ const renderContent = (
  * Aggregates multi-value tags (hashtags, media) into arrays.
  * Skips fields without a plugin view (built-in inputs show as text), hidden in view, or in
  * `excludeFields`. A `title` comes first; the rest follow the manifest's view order
- * (`viewOrder`, else field order), the text where its content field is (else first).
+ * (`view.order`, else field order), the text where its content field is (else first).
  */
 export const renderTagPlugins = ({
   kind,

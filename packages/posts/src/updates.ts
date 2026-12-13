@@ -148,7 +148,7 @@ export function extractPrefillFromEvent(
 
   for (const field of getFieldsByKind(manifest, event.kind, [event.kind])) {
     if (field.id in roles.values) continue;
-    const target = [field.mapTo].flat().find((t) => t.kind === event.kind);
+    const target = field.mapTo.find((t) => t.kind === event.kind);
     let value: unknown;
     if (target?.target === 'content') {
       value = contentValue(field, target, parsedContent, roles.text);

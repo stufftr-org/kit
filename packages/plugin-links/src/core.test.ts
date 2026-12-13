@@ -53,7 +53,7 @@ describe('linksPlugin', () => {
     id: 'media',
     type: 'string',
     uiPlugin: 'links',
-    mapTo: { kind: 30818, target: 'tag', tagName: 'r' },
+    mapTo: [{ kind: 30818, target: 'tag', tagName: 'r' }],
   };
 
   it('accepts links only', () => {

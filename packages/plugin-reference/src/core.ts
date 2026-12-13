@@ -20,11 +20,6 @@ export interface ReferencePluginConfig {
    * - 'origin-path': match by origin + pathname only (ignores query string)
    */
   urlDedupeMode?: 'exact' | 'normalized' | 'origin-path';
-  /**
-   * Field ID to read content from. Deprecated — prefer PostField.attachTo.
-   * Only used for legacy manifests that do not set attachTo.
-   */
-  enrichFrom?: string;
 }
 
 /** Internal structured value stored (as JSON) in the reference field. */
@@ -165,9 +160,9 @@ export const referencePlugin: FieldPlugin = {
     formData: Record<string, unknown>,
     field: PostField
   ): Record<string, unknown> => {
-    const config = (field.metadata as ReferencePluginConfig) ?? {};
+    const config = (field.input as ReferencePluginConfig) ?? {};
     // Resolve source field by manifest field ID. No implicit default.
-    const targetField = field.attachTo ?? config.enrichFrom;
+    const targetField = field.attachTo;
     if (!targetField) return {};
 
     const content =

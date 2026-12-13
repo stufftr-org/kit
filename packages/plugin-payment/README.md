@@ -34,7 +34,7 @@ with `{ first: true }`), so `alice@getalby.com` in a payment field is a Lightnin
 | `detectPayment(text)`, `paymentMethods()`, `registerPaymentMethod(method, { first? })` | The method that recognises a value and its stored form; the methods in order; adding one (an id given again replaces it; it returns the function that removes it; `registerAll` takes methods as data with `sort: 'paymentMethod'`) |
 | `bitcoinMethod`, `bitcoinAddress(text)`, `bitcoinUri(address, amountSats?)`, `btcAmount(sats)` | On-chain Bitcoin: stored as `bitcoin:<address>`. Segwit and taproot (`bc1…`) are checked fully (bech32/bech32m checksum), legacy (`1…`, `3…`) by format. BIP-21 URIs give the amount in BTC |
 | `lightningMethod` | Lightning: a Lightning address, an LNURL or an npub (below) |
-| `paymentPlugin`, `paymentTexts(value)`, `presetAmounts(field)`, `DEFAULT_AMOUNTS` | The field plugin: `validate` takes what a method recognises; preset amounts (`metadata.amounts`, default 21, 100, 1000, 5000 sats) |
+| `paymentPlugin`, `paymentTexts(value)`, `presetAmounts(field)`, `DEFAULT_AMOUNTS` | The field plugin: `validate` takes what a method recognises; preset amounts (`input.amounts`, default 21, 100, 1000, 5000 sats) |
 
 ## Lightning (no UI)
 
@@ -91,7 +91,7 @@ Defines the elements below and registers the plugin with `<str-payment-input>` a
   - A view passes the event's author (`.author`; also `.recipient`) and address (`.address`), so a
     Lightning address on someone's page zaps them.
   - The cards are a grid; with `grid-items` they become items of the parent's grid (a view's
-    `viewLayout: 'cards'`).
+    `view.layout: 'cards'`).
 - `<str-lightning>`: a Lightning card.
   - It shows the payee's LNURL as a QR code right away (`payUri(url)`: `lightning:LNURL1…`; any
     wallet pays it and asks for the amount; tap for full screen).
@@ -105,7 +105,7 @@ Defines the elements below and registers the plugin with `<str-payment-input>` a
   - Parts: `card`, `button`, `input`.
 - `<str-payment-qr>`: a static method's card: its QR (the address under it, Copy, Open in wallet),
   and "Set an amount" for methods whose QR takes one. `.value`: a stored value.
-- `<str-payment-input>`: one box per value ("Add" with `metadata.multiple`). Each box says what it
+- `<str-payment-input>`: one box per value ("Add" with `input.multiple`). Each box says what it
   recognised ("₿ Bitcoin ✓") and is stored in its method's form.
 - Messages: `PaymentMessages` (defaults `DEFAULT_PAYMENT_MESSAGES`) includes Lightning's
   `LightningMessages`, and `methods` renames a method's name and line by id.

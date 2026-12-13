@@ -130,12 +130,13 @@
 
     // The support page's manifest: plain data, here inline (it can also be published and used
     // by its address)
-    const content = (path) => ({ kind: 30078, target: 'content', path });
+    const content = (path) => [{ kind: 30078, target: 'content', path }];
     const SUPPORT_MANIFEST = {
+      format: 2,
       id: 'support-v1',
       version: '1.0.0',
       publishFormats: [{ id: 'support', label: 'Support page', kinds: [30078], default: true }],
-      viewLayout: 'cards',
+      view: { layout: 'cards' },
       fields: [
         {
           id: 'intro',
@@ -149,10 +150,10 @@
           type: 'string',
           uiPlugin: 'payment',
           mapTo: content('pay'),
+          input: { multiple: true },
           metadata: {
             label: 'Ways to pay',
             description: 'Lightning addresses (name@wallet.com), npubs, Bitcoin addresses',
-            multiple: true,
           },
         },
         {
@@ -160,10 +161,10 @@
           type: 'object',
           uiPlugin: 'links',
           mapTo: content('links'),
+          input: { multiple: true },
           metadata: {
             label: 'Tip pages',
             description: 'Buy Me a Coffee, GitHub Sponsors, Ko-fi or any link',
-            multiple: true,
           },
         },
       ],

@@ -6,6 +6,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { schemaNumber, type ValueField } from '@stufftr/manifest/valueSchema';
 import { mediaInput } from './input';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import {
@@ -17,13 +18,15 @@ import {
 } from './mediaFiles';
 import { toArray } from './values';
 
+/** How many files a field takes: its schema's `maxItems`, default 10 */
+export const maxFiles = (field?: ValueField | null): number =>
+  (field && schemaNumber(field, 'maxItems')) ?? 10;
+
 export interface MediaPluginConfig {
   /** Accepted MIME types (default: ['image/*', 'video/*']) */
   accept?: string[];
   /** Max file size in bytes for upload (default: 10MB) */
   maxSize?: number;
-  /** Maximum number of files. Default: 10 */
-  maxFiles?: number;
   /**
    * NIP-96 / NIP-98 upload endpoint, tried after the Blossom servers (default: nostr.build,
    * where the server chooses the file's URL)
@@ -46,15 +49,10 @@ export interface MediaPluginConfig {
   /** Show file upload (default: true) */
   allowUpload?: boolean;
   /**
-   * Auto-extract image/video URLs from the attachTo field (or urlAutoExtractFrom).
+   * Auto-extract image/video URLs from the attachTo field.
    * Default: true
    */
   urlAutoExtract?: boolean;
-  /**
-   * Field ID to auto-extract media URLs from. Deprecated — prefer PostField.attachTo.
-   * Used only for legacy manifests that have not been updated to use attachTo.
-   */
-  urlAutoExtractFrom?: string;
   /**
    * Photo quality before the user picks one (they can change it; their pick is remembered).
    * Default 'mid'
@@ -182,10 +180,10 @@ export const mediaPlugin: FieldPlugin = {
     formData: Record<string, unknown>,
     field: PostField
   ): Record<string, unknown> => {
-    const config = (field.metadata as MediaPluginConfig) ?? {};
+    const config = (field.input as MediaPluginConfig) ?? {};
     if (config.urlAutoExtract === false) return {};
     // Resolve source field by manifest field ID. No implicit default.
-    const sourceField = field.attachTo ?? config.urlAutoExtractFrom;
+    const sourceField = field.attachTo;
     if (!sourceField) return {};
     const content =
       typeof formData[sourceField] === 'string' ? (formData[sourceField] as string) : '';
@@ -216,8 +214,7 @@ export const mediaPlugin: FieldPlugin = {
       };
     }
 
-    const config = (field.metadata as MediaPluginConfig) || {};
-    const max = config.maxFiles ?? 10;
+    const max = maxFiles(field);
 
     if (urls.length > max) {
       return {

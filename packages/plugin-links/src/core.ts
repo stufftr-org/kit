@@ -1,7 +1,7 @@
 /**
  * @stufftr/plugin-links - Core
  *
- * The `links` field plugin: a field's links, one or several (`metadata.multiple`), each shown by the rules (`rules.ts`): a
+ * The `links` field plugin: a field's links, one or several (`input?.multiple`), each shown by the rules (`rules.ts`): a
  * player, a site's button, a QR code or a link. A value is a link (`r` tags, for example) or an
  * entry with a label, icon and description (`LinkEntry`, in a NIP-78 post's content). Links to
  * profiles (`profileLinks.ts`) are also written as NIP-73 `i` tags in canonical form.
@@ -126,7 +126,7 @@ export const linksPlugin: FieldPlugin = {
 
   jsonSchema: (field: PostField) => {
     const link = { type: 'string', description: 'A web link (https://…)' };
-    return field.metadata?.multiple === true ? { type: 'array', items: link } : link;
+    return field.input?.multiple === true ? { type: 'array', items: link } : link;
   },
 
   formatValue: (value: unknown): string => linksOf(value).join(', '),

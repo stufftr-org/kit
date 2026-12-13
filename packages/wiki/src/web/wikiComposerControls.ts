@@ -34,7 +34,7 @@ export function renderNativeControl(
     `;
   }
 
-  if ((f.uiPlugin === 'select' || f.type === 'enum') && f.options?.length) {
+  if ((f.uiPlugin === 'select' || f.type === 'enum') && f.input?.options?.length) {
     return renderEnumControl(f, value, onChange, messages);
   }
 

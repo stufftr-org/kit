@@ -25,13 +25,13 @@ const artist = {
       type: 'string' as const,
       uiPlugin: 'text',
       required: true,
-      mapTo: { kind: 30818, target: 'table' as const },
+      mapTo: [{ kind: 30818, target: 'table' as const }],
     },
     {
       id: 'genres',
       type: 'string' as const,
       uiPlugin: 'hashtag',
-      mapTo: { kind: 30818, target: 'tag' as const, tagName: 't' },
+      mapTo: [{ kind: 30818, target: 'tag' as const, tagName: 't' }],
     },
   ],
 };
@@ -39,8 +39,8 @@ const field = {
   id: 'performers',
   type: 'ref' as const,
   uiPlugin: 'wiki-entity-picker',
-  mapTo: { kind: 31923, target: 'tag' as const, tagName: 'a' },
-  metadata: { entityManifest: artist, multiple: true, relays: ['wss://relay'] },
+  input: { entityManifest: artist, multiple: true, relays: ['wss://relay'] },
+  mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
 };
 const unlinked = (extra: Record<string, unknown> = {}) => ({
   dTag: '',

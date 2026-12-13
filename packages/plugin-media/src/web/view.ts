@@ -59,7 +59,7 @@ export class StrMediaView extends StrElement {
 
   async _tryElsewhere(url: string): Promise<void> {
     if (!this._alternatives.has(url)) {
-      const servers = (this.field?.metadata as MediaPluginConfig | undefined)?.blossomServers;
+      const servers = (this.field?.input as MediaPluginConfig | undefined)?.blossomServers;
       this._alternatives.set(url, await otherServersOf(url, this.author, servers));
     }
     const next = this._alternatives.get(url)?.shift();

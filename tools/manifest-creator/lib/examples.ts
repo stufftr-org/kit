@@ -20,13 +20,13 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
   'geo-review': {
     id: 'geo-review-v1',
     version: '1.0.0',
-    viewOrder: ['rating', 'review'],
+    view: { order: ['rating', 'review'] },
     fields: [
       {
         id: 'review',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
         required: true,
         metadata: {
           label: 'Review',
@@ -37,47 +37,37 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'rating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 1, target: 'tag', tagName: 'rating' },
+        input: { value: { schema: { maximum: 5 } }, showNumber: true },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'rating' }],
         required: true,
-        metadata: {
-          label: 'Rating',
-          max: 5,
-          showNumber: true,
-        },
+        metadata: { label: 'Rating' },
       },
       {
         id: 'location',
         type: 'geo',
         uiPlugin: 'geo',
-        mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+        input: { precision: 6 },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
         required: true,
-        metadata: {
-          label: 'Location',
-          precision: 6,
-        },
+        metadata: { label: 'Location' },
       },
       {
         id: 'photos',
         type: 'string',
         uiPlugin: 'media',
-        mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+        input: { value: { schema: { maxItems: 5 } }, accept: ['image/*'] },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
         attachTo: 'review',
-        metadata: {
-          label: 'Photos',
-          accept: ['image/*'],
-          maxFiles: 5,
-        },
+        metadata: { label: 'Photos' },
       },
       {
         id: 'tags',
         type: 'string',
         uiPlugin: 'hashtag',
+        input: { suggestions: ['restaurant', 'cafe', 'bar', 'park', 'museum', 'hotel'] },
         attachTo: 'review',
-        mapTo: { kind: 1, target: 'tag', tagName: 't' },
-        metadata: {
-          label: 'Tags',
-          suggestions: ['restaurant', 'cafe', 'bar', 'park', 'museum', 'hotel'],
-        },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
+        metadata: { label: 'Tags' },
       },
     ],
     metadata: {
@@ -99,8 +89,8 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
               ...field.metadata,
               description:
                 'Where it takes place: search OpenStreetMap; its venue page is created or linked',
-              wikiEntity: 'venue-entity-v1',
             },
+            input: { ...field.input, wikiEntity: 'venue-entity-v1' },
           }
         : field
     ),
@@ -119,16 +109,18 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
     id: 'brewery-entity-v1',
     version: '1.0.0',
     // Listed on the brewery's page: beers naming it in their roles
-    sections: [
-      { id: 'beers', label: 'Beers', kinds: [30818], dTagSuffix: '-beer', role: 'breweries' },
-      {
-        id: 'brewed-here',
-        label: 'Brewed here for others',
-        kinds: [30818],
-        dTagSuffix: '-beer',
-        role: 'brewed_at',
-      },
-    ],
+    view: {
+      sections: [
+        { id: 'beers', label: 'Beers', kinds: [30818], dTagSuffix: '-beer', role: 'breweries' },
+        {
+          id: 'brewed-here',
+          label: 'Brewed here for others',
+          kinds: [30818],
+          dTagSuffix: '-beer',
+          role: 'brewed_at',
+        },
+      ],
+    },
     wikiConfig: {
       titleTemplate: '{name} (Brewery)',
       dTagTemplate: '{name}-(brewery)',
@@ -139,46 +131,48 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         type: 'string',
         uiPlugin: 'text',
         required: true,
-        mapTo: { kind: 30818, target: 'table' },
+        mapTo: [{ kind: 30818, target: 'table' }],
         metadata: { label: 'Brewery Name', placeholder: 'e.g. Russian River Brewing' },
       },
       {
         id: 'type',
         type: 'enum',
         uiPlugin: 'select',
-        options: [
-          {
-            value: 'microbrewery',
-            label: 'Microbrewery',
-            description: 'Small brewery, most beer sold off-site',
-          },
-          {
-            value: 'brewpub',
-            label: 'Brewpub',
-            description: 'Restaurant-brewery, most beer sold on-site',
-          },
-          {
-            value: 'taproom-brewery',
-            label: 'Taproom brewery',
-            description: 'Most beer sold in its own taproom',
-          },
-          {
-            value: 'regional-brewery',
-            label: 'Regional brewery',
-            description: 'Larger independent brewery',
-          },
-          {
-            value: 'large-brewery',
-            label: 'Large brewery',
-            description: 'Industrial-scale brewery',
-          },
-          {
-            value: 'contract-brewery',
-            label: 'Contract / flying brewery',
-            description: "Brews its beer on other breweries' equipment",
-          },
-        ],
-        mapTo: { kind: 30818, target: 'tag', tagName: 't' },
+        input: {
+          options: [
+            {
+              value: 'microbrewery',
+              label: 'Microbrewery',
+              description: 'Small brewery, most beer sold off-site',
+            },
+            {
+              value: 'brewpub',
+              label: 'Brewpub',
+              description: 'Restaurant-brewery, most beer sold on-site',
+            },
+            {
+              value: 'taproom-brewery',
+              label: 'Taproom brewery',
+              description: 'Most beer sold in its own taproom',
+            },
+            {
+              value: 'regional-brewery',
+              label: 'Regional brewery',
+              description: 'Larger independent brewery',
+            },
+            {
+              value: 'large-brewery',
+              label: 'Large brewery',
+              description: 'Industrial-scale brewery',
+            },
+            {
+              value: 'contract-brewery',
+              label: 'Contract / flying brewery',
+              description: "Brews its beer on other breweries' equipment",
+            },
+          ],
+        },
+        mapTo: [{ kind: 30818, target: 'tag', tagName: 't' }],
         metadata: {
           label: 'Type',
           description: 'Kind of brewery, after the Brewers Association market segments',
@@ -188,21 +182,29 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'location',
         type: 'geo',
         uiPlugin: 'venue',
-        mapTo: { kind: 30818, target: 'tag', tagName: 'g' },
-        metadata: {
-          label: 'Location',
-          description:
-            "Where the brewery is: its exact place, or only its city or country (e.g. when it brews on other breweries' equipment). Tagged with its country (iso3166) for searches; an exact place also gets its venue wiki page",
+        input: {
           levels: ['country', 'city', 'place'],
           providers: ['osm'],
           // An exact place creates/links the venue's wiki page (venue hub); a city or country doesn't
           wikiEntity: 'venue-entity-v1',
+        },
+        mapTo: [{ kind: 30818, target: 'tag', tagName: 'g' }],
+        metadata: {
+          label: 'Location',
+          description:
+            "Where the brewery is: its exact place, or only its city or country (e.g. when it brews on other breweries' equipment). Tagged with its country (iso3166) for searches; an exact place also gets its venue wiki page",
         },
       },
       {
         id: 'brewing_sites',
         type: 'geo',
         uiPlugin: 'venue',
+        input: {
+          providers: ['osm'],
+          linkOnly: true,
+          multiple: true,
+          wikiEntity: 'venue-entity-v1',
+        },
         // Link only: each venue's page as an `a` tag and in an infobox row naming the role,
         // no venue tags (the brewery's own location has those)
         mapTo: [
@@ -213,16 +215,18 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
           label: 'Other brewing sites',
           description:
             'Further places where it brews, besides its location: search OpenStreetMap; their venue pages are created or linked',
-          providers: ['osm'],
-          linkOnly: true,
-          multiple: true,
-          wikiEntity: 'venue-entity-v1',
         },
       },
       {
         id: 'taprooms',
         type: 'geo',
         uiPlugin: 'venue',
+        input: {
+          providers: ['osm'],
+          linkOnly: true,
+          multiple: true,
+          wikiEntity: 'venue-entity-v1',
+        },
         // Link only: each venue's page as an `a` tag and in an infobox row naming the role,
         // no venue tags (the brewery's own location has those)
         mapTo: [
@@ -233,17 +237,13 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
           label: 'Taprooms',
           description:
             'Its taprooms and bars: search OpenStreetMap; their venue pages are created or linked',
-          providers: ['osm'],
-          linkOnly: true,
-          multiple: true,
-          wikiEntity: 'venue-entity-v1',
         },
       },
       {
         id: 'external_ids',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'tag', tagName: 'i' },
+        mapTo: [{ kind: 30818, target: 'tag', tagName: 'i' }],
         metadata: {
           label: 'External IDs',
           description:
@@ -255,7 +255,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'description',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 30818, target: 'content' },
+        mapTo: [{ kind: 30818, target: 'content' }],
         metadata: { label: 'About', placeholder: 'A short history of the brewery…' },
       },
     ],
@@ -286,30 +286,36 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       ],
     },
     // On the beer's page: reviews linking it (any author's version), and their photos
-    sections: [
-      {
-        id: 'reviews',
-        label: 'Reviews',
-        kinds: [1, 30078],
-        manifests: ['beer-review-v1'],
-        stats: { tag: 'rating', max: 5 },
-        add: { manifest: 'beer-review-v1', field: 'beer' },
-      },
-      { id: 'photos', label: 'Photos', view: 'gallery', self: true },
-    ],
+    view: {
+      sections: [
+        {
+          id: 'reviews',
+          label: 'Reviews',
+          kinds: [1, 30078],
+          manifests: ['beer-review-v1'],
+          aggregate: [
+            { op: 'count', as: 'reviewsCount' },
+            { op: 'mean', field: 'rating', as: 'reviewsMean' },
+          ],
+          add: { manifest: 'beer-review-v1', field: 'beer' },
+        },
+        { id: 'photos', label: 'Photos', view: 'gallery', self: true },
+      ],
+    },
     fields: [
       {
         id: 'title',
         type: 'string',
         uiPlugin: 'text',
         required: true,
-        mapTo: { kind: 30818, target: 'table' },
+        mapTo: [{ kind: 30818, target: 'table' }],
         metadata: { label: 'Beer Name', placeholder: 'e.g. Pliny the Elder' },
       },
       {
         id: 'breweries',
         type: 'ref',
         uiPlugin: 'wiki-entity-picker',
+        input: { entityManifest: 'brewery-entity-v1', emitExtraTags: false, multiple: true },
         // Plain `a` tags (found by `#a` queries) plus an infobox row of wikilinks naming the role
         mapTo: [
           { kind: 30818, target: 'tag', tagName: 'a' },
@@ -319,15 +325,13 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
           label: 'Breweries',
           description:
             'The breweries whose beer it is: one, or several for a collaboration. Pick their wiki pages or create them',
-          entityManifest: 'brewery-entity-v1',
-          emitExtraTags: false,
-          multiple: true,
         },
       },
       {
         id: 'brewed_at',
         type: 'ref',
         uiPlugin: 'wiki-entity-picker',
+        input: { entityManifest: 'brewery-entity-v1', emitExtraTags: false, multiple: true },
         mapTo: [
           { kind: 30818, target: 'tag', tagName: 'a' },
           { kind: 30818, target: 'table' },
@@ -336,28 +340,21 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
           label: 'Brewed at',
           description:
             "Where it was brewed, when that isn't one of its breweries (contract brewing, flying breweries)",
-          entityManifest: 'brewery-entity-v1',
-          emitExtraTags: false,
-          multiple: true,
         },
       },
       {
         id: 'abv',
         type: 'number',
         uiPlugin: 'number',
-        mapTo: { kind: 30818, target: 'table' },
-        metadata: {
-          step: 0.1,
-          label: 'ABV %',
-          description: 'Alcohol by volume',
-          placeholder: '8.0',
-        },
+        input: { step: 0.1 },
+        mapTo: [{ kind: 30818, target: 'table' }],
+        metadata: { label: 'ABV %', description: 'Alcohol by volume', placeholder: '8.0' },
       },
       {
         id: 'ibu',
         type: 'number',
         uiPlugin: 'number',
-        mapTo: { kind: 30818, target: 'table' },
+        mapTo: [{ kind: 30818, target: 'table' }],
         metadata: {
           label: 'IBU',
           description: 'International Bitterness Units',
@@ -368,7 +365,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'external_ids',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'tag', tagName: 'i' },
+        mapTo: [{ kind: 30818, target: 'tag', tagName: 'i' }],
         metadata: {
           label: 'External IDs',
           description:
@@ -380,7 +377,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'description',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 30818, target: 'content' },
+        mapTo: [{ kind: 30818, target: 'content' }],
         metadata: {
           label: 'Description',
           placeholder: 'Collaborative description of this beer…',
@@ -406,31 +403,25 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'beer',
         type: 'ref',
         uiPlugin: 'wiki-entity-picker',
+        input: { entityManifest: 'beer-entity-v1' },
         required: true,
         mapTo: [
           { kind: 1, target: 'tag', tagName: 'a' },
           { kind: 30078, target: 'tag', tagName: 'a' },
         ],
-        metadata: {
-          label: 'Beer',
-          entityManifest: 'beer-entity-v1',
-        },
+        metadata: { label: 'Beer' },
       },
       listField({ saveField: 'beer', label: 'Save the beer to lists' }),
       {
         id: 'rating',
         type: 'number',
         uiPlugin: 'stars',
+        input: { value: { schema: { maximum: 5 } }, showNumber: true },
         mapTo: [
           { kind: 1, target: 'tag', tagName: 'rating' },
           { kind: 30078, target: 'tag', tagName: 'rating' },
         ],
-        metadata: {
-          label: 'Rating',
-          description: 'Your overall impression',
-          max: 5,
-          showNumber: true,
-        },
+        metadata: { label: 'Rating', description: 'Your overall impression' },
       },
       {
         id: 'review',
@@ -447,6 +438,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'tasting_at',
         type: 'geo',
         uiPlugin: 'venue',
+        input: { providers: ['osm'], linkOnly: true, wikiEntity: 'venue-entity-v1' },
         // Link only: the venue's page as an `a` tag plus the role (kind 1: a mention line
         // "Tasted at: nostr:naddr1…"; NIP-78: the address under this key), no venue tags,
         // so the two venues don't mix
@@ -460,15 +452,13 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
           label: 'Tasted at',
           description:
             'Where you had it: search OpenStreetMap; its venue page is created or linked',
-          providers: ['osm'],
-          linkOnly: true,
-          wikiEntity: 'venue-entity-v1',
         },
       },
       {
         id: 'purchase_at',
         type: 'geo',
         uiPlugin: 'venue',
+        input: { providers: ['osm'], linkOnly: true, wikiEntity: 'venue-entity-v1' },
         // Link only: the venue's page as an `a` tag plus the role (kind 1: a mention line
         // "Purchased at: nostr:naddr1…"; NIP-78: the address under this key), no venue tags,
         // so the two venues don't mix
@@ -482,22 +472,13 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
           label: 'Purchased at',
           description:
             'Where you bought it, if you did: search OpenStreetMap; its venue page is created or linked',
-          providers: ['osm'],
-          linkOnly: true,
-          wikiEntity: 'venue-entity-v1',
         },
       },
       {
         id: 'tags',
         type: 'string',
         uiPlugin: 'hashtag',
-        attachTo: 'review',
-        mapTo: [
-          { kind: 1, target: 'tag', tagName: 't' },
-          { kind: 30078, target: 'tag', tagName: 't' },
-        ],
-        metadata: {
-          label: 'Tags',
+        input: {
           suggestions: [
             'hoppy',
             'crisp',
@@ -509,22 +490,24 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
             'seasonal',
           ],
         },
+        attachTo: 'review',
+        mapTo: [
+          { kind: 1, target: 'tag', tagName: 't' },
+          { kind: 30078, target: 'tag', tagName: 't' },
+        ],
+        metadata: { label: 'Tags' },
       },
       {
         id: 'media',
         type: 'string',
         uiPlugin: 'media',
+        input: { value: { schema: { maxItems: 2 } }, accept: ['image/*'], expandable: true },
         attachTo: 'review',
         mapTo: [
           { kind: 1, target: 'tag', tagName: 'r' },
           { kind: 30078, target: 'tag', tagName: 'r' },
         ],
-        metadata: {
-          label: 'Beer Photo',
-          accept: ['image/*'],
-          maxFiles: 2,
-          expandable: true,
-        },
+        metadata: { label: 'Beer Photo' },
       },
     ],
     metadata: {
@@ -535,13 +518,13 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
   },
 
   // ── Venue hub (NIP-54 kind:30818), filled from OpenStreetMap ─────────────
-  // `metadata.sources.osm` names the OSM tag(s) a field comes from (`a|b`: first
+  // `input?.sources.osm` names the OSM tag(s) a field comes from (`a|b`: first
   // present; `@name`, `@street`, `@city` from the picked venue). Fields without a
   // source (description) are community-written and never overwritten by OSM.
   'wiki-venue-entity': {
     id: 'venue-entity-v1',
     version: '1.0.0',
-    sections: VENUE_SECTIONS,
+    view: { sections: VENUE_SECTIONS },
     // Lists people save venues to; the beer venue inherits them (stufftr:venue:visited)
     lists: VENUE_LISTS,
     listType: 'venue',
@@ -563,140 +546,126 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'name',
         type: 'string',
         uiPlugin: 'text',
+        input: { sources: { osm: '@name' } },
         required: true,
-        mapTo: { kind: 30818, target: 'table' },
-        metadata: {
-          label: 'Name',
-          description: 'From OpenStreetMap (name)',
-          sources: { osm: '@name' },
-        },
+        mapTo: [{ kind: 30818, target: 'table' }],
+        metadata: { label: 'Name', description: 'From OpenStreetMap (name)' },
       },
       {
         id: 'category',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'tag', tagName: 't' },
+        input: { sources: { osm: 'amenity|shop|craft|tourism|leisure' } },
+        mapTo: [{ kind: 30818, target: 'tag', tagName: 't' }],
         metadata: {
           label: 'Category',
           description:
             'Kind of place, from OpenStreetMap (amenity, shop, craft, tourism or leisure)',
-          sources: { osm: 'amenity|shop|craft|tourism|leisure' },
         },
       },
       {
         id: 'street',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'table' },
-        metadata: {
-          label: 'Street',
-          description: 'Street and house number, from OpenStreetMap',
-          sources: { osm: '@street' },
-        },
+        input: { sources: { osm: '@street' } },
+        mapTo: [{ kind: 30818, target: 'table' }],
+        metadata: { label: 'Street', description: 'Street and house number, from OpenStreetMap' },
       },
       {
         id: 'city',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'table' },
-        metadata: { label: 'City', description: 'From OpenStreetMap', sources: { osm: '@city' } },
+        input: { sources: { osm: '@city' } },
+        mapTo: [{ kind: 30818, target: 'table' }],
+        metadata: { label: 'City', description: 'From OpenStreetMap' },
       },
       {
         id: 'opening_hours',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'table' },
-        metadata: {
-          label: 'Opening hours',
-          description: 'In OpenStreetMap opening_hours syntax',
-          sources: { osm: 'opening_hours' },
-        },
+        input: { sources: { osm: 'opening_hours' } },
+        mapTo: [{ kind: 30818, target: 'table' }],
+        metadata: { label: 'Opening hours', description: 'In OpenStreetMap opening_hours syntax' },
       },
       {
         id: 'website',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'table' },
-        metadata: {
-          label: 'Website',
-          description: 'From OpenStreetMap',
-          sources: { osm: 'website|contact:website' },
-        },
+        input: { sources: { osm: 'website|contact:website' } },
+        mapTo: [{ kind: 30818, target: 'table' }],
+        metadata: { label: 'Website', description: 'From OpenStreetMap' },
       },
       {
         id: 'phone',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'table' },
-        metadata: {
-          label: 'Phone',
-          description: 'From OpenStreetMap',
-          sources: { osm: 'phone|contact:phone' },
-        },
+        input: { sources: { osm: 'phone|contact:phone' } },
+        mapTo: [{ kind: 30818, target: 'table' }],
+        metadata: { label: 'Phone', description: 'From OpenStreetMap' },
       },
       // Bitcoin payments, as mapped on OSM for BTC Map (wikiConfig.links adds the BTC Map link)
       {
         id: 'bitcoin',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'table' },
+        input: { sources: { osm: 'currency:XBT|payment:bitcoin' } },
+        mapTo: [{ kind: 30818, target: 'table' }],
         metadata: {
           label: 'Bitcoin accepted',
           description:
             'yes/no: the place accepts bitcoin, from OpenStreetMap currency:XBT (the data BTC Map shows)',
-          sources: { osm: 'currency:XBT|payment:bitcoin' },
         },
       },
       {
         id: 'lightning',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'table' },
+        input: { sources: { osm: 'payment:lightning' } },
+        mapTo: [{ kind: 30818, target: 'table' }],
         metadata: {
           label: 'Lightning',
           description: 'yes/no: Lightning payments, from OpenStreetMap payment:lightning',
-          sources: { osm: 'payment:lightning' },
         },
       },
       {
         id: 'lightning_contactless',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'table' },
+        input: { sources: { osm: 'payment:lightning_contactless' } },
+        mapTo: [{ kind: 30818, target: 'table' }],
         metadata: {
           label: 'Contactless Lightning',
           description:
             'yes/no: tap-to-pay Lightning cards (e.g. Bolt Card), from OpenStreetMap payment:lightning_contactless',
-          sources: { osm: 'payment:lightning_contactless' },
         },
       },
       {
         id: 'onchain',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'table' },
+        input: { sources: { osm: 'payment:onchain' } },
+        mapTo: [{ kind: 30818, target: 'table' }],
         metadata: {
           label: 'On-chain',
           description: 'yes/no: on-chain bitcoin payments, from OpenStreetMap payment:onchain',
-          sources: { osm: 'payment:onchain' },
         },
       },
       {
         id: 'bitcoin_checked',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30818, target: 'table' },
+        input: { sources: { osm: 'check_date:currency:XBT|survey:date|check_date' } },
+        mapTo: [{ kind: 30818, target: 'table' }],
         metadata: {
           label: 'Bitcoin payments checked on',
           description: 'When someone last confirmed the bitcoin payment data on OpenStreetMap',
-          sources: { osm: 'check_date:currency:XBT|survey:date|check_date' },
         },
       },
       {
         id: 'description',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 30818, target: 'content' },
+        mapTo: [{ kind: 30818, target: 'content' }],
         metadata: {
           label: 'About',
           description: 'Written by the community; never overwritten from OpenStreetMap',
@@ -722,21 +691,23 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       description:
         'A venue page with beer reviews tasted or bought there and the breweries it is a taproom of',
     },
-    sections: [
-      {
-        id: 'beer-reviews',
-        label: 'Beer reviews',
-        kinds: [1, 30078],
-        manifests: ['beer-review-v1'],
-      },
-      {
-        id: 'taproom-of',
-        label: 'Taproom of',
-        kinds: [30818],
-        dTagSuffix: '-brewery',
-        role: 'taprooms',
-      },
-    ],
+    view: {
+      sections: [
+        {
+          id: 'beer-reviews',
+          label: 'Beer reviews',
+          kinds: [1, 30078],
+          manifests: ['beer-review-v1'],
+        },
+        {
+          id: 'taproom-of',
+          label: 'Taproom of',
+          kinds: [30818],
+          dTagSuffix: '-brewery',
+          role: 'taprooms',
+        },
+      ],
+    },
     fields: [],
   },
   'save-place': SAVE_PLACE_MANIFEST,
@@ -748,7 +719,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
     lists: [{ id: 'saved', label: 'Saved reviews' }],
     listType: 'venue-review',
     // The rating above the review text in views
-    viewOrder: ['rating', 'review'],
+    view: { order: ['rating', 'review'] },
     publishFormats: [
       {
         id: 'kind1-note',
@@ -793,22 +764,25 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'rating',
         type: 'number',
         uiPlugin: 'stars',
+        input: { value: { schema: { maximum: 5 } }, showNumber: true },
         mapBehavior: 'all-active',
         mapTo: [
           { kind: 1, target: 'tag', tagName: 'rating' },
           { kind: 30078, target: 'content', path: 'ratings.overall' },
         ],
         required: true,
-        metadata: {
-          label: 'Rating',
-          max: 5,
-          showNumber: true,
-        },
+        metadata: { label: 'Rating' },
       },
       {
         id: 'venue',
         type: 'geo',
         uiPlugin: 'venue',
+        input: {
+          precision: 6,
+          providers: ['osm'],
+          // Create/update the venue's wiki page (the venue hub) from OSM and link it
+          wikiEntity: 'venue-entity-v1',
+        },
         mapBehavior: 'all-active',
         mapTo: [
           { kind: 1, target: 'tag', tagName: 'g' },
@@ -819,10 +793,6 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
           label: 'Venue',
           description:
             'Search OpenStreetMap for the place; its wiki page is created or updated when you publish',
-          precision: 6,
-          providers: ['osm'],
-          // Create/update the venue's wiki page (the venue hub) from OSM and link it
-          wikiEntity: 'venue-entity-v1',
         },
       },
       listField({ saveField: 'venue', label: 'Save the venue to lists' }),
@@ -830,22 +800,20 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'photos',
         type: 'string',
         uiPlugin: 'media',
+        input: { value: { schema: { maxItems: 5 } }, accept: ['image/*'] },
         mapBehavior: 'all-active',
         mapTo: [
           { kind: 1, target: 'tag', tagName: 'r' },
           { kind: 30078, target: 'content', path: 'media.photos' },
         ],
         attachTo: 'review',
-        metadata: {
-          label: 'Photos',
-          accept: ['image/*'],
-          maxFiles: 5,
-        },
+        metadata: { label: 'Photos' },
       },
       {
         id: 'refs',
         type: 'string',
         uiPlugin: 'reference',
+        input: { expandable: true },
         attachTo: 'review',
         mapBehavior: 'all-active',
         mapTo: [
@@ -853,25 +821,20 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
           { kind: 30078, target: 'content', path: 'references' },
         ],
         visibility: { view: 'hidden' },
-        metadata: {
-          label: 'Links',
-          expandable: true,
-        },
+        metadata: { label: 'Links' },
       },
       {
         id: 'tags',
         type: 'string',
         uiPlugin: 'hashtag',
+        input: { suggestions: ['restaurant', 'cafe', 'bar', 'park', 'museum', 'hotel'] },
         attachTo: 'review',
         mapBehavior: 'all-active',
         mapTo: [
           { kind: 1, target: 'tag', tagName: 't' },
           { kind: 30078, target: 'content', path: 'hashtags' },
         ],
-        metadata: {
-          label: 'Tags',
-          suggestions: ['restaurant', 'cafe', 'bar', 'park', 'museum', 'hotel'],
-        },
+        metadata: { label: 'Tags' },
       },
     ],
     metadata: {
@@ -899,7 +862,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'title',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 30023, target: 'tag', tagName: 'title' },
+        mapTo: [{ kind: 30023, target: 'tag', tagName: 'title' }],
         required: true,
         metadata: {
           label: 'Title',
@@ -910,24 +873,18 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'image',
         type: 'string',
         uiPlugin: 'media',
-        mapTo: { kind: 30023, target: 'tag', tagName: 'image' },
-        metadata: {
-          label: 'Header Image',
-          accept: 'image/*',
-        },
+        input: { accept: 'image/*' },
+        mapTo: [{ kind: 30023, target: 'tag', tagName: 'image' }],
+        metadata: { label: 'Header Image' },
       },
       {
         id: 'content',
         type: 'string',
         uiPlugin: 'markdown',
-        mapTo: { kind: 30023, target: 'content' },
+        input: { defaultMode: 'wysiwyg', minHeight: 300 },
+        mapTo: [{ kind: 30023, target: 'content' }],
         required: true,
-        metadata: {
-          label: 'Content',
-          placeholder: 'Write your blog post...',
-          defaultMode: 'wysiwyg',
-          minHeight: 300,
-        },
+        metadata: { label: 'Content', placeholder: 'Write your blog post...' },
       },
     ],
     metadata: {
@@ -945,7 +902,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'review',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
         required: true,
         metadata: {
           label: 'Review',
@@ -956,7 +913,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'cafeName',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 1, target: 'tag', tagName: 'venue' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'venue' }],
         required: true,
         metadata: {
           label: 'Cafe Name',
@@ -967,98 +924,82 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'overallRating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 1, target: 'tag', tagName: 'rating' },
+        input: { value: { schema: { maximum: 5 } } },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'rating' }],
         required: true,
-        metadata: {
-          label: 'Overall Rating',
-          max: 5,
-        },
+        metadata: { label: 'Overall Rating' },
       },
       {
         id: 'location',
         type: 'geo',
         uiPlugin: 'geo',
-        mapTo: { kind: 1, target: 'tag', tagName: 'g' },
-        metadata: {
-          label: 'Location',
-          precision: 7,
-        },
+        input: { precision: 7 },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
+        metadata: { label: 'Location' },
       },
       {
         id: 'tags',
         type: 'string',
         uiPlugin: 'hashtag',
+        input: { suggestions: ['cafe', 'coffee', 'coworking', 'wifi', 'food'] },
         attachTo: 'review',
-        mapTo: { kind: 1, target: 'tag', tagName: 't' },
-        metadata: {
-          label: 'Tags',
-          suggestions: ['cafe', 'coffee', 'coworking', 'wifi', 'food'],
-        },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
+        metadata: { label: 'Tags' },
       },
       // Kind 30078: structured aspect ratings (for advanced search/filtering)
       {
         id: 'wifiRating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 30078, target: 'content', path: 'ratings.wifi' },
-        metadata: {
-          label: 'WiFi Quality',
-          max: 5,
-        },
+        input: { value: { schema: { maximum: 5 } } },
+        mapTo: [{ kind: 30078, target: 'content', path: 'ratings.wifi' }],
+        metadata: { label: 'WiFi Quality' },
       },
       {
         id: 'laptopFriendly',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: {
-          kind: 30078,
-          target: 'content',
-          path: 'ratings.laptopFriendly',
-        },
-        metadata: {
-          label: 'Laptop Friendly',
-          max: 5,
-        },
+        input: { value: { schema: { maximum: 5 } } },
+        mapTo: [
+          {
+            kind: 30078,
+            target: 'content',
+            path: 'ratings.laptopFriendly',
+          },
+        ],
+        metadata: { label: 'Laptop Friendly' },
       },
       {
         id: 'coffeeQuality',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 30078, target: 'content', path: 'ratings.coffee' },
-        metadata: {
-          label: 'Coffee Quality',
-          max: 5,
-        },
+        input: { value: { schema: { maximum: 5 } } },
+        mapTo: [{ kind: 30078, target: 'content', path: 'ratings.coffee' }],
+        metadata: { label: 'Coffee Quality' },
       },
       {
         id: 'foodQuality',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 30078, target: 'content', path: 'ratings.food' },
-        metadata: {
-          label: 'Food Quality',
-          max: 5,
-        },
+        input: { value: { schema: { maximum: 5 } } },
+        mapTo: [{ kind: 30078, target: 'content', path: 'ratings.food' }],
+        metadata: { label: 'Food Quality' },
       },
       {
         id: 'vibeRating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 30078, target: 'content', path: 'ratings.vibe' },
-        metadata: {
-          label: 'Vibe & Atmosphere',
-          max: 5,
-        },
+        input: { value: { schema: { maximum: 5 } } },
+        mapTo: [{ kind: 30078, target: 'content', path: 'ratings.vibe' }],
+        metadata: { label: 'Vibe & Atmosphere' },
       },
       {
         id: 'noiseLevel',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 30078, target: 'content', path: 'ratings.quietness' },
-        metadata: {
-          label: 'Quietness',
-          max: 5,
-        },
+        input: { value: { schema: { maximum: 5 } } },
+        mapTo: [{ kind: 30078, target: 'content', path: 'ratings.quietness' }],
+        metadata: { label: 'Quietness' },
       },
     ],
     metadata: {
@@ -1077,7 +1018,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'review',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
         required: true,
         metadata: {
           label: 'Review',
@@ -1088,18 +1029,16 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'rating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 1, target: 'tag', tagName: 'rating' },
+        input: { value: { schema: { maximum: 10 } } },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'rating' }],
         required: true,
-        metadata: {
-          label: 'Rating',
-          max: 10,
-        },
+        metadata: { label: 'Rating' },
       },
       {
         id: 'title',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 1, target: 'tag', tagName: 'title' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'title' }],
         required: true,
         metadata: {
           label: 'Movie Title',
@@ -1110,21 +1049,15 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'isan',
         type: 'string',
         uiPlugin: 'identifier',
-        mapTo: { kind: 1, target: 'tag', tagName: 'i' },
-        metadata: {
-          label: 'ISAN',
-          placeholder: '0000-0000-2CEA-0000-O-0000-0000-2',
-          prefix: 'isan',
-        },
+        input: { prefix: 'isan' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'i' }],
+        metadata: { label: 'ISAN', placeholder: '0000-0000-2CEA-0000-O-0000-0000-2' },
       },
       {
         id: 'genres',
         type: 'string',
         uiPlugin: 'hashtag',
-        attachTo: 'review',
-        mapTo: { kind: 1, target: 'tag', tagName: 't' },
-        metadata: {
-          label: 'Genres',
+        input: {
           suggestions: [
             'drama',
             'action',
@@ -1136,19 +1069,18 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
             'documentary',
           ],
         },
+        attachTo: 'review',
+        mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
+        metadata: { label: 'Genres' },
       },
       {
         id: 'media',
         type: 'string',
         uiPlugin: 'media',
+        input: { value: { schema: { maxItems: 2 } }, accept: ['image/*'], expandable: true },
         attachTo: 'review',
-        mapTo: { kind: 1, target: 'tag', tagName: 'r' },
-        metadata: {
-          label: 'Media',
-          accept: ['image/*'],
-          maxFiles: 2,
-          expandable: true,
-        },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
+        metadata: { label: 'Media' },
       },
     ],
     metadata: {
@@ -1167,7 +1099,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'review',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
         required: true,
         metadata: {
           label: 'Review',
@@ -1178,18 +1110,16 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'rating',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 1, target: 'tag', tagName: 'rating' },
+        input: { value: { schema: { maximum: 5 } } },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'rating' }],
         required: true,
-        metadata: {
-          label: 'Rating',
-          max: 5,
-        },
+        metadata: { label: 'Rating' },
       },
       {
         id: 'productName',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 1, target: 'tag', tagName: 'title' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'title' }],
         required: true,
         metadata: {
           label: 'Product Name',
@@ -1200,69 +1130,53 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'gtin',
         type: 'string',
         uiPlugin: 'identifier',
-        mapTo: { kind: 1, target: 'tag', tagName: 'i' },
-        metadata: {
-          label: 'GTIN (i tag)',
-          placeholder: '09506000134352',
-          prefix: 'gtin',
-        },
+        input: { prefix: 'gtin' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'i' }],
+        metadata: { label: 'GTIN (i tag)', placeholder: '09506000134352' },
       },
       {
         id: 'ean',
         type: 'string',
         uiPlugin: 'identifier',
-        mapTo: { kind: 1, target: 'tag', tagName: 'i' },
-        metadata: {
-          label: 'EAN (i tag)',
-          placeholder: '4006381333931',
-          prefix: 'ean',
-        },
+        input: { prefix: 'ean' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'i' }],
+        metadata: { label: 'EAN (i tag)', placeholder: '4006381333931' },
       },
       {
         id: 'upc',
         type: 'string',
         uiPlugin: 'identifier',
-        mapTo: { kind: 1, target: 'tag', tagName: 'i' },
-        metadata: {
-          label: 'UPC (i tag)',
-          placeholder: '036000291452',
-          prefix: 'upc',
-        },
+        input: { prefix: 'upc' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'i' }],
+        metadata: { label: 'UPC (i tag)', placeholder: '036000291452' },
       },
       {
         id: 'asin',
         type: 'string',
         uiPlugin: 'identifier',
-        mapTo: { kind: 1, target: 'tag', tagName: 'i' },
-        metadata: {
-          label: 'ASIN (i tag)',
-          placeholder: 'B08N5WRWNW',
-          prefix: 'asin',
-        },
+        input: { prefix: 'asin' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'i' }],
+        metadata: { label: 'ASIN (i tag)', placeholder: 'B08N5WRWNW' },
       },
       {
         id: 'media',
         type: 'string',
         uiPlugin: 'media',
+        input: { value: { schema: { maxItems: 6 } }, accept: ['image/*'], expandable: true },
         attachTo: 'review',
-        mapTo: { kind: 1, target: 'tag', tagName: 'r' },
-        metadata: {
-          label: 'Product Photos',
-          accept: ['image/*'],
-          maxFiles: 6,
-          expandable: true,
-        },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
+        metadata: { label: 'Product Photos' },
       },
       {
         id: 'tags',
         type: 'string',
         uiPlugin: 'hashtag',
-        attachTo: 'review',
-        mapTo: { kind: 1, target: 'tag', tagName: 't' },
-        metadata: {
-          label: 'Tags',
+        input: {
           suggestions: ['quality', 'value', 'durable', 'eco-friendly', 'shipping', 'packaging'],
         },
+        attachTo: 'review',
+        mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
+        metadata: { label: 'Tags' },
       },
     ],
     metadata: {
@@ -1303,21 +1217,21 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
         id: 'origin',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 1, target: 'tag', tagName: 'origin' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'origin' }],
         metadata: { label: 'Coffee Origin', placeholder: 'e.g. Ethiopia Yirgacheffe' },
       },
       {
         id: 'roast',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 1, target: 'tag', tagName: 'roast' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'roast' }],
         metadata: { label: 'Roast Level', placeholder: 'e.g. Light / Medium / Dark' },
       },
       {
         id: 'brew',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 1, target: 'tag', tagName: 'brew' },
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'brew' }],
         metadata: { label: 'Brew Method', placeholder: 'e.g. V60, Aeropress, Espresso' },
       },
     ],

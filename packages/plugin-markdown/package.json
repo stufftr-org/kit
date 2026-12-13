@@ -46,6 +46,7 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "lit": "^3.3.3",

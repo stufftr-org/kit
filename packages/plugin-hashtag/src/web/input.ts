@@ -12,7 +12,7 @@ import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { type HashtagPluginConfig, normalizeTag } from '../core';
+import { type HashtagPluginConfig, maxTags, normalizeTag } from '../core';
 import { hashtagInputStyles } from './inputStyles';
 
 @customElement('str-hashtag-input')
@@ -42,11 +42,11 @@ export class StrHashtagInput extends StrElement {
   }
 
   private get config(): HashtagPluginConfig {
-    return (this.field?.metadata as HashtagPluginConfig) || {};
+    return (this.field?.input as HashtagPluginConfig) || {};
   }
 
   private get maxTags(): number {
-    return this.config.maxTags ?? 20;
+    return maxTags(this.field);
   }
 
   private get suggestions(): string[] {

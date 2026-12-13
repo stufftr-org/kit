@@ -8,12 +8,15 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import { hashtagInput } from './input';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
+/** How many hashtags a field takes: its schema's `maxItems`, default 20 */
+export const maxTags = (field?: PostField | null): number =>
+  (field && schemaNumber(field, 'maxItems')) ?? 20;
+
 export interface HashtagPluginConfig {
-  /** Maximum number of hashtags allowed. Default: 20 */
-  maxTags?: number;
   /** Suggested/popular tags to offer in autocomplete */
   suggestions?: string[];
   /**
@@ -21,8 +24,6 @@ export interface HashtagPluginConfig {
    * and merge them in. Default: true
    */
   autoExtract?: boolean;
-  /** Field ID to auto-extract from for legacy manifests that do not use attachTo. */
-  autoExtractFrom?: string;
 }
 
 /** Normalise a single hashtag: lowercase, strip leading #, trim. */
@@ -52,9 +53,9 @@ export const hashtagPlugin: FieldPlugin = {
     formData: Record<string, unknown>,
     field: PostField
   ): Record<string, unknown> => {
-    const config = (field.metadata as HashtagPluginConfig) ?? {};
+    const config = (field.input as HashtagPluginConfig) ?? {};
     if (config.autoExtract === false) return {};
-    const contentField = field.attachTo ?? config.autoExtractFrom;
+    const contentField = field.attachTo;
     if (!contentField) return {};
     const content =
       typeof formData[contentField] === 'string' ? (formData[contentField] as string) : '';
@@ -78,8 +79,7 @@ export const hashtagPlugin: FieldPlugin = {
       };
     }
 
-    const config = (field.metadata as HashtagPluginConfig) || {};
-    const max = config.maxTags ?? 20;
+    const max = maxTags(field);
 
     if (value.length > max) {
       return {

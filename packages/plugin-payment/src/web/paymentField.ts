@@ -2,10 +2,10 @@
  * <str-payment-view> and <str-payment-input>: the `payment` field. The view
  * shows each value as a card of its method: Lightning as <str-lightning> (its LNURL QR, invoices,
  * zaps), static methods (on-chain Bitcoin) as <str-payment-qr>, with the field's preset amounts
- * (`metadata.amounts`). A page showing the field passes whose it is (`.author`, hex; also
+ * (`input?.amounts`). A page showing the field passes whose it is (`.author`, hex; also
  * `.recipient`) and what is zapped (`.address`), so a Lightning address on it can be zapped. The
  * cards are a grid; with `grid-items` they become items of the parent's grid. The input edits the
- * values, one box each ("Add" with `metadata.multiple`), saying what it recognised.
+ * values, one box each ("Add" with `input?.multiple`), saying what it recognised.
  */
 
 import type { PostField } from '@stufftr/plugins/types';
@@ -82,7 +82,7 @@ export class StrPaymentInput extends StrElement {
   }
 
   get _multiple(): boolean {
-    return this.field?.metadata?.multiple === true;
+    return this.field?.input?.multiple === true;
   }
 
   get _rows(): string[] {

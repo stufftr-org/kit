@@ -2,7 +2,7 @@
  * @stufftr/plugin-qr - Core
  *
  * The `qr` field plugin: a field whose value is text to show as a QR code (a `lightning:` or
- * `bitcoin:` URI, a `nostr:` link, a web link); `metadata.multiple` for several. Validation
+ * `bitcoin:` URI, a `nostr:` link, a web link); `input?.multiple` for several. Validation
  * checks that each fits in a QR code. No DOM dependencies.
  */
 
@@ -40,7 +40,7 @@ export const qrPlugin: FieldPlugin = {
 
   jsonSchema: (field: PostField) => {
     const one = { type: 'string', description: 'A lightning:, bitcoin:, nostr: or https: URI' };
-    return field.metadata?.multiple === true ? { type: 'array', items: one } : one;
+    return field.input?.multiple === true ? { type: 'array', items: one } : one;
   },
 
   formatValue: (value: unknown): string => qrTexts(value).join(', '),

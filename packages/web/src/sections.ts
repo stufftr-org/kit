@@ -16,7 +16,7 @@ import {
   fetchSection,
   loadAlsoLinks,
   type SectionTarget,
-  sectionStats,
+  sectionAggregates,
 } from '@stufftr/posts';
 import { DEFAULT_RELAYS, fetchProfiles, type SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -67,6 +67,8 @@ export class NostrPostSections extends StrElement {
   @state() _items: (SignedEvent[] | undefined)[] = [];
   @state() _shown: number[] = [];
   @state() _names: ReadonlyMap<string, string> = new Map();
+  /** Each section's `add.manifest`, resolved for its `aggregate` (field ids, ranges) */
+  @state() _addManifests: (NostrPostManifest | undefined)[] = [];
   /** The section whose "Add" composer is open, and its manifest (null: not found) */
   @state() _adding?: { index: number; manifest: NostrPostManifest | null };
   /** The pages "Add" offers to link too, and those ticked */
@@ -100,15 +102,22 @@ export class NostrPostSections extends StrElement {
     const section = this.sections[index];
     const key = this._loadedFor;
     if (!section) return;
-    const items = await fetchSection(section, this.target, {
-      relays: this.relays,
-      self: this.self,
-      matches: this.itemFilter,
-    }).catch(() => []);
+    const ref = section.aggregate?.length ? section.add?.manifest : undefined;
+    const [items, manifest] = await Promise.all([
+      fetchSection(section, this.target, {
+        relays: this.relays,
+        self: this.self,
+        matches: this.itemFilter,
+      }).catch(() => []),
+      ref ? resolveManifest(ref, this.relays) : undefined,
+    ]);
     if (key !== this._loadedFor) return;
     const next = [...this._items];
     next[index] = items;
     this._items = next;
+    const manifests = [...this._addManifests];
+    manifests[index] = manifest;
+    this._addManifests = manifests;
     void this._loadNames(items);
   }
 
@@ -202,7 +211,11 @@ export class NostrPostSections extends StrElement {
     const m = this._m;
     const items = this._items[index];
     const shown = this._shown[index] ?? 20;
-    const stats = items && section.stats ? sectionStats(items, section.stats.tag) : undefined;
+    const addManifest = this._addManifests[index];
+    const values =
+      items && section.aggregate?.length
+        ? sectionAggregates(section, items, addManifest, { constants: this.manifest?.constants })
+        : undefined;
     const list = () => html`
       ${renderList((items ?? []).slice(0, shown), this._names, m)}
       ${
@@ -231,7 +244,7 @@ export class NostrPostSections extends StrElement {
           ? html`<div class="str-message str-info" part="message" role="status">${m.queued}</div>`
           : nothing
       }
-      ${renderStats(section, stats, m)}
+      ${renderStats(section, values, addManifest, m)}
       ${items?.length ? renderView(section, items, this.relays, list) : nothing}
     </section>`;
   }

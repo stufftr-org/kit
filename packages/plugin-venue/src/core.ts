@@ -37,8 +37,6 @@ export interface VenuePluginConfig {
   defaultZoom?: number;
   /** Search providers to enable. Default: ['osm'] */
   providers?: ('osm' | 'google')[];
-  /** Google Maps Places API key. Required when 'google' is in providers. */
-  googleApiKey?: string;
   /** What the field can stand for: `['country', 'city', 'place']`; default exact places */
   levels?: VenueLevel[];
   /**
@@ -51,7 +49,7 @@ export interface VenuePluginConfig {
   multiple?: boolean;
 }
 
-const isLinkOnly = (field?: PostField): boolean => field?.metadata?.linkOnly === true;
+const isLinkOnly = (field?: PostField): boolean => field?.input?.linkOnly === true;
 
 /** The venue's wiki page address, once the venue hub created or found it */
 export const pageAddress = (venue: VenueData): string =>
@@ -82,8 +80,8 @@ export interface VenueData {
   address?: VenueAddress;
   /**
    * Create/update the venue's wiki entity when publishing (fields with
-   * `metadata.wikiEntity`). Unset means yes; ignored when the field requires the page
-   * (`metadata.requirePage`, `linkOnly`).
+   * `input?.wikiEntity`). Unset means yes; ignored when the field requires the page
+   * (`input?.requirePage`, `linkOnly`).
    */
   syncWiki?: boolean;
   /**
@@ -284,7 +282,7 @@ const isValidGeohash = (value: unknown): value is string => {
  */
 const publishedLevel = (venue: VenueData, field: PostField): VenueLevel => {
   if (!venue.geohash) return 'country';
-  const config = (field?.metadata ?? {}) as VenuePluginConfig;
+  const config = (field?.input ?? {}) as VenuePluginConfig;
   const levels = venueLevels(config.levels);
   if (!levels.includes('city')) return 'place';
   if (!levels.includes('place')) return 'city';
@@ -307,7 +305,7 @@ export const venuePlugin: FieldPlugin = {
     const empty =
       value === undefined || value === null || (Array.isArray(value) && value.length === 0);
     if (empty && !field.required) return { success: true, data: undefined };
-    // `metadata.multiple`: a list of venues, each checked
+    // `input?.multiple`: a list of venues, each checked
     if (Array.isArray(value)) {
       const invalid = value
         .map((v) => venuePlugin.validate?.(v, field))
@@ -418,12 +416,12 @@ export const venuePlugin: FieldPlugin = {
   },
 
   /**
-   * With `metadata.wikiEntity` (a wiki entity manifest id), create or update the
+   * With `input?.wikiEntity` (a wiki entity manifest id), create or update the
    * venue's wiki entity from OSM before the post is published, and link to it.
    * Loaded lazily so plain venue fields don't pull in the wiki code.
    */
   beforePublish: async (value, field) => {
-    if (!field.metadata?.wikiEntity || !value || typeof value !== 'object') return [];
+    if (!field.input?.wikiEntity || !value || typeof value !== 'object') return [];
     // Only an exact place gets a venue wiki page
     if ((value as VenueData).level && (value as VenueData).level !== 'place') return [];
     const { syncVenueEntity } = await import('./wikiSync');

@@ -6,6 +6,7 @@
 
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { prepareFormData } from '@stufftr/manifest/enrichment';
+import { composeIssues } from '@stufftr/manifest/loader';
 import { fieldLabel, validateManifest } from '@stufftr/manifest/manifest';
 import { getActiveKinds, getFieldTargets } from '@stufftr/manifest/manifestMappings';
 import { MANIFEST_D_TAG_PREFIX } from '@stufftr/manifest/nip78';
@@ -62,7 +63,10 @@ export interface ManifestValidationError {
 
 export interface FieldValidationErrors {
   type: 'fields';
+  /** By field id */
   errors: Record<string, string>;
+  /** What isn't at one field: a manifest rule across fields */
+  message?: string;
 }
 
 export type ValidationResult = ManifestValidationError | FieldValidationErrors | null;
@@ -117,6 +121,13 @@ export const validateAndCoordinate = (
     return { validationError: { type: 'manifest', message: `Invalid manifest: ${message}` } };
   }
 
+  // A published manifest with issues that change the events is shown, not used to publish
+  const blocking = composeIssues(manifest, getField);
+  if (blocking.length > 0) {
+    const where = blocking.map((issue) => `${issue.code} at ${issue.path || '/'}`).join(', ');
+    return { validationError: { type: 'manifest', message: `Invalid manifest: ${where}` } };
+  }
+
   const enrichedData = prepareFormData(manifest, formData, (pluginId) => getField(pluginId));
 
   const pluginErrors = validateWithPlugins(manifest, enrichedData, opts.selectedFormatId);
@@ -144,10 +155,13 @@ export const validateAndCoordinate = (
 
   if (!result.success) {
     const errors: Record<string, string> = {};
+    const messages: string[] = [];
     for (const err of result.error) {
-      errors[err.field] = err.message;
+      if (err.field) errors[err.field] = err.message;
+      else messages.push(err.message);
     }
-    return { validationError: { type: 'fields', errors } };
+    const message = messages.length > 0 ? messages.join(' · ') : undefined;
+    return { validationError: { type: 'fields', errors, ...(message ? { message } : {}) } };
   }
 
   let bundle = applyReplyTargetToBundle(result.data, {

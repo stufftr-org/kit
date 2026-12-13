@@ -22,7 +22,7 @@ export const optionLabel = (option: FieldOption): string =>
 
 /** The field's options as objects (empty when it has none) */
 export const fieldOptions = (field: PostField): EnumOption[] =>
-  (field.options ?? []).map(toEnumOption);
+  (field.input?.options ?? []).map(toEnumOption);
 
 /** The option with this value, if the field has one */
 export const findFieldOption = (field: PostField, value: unknown): EnumOption | undefined =>
@@ -72,13 +72,13 @@ export const groupFieldOptions = (field: PostField): { group: string; options: E
 export const SEARCHABLE_OPTION_COUNT = 20;
 
 /**
- * Whether an enum field is picked by typing to search (`metadata.searchable`),
+ * Whether an enum field is picked by typing to search (`input?.searchable`),
  * by default when it has more than SEARCHABLE_OPTION_COUNT options.
  */
 export const isSearchableEnum = (field: PostField): boolean => {
-  const searchable = field.metadata?.searchable;
+  const searchable = field.input?.searchable;
   if (typeof searchable === 'boolean') return searchable;
-  return (field.options?.length ?? 0) > SEARCHABLE_OPTION_COUNT;
+  return (field.input?.options?.length ?? 0) > SEARCHABLE_OPTION_COUNT;
 };
 
 /** The value for text typed into a search input: the matching option's value, else `''` */
@@ -114,7 +114,7 @@ const optionProblem = (option: unknown): string | undefined => {
  * description, group); values are unique.
  */
 export const validateFieldOptions = (field: PostField): Result<void, ValidationError> => {
-  const options: unknown[] = field.options ?? [];
+  const options: unknown[] = field.input?.options ?? [];
   if (field.type === 'enum' && options.length === 0) {
     return {
       success: false,

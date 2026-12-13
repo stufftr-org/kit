@@ -40,34 +40,36 @@ export const VENUE_MEDIA_MANIFEST: NostrPostManifest = {
       id: 'photos',
       type: 'string',
       uiPlugin: 'media',
+      input: {
+        value: { schema: { maxItems: 10 } },
+        accept: ['image/*'],
+        alt: true,
+        allowUrl: false,
+      },
       required: true,
       // One `imeta` tag per photo (url, type, hash, size, dimensions, description)
-      mapTo: { kind: 20, target: 'tag', tagName: 'imeta' },
+      mapTo: [{ kind: 20, target: 'tag', tagName: 'imeta' }],
       metadata: {
         label: 'Photos',
         description: 'Photos of the place, inside or out, its food or drinks, its menu',
-        accept: ['image/*'],
-        maxFiles: 10,
-        alt: true,
-        allowUrl: false,
       },
     },
     {
       id: 'video',
       type: 'string',
       uiPlugin: 'media',
+      input: {
+        value: { schema: { maxItems: 1 } },
+        accept: ['video/*'],
+        maxSize: 100 * 1024 * 1024,
+        allowUrl: false,
+      },
       required: true,
       mapTo: [
         { kind: 21, target: 'tag', tagName: 'imeta' },
         { kind: 22, target: 'tag', tagName: 'imeta' },
       ],
-      metadata: {
-        label: 'Video',
-        accept: ['video/*'],
-        maxFiles: 1,
-        maxSize: 100 * 1024 * 1024,
-        allowUrl: false,
-      },
+      metadata: { label: 'Video' },
     },
     {
       id: 'title',
@@ -87,23 +89,22 @@ export const VENUE_MEDIA_MANIFEST: NostrPostManifest = {
       id: 'venue',
       type: 'geo',
       uiPlugin: 'venue',
+      input: { providers: ['osm'], linkOnly: true, wikiEntity: 'venue-entity-v1' },
       required: true,
       // Link only: the venue's page as an `a` tag, no venue tags
       mapTo: ALL.map((kind) => ({ kind, target: 'tag' as const, tagName: 'a' })),
       metadata: {
         label: 'Venue',
         description: 'Search OpenStreetMap for the place; its venue page is created or linked',
-        providers: ['osm'],
-        linkOnly: true,
-        wikiEntity: 'venue-entity-v1',
       },
     },
     {
       id: 'tags',
       type: 'string',
       uiPlugin: 'hashtag',
+      input: { suggestions: ['food', 'drinks', 'interior', 'menu', 'outside'] },
       mapTo: ALL.map((kind) => ({ kind, target: 'tag' as const, tagName: 't' })),
-      metadata: { label: 'Tags', suggestions: ['food', 'drinks', 'interior', 'menu', 'outside'] },
+      metadata: { label: 'Tags' },
     },
   ],
   metadata: {
@@ -131,7 +132,10 @@ export const VENUE_SECTIONS: PostSection[] = [
     label: 'Reviews',
     kinds: [1, 30078],
     manifests: ['venue-review-v1'],
-    stats: { tag: 'rating', max: 5 },
+    aggregate: [
+      { op: 'count', as: 'reviewsCount' },
+      { op: 'mean', field: 'rating', as: 'reviewsMean' },
+    ],
     add: { manifest: 'venue-review-v1', field: 'venue' },
   },
   {

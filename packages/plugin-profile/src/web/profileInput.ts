@@ -3,7 +3,7 @@
  *
  * People picker: people the user knows and follows first, then found by name (NIP-50 search
  * relays), or a pasted npub/nprofile (<str-people-search>); each picked person can get a role
- * (suggestions from `metadata.roles`).
+ * (suggestions from `input?.roles`).
  * Accepts .value (Person[]) and .field (PostField).
  * Dispatches 'str-value-changed' with { detail: { value: Person[] | undefined } }.
  */
@@ -67,7 +67,7 @@ export class StrProfileInput extends StrElement {
   override render() {
     const m = this._m;
     const roles = fieldRoles(this.field);
-    const relays = this.field?.metadata?.searchRelays;
+    const relays = this.field?.input?.searchRelays;
     const searchRelays = Array.isArray(relays)
       ? relays.filter((r): r is string => typeof r === 'string')
       : undefined;

@@ -100,7 +100,7 @@ export async function uploadIntoContent(
   targetField: PostField,
   ctx: ContentUploadContext
 ): Promise<void> {
-  const config = (ctx.attachedField?.metadata as MediaPluginConfig | undefined) ?? {};
+  const config = (ctx.attachedField?.input as MediaPluginConfig | undefined) ?? {};
   for (const file of files) await uploadOneIntoContent(file, targetField, ctx, config);
 }
 

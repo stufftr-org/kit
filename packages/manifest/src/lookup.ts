@@ -64,8 +64,19 @@ function storeAndReturn(
   return stored;
 }
 
-const getLatestEvent = <T extends { created_at: number }>(events: T[]): T | undefined => {
-  return [...events].sort((left, right) => right.created_at - left.created_at)[0];
+/**
+ * The newest event that loads as a manifest: an older-format one (a `nostr-post:` event kept in
+ * format 1 for old sites, ADR-0018) doesn't hide a readable one
+ */
+const storeNewestReadable = (
+  aTag: string,
+  events: Parameters<typeof storeAndReturn>[1][]
+): StoredManifest | undefined => {
+  for (const event of [...events].sort((left, right) => right.created_at - left.created_at)) {
+    const stored = storeAndReturn(aTag, event);
+    if (stored) return stored;
+  }
+  return undefined;
 };
 
 /** The d-tags to look a manifest up by: both namespaces (#648), so older manifests are found */
@@ -86,17 +97,15 @@ async function doFetchManifest(
         { kinds: [NIP78_KIND], authors: [ref.pubkey], '#d': dTagsOf(ref.dTag) },
         relays
       );
-      const latestEvent = getLatestEvent(events);
-      const stored = latestEvent ? storeAndReturn(aTag, latestEvent) : undefined;
+      const stored = storeNewestReadable(aTag, events);
       if (stored) return stored;
     }
     if (fallbackToD && ref?.dTag) {
       const events = await fetchEvents(
-        { kinds: [NIP78_KIND], '#d': dTagsOf(ref.dTag), limit: 1 },
+        { kinds: [NIP78_KIND], '#d': dTagsOf(ref.dTag), limit: 10 },
         relays
       );
-      const latestEvent = getLatestEvent(events);
-      if (latestEvent) return storeAndReturn(aTag, latestEvent);
+      return storeNewestReadable(aTag, events);
     }
   } catch {
     // swallow errors - caller handles undefined

@@ -81,7 +81,7 @@ export type ManifestReference = string | NostrPostManifest;
 
 /**
  * Make an entity manifest available by its id, e.g. to entity pickers
- * (`metadata.entityManifest`) and venue fields (`metadata.wikiEntity`), and as
+ * (`input?.entityManifest`) and venue fields (`input?.wikiEntity`), and as
  * a parent other entity manifests can `extends` by that id.
  */
 export function registerManifest(manifest: NostrPostManifest): void {

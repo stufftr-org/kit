@@ -12,15 +12,15 @@ const manifest = {
       id: 'place',
       type: 'string',
       uiPlugin: 'hook-test-plugin',
-      mapTo: { kind: 1, target: 'content' },
+      mapTo: [{ kind: 1, target: 'content' }],
     },
     {
       id: 'empty',
       type: 'string',
       uiPlugin: 'hook-test-plugin',
-      mapTo: { kind: 1, target: 'content' },
+      mapTo: [{ kind: 1, target: 'content' }],
     },
-    { id: 'text', type: 'string', uiPlugin: 'text', mapTo: { kind: 1, target: 'content' } },
+    { id: 'text', type: 'string', uiPlugin: 'text', mapTo: [{ kind: 1, target: 'content' }] },
   ],
 } as unknown as NostrPostManifest;
 

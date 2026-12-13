@@ -36,7 +36,7 @@ registerAction({
   tagName: 'str-venue-entity-create',
   matches: (manifest) =>
     manifest.fields.some((f) => {
-      const sources = f.metadata?.sources as { osm?: unknown } | undefined;
+      const sources = f.input?.sources as { osm?: unknown } | undefined;
       return sources?.osm !== undefined;
     }),
 });

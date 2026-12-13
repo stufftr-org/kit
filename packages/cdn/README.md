@@ -208,6 +208,8 @@ The bundle re-exports utilities for advanced usage:
 - `fieldLabel(field)`, `fieldDescription(field)`: a field's label and description (see [MANIFEST.md](../../MANIFEST.md#field-metadata))
 - `fieldOptionLabel(field, value)`, `groupFieldOptions(field)`, `matchFieldOption(field, text)`: an enum field's option labels and groups, and the option a stored text stands for (see [MANIFEST.md](../../MANIFEST.md#enum-options))
 - `coordinateEvents`, `validateFormData`
+- `loadManifest(raw)`, `loadManifestJson(text)`: a published manifest (format 2, `MANIFEST_FORMAT`) checked and expanded, with its issues; `composable(manifest)`: whether a composer may publish with it; `registerManifestPart(part)`; `manifestContent(manifest)`: what's published (see [MANIFEST.md](../../MANIFEST.md#loading-and-issues))
+- `evaluateRule(rule, data)`: a [rule](../../MANIFEST.md#rules) (JSON Logic subset); `aggregate(aggregations, rows)`: [aggregations](../../MANIFEST.md#aggregations)
 
 **Plugins** (fields, views, actions, components by id; see [PLUGINS.md](../../PLUGINS.md))
 
@@ -550,8 +552,8 @@ uses it.
   inline, or by a published manifest's `30078:` address
 - `pageLinkValue(page)`: a field value linking a wiki page (for a section's "Add"); the posts linking
   a page come from `fetchSection` with `sectionTarget(versions)`
-- Sections (`sections` of a manifest, MANIFEST.md): `fetchSection(section, target)`,
-  `sectionFilters`, `matchesSection`, `sectionStats`, `sectionTarget(events)`, `postSnippet(event)`;
+- Sections (`view.sections` of a manifest, MANIFEST.md): `fetchSection(section, target)`,
+  `sectionFilters`, `matchesSection`, `sectionAggregates(section, events, manifest)`, `sectionRows`, `sectionTarget(events)`, `postSnippet(event)`;
   `<str-post-sections .sections .target>` shows them (wiki pages and calendar events' pages do;
   `hide-sections` hides them); `registerView({ id, target: { section: view }, tagName })` adds a view. With
   `.manifest` (the page's or event's own), "Add" offers the pages its fields link (`add.also`) as
@@ -588,7 +590,7 @@ uses it.
   your domain); venues with a Google link then show Google's place card (name, address, rating), loaded
   when opened, nothing stored. Keep keys out of manifests: they're public on Nostr
 - `configureVenuePlugin({ createPages: false })`: publishing creates or updates no venue pages unless
-  the author ticks it (over manifests' `metadata.createPage`), e.g. for automatic imports; existing
+  the author ticks it (over manifests' `input.createPage`), e.g. for automatic imports; existing
   pages are still linked
 - `configureVenuePlugin({ getGooglePlacesKey: async () => key })`: the user's Google Places API key, asked
   only when a Google Maps short link (`maps.app.goo.gl`, what phones share) is pasted. The place is

@@ -57,13 +57,10 @@ export const CALENDAR_EVENT_MANIFEST: NostrPostManifest = {
       id: 'location',
       type: 'geo',
       uiPlugin: 'venue',
+      input: { providers: ['osm'] },
       // The venue's geohash (`g`) plus its address as `location`, as NIP-52 has them
       mapTo: bothKinds({ target: 'tag', tagName: 'g' }),
-      metadata: {
-        label: 'Location',
-        description: 'Where it takes place: search OpenStreetMap',
-        providers: ['osm'],
-      },
+      metadata: { label: 'Location', description: 'Where it takes place: search OpenStreetMap' },
     },
     {
       id: 'place',
@@ -92,6 +89,7 @@ export const CALENDAR_EVENT_MANIFEST: NostrPostManifest = {
       id: 'source',
       type: 'string',
       uiPlugin: 'text',
+      input: { expandable: true },
       // NIP-48: the event comes from that page (`["proxy", <url>, "web"]`). Also an `r` link:
       // relays index only single-letter tags, so `#r` finds what was imported from a page
       // (`importedFilter`), and calendar clients without NIP-48 show the link
@@ -104,20 +102,21 @@ export const CALENDAR_EVENT_MANIFEST: NostrPostManifest = {
         description:
           "The page the event was published on first, e.g. the venue's page or a Facebook event: marks it as imported from there",
         placeholder: 'https://',
-        expandable: true,
       },
     },
     {
       id: 'participants',
       type: 'profile',
       uiPlugin: 'profile',
+      input: {
+        roles: ['host', 'speaker', 'organizer', 'performer', 'participant'],
+        expandable: true,
+      },
       // NIP-52: `["p", <pubkey>, <relay>, <role>]`
       mapTo: bothKinds({ target: 'tag', tagName: 'p' }),
       metadata: {
         label: 'Participants',
         description: 'People taking part, e.g. hosts and speakers: search by name or paste an npub',
-        roles: ['host', 'speaker', 'organizer', 'performer', 'participant'],
-        expandable: true,
       },
     },
     {
@@ -131,25 +130,17 @@ export const CALENDAR_EVENT_MANIFEST: NostrPostManifest = {
       id: 'summary',
       type: 'string',
       uiPlugin: 'text',
+      input: { expandable: true },
       mapTo: bothKinds({ target: 'tag', tagName: 'summary' }),
-      metadata: {
-        label: 'Summary',
-        description: 'One line about the event, shown in lists',
-        expandable: true,
-      },
+      metadata: { label: 'Summary', description: 'One line about the event, shown in lists' },
     },
     {
       id: 'image',
       type: 'string',
       uiPlugin: 'media',
+      input: { value: { schema: { maxItems: 1 } }, accept: ['image/*'], expandable: true },
       mapTo: bothKinds({ target: 'tag', tagName: 'image' }),
-      metadata: {
-        label: 'Image',
-        description: 'A picture for the event',
-        accept: ['image/*'],
-        maxFiles: 1,
-        expandable: true,
-      },
+      metadata: { label: 'Image', description: 'A picture for the event' },
     },
     {
       id: 'tags',
@@ -161,7 +152,7 @@ export const CALENDAR_EVENT_MANIFEST: NostrPostManifest = {
     },
   ],
   // The event's image (its poster) right under the title, then the rest in field order
-  viewOrder: ['image'],
+  view: { order: ['image'] },
   metadata: {
     name: 'Calendar event',
     description:

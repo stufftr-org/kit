@@ -15,11 +15,12 @@ const manifest = {
       id: 'performers',
       type: 'ref',
       uiPlugin: 'wiki-entity-picker',
+      input: { multiple: true },
       mapTo: [
         { kind: 31923, target: 'tag', tagName: 'a' },
         { kind: 31923, target: 'content' },
       ],
-      metadata: { label: 'Performers', multiple: true },
+      metadata: { label: 'Performers' },
     },
   ],
 } as unknown as NostrPostManifest;

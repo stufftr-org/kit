@@ -23,7 +23,7 @@ const mergeById = <T extends { id: string }>(
   ];
 };
 
-/** A child field over a parent field, with `metadata` shallow-merged */
+/** A child field over a parent field, with `metadata` and `input` shallow-merged */
 const mergeField = (parentField: PostField, childField: PostField): PostField => ({
   ...parentField,
   ...childField,
@@ -31,30 +31,26 @@ const mergeField = (parentField: PostField, childField: PostField): PostField =>
     parentField.metadata || childField.metadata
       ? { ...parentField.metadata, ...childField.metadata }
       : undefined,
+  input:
+    parentField.input || childField.input
+      ? { ...parentField.input, ...childField.input }
+      : undefined,
 });
 
-/** A config entry like a related section or link: merged by `id`, else by `label` */
-type Labelled = { label: string; id?: string };
+/** A config entry like a section, a rule or a derived link: merged by its `id` */
+type Identified = { id: string };
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const isLabelledList = (value: unknown): value is Labelled[] =>
+const isIdList = (value: unknown): value is Identified[] =>
   Array.isArray(value) &&
-  value.every((item) => isPlainObject(item) && typeof item.label === 'string');
+  value.length > 0 &&
+  value.every((item) => isPlainObject(item) && typeof item.id === 'string');
 
-/** An entry's merge key: its `id` (stable across translations of the label), else its `label` */
-const entryKey = (item: Labelled): string => (typeof item.id === 'string' ? item.id : item.label);
-
-/** Parent entries in order, a child entry with the same key replacing its parent's, then the child's new ones */
-const mergeByKey = (parentItems: Labelled[], childItems: Labelled[]): Labelled[] => {
-  const childByKey = new Map(childItems.map((item) => [entryKey(item), item]));
-  const parentKeys = new Set(parentItems.map(entryKey));
-  return [
-    ...parentItems.map((item) => childByKey.get(entryKey(item)) ?? item),
-    ...childItems.filter((item) => !parentKeys.has(entryKey(item))),
-  ];
-};
+/** Parent entries in order, a child entry with the same id replacing its parent's, then the child's new ones */
+const mergeByKey = (parentItems: Identified[], childItems: Identified[]): Identified[] =>
+  mergeById(parentItems, childItems, (_parentItem, childItem) => childItem);
 
 /** A config object (e.g. `wikiConfig`) of a child over its parent's, per key */
 const mergeConfig = (
@@ -64,7 +60,7 @@ const mergeConfig = (
   const merged: Record<string, unknown> = { ...parentConfig, ...childConfig };
   for (const [key, parentValue] of Object.entries(parentConfig)) {
     const childValue = childConfig[key];
-    if (isLabelledList(parentValue) && isLabelledList(childValue)) {
+    if (isIdList(parentValue) && isIdList(childValue)) {
       merged[key] = mergeByKey(parentValue, childValue);
     }
   }
@@ -76,15 +72,15 @@ const mergeConfigKeys = (
   parent: Record<string, unknown>,
   child: Record<string, unknown>
 ): Record<string, unknown> => {
-  const handled = new Set(['fields', 'publishFormats', 'metadata', 'extends']);
+  const handled = new Set(['fields', 'publishFormats', 'lists', 'metadata', 'extends']);
   const merged: Record<string, unknown> = {};
   for (const [key, parentValue] of Object.entries(parent)) {
     const childValue = child[key];
     if (handled.has(key)) continue;
     if (isPlainObject(parentValue) && isPlainObject(childValue)) {
       merged[key] = mergeConfig(parentValue, childValue);
-    } else if (isLabelledList(parentValue) && isLabelledList(childValue)) {
-      // Top-level lists of labelled entries, e.g. `sections`
+    } else if (isIdList(parentValue) && isIdList(childValue)) {
+      // Top-level lists of entries with ids, e.g. `rules`
       merged[key] = mergeByKey(parentValue, childValue);
     }
   }
@@ -97,16 +93,16 @@ const mergeConfigKeys = (
  * Merge rules:
  * - Child `id` and `version` are always preserved.
  * - `fields`: parent fields form the base; child fields with matching `id` override
- *   (field-level `metadata` is shallow-merged so the child can patch individual keys
- *   without repeating the rest). Child-only fields are appended after parent fields.
+ *   (a field's `metadata` and `input` are shallow-merged so the child can patch individual
+ *   keys without repeating the rest). Child-only fields are appended after parent fields.
  * - `publishFormats` and `lists`: same override-then-append strategy as fields.
  * - `metadata`: shallow-merged (`{ ...parent.metadata, ...child.metadata }`).
  * - `linkManifest`: child's value takes priority; falls back to parent's.
- * - `sections`, and other lists of labelled entries (`[{ id?, label, … }]`) at the top or in
- *   a config object, keep the parent's entries in order, a child entry with the same `id`
- *   (else `label`) replacing its parent's, then the child's new ones. Other keys whose values are objects in both
- *   (e.g. `wikiConfig`) are merged per key; any other value is the child's. With ids, a
- *   child can translate labels (`{ id: 'reviews', label: 'Recenze' }`).
+ * - Lists of entries with ids (`rules`, `view.sections`, `wikiConfig`'s derived links) at the
+ *   top or in a config object keep the parent's entries in order, a child entry with the same
+ *   `id` replacing its parent's, then the child's new ones: by `id` only, never by label, so a
+ *   child can translate labels (`{ id: 'reviews', label: 'Recenze' }`). Other keys whose values
+ *   are objects in both (`view`, `wikiConfig`) are merged per key; any other value is the child's.
  * - `extends` is not forwarded to the resolved manifest.
  *
  * The caller is responsible for fetching the parent manifest referenced by

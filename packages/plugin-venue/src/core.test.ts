@@ -45,9 +45,9 @@ describe('venuePlugin.resolveFromTags', () => {
   });
 
   it('reads the level from the geohash length and the field levels, for any OSM type', () => {
-    const level = (tags: string[][], metadata?: Record<string, unknown>) =>
+    const level = (tags: string[][], input?: Record<string, unknown>) =>
       (
-        venuePlugin.resolveFromTags?.(tags, { id: 'venue', metadata } as never) as
+        venuePlugin.resolveFromTags?.(tags, { id: 'venue', input } as never) as
           | VenueData
           | undefined
       )?.level;
@@ -90,8 +90,8 @@ describe("a gig's venue page", () => {
     id: 'location',
     type: 'geo',
     uiPlugin: 'venue',
+    input: { wikiEntity: 'not-loaded-venue-type' },
     mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'g' }],
-    metadata: { wikiEntity: 'not-loaded-venue-type' },
   };
   const performers = [
     ['a', '30818:pk:irihi-入日-musician'],

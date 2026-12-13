@@ -8,7 +8,7 @@ describe('FieldEditor', () => {
     id: 'test-field',
     type: 'string',
     uiPlugin: 'text',
-    mapTo: { kind: 1, target: 'content' },
+    mapTo: [{ kind: 1, target: 'content' }],
     required: false,
     metadata: {
       label: 'Test Field',

@@ -10,18 +10,26 @@ Every module is its own subpath (there is no root entry):
 
 | Module | What |
 |---|---|
-| `types` | `NostrPostManifest`, `PostField`, `NostrTarget`, `EventBundle`, … |
+| `types` | `NostrPostManifest`, `PostField`, `FieldInput`, `NostrTarget`, `EventBundle`, `MANIFEST_FORMAT`, … (and the view types of `viewTypes`: `ManifestView`, `PostSection`, `Aggregation`) |
 | `manifest` | `validateManifest`, parsing, field labels; `resolveManifest` |
 | `manifestInheritance` | `extends`: merging a manifest over its parents |
 | `manifestMappings` | Which fields go to which kinds and targets |
 | `coordinator` | `coordinateEvents`: a manifest and form data → unsigned events |
 | `enrichment` | `prepareFormData`: the field plugins' enrichments before coordinating |
-| `fieldTypeValidation` | A value against its field's type |
+| `loader` | `loadManifest`, `loadManifestJson`: a published manifest (format 2) checked and expanded, with its issues; `composable`, `composeIssues`, `pluginIssues`, `loadIssues`; `registerManifestPart` for a package's keys; `MANIFEST_SCHEMA` (in `manifestSchema`) |
+| `valueSchema` | A field's value schema from its short form (`valueSchema`, `shortFormSchema`), `schemaNumber`, `fieldDefault`, `validateFieldValue` |
+| `schemaValidation` | `validateValue(value, schema)` (JSON Schema, `@cfworker/json-schema`), `registerSchemaDocument`, `schemaIssueText` with `DEFAULT_SCHEMA_MESSAGES` |
+| `formatDefs` | `FORMAT_DEFS` (`https://stufftr.org/format/2/defs`: geo, ref, date, profile, …), `formatDef(name)` |
+| `rules` | The JSON Logic subset: `evaluateRule`, `checkRule`, `truthy`, `RULE_OPERATORS` |
+| `manifestRules` | A manifest's `rules` over form data: `manifestRules`, `ruleErrors` (`validateFormData` runs them) |
+| `aggregate` | Aggregations as data: `aggregate(aggregations, rows, { range, constants })`, `schemaRange`, `manifestRanges` |
+| `alt` | The `alt` tag (NIP-31): `altTemplate`, `eventAlt`, `withAlt` (the coordinator adds it) |
+| `template` | The `{fieldId}` template syntax: `interpolateTemplate`, `templateText`, `templateFieldIds` |
 | `enumOptions` | Enum options: values, labels, matching |
 | `formJson` | A manifest's form data as JSON Schema, and back |
 | `postRoles` | References with a role in posts |
 | `eventUpdates` | `update:<field>:<value>` comments applied to an event |
-| `nip78` | Manifests as NIP-78 events: d-tags, `a` tags, labels |
+| `nip78` | Manifests as NIP-78 events: d-tags, `a` tags, labels; `manifestContent` (what's published: `format: 2`) |
 | `lookup` | `fetchManifestByATag`, `fetchManifestsByATags`, `fetchManifestForEvent`, the manifest cache |
 
 ```ts

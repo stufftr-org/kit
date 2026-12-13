@@ -1,4 +1,5 @@
 import type { NostrPostManifest, SignedEvent } from '@stufftr/manifest/types';
+import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock Nostr interface
@@ -56,7 +57,7 @@ describe('Manifest Creator E2E', () => {
             id: 'content',
             type: 'string',
             uiPlugin: 'textarea',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
             required: true,
             metadata: {
               label: 'Note Content',
@@ -69,7 +70,7 @@ describe('Manifest Creator E2E', () => {
       expect(manifest).toBeDefined();
       expect(manifest.fields).toHaveLength(1);
       expect(manifest.fields[0].type).toBe('string');
-      expect(manifest.fields[0].mapTo.target).toBe('content');
+      expect(manifest.fields[0].mapTo[0]?.target).toBe('content');
     });
 
     it('should create a review manifest with multiple fields', async () => {
@@ -82,21 +83,22 @@ describe('Manifest Creator E2E', () => {
             id: 'review',
             type: 'string',
             uiPlugin: 'textarea',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
             required: true,
           },
           {
             id: 'rating',
             type: 'number',
             uiPlugin: 'stars',
-            mapTo: { kind: 1, target: 'tag', tagName: 'rating' },
+            input: { value: { schema: { minimum: 1, maximum: 5 } } },
+            mapTo: [{ kind: 1, target: 'tag', tagName: 'rating' }],
             required: true,
           },
           {
             id: 'location',
             type: 'geo',
             uiPlugin: 'geo',
-            mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+            mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
             required: false,
           },
         ],
@@ -123,7 +125,7 @@ describe('Manifest Creator E2E', () => {
             id: 'content',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
             required: true,
           },
         ],
@@ -179,7 +181,7 @@ describe('Manifest Creator E2E', () => {
             id: 'required-field',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
             required: true,
           },
         ],
@@ -200,14 +202,14 @@ describe('Manifest Creator E2E', () => {
             id: 'content',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
             required: true,
           },
           {
             id: 'tag-field',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 1, target: 'tag', tagName: 't' },
+            mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
             required: false,
           },
         ],
@@ -215,11 +217,11 @@ describe('Manifest Creator E2E', () => {
 
       for (const field of manifest.fields) {
         expect(field.mapTo).toBeDefined();
-        expect(field.mapTo.kind).toBeTypeOf('number');
-        expect(field.mapTo.target).toBeTypeOf('string');
+        expect(field.mapTo[0]?.kind).toBeTypeOf('number');
+        expect(field.mapTo[0]?.target).toBeTypeOf('string');
 
-        if (field.mapTo.target === 'tag') {
-          expect(field.mapTo.tagName).toBeDefined();
+        if (field.mapTo[0]?.target === 'tag') {
+          expect(field.mapTo[0]?.tagName).toBeDefined();
         }
       }
     });
@@ -247,21 +249,21 @@ describe('Manifest Creator E2E', () => {
             id: 'title',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 30023, target: 'tag', tagName: 'title' },
+            mapTo: [{ kind: 30023, target: 'tag', tagName: 'title' }],
             required: true,
           },
           {
             id: 'summary',
             type: 'string',
             uiPlugin: 'textarea',
-            mapTo: { kind: 30023, target: 'tag', tagName: 'summary' },
+            mapTo: [{ kind: 30023, target: 'tag', tagName: 'summary' }],
             required: false,
           },
           {
             id: 'announcement',
             type: 'string',
             uiPlugin: 'text',
-            mapTo: { kind: 1, target: 'content' },
+            mapTo: [{ kind: 1, target: 'content' }],
             required: false,
           },
         ],
@@ -270,7 +272,7 @@ describe('Manifest Creator E2E', () => {
       // Group fields by kind
       const fieldsByKind = new Map<number, typeof manifest.fields>();
       for (const field of manifest.fields) {
-        const kind = field.mapTo.kind;
+        const kind = field.mapTo[0]?.kind;
         if (!fieldsByKind.has(kind)) {
           fieldsByKind.set(kind, []);
         }
@@ -318,10 +320,8 @@ describe('Manifest Creator E2E', () => {
             id: 'location',
             type: 'geo',
             uiPlugin: 'geo',
-            mapTo: { kind: 1, target: 'tag', tagName: 'g' },
-            metadata: {
-              precision: 6,
-            },
+            input: { precision: 6 },
+            mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
           },
         ],
       };
@@ -329,7 +329,7 @@ describe('Manifest Creator E2E', () => {
       const geoField = manifest.fields[0];
       expect(geoField.type).toBe('geo');
       expect(geoField.uiPlugin).toBe('geo');
-      expect(geoField.metadata?.precision).toBe(6);
+      expect(geoField.input?.precision).toBe(6);
 
       // Simulate geo data
       const geoData = { lat: 40.7128, lon: -74.006, precision: 6 };
@@ -349,18 +349,15 @@ describe('Manifest Creator E2E', () => {
             id: 'image',
             type: 'string',
             uiPlugin: 'media',
-            mapTo: { kind: 1, target: 'tag', tagName: 'r' },
-            metadata: {
-              accept: ['image/*'],
-              maxFiles: 3,
-            },
+            input: { value: { schema: { maxItems: 3 } }, accept: ['image/*'] },
+            mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
           },
         ],
       };
 
       const mediaField = manifest.fields[0];
       expect(mediaField.uiPlugin).toBe('media');
-      expect(mediaField.metadata?.maxFiles).toBe(3);
+      expect(mediaField && schemaNumber(mediaField, 'maxItems')).toBe(3);
 
       // Simulate media URLs
       const mediaUrls = ['https://example.com/image1.jpg', 'https://example.com/image2.jpg'];
@@ -380,17 +377,15 @@ describe('Manifest Creator E2E', () => {
             id: 'tags',
             type: 'string',
             uiPlugin: 'hashtag',
-            mapTo: { kind: 1, target: 'tag', tagName: 't' },
-            metadata: {
-              suggestions: ['nostr', 'bitcoin', 'test'],
-            },
+            input: { suggestions: ['nostr', 'bitcoin', 'test'] },
+            mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
           },
         ],
       };
 
       const hashtagField = manifest.fields[0];
       expect(hashtagField.uiPlugin).toBe('hashtag');
-      expect(hashtagField.metadata?.suggestions).toContain('nostr');
+      expect(hashtagField.input?.suggestions).toContain('nostr');
 
       // Simulate hashtag data
       const hashtags = ['nostr', 'test'];

@@ -28,9 +28,6 @@ export const mediaInput: JsonSchema = {
     maxSize: {
       type: 'number',
     },
-    maxFiles: {
-      type: 'integer',
-    },
     uploadUrl: {
       type: 'string',
     },
@@ -54,9 +51,6 @@ export const mediaInput: JsonSchema = {
     },
     urlAutoExtract: {
       type: 'boolean',
-    },
-    urlAutoExtractFrom: {
-      type: 'string',
     },
     quality: {
       enum: ['low', 'mid', 'full'],

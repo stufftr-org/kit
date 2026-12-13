@@ -211,7 +211,7 @@ export class StrVenueView extends StrElement {
    */
   private _renderActions(v: VenueData) {
     if (!v.wikiEntity) return nothing;
-    const ref = this.field?.metadata?.wikiEntity as ManifestReference | undefined;
+    const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
     const manifest = getManifest(ref);
     if (!manifest && ref) {
       void resolveManifestRef(ref).then((found) => found && this.requestUpdate());
@@ -230,11 +230,11 @@ export class StrVenueView extends StrElement {
 
   /**
    * Whether the venue may have a page: the post links one, or the field's venues get pages
-   * (`metadata.wikiEntity`) and this one has ids to find it by
+   * (`input?.wikiEntity`) and this one has ids to find it by
    */
   private _mayHavePage(v: VenueData): boolean {
     if (v.wikiEntity) return true;
-    return !!this.field?.metadata?.wikiEntity && canHaveVenuePage(v);
+    return !!this.field?.input?.wikiEntity && canHaveVenuePage(v);
   }
 
   /** Opened: the linked page, else the venue's page looked up by its ids (once) */
@@ -250,7 +250,7 @@ export class StrVenueView extends StrElement {
   /** The venue's wiki page, loaded only when opened (feeds show many posts) */
   private renderWikiPage(v: VenueData) {
     if (!this._mayHavePage(v)) return nothing;
-    const ref = this.field?.metadata?.wikiEntity as ManifestReference | undefined;
+    const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
     const known = getManifest(ref);
     // A published manifest's address: fetch it once; unknown manifests show the article text
     if (!known && ref && this.wikiOpen) {

@@ -12,7 +12,7 @@ import { extractGeohash, geohashPrefixTags } from '@stufftr/core/helpers/geohash
 import type { Result } from '@stufftr/core/helpers/result';
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
-import { validateFieldType } from './fieldTypeValidation';
+import { withAlt } from './alt';
 import { validateManifest } from './manifest';
 import {
   getActiveKinds,
@@ -21,9 +21,11 @@ import {
   isStructuredContentKind,
   type ResolvedPostField,
 } from './manifestMappings';
+import { ruleErrors } from './manifestRules';
 import { manifestLabelTags } from './nip78';
 import { plainTextContent, refAddresses, structuredContentValue } from './postRoles';
 import type { EventBundle, FormData, NostrPostManifest, PostField, ValidationError } from './types';
+import { validateFieldValue } from './valueSchema';
 
 /**
  * Configuration for event coordination.
@@ -94,11 +96,14 @@ export const validateFormData = (
       continue;
     }
 
-    const typeValidation = validateFieldType(field, value);
+    const typeValidation = validateFieldValue(field, value);
     if (!typeValidation.success) {
       errors.push(typeValidation.error);
     }
   }
+
+  // Checks across fields, once each value is valid on its own
+  if (errors.length === 0) errors.push(...ruleErrors(manifest, formData));
 
   if (errors.length > 0) {
     return { success: false, error: errors };
@@ -115,7 +120,7 @@ const addAddressableDTagIfNeeded = (
 ) => {
   if (kind < 30000 || kind >= 40000) return;
 
-  const hasDTag = tagFields.some((field) => field.mapTo.tagName === 'd');
+  const hasDTag = tagFields.some((field) => field.target.tagName === 'd');
   if (hasDTag) return;
 
   if (dTag !== undefined) {
@@ -142,7 +147,7 @@ const buildContentForKind = (
     const value = formData[field.id];
     if (value === undefined) continue;
     const stored = structuredContentValue(field, value);
-    if (field.mapTo.path) setNestedValue(contentObj, field.mapTo.path, stored);
+    if (field.target.path) setNestedValue(contentObj, field.target.path, stored);
     else contentObj[field.id] = stored;
   }
 
@@ -164,7 +169,7 @@ const appendTagValue = (
     serializeTagValue(value);
   // Skip empty values — plugins can return '' from serializeValue to suppress emission
   if (!stringValue) return;
-  const tagExtra = Array.isArray(field.mapTo) ? [] : (field.mapTo.tagExtra ?? []);
+  const tagExtra = 'target' in field ? ((field as ResolvedPostField).target.tagExtra ?? []) : [];
   tags.push([tagName, stringValue, ...tagExtra]);
 };
 
@@ -191,21 +196,21 @@ const appendTagMappings = (
 ) => {
   for (const field of tagFields) {
     const value = formData[field.id];
-    if (value === undefined || !field.mapTo.tagName) continue;
+    if (value === undefined || !field.target.tagName) continue;
 
     if (Array.isArray(value)) {
       for (const item of value) {
-        appendTagValue(tags, field.mapTo.tagName, item, config, field);
+        appendTagValue(tags, field.target.tagName, item, config, field);
       }
       continue;
     }
 
-    if (field.mapTo.tagName === 'g') {
+    if (field.target.tagName === 'g') {
       appendGeohashTags(tags, value, config, field);
       continue;
     }
 
-    appendTagValue(tags, field.mapTo.tagName, value, config, field);
+    appendTagValue(tags, field.target.tagName, value, config, field);
   }
 };
 
@@ -255,8 +260,8 @@ const createEventForKind = (
 ): UnsignedNostrEvent => {
   const tags: NostrTag[] = [];
 
-  const contentFields = fields.filter((f) => f.mapTo.target === 'content');
-  const tagFields = fields.filter((f) => f.mapTo.target === 'tag');
+  const contentFields = fields.filter((f) => f.target.target === 'content');
+  const tagFields = fields.filter((f) => f.target.target === 'tag');
 
   addAddressableDTagIfNeeded(kind, tagFields, tags, config.dTag);
 
@@ -356,7 +361,12 @@ export const coordinateEvents = (
     if (fieldsForKind.length === 0) {
       continue;
     }
-    const event = createEventForKind(kind, fieldsForKind, formData, effectiveConfig);
+    const event = withAlt(
+      createEventForKind(kind, fieldsForKind, formData, effectiveConfig),
+      manifest,
+      formData,
+      config.selectedFormatId
+    );
     // Which manifest made it, by id: works unpublished, and relays can combine it with #a
     events.push(
       manifest.linkManifest === false

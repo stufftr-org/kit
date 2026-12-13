@@ -199,10 +199,9 @@ const renderStructuredContentFields = (
     if (field.visibility?.view === 'hidden') continue;
 
     // Resolve value from JSON data (supports dot-notation paths)
+    const [only, ...more] = field.mapTo;
     const value =
-      !Array.isArray(field.mapTo) && field.mapTo.path
-        ? getNestedValue(data, field.mapTo.path)
-        : data[field.id];
+      only?.path && more.length === 0 ? getNestedValue(data, only.path) : data[field.id];
     if (value === undefined || value === null) continue;
 
     const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
@@ -231,10 +230,10 @@ const renderSingleLinkedEvent = (linkedEvent: DisplayableEvent, m: NostrPostMani
   const ctx: FieldViewContext = {
     author: linkedEvent.pubkey || undefined,
     address: addressOfEvent(linkedEvent),
-    cards: m.viewLayout === 'cards',
+    cards: m.view?.layout === 'cards',
   };
 
-  const contentFields = fieldsForKind.filter((f) => f.mapTo.target === 'content');
+  const contentFields = fieldsForKind.filter((f) => f.target.target === 'content');
   const hasStructuredContentFields =
     contentFields.length > 0 && isStructuredContentKind(linkedEvent.kind);
 
@@ -248,7 +247,7 @@ const renderSingleLinkedEvent = (linkedEvent: DisplayableEvent, m: NostrPostMani
   }
 
   // Also render tag-based fields from linked events
-  const tagFields = fieldsForKind.filter((f) => f.mapTo.target === 'tag' && f.mapTo.tagName);
+  const tagFields = fieldsForKind.filter((f) => f.target.target === 'tag' && f.target.tagName);
   if (tagFields.length > 0) {
     results.push(...renderLinkedTagPlugins(linkedEvent.tags, tagFields, ctx));
   }
@@ -301,6 +300,6 @@ export const hasStructuredContentMappings = (
   if (!isStructuredContentKind(event.kind)) return false;
 
   return getFieldsByKind(manifest, event.kind, [event.kind]).some(
-    (field) => field.mapTo.target === 'content'
+    (field) => field.target.target === 'content'
   );
 };

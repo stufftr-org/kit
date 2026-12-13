@@ -45,9 +45,9 @@ describe('role fields in posts', () => {
   it('are ref fields mapped to an a tag and to plain-text content', () => {
     expect(isPostRoleField(tasted, 1)).toBe(true);
     expect(isPostRoleField(tasted, 30078)).toBe(false);
-    expect(isPostRoleField({ ...tasted, mapTo: { kind: 1, target: 'tag', tagName: 'a' } }, 1)).toBe(
-      false
-    );
+    expect(
+      isPostRoleField({ ...tasted, mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }] }, 1)
+    ).toBe(false);
   });
 
   it('write the line of an entity whose page was created when publishing (#275)', () => {
@@ -69,7 +69,8 @@ describe('role fields in posts', () => {
         { kind: 31922, target: 'tag', tagName: 'a' },
         { kind: 31922, target: 'content' },
       ],
-      metadata: { label: 'Performers', multiple: true },
+      metadata: { label: 'Performers' },
+      input: { multiple: true },
     };
     const notProven = {
       dTag: '',
@@ -167,10 +168,7 @@ describe('role fields in posts', () => {
           },
           {
             ...tasted,
-            mapTo: [
-              ...[tasted.mapTo].flat(),
-              { kind: 30078, target: 'content', path: 'tasting_at' },
-            ],
+            mapTo: [...tasted.mapTo, { kind: 30078, target: 'content', path: 'tasting_at' }],
           },
         ] as PostField[]
       ).slice(1),
@@ -225,11 +223,12 @@ describe('role fields in posts', () => {
       id: 'tasting_at',
       type: 'geo',
       uiPlugin: 'venue',
+      input: { linkOnly: true },
       mapTo: [
         { kind: 1, target: 'tag', tagName: 'a' },
         { kind: 1, target: 'content' },
       ],
-      metadata: { label: 'Tasted at', linkOnly: true },
+      metadata: { label: 'Tasted at' },
     };
     expect(isPostRoleField(venueField, 1)).toBe(true);
     const value = {
@@ -249,7 +248,7 @@ describe('plainTextContent', () => {
     id,
     type: 'string',
     uiPlugin: 'text',
-    mapTo: { kind: 1, target: 'content' },
+    mapTo: [{ kind: 1, target: 'content' }],
   });
 
   it('writes lists of values as text and skips null, role fields as mention lines', () => {

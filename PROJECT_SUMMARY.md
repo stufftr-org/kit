@@ -197,19 +197,20 @@ const manifest = {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
-      mapTo: { kind: 1, target: "tag", tagName: "r" },
+      input: { value: { schema: { minimum: 1, maximum: 5 } } },
+      mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
     },
     {
       id: "text",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
     },
     {
       id: "venueName",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "venue.name" },
+      mapTo: [{ kind: 30078, target: "content", path: "venue.name" }],
     },
   ],
 };

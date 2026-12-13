@@ -19,6 +19,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
+    "@cfworker/json-schema": "4.1.8",
     "@stufftr/core": "workspace:*",
     "@stufftr/signer": "workspace:*"
   },

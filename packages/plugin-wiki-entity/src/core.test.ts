@@ -28,7 +28,7 @@ const makeField = (overrides: Partial<PostField> = {}): PostField =>
     id: 'beer',
     type: 'ref',
     uiPlugin: 'wiki-entity-picker',
-    mapTo: { kind: 1, target: 'tag', tagName: 'a' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
     required: false,
     ...overrides,
   }) as PostField;
@@ -147,7 +147,7 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
   });
 
   it('does not attach i-tags when emitExtraTags is false', () => {
-    const field = makeField({ metadata: { emitExtraTags: false } });
+    const field = makeField({ input: { emitExtraTags: false } });
     const result = resolveFromTags(tags, field) as WikiEntityData;
     expect(result.externalIds).toEqual([]);
   });
@@ -161,7 +161,7 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
     };
     const performers = makeField({
       id: 'performers',
-      metadata: { multiple: true, entityManifest: artist },
+      input: { multiple: true, entityManifest: artist },
     });
     const gig = [
       ['a', '30818:pk:1981-soul-sold-bangkok-venue'],

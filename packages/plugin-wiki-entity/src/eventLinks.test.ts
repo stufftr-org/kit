@@ -13,8 +13,8 @@ const field = {
   id: 'performers',
   type: 'ref' as const,
   uiPlugin: 'wiki-entity-picker',
-  mapTo: { kind: 31923, target: 'tag' as const, tagName: 'a' },
-  metadata: { multiple: true },
+  input: { multiple: true },
+  mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
 };
 const page = (dTag: string, title: string, ids: string[], created_at = 1) => ({
   id: dTag,

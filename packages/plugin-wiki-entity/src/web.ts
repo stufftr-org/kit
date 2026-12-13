@@ -50,12 +50,12 @@ import { registerField, getField } from '@stufftr/plugins/fields';
 @customElement('wiki-entity-picker')
 export class WikiEntityPicker extends StrElement {
   static override styles = [...strStyles, pickerStyles];
-  /** One entity, or a list with `metadata.multiple` */
+  /** One entity, or a list with `input?.multiple` */
   @property({ attribute: false })
   value?: WikiEntityData | WikiEntityData[];
 
   @property({ attribute: false })
-  field?: { id: string; required?: boolean; metadata?: Record<string, unknown> };
+  field?: { id: string; required?: boolean; input?: Record<string, unknown> };
 
   /** Overrides for the picker's user-facing text (e.g. translations) */
   @property({ attribute: false })
@@ -85,7 +85,7 @@ export class WikiEntityPicker extends StrElement {
   }
 
   private get _config(): WikiEntityPickerConfig {
-    return (this.field?.metadata as WikiEntityPickerConfig | undefined) ?? {};
+    return (this.field?.input as WikiEntityPickerConfig | undefined) ?? {};
   }
 
   private get _picked(): WikiEntityData[] {

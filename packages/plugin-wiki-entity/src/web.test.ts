@@ -46,7 +46,7 @@ const breweryManifest = {
       type: 'string',
       uiPlugin: 'text',
       required: true,
-      mapTo: { kind: 30818, target: 'table' },
+      mapTo: [{ kind: 30818, target: 'table' }],
     },
   ],
   metadata: { name: 'Brewery' },
@@ -54,7 +54,7 @@ const breweryManifest = {
 
 async function pickerWithQuery(query: string, metadata: Record<string, unknown>) {
   const picker = document.createElement('wiki-entity-picker') as WikiEntityPicker;
-  picker.field = { id: 'brewery', metadata };
+  picker.field = { id: 'brewery', input: metadata };
   document.body.appendChild(picker);
   await picker.updateComplete;
   // biome-ignore lint/suspicious/noExplicitAny: driving private state in a test
@@ -224,7 +224,7 @@ describe('<wiki-entity-picker> unlinked entities', () => {
     const picker = document.createElement('wiki-entity-picker') as WikiEntityPicker;
     picker.field = {
       id: 'brewery',
-      metadata: { entityManifest: 'brewery-entity-test', multiple: true },
+      input: { entityManifest: 'brewery-entity-test', multiple: true },
     };
     const unlinked = {
       dTag: '',
@@ -279,8 +279,8 @@ describe('<str-wiki-entity-view> page links', () => {
       id: 'brewery',
       type: 'ref',
       uiPlugin: 'wiki-entity-picker',
-      mapTo: { kind: 1, target: 'tag', tagName: 'a' },
-      metadata: { entityManifest: 'brewery-entity-test' },
+      input: { entityManifest: 'brewery-entity-test' },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
     };
     view.value = [
       { dTag: 'jam-(brewery)', resolvedPubkey: 'pk', externalIds: [], displayName: 'JAM' },

@@ -47,9 +47,6 @@ export const profileInput: JsonSchema = {
         type: 'string',
       },
     },
-    max: {
-      type: 'integer',
-    },
     searchRelays: {
       type: 'array',
       items: {

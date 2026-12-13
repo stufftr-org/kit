@@ -86,7 +86,7 @@ export class NostrPostAddress extends StrElement {
 
   /** The manifest's sections, on the event's own page */
   _renderSections() {
-    const sections = this.manifest?.sections;
+    const sections = this.manifest?.view?.sections;
     if (!sections?.length || !this.thread || this.hideSections) return nothing;
     if (!isAddress(this.address)) return nothing;
     return html`<str-post-sections

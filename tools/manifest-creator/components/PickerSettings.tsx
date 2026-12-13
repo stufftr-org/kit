@@ -5,11 +5,11 @@ import { styles } from './fieldEditorStyles';
 
 interface PickerSettingsProps {
   field: PostField;
-  onMetadataChange: (key: string, value: unknown) => void;
+  onInputChange: (key: string, value: unknown) => void;
 }
 
 /** Settings of a wiki-entity-picker field; renders nothing for other plugins. */
-export function PickerSettings({ field, onMetadataChange }: PickerSettingsProps) {
+export function PickerSettings({ field, onInputChange }: PickerSettingsProps) {
   if (field.uiPlugin !== 'wiki-entity-picker') return null;
   return (
     <div style={styles.formGroup}>
@@ -17,8 +17,8 @@ export function PickerSettings({ field, onMetadataChange }: PickerSettingsProps)
         <input
           style={styles.checkbox}
           type="checkbox"
-          checked={field.metadata?.multiple === true}
-          onChange={(e) => onMetadataChange('multiple', e.target.checked || undefined)}
+          checked={field.input?.multiple === true}
+          onChange={(e) => onInputChange('multiple', e.target.checked || undefined)}
         />
         Pick several entities
       </label>

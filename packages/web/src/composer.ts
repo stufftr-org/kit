@@ -274,6 +274,7 @@ export class NostrPostComposer extends NostrPostElement {
       this.showError(error.message);
     } else {
       this.errors = error.errors;
+      if (error.message) this.showError(error.message);
       void this.updateComplete.then(() =>
         this.shadowRoot?.querySelector('.field-error')?.scrollIntoView({ block: 'center' })
       );

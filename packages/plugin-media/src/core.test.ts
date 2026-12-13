@@ -48,7 +48,7 @@ describe('mediaPlugin.enrichFormData', () => {
     id: 'media',
     type: 'string',
     uiPlugin: 'media',
-    mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
   };
 
   it('does nothing when no source field is configured', () => {
@@ -86,25 +86,11 @@ describe('mediaPlugin.enrichFormData', () => {
       },
       {
         ...field,
-        metadata: { urlAutoExtract: false },
+        input: { urlAutoExtract: false },
       }
     );
 
     expect(result).toEqual({});
-  });
-
-  it('supports legacy urlAutoExtractFrom metadata', () => {
-    const result = enrichFormData(
-      {
-        body: 'https://cdn.example.com/image.jpg',
-      },
-      {
-        ...field,
-        metadata: { urlAutoExtractFrom: 'body' },
-      }
-    );
-
-    expect(result).toEqual({ media: ['https://cdn.example.com/image.jpg'] });
   });
 });
 

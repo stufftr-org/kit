@@ -14,7 +14,7 @@ describe('ensurePluginsForManifest', () => {
     await ensurePluginsForManifest({
       id: 'm',
       version: '1',
-      fields: [{ id: 'l', type: 'string', uiPlugin: 'list', mapTo: { kind: 1, target: 'tag' } }],
+      fields: [{ id: 'l', type: 'string', uiPlugin: 'list', mapTo: [{ kind: 1, target: 'tag' }] }],
     });
     expect(getField('list')?.inputTagName).toBe('str-list-input');
   });
@@ -24,7 +24,9 @@ describe('ensurePluginsForManifest', () => {
     await ensurePluginsForManifest({
       id: 'm',
       version: '1',
-      fields: [{ id: 's', type: 'number', uiPlugin: 'unknown', mapTo: { kind: 1, target: 'tag' } }],
+      fields: [
+        { id: 's', type: 'number', uiPlugin: 'unknown', mapTo: [{ kind: 1, target: 'tag' }] },
+      ],
     });
     expect(getField('unknown')).toBeUndefined();
   });

@@ -80,7 +80,7 @@ export interface WikiEntityPickerConfig {
 }
 
 const isMultiple = (field: PostField): boolean =>
-  (field.metadata as WikiEntityPickerConfig | undefined)?.multiple === true;
+  (field.input as WikiEntityPickerConfig | undefined)?.multiple === true;
 
 /** A picked entity's value from its (resolved) wiki event */
 export const entityDataOf = (event: WikiEvent): WikiEntityData => {
@@ -99,9 +99,7 @@ export const entityDataOf = (event: WikiEvent): WikiEntityData => {
  * → `-musician`); undefined when the template ends in a placeholder or the type isn't known
  */
 export const entityTypeSuffix = (field: PostField): string | undefined => {
-  const manifest = getManifest(
-    (field.metadata as WikiEntityPickerConfig | undefined)?.entityManifest
-  );
+  const manifest = getManifest((field.input as WikiEntityPickerConfig | undefined)?.entityManifest);
   const template = (manifest as { wikiConfig?: { dTagTemplate?: string } } | undefined)?.wikiConfig
     ?.dTagTemplate;
   const tail = template?.slice(template.lastIndexOf('}') + 1) ?? '';
@@ -294,7 +292,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
     tags: string[][],
     field: PostField
   ): WikiEntityData | WikiEntityData[] | undefined => {
-    const targets = Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+    const targets = field.mapTo;
     const tagName = targets.find((t) => t.target === 'tag' && t.tagName)?.tagName ?? 'a';
     const linked = tags
       .filter((t) => t[0] === tagName && t[1]?.startsWith('30818:'))
@@ -319,7 +317,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
     }
     if (entities.length === 0) return undefined;
     const [entity] = entities as [WikiEntityData];
-    const config = field.metadata as WikiEntityPickerConfig | undefined;
+    const config = field.input as WikiEntityPickerConfig | undefined;
     if (config?.emitExtraTags !== false) {
       entity.externalIds = tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1]);
     }
@@ -331,7 +329,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
    * ask (`entityJsonSchema`), or by name when the entity manifest isn't known yet
    */
   jsonSchema: (field: PostField) => {
-    const manifest = getManifest((field.metadata as WikiEntityPickerConfig)?.entityManifest);
+    const manifest = getManifest((field.input as WikiEntityPickerConfig)?.entityManifest);
     const item = manifest
       ? entityJsonSchema(manifest)
       : { type: 'string', description: 'A name, as written' };
@@ -349,7 +347,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
 
   /** The entities' pages, found by link or name (`resolveEntities`); unlinked values for the others */
   parseJson: async (value: unknown, field: PostField) => {
-    const config = (field.metadata as WikiEntityPickerConfig | undefined) ?? {};
+    const config = (field.input as WikiEntityPickerConfig | undefined) ?? {};
     const manifest = getManifest(config.entityManifest);
     const { resolveEntities } = await import('./resolveEntities');
     const { entities, suggestions } = await resolveEntities(entityItems(value, manifest), config);
@@ -365,7 +363,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
    * together with the field's `mapTo.tagName: 'a'` — no duplication.
    */
   extraTags: (value: unknown, field: PostField): [string, ...string[]][] => {
-    const config = field.metadata as WikiEntityPickerConfig | undefined;
+    const config = field.input as WikiEntityPickerConfig | undefined;
     if (config?.emitExtraTags === false) return [];
     const ids = pickedEntities(value).flatMap((e) =>
       Array.isArray(e.externalIds) ? e.externalIds : []

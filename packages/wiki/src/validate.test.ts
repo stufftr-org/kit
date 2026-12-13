@@ -24,7 +24,7 @@ describe('validateWikiForm', () => {
         type: 'string',
         uiPlugin: 'text',
         required: true,
-        mapTo: { kind: WIKI_KIND, target: 'table' },
+        mapTo: [{ kind: WIKI_KIND, target: 'table' }],
       },
     ]);
     expect(validateWikiForm(m, { name: 'Pliny' })).toBeUndefined();
@@ -38,7 +38,7 @@ describe('validateWikiForm', () => {
         uiPlugin: 'text',
         required: true,
         metadata: { label: 'Name' },
-        mapTo: { kind: WIKI_KIND, target: 'table' },
+        mapTo: [{ kind: WIKI_KIND, target: 'table' }],
       },
     ]);
     expect(validateWikiForm(m, { name: value })).toBe('Name is required');
@@ -52,7 +52,7 @@ describe('validateWikiForm', () => {
         uiPlugin: 'text',
         required: true,
         visibility: { edit: 'hidden' },
-        mapTo: { kind: WIKI_KIND, target: 'table' },
+        mapTo: [{ kind: WIKI_KIND, target: 'table' }],
       },
     ]);
     expect(validateWikiForm(m, {})).toBeUndefined();
@@ -72,7 +72,7 @@ describe('validateWikiForm', () => {
         id: 'ref',
         type: 'ref',
         uiPlugin: 'test-validating',
-        mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 'a' },
+        mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 'a' }],
       },
     ]);
     expect(validateWikiForm(m, {})).toBe('Pick one');

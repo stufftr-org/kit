@@ -149,11 +149,11 @@ describe('preset lists', () => {
   it("<str-list-input> offers the saved field's presets and emits the choices", async () => {
     await import('./listInput');
     const el = document.createElement('str-list-input');
-    el.field = { id: 'lists', metadata: { saveField: 'venue' } } as never;
+    el.field = { id: 'lists', input: { saveField: 'venue' } } as never;
     el.manifest = {
       id: 'review',
       version: '1',
-      fields: [{ id: 'venue', metadata: { wikiEntity: venueManifest } }],
+      fields: [{ id: 'venue', input: { wikiEntity: venueManifest } }],
     } as never;
     document.body.append(el);
     await settle();
@@ -193,11 +193,11 @@ describe('loading', () => {
     );
     await import('./listInput');
     const el = document.createElement('str-list-input');
-    el.field = { id: 'lists', metadata: { saveField: 'venue' } } as never;
+    el.field = { id: 'lists', input: { saveField: 'venue' } } as never;
     el.manifest = {
       id: 'review',
       version: '1',
-      fields: [{ id: 'venue', metadata: { wikiEntity: venueManifest } }],
+      fields: [{ id: 'venue', input: { wikiEntity: venueManifest } }],
     } as never;
     document.body.append(el);
     await settle();

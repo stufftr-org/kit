@@ -18,8 +18,14 @@ export interface SectionsMessages {
   alsoShowOn: string;
   /** Author and date of a listed post */
   byline: (author: string, date: string) => string;
-  /** A section's numbers: posts, and the average of its stats tag (e.g. the rating) */
-  stats: (count: number, average: number | undefined, max: number | undefined) => string;
+  /** A section's `count` aggregate: how many posts it lists */
+  count: (count: number) => string;
+  /** Another aggregate: the field's label (or the result's `as`), its value, the field's maximum */
+  aggregate: (label: string, value: number, max: number | undefined) => string;
+  /** An aggregate with `groupBy`: its `as` and the value of each group */
+  grouped: (label: string, groups: [string, number][]) => string;
+  /** Between the aggregates of one section */
+  statsSeparator: string;
 }
 
 export const DEFAULT_SECTIONS_MESSAGES: SectionsMessages = {
@@ -32,8 +38,9 @@ export const DEFAULT_SECTIONS_MESSAGES: SectionsMessages = {
   noComposer: "The form couldn't be loaded",
   alsoShowOn: 'Also show on',
   byline: (author, date) => `${author} · ${date}`,
-  stats: (count, average, max) =>
-    average === undefined
-      ? `${count} in total`
-      : `${count} in total · ★ ${average.toFixed(1)}${max ? ` / ${max}` : ''}`,
+  count: (count) => `${count} in total`,
+  aggregate: (label, value, max) =>
+    `${label} ${Number.isInteger(value) ? value : value.toFixed(1)}${max ? ` / ${max}` : ''}`,
+  grouped: (label, groups) => `${label}: ${groups.map(([k, v]) => `${k} ${v}`).join(', ')}`,
+  statsSeparator: ' · ',
 };

@@ -41,7 +41,7 @@ describe('entity manifest references', () => {
       id,
       type: 'string',
       uiPlugin: 'text',
-      mapTo: { kind: 30818, target: 'table' },
+      mapTo: [{ kind: 30818, target: 'table' }],
     });
     registerManifest({ ...manifest('base-v1'), fields: [field('style')] });
     registerManifest({
@@ -60,7 +60,7 @@ describe('entity manifest references', () => {
       id,
       type: 'string',
       uiPlugin: 'text',
-      mapTo: { kind: 30818, target: 'table' },
+      mapTo: [{ kind: 30818, target: 'table' }],
     });
     (fetchManifestByATag as Mock).mockReset();
     (fetchManifestByATag as Mock).mockImplementation(async (ref: string) =>

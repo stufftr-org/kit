@@ -1,4 +1,5 @@
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
+import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import { bitcoinAddress, bitcoinUri, btcAmount } from './bitcoin';
 import { paymentPlugin } from './core';
@@ -14,12 +15,12 @@ const SEGWIT = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
 const TAPROOT = 'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0';
 const LEGACY = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
 
-const field = {
+const field: PostField = {
   id: 'pay',
   type: 'string',
   uiPlugin: 'payment',
-  mapTo: { kind: 30078, target: 'content', path: 'pay' },
-} as const;
+  mapTo: [{ kind: 30078, target: 'content', path: 'pay' }],
+};
 
 describe('bitcoinAddress', () => {
   it('accepts segwit, taproot and legacy addresses, bare or as a bitcoin: URI', () => {

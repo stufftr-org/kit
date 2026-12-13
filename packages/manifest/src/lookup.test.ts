@@ -54,7 +54,7 @@ describe('manifest helper', () => {
         id: 'content',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
       },
     ],
   };
@@ -152,7 +152,7 @@ describe('fetchManifestByATag (inheritance)', () => {
         id: 'body',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
         required: true,
         metadata: { label: 'Review', placeholder: 'Write your review...' },
       },
@@ -169,7 +169,7 @@ describe('fetchManifestByATag (inheritance)', () => {
         id: 'body',
         type: 'string',
         uiPlugin: 'textarea',
-        mapTo: { kind: 1, target: 'content' },
+        mapTo: [{ kind: 1, target: 'content' }],
         required: true,
         metadata: { label: 'Restaurant Review' }, // overrides parent label
       },
@@ -233,7 +233,7 @@ describe('fetchManifestByATag (inheritance)', () => {
           id: 'body',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     };
@@ -287,14 +287,14 @@ describe('fetchManifestByATag (inheritance)', () => {
           id: 'notes',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           metadata: { label: 'Tasting Notes', placeholder: 'From coffee parent' },
         },
         {
           id: 'origin',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: 1, target: 'tag', tagName: 'origin' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'origin' }],
           metadata: { label: 'Origin' },
         },
       ],
@@ -308,7 +308,7 @@ describe('fetchManifestByATag (inheritance)', () => {
           id: 'notes',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           // conflicts with coffee's 'notes' — cafe is rightmost so its placeholder wins
           metadata: { label: 'Notes', placeholder: 'From cafe parent' },
         },
@@ -316,7 +316,7 @@ describe('fetchManifestByATag (inheritance)', () => {
           id: 'location',
           type: 'geo',
           uiPlugin: 'geo',
-          mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
           metadata: { label: 'Location' },
         },
       ],
@@ -371,18 +371,19 @@ describe('fetchManifestForEvent', () => {
     id: 'beer-review-v1',
     version: '1.0.0',
     fields: [
-      { id: 'text', type: 'string', uiPlugin: 'textarea', mapTo: { kind: 1, target: 'content' } },
+      { id: 'text', type: 'string', uiPlugin: 'textarea', mapTo: [{ kind: 1, target: 'content' }] },
       {
         id: 'score',
         type: 'number',
         uiPlugin: 'stars',
-        mapTo: { kind: 1, target: 'tag', tagName },
+        input: { value: { schema: { minimum: 1, maximum: 5 } } },
+        mapTo: [{ kind: 1, target: 'tag', tagName }],
       },
       {
         id: 'by',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 1, target: 'tag', tagName: author },
+        mapTo: [{ kind: 1, target: 'tag', tagName: author }],
       },
     ],
   });
@@ -431,5 +432,28 @@ describe('fetchManifestForEvent', () => {
     );
     // Bob's manifest maps `stars`, the event has `rating`: not the one it was made with
     expect(await fetchManifestForEvent(event(alice, tags))).toBeUndefined();
+  });
+});
+
+describe('reading format 2 only (#651, ADR-0018)', () => {
+  beforeEach(() => {
+    clearManifestCache();
+    fetchEventsMock.mockReset();
+  });
+
+  it('takes the newest event that loads, past a newer format 1 one', async () => {
+    const manifest: NostrPostManifest = { id: 'm', version: '1', fields: [] };
+    const v2 = buildSignedManifestEvent(manifest, 'pk', 'new', 100);
+    const v1 = {
+      ...v2,
+      id: 'old',
+      created_at: 200,
+      tags: [['d', 'nostr-post:m']],
+      content: JSON.stringify(manifest),
+    };
+    fetchEventsMock.mockResolvedValue([v1, v2]);
+    const stored = await fetchManifestByATag(buildManifestATag('pk', 'm'));
+    expect(stored?.eventId).toBe('new');
+    expect(stored?.manifest.format).toBe(2);
   });
 });

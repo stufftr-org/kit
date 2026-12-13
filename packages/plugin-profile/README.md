@@ -24,11 +24,11 @@ A field's value is a list of `Person`: `{ pubkey, role?, relay? }` (hex pubkey).
 
 | Export                                     | Does                                                                     |
 | ------------------------------------------ | ------------------------------------------------------------------------ |
-| `profilePlugin`                            | The plugin: `validate` (keys, `metadata.max`), `extraTags` (the `p` tags), `resolveFromTags`; in form JSON people are `{ name, role }`, and a name becomes a person only when exactly one profile has it (tagging notifies, so unsure matches are left out) |
+| `profilePlugin`                            | The plugin: `validate` (keys, the schema's `maxItems`), `extraTags` (the `p` tags), `resolveFromTags`; in form JSON people are `{ name, role }`, and a name becomes a person only when exactly one profile has it (tagging notifies, so unsure matches are left out) |
 | `personFromText(text)`                     | The person in an `npub`, `nprofile` (its first relay hint), hex key or `nostr:` link |
 | `personTag(person)`, `peopleFromTags(tags, tagName?)` | A person's `p` tag; the people in an event's tags, each once  |
 | `withPerson(people, person)`, `withoutPerson(people, pubkey)` | Adding (or updating a role) and removing            |
-| `fieldRoles(field)`                        | The roles a field suggests (`metadata.roles`)                            |
+| `fieldRoles(field)`                        | The roles a field suggests (`input.roles`)                            |
 | `searchProfiles(query, { relays?, limit?, settleMs?, onFound? })` | Profiles (kind 0) matching a name, through NIP-50 search relays; names starting with the query first; 2 characters at least. Resolves `settleMs` (1 s) after the first relay answered; `onFound` gets the results as each relay answers |
 | `personDetail(pubkey, profile?)`, `shortNpub(pubkey)` | What tells people of the same name apart: their NIP-05 or zap address (not checked) and the start of their npub |
 | `DEFAULT_SEARCH_RELAYS`, `profileName(pubkey, profile?)` | The relays searched by default; what a profile is called |
@@ -61,7 +61,7 @@ has such a field (`mentions`, hidden in the view: the text shows them).
 | `mentionsIn(text)`                     | The people in a text's `nostr:npub…` / `nostr:nprofile…`    |
 | `mentionCompletion(pubkey, profile)`   | A suggestion: the profile's name, inserting `nostr:npub…`   |
 
-Manifest keys are in [MANIFEST.md](../../MANIFEST.md#plugin-metadata).
+Manifest keys are in [MANIFEST.md](../../MANIFEST.md#plugin-input).
 
 ## `/web`
 
@@ -74,7 +74,7 @@ plugin with them. The composer and view load it for manifests with `uiPlugin: 'p
 (`import '@stufftr/plugin-profile/stub'`, small: it loads `/web` when needed; the CDN bundle registers it). `@stufftr/web` registers it: the kind-1 note uses it.
 
 - `<str-profile-input>`: `.value`, `.field`. The picked people with a role input each (suggestions
-  from `metadata.roles`), and a `<str-people-search>` to add more. Dispatches `str-value-changed`.
+  from `input.roles`), and a `<str-people-search>` to add more. Dispatches `str-value-changed`.
 - `<str-people-search>`: a field for finding one person, also on its own
   (`import '@stufftr/plugin-profile/web/people-search'`, without registering the plugin). On
   focus it lists the people the user knows (`.known`, then the follows of `self`, default the

@@ -123,10 +123,10 @@ export interface MyPluginConfig {
 export const myPlugin: FieldPlugin = {
   id: "my-plugin", // Must match uiPlugin in manifests
   type: "string", // or 'number', 'geo', 'boolean', 'enum', 'ref', 'date', or an array
-  // Its contract: the value and the options (`metadata`) it reads
+  // Its contract: the value and the options (a field's `input`) it reads
   input: {
     type: "object",
-    properties: { value: { type: "string" }, maxLength: { type: "integer" } },
+    properties: { value: { type: "string" }, minHeight: { type: "integer" } },
   },
 
   validate(value: unknown, field: PostField) {
@@ -366,7 +366,7 @@ Then reference it in your manifest:
       "id": "myField",
       "type": "string",
       "uiPlugin": "my-plugin",
-      "mapTo": { "kind": 1, "target": "tag", "tagName": "my-tag" }
+      "mapTo": [{ "kind": 1, "target": "tag", "tagName": "my-tag" }]
     }
   ]
 }
@@ -383,14 +383,14 @@ If your plugin auto-extracts data from another field (like hashtags from a conte
       "id": "content",
       "type": "string",
       "uiPlugin": "textarea",
-      "mapTo": { "kind": 1, "target": "content" }
+      "mapTo": [{ "kind": 1, "target": "content" }]
     },
     {
       "id": "tags",
       "type": "string",
       "uiPlugin": "hashtag",
       "attachTo": "content",
-      "mapTo": { "kind": 1, "target": "tag", "tagName": "t" }
+      "mapTo": [{ "kind": 1, "target": "tag", "tagName": "t" }]
     }
   ]
 }
@@ -602,7 +602,7 @@ interface FieldPlugin {
 | Property    | Type                | Description                                                               |
 | ----------- | ------------------- | ------------------------------------------------------------------------- |
 | `.value`    | `unknown`           | Current field value                                                       |
-| `.field`    | `PostField`         | Full field definition from manifest (includes metadata)                   |
+| `.field`    | `PostField`         | Full field definition from manifest (its `input` and `metadata`)          |
 | `.manifest` | `NostrPostManifest` | The whole manifest, for inputs that use other fields (e.g. `saveField`)   |
 | `.pubkey`   | `string`            | The author, when the composer knows it (its `pubkey`), so inputs needing the user's data don't ask the signer |
 | `.activeKinds` | `number[]`        | Kinds the selected publish format writes, e.g. the date input shows a date or a time by them |
@@ -645,7 +645,7 @@ their fields out. `<str-wiki-view>` does too, so a page's Markdown text and hash
 
 Fields get their schema from their plugin's `jsonSchema`; fields without a plugin (`text`,
 `textarea`, `number`, `select`) from their type (`string`, `number`, `boolean`, `enum`, an array
-with `metadata.multiple`). A plugin without `jsonSchema` is left out: its value's shape isn't
+with `input.multiple`). A plugin without `jsonSchema` is left out: its value's shape isn't
 known. With several user-selectable publish formats the schema adds `publishFormat`. The plugins
 that have it: `date` (`{ start, end, tzid }`), `hashtag`, `markdown`, `stars`, `identifier`,
 `embed` (profile links also as `i` tags), `media`, `venue` (a place as text, e.g. "JAM, Bangkok",
@@ -691,7 +691,7 @@ by its `target`. For each target the newest registration wins, so an app can rep
   custom element with a `url` property (`viewForLink(url)`). The links plugin registers `<str-embed>`
   for links with a player (YouTube, Spotify, SoundCloud…), so a comment's YouTube link shows its
   player.
-- `{ section }`: how a page section with that `view` shows its items (`sections` of a manifest, see
+- `{ section }`: how a page section with that `view` shows its items (`view.sections` of a manifest, see
   [MANIFEST.md](./MANIFEST.md#sections)), a custom element with `items` (the section's events,
   newest first), `section` and `relays` properties (`viewForSection(view)`). The media plugin
   registers `<str-media-gallery>` as `gallery`, the calendar `<str-calendar-section-agenda>` as
@@ -741,12 +741,12 @@ venue's page, `runPublishHooks` puts it into the form data (`wikiEntity`), and t
 
 ## Built-in field plugins
 
-Each plugin's manifest `metadata` keys are listed in [MANIFEST.md](./MANIFEST.md#plugin-metadata).
+Each plugin's `input` keys are listed in [MANIFEST.md](./MANIFEST.md#plugin-input).
 When a plugin reads a new key, add it there.
 
 | Package                        | ID          | Type     | Description                                                                      |
 | ------------------------------ | ----------- | -------- | -------------------------------------------------------------------------------- |
-| `@stufftr/plugin-stars`     | `stars`     | `number` | Interactive star rating (configurable max via `metadata.max`)                    |
+| `@stufftr/plugin-stars`     | `stars`     | `number` | Interactive star rating (its number of stars: the schema's `maximum`)                    |
 | `@stufftr/plugin-geo`       | `geo`       | `geo`    | Map location picker using Leaflet/OpenStreetMap (NIP-52 geohash), "Use my location" on the map; a place picked from the search comes with its name (`str-value-changed` `detail.label`); `.messages` (`DEFAULT_GEO_MESSAGES`) |
 | `@stufftr/plugin-date`      | `date`      | `date`   | Date or date and time with time zone; on NIP-52 calendar events (31922/31923) also `end`, `start_tzid`/`end_tzid` and `D` day tags (the events themselves: `@stufftr/calendar`). Text overridable through `messages` (`DateMessages`, `DEFAULT_DATE_MESSAGES`) |
 | `@stufftr/plugin-qr`        | `qr`        | `string` | QR codes of payment and share URIs (`lightning:`, `bitcoin:`, `nostr:`, `https:`), made locally (`qrSvg`), with Copy and an Open link |
@@ -759,7 +759,7 @@ When a plugin reads a new key, add it there.
 | `@stufftr/plugin-hashtag`   | `hashtag`   | `string` | Hashtag array input; auto-extracts from target field when `attachTo` is set      |
 | `@stufftr/plugin-reference` | `reference` | `string` | URL/nostr reference list; auto-extracts from target field when `attachTo` is set |
 | `@stufftr/plugin-identifier` | `identifier` | `string` | External identifier (NIP-73 `i` tag), e.g. an ISBN, with an optional fixed prefix |
-| `@stufftr/list` | `list` | `string` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (`metadata.saveField`) or the post to, after publishing (`afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
+| `@stufftr/list` | `list` | `string` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (`input.saveField`) or the post to, after publishing (`afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
 | `@stufftr/plugin-wiki-entity` | `wiki-entity-picker` | `ref` | Search, pick and create wiki entities (NIP-54); links the post with an `a` tag. Its text is overridable through the `messages` property (`WikiEntityPickerMessages`, defaults in `DEFAULT_WIKI_ENTITY_PICKER_MESSAGES`) |
 
 ## In chats

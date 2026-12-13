@@ -28,7 +28,7 @@ A visual tool for creating and testing stufftr manifests.
 - 🖌️ Theme and styling panel: try the three levels of customization of `@stufftr/ui` live on
   the previews (tokens, `::part()` rules, `registerStyles` overrides, unstyled components), copy
   the CSS, and see every shared primitive in light and dark
-- 🗂️ Sections editor (`sections`): what the page of an event made with the manifest lists, e.g. its
+- 🗂️ Sections editor (`view.sections`): what the page of an event made with the manifest lists, e.g. its
   reviews by manifest, photos and videos, gigs, or wiki entities of another type in a role, each with
   its view and an optional "Add"
 
@@ -126,11 +126,11 @@ The tool includes example manifests for:
       "id": "title",
       "type": "string",
       "uiPlugin": "text",
-      "mapTo": {
+      "mapTo": [{
         "kind": 1,
         "target": "tag",
         "tagName": "title"
-      },
+      }],
       "required": true
     }
   ]

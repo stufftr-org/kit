@@ -14,25 +14,25 @@ const beer = {
   version: '1',
   wikiConfig: { titleTemplate: '{title} (Beer)', dTagTemplate: '{title}-(beer)' },
   fields: [
-    { id: 'title', type: 'string', uiPlugin: 'text', mapTo: { kind: 30818, target: 'table' } },
+    { id: 'title', type: 'string', uiPlugin: 'text', mapTo: [{ kind: 30818, target: 'table' }] },
     {
       id: 'brewery',
       type: 'ref',
       uiPlugin: 'wiki-entity-picker',
-      mapTo: { kind: 30818, target: 'tag', tagName: 'a' },
+      mapTo: [{ kind: 30818, target: 'tag', tagName: 'a' }],
     },
     {
       id: 'style',
       type: 'enum',
       uiPlugin: 'select',
-      mapTo: { kind: 30818, target: 'tag', tagName: 't' },
+      mapTo: [{ kind: 30818, target: 'tag', tagName: 't' }],
     },
-    { id: 'abv', type: 'number', uiPlugin: 'number', mapTo: { kind: 30818, target: 'table' } },
+    { id: 'abv', type: 'number', uiPlugin: 'number', mapTo: [{ kind: 30818, target: 'table' }] },
     {
       id: 'description',
       type: 'string',
       uiPlugin: 'textarea',
-      mapTo: { kind: 30818, target: 'content' },
+      mapTo: [{ kind: 30818, target: 'content' }],
     },
   ],
 } as unknown as NostrPostManifest;
@@ -99,5 +99,26 @@ describe('disambiguation', () => {
     });
     expect(event.tags).toContainEqual(['d', 'bitcoin-moonshine-beer']);
     expect(event.tags).toContainEqual(['title', 'Bitcoin (Moonshine Beer)']);
+  });
+});
+
+describe('d-tags from references', () => {
+  const pickedBrewery = {
+    dTag: 'russian-river-brewing-brewery',
+    resolvedPubkey: 'pk',
+    externalIds: [],
+    displayName: 'Russian River Brewing (Brewery)',
+  };
+
+  it('builds a d-tag from a reference field', () => {
+    const manifest = {
+      id: 'beer',
+      version: '1',
+      wikiConfig: { dTagTemplate: '{title}-{brewery}-(beer)' },
+      fields: [],
+    } as unknown as NostrPostManifest;
+    expect(entityDTagFor(manifest, { title: 'Pliny', brewery: pickedBrewery })).toBe(
+      'pliny-russian-river-brewing-beer'
+    );
   });
 });

@@ -1,3 +1,4 @@
+export { WIKI_CONFIG_SCHEMA } from './wikiPart';
 export { normalizeDTag } from './normalizeDTag';
 export { pageLinkValue } from './pageLink';
 export {
@@ -9,7 +10,7 @@ export { type Action, actionsFor, registerAction } from '@stufftr/plugins/action
 export { type ExternalIdLink, entityLinks, externalIdLink } from './externalIds';
 export { linkFromTemplate, manifestLinks } from './links';
 
-export { interpolateTemplate, templateFieldIds, templateText } from './identity';
+export { interpolateTemplate, templateFieldIds, templateText } from '@stufftr/manifest/template';
 export { validateWikiForm } from './validate';
 export type { WikiConfig, WikiLinkTemplate, WikiManifest } from './types';
 

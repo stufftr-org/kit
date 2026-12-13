@@ -61,7 +61,7 @@ describe('Google Maps links', () => {
       id: 'v',
       type: 'geo' as const,
       uiPlugin: 'venue',
-      mapTo: { kind: 1, target: 'tag' as const, tagName: 'g' },
+      mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'g' }],
     };
     const venue = { geohash: 'u2fkbx', lat: 50.07, lon: 14.41, name: 'U Fleků', googleCid: '123' };
     const tags = venuePlugin.extraTags?.(venue, field) ?? [];

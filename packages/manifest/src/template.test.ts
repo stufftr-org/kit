@@ -1,7 +1,5 @@
-import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { describe, expect, it } from 'vitest';
-import { entityDTagFor } from './disambiguation';
-import { interpolateTemplate, templateText } from './identity';
+import { interpolateTemplate, templateText } from './template';
 
 const brewery = {
   dTag: 'russian-river-brewing-brewery',
@@ -37,18 +35,6 @@ describe('interpolateTemplate with references', () => {
   it('fills a reference field with its name, not [object Object]', () => {
     expect(interpolateTemplate('{title} by {brewery}', { title: 'Pliny', brewery })).toBe(
       'Pliny by Russian River Brewing'
-    );
-  });
-
-  it('builds a d-tag from a reference field', () => {
-    const manifest = {
-      id: 'beer',
-      version: '1',
-      wikiConfig: { dTagTemplate: '{title}-{brewery}-(beer)' },
-      fields: [],
-    } as unknown as NostrPostManifest;
-    expect(entityDTagFor(manifest, { title: 'Pliny', brewery })).toBe(
-      'pliny-russian-river-brewing-beer'
     );
   });
 });

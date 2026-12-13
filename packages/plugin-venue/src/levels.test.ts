@@ -22,7 +22,7 @@ const field = {
   id: 'location',
   type: 'geo' as const,
   uiPlugin: 'venue',
-  mapTo: { kind: 30818, target: 'tag' as const, tagName: 'g' },
+  mapTo: [{ kind: 30818, target: 'tag' as const, tagName: 'g' }],
 };
 
 describe('location levels', () => {
@@ -91,7 +91,7 @@ describe('venue validation', () => {
     id: 'v',
     type: 'geo' as const,
     uiPlugin: 'venue',
-    mapTo: { kind: 1, target: 'tag' as const, tagName: 'g' },
+    mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'g' }],
   };
   it('accepts an empty optional field and checks each venue of a list', () => {
     expect(venuePlugin.validate?.(undefined, field).success).toBe(true);

@@ -3,10 +3,10 @@ import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
 import { manifestLabelTags } from '@stufftr/manifest/nip78';
+import { interpolateTemplate } from '@stufftr/manifest/template';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { getField } from '@stufftr/plugins/fields';
 import { escapeInline } from './djotText';
-import { interpolateTemplate } from './identity';
 import {
   type AstDoc,
   buildDjotTable,
@@ -51,7 +51,7 @@ export const STANDARD_WIKI_MANIFEST: NostrPostManifest = {
       id: 'content',
       type: 'string',
       uiPlugin: 'markdown',
-      mapTo: { kind: WIKI_KIND, target: 'content' },
+      mapTo: [{ kind: WIKI_KIND, target: 'content' }],
     },
   ],
 };
@@ -102,8 +102,7 @@ interface WikiEventParts {
 
 const isPresent = (v: unknown): boolean => v !== undefined && v !== null;
 
-const fieldTargets = (field: PostField): NostrTarget[] =>
-  Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+const fieldTargets = (field: PostField): NostrTarget[] => field.mapTo;
 
 /**
  * Applies `wikiConfig` templates. Precedence for the d-tag:

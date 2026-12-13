@@ -2,11 +2,11 @@
  * @stufftr/plugin-links - <str-links-view> and <str-links-input>
  *
  * The view shows a field's links (`.value`: a link, an entry, or a list), each as <str-link>: a
- * player, a site's button, a QR code or a link, by the rules. With `metadata.layout: 'cards'`
+ * player, a site's button, a QR code or a link, by the rules. With `input?.layout: 'cards'`
  * (or `grid-items`, which also makes the cards items of the parent's grid) each link is a card.
  * The input edits them: each link as its preview with Edit and Remove; Edit shows its text box
  * (a link, `https://` may be left out, or a site's embed code), and "Label and description"
- * its label, icon and description. "Add link" for more with `metadata.multiple`.
+ * its label, icon and description. "Add link" for more with `input?.multiple`.
  */
 
 import type { PostField } from '@stufftr/plugins/types';
@@ -40,7 +40,7 @@ export class StrLinksView extends StrElement {
   override render() {
     const entries = linkEntries(this.value, this.field);
     if (entries.length === 0) return nothing;
-    const cards = this.gridItems || this.field?.metadata?.layout === 'cards';
+    const cards = this.gridItems || this.field?.input?.layout === 'cards';
     return html`<div class=${cards ? 'cards' : 'embeds'}>
       ${entries.map(
         (entry) => html`<str-link
@@ -78,7 +78,7 @@ export class StrLinksInput extends StrElement {
   }
 
   get _multiple(): boolean {
-    return this.field?.metadata?.multiple === true;
+    return this.field?.input?.multiple === true;
   }
 
   get _current(): Row[] {

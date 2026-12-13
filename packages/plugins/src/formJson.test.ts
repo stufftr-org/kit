@@ -7,10 +7,20 @@ const manifest: NostrPostManifest = {
   id: 'test-v1',
   version: '1.0.0',
   fields: [
-    { id: 'title', type: 'string', uiPlugin: 'text', mapTo: { kind: 1, target: 'content' } },
-    { id: 'when', type: 'date', uiPlugin: 'date', mapTo: { kind: 1, target: 'tag', tagName: 'd' } },
-    { id: 'where', type: 'geo', uiPlugin: 'geo', mapTo: { kind: 1, target: 'tag', tagName: 'g' } },
-    { id: 'who', type: 'ref', uiPlugin: 'who', mapTo: { kind: 1, target: 'tag', tagName: 'a' } },
+    { id: 'title', type: 'string', uiPlugin: 'text', mapTo: [{ kind: 1, target: 'content' }] },
+    {
+      id: 'when',
+      type: 'date',
+      uiPlugin: 'date',
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'd' }],
+    },
+    {
+      id: 'where',
+      type: 'geo',
+      uiPlugin: 'geo',
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
+    },
+    { id: 'who', type: 'ref', uiPlugin: 'who', mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }] },
   ],
 };
 
