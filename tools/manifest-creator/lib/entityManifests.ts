@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { EXAMPLE_MANIFESTS } from './examples';
 
 let examplesRegistered = false;

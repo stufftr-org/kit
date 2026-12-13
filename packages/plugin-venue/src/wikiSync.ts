@@ -3,8 +3,8 @@
  * the post to it. Used by the venue plugin's beforePublish hook.
  */
 
-import { withExternalIdKinds } from '@stufftr/core/nip73';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { fetchEvents, getPublishRelays, publishToRelays, signEvent } from '@stufftr/signer';
 import {
   buildWikiATag,

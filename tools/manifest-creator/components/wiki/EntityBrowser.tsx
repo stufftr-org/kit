@@ -1,6 +1,6 @@
 'use client';
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   type EntitySearchResult,
   entitySnippet,

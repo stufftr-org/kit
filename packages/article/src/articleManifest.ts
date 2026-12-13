@@ -6,7 +6,7 @@
  * content. The d-tag is generated once and kept, so edits replace the article.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 /** NIP-23 long-form content */
 export const ARTICLE_KIND = 30023;

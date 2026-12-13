@@ -5,7 +5,7 @@
  * each of theirs. The accounts are listed on the device only, nothing about them is published.
  */
 
-import type { UnsignedNostrEvent } from '@stufftr/core/types';
+import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { SignedEvent } from './index';
 import { knownPublicKey, onKnownPublicKeyChange } from './knownPubkey';
 import { moveLegacyKeys } from './legacyStorage';

@@ -5,9 +5,9 @@
  * a post's short text and a section's stats.
  */
 
-import { eventUsesManifest } from '@stufftr/core/nip78';
-import { parsePostRoles } from '@stufftr/core/postRoles';
-import type { PostSection } from '@stufftr/core/types';
+import { eventUsesManifest } from '@stufftr/manifest/nip78';
+import { parsePostRoles } from '@stufftr/manifest/postRoles';
+import type { PostSection } from '@stufftr/manifest/types';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { referenceFilters, targetFilters } from './references';
 import { addressOf } from './threads';

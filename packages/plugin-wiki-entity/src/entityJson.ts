@@ -8,9 +8,9 @@
  * NIP-73 ids (`i` tags) the links give, to look the entities' pages up (`resolveEntities`).
  */
 
-import { parseFormJson } from '@stufftr/core/formJson';
-import { getFieldTargets } from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import { parseFormJson } from '@stufftr/manifest/formJson';
+import { getFieldTargets } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { formJsonSchema } from '@stufftr/plugins/formJson';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { nameFieldId } from '@stufftr/wiki';

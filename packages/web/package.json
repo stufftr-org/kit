@@ -46,6 +46,7 @@
     "@stufftr/core": "workspace:*",
     "@stufftr/list": "workspace:*",
     "@stufftr/local": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-date": "workspace:*",
     "@stufftr/plugin-geo": "workspace:*",
     "@stufftr/plugin-hashtag": "workspace:*",

@@ -3,7 +3,7 @@
  * photos make a photo post, a video a video post, a portrait video a short video.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 
 /**

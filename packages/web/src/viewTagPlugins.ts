@@ -5,11 +5,11 @@
  * already shows are left out.
  */
 
-import { fieldOptionLabel } from '@stufftr/core/enumOptions';
-import { fieldLabel, viewFieldOrder } from '@stufftr/core/manifest';
-import { getFieldsByKind, getFieldTargets } from '@stufftr/core/manifestMappings';
-import { isShownInNote, type NoteToken } from '@stufftr/core/noteContent';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import { isShownInNote, type NoteToken } from '@stufftr/core/nostr/noteContent';
+import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
+import { fieldLabel, viewFieldOrder } from '@stufftr/manifest/manifest';
+import { getFieldsByKind, getFieldTargets } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { html, nothing, type TemplateResult } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';

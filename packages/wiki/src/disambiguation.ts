@@ -1,4 +1,4 @@
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { interpolateTemplate, templateFieldIds, templateText } from './identity';
 import { normalizeDTag } from './normalizeDTag';
 import type { WikiManifest } from './types';

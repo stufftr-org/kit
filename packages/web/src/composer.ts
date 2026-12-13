@@ -4,9 +4,9 @@
  * Supports automatic signing and publishing via NIP-07
  */
 
-import { getActiveKinds, getSelectablePublishFormats } from '@stufftr/core/manifestMappings';
-import { type NostrPostManifest, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/core/types';
 import { missingUploadsIn } from '@stufftr/local';
+import { getActiveKinds, getSelectablePublishFormats } from '@stufftr/manifest/manifestMappings';
+import { type NostrPostManifest, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
 import {
   buildInitialFormData,
   type CoordinateOptions,

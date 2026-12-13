@@ -1,13 +1,9 @@
 import { parse, renderDjot } from '@djot/djot';
-import { fieldOptionLabel, matchFieldOption } from '@stufftr/core/enumOptions';
-import { withExternalIdKinds } from '@stufftr/core/nip73';
-import { manifestLabelTags } from '@stufftr/core/nip78';
-import type {
-  NostrPostManifest,
-  NostrTarget,
-  PostField,
-  UnsignedNostrEvent,
-} from '@stufftr/core/types';
+import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
+import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
+import { manifestLabelTags } from '@stufftr/manifest/nip78';
+import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { escapeInline } from './djotText';
 import { interpolateTemplate } from './identity';

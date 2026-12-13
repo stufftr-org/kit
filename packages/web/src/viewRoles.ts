@@ -4,9 +4,10 @@
  * lines, and each role as a row whose wiki page opens on demand.
  */
 
-import { fieldLabel } from '@stufftr/core/manifest';
-import { readPostRoles } from '@stufftr/core/postRoles';
-import type { DisplayableEvent, NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { fieldLabel } from '@stufftr/manifest/manifest';
+import { readPostRoles } from '@stufftr/manifest/postRoles';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { html, nothing, type TemplateResult } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';

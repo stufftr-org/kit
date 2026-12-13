@@ -7,9 +7,9 @@
  * clients that write no `D` day tags are found too. No DOM dependencies.
  */
 
-import { getFieldTargets } from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest } from '@stufftr/core/types';
 import { CALENDAR_KIND, currentLists, type ListRelayOptions } from '@stufftr/list';
+import { getFieldTargets } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
 import { isCalendarEventAddress } from './rsvp';

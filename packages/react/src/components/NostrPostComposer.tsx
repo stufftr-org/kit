@@ -4,8 +4,8 @@
  * React wrapper around the <str-post-composer> web component
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
 import type { OutboxItem } from '@stufftr/local';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { NostrPostSubmitDetail } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/web';
 import '@stufftr/web'; // Register web components

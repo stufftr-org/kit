@@ -44,6 +44,7 @@
     "@stufftr/chat": "workspace:*",
     "@stufftr/core": "workspace:*",
     "@stufftr/list": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/nsite": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/pwa": "workspace:*",

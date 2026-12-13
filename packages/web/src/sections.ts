@@ -8,7 +8,8 @@
  * show their manifest's sections with it.
  */
 
-import type { NostrPostManifest, PostSection } from '@stufftr/core/types';
+import { fetchManifestByATag } from '@stufftr/manifest/lookup';
+import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 import { entityManifests } from '@stufftr/plugins/entities';
 import {
   type AlsoLinkOption,
@@ -18,12 +19,7 @@ import {
   type SectionTarget,
   sectionStats,
 } from '@stufftr/posts';
-import {
-  DEFAULT_RELAYS,
-  fetchManifestByATag,
-  fetchProfiles,
-  type SignedEvent,
-} from '@stufftr/signer';
+import { DEFAULT_RELAYS, fetchProfiles, type SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';

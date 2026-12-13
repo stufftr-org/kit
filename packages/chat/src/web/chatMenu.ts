@@ -1,7 +1,7 @@
 /** Packages' items in the conversation's "⋯" menu, the same as posts have (Embed / Share…) */
 
 import '@stufftr/web/local-menu-item';
-import { encodeNpub } from '@stufftr/core/nip19';
+import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { type EventMenuItem, eventMenuItems } from '@stufftr/plugins/entities';
 import { isWithin } from '@stufftr/ui/web';
 import { groupRows, historyOf } from '../browser/history';

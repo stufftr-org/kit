@@ -3,7 +3,7 @@
  * the message, so in a private chat they are encrypted with it; plugins' publish hooks don't run.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import type { FieldType, PostField } from '@stufftr/plugins/types';
 import type { ChatField } from './chatForm';

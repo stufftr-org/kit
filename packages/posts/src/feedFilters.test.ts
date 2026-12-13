@@ -1,4 +1,4 @@
-import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/core/types';
+import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
 import { buildFeedFilters, interactionFilters } from './feedFilters';

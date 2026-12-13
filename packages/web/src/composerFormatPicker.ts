@@ -1,8 +1,8 @@
 import {
   getDefaultPublishFormat,
   getSelectablePublishFormats,
-} from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest, PublishFormat } from '@stufftr/core/types';
+} from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest, PublishFormat } from '@stufftr/manifest/types';
 import { html } from 'lit';
 
 export const renderPublishFormatPicker = (

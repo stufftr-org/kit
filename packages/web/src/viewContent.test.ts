@@ -1,5 +1,5 @@
-import { encodeNaddr } from '@stufftr/core/nip19';
-import { tokenizeNoteContent } from '@stufftr/core/noteContent';
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
+import { tokenizeNoteContent } from '@stufftr/core/nostr/noteContent';
 import { registerKindView } from '@stufftr/plugins/entities';
 import { describe, expect, it } from 'vitest';
 import { renderNoteContent } from './viewContent';

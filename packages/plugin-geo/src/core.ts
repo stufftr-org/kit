@@ -13,7 +13,7 @@
  *   9 chars ≈ ±2.4 m  (a door; chat shares places this way)
  */
 
-import { decodeGeohash, isValidGeohash } from '@stufftr/core/geohash';
+import { decodeGeohash, isValidGeohash } from '@stufftr/core/helpers/geohash';
 import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
 export interface GeoPluginConfig {
@@ -25,7 +25,7 @@ export interface GeoPluginConfig {
   allowSearch?: boolean;
 }
 
-export { decodeGeohash, encodeGeohash, type GeoCoordinates } from '@stufftr/core/geohash';
+export { decodeGeohash, encodeGeohash, type GeoCoordinates } from '@stufftr/core/helpers/geohash';
 
 // ── Plugin definition ───────────────────────────────────────────────
 

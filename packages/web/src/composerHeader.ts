@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { html, nothing } from 'lit';
 import { renderComposerMenu } from './composerOutbox';
 

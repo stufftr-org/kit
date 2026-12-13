@@ -8,7 +8,9 @@
     "useDefineForClassFields": false,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "paths": {
-      "@stufftr/core/types": ["../core/dist/types.d.ts"],
+      "@stufftr/core/nostr/*": ["../core/dist/nostr/*.d.ts"],
+      "@stufftr/core/helpers/*": ["../core/dist/helpers/*.d.ts"],
+      "@stufftr/manifest/*": ["../manifest/dist/*.d.ts"],
       "@stufftr/signer": ["../signer/dist/index.d.ts"],
       "@stufftr/plugins/registry": ["../plugins/dist/registry.d.ts"],
       "@stufftr/plugins/types": ["../plugins/dist/types.d.ts"],

@@ -1,4 +1,4 @@
-import type { NostrPostManifest, SignedEvent } from '@stufftr/core/types';
+import type { NostrPostManifest, SignedEvent } from '@stufftr/manifest/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock Nostr interface

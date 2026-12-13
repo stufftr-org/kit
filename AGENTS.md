@@ -26,7 +26,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 
 - Elements, primitive classes and tokens use the `str-` prefix (`<str-post-view>`, `str-button`,
   `--str-color-primary`; ADR-0017); TypeScript names that carry it too (`StrElement`, `strStyles`).
-- Data written to relays uses the `stufftr` namespace (`NAMESPACE` in `@stufftr/core/nip78`); code
+- Data written to relays uses the `stufftr` namespace (`NAMESPACE` in `@stufftr/manifest/nip78`); code
   that reads it also accepts `nostr-post` from before the rename (`NAMESPACES`, #648).
 - DOM events of elements use the element prefix (`str-post-published`); events on `window` the
   namespace (`stufftr:signing`).
@@ -60,8 +60,9 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 
 ### Dependencies
 
-- Framework agnostic: `@stufftr/core` has zero dependencies, and core/plugin logic must not
-  depend on React, Lit or the DOM. Framework code lives in `web`/`react` and in plugins'
+- Framework agnostic: `@stufftr/core` has zero dependencies (where applesauce has a helper, the
+  packages that need it import applesauce, and `core` doesn't wrap it), and manifest, core and
+  plugin logic must not depend on React, Lit or the DOM. Framework code lives in `web`/`react` and in plugins'
   `web` entry points.
 - A package's main entry (its logic) never imports its `/web` or `/react` entry, Lit, React or
   the DOM; `/web` and `/react` build on the main entry, not the other way round. Logic a UI needs
@@ -104,7 +105,13 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   depends on nothing of ours. Main entry framework-free (tokens as data, generated CSS, names);
   `/web` for Lit; later `/react`, `/react-native` or other UI libraries on the same tokens.
   `@stufftr/react` wraps the Lit components.
-- `@stufftr/core`, `signer`, `plugins`, `posts`, `web` (and `react`, `cdn`): the base. `posts` is
+- `@stufftr/core`: the base every package builds on, no dependencies (ADR-0011): Nostr events and
+  standard NIP helpers under `/nostr/*` (`nip19`, `comments`, `imeta`, …), plain helpers under
+  `/helpers/*` (`result`, `textNormalize`, …).
+- `@stufftr/manifest`: everything about manifests: the format, merging, mappings, storing
+  (`nip78`), finding a post's manifest (`lookup`), validation, the coordinator, update comments.
+  Framework-free; built on `core` and `signer` (for fetching).
+- `signer`, `plugins`, `posts`, `web` (and `react`, `cdn`): the base above them. `posts` is
   the UI-free logic of posts (kind 1 and manifest-made events, NIP-78 included): publishing,
   replies, threads, reactions, feeds, update comments; `web` (Lit) and `react` build their
   components on it and keep only components, templates and styles. `web` knows posts, the

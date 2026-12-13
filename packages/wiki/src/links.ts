@@ -1,5 +1,5 @@
-import { matchFieldOption } from '@stufftr/core/enumOptions';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import { matchFieldOption } from '@stufftr/manifest/enumOptions';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import type { ExternalIdLink } from './externalIds';
 import { templateText } from './identity';
 import type { WikiLinkTemplate, WikiManifest } from './types';

@@ -6,7 +6,6 @@
  * them. The outbox is passed in (in a browser `browserOutbox()` of @stufftr/local/web).
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
 import {
   deferredUploadsIn,
   deferUpload,
@@ -17,6 +16,7 @@ import {
   type OutboxItem,
   type OutboxUpload,
 } from '@stufftr/local';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 /** A draft's name: the form's first text */
 export const draftTitle = (formData: Record<string, unknown>, maxLength = 60): string => {

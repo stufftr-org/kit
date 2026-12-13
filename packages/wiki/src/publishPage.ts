@@ -5,7 +5,8 @@
  * (e.g. saving it to lists).
  */
 
-import type { NostrPostManifest, UnsignedNostrEvent } from '@stufftr/core/types';
+import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { runAfterPublish, runPublishHooks } from '@stufftr/plugins/publish';
 import {
   getPublicKey,

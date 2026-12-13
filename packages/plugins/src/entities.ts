@@ -11,7 +11,7 @@
  *   reference, for plugins that need one (e.g. the list field finding a venue's lists).
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 /**
  * A plugin's control for events made with a manifest: a custom element with `target`

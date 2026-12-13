@@ -6,8 +6,8 @@
  * detail. `manifest`, or `manifestRef` (an address or id, fetched). Parts: as the composer's fields.
  */
 
-import { getActiveKinds } from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { getActiveKinds } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { isFieldReadonly } from '@stufftr/posts';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';

@@ -4,8 +4,8 @@
  * `imeta` tags tell the details here, and a Blossom URL names its own hash.
  */
 
-import { blossomHash, typeOfExtension } from '@stufftr/core/blossom';
-import { imetaFiles, imetaTag, type MediaFileInfo } from '@stufftr/core/imeta';
+import { blossomHash, typeOfExtension } from '@stufftr/core/nostr/blossom';
+import { imetaFiles, imetaTag, type MediaFileInfo } from '@stufftr/core/nostr/imeta';
 import type { PostField } from '@stufftr/plugins/types';
 import type { MediaPluginConfig } from './core';
 import { toArray } from './values';

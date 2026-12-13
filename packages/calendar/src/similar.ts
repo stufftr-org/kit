@@ -6,7 +6,7 @@
  * the days (and `#g` for the area); this ranks what comes back. No DOM dependencies.
  */
 
-import { textWords } from '@stufftr/core/textNormalize';
+import { textWords } from '@stufftr/core/helpers/textNormalize';
 import {
   type DateValue,
   dateOfDayNumber,

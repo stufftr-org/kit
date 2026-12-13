@@ -1,7 +1,7 @@
 'use client';
 
-import { toEnumOption } from '@stufftr/core/enumOptions';
-import type { EnumOption, FieldOption, PostField } from '@stufftr/core/types';
+import { toEnumOption } from '@stufftr/manifest/enumOptions';
+import type { EnumOption, FieldOption, PostField } from '@stufftr/manifest/types';
 import { styles } from './fieldEditorStyles';
 
 interface OptionsEditorProps {

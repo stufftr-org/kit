@@ -9,7 +9,6 @@
  * composer's options (`composerOptionsManifest`).
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
 import {
   fail,
   ok,
@@ -18,6 +17,7 @@ import {
   type SettingValue,
   type SyncPart,
 } from '@stufftr/local';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 /** The manifest a preset posts with: a published one's address, a built-in id, or its JSON */
 export type PresetManifest = { address: string } | { id: string } | { json: NostrPostManifest };

@@ -16,6 +16,10 @@ const wikiEvent = (d: string, title: string, pubkey = 'pk') => ({
 });
 
 // Relay results for "bitcoin": general wiki articles plus one beer entity
+// The wiki view looks up the manifest of the page it shows: none here
+vi.mock('@stufftr/manifest/lookup', () => ({
+  fetchManifestForEvent: vi.fn(async () => undefined),
+}));
 vi.mock('@stufftr/signer', () => ({
   fetchEvents: vi.fn(async () => [
     wikiEvent('bitcoin', 'Bitcoin'),
@@ -24,8 +28,6 @@ vi.mock('@stufftr/signer', () => ({
     wikiEvent('bitcoin-beer', 'Bitcoin (Beer)', 'pk2'),
     wikiEvent('bitcoin-brewery', 'Bitcoin (Brewery)'),
   ]),
-  // The wiki view looks up the manifest of the page it shows: none here
-  fetchManifestForEvent: vi.fn(async () => undefined),
   // The wiki composer listens for it to show "Waiting for your signer…"
   SIGNING_EVENT: 'stufftr:signing',
 }));

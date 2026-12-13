@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WIKI_KIND } from './nip54';

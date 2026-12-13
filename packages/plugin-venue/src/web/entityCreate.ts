@@ -6,7 +6,7 @@
  * Dispatches `wiki-entity-created` with `{ dTag, pubkey, displayName }`.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import type { CreatedEntity } from '@stufftr/wiki';

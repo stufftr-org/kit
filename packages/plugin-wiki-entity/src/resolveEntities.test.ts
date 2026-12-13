@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { describe, expect, it, vi } from 'vitest';
 
 const fetchEvents = vi.fn();

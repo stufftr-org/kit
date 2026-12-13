@@ -7,9 +7,10 @@
  * for the post's editors and shows as a suggestion otherwise.
  */
 
-import { isAddressableKind } from '@stufftr/core/comments';
-import type { DisplayableEvent, EventBundle, NostrPostManifest } from '@stufftr/core/types';
+import { isAddressableKind } from '@stufftr/core/nostr/comments';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { destinationOf } from '@stufftr/local/private';
+import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
 import { extractPrefillFromEvent, publishUpdateComment } from '@stufftr/posts';
 import type { TemplateResult } from 'lit';
 import { html, nothing } from 'lit';

@@ -1,8 +1,8 @@
 /** Views of field plugins and manifests in messages; their code loads when a message needs it */
 
-import { coordinateEvents } from '@stufftr/core/coordinator';
+import { coordinateEvents } from '@stufftr/manifest/coordinator';
+import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import { pluginRegistry } from '@stufftr/plugins/registry';
-import { fetchManifestByATag } from '@stufftr/signer';
 import { type FieldValue, fieldForm } from '../fieldMessages';
 import type { TypedContent } from '../messages';
 import type { ChatMessage } from '../types';

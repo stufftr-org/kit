@@ -1,4 +1,4 @@
-import { encodeNpub } from '@stufftr/core/nip19';
+import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { describe, expect, it } from 'vitest';
 import { bitcoinAddress, bitcoinUri, btcAmount } from './bitcoin';
 import { paymentPlugin } from './core';

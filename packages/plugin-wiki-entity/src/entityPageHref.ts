@@ -6,7 +6,7 @@
  * where it is with `setEntityPageHref`; the view then links each page there. No DOM dependencies.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { WikiEntityData } from './core';
 
 /** An entity's page link in the app, for its type's manifest; undefined for none */

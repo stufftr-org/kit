@@ -1,6 +1,6 @@
 'use client';
 
-import type { PostField } from '@stufftr/core/types';
+import type { PostField } from '@stufftr/manifest/types';
 import { styles } from './fieldEditorStyles';
 
 interface VenueSettingsProps {

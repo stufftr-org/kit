@@ -1,9 +1,9 @@
 'use client';
 
-import { coordinateEvents } from '@stufftr/core/coordinator';
-import { prepareFormData } from '@stufftr/core/enrichment';
-import { getManifestAvailableKinds } from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { coordinateEvents } from '@stufftr/manifest/coordinator';
+import { prepareFormData } from '@stufftr/manifest/enrichment';
+import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import {
   NostrPostFeed,

@@ -36,6 +36,7 @@
   "license": "MIT",
   "dependencies": {
     "@stufftr/core": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "@stufftr/web": "workspace:*",

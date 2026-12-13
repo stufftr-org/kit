@@ -11,7 +11,7 @@ import type {
   FieldType,
   NostrPostManifest,
   NostrTarget,
-} from '@stufftr/core/types';
+} from '@stufftr/manifest/types';
 
 export type {
   EnumOption,
@@ -19,7 +19,7 @@ export type {
   FieldOption,
   FieldType,
   NostrTarget,
-} from '@stufftr/core/types';
+} from '@stufftr/manifest/types';
 
 export interface FieldVisibility {
   edit?: 'visible' | 'hidden' | 'readonly';

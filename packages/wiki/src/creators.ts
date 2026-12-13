@@ -9,7 +9,7 @@
  * `wiki-entity-created` with `{ dTag, pubkey, displayName }`.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 export interface EntityCreator {
   /** The form's custom element, e.g. `str-venue-entity-create` */

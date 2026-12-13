@@ -1,0 +1,37 @@
+{
+  "name": "@stufftr/manifest",
+  "version": "0.1.0",
+  "description": "Manifests of stufftr: the format, merging, mapping fields to events, storing and finding manifests, validation",
+  "type": "module",
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir src",
+    "test:watch": "vitest --dir src",
+    "test:ui": "vitest --ui --dir src",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@stufftr/core": "workspace:*",
+    "@stufftr/signer": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "keywords": [
+    "nostr",
+    "manifest",
+    "validation",
+    "event-coordination",
+    "headless"
+  ],
+  "author": "",
+  "license": "MIT"
+}

@@ -1,5 +1,5 @@
-import type { ManifestList, NostrPostManifest } from '@stufftr/core/types';
 import { listField } from '@stufftr/list';
+import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
 
 /**
  * Lists the examples' entity types offer (`lists`). A list's d-tag is

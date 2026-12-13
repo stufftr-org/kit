@@ -3,7 +3,8 @@
  * <str-post-view>'s header, e.g. the list plugin's Save for manifests with `lists`
  */
 
-import type { DisplayableEvent, NostrPostManifest } from '@stufftr/core/types';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { eventActionsFor } from '@stufftr/plugins/entities';
 import { nothing } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';

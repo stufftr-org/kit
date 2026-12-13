@@ -6,7 +6,7 @@
  * artist's or a venue's upcoming gigs. Other items of the section are left out.
  */
 
-import type { PostSection } from '@stufftr/core/types';
+import type { PostSection } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import { StrElement } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';

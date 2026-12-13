@@ -1,7 +1,7 @@
 'use client';
 
-import { resolveManifest } from '@stufftr/core/manifest';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { resolveManifest } from '@stufftr/manifest/manifest';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { useEffect, useRef, useState } from 'react';
 import { ColorSchemeSwitch } from '../components/ColorSchemeSwitch';
 import { EmbedPanel } from '../components/EmbedPanel';
@@ -49,7 +49,7 @@ async function fetchParentManifests(
   // Example manifests are parents by their id (e.g. the BJCP style list); others come from relays
   await registerEntityManifests();
   const { getEntityManifest } = await import('@stufftr/wiki');
-  const { fetchManifestByATag } = await import('@stufftr/signer');
+  const { fetchManifestByATag } = await import('@stufftr/manifest/lookup');
   if (signal.aborted) return [];
   const results = await Promise.all(
     refs.map(async (ref) => getEntityManifest(ref) ?? (await fetchManifestByATag(ref))?.manifest)

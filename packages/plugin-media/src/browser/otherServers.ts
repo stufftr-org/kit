@@ -1,6 +1,6 @@
 /** The same file on other Blossom servers, for an image that fails to load */
 
-import { blossomFallbacks } from '@stufftr/core/blossom';
+import { blossomFallbacks } from '@stufftr/core/nostr/blossom';
 import { fetchBlossomServers } from '@stufftr/signer';
 
 /**

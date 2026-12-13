@@ -1,8 +1,8 @@
 /** A gig draft before publishing: as an event to preview, and gigs that may be the same one */
 
 import { agendaFilter, fromSource, importedFilter, similarEvents } from '@stufftr/calendar';
-import { coordinateEvents } from '@stufftr/core/coordinator';
-import type { PostField } from '@stufftr/core/types';
+import { coordinateEvents } from '@stufftr/manifest/coordinator';
+import type { PostField } from '@stufftr/manifest/types';
 import type { DateValue } from '@stufftr/plugin-date';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { fetchEvents, type SignedEvent } from '@stufftr/signer';

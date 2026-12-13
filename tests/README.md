@@ -30,7 +30,7 @@ pnpm test:all
 pnpm test
 
 # Run specific package tests
-pnpm --filter @stufftr/core test
+pnpm --filter @stufftr/manifest test
 
 # Watch mode
 pnpm test:watch
@@ -65,7 +65,8 @@ cd packages/plugin-geo && pnpm test
 
 Each package has its own unit tests:
 
-- **@stufftr/core**: Tests for manifest validation, event coordination, NIP-78 utilities
+- **@stufftr/manifest**: Tests for manifest validation, event coordination, NIP-78 utilities
+- **@stufftr/core**: Tests for the Nostr and plain helpers
   - `manifest.test.ts`: Manifest validation and utility functions
   - `coordinator.test.ts`: Event coordination and form data validation
   - `nip78.test.ts`: NIP-78 manifest storage utilities

@@ -1,8 +1,8 @@
 import { ARTICLE_MANIFEST } from '@stufftr/article';
 import { CALENDAR_EVENT_MANIFEST } from '@stufftr/calendar';
-import type { NostrPostManifest } from '@stufftr/core/types';
-import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/core/types';
 import { listField } from '@stufftr/list';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
 import type { WikiManifest } from '@stufftr/wiki';
 import { BEER_LISTS, SAVE_PLACE_MANIFEST, VENUE_LISTS } from './listExamples';
 import bjcpStyleManifest from './manifests/beerStyleBjcp2021.json';

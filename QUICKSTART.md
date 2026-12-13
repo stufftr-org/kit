@@ -141,7 +141,7 @@ export default App;
 
 ```tsx
 import { NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 import "@stufftr/plugin-markdown";
 import "@stufftr/plugin-geo";
 import "@stufftr/plugin-media";
@@ -318,8 +318,9 @@ pnpm add @stufftr/core
 ### Basic Usage
 
 ```typescript
-import { coordinateEvents, validateManifest } from "@stufftr/core";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest } from "@stufftr/manifest/manifest";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 // 1. Define your manifest
 const manifest: NostrPostManifest = {

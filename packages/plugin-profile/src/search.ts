@@ -5,7 +5,7 @@
  * they're configurable. No DOM dependencies.
  */
 
-import { encodeNpub } from '@stufftr/core/nip19';
+import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fetchEvents, type NostrProfile, newestProfiles } from '@stufftr/signer';
 
 /** Relays searched by default (NIP-50 on kind 0) */

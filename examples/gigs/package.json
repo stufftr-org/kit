@@ -20,6 +20,7 @@
     "@stufftr/core": "workspace:*",
     "@stufftr/embed": "workspace:*",
     "@stufftr/local": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-date": "workspace:*",
     "@stufftr/plugin-geo": "workspace:*",
     "@stufftr/plugin-hashtag": "workspace:*",

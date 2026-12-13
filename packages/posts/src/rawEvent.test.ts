@@ -1,4 +1,4 @@
-import { decodeNaddr } from '@stufftr/core/nip19';
+import { decodeNaddr } from '@stufftr/core/nostr/nip19';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
 import { rawEventData } from './rawEvent';

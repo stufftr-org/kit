@@ -7,7 +7,7 @@
  * out. Value: list addresses, and `new:<title>` for lists to create.
  */
 
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';

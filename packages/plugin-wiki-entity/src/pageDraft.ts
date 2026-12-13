@@ -5,7 +5,7 @@
  * (`createEntityPage`), as the venue hub does for venues. One signature per page, with the post.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { entityNameField, type WikiEntityData } from './core';
 
 /** What the create dialog's `<str-wiki-composer>` submits (`str-wiki-submit`) */

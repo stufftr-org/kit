@@ -4,8 +4,8 @@
  * or the empty form, filled in by hand.
  */
 
-import { findJsonObject } from '@stufftr/core/formJson';
 import { browserOutbox } from '@stufftr/local/browser';
+import { findJsonObject } from '@stufftr/manifest/formJson';
 import type { OpenedDraft } from '@stufftr/posts';
 import { openDraft } from '@stufftr/web';
 import { useEffect, useRef, useState } from 'react';

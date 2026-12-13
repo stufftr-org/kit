@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
 import { renderTagPlugins } from './viewTagPlugins';

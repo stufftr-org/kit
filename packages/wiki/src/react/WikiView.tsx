@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { useEffect, useRef } from 'react';
 import '@stufftr/wiki/web';
 import type { WikiResolverFunction } from '@stufftr/wiki';

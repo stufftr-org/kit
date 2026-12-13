@@ -3,8 +3,9 @@
  * section): a photo added to a gig can also show on its venue's page and an artist's page.
  */
 
-import { refAddresses } from '@stufftr/core/postRoles';
-import type { DisplayableEvent, NostrPostManifest, PostSection } from '@stufftr/core/types';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { refAddresses } from '@stufftr/manifest/postRoles';
+import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 import { DEFAULT_RELAYS, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { targetFilters } from './references';
 import { newestItems } from './sections';

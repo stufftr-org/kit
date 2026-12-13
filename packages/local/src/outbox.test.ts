@@ -1,4 +1,4 @@
-import type { NostrTag } from '@stufftr/core/types';
+import type { NostrTag } from '@stufftr/core/nostr/event';
 import type { SignedEntry, SignedEvent } from '@stufftr/signer';
 import { describe, expect, it, vi } from 'vitest';
 import {

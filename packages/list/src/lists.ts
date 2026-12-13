@@ -5,7 +5,8 @@
  * (`signAndPublish`), so test mode (dry run) and the user's relays apply.
  */
 
-import type { NostrTag, Result } from '@stufftr/core/types';
+import type { Result } from '@stufftr/core/helpers/result';
+import type { NostrTag } from '@stufftr/core/nostr/event';
 import {
   DEFAULT_RELAYS,
   type FetchFilter,

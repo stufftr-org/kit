@@ -5,7 +5,7 @@
  * or timed (31923), and the date field writes the matching `start`/`end` tags.
  */
 
-import type { NostrPostManifest, NostrTarget } from '@stufftr/core/types';
+import type { NostrPostManifest, NostrTarget } from '@stufftr/manifest/types';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 
 const bothKinds = (target: Omit<NostrTarget, 'kind'>): NostrTarget[] => [

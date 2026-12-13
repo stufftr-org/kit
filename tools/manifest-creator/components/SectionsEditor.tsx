@@ -1,6 +1,6 @@
 'use client';
 
-import type { PostSection } from '@stufftr/core/types';
+import type { PostSection } from '@stufftr/manifest/types';
 import { styles } from './fieldEditorStyles';
 import { useListKeys } from './useListKeys';
 

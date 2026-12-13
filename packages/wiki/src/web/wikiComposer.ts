@@ -1,5 +1,5 @@
-import { fieldDescription, fieldLabel } from '@stufftr/core/manifest';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { SIGNING_EVENT, type SigningDetail } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';

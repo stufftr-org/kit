@@ -7,7 +7,7 @@
  * wiki client shows as links; reading matches those links to the `a` tags.
  */
 
-import type { NostrTarget, PostField } from '@stufftr/core/types';
+import type { NostrTarget, PostField } from '@stufftr/manifest/types';
 import { escapeInline } from './djotText';
 import { templateText } from './identity';
 import { normalizeDTag } from './normalizeDTag';

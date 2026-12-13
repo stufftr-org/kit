@@ -6,7 +6,7 @@
  * published.
  */
 
-import { findJsonObject } from '@stufftr/core/formJson';
+import { findJsonObject } from '@stufftr/manifest/formJson';
 import { keepKnownLinks } from '@stufftr/plugin-links';
 import type { WikiEntityData } from '@stufftr/plugin-wiki-entity';
 import { formJsonSchema, parseFormJson } from '@stufftr/plugins/formJson';

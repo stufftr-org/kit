@@ -8,7 +8,7 @@
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/menu-button';
-import { encodeNpub } from '@stufftr/core/nip19';
+import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fetchProfiles } from '@stufftr/signer';
 import '@stufftr/plugin-markdown/web/wysiwyg';
 import type { StrMarkdownWysiwyg } from '@stufftr/plugin-markdown/web/wysiwyg';

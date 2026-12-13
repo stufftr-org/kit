@@ -5,7 +5,7 @@
  * user's relays apply. No DOM dependencies.
  */
 
-import type { Result } from '@stufftr/core/types';
+import type { Result } from '@stufftr/core/helpers/result';
 import {
   DEFAULT_RELAYS,
   fetchEvents,

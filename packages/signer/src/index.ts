@@ -4,7 +4,7 @@
  * Shared signing/publishing code for @stufftr/web and @stufftr/react
  */
 
-import type { UnsignedNostrEvent } from '@stufftr/core/types';
+import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { isDryRun, logDryRunEvent } from './dryRun';
 import { captured, type PublishOptions, publishToRelay } from './publishRelay';
 import { withCaptureTags } from './publishSigned';
@@ -402,16 +402,6 @@ export {
   setPublishCapture,
 } from './publishSigned';
 
-export {
-  fetchManifestByATag,
-  fetchManifestsByATags,
-  fetchManifestForEvent,
-  type EventManifest,
-  type ManifestSource,
-  getCachedManifest,
-  clearManifestCache,
-  _manifestCache,
-} from './manifest';
 export {
   INDEXER_RELAYS,
   fetchUserRelays,

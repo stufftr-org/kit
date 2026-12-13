@@ -3,7 +3,7 @@
  * selects, for fields without a plugin input
  */
 
-import type { PostField } from '@stufftr/core/types';
+import type { PostField } from '@stufftr/manifest/types';
 import { html } from 'lit';
 import { renderEnumControl } from './enumControl';
 import type { WikiComposerMessages } from './wikiComposerMessages';

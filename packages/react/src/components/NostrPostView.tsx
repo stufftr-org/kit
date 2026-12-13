@@ -11,7 +11,7 @@ import { useEffect, useRef } from 'react';
 // Extend HTMLElement for the web component
 interface NostrPostViewElement extends HTMLElement {
   event?: SignedEvent;
-  manifest?: import('@stufftr/core/types').NostrPostManifest;
+  manifest?: import('@stufftr/manifest/types').NostrPostManifest;
   linkedEvents?: SignedEvent[];
   interactionEvents?: SignedEvent[];
   showKind?: boolean;
@@ -43,7 +43,7 @@ export interface NostrPostViewProps {
   /** The primary event to display */
   event: SignedEvent;
   /** Manifest for plugin-aware rendering */
-  manifest?: import('@stufftr/core/types').NostrPostManifest;
+  manifest?: import('@stufftr/manifest/types').NostrPostManifest;
   /** Linked events (e.g. NIP-78 data) that are part of this multi-event post */
   linkedEvents?: SignedEvent[];
   /** Interaction events (e.g. kind 1 update comments) related to the primary event */

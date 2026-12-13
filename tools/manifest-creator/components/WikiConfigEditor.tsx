@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { WikiManifest } from '@stufftr/wiki';
 import { WikiLinksEditor } from './WikiLinksEditor';
 

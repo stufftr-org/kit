@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { fetchEvents, fetchEventsFromRelay } from '@stufftr/signer';
 import { entityDTagFor } from './disambiguation';
 import { DEFAULT_WIKI_RELAYS, WIKI_KIND } from './nip54';

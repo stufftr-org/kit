@@ -1,5 +1,5 @@
-import { isUpdateComment } from '@stufftr/core/eventUpdates';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { isUpdateComment } from '@stufftr/manifest/eventUpdates';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { loadProfilesForEvents, mergeUniqueEvents, type ReplyTarget } from '@stufftr/posts';
 import type { NostrProfile } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';

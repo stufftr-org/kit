@@ -9,7 +9,7 @@
  * `no-<id>` on the menu or anything around it leaves an item out (`no-embed`, `no-local`).
  */
 
-import type { DisplayableEvent } from '@stufftr/core/types';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { type EventMenuItem, eventMenuItems } from '@stufftr/plugins/entities';
 import { type RawEventData, rawEventData } from '@stufftr/posts';
 import { DRY_RUN_CHANGE_EVENT, getDryRunEntries, type SignedEvent } from '@stufftr/signer';

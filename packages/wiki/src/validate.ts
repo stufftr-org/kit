@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 
 const isEmpty = (value: unknown): boolean =>

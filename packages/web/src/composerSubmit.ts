@@ -3,7 +3,7 @@
  * `@stufftr/posts` (validateAndCoordinate, publishWithHooks, …).
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { publishSummaries } from '@stufftr/plugins/publish';
 import type { PublishWithHooksResult } from '@stufftr/posts';
 import { html, type TemplateResult } from 'lit';

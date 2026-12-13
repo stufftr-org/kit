@@ -3,7 +3,7 @@
  * as text. Which attributes an element has is read in `/web` (`elementOptions`).
  */
 
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 
 export type OptionKind = 'boolean' | 'string' | 'number' | 'list' | 'json';
 

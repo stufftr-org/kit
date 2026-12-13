@@ -7,7 +7,7 @@
  * strips it, so it never ends up in a field's text.
  */
 
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { serializeForTable } from './infoboxTable';
 import { isRoleField } from './roleRefs';

@@ -10,8 +10,8 @@ field descriptions as help text, and views show them as a tooltip on the label. 
 people filling in and reading posts. This file documents the keys; a manifest's own descriptions
 document its fields.
 
-Types: `NostrPostManifest`, `PostField` and `FieldMetadata` in `@stufftr/core/types`;
-`WikiManifest` in `@stufftr/wiki`. Validation: `validateManifest` in `@stufftr/core/manifest`.
+Types: `NostrPostManifest`, `PostField` and `FieldMetadata` in `@stufftr/manifest/types`;
+`WikiManifest` in `@stufftr/wiki`. Validation: `validateManifest` in `@stufftr/manifest/manifest`.
 
 - [Manifest](#manifest)
 - [Fields](#fields)

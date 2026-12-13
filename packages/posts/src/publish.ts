@@ -4,16 +4,16 @@
  * the bundle, and the plugins' after-publish steps
  */
 
-import { coordinateEvents } from '@stufftr/core/coordinator';
-import { prepareFormData } from '@stufftr/core/enrichment';
-import { fieldLabel, validateManifest } from '@stufftr/core/manifest';
-import { getActiveKinds, getFieldTargets } from '@stufftr/core/manifestMappings';
-import { MANIFEST_D_TAG_PREFIX } from '@stufftr/core/nip78';
+import { coordinateEvents } from '@stufftr/manifest/coordinator';
+import { prepareFormData } from '@stufftr/manifest/enrichment';
+import { fieldLabel, validateManifest } from '@stufftr/manifest/manifest';
+import { getActiveKinds, getFieldTargets } from '@stufftr/manifest/manifestMappings';
+import { MANIFEST_D_TAG_PREFIX } from '@stufftr/manifest/nip78';
 import type {
   EventBundle,
   FormData as NostrFormData,
   NostrPostManifest,
-} from '@stufftr/core/types';
+} from '@stufftr/manifest/types';
 import { publishBlockers, waitForPublishBlockers } from '@stufftr/plugins/activity';
 import { runAfterPublish, runPublishHooks } from '@stufftr/plugins/publish';
 import { pluginRegistry } from '@stufftr/plugins/registry';

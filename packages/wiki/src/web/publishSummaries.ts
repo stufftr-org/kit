@@ -4,7 +4,7 @@
  * show is published by the plugins' beforePublish hooks (runBeforePublish).
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { publishSummaries } from '@stufftr/plugins/publish';
 import type { TemplateResult } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';

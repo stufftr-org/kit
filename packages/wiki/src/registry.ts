@@ -1,6 +1,6 @@
-import { resolveManifest } from '@stufftr/core/manifest';
-import type { NostrPostManifest } from '@stufftr/core/types';
-import { fetchManifestByATag } from '@stufftr/signer';
+import { fetchManifestByATag } from '@stufftr/manifest/lookup';
+import { resolveManifest } from '@stufftr/manifest/manifest';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 /** Entity manifests by id, and by the `30078:` address they were fetched from */
 const entityManifests = new Map<string, NostrPostManifest>();

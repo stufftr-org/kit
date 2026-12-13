@@ -3,7 +3,7 @@
  *
  * Simulates a Nostr relay with event storage, querying, and subscription support.
  */
-import type { UnsignedNostrEvent } from '@stufftr/core/types';
+import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 
 export interface SignedNostrEvent extends UnsignedNostrEvent {
   id: string;

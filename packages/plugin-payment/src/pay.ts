@@ -9,7 +9,7 @@
  * replaceable (`PayDeps`) for tests and other apps.
  */
 
-import { encodeLnurl } from '@stufftr/core/nip19';
+import { encodeLnurl } from '@stufftr/core/nostr/nip19';
 import type { Result } from '@stufftr/plugins/types';
 import {
   DEFAULT_RELAYS,

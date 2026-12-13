@@ -11,7 +11,7 @@
  * Dispatches 'str-list-change' with { detail: { list } } after a list was published.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { panelPosition } from '@stufftr/plugins/panelPosition';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';

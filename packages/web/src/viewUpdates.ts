@@ -3,7 +3,7 @@
  * `@stufftr/posts`' updates and `@stufftr/core/eventUpdates`.
  */
 
-import type { DisplayableEvent } from '@stufftr/core/types';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { appliedUpdates } from '@stufftr/posts';
 import type { TemplateResult } from 'lit';
 import { html, nothing } from 'lit';

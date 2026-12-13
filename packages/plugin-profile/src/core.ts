@@ -6,7 +6,7 @@
  * mention). No DOM dependencies — safe for SSR/Node.
  */
 
-import { decodeProfile, encodeNpub } from '@stufftr/core/nip19';
+import { decodeProfile, encodeNpub } from '@stufftr/core/nostr/nip19';
 import type {
   NostrUIPlugin,
   PostField,

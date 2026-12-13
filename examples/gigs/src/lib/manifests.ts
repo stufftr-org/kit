@@ -4,7 +4,7 @@
  */
 
 import { CALENDAR_EVENT_MANIFEST } from '@stufftr/calendar';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import type { WikiManifest } from '@stufftr/wiki';
 
 /** An artist's wiki page (NIP-54): name, genres and media links shown as players */

@@ -5,15 +5,15 @@
  * using manifest field definitions and plugin view components.
  */
 
-import { fieldOptionLabel } from '@stufftr/core/enumOptions';
-import { fieldDescription, fieldLabel } from '@stufftr/core/manifest';
+import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
+import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import {
   getFieldsByKind,
   getFieldTargets,
   isStructuredContentKind,
   type ResolvedPostField,
-} from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+} from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';

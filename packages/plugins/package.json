@@ -57,7 +57,8 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@stufftr/core": "workspace:*"
+    "@stufftr/core": "workspace:*",
+    "@stufftr/manifest": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

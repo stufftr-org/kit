@@ -23,8 +23,8 @@ interface NostrPostFeedElement extends HTMLElement {
   tagFilters?: Record<string, string[]>;
   excludeFields?: string[];
   filters?: FetchFilter[];
-  manifest?: import('@stufftr/core/types').NostrPostManifest;
-  commentManifest?: import('@stufftr/core/types').NostrPostManifest;
+  manifest?: import('@stufftr/manifest/types').NostrPostManifest;
+  commentManifest?: import('@stufftr/manifest/types').NostrPostManifest;
   showKind?: boolean;
   showTags?: boolean;
   commentsEnabled?: boolean;
@@ -88,9 +88,9 @@ export interface NostrPostFeedProps {
   /** Advanced: multiple REQ filter objects sent in a single subscription */
   filters?: FetchFilter[];
   /** Manifest for plugin-aware rendering */
-  manifest?: import('@stufftr/core/types').NostrPostManifest;
+  manifest?: import('@stufftr/manifest/types').NostrPostManifest;
   /** Manifest used for standard kind 1 comment composer in the feed */
-  commentManifest?: import('@stufftr/core/types').NostrPostManifest;
+  commentManifest?: import('@stufftr/manifest/types').NostrPostManifest;
   /** Show each post's collapsed "All data" section (kind, author, ID, time, all tags, content) */
   showKind?: boolean;
   /** Same as showKind */

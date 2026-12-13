@@ -38,6 +38,7 @@
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/list": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-date": "workspace:*",
     "@stufftr/plugin-media": "workspace:*",
     "@stufftr/plugin-profile": "workspace:*",

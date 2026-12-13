@@ -1,7 +1,7 @@
 'use client';
 
-import { getManifestAvailableKinds, getUsedKinds } from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import { getManifestAvailableKinds, getUsedKinds } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { useRef } from 'react';
 import { EXAMPLE_MANIFESTS } from '../lib/examples';
 import { FieldEditor } from './FieldEditor';

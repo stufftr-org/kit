@@ -11,7 +11,7 @@
  * `saveField` the post manifest's own.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { entityManifests } from '@stufftr/plugins/entities';
 import type { NostrUIPlugin, PostField } from '@stufftr/plugins/types';
 import {

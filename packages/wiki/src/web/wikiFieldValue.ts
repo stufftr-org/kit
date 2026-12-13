@@ -3,8 +3,8 @@
  * (e.g. links as players, a venue with its map), else as text
  */
 
-import { fieldOptionLabel } from '@stufftr/core/enumOptions';
-import type { PostField } from '@stufftr/core/types';
+import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
+import type { PostField } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { templateText } from '../identity';

@@ -1,7 +1,7 @@
 'use client';
 
-import { getFieldTargets, isStructuredContentKind } from '@stufftr/core/manifestMappings';
-import type { NostrTarget, PostField } from '@stufftr/core/types';
+import { getFieldTargets, isStructuredContentKind } from '@stufftr/manifest/manifestMappings';
+import type { NostrTarget, PostField } from '@stufftr/manifest/types';
 import { AdditionalMappings } from './AdditionalMappings';
 import { EntityManifestInput, WIKI_MANIFEST_KEYS } from './EntityManifestInput';
 import { styles } from './fieldEditorStyles';

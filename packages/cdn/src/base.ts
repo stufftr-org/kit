@@ -16,33 +16,6 @@ import '@stufftr/local/web/storage';
 import '@stufftr/ui/web/dialog-button';
 import '@stufftr/ui/web/menu-button';
 
-export { coordinateEvents, validateFormData } from '@stufftr/core/coordinator';
-export {
-  fieldOptionLabel,
-  groupFieldOptions,
-  matchFieldOption,
-} from '@stufftr/core/enumOptions';
-export { findJsonObject, PUBLISH_FORMAT_KEY } from '@stufftr/core/formJson';
-// Core manifest & coordination
-export {
-  fieldDescription,
-  fieldLabel,
-  findFieldById,
-  getFieldsByKind,
-  getRequiredFields,
-  getUsedKinds,
-  validateManifest,
-} from '@stufftr/core/manifest';
-// NIP-19 addresses (`kind:pubkey:d-tag` ↔ `naddr1…`), e.g. for links to an event; LNURLs (LUD-01)
-export {
-  decodeLnurl,
-  decodeNaddr,
-  decodeProfile,
-  encodeLnurl,
-  encodeNaddr,
-  encodeNevent,
-  encodeNpub,
-} from '@stufftr/core/nip19';
 // Where an event comes from (NIP-48 proxy tags): imported and bridged events
 export {
   PROXY_PROTOCOLS,
@@ -52,8 +25,17 @@ export {
   proxyTag,
   siteOf,
   sourceUrl,
-} from '@stufftr/core/proxy';
-export { type PostSection, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/core/types';
+} from '@stufftr/core/helpers/proxy';
+// NIP-19 addresses (`kind:pubkey:d-tag` ↔ `naddr1…`), e.g. for links to an event; LNURLs (LUD-01)
+export {
+  decodeLnurl,
+  decodeNaddr,
+  decodeProfile,
+  encodeLnurl,
+  encodeNaddr,
+  encodeNevent,
+  encodeNpub,
+} from '@stufftr/core/nostr/nip19';
 // A component as a snippet or a page to put online (<str-post-embed>, "Embed / Share")
 export { buildEmbed, buildPage, EMBED_COMPONENTS, embedForEvent } from '@stufftr/embed';
 export { loadEmbed } from '@stufftr/embed/web';
@@ -132,6 +114,33 @@ export {
   spaces,
 } from '@stufftr/local/private';
 export { DEFAULT_OUTBOX_MESSAGES, type OutboxMessages } from '@stufftr/local/web';
+export { coordinateEvents, validateFormData } from '@stufftr/manifest/coordinator';
+export {
+  fieldOptionLabel,
+  groupFieldOptions,
+  matchFieldOption,
+} from '@stufftr/manifest/enumOptions';
+export { findJsonObject, PUBLISH_FORMAT_KEY } from '@stufftr/manifest/formJson';
+export {
+  clearManifestCache,
+  type EventManifest,
+  fetchManifestByATag,
+  fetchManifestForEvent,
+  fetchManifestsByATags,
+  getCachedManifest,
+  type ManifestSource,
+} from '@stufftr/manifest/lookup';
+// Core manifest & coordination
+export {
+  fieldDescription,
+  fieldLabel,
+  findFieldById,
+  getFieldsByKind,
+  getRequiredFields,
+  getUsedKinds,
+  validateManifest,
+} from '@stufftr/manifest/manifest';
+export { type PostSection, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
 export { deploySite } from '@stufftr/nsite';
 // Background work (uploads, relay sends) shown by <str-activity> in a corner of the page
 export {
@@ -225,24 +234,18 @@ export {
   cachedEvents,
   clearDryRunEntries,
   clearEventCache,
-  clearManifestCache,
   DRY_RUN_CHANGE_EVENT,
   type DryRunChangeDetail,
   type DryRunEntry,
   type DryRunPublishResult,
   dryRunBundle,
   dryRunEvents,
-  type EventManifest,
   fetchBlossomServers,
   fetchEvents,
   fetchEventsFromRelay,
-  fetchManifestByATag,
-  fetchManifestForEvent,
-  fetchManifestsByATags,
   fetchProfile,
   fetchProfiles,
   fetchUserRelays,
-  getCachedManifest,
   getCachedProfile,
   getDryRunEntries,
   getPublicKey,
@@ -254,7 +257,6 @@ export {
   isSignerTimeout,
   KNOWN_PUBKEY_EVENT,
   knownPublicKey,
-  type ManifestSource,
   type NostrProfile,
   newerOnRelays,
   onKnownPublicKeyChange,

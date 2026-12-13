@@ -6,7 +6,7 @@
  * Framework-free: each composer renders the summary elements itself.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { pluginRegistry } from './registry';
 import type { NostrUIPlugin, PostField, PublishedEvent } from './types';
 

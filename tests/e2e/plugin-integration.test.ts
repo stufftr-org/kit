@@ -2,9 +2,9 @@
  * E2E tests for plugin integration with coordinator
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { coordinateEvents } from '../../packages/core/src/coordinator';
-import { prepareFormData } from '../../packages/core/src/enrichment';
-import type { FormData, NostrPostManifest, PostField } from '../../packages/core/src/types';
+import { coordinateEvents } from '../../packages/manifest/src/coordinator';
+import { prepareFormData } from '../../packages/manifest/src/enrichment';
+import type { FormData, NostrPostManifest, PostField } from '../../packages/manifest/src/types';
 import { datePlugin } from '../../packages/plugin-date/src/core';
 import { encodeGeohash, geoPlugin } from '../../packages/plugin-geo/src/core';
 import { hashtagPlugin, normalizeTag } from '../../packages/plugin-hashtag/src/core';

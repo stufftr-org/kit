@@ -4,7 +4,7 @@
  * section (VENUE_SECTIONS), which offers "Add" with it.
  */
 
-import type { NostrPostManifest, PostSection } from '@stufftr/core/types';
+import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 
 const ALL = [20, 21, 22];
 

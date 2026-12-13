@@ -5,20 +5,16 @@
  * Parsing and applying update comments is `@stufftr/core/eventUpdates`.
  */
 
-import { isCommentKind } from '@stufftr/core/comments';
+import { isCommentKind } from '@stufftr/core/nostr/comments';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import {
   isUpdateComment,
   parseUpdateComment,
   tryParseJsonObject,
-} from '@stufftr/core/eventUpdates';
-import { getFieldsByKind, isStructuredContentKind } from '@stufftr/core/manifestMappings';
-import { readPostRoles } from '@stufftr/core/postRoles';
-import type {
-  DisplayableEvent,
-  NostrPostManifest,
-  NostrTarget,
-  PostField,
-} from '@stufftr/core/types';
+} from '@stufftr/manifest/eventUpdates';
+import { getFieldsByKind, isStructuredContentKind } from '@stufftr/manifest/manifestMappings';
+import { readPostRoles } from '@stufftr/manifest/postRoles';
+import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 
 /**

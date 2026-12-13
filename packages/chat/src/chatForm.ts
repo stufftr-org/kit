@@ -5,7 +5,7 @@
  * shorthand for the usual form.
  */
 
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 
 /** A field of the chat's form: what a post field has, without where it goes in an event */
 export type ChatField = Pick<PostField, 'id' | 'type' | 'uiPlugin'> &

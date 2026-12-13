@@ -7,7 +7,7 @@
  * shows on its own (`setEntityPageHref`) is linked there too ("Open page").
  */
 
-import { fieldLabel } from '@stufftr/core/manifest';
+import { fieldLabel } from '@stufftr/manifest/manifest';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import type { WikiEvent } from '@stufftr/wiki';

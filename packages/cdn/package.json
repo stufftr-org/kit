@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "CDN bundle — a single JS file that includes all stufftr packages and registers custom elements",
+  "description": "CDN bundle \u2014 a single JS file that includes all stufftr packages and registers custom elements",
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
@@ -23,6 +23,7 @@
     "@stufftr/embed": "workspace:*",
     "@stufftr/list": "workspace:*",
     "@stufftr/local": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/nsite": "workspace:*",
     "@stufftr/plugin-date": "workspace:*",
     "@stufftr/plugin-geo": "workspace:*",

@@ -7,7 +7,7 @@
  * (`zoneTable.ts`). A guess is a guess: show it as one. No DOM dependencies.
  */
 
-import { decodeGeohash, isValidGeohash } from '@stufftr/core/geohash';
+import { decodeGeohash, isValidGeohash } from '@stufftr/core/helpers/geohash';
 import { isValidTimeZone, unixToWall } from './dateValue';
 import { ZONE_TABLE } from './zoneTable';
 

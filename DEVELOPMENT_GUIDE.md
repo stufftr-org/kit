@@ -34,11 +34,14 @@
      └────────────────┬──────────────────┘
                       │
      ┌────────────────▼──────────────────┐
-     │ @stufftr/core                 │
-     │ (Zero Dependencies)              │
+     │ @stufftr/manifest             │
      │ Manifest validation              │
      │ Event coordination               │
-     │ NIP-78 storage                   │
+     │ NIP-78 storage, lookup           │
+     ├──────────────────────────────────┤
+     │ @stufftr/core                 │
+     │ (Zero Dependencies)              │
+     │ Nostr events, NIP helpers        │
      └──────────────────────────────────┘
 ```
 
@@ -46,18 +49,20 @@
 
 ### Core Packages (5)
 
-#### 1. **@stufftr/core** ✅ (Headless)
+#### 1. **@stufftr/manifest** ✅ (Headless) and **@stufftr/core**
 
-**Location:** `packages/core/`  
+**Location:** `packages/manifest/`, `packages/core/`  
 **Status:** Complete - Production ready
 
-**Purpose:** Pure TypeScript event coordination with zero dependencies
+**Purpose:** Pure TypeScript event coordination (`manifest`), on a base without dependencies
+(`core`: Nostr events and NIP helpers under `/nostr/*`, plain helpers under `/helpers/*`; ADR-0011)
 
-**Key Files:**
+**Key Files (`packages/manifest/src`):**
 
 - `types.ts` - Type system (PostField, NostrTarget, FieldVisibility, etc.)
 - `manifest.ts` - Manifest validation
 - `coordinator.ts` - Event coordination and field defaults
+- `lookup.ts` - Finding a manifest on relays and a post's manifest
 - `nip78.ts` - NIP-78 manifest serialization
 
 **Features:**

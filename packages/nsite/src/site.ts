@@ -1,6 +1,6 @@
 /** Site events (NIP-5A): their tags, aggregate hash and addresses. Pure, but for the hashing. */
 
-import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/types';
+import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { sha256Hex } from '@stufftr/signer';
 
 /** A named site: addressable, `d` is its name */

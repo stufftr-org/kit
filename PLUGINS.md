@@ -477,7 +477,7 @@ interface NostrUIPlugin {
   // keeps `insert` (`nostr:npub1…`); editing the name by hand leaves it as plain text. The list
   // says "Searching…" and "Nothing found", and with the caret at a picked name a note says whom it
   // names (text in ComposerMessages: completionSearching, completionNone, mentionOf). The
-  // finding/replacing is @stufftr/core/textCompletion (completionAt, applyCompletion,
+  // finding/replacing is @stufftr/core/helpers/textCompletion (completionAt, applyCompletion,
   // showMentions, unshowMentions, mentionName).
   textareaCompletion?: {
     trigger: string;
@@ -581,7 +581,7 @@ suggestion. In a post's view (`<str-wiki-entity-view>`) each linked page opens i
 app with a page of its own for them sets where with `setEntityPageHref((entity, manifest) => href)`:
 each row then links there ("Open page", `WikiEntityViewMessages`). Without plugins:
 `formJsonSchema(manifest, { fieldSchema })` and `parseFormJson` (synchronous) in
-`@stufftr/core/formJson`.
+`@stufftr/manifest/formJson`.
 
 ## Event actions and entity manifests
 

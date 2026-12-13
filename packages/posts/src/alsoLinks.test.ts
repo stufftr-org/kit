@@ -1,5 +1,6 @@
-import { encodeNaddr } from '@stufftr/core/nip19';
-import type { DisplayableEvent, NostrPostManifest, PostSection } from '@stufftr/core/types';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
+import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { describe, expect, it } from 'vitest';
 import { alsoLinkOptions, alsoLinkTags } from './alsoLinks';

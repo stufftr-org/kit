@@ -10,8 +10,8 @@ import {
   isSearchableEnum,
   optionLabel,
   optionValueForText,
-} from '@stufftr/core/enumOptions';
-import type { PostField } from '@stufftr/core/types';
+} from '@stufftr/manifest/enumOptions';
+import type { PostField } from '@stufftr/manifest/types';
 import { html, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';

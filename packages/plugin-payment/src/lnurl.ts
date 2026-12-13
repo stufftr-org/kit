@@ -7,7 +7,7 @@
  * request and a verify link (LUD-21). Requests go through a `fetch` the caller can replace.
  */
 
-import { decodeLnurl, decodeProfile, encodeLnurl } from '@stufftr/core/nip19';
+import { decodeLnurl, decodeProfile, encodeLnurl } from '@stufftr/core/nostr/nip19';
 import type { Result } from '@stufftr/plugins/types';
 
 /** Who a payment goes to, as written in a field or profile */

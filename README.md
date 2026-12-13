@@ -55,10 +55,13 @@ Use it in plain HTML through the CDN bundle, drop in Web Components, use the Rea
     └────────────┬──────────────────┘
                  │
     ┌────────────▼──────────────────┐
-    │ @stufftr/core              │  (Zero Dependencies)
-    │ Manifest validation           │  Pure TypeScript Logic
+    │ @stufftr/manifest          │  Pure TypeScript Logic
+    │ Manifest validation           │
     │ Event coordination            │
-    │ NIP-78 storage               │
+    │ NIP-78 storage, lookup        │
+    ├───────────────────────────────┤
+    │ @stufftr/core              │  (Zero Dependencies)
+    │ Nostr events, NIP helpers     │
     └───────────────────────────────┘
 
 ### Manifest fetching
@@ -78,7 +81,8 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 
 | Package                 | Status          | Purpose                                                               |
 | ----------------------- | --------------- | --------------------------------------------------------------------- |
-| **@stufftr/core**    | ✅ **Complete** | Manifest validation, event coordination, NIP-78 storage               |
+| **@stufftr/manifest** | ✅ **Complete** | Manifest validation, event coordination, NIP-78 storage, finding a post's manifest |
+| **@stufftr/core**    | ✅ **Complete** | Nostr events and standard NIP helpers (`/nostr/*`), plain helpers (`/helpers/*`); no dependencies |
 | **@stufftr/signer**  | ✅ **Complete** | NIP-07 signing, relay publish/fetch                                   |
 | **@stufftr/plugins** | ✅ **Complete** | Plugin registry + types (extraTags, resolveFromTags)                  |
 | **@stufftr/posts**   | ✅ **Complete** | Publishing and reading posts without a UI (bundles, threads, feeds) — [README](./packages/posts/README.md) |
@@ -316,9 +320,9 @@ export default function App() {
 Detailed setup: [QUICKSTART.md](./QUICKSTART.md)
 
 ```typescript
-import { coordinateEvents } from "@stufftr/core/coordinator";
-import { validateManifest, getFieldsByKind } from "@stufftr/core/manifest";
-import type { NostrPostManifest, PostField } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest, getFieldsByKind } from "@stufftr/manifest/manifest";
+import type { NostrPostManifest, PostField } from "@stufftr/manifest/types";
 ```
 
 ### [@stufftr/signer](./packages/signer) ✅

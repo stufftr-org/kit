@@ -12,7 +12,8 @@ stufftr provides a manifest-driven architecture for creating and viewing complex
 
 | Package                 | Use Case             | Best For                            |
 | ----------------------- | -------------------- | ----------------------------------- |
-| **@stufftr/core**    | Headless logic       | Server-side, custom implementations |
+| **@stufftr/manifest** | Headless logic      | Server-side, custom implementations |
+| **@stufftr/core**    | Nostr helpers        | Events and NIP helpers, no dependencies |
 | **@stufftr/signer**  | Signing & publishing | Browser-based signing with NIP-07   |
 | **@stufftr/plugins** | Plugin system        | Creating custom UI plugins          |
 | **@stufftr/posts**   | Posts without a UI   | Your own UI: publish, threads, feeds ([README](./packages/posts/README.md)) |
@@ -34,8 +35,9 @@ npm install @stufftr/core
 ### Basic Usage
 
 ```typescript
-import { coordinateEvents, validateManifest } from "@stufftr/core";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest } from "@stufftr/manifest/manifest";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 // 1. Define your manifest
 const manifest: NostrPostManifest = {
@@ -145,7 +147,7 @@ PostField[]
 ### Advanced: Working with NIP-78
 
 ```typescript
-import { setNip78Value, getNip78Value } from "@stufftr/core/nip78";
+import { setNip78Value, getNip78Value } from "@stufftr/manifest/nip78";
 
 const data = {};
 setNip78Value(data, "venue.name", "Mario's");
@@ -1166,7 +1168,7 @@ import {
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const manifest: NostrPostManifest = {
   id: "blog-v1",
@@ -1608,7 +1610,7 @@ export const venue = {
 Store and retrieve manifests:
 
 ```typescript
-import { manifestToEvent, eventToManifest } from "@stufftr/core";
+import { manifestToEvent, eventToManifest } from "@stufftr/manifest/nip78";
 
 // Create manifest event (Kind 30078)
 const manifestEvent = manifestToEvent(manifest, {
@@ -1627,7 +1629,7 @@ const recoveredManifest = eventToManifest(event);
 New manifests get the d-tag `stufftr:<id>`; `eventToManifest`, `parseManifestDTag` and
 `manifestLabelOf` also read manifests and labels from before the rename (`nostr-post:<id>`). To look
 a manifest up on relays, ask for both in one filter: `{ kinds: [30078], '#d': manifestDTags(id) }`
-(from `@stufftr/core/nip78`, with `NAMESPACE`, `LEGACY_NAMESPACE` and `NAMESPACES`).
+(from `@stufftr/manifest/nip78`, with `NAMESPACE`, `LEGACY_NAMESPACE` and `NAMESPACES`).
 
 ---
 
@@ -1675,7 +1677,7 @@ function DraftComposer({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const articleManifest: NostrPostManifest = {
   id: "article-v1",
@@ -1728,7 +1730,7 @@ export function ArticlePublisher({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { NostrPostComposer, NostrPostView } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const manifest: NostrPostManifest = {
   id: "review-v1",
@@ -1789,7 +1791,7 @@ export function ReviewPublisher({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const eventManifest: NostrPostManifest = {
   id: "event-v1",
@@ -1843,8 +1845,9 @@ export function EventPublisher({ pubkey }: { pubkey: string }) {
 ### Pattern 5: Custom Validation Before Publishing
 
 ```typescript
-import { coordinateEvents, validateManifest } from "@stufftr/core";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest } from "@stufftr/manifest/manifest";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 async function publishWithValidation(
   manifest: NostrPostManifest,
@@ -1894,7 +1897,7 @@ async function publishWithValidation(
 2. **Use TypeScript** for better type safety and autocomplete
 
    ```typescript
-   import type { NostrPostManifest, PostField } from "@stufftr/core/types";
+   import type { NostrPostManifest, PostField } from "@stufftr/manifest/types";
    ```
 
 3. **Define default values in manifests** rather than component props
@@ -2018,7 +2021,7 @@ Check your manifest structure for required fields and valid types.
 **Solution:**
 
 ```typescript
-import { validateManifest } from "@stufftr/core";
+import { validateManifest } from "@stufftr/manifest/manifest";
 
 const validation = validateManifest(manifest);
 if (!validation.success) {

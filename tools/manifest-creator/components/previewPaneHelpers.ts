@@ -1,5 +1,5 @@
-import { parseManifestATag } from '@stufftr/core/nip78';
-import type { NostrTag } from '@stufftr/core/types';
+import type { NostrTag } from '@stufftr/core/nostr/event';
+import { parseManifestATag } from '@stufftr/manifest/nip78';
 import type { SignedEvent } from '@stufftr/react';
 import { getDryRunEntries, moveLegacyKeys } from '@stufftr/signer';
 

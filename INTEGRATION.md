@@ -13,6 +13,7 @@ Use local workspace references while developing:
   "dependencies": {
     "@stufftr/react": "file:../kit/packages/react",
     "@stufftr/core": "file:../kit/packages/core",
+    "@stufftr/manifest": "file:../kit/packages/manifest",
     "@stufftr/signer": "file:../kit/packages/signer",
     "@stufftr/plugin-geo": "file:../kit/packages/plugin-geo",
     "@stufftr/plugin-venue": "file:../kit/packages/plugin-venue",
@@ -66,6 +67,7 @@ Then in your project:
   "dependencies": {
     "@stufftr/react": "^0.2.0",
     "@stufftr/core": "^0.2.0",
+    "@stufftr/manifest": "^0.2.0",
     "@stufftr/plugin-venue": "^0.2.0"
   }
 }
@@ -95,7 +97,7 @@ npx create-next-app@latest venue-reviews --typescript --tailwind
 cd venue-reviews
 
 # Add stufftr packages (choose Path 1 or 2 above)
-npm install @stufftr/react @stufftr/core @stufftr/plugin-venue @stufftr/plugin-media @stufftr/plugin-markdown @stufftr/plugin-stars
+npm install @stufftr/react @stufftr/core @stufftr/manifest @stufftr/plugin-venue @stufftr/plugin-media @stufftr/plugin-markdown @stufftr/plugin-stars
 ```
 
 ### Manifest Definition
@@ -103,7 +105,7 @@ npm install @stufftr/react @stufftr/core @stufftr/plugin-venue @stufftr/plugin-m
 Create `lib/manifests.ts`:
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 export const venueReviewManifest: NostrPostManifest = {
   id: "venue-review-osm-v1",

@@ -1,6 +1,6 @@
 /** The app's pages, as hash routes (a static site: any path serves the same page) */
 
-import { decodeNaddr, encodeNaddr } from '@stufftr/core/nip19';
+import { decodeNaddr, encodeNaddr } from '@stufftr/core/nostr/nip19';
 
 export type Route =
   | { page: 'browse'; query: string }

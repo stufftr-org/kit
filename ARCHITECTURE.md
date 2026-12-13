@@ -4,7 +4,9 @@
 
 ### 1. Core: Zero Dependencies
 
-**@stufftr/core** has ZERO dependencies by design:
+**@stufftr/core** (Nostr events, standard NIP helpers, plain helpers) has ZERO dependencies by
+design, and **@stufftr/manifest** (manifest parsing, validation, event coordination) builds on it
+without a UI (ADR-0011):
 
 - **Pure TypeScript logic** - manifest parsing, validation, event coordination
 - **Creates unsigned events** - doesn't sign or publish
@@ -340,7 +342,7 @@ There is no separate "fetch raw" vs "fetch resolved" API — the resolved result
 | ---------- | ---------------------------- | -------------------------------------------------- |
 | **NIP-01** | Base protocol                | All events build on this                           |
 | **NIP-07** | Browser extension signing    | useNostrAuth() connects to window.nostr            |
-| **NIP-22** | Comments (kind 1111)         | Comments on anything but notes (`@stufftr/core/comments`) |
+| **NIP-22** | Comments (kind 1111)         | Comments on anything but notes (`@stufftr/core/nostr/comments`) |
 | **NIP-23** | Kind 30023 (articles)        | Manifest publishFormats: [{ kinds: [30023] }]      |
 | **NIP-52** | Geohash prefix tags          | plugin-geo emits ["g", "u09"], ["g", "u09t"], etc. |
 | **NIP-73** | External identity (`i` tags) | `iso3166:` countries, profile URLs; plus our own `osm:`, `gplace:`, `gcid:`, `wikidata:` ([NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#external-ids-i-tags)) |

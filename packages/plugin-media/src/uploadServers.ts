@@ -4,8 +4,8 @@
  * The Blossom upload itself is `@stufftr/signer`'s, shared with other packages.
  */
 
-import { type EventTemplate, normalizeServer } from '@stufftr/core/blossom';
-import type { MediaFileInfo } from '@stufftr/core/imeta';
+import { type EventTemplate, normalizeServer } from '@stufftr/core/nostr/blossom';
+import type { MediaFileInfo } from '@stufftr/core/nostr/imeta';
 import {
   parseAnswer,
   statusFailure,

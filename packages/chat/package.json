@@ -45,6 +45,7 @@
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/local": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-links": "workspace:*",
     "@stufftr/plugin-markdown": "workspace:*",
     "@stufftr/plugin-media": "workspace:*",

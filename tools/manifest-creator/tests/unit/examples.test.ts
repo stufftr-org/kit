@@ -1,6 +1,6 @@
-import { resolveManifest } from '@stufftr/core/manifest';
-import { getManifestAvailableKinds } from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { resolveManifest } from '@stufftr/manifest/manifest';
+import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { describe, expect, it } from 'vitest';
 import { EXAMPLE_MANIFESTS } from '../../lib/examples';
 

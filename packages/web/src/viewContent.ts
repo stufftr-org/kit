@@ -3,9 +3,9 @@
  * references in place, the way other Nostr clients show a kind 1 note.
  */
 
-import { blossomFallbacks, blossomHash } from '@stufftr/core/blossom';
-import { decodeNaddr } from '@stufftr/core/nip19';
-import type { NoteToken } from '@stufftr/core/noteContent';
+import { blossomFallbacks, blossomHash } from '@stufftr/core/nostr/blossom';
+import { decodeNaddr } from '@stufftr/core/nostr/nip19';
+import type { NoteToken } from '@stufftr/core/nostr/noteContent';
 import { kindViewFor, linkViewFor } from '@stufftr/plugins/entities';
 import { fetchBlossomServers, type NostrProfile } from '@stufftr/signer';
 import { html, type TemplateResult } from 'lit';

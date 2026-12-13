@@ -127,7 +127,7 @@ Define the shape of your entity. Each field's `mapTo.target` determines where it
 Each field goes to exactly one location — no duplication.
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 export const BEER_MANIFEST: NostrPostManifest = {
   id: "beer-entity-v1",
@@ -242,7 +242,7 @@ OpenStreetMap when a review is published. See [MANIFEST.md](../../MANIFEST.md#re
 Reviews cite the wiki entity using the `wiki-entity-picker` plugin. The picker emits an `["a", "30818:<pubkey>:<dTag>"]` tag and copies all `i` (external ID) tags from the entity for cross-platform discovery.
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 export const BEER_REVIEW_MANIFEST: NostrPostManifest = {
   id: "beer-review-v1",

@@ -6,8 +6,8 @@
  * only for themselves and only on this page; nothing is published.
  */
 
-import { parseUpdateComment } from '@stufftr/core/eventUpdates';
-import type { DisplayableEvent } from '@stufftr/core/types';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { parseUpdateComment } from '@stufftr/manifest/eventUpdates';
 import { truncatePubkey } from '@stufftr/posts';
 import { html, nothing, type TemplateResult } from 'lit';
 

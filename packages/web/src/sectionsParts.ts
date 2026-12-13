@@ -4,8 +4,8 @@
  * the "Add" composer's prefill.
  */
 
-import { encodeNpub } from '@stufftr/core/nip19';
-import type { NostrPostManifest, PostSection } from '@stufftr/core/types';
+import { encodeNpub } from '@stufftr/core/nostr/nip19';
+import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 import { kindViewFor, sectionViewFor } from '@stufftr/plugins/entities';
 import { type AlsoLinkOption, addressOf, postSnippet } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/signer';

@@ -7,7 +7,7 @@
  * `@city` and `@name` are derived from the picked venue's address.
  */
 
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import {
   type EntityManifestRef,

@@ -2,7 +2,7 @@
  * @stufftr/posts - A composer's form: initial values, hidden and read-only fields, extra tags
  */
 
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 
 export const isFieldExcluded = (field: PostField, excludeFields?: string[]): boolean => {
   if (excludeFields?.includes(field.id)) return true;

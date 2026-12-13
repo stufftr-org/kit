@@ -7,7 +7,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import {
   type EntityTypeAffixes,

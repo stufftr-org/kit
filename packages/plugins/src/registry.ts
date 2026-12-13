@@ -9,7 +9,7 @@
  *   import '@stufftr/plugin-geo/web';   // auto-registers geo plugin
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { FieldType, NostrUIPlugin } from './types';
 
 /**

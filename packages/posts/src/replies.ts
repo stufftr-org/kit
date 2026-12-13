@@ -2,8 +2,9 @@
  * @stufftr/posts - Replies: what a reply to a post or comment is (its kind and tags)
  */
 
-import { commentTags, kindOfAddress, NOTE_KIND } from '@stufftr/core/comments';
-import type { EventBundle, NostrTag } from '@stufftr/core/types';
+import { commentTags, kindOfAddress, NOTE_KIND } from '@stufftr/core/nostr/comments';
+import type { NostrTag } from '@stufftr/core/nostr/event';
+import type { EventBundle } from '@stufftr/manifest/types';
 
 export interface ReplyTarget {
   replyToEventId?: string;

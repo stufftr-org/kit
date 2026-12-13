@@ -4,7 +4,8 @@ Publishing and reading stufftr posts without a UI: what `<str-post-composer>`,
 `<str-post-view>` and `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on,
 for an app that brings its own UI. No Lit, no React, no DOM: a test checks every module.
 
-It builds on `@stufftr/core` (manifests, events, comment and update-comment rules),
+It builds on `@stufftr/manifest` (manifests, update-comment rules), `@stufftr/core` (events,
+comment rules),
 `@stufftr/signer` (signing, relays) and `@stufftr/plugins` (the fields' plugins and their
 publish hooks).
 
@@ -120,4 +121,4 @@ preset when they sync.
 | `fetchLinkedEvents(event, manifest)` | The author's events of the manifest's other kinds that refer to the post |
 | `appliedUpdates(interactions, editors)` | The editors' updates, line by line, e.g. to list them under the post |
 
-Parsing and applying update comments is `@stufftr/core/eventUpdates`.
+Parsing and applying update comments is `@stufftr/manifest/eventUpdates`.

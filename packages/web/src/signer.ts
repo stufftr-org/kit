@@ -4,13 +4,22 @@
  * Re-exports from @stufftr/signer, and the user's relays from @stufftr/posts
  */
 
+// Finding manifests (@stufftr/manifest)
+export {
+  _manifestCache,
+  clearManifestCache,
+  type EventManifest,
+  fetchManifestByATag,
+  fetchManifestForEvent,
+  fetchManifestsByATags,
+  getCachedManifest,
+  type ManifestSource,
+} from '@stufftr/manifest/lookup';
 // The signed-in user's relays (moved to @stufftr/posts)
 export { getDefaultRelays, getUserRelays } from '@stufftr/posts';
 // Re-export everything from shared signer
 export {
-  _manifestCache,
   clearDryRunEntries,
-  clearManifestCache,
   DEFAULT_RELAYS,
   DRY_RUN_CHANGE_EVENT,
   type DryRunChangeDetail,
@@ -18,18 +27,12 @@ export {
   type DryRunPublishResult,
   dryRunBundle,
   dryRunEvents,
-  type EventManifest,
   type FetchFilter,
   fetchEvents,
   fetchEventsFromRelay,
-  // Manifest helpers
-  fetchManifestByATag,
-  fetchManifestForEvent,
-  fetchManifestsByATags,
   fetchProfile,
   fetchProfiles,
   fetchUserRelays,
-  getCachedManifest,
   getCachedProfile,
   getDryRunEntries,
   getPublicKey,
@@ -37,7 +40,6 @@ export {
   hasNostrSigner,
   INDEXER_RELAYS,
   isDryRun,
-  type ManifestSource,
   type Nip07Provider,
   type NostrProfile,
   newerOnRelays,

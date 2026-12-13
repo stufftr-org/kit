@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { PostField } from '@stufftr/core/types';
+import type { PostField } from '@stufftr/manifest/types';
 import { pluginRegistry } from '@stufftr/plugins/registry';
 import { render } from 'lit';
 import { describe, expect, it } from 'vitest';

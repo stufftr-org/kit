@@ -6,13 +6,14 @@
  * structured output about a post becomes a composer's prefill.
  */
 
+import type { Result } from '@stufftr/core/helpers/result';
 import {
   formJsonSchema as coreFormJsonSchema,
   parseFormJson as coreParseFormJson,
   type FormJson,
   type JsonSchema,
-} from '@stufftr/core/formJson';
-import type { NostrPostManifest, Result } from '@stufftr/core/types';
+} from '@stufftr/manifest/formJson';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { pluginRegistry } from './registry';
 import type { FormJsonSuggestion, NostrUIPlugin } from './types';
 

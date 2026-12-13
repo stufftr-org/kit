@@ -13,15 +13,16 @@ This document provides comprehensive examples for using stufftr across different
 
 ## Core Package Examples
 
-The `@stufftr/core` package provides headless logic for manifest-driven event coordination.
+The `@stufftr/manifest` package provides headless logic for manifest-driven event coordination.
 
 ### Example 1: Simple Post (Kind 1)
 
 The simplest use case - creating a basic text post.
 
 ```typescript
-import { coordinateEvents, validateManifest } from "@stufftr/core";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest } from "@stufftr/manifest/manifest";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 // Define manifest
 const simplePostManifest: NostrPostManifest = {
@@ -69,8 +70,8 @@ if (result.success) {
 A complete example showing how to create a restaurant review that splits data across Kind 1 (social) and Kind 30078 (structured data).
 
 ```typescript
-import { coordinateEvents } from "@stufftr/core/coordinator";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const restaurantReviewManifest: NostrPostManifest = {
   id: "restaurant-review-v1",
@@ -157,7 +158,7 @@ if (result.success) {
 ### Example 3: Long-Form Article (Kind 30023)
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const articleManifest: NostrPostManifest = {
   id: "article-v1",
@@ -473,7 +474,7 @@ export default App;
 
 ```tsx
 import { NostrPostFeed, NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const customManifest: NostrPostManifest = {
   id: "blog-post-v1",
@@ -546,7 +547,7 @@ function StyledComposer({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { useNostrAuth, useNostrSigner } from "@stufftr/react";
-import { coordinateEvents } from "@stufftr/core/coordinator";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
 
 function CustomPostForm() {
   const { pubkey } = useNostrAuth();
@@ -636,7 +637,7 @@ import {
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const reviewManifest: NostrPostManifest = {
   id: "product-review-v1",
@@ -723,7 +724,7 @@ export function ReviewApp() {
 // App.tsx
 import { useState } from "react";
 import { NostrPostComposer, useNostrAuth } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const manifests: Record<string, NostrPostManifest> = {
   simplePost: {
@@ -846,7 +847,7 @@ A simpler example using just Kind 30023 (long-form content).
 ### Manifest
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 export const articleManifest: NostrPostManifest = {
   id: "article-v1",
@@ -894,7 +895,7 @@ export const articleManifest: NostrPostManifest = {
 ### Usage
 
 ```typescript
-import { coordinateEvents } from "@stufftr/core/coordinator";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
 import { articleManifest } from "./article-manifest";
 
 const formData = {
@@ -916,7 +917,7 @@ if (result.success) {
 A manifest for storing venue information (restaurants, cafes, etc.).
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 export const venueManifest: NostrPostManifest = {
   id: "venue-v1",
@@ -998,7 +999,7 @@ export const venueManifest: NostrPostManifest = {
 ### Helper: Validate Manifest
 
 ```typescript
-import { validateManifest } from "@stufftr/core/manifest";
+import { validateManifest } from "@stufftr/manifest/manifest";
 
 const validation = validateManifest(myManifest);
 
@@ -1013,7 +1014,7 @@ if (!validation.success) {
 ### Helper: Get Required Fields
 
 ```typescript
-import { getRequiredFields } from "@stufftr/core/manifest";
+import { getRequiredFields } from "@stufftr/manifest/manifest";
 
 const requiredFields = getRequiredFields(restaurantReviewManifest);
 console.log(
@@ -1026,7 +1027,7 @@ console.log(
 ### Helper: Get Fields by Kind
 
 ```typescript
-import { getFieldsByKind } from "@stufftr/core/manifest";
+import { getFieldsByKind } from "@stufftr/manifest/manifest";
 
 const kind1Fields = getFieldsByKind(restaurantReviewManifest, 1);
 console.log(
@@ -1046,7 +1047,7 @@ console.log(
 ### Helper: Working with NIP-78 Paths
 
 ```typescript
-import { setNip78Value, getNip78Value } from "@stufftr/core/nip78";
+import { setNip78Value, getNip78Value } from "@stufftr/manifest/nip78";
 
 // Set a nested value
 const data = {};
@@ -1130,7 +1131,7 @@ pnpm dev
 
 ```tsx
 import { useState } from "react";
-import { coordinateEvents } from "@stufftr/core/coordinator";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
 import { useNostrSigner } from "@stufftr/react";
 
 function MultiStepForm({ pubkey }: { pubkey: string }) {
@@ -1209,7 +1210,8 @@ function DraftComposer({ pubkey }: { pubkey: string }) {
 ### Pattern 3: Event Validation Before Publishing
 
 ```tsx
-import { coordinateEvents, validateManifest } from "@stufftr/core";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest } from "@stufftr/manifest/manifest";
 
 async function publishWithValidation(manifest, formData, pubkey) {
   // 1. Validate manifest

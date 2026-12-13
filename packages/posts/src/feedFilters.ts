@@ -1,6 +1,6 @@
-import { COMMENT_KIND } from '@stufftr/core/comments';
-import { getManifestAvailableKinds } from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { COMMENT_KIND } from '@stufftr/core/nostr/comments';
+import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { addressOf } from './threads';
 

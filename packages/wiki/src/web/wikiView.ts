@@ -1,8 +1,9 @@
-import { fieldDescription, fieldLabel } from '@stufftr/core/manifest';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { type EventManifest, fetchManifestForEvent } from '@stufftr/manifest/lookup';
+import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { eventActionsFor } from '@stufftr/plugins/entities';
 import { loadPluginsFor } from '@stufftr/plugins/registry';
-import { type EventManifest, fetchEvents, fetchManifestForEvent } from '@stufftr/signer';
+import { fetchEvents } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
