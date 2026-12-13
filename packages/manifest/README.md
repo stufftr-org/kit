@@ -24,6 +24,7 @@ Every module is its own subpath (there is no root entry):
 | `manifestRules` | A manifest's `rules` over form data: `manifestRules`, `ruleErrors` (`validateFormData` runs them) |
 | `aggregate` | Aggregations as data: `aggregate(aggregations, rows, { range, constants })`, `schemaRange`, `manifestRanges` |
 | `alt` | The `alt` tag (NIP-31): `altTemplate`, `eventAlt`, `withAlt` (the coordinator adds it) |
+| `altDefault` | The generated `alt` when a manifest sets no template: `generatedAlt`, `altValue` |
 | `template` | The `{fieldId}` template syntax: `interpolateTemplate`, `templateText`, `templateFieldIds` |
 | `enumOptions` | Enum options: values, labels, matching |
 | `formJson` | A manifest's form data as JSON Schema, and back |

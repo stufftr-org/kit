@@ -438,8 +438,13 @@ publishFormats: [{ id: "app-data", label: "App data", kinds: [30078], alt: "Revi
 ```
 
 Kind 1 gets none (its content is the text), nor an event that already has an `alt` (a field mapped to
-it). Without a template, no `alt` is written yet: the default generated from the manifest and the
-values is open in #476.
+it). Without a template, the `alt` is generated: the manifest's `metadata.name`, then the title (from
+`wikiConfig.titleTemplate`, else the first text field), then the other fields shown in views
+(`view.order`, else field order) as `label: value`, e.g.
+`Venue review: Great pub; Rating: 4/5; Place: U Fleků; Date: 2026-12-13`. Each value is cut at 140
+characters and the line ends at a whole field before 280. Values are written for any language:
+numbers with a schema `maximum` as `4/5`, enum options by label, dates as ISO dates, references and
+places by name; media, bare geohashes and fields hidden in views (`visibility.view`) are left out.
 
 ### Dates
 

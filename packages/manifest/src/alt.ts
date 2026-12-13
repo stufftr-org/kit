@@ -4,10 +4,12 @@
  * An event of a kind another client doesn't know carries a short summary in `alt`, which that
  * client shows instead of nothing or raw JSON. A manifest sets it with a template in the syntax of
  * `titleTemplate` (`{fieldId}`, `@stufftr/manifest/template`): on a publish format for its kinds,
- * else at the top level for every kind. Kind 1 gets none: its content is the text.
+ * else at the top level for every kind; without one it is generated (`altDefault`). Kind 1 gets
+ * none: its content is the text.
  */
 
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { generatedAlt } from './altDefault';
 import { interpolateTemplate } from './template';
 import type { FormData, NostrPostManifest } from './types';
 
@@ -37,8 +39,7 @@ export function eventAlt(
 ): string | undefined {
   if (TEXT_KINDS.has(kind)) return undefined;
   const template = altTemplate(manifest, kind, selectedFormatId);
-  // TODO(#476): without a template, generate it from the manifest and the values
-  if (!template) return undefined;
+  if (!template) return generatedAlt(manifest, formData);
   return interpolateTemplate(template, formData) || undefined;
 }
 
