@@ -475,6 +475,7 @@ export class NostrWikiComposer extends StrElement {
       .value=${value}
       .field=${f}
       .manifest=${this.manifest}
+      .formData=${this._formData}
       @str-value-changed=${(e: CustomEvent) => this._onFieldChange(f.id, e.detail.value)}
     ></${tag}>`;
   }

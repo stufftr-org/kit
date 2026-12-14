@@ -120,6 +120,7 @@ describe('<wiki-entity-picker> create', () => {
       unlinked: true,
       prefill: { name: 'Moonshine', website: 'https://moonshine.example.com' },
       createPage: true,
+      filled: true,
     });
     expect(outer).toHaveBeenCalledTimes(1);
     expect(picker.shadowRoot?.querySelector('str-wiki-composer')).toBeNull();

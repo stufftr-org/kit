@@ -544,6 +544,7 @@ settings hash), `setConsentMessages` (translations by setting id). `<str-post-co
 | `.value`    | `unknown`           | Current field value                                                       |
 | `.field`    | `PostField`         | Full field definition from manifest (its `input` and `metadata`)          |
 | `.manifest` | `NostrPostManifest` | The whole manifest, for inputs that use other fields (e.g. `saveField`)   |
+| `.formData` | `Record<string, unknown>` | The form's values, for inputs that use other fields' values (the entity picker offers pages filled in in another picker of the type) |
 | `.pubkey`   | `string`            | The author, when the composer knows it (its `pubkey`), so inputs needing the user's data don't ask the signer |
 | `.activeKinds` | `number[]`        | Kinds the selected publish format writes, e.g. the date input shows a date or a time by them |
 | `.error`    | `string \| undefined` | The composer's validation error for the field, shown under it; an input with its own live message hides that one meanwhile |

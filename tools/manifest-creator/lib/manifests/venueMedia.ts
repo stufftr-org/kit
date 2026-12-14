@@ -5,12 +5,15 @@
  */
 
 import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
+import { withVenuePage } from '../venuePageAction';
 
 const ALL = [20, 21, 22];
 
 export const VENUE_MEDIA_MANIFEST: NostrPostManifest = {
   id: 'venue-media-v1',
   version: '1.0.0',
+  // The post links the venue's page: creating it is offered ticked
+  actions: withVenuePage([], 'venue', { declared: true, default: true, required: false }),
   publishFormats: [
     {
       id: 'picture',

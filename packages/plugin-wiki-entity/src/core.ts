@@ -46,6 +46,11 @@ export interface WikiEntityData {
    */
   createPage?: boolean;
   /**
+   * For an unlinked entity: its page was filled in in the picker's create dialog (`prefill`) and is
+   * published with the post; other pickers of the type offer it (`plannedEntities`, #668)
+   */
+  filled?: true;
+  /**
    * A page found for the entity automatically (`resolveEntities`), not confirmed by the user yet:
    * found `by` its links or its name; `instead`, the unlinked value it was ("Not them")
    */

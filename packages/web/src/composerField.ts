@@ -141,6 +141,7 @@ export function renderFieldInput(
         .value=${value}
         .field=${field}
         .manifest=${ctx.manifest}
+        .formData=${ctx.formData}
         .activeKinds=${ctx.activeKinds}
         .error=${ctx.errors[field.id]}
         .pubkey=${ctx.pubkey}

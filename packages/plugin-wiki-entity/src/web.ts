@@ -28,7 +28,6 @@ import {
   createTarget,
   entityDataOf,
   entityPrefill,
-  entitySnippet,
   entityTypeAffixes,
   entityTypeDTag,
   pickedEntities,
@@ -42,10 +41,12 @@ import {
 } from './pickerMessages';
 import { needsPageLinks, withPageLinks } from './eventLinks';
 import { renderModal } from './modal';
-import { entityFromPageForm, type PageForm, withEntity } from './pageDraft';
+import { entityFromPageForm, type PageForm, plannedEntities, withEntity } from './pageDraft';
+import { renderPlanned, renderResult } from './pickerResults';
 import { confirmMatch, rejectMatch } from './entityMatch';
 import { isShown, renderMatchActions, renderPickedChip } from './pickedChip';
 import { type EntitySearchResult, searchEntities } from './search';
+import type { PostField } from '@stufftr/plugins/types';
 import { pickerStyles } from './webStyles';
 import { registerAction } from '@stufftr/plugins/actions';
 import { registerField, getField } from '@stufftr/plugins/fields';
@@ -60,6 +61,10 @@ export class WikiEntityPicker extends StrElement {
 
   @property({ attribute: false })
   field?: { id: string; type?: string; required?: boolean; input?: Record<string, unknown> };
+
+  /** The form's manifest and data (the composer's): pages filled in in other fields (#668) */
+  @property({ attribute: false }) manifest?: NostrPostManifest;
+  @property({ attribute: false }) formData?: Record<string, unknown>;
 
   /** Overrides for the picker's user-facing text (e.g. translations) */
   @property({ attribute: false })
@@ -203,6 +208,19 @@ export class WikiEntityPicker extends StrElement {
       (e) => e !== replaces && (e.unlinked || e.dTag !== entityData.dTag)
     );
     this._emit([...others, entityData]);
+  }
+
+  /** Pages filled in in other fields of this type whose name has the query */
+  private get _planned(): WikiEntityData[] {
+    if (this._query.length < this._minLen || !this.field) return [];
+    return plannedEntities(this.manifest, this.formData, this.field as PostField, this._query);
+  }
+
+  /** The same page as in the other field: created once, with the post */
+  private _pickPlanned(entity: WikiEntityData): void {
+    this._results = [];
+    this._query = '';
+    this._emit(takesSeveral(this.field) ? [...this._picked, entity] : entity);
   }
 
   /** Removes one picked entity (a list) or the selection */
@@ -403,42 +421,6 @@ export class WikiEntityPicker extends StrElement {
     `;
   }
 
-  private _renderResult({ event, versions }: EntitySearchResult) {
-    const dTag = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
-    const title = event.tags.find((t) => t[0] === 'title')?.[1] ?? dTag;
-    const snippet = entitySnippet(event.tags, event.content);
-    const select = () => this._onSelect(event);
-    return html`
-      <div
-        role="option"
-        class="result-item"
-        @click=${select}
-        @keydown=${(e: KeyboardEvent) => {
-          if (e.key === ' ' || e.key === 'Enter') {
-            e.preventDefault();
-            select();
-          }
-        }}
-        tabindex="0"
-      >
-        <div class="result-main">
-          <div class="result-line">
-            <span class="result-title">${title}</span>
-            <span class="result-meta">
-              ${new Date(event.created_at * 1000).toLocaleDateString()} ·
-              ${this._m.versions(versions)}
-            </span>
-          </div>
-          <div class="result-line">
-            <span class="result-slug">${dTag}</span>
-            ${snippet ? html`<span class="result-snippet">${snippet}</span>` : nothing}
-          </div>
-        </div>
-        ${this._previewButton(dTag)}
-      </div>
-    `;
-  }
-
   override render() {
     const picked = this._picked;
     if (picked.length > 0 && !takesSeveral(this.field)) {
@@ -468,7 +450,15 @@ export class WikiEntityPicker extends StrElement {
             ? html`
               <div class="dropdown str-menu" part="menu" role="listbox">
                 ${this._searching ? html`<div class="status-row">${this._m.searching}</div>` : nothing}
-                ${this._results.map((result) => this._renderResult(result))}
+                ${renderPlanned(this._planned, this._m, (e) => this._pickPlanned(e))}
+                ${this._results.map((r) =>
+                  renderResult(
+                    r,
+                    this._m,
+                    () => this._onSelect(r.event),
+                    (d) => this._previewButton(d)
+                  )
+                )}
                 ${
                   !this._searching && this._query.length >= this._minLen
                     ? this._renderCreateOption()

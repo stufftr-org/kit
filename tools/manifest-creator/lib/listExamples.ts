@@ -1,5 +1,6 @@
 import { listField } from '@stufftr/list';
 import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
+import { withVenuePage } from './venuePageAction';
 
 /**
  * Lists the examples' entity types offer (`lists`). A list's d-tag is
@@ -28,6 +29,8 @@ export const BEER_LISTS: ManifestList[] = [
 export const SAVE_PLACE_MANIFEST: NostrPostManifest = {
   id: 'save-place-v1',
   version: '1.0.0',
+  // The list saves the venue's page: creating it is offered ticked
+  actions: withVenuePage([], 'venue', { declared: true, default: true, required: false }),
   // No event of its own: the venue field creates or links the venue's page, the list field
   // saves it
   publishFormats: [{ id: 'save', label: 'Save only', kinds: [], default: true }],

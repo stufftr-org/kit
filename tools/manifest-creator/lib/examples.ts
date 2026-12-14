@@ -7,6 +7,7 @@ import type { WikiManifest } from '@stufftr/wiki';
 import { BEER_LISTS, SAVE_PLACE_MANIFEST, VENUE_LISTS } from './listExamples';
 import bjcpStyleManifest from './manifests/beerStyleBjcp2021.json';
 import { VENUE_MEDIA_MANIFEST, VENUE_SECTIONS } from './manifests/venueMedia';
+import { venuePageActions } from './venuePageAction';
 
 export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest> = {
   simple: {
@@ -81,6 +82,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
   'calendar-event': {
     ...CALENDAR_EVENT_MANIFEST,
     id: 'calendar-event-venue-v1',
+    actions: venuePageActions('location'),
     fields: CALENDAR_EVENT_MANIFEST.fields.map((field) =>
       field.id === 'location'
         ? {
@@ -108,6 +110,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
   'wiki-brewery-entity': {
     id: 'brewery-entity-v1',
     version: '1.0.0',
+    actions: venuePageActions('location', 'brewing_sites', 'taprooms'),
     // Listed on the brewery's page: beers naming it in their roles
     view: {
       sections: [
@@ -393,6 +396,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
   'wiki-beer-review': {
     id: 'beer-review-v1',
     version: '1.0.0',
+    actions: venuePageActions('tasting_at', 'purchase_at'),
     publishFormats: [
       { id: 'note', label: 'Note', kinds: [1], default: true },
       { id: 'app-data', label: 'App Data', kinds: [30078] },
@@ -724,6 +728,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
   'venue-review': {
     id: 'venue-review-v1',
     version: '1.0.0',
+    actions: venuePageActions('venue'),
     // Reviews themselves can be saved too (Save in the review's view)
     lists: [{ id: 'saved', label: 'Saved reviews' }],
     listType: 'venue-review',

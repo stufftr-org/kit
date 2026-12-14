@@ -43,3 +43,15 @@ export function withVenuePage(
   const id = actions.find((a) => isFor(a, fieldId))?.id ?? `${fieldId}-page`;
   return [...others, { id, action: CREATE_VENUE_PAGE, trigger: 'beforePublish', input }];
 }
+
+/**
+ * The examples' declarations for venue fields with a page (`input.wikiEntity`): publishing
+ * offers to create or update each venue's page, unticked at first; an existing page is linked
+ * either way (#668)
+ */
+export const venuePageActions = (...fieldIds: string[]): ManifestAction[] =>
+  fieldIds.reduce<ManifestAction[]>(
+    (actions, fieldId) =>
+      withVenuePage(actions, fieldId, { declared: true, default: false, required: false }),
+    []
+  );
