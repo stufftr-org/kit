@@ -1,13 +1,13 @@
 /**
  * @stufftr/posts - Publishing a post made with a manifest: validation (also by the fields'
- * plugins), building its events, publish hooks (e.g. a venue's wiki page), signing and sending
- * the bundle, and the plugins' after-publish steps
+ * plugins), building its events, the manifest's actions before and after (e.g. a venue's wiki
+ * page, saving to lists), and signing and sending the bundle within its output contract
  */
 
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
-import { prepareFormData } from '@stufftr/manifest/enrichment';
 import { composeIssues } from '@stufftr/manifest/loader';
 import { fieldLabel, validateManifest } from '@stufftr/manifest/manifest';
+import { eventFits, publishOutput } from '@stufftr/manifest/manifestActions';
 import { getActiveKinds, getFieldTargets } from '@stufftr/manifest/manifestMappings';
 import { MANIFEST_D_TAG_PREFIX } from '@stufftr/manifest/nip78';
 import type {
@@ -15,11 +15,19 @@ import type {
   FormData as NostrFormData,
   NostrPostManifest,
 } from '@stufftr/manifest/types';
+import { getAction } from '@stufftr/plugins/actions';
 import { publishBlockers, waitForPublishBlockers } from '@stufftr/plugins/activity';
+import { prepareFormData } from '@stufftr/plugins/attached';
 import { getField } from '@stufftr/plugins/fields';
-import { runAfterPublish, runPublishHooks } from '@stufftr/plugins/publish';
+import { runAfterPublish, runBeforePublish } from '@stufftr/plugins/publish';
 import { requestSignIn } from '@stufftr/plugins/signIn';
-import { getPublicKey, isSignerTimeout, type SignedEvent, signAndPublish } from '@stufftr/signer';
+import {
+  getPublicKey,
+  isSignerTimeout,
+  publishEvent,
+  type SignedEvent,
+  signAndPublish,
+} from '@stufftr/signer';
 import { parseExtraTags } from './formData';
 import type { PublishMessages } from './publishMessages';
 import { getUserRelays } from './relays';
@@ -122,13 +130,13 @@ export const validateAndCoordinate = (
   }
 
   // A published manifest with issues that change the events is shown, not used to publish
-  const blocking = composeIssues(manifest, getField);
+  const blocking = composeIssues(manifest, { plugin: getField, action: getAction });
   if (blocking.length > 0) {
     const where = blocking.map((issue) => `${issue.code} at ${issue.path || '/'}`).join(', ');
     return { validationError: { type: 'manifest', message: `Invalid manifest: ${where}` } };
   }
 
-  const enrichedData = prepareFormData(manifest, formData, (pluginId) => getField(pluginId));
+  const enrichedData = prepareFormData(manifest, formData);
 
   const pluginErrors = validateWithPlugins(manifest, enrichedData, opts.selectedFormatId);
   if (Object.keys(pluginErrors).length > 0) {
@@ -247,10 +255,30 @@ export const bundleSigningOrder = (events: readonly BundleEvent[]): BundleEvent[
 export const linkToPrimary = (event: BundleEvent, primaryEventId: string): BundleEvent =>
   event.kind === 1 ? event : { ...event, tags: [...event.tags, ['e', primaryEventId]] };
 
+/**
+ * Throws when an event of the bundle is outside what its manifest may publish (`publishOutput`:
+ * the kinds of its formats and `mapTo`, addressable ones with a `d` tag): publishing is an action,
+ * and no event outside its output contract is signed (#598)
+ */
+export const checkPublishOutput = (bundle: EventBundle): void => {
+  const output = publishOutput(bundle.manifest);
+  for (const event of bundle.events) {
+    const fits = eventFits(event, output);
+    if (!fits.success) {
+      const { kind, missingTags } = fits.error;
+      const why = missingTags.length
+        ? `without ${missingTags.join(', ')}`
+        : 'a kind it may not make';
+      throw new Error(`The manifest may not publish this kind ${kind} event (${why})`);
+    }
+  }
+};
+
 export const signAndPublishBundle = async (
   bundle: EventBundle,
   relays: string[] | undefined
 ): Promise<SignedEvent[]> => {
+  checkPublishOutput(bundle);
   const resolvedRelays = relays ?? (await getUserRelays());
   const signedEvents: SignedEvent[] = [];
   let primaryEventId: string | undefined;
@@ -317,6 +345,8 @@ export interface PublishWithHooksInput {
   onStep: (step: string) => void;
   /** Whether the signer still has an unanswered request */
   isSigning: () => boolean;
+  /** The author's choices for actions that sign events, by step id (`publishSummaries`) */
+  choices?: Record<string, boolean>;
 }
 
 /** What publishWithHooks published, and the after-publish steps that failed */
@@ -326,18 +356,20 @@ export interface PublishWithHooksResult {
 }
 
 /**
- * Let plugins publish related events first (e.g. a venue's wiki page, within
- * PUBLISH_HOOKS_TIMEOUT_MS), then build the post again with what they linked (e.g. a
- * role's mention line) and publish it, then run the plugins' after-publish steps
- * (e.g. saving the venue to lists). A hooks-only format (`kinds: []`) publishes no post.
+ * Runs the manifest's `beforePublish` actions first (e.g. a venue's wiki page, within
+ * PUBLISH_HOOKS_TIMEOUT_MS), then builds the post again with what they linked (e.g. a role's
+ * mention line) and publishes it, then runs the `afterPublish` actions (e.g. saving the venue to
+ * lists). Actions publish through `publishEvent`, each event checked against the action's output
+ * contract first. A format without kinds (`kinds: []`) publishes no post.
  */
 export const publishWithHooks = async (
   input: PublishWithHooksInput
 ): Promise<PublishWithHooksResult> => {
   const m = input.messages;
+  const steps = { pubkey: input.pubkey, publish: publishEvent, choices: input.choices };
   input.onStep(m.stepHooks);
-  const hooks = await withTimeout(
-    runPublishHooks(input.manifest, input.formData, input.pubkey),
+  const before = await withTimeout(
+    runBeforePublish(input.manifest, input.formData, steps),
     PUBLISH_HOOKS_TIMEOUT_MS,
     m.hooksTimeout
   ).catch((error: unknown) => {
@@ -347,13 +379,13 @@ export const publishWithHooks = async (
     }
     throw error;
   });
-  const outcome = input.coordinate(hooks.formData);
+  const outcome = input.coordinate(before.formData);
   if ('validationError' in outcome) throw new Error('The post is invalid after publish hooks');
   input.onStep(m.stepPublish);
-  const events = await signAndPublishBundle(withTags(outcome.bundle, hooks.tags), input.relays);
+  const events = await signAndPublishBundle(withTags(outcome.bundle, before.tags), input.relays);
   input.onStep(m.stepAfterPublish);
-  const afterPublishErrors = await runAfterPublish(input.manifest, hooks.formData, {
-    pubkey: input.pubkey,
+  const afterPublishErrors = await runAfterPublish(input.manifest, before.formData, {
+    ...steps,
     events,
   });
   return { events, afterPublishErrors };

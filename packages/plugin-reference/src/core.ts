@@ -9,6 +9,7 @@
  */
 
 import { referenceInput } from './input';
+import type { ExtractAction } from '@stufftr/plugins/actions';
 import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
 import { nip19 } from 'nostr-tools';
 
@@ -149,58 +150,66 @@ const decode = (raw: unknown): ReferenceValue => {
   return { ...EMPTY };
 };
 
+/** The URLs and Nostr references of the text the field is attached to, merged into its value */
+export function referencesFromText(
+  formData: Record<string, unknown>,
+  field: PostField,
+  from?: string
+): Record<string, unknown> {
+  const config = (field.input as ReferencePluginConfig) ?? {};
+  if (!from) return {};
+  const content = typeof formData[from] === 'string' ? (formData[from] as string) : '';
+  if (!content) return {};
+  const existing = decode(formData[field.id]);
+  const dedupeMode = config.urlDedupeMode ?? 'normalized';
+
+  // Merge new URLs with existing, deduped
+  const existingUrlKeys = new Set(
+    existing.urls.map((u) => urlDedupeKey(normalizeExternalUrl(u), dedupeMode))
+  );
+  const newUrls = extractUrls(content, dedupeMode).filter(
+    (u) => !existingUrlKeys.has(urlDedupeKey(u, dedupeMode))
+  );
+
+  // Merge nostr references
+  const { p, q, a } = extractNostrRefs(content);
+  const existingP = new Set(existing.p);
+  const existingQ = new Set(existing.q);
+  const existingA = new Set(existing.a);
+
+  const newP = p.filter((x) => !existingP.has(x));
+  const newQ = q.filter((x) => !existingQ.has(x));
+  const newA = a.filter((x) => !existingA.has(x));
+
+  if (!newUrls.length && !newP.length && !newQ.length && !newA.length) return {};
+
+  const merged: ReferenceValue = {
+    urls: [...existing.urls, ...newUrls],
+    p: [...existing.p, ...newP],
+    q: [...existing.q, ...newQ],
+    a: [...existing.a, ...newA],
+  };
+
+  return { [field.id]: JSON.stringify(merged) };
+}
+
+/** The field actions of reference fields (#598): links and Nostr references from the text */
+export const referenceActions: [ExtractAction] = [
+  {
+    id: 'reference-extract',
+    label: 'Links from the text',
+    field: 'reference',
+    trigger: 'input',
+    run: ({ formData, field, from }) => referencesFromText(formData, field, from),
+  },
+];
+
 // ── Plugin ────────────────────────────────────────────────────────────────────
 
 export const referencePlugin: FieldPlugin = {
   input: referenceInput,
   id: 'reference',
   type: 'string',
-
-  enrichFormData: (
-    formData: Record<string, unknown>,
-    field: PostField
-  ): Record<string, unknown> => {
-    const config = (field.input as ReferencePluginConfig) ?? {};
-    // Resolve source field by manifest field ID. No implicit default.
-    const targetField = field.attachTo;
-    if (!targetField) return {};
-
-    const content =
-      typeof formData[targetField] === 'string' ? (formData[targetField] as string) : '';
-    if (!content) return {};
-
-    const existing = decode(formData[field.id]);
-    const dedupeMode = config.urlDedupeMode ?? 'normalized';
-
-    // Merge new URLs with existing, deduped
-    const existingUrlKeys = new Set(
-      existing.urls.map((u) => urlDedupeKey(normalizeExternalUrl(u), dedupeMode))
-    );
-    const newUrls = extractUrls(content, dedupeMode).filter(
-      (u) => !existingUrlKeys.has(urlDedupeKey(u, dedupeMode))
-    );
-
-    // Merge nostr references
-    const { p, q, a } = extractNostrRefs(content);
-    const existingP = new Set(existing.p);
-    const existingQ = new Set(existing.q);
-    const existingA = new Set(existing.a);
-
-    const newP = p.filter((x) => !existingP.has(x));
-    const newQ = q.filter((x) => !existingQ.has(x));
-    const newA = a.filter((x) => !existingA.has(x));
-
-    if (!newUrls.length && !newP.length && !newQ.length && !newA.length) return {};
-
-    const merged: ReferenceValue = {
-      urls: [...existing.urls, ...newUrls],
-      p: [...existing.p, ...newP],
-      q: [...existing.q, ...newQ],
-      a: [...existing.a, ...newA],
-    };
-
-    return { [field.id]: JSON.stringify(merged) };
-  },
 
   /**
    * Return '' to suppress coordinator's default tag emission for this field.

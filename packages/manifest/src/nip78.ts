@@ -138,12 +138,19 @@ export function parseManifestATag(aTagValue: string): ManifestRef | undefined {
 
 /**
  * A manifest as it's published: with `format: 2`, without the rules the loader collected from
- * fields (those with `field`: they stay in their field's `rules`)
+ * fields and the actions it expanded from `attachTo` (those with `field`: short forms stay)
  */
 export function manifestContent(manifest: NostrPostManifest): NostrPostManifest {
-  const { format: _format, rules, ...rest } = manifest;
+  const { format: _format, rules, actions, ...rest } = manifest;
   const own = rules?.filter((rule) => rule.field === undefined);
-  return { format: MANIFEST_FORMAT, ...rest, ...(own?.length ? { rules: own } : {}) };
+  // Actions the loader expanded from fields' `attachTo` stay short forms
+  const declared = actions?.filter((action) => action.field === undefined);
+  return {
+    format: MANIFEST_FORMAT,
+    ...rest,
+    ...(own?.length ? { rules: own } : {}),
+    ...(declared?.length ? { actions: declared } : {}),
+  };
 }
 
 /**

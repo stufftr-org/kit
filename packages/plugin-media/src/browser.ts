@@ -9,6 +9,7 @@ export { compressImage, preferredQuality, rememberQuality } from './browser/comp
 export { deferFile, deferredFile, releaseDeferred } from './browser/deferred';
 export { type KeptFiles, keepFiles } from './browser/keep';
 export { otherServersOf } from './browser/otherServers';
+export { mediaTextActions } from './browser/textActions';
 export {
   type ContentUploadContext,
   handleMediaDrop,

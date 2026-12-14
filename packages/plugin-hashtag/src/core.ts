@@ -9,8 +9,9 @@
  */
 
 import { schemaNumber } from '@stufftr/manifest/valueSchema';
-import { hashtagInput } from './input';
+import type { ExtractAction } from '@stufftr/plugins/actions';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { hashtagInput } from './input';
 
 /** How many hashtags a field takes: its schema's `maxItems`, default 20 */
 export const maxTags = (field?: PostField | null): number =>
@@ -44,28 +45,38 @@ export const extractHashtags = (text: string): string[] => {
   return [...new Set(matches.map(normalizeTag).filter((tag) => tag && !isNumber(tag)))];
 };
 
+/** The hashtags of the text the field is attached to, merged into its value */
+export function extractFromText(
+  formData: Record<string, unknown>,
+  field: PostField,
+  from?: string
+): Record<string, unknown> {
+  const config = (field.input as HashtagPluginConfig) ?? {};
+  if (config.autoExtract === false || !from) return {};
+  const content = typeof formData[from] === 'string' ? (formData[from] as string) : '';
+  if (!content) return {};
+  const existing = Array.isArray(formData[field.id]) ? (formData[field.id] as string[]) : [];
+  const existingSet = new Set(existing);
+  const newTags = extractHashtags(content).filter((t) => !existingSet.has(t));
+  if (!newTags.length) return {};
+  return { [field.id]: [...existing, ...newTags] };
+}
+
+/** The field actions of hashtag fields (#598): reading hashtags from the text */
+export const hashtagActions: [ExtractAction] = [
+  {
+    id: 'hashtag-extract',
+    label: 'Hashtags from the text',
+    field: 'hashtag',
+    trigger: 'input',
+    run: ({ formData, field, from }) => extractFromText(formData, field, from),
+  },
+];
+
 export const hashtagPlugin: FieldPlugin = {
   input: hashtagInput,
   id: 'hashtag',
   type: 'string',
-
-  enrichFormData: (
-    formData: Record<string, unknown>,
-    field: PostField
-  ): Record<string, unknown> => {
-    const config = (field.input as HashtagPluginConfig) ?? {};
-    if (config.autoExtract === false) return {};
-    const contentField = field.attachTo;
-    if (!contentField) return {};
-    const content =
-      typeof formData[contentField] === 'string' ? (formData[contentField] as string) : '';
-    if (!content) return {};
-    const existing = Array.isArray(formData[field.id]) ? (formData[field.id] as string[]) : [];
-    const existingSet = new Set(existing);
-    const newTags = extractHashtags(content).filter((t) => !existingSet.has(t));
-    if (!newTags.length) return {};
-    return { [field.id]: [...existing, ...newTags] };
-  },
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     if (!Array.isArray(value)) {

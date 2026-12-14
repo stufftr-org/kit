@@ -101,26 +101,30 @@ export function mergeOsmFields(
 
 /** External identifiers of a venue as `i` values (`osm:`, `gplace:`, `gcid:`: our namespaces) */
 /**
- * Whether the field always creates/updates the venue's page: the manifest requires it
- * (`input?.requirePage`), or the post has nothing else for the venue (`linkOnly`: only the
- * page's `a` tag). Otherwise the user may opt out (`VenueData.syncWiki`)
+ * Whether publishing always creates/updates the venue's page: its `create-venue-page` declaration
+ * requires it (`input.required`), or the post has nothing else for the venue (`linkOnly`: only
+ * the page's `a` tag). Otherwise the author may untick it next to the publish button
  */
-export const venuePageRequired = (field: PostField): boolean =>
-  field.input?.requirePage === true || field.input?.linkOnly === true;
+export const venuePageRequired = (field: PostField, input: Record<string, unknown> = {}): boolean =>
+  input.required === true || field.input?.linkOnly === true;
 
 /**
- * Whether publishing creates/updates venues' pages unless the author chooses: the app's
- * `configureVenuePlugin({ createPages })`, else the manifest's `input?.createPage`, else yes
+ * Whether publishing creates/updates venues' pages when nobody chose: the app's
+ * `configureVenuePlugin({ createPages })` (e.g. `false` for imports), else the declaration's
+ * `input.default`, else yes
  */
-export const createsVenuePages = (field: PostField): boolean =>
-  venueSettings().createPages ?? field.input?.createPage !== false;
+export const createsVenuePages = (input: Record<string, unknown> = {}): boolean =>
+  venueSettings().createPages ?? input.default !== false;
 
 /**
- * Whether publishing creates/updates the venue's page: required, else the author's tick
- * (`VenueData.syncWiki`), else `createsVenuePages`. Without it an existing page is only linked
+ * Whether publishing creates/updates the venue's page: required, else the author's choice
+ * (`enabled`), else `createsVenuePages`. Without it an existing page is only linked
  */
-export const syncsVenuePage = (venue: VenueData, field: PostField): boolean =>
-  venuePageRequired(field) || (venue.syncWiki ?? createsVenuePages(field));
+export const syncsVenuePage = (
+  field: PostField,
+  input: Record<string, unknown> = {},
+  enabled?: boolean
+): boolean => venuePageRequired(field, input) || (enabled ?? createsVenuePages(input));
 
 /** Shortest geohash a venue without ids is placed precisely enough by (6 chars ≈ ±610 m) */
 const PAGE_POINT_PRECISION = 6;

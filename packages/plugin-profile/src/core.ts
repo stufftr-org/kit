@@ -7,6 +7,7 @@
  */
 
 import { schemaNumber } from '@stufftr/manifest/valueSchema';
+import type { CompletionAction, ExtractAction, ResolveAction } from '@stufftr/plugins/actions';
 import { profileInput } from './input';
 import { decodeProfile, encodeNpub } from '@stufftr/core/nostr/nip19';
 import type {
@@ -158,36 +159,60 @@ export const profilePlugin: FieldPlugin = {
 
   /** People as `{ name, role }`; a name only with exactly one profile of that name (`profileJson.ts`) */
   jsonSchema: profileJsonSchema,
-  parseJson: parseProfileJson,
 
   /** The tags come whole from extraTags (relay and role need more than a value) */
   serializeValue: (): string => '',
 
   extraTags: (value: unknown): [string, ...string[]][] => peopleOf(value).map(personTag),
 
-  /**
-   * Attached to a text field (`attachTo`): typing `@` and a name searches profiles and
-   * inserts the picked one as `nostr:npub…` (NIP-27)
-   */
-  textareaCompletion: {
-    trigger: '@',
-    search: async (query: string, field: PostField): Promise<TextCompletion[]> => {
-      const searchRelays = searchRelaysOf(field);
-      const found = await findPeople(query, searchRelays ? { searchRelays } : {});
-      return found.flatMap(({ pubkey, profile }) => mentionCompletion(pubkey, profile) ?? []);
-    },
-  },
-
-  /** Attached to a text field: the people mentioned in it, besides those picked */
-  enrichFormData: (formData: Record<string, unknown>, field: PostField) => {
-    const text = field.attachTo ? formData[field.attachTo] : undefined;
-    if (typeof text !== 'string') return {};
-    const people = mentionsIn(text).reduce(withPerson, peopleOf(formData[field.id]));
-    return people.length > 0 ? { [field.id]: people } : {};
-  },
-
   resolveFromTags: (tags: string[][], field: PostField): unknown => {
     const target = field.mapTo[0];
     return peopleFromTags(tags, target?.tagName ?? 'p');
   },
 };
+
+/** The people mentioned in the text the field is attached to, besides those picked */
+export function mentionsFromText(
+  formData: Record<string, unknown>,
+  field: PostField,
+  from?: string
+): Record<string, unknown> {
+  const text = from ? formData[from] : undefined;
+  if (typeof text !== 'string') return {};
+  const people = mentionsIn(text).reduce(withPerson, peopleOf(formData[field.id]));
+  return people.length > 0 ? { [field.id]: people } : {};
+}
+
+/**
+ * The field actions of people fields (#598): the people mentioned in the text the field is
+ * attached to; typing `@` and a name there searches profiles and inserts the picked one as
+ * `nostr:npub…` (NIP-27); names read from JSON become profiles (`profileJson.ts`)
+ */
+export const profileActions: [ExtractAction, CompletionAction, ResolveAction] = [
+  {
+    id: 'profile-mentions',
+    label: 'People mentioned in the text',
+    field: 'profile',
+    trigger: 'input',
+    run: ({ formData, field, from }) => mentionsFromText(formData, field, from),
+  },
+  {
+    id: 'profile-mention-completion',
+    label: 'Mention someone',
+    field: 'profile',
+    trigger: 'completion',
+    prefix: '@',
+    run: async ({ query, field }): Promise<TextCompletion[]> => {
+      const searchRelays = searchRelaysOf(field);
+      const found = await findPeople(query, searchRelays ? { searchRelays } : {});
+      return found.flatMap(({ pubkey, profile }) => mentionCompletion(pubkey, profile) ?? []);
+    },
+  },
+  {
+    id: 'profile-resolve',
+    label: 'Find people by name',
+    field: 'profile',
+    trigger: 'resolve',
+    run: ({ value, field }) => parseProfileJson(value, field),
+  },
+];

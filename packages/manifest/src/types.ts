@@ -7,9 +7,17 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import type { ManifestAction } from './actionTypes';
 import type { Rule } from './rules';
 import type { ManifestView } from './viewTypes';
 
+export type {
+  ActionOutput,
+  ActionPlace,
+  ActionTrigger,
+  EventContract,
+  ManifestAction,
+} from './actionTypes';
 export type { AggregateOp, Aggregation, ManifestView, PostSection } from './viewTypes';
 
 /**
@@ -181,17 +189,10 @@ export interface PostField {
   /** Controls field visibility in the composer and viewer. */
   visibility?: FieldVisibility;
   /**
-   * Manifest field ID that this field attaches to.
-   *
-   * This is a field-to-field relationship inside the manifest, not a Nostr
-   * storage target. The attached field may map to event content, a tag, or a
-   * structured JSON path.
-   *
-   * When set the field does not render its own standalone UI element.
-   * Instead it:
-   *  - Calls enrichFormData using the attached field's value as input.
-   *  - Registers action icons in the target field's toolbar (via getFieldActions).
-   *  - Still runs extraTags / mapTo for final event tag emission.
+   * The text field this field attaches to: the short form of an `extract` action (`trigger:
+   * "input"`, `input: { from, to }`, #598), expanded when the manifest loads. The field shows no
+   * input of its own; its plugin's field actions read the text (hashtags, links, mentions), offer
+   * completion, paste, drop and toolbar buttons there, and its value is mapped as usual.
    */
   attachTo?: string;
 }
@@ -256,6 +257,11 @@ export interface NostrPostManifest {
   constants?: Record<string, unknown>;
   /** The default `alt` template (NIP-31) of every kind it publishes; see `PublishFormat.alt` */
   alt?: string;
+  /**
+   * Behaviour next to the data (#598): registered actions it runs or offers, e.g. creating the
+   * venue's page after publishing. Fields' `attachTo` are added here when it loads
+   */
+  actions?: ManifestAction[];
   metadata?: {
     name?: string;
     description?: string;

@@ -9,6 +9,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import type { ExtractAction } from '@stufftr/plugins/actions';
 import { dateInput } from './input';
 import type {
   NostrTarget,
@@ -141,6 +142,24 @@ const fieldError = (field: PostField, message: string, code: string): Validation
 
 // ── Plugin definition ───────────────────────────────────────────────
 
+/**
+ * The field actions of date fields (#598): with `input.defaultNow`, an empty value is the time of
+ * publishing, e.g. an article's `published_at` (NIP-23: when it was first published; an edit
+ * keeps the value it opened with)
+ */
+export const dateActions: [ExtractAction] = [
+  {
+    id: 'date-now',
+    label: 'Now when empty',
+    field: 'date',
+    trigger: 'input',
+    run: ({ formData, field }) =>
+      field.input?.defaultNow === true && !isDateValue(formData[field.id])
+        ? { [field.id]: nowValue(datePrecision(field)) }
+        : {},
+  },
+];
+
 export const datePlugin: FieldPlugin = {
   input: dateInput,
   id: 'date',
@@ -190,15 +209,6 @@ export const datePlugin: FieldPlugin = {
     if (!isCalendarKind(target?.kind) || target?.tagName !== 'start') return [];
     return calendarExtraTags(value, datePrecision(field));
   },
-
-  /**
-   * `input?.defaultNow`: an empty value is the time of publishing, e.g. an article's
-   * `published_at` (NIP-23: when it was first published; an edit keeps the value it opened with)
-   */
-  enrichFormData: (formData: Record<string, unknown>, field: PostField): Record<string, unknown> =>
-    field.input?.defaultNow === true && !isDateValue(formData[field.id])
-      ? { [field.id]: nowValue(datePrecision(field)) }
-      : {},
 
   resolveFromTags: (tags: string[][], field: PostField): unknown =>
     dateValueFromTags(tags, activeTarget(field)?.tagName),

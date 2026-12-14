@@ -5,6 +5,8 @@
  * Import '@stufftr/plugin-media/web' for Lit web components.
  */
 export {
+  mediaActions,
+  mediaFromText,
   mediaPlugin,
   type MediaPluginConfig,
   maxFiles,

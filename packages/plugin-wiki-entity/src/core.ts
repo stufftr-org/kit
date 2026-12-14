@@ -17,7 +17,7 @@ import {
   normalizeDTag,
   type WikiEvent,
 } from '@stufftr/wiki';
-import { entityItems, entityJsonSchema } from './entityJson';
+import { entityJsonSchema } from './entityJson';
 
 /**
  * Data shape stored for a wiki-entity-picker field.
@@ -334,25 +334,6 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
       ? entityJsonSchema(manifest)
       : { type: 'string', description: 'A name, as written' };
     return isMultiple(field) ? { type: 'array', items: item } : item;
-  },
-
-  /**
-   * Creates the pages of unlinked entities the user left ticked (`createEntityPage`), so the
-   * post links them; runs per entity of a list. Loaded lazily, like the venue's
-   */
-  beforePublish: async (value: unknown, field: PostField) => {
-    const { createEntityPage } = await import('./entityPage');
-    return createEntityPage(value, field);
-  },
-
-  /** The entities' pages, found by link or name (`resolveEntities`); unlinked values for the others */
-  parseJson: async (value: unknown, field: PostField) => {
-    const config = (field.input as WikiEntityPickerConfig | undefined) ?? {};
-    const manifest = getManifest(config.entityManifest);
-    const { resolveEntities } = await import('./resolveEntities');
-    const { entities, suggestions } = await resolveEntities(entityItems(value, manifest), config);
-    const picked = isMultiple(field) ? entities : entities[0];
-    return { value: entities.length ? picked : undefined, suggestions };
   },
 
   /**

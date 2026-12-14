@@ -190,21 +190,18 @@ describe("a venue OpenStreetMap and Google don't have", () => {
     expect(isSameVenueByName(page as never, pinned)).toBe(true);
   });
 
-  it("gets a page by default (manual creation), unless the manifest's createPage says no", () => {
+  it("gets a page by default (manual creation), unless the declaration's default says no", () => {
     const field: PostField = {
       id: 'location',
       type: 'geo',
       uiPlugin: 'venue',
       mapTo: [{ kind: 1, target: 'tag' }],
     };
-    const noPages = { ...field, input: { createPage: false } };
-    expect(syncsVenuePage(pinned, field)).toBe(true);
-    expect(syncsVenuePage(pinned, noPages)).toBe(false);
-    expect(syncsVenuePage({ ...pinned, syncWiki: true }, noPages)).toBe(true);
-    expect(syncsVenuePage({ ...pinned, syncWiki: false }, field)).toBe(false);
-    expect(
-      syncsVenuePage({ ...pinned, syncWiki: false }, { ...field, input: { requirePage: true } })
-    ).toBe(true);
+    expect(syncsVenuePage(field)).toBe(true);
+    expect(syncsVenuePage(field, { default: false })).toBe(false);
+    expect(syncsVenuePage(field, { default: false }, true)).toBe(true);
+    expect(syncsVenuePage(field, {}, false)).toBe(false);
+    expect(syncsVenuePage(field, { required: true }, false)).toBe(true);
   });
 
   it('can take a Google Maps link on its page', () => {

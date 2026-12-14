@@ -8,6 +8,7 @@
 export {
   ALL_DAY_EVENT_KIND,
   calendarExtraTags,
+  dateActions,
   datePlugin,
   datePrecision,
   dateValueFromTags,

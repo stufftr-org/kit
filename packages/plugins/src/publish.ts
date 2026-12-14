@@ -1,125 +1,260 @@
 /**
- * @stufftr/plugins - Publish hooks
+ * @stufftr/plugins/publish - Running the actions of publishing (#598, ADR-0020)
  *
- * Runs plugins' `beforePublish` hooks and lists their publish summaries
- * (`publishSummaryTagName`), so every composer (posts, wiki pages) shares them.
- * Framework-free: each composer renders the summary elements itself.
+ * Before and after a post is signed, its manifest's declared actions (`create-venue-page`) and
+ * the field actions of fields with a value (a picked entity's new page, saving to lists) run one
+ * after another. An action publishes through the `publish` it gets, which checks each event
+ * against the action's output contract **before** the caller signs it: an event outside it is
+ * never signed. Every composer (posts, wiki pages) shares this; each renders the steps' summaries
+ * (`publishSummaries`) itself. Framework-free.
  */
 
-import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { getField } from './fields';
-import type { FieldPlugin, PostField, PublishedEvent } from './types';
+import type { NostrTag } from '@stufftr/core/nostr/event';
+import { effectiveOutput, eventFits, manifestActions } from '@stufftr/manifest/manifestActions';
+import type { ActionOutput, ManifestAction, NostrPostManifest } from '@stufftr/manifest/types';
+import {
+  type Action,
+  fieldActions,
+  getAction,
+  type PublishEvent,
+  type PublishStepAction,
+  type PublishStepContext,
+} from './actions';
+import type { PostField, PublishedEvent } from './types';
 
-type GetPlugin = (id: string) => FieldPlugin | undefined;
+type Trigger = PublishStepAction['trigger'];
 
-const defaultGetPlugin: GetPlugin = (id) => getField(id);
+const hasValue = (value: unknown): boolean =>
+  value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length);
 
-const hasValue = (value: unknown): boolean => value !== undefined && value !== null && value !== '';
+/** One action to run while publishing: a declaration, or a field action for one field */
+export interface PublishStep {
+  /** The declaration's `id`, or `<field id>:<action id>` for a field action */
+  id: string;
+  action: PublishStepAction;
+  declared?: ManifestAction;
+  field?: PostField;
+  /** The field's whole value (a list runs the step per item) */
+  value?: unknown;
+  input: Record<string, unknown>;
+  /** The user can't untick it (`input.required`) */
+  required: boolean;
+  /** Ticked unless the user unticks it (`input.default`, else yes) */
+  defaultOn: boolean;
+  /** It signs events of its own: the user chooses at every publish (`needs.consent`) */
+  signs: boolean;
+  label: string;
+}
 
-type Tag = [string, ...string[]];
+const isStep = (action: Action | undefined, trigger: Trigger): action is PublishStepAction =>
+  action?.trigger === trigger && typeof action.run === 'function';
 
-/** Maps items one after another (hooks may publish; later ones see earlier results) */
-const sequential = async <T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R[]> => {
-  const results: R[] = [];
-  for (const item of items) results.push(await fn(item));
-  return results;
-};
+function step(
+  action: PublishStepAction,
+  id: string,
+  field: PostField | undefined,
+  value: unknown,
+  declared?: ManifestAction
+): PublishStep {
+  const input = declared?.input ?? {};
+  return {
+    id,
+    action,
+    ...(declared ? { declared } : {}),
+    ...(field ? { field, value } : {}),
+    input,
+    required: input.required === true,
+    defaultOn: input.default !== false,
+    signs: action.needs?.consent?.includes('sign-events') ?? false,
+    label: declared?.metadata?.label ?? action.label ?? action.id,
+  };
+}
 
-/** The wiki page (`30818:<pubkey>:<d-tag>`) a hook linked, from its `a` tag */
+/** The declared actions with this trigger; one naming a `field` runs when it has a value */
+function declaredSteps(manifest: NostrPostManifest, formData: Record<string, unknown>, t: Trigger) {
+  return manifestActions(manifest).flatMap((declared) => {
+    const action = getAction(declared.action);
+    if (declared.trigger !== t || !isStep(action, t)) return [];
+    const fieldId = declared.input?.field;
+    if (typeof fieldId !== 'string')
+      return [step(action, declared.id, undefined, undefined, declared)];
+    const field = manifest.fields.find((f) => f.id === fieldId);
+    const value = formData[fieldId];
+    return field && hasValue(value) ? [step(action, declared.id, field, value, declared)] : [];
+  });
+}
+
+/** The field actions with this trigger, for each field with a value */
+function fieldSteps(manifest: NostrPostManifest, formData: Record<string, unknown>, t: Trigger) {
+  return manifest.fields.flatMap((field) => {
+    const value = formData[field.id];
+    if (!hasValue(value)) return [];
+    return fieldActions<PublishStepAction>(field.uiPlugin, { trigger: t })
+      .filter((action) => isStep(action, t))
+      .map((action) => step(action, `${field.id}:${action.id}`, field, value));
+  });
+}
+
+/** The steps of publishing with `trigger`, declared ones first */
+export const publishSteps = (
+  manifest: NostrPostManifest,
+  formData: Record<string, unknown>,
+  trigger: Trigger
+): PublishStep[] => [
+  ...declaredSteps(manifest, formData, trigger),
+  ...fieldSteps(manifest, formData, trigger),
+];
+
+/** Whether a step runs its side effects: required, else the user's choice, else its default */
+export const stepEnabled = (s: PublishStep, choices: Record<string, boolean> = {}): boolean =>
+  s.required || (choices[s.id] ?? s.defaultOn);
+
+/**
+ * `publish` behind an output contract: an event outside it is refused before it reaches
+ * `publish` (and the signer); without a contract nothing may be published. `label` names the
+ * action in the error.
+ */
+export function contractPublish(
+  output: ActionOutput | undefined,
+  label: string,
+  publish: PublishEvent
+): PublishEvent {
+  return (event, relays) => {
+    if (!output) {
+      return Promise.reject(new Error(`${label} has no output contract: it may not publish`));
+    }
+    const fits = eventFits(event, output);
+    if (!fits.success) {
+      const { kind, missingTags } = fits.error;
+      const why = missingTags.length
+        ? `without ${missingTags.join(', ')}`
+        : 'of a kind it may not make';
+      return Promise.reject(new Error(`${label} may not publish this kind ${kind} event (${why})`));
+    }
+    return publish(event, relays);
+  };
+}
+
+/** The step's `publish`: each event checked against its output contract, then the caller's */
+export const checkedPublish = (s: PublishStep, publish: PublishEvent): PublishEvent =>
+  contractPublish(
+    effectiveOutput(s.declared ?? { id: s.id, action: s.action.id }, s.action.output),
+    s.label,
+    publish
+  );
+
+/** What publishing runs the steps with */
+export interface RunStepsOptions {
+  pubkey: string;
+  /** Signs and publishes an event (the caller's signer and relays) */
+  publish: PublishEvent;
+  /** The user's choices for steps that sign events, by step id (`PublishStep.id`) */
+  choices?: Record<string, boolean>;
+}
+
+type Tag = NostrTag;
+
+/** The wiki page (`30818:<pubkey>:<d-tag>`) a step linked, from its `a` tag */
 const linkedPage = (tags: Tag[]): { pubkey: string; dTag: string } | undefined => {
   const match = tags.find((t) => t[0] === 'a')?.[1]?.match(/^30818:([^:]+):(.+)$/);
   return match ? { pubkey: match[1] as string, dTag: match[2] as string } : undefined;
 };
 
-/**
- * Runs the `beforePublish` hooks of the fields that have a value (e.g. the
- * venue field creating the venue's wiki page) and returns the tags they add,
- * plus the form data with each linked page set on its field (`wikiEntity`), so
- * the post can be built again with the link in its role (e.g. a mention line).
- * A hook that fails rejects, so nothing is published.
- */
-export const runPublishHooks = async (
+const contextOf = (
+  s: PublishStep,
   manifest: NostrPostManifest,
   formData: Record<string, unknown>,
-  pubkey: string,
-  getPlugin: GetPlugin = defaultGetPlugin
-): Promise<{ tags: Tag[]; formData: Record<string, unknown> }> => {
+  options: RunStepsOptions
+): Omit<PublishStepContext, 'value'> => ({
+  manifest,
+  formData,
+  pubkey: options.pubkey,
+  input: s.input,
+  ...(s.field ? { field: s.field } : {}),
+  // Required, else the user's choice; undefined when nobody chose (the action's own default)
+  enabled: s.required ? true : options.choices?.[s.id],
+  publish: checkedPublish(s, options.publish),
+});
+
+/**
+ * Runs the `beforePublish` steps (e.g. the venue's page) one after another and returns the tags
+ * they add to the post, plus the form data with each linked page set on its item (`wikiEntity`),
+ * so the post can be built again with the link in its role. A step that fails rejects, so nothing
+ * is published.
+ */
+export async function runBeforePublish(
+  manifest: NostrPostManifest,
+  formData: Record<string, unknown>,
+  options: RunStepsOptions
+): Promise<{ tags: Tag[]; formData: Record<string, unknown> }> {
   const tags: Tag[] = [];
   const linked: Record<string, unknown> = { ...formData };
-  // The same value in two fields (e.g. one venue as "tasted at" and "purchased at") runs the
-  // hook once: a second run could try to create the page the first one just published
-  const done = new Map<string, Tag[]>();
-  /** Runs the hook for one value (once per identical value) and links it to its page */
-  const runFor = async (plugin: FieldPlugin, field: PostField, value: unknown) => {
-    const key = `${field.uiPlugin}\u0000${JSON.stringify(value)}`;
-    const added = done.get(key) ?? (await plugin.beforePublish?.(value, field, { pubkey })) ?? [];
-    done.set(key, added);
-    tags.push(...added);
-    const page = linkedPage(added);
-    return page && value && typeof value === 'object' ? { ...value, wikiEntity: page } : value;
-  };
-  for (const field of manifest.fields) {
-    const value = formData[field.id];
-    const plugin = field.uiPlugin ? getPlugin(field.uiPlugin) : undefined;
-    if (!hasValue(value) || !plugin?.beforePublish) continue;
-    // A list (e.g. several venues) runs the hook per item, each linked to its own page
-    linked[field.id] = Array.isArray(value)
-      ? await sequential(value, (item) => runFor(plugin, field as PostField, item))
-      : await runFor(plugin, field as PostField, value);
+  // The same value in two fields (one venue as "tasted at" and "purchased at") runs once: a
+  // second run could try to create the page the first one just published
+  const done = new Map<string, { tags?: Tag[]; value?: unknown } | undefined>();
+  for (const s of publishSteps(manifest, formData, 'beforePublish')) {
+    const context = contextOf(s, manifest, linked, options);
+    const runFor = async (value: unknown) => {
+      const key = `${s.action.id}\u0000${JSON.stringify(value)}`;
+      const result = done.has(key) ? done.get(key) : await s.action.run({ ...context, value });
+      done.set(key, result);
+      tags.push(...(result?.tags ?? []));
+      if (result?.value !== undefined) return result.value;
+      const page = linkedPage(result?.tags ?? []);
+      return page && value && typeof value === 'object' ? { ...value, wikiEntity: page } : value;
+    };
+    if (!s.field) {
+      await runFor(undefined);
+      continue;
+    }
+    const value = linked[s.field.id];
+    // A list (several venues) runs per item, each linked to its own page
+    const items: unknown[] = Array.isArray(value) ? value : [value];
+    const results: unknown[] = [];
+    for (const item of items) results.push(await runFor(item));
+    linked[s.field.id] = Array.isArray(value) ? results : results[0];
   }
   return { tags, formData: linked };
-};
-
-/** Like runPublishHooks, only the tags the hooks add */
-export const runBeforePublish = async (
-  manifest: NostrPostManifest,
-  formData: Record<string, unknown>,
-  pubkey: string,
-  getPlugin: GetPlugin = defaultGetPlugin
-): Promise<Tag[]> => (await runPublishHooks(manifest, formData, pubkey, getPlugin)).tags;
+}
 
 /**
- * Runs the `afterPublish` hooks of the fields that have a value, one after another,
- * once the post is published (`events`; none for a hooks-only format). `formData` is
- * what runPublishHooks returned, with the pages earlier hooks linked. Every hook runs;
- * the errors of those that failed are returned (the post is out either way).
+ * Runs the `afterPublish` steps once the post is out (`events`; none for a format without kinds),
+ * with the form data `runBeforePublish` returned. Every step runs; the errors of those that failed
+ * are returned (the post is out either way).
  */
-export const runAfterPublish = async (
+export async function runAfterPublish(
   manifest: NostrPostManifest,
   formData: Record<string, unknown>,
-  ctx: { pubkey: string; events: PublishedEvent[] },
-  getPlugin: GetPlugin = defaultGetPlugin
-): Promise<Error[]> => {
+  options: RunStepsOptions & { events: PublishedEvent[] }
+): Promise<Error[]> {
   const errors: Error[] = [];
-  for (const field of manifest.fields) {
-    const value = formData[field.id];
-    const plugin = field.uiPlugin ? getPlugin(field.uiPlugin) : undefined;
-    if (!hasValue(value) || !plugin?.afterPublish) continue;
+  for (const s of publishSteps(manifest, formData, 'afterPublish')) {
     try {
-      await plugin.afterPublish(value, field as PostField, { ...ctx, formData, manifest });
+      const value = s.field ? formData[s.field.id] : undefined;
+      await s.action.run({
+        ...contextOf(s, manifest, formData, options),
+        value,
+        events: options.events,
+      });
     } catch (error) {
       errors.push(error instanceof Error ? error : new Error(String(error)));
     }
   }
   return errors;
-};
+}
 
-/** A field whose plugin shows a summary next to the publish button */
-export interface PublishSummary {
-  field: PostField;
-  value: unknown;
-  /** The summary's custom element, e.g. `str-venue-wiki-publish` */
+/** A step with a summary next to the publish button (its action's `tagName`) */
+export interface PublishSummary extends PublishStep {
   tagName: string;
 }
 
-/** The publish summaries to show for the current form data */
+/** The summaries to show for the current form data, before and after publishing */
 export const publishSummaries = (
   manifest: NostrPostManifest,
-  formData: Record<string, unknown>,
-  getPlugin: GetPlugin = defaultGetPlugin
+  formData: Record<string, unknown>
 ): PublishSummary[] =>
-  manifest.fields.flatMap((field) => {
-    const value = formData[field.id];
-    const tagName = field.uiPlugin ? getPlugin(field.uiPlugin)?.publishSummaryTagName : undefined;
-    return tagName && hasValue(value) ? [{ field: field as PostField, value, tagName }] : [];
-  });
+  (['beforePublish', 'afterPublish'] as const).flatMap((trigger) =>
+    publishSteps(manifest, formData, trigger).flatMap((s) =>
+      s.action.tagName ? [{ ...s, tagName: s.action.tagName }] : []
+    )
+  );

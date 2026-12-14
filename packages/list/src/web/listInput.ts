@@ -3,7 +3,7 @@
  *
  * The signed-in user's lists to tick, with the lists to save to first (`lists` of the
  * entity manifest of `input?.saveField`, or of the post's manifest), and new lists by
- * title. Nothing is published here: the field's afterPublish hook saves once the post is
+ * title. Nothing is published here: the field's `list-save` action saves once the post is
  * out. Value: list addresses, and `new:<title>` for lists to create.
  */
 

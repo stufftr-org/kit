@@ -13,6 +13,8 @@ export {
   peopleOf,
   personFromText,
   personTag,
+  mentionsFromText,
+  profileActions,
   profilePlugin,
   withoutPerson,
   withPerson,

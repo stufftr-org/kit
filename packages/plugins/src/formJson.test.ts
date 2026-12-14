@@ -1,5 +1,6 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import { type ResolveAction, registerAction } from './actions';
 import { formJsonSchema, parseFormJson } from './formJson';
 import type { FieldPlugin } from './types';
 
@@ -31,18 +32,26 @@ const plugins: Record<string, FieldPlugin> = {
     id: 'who',
     type: 'ref',
     jsonSchema: () => ({ type: 'array', items: { type: 'string' } }),
-    parseJson: async (value) => {
-      const names = value as string[];
-      return {
-        value: names.filter((n) => n === 'Known').map((n) => ({ name: n })),
-        suggestions: names
-          .filter((n) => n !== 'Known')
-          .map((n) => ({ label: n, action: 'create' as const, prefill: { name: n } })),
-      };
-    },
   },
 };
 const getPlugin = (id: string) => plugins[id];
+
+// The `who` field's lookup, a `resolve` field action
+const unregister = registerAction<ResolveAction>({
+  id: 'who-resolve',
+  field: 'who',
+  trigger: 'resolve',
+  run: async ({ value }) => {
+    const names = value as string[];
+    return {
+      value: names.filter((n) => n === 'Known').map((n) => ({ name: n })),
+      suggestions: names
+        .filter((n) => n !== 'Known')
+        .map((n) => ({ label: n, action: 'create' as const, prefill: { name: n } })),
+    };
+  },
+});
+afterAll(unregister);
 
 describe('formJsonSchema', () => {
   it("uses plugins' value schemas and leaves out plugins without one", () => {
@@ -52,12 +61,13 @@ describe('formJsonSchema', () => {
 });
 
 describe('parseFormJson', () => {
-  it("applies plugins' parseJson and collects their suggestions", async () => {
-    const result = await parseFormJson(
-      manifest,
-      { title: 'Hi', when: '2026-10-31', where: null, who: ['Known', 'Unknown'] },
-      getPlugin
-    );
+  it("applies fields' resolve actions and collects their suggestions", async () => {
+    const result = await parseFormJson(manifest, {
+      title: 'Hi',
+      when: '2026-10-31',
+      where: null,
+      who: ['Known', 'Unknown'],
+    });
     expect(result).toEqual({
       success: true,
       data: {

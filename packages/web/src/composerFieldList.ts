@@ -1,3 +1,4 @@
+import { fieldsAttachedTo, isAttached } from '@stufftr/manifest/manifestActions';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { isExcludedButPrefilled, isFieldExcluded } from '@stufftr/posts';
 import type { FieldRenderContext } from './composerField';
@@ -9,13 +10,10 @@ export const renderFieldList = (
   excludeFields: string[] | undefined,
   prefill: Record<string, unknown> | undefined
 ) => {
-  const attachedByTarget = new Map<string, PostField[]>();
-  for (const field of manifest.fields) {
-    if (!field.attachTo) continue;
-    const attached = attachedByTarget.get(field.attachTo) ?? [];
-    attached.push(field);
-    attachedByTarget.set(field.attachTo, attached);
-  }
+  // The fields attached to each text field (`attachTo`, an `extract` action)
+  const attachedByTarget = new Map<string, PostField[]>(
+    manifest.fields.map((field) => [field.id, fieldsAttachedTo(manifest, field.id)])
+  );
 
   const fullCtx: FieldRenderContext = { ...ctx, attachedByTarget };
 
@@ -26,7 +24,7 @@ export const renderFieldList = (
 
   return manifest.fields.map((field) => {
     if (!forActiveKinds(field)) return '';
-    if (field.attachTo && field.visibility?.edit !== 'hidden') return '';
+    if (isAttached(manifest, field.id) && field.visibility?.edit !== 'hidden') return '';
     if (
       isFieldExcluded(field, excludeFields) &&
       !isExcludedButPrefilled(field, excludeFields, prefill)

@@ -45,7 +45,9 @@ import { confirmMatch, rejectMatch } from './entityMatch';
 import { isShown, renderMatchActions, renderPickedChip } from './pickedChip';
 import { type EntitySearchResult, searchEntities } from './search';
 import { pickerStyles } from './webStyles';
+import { registerAction } from '@stufftr/plugins/actions';
 import { registerField, getField } from '@stufftr/plugins/fields';
+import { wikiEntityActions } from './entityActions';
 
 @customElement('wiki-entity-picker')
 export class WikiEntityPicker extends StrElement {
@@ -477,15 +479,15 @@ export class WikiEntityPicker extends StrElement {
   }
 }
 
-// Register plugin and set its elements: the input, the view, and the pages to create
+// Register the plugin and set its elements (the input, the view), and its field actions
 const tagNames = {
   inputTagName: 'wiki-entity-picker',
   viewTagName: 'str-wiki-entity-view',
-  publishSummaryTagName: 'str-wiki-entity-publish',
 };
 const entry = getField('wiki-entity-picker');
 if (entry) Object.assign(entry, tagNames);
 else registerField({ ...wikiEntityPickerPlugin, ...tagNames });
+for (const action of wikiEntityActions) registerAction(action);
 
 declare global {
   interface HTMLElementTagNameMap {

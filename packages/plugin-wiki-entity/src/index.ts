@@ -50,3 +50,8 @@ export {
 } from './pageTitles';
 export { resolveEntities } from './resolveEntities';
 export { type EntitySearchResult, searchEntities } from './search';
+export {
+  wikiEntityActions,
+  wikiEntityPageAction,
+  wikiEntityResolveAction,
+} from './entityActions';

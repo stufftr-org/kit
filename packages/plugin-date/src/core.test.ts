@@ -2,6 +2,7 @@ import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import {
   ALL_DAY_EVENT_KIND,
+  dateActions,
   datePlugin,
   datePrecision,
   dateValueFromTags,
@@ -9,6 +10,10 @@ import {
   TIMED_EVENT_KIND,
 } from './core';
 import { defaultTimeZone, wallToUnix } from './dateValue';
+
+/** The `date-now` field action */
+const dateNow = (formData: Record<string, unknown>, field: PostField) =>
+  dateActions[0].run({ formData, field });
 
 const utc = (year: number, month: number, date: number, hour = 0) =>
   Date.UTC(year, month - 1, date, hour) / 1000;
@@ -169,7 +174,7 @@ describe('defaultNow', () => {
 
   it('fills an empty value with the time of publishing, written as unix seconds', () => {
     const before = Math.floor(Date.now() / 1000) - 60;
-    const filled = datePlugin.enrichFormData?.({}, field);
+    const filled = dateNow({}, field);
     const value = filled?.published;
     const serialized = Number(datePlugin.serializeValue?.(value, field));
     expect(serialized).toBeGreaterThanOrEqual(before);
@@ -178,7 +183,7 @@ describe('defaultNow', () => {
 
   it('keeps a value it has (an edit), and leaves fields without defaultNow alone', () => {
     const kept = { start: '2020-01-02T10:00', tzid: 'UTC' };
-    expect(datePlugin.enrichFormData?.({ published: kept }, field)).toEqual({});
-    expect(datePlugin.enrichFormData?.({}, { ...field, input: { precision: 'time' } })).toEqual({});
+    expect(dateNow({ published: kept }, field)).toEqual({});
+    expect(dateNow({}, { ...field, input: { precision: 'time' } })).toEqual({});
   });
 });

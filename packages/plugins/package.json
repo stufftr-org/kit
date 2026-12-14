@@ -16,6 +16,10 @@
       "types": "./dist/publish.d.ts",
       "import": "./dist/publish.js"
     },
+    "./consent": {
+      "types": "./dist/consent.d.ts",
+      "import": "./dist/consent.js"
+    },
     "./formJson": {
       "types": "./dist/formJson.d.ts",
       "import": "./dist/formJson.js"
@@ -43,6 +47,10 @@
     "./actions": {
       "types": "./dist/actions.d.ts",
       "import": "./dist/actions.js"
+    },
+    "./attached": {
+      "types": "./dist/attached.d.ts",
+      "import": "./dist/attached.js"
     },
     "./components": {
       "types": "./dist/components.d.ts",

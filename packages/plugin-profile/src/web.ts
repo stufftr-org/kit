@@ -6,7 +6,8 @@
  * 2. Registers the profile plugin (with tag names) in the shared PluginRegistry
  */
 
-import { profilePlugin } from './core';
+import { registerAction } from '@stufftr/plugins/actions';
+import { profileActions, profilePlugin } from './core';
 
 import './web/profileInput';
 import './web/profileView';
@@ -17,6 +18,8 @@ registerField({
   inputTagName: 'str-profile-input',
   viewTagName: 'str-profile-view',
 });
+
+for (const action of profileActions) registerAction(action);
 
 export { StrProfileInput } from './web/profileInput';
 export { StrProfileView } from './web/profileView';

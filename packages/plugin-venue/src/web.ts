@@ -11,6 +11,7 @@
  */
 
 import { venuePlugin } from './core';
+import { venueActions } from './venueActions';
 
 // Import web components (side-effect: defines custom elements)
 import './web/input';
@@ -26,8 +27,9 @@ registerField({
   ...venuePlugin,
   inputTagName: 'str-venue-input',
   viewTagName: 'str-venue-view',
-  publishSummaryTagName: 'str-venue-wiki-publish',
 });
+// Its page (`create-venue-page`, declared by manifests) and its lookup from JSON
+for (const action of venueActions) registerAction(action);
 
 // The picker's "+ Create" for venue pages (entity types whose fields come from OSM)
 registerAction({

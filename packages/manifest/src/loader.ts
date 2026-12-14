@@ -18,6 +18,7 @@
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import { FORMAT_DEFS_ID } from './formatDefs';
+import { type ActionContract, actionIssues, attachAction } from './manifestActions';
 import { MANIFEST_SCHEMA } from './manifestSchema';
 import { checkRule } from './rules';
 import { type SchemaIssue, validateValue } from './schemaValidation';
@@ -26,6 +27,7 @@ import {
   type FieldInput,
   type FieldType,
   MANIFEST_FORMAT,
+  type ManifestAction,
   type ManifestRule,
   type NostrPostManifest,
   type PostField,
@@ -39,7 +41,8 @@ export interface ManifestIssue {
   /**
    * What: `format` (not format 2), `schema` (a key fails the format's schema, `keyword`),
    * `duplicate-id`, `rule` (an operator outside the subset), `type-and-schema`,
-   * `plugin-type` (the plugin doesn't take the field's type), `plugin-input`, `part` (a package's key)
+   * `plugin-type` (the plugin doesn't take the field's type), `plugin-input`, `part` (a package's key),
+   * `action-trigger`, `action-input`, `action-output`, `action-unavailable` (`manifestActions`)
    */
   code: string;
   /** Where, as a JSON pointer into the manifest (`/fields/2/mapTo`) */
@@ -67,6 +70,8 @@ export interface LoaderPlugin {
 export interface LoadOptions {
   /** The field plugin registered under a `uiPlugin` id, to check it takes the field's type */
   plugin?: (id: string) => LoaderPlugin | undefined;
+  /** The action registered under an id, to check declared actions' contracts (#598) */
+  action?: (id: string) => ActionContract | undefined;
 }
 
 /** A package's part of the format: the top-level keys it owns, checked by their schema */
@@ -237,6 +242,16 @@ function partIssues(raw: Record<string, unknown>): ManifestIssue[] {
   );
 }
 
+/** The declared actions plus the `extract` actions of fields' `attachTo` (a declared id wins) */
+function withAttachActions(declared: ManifestAction[], fields: PostField[]): ManifestAction[] {
+  const ids = new Set(declared.map((a) => a.id));
+  const expanded = fields.flatMap((field) => {
+    const action = attachAction(field);
+    return action && !ids.has(action.id) ? [action] : [];
+  });
+  return [...declared, ...expanded];
+}
+
 // Cache: a manifest object is loaded once
 const loaded = new WeakMap<object, LoadedManifest>();
 
@@ -245,7 +260,8 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     return { issues: [{ severity: 'fatal', code: 'format', path: '' }] };
   }
-  const cached = options.plugin ? undefined : loaded.get(raw);
+  const checksRegistry = options.plugin !== undefined || options.action !== undefined;
+  const cached = checksRegistry ? undefined : loaded.get(raw);
   if (cached) return cached;
   const record = raw as Record<string, unknown>;
   if (record.format !== MANIFEST_FORMAT) {
@@ -262,10 +278,12 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
     (field.rules ?? []).map((rule) => ({ ...rule, field: field.id }))
   );
   const rules = [...(written.rules ?? []), ...fieldRules];
+  const actions = withAttachActions(written.actions ?? [], fields);
   const manifest: NostrPostManifest = {
     ...written,
     fields,
     ...(rules.length > 0 ? { rules } : {}),
+    ...(actions.length > 0 ? { actions } : {}),
   };
   issues.push(
     ...duplicates(
@@ -276,6 +294,11 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
       rules.map((r) => r.id),
       '/rules'
     ),
+    ...duplicates(
+      actions.map((a) => a.id),
+      '/actions'
+    ),
+    ...actionIssues(manifest, options.action),
     ...duplicates(
       (manifest.view?.sections ?? []).map((s) => s.id),
       '/view/sections'
@@ -289,7 +312,7 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
     ...partIssues(record)
   );
   const result = { manifest, issues };
-  if (!options.plugin) loaded.set(raw, result);
+  if (!checksRegistry) loaded.set(raw, result);
   issuesOf.set(manifest, issues);
   return result;
 }
@@ -305,20 +328,34 @@ export const loadIssues = (manifest: NostrPostManifest): readonly ManifestIssue[
 export const composable = (manifest: NostrPostManifest): boolean =>
   composeIssues(manifest).length === 0;
 
-const PLUGIN_CODES = new Set(['plugin-type', 'plugin-input']);
+const REGISTRY_CODES = new Set(['plugin-type', 'plugin-input', 'action-input', 'action-output']);
+
+/** What a composer checks against the app's registries */
+export interface ComposeRegistries {
+  plugin?: (id: string) => LoaderPlugin | undefined;
+  action?: (id: string) => ActionContract | undefined;
+}
 
 /**
  * What keeps a composer from publishing with a manifest: the issues `loadManifest` found that
- * change the events, and with `plugin` its fields against the plugins registered now
+ * change the events, and with `registries` its fields and declared actions against the plugins
+ * and actions registered now (a plain function is the field plugins')
  */
 export const composeIssues = (
   manifest: NostrPostManifest,
-  plugin?: (id: string) => LoaderPlugin | undefined
-): ManifestIssue[] =>
-  [
-    ...loadIssues(manifest).filter((issue) => !plugin || !PLUGIN_CODES.has(issue.code)),
+  registries?: ComposeRegistries | ((id: string) => LoaderPlugin | undefined)
+): ManifestIssue[] => {
+  const { plugin, action } =
+    typeof registries === 'function'
+      ? { plugin: registries, action: undefined }
+      : (registries ?? {});
+  const checked = plugin !== undefined || action !== undefined;
+  return [
+    ...loadIssues(manifest).filter((issue) => !checked || !REGISTRY_CODES.has(issue.code)),
     ...(plugin ? pluginIssues(manifest, plugin) : []),
+    ...(action ? actionIssues(manifest, action).filter((i) => REGISTRY_CODES.has(i.code)) : []),
   ].filter((issue) => issue.severity === 'fatal' || issue.severity === 'event');
+};
 
 /** Whether a composer may publish with it: loaded, and nothing wrong that changes the events */
 export const canCompose = (result: LoadedManifest): boolean =>

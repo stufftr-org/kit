@@ -17,7 +17,7 @@ import { venueInput } from './input';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { googleCidIdentifier } from './googleLink';
-import { parseVenueJson, venueJsonSchema } from './venueJson';
+import { venueJsonSchema } from './venueJson';
 import { venuePageOf } from './wikiEntity';
 import {
   type VenueLevel,
@@ -78,12 +78,6 @@ export interface VenueData {
   googleCid?: string;
   /** Address parts from the search result (city is used for the wiki entity's name) */
   address?: VenueAddress;
-  /**
-   * Create/update the venue's wiki entity when publishing (fields with
-   * `input?.wikiEntity`). Unset means yes; ignored when the field requires the page
-   * (`input?.requirePage`, `linkOnly`).
-   */
-  syncWiki?: boolean;
   /**
    * The new wiki page's slug as edited by the user next to the publish button
    * (without the type suffix); unset means the slug generated from the template.
@@ -344,7 +338,6 @@ export const venuePlugin: FieldPlugin = {
 
   /** A place as text ("JAM, Bangkok"), looked up on OpenStreetMap (`venueJson.ts`) */
   jsonSchema: venueJsonSchema,
-  parseJson: parseVenueJson,
 
   formatValue: (value: unknown): string => {
     if (Array.isArray(value)) return value.map((v) => venuePlugin.formatValue?.(v)).join(', ');
@@ -413,19 +406,6 @@ export const venuePlugin: FieldPlugin = {
     }
 
     return tags;
-  },
-
-  /**
-   * With `input?.wikiEntity` (a wiki entity manifest id), create or update the
-   * venue's wiki entity from OSM before the post is published, and link to it.
-   * Loaded lazily so plain venue fields don't pull in the wiki code.
-   */
-  beforePublish: async (value, field) => {
-    if (!field.input?.wikiEntity || !value || typeof value !== 'object') return [];
-    // Only an exact place gets a venue wiki page
-    if ((value as VenueData).level && (value as VenueData).level !== 'place') return [];
-    const { syncVenueEntity } = await import('./wikiSync');
-    return syncVenueEntity(value as VenueData, field);
   },
 
   /**

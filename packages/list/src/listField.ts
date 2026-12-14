@@ -2,7 +2,7 @@
  * @stufftr/list - the list field (`uiPlugin: "list"`)
  *
  * A field of a post manifest where the author picks lists; once the post is published,
- * its afterPublish hook saves to them the wiki entity of the field named by
+ * its `list-save` field action saves to them the wiki entity of the field named by
  * `input?.saveField` (e.g. the review's venue, whose page the venue field may just
  * have created), or without it the post itself. Nothing is added to the post's events.
  * With a hooks-only publish format (`kinds: []`) a manifest only saves, e.g. a place.
@@ -13,6 +13,7 @@
 
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { PublishEvent, PublishStepAction } from '@stufftr/plugins/actions';
 import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
 import {
   entityItems,
@@ -24,7 +25,7 @@ import {
 } from './core';
 import { listInput } from './input';
 import { addItemsToList, createList } from './lists';
-import { BOOKMARK_SET_KIND, type ListItem } from './types';
+import { BOOKMARK_SET_KIND, BOOKMARKS_KIND, type ListItem } from './types';
 
 /** A list the field saves to: one by address (the user's, or a preset), or a new one */
 export interface ListChoice {
@@ -80,7 +81,12 @@ export function itemsToSave(
 export async function saveToChoices(
   choices: ListChoice[],
   items: ListItem[],
-  options: { relays?: string[]; presets?: ListPreset[]; pubkey?: string } = {}
+  options: {
+    relays?: string[];
+    presets?: ListPreset[];
+    pubkey?: string;
+    publish?: PublishEvent;
+  } = {}
 ): Promise<void> {
   if (items.length === 0 || choices.length === 0) return;
   const titleOf = (address: string) =>
@@ -131,12 +137,28 @@ export const listFieldPlugin: FieldPlugin = {
     listChoices(value)
       .map((c) => c.title ?? c.address)
       .join(', '),
-  afterPublish: async (value, field, ctx) => {
+};
+
+/**
+ * The list field's field action (#598): once the post is published, saves to the lists the
+ * author picked the entity of `input.saveField` (e.g. the review's venue, whose page the venue
+ * field may just have created), or without it the post itself
+ */
+export const listSaveAction: PublishStepAction = {
+  id: 'list-save',
+  label: 'Save to lists',
+  field: 'list',
+  trigger: 'afterPublish',
+  output: { events: [{ kind: BOOKMARK_SET_KIND, requiredTags: ['d'] }, { kind: BOOKMARKS_KIND }] },
+  run: async ({ value, field, manifest, formData, events = [], pubkey, publish }) => {
+    if (!field) return undefined;
     const relays = field.input?.relays;
-    await saveToChoices(listChoices(value), itemsToSave(field, ctx), {
+    await saveToChoices(listChoices(value), itemsToSave(field, { formData, events }), {
       relays: Array.isArray(relays) ? (relays as string[]) : undefined,
-      presets: await fieldPresets(field, ctx.manifest),
-      pubkey: ctx.pubkey,
+      presets: await fieldPresets(field, manifest),
+      pubkey,
+      publish,
     });
+    return undefined;
   },
 };

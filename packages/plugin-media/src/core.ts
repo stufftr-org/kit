@@ -6,6 +6,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import type { ExtractAction } from '@stufftr/plugins/actions';
 import { schemaNumber, type ValueField } from '@stufftr/manifest/valueSchema';
 import { mediaInput } from './input';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
@@ -171,34 +172,40 @@ export const extractMediaUrls = (text: string): string[] => {
   return urls;
 };
 
+/** The media URLs of the text the field is attached to, merged into its value */
+export function mediaFromText(
+  formData: Record<string, unknown>,
+  field: PostField,
+  from?: string
+): Record<string, unknown> {
+  const config = (field.input as MediaPluginConfig) ?? {};
+  if (config.urlAutoExtract === false || !from) return {};
+  const content = typeof formData[from] === 'string' ? (formData[from] as string) : '';
+  if (!content) return {};
+  const urls = extractMediaUrls(content);
+  if (!urls.length) return {};
+  const existing = toArray(formData[field.id]);
+  const existingSet = new Set(existing);
+  const newUrls = urls.filter((u) => !existingSet.has(u));
+  if (!newUrls.length) return {};
+  return { [field.id]: [...existing, ...newUrls] };
+}
+
+/** The field actions of media fields without the browser (#598): media links from the text */
+export const mediaActions: [ExtractAction] = [
+  {
+    id: 'media-extract',
+    label: 'Media links from the text',
+    field: 'media',
+    trigger: 'input',
+    run: ({ formData, field, from }) => mediaFromText(formData, field, from),
+  },
+];
+
 export const mediaPlugin: FieldPlugin = {
   input: mediaInput,
   id: 'media',
   type: 'string',
-
-  enrichFormData: (
-    formData: Record<string, unknown>,
-    field: PostField
-  ): Record<string, unknown> => {
-    const config = (field.input as MediaPluginConfig) ?? {};
-    if (config.urlAutoExtract === false) return {};
-    // Resolve source field by manifest field ID. No implicit default.
-    const sourceField = field.attachTo;
-    if (!sourceField) return {};
-    const content =
-      typeof formData[sourceField] === 'string' ? (formData[sourceField] as string) : '';
-    if (!content) return {};
-
-    const urls = extractMediaUrls(content);
-    if (!urls.length) return {};
-
-    const existing = toArray(formData[field.id]);
-    const existingSet = new Set(existing);
-    const newUrls = urls.filter((u) => !existingSet.has(u));
-    if (!newUrls.length) return {};
-
-    return { [field.id]: [...existing, ...newUrls] };
-  },
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     const urls = toArray(value);

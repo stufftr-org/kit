@@ -51,6 +51,44 @@ const aggregation = {
   oneOf: [{ required: ['op'] }, { required: ['formula'] }],
 };
 
+const eventContract = {
+  type: 'object',
+  required: ['kind'],
+  properties: {
+    kind: { type: 'integer', minimum: 0 },
+    requiredTags: { type: 'array', items: text },
+  },
+};
+
+const action = {
+  type: 'object',
+  required: ['id', 'action'],
+  properties: {
+    id: { type: 'string', minLength: 1 },
+    action: { type: 'string', minLength: 1 },
+    trigger: {
+      enum: ['beforePublish', 'afterPublish', 'input', 'paste', 'drop', 'completion', 'resolve'],
+    },
+    place: {
+      enum: [
+        'field-toolbar',
+        'event-header',
+        'event-menu',
+        'composer-menu',
+        'message-menu',
+        'entity-create',
+      ],
+    },
+    input: { type: 'object' },
+    output: {
+      type: 'object',
+      required: ['events'],
+      properties: { events: { type: 'array', items: eventContract } },
+    },
+    metadata: { type: 'object', properties: { label: text, description: text } },
+  },
+};
+
 export const MANIFEST_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
@@ -64,6 +102,7 @@ export const MANIFEST_SCHEMA = {
     alt: text,
     constants: { type: 'object' },
     rules: { type: 'array', items: rule },
+    actions: { type: 'array', items: action },
     publishFormats: {
       type: 'array',
       items: {

@@ -4,7 +4,9 @@
  * and bundles that should load the field on demand.
  */
 
+import { registerAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
-import { listFieldPlugin } from './listField';
+import { listFieldPlugin, listSaveAction } from './listField';
 
 registerField({ ...listFieldPlugin, load: () => import('./web') });
+registerAction(listSaveAction);

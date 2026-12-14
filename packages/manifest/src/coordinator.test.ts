@@ -3,7 +3,6 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type CoordinatorConfig, coordinateEvents, validateFormData } from './coordinator';
-import { prepareFormData } from './enrichment';
 import type { FormData, NostrPostManifest } from './types';
 
 describe('validateFormData', () => {
@@ -416,57 +415,6 @@ describe('coordinateEvents', () => {
     if (result.success) {
       const event = result.data.events[0];
       expect(event.tags.find((t) => t[0] === 'a')).toBeUndefined();
-    }
-  });
-
-  it('should auto-extract hashtags from content', () => {
-    const manifest: NostrPostManifest = {
-      id: 'test',
-      version: '1.0.0',
-      publishFormats: [{ id: 'default', label: 'Default', kinds: [1], default: true }],
-      fields: [
-        {
-          id: 'content',
-          type: 'string',
-          uiPlugin: 'textarea',
-          mapTo: [{ kind: 1, target: 'content' }],
-        },
-        {
-          id: 'tags',
-          type: 'string',
-          uiPlugin: 'hashtag',
-          attachTo: 'content',
-          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
-        },
-      ],
-    };
-    const formData: FormData = {
-      content: 'Check out #nostr and #bitcoin!',
-    };
-
-    const enrichedData = prepareFormData(manifest, formData, (pluginId) => {
-      if (pluginId !== 'hashtag') return undefined;
-      return {
-        enrichFormData: (data, field) => {
-          const sourceField = field.attachTo;
-          const source =
-            sourceField && typeof data[sourceField] === 'string'
-              ? (data[sourceField] as string)
-              : '';
-          const matches = source.match(/#[\w\u0080-\uffff][\w\u0080-\uffff-]*/g) ?? [];
-          const tags = [...new Set(matches.map((tag) => tag.replace(/^#+/, '').toLowerCase()))];
-          return tags.length > 0 ? { [field.id]: tags } : {};
-        },
-      };
-    });
-
-    const result = coordinateEvents(manifest, enrichedData);
-
-    expect(result.success).toBe(true);
-    if (result.success) {
-      const event = result.data.events[0];
-      expect(event.tags).toContainEqual(['t', 'nostr']);
-      expect(event.tags).toContainEqual(['t', 'bitcoin']);
     }
   });
 

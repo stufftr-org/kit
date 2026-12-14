@@ -1,4 +1,5 @@
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
+import { inputFields } from '@stufftr/manifest/manifestActions';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { getField } from '@stufftr/plugins/fields';
 import { SIGNING_EVENT, type SigningDetail } from '@stufftr/signer';
@@ -27,7 +28,7 @@ import type { WikiEvent, WikiResolverFunction } from '../resolver';
 import { defaultResolver } from '../resolver';
 import type { WikiManifest } from '../types';
 import { validateWikiForm } from '../validate';
-import { renderPublishSummaries } from './publishSummaries';
+import { choicesFor, renderPublishSummaries } from './publishSummaries';
 import { renderNativeControl } from './wikiComposerControls';
 import { DEFAULT_WIKI_COMPOSER_MESSAGES, type WikiComposerMessages } from './wikiComposerMessages';
 import { renderSlugCheck, type SlugStatus } from './wikiComposerSlug';
@@ -81,6 +82,8 @@ export class NostrWikiComposer extends StrElement {
   @state() private _signing = false;
   @state() private _error?: string;
   @state() private _formData: Record<string, unknown> = {};
+  /** The author's choices for actions that sign events (`str-action-choice`) */
+  @state() private _picked: Record<string, boolean> = {};
   @state() private _baseEvent?: WikiEvent;
   @state() private _published = false;
   /** Text added to a new entity's name to make its d-tag distinct */
@@ -297,6 +300,7 @@ export class NostrWikiComposer extends StrElement {
           build: (formData) => this._buildEvent(manifest, formData),
           relays: this.relays,
           publishFailed: this._m.publishFailed,
+          choices: choicesFor(manifest, this._formData, this.manifestRef, this._picked),
         });
         const { signedEvent, publishResults, afterPublishErrors: errors } = published;
         if (errors.length > 0)
@@ -405,16 +409,17 @@ export class NostrWikiComposer extends StrElement {
         ${this._renderDisambiguation()}
 
         <div class="wiki-fields">
-          ${this.manifest.fields
-            .filter((f) => f.visibility?.edit !== 'hidden' && !f.attachTo)
-            .map((f) => this._renderField(f))}
+          ${inputFields(this.manifest).map((f) => this._renderField(f))}
         </div>
 
         ${this._error ? html`<p class="wiki-error str-message str-error" part="error" role="alert">${this._error}</p>` : nothing}
 
-        ${renderPublishSummaries(this.manifest, this._formData, (id, value) =>
-          this._onFieldChange(id, value)
-        )}
+        ${renderPublishSummaries(this.manifest, this._formData, {
+          manifestRef: this.manifestRef,
+          picked: this._picked,
+          onPick: (picked) => (this._picked = picked),
+          fieldChange: (id, value) => this._onFieldChange(id, value),
+        })}
 
         <div class="wiki-composer-actions" part="actions">
           <button

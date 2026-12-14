@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   fieldRoles,
   mentionCompletion,
+  mentionsFromText,
   mentionsIn,
   peopleFromTags,
   personFromText,
@@ -114,11 +115,12 @@ describe('mentions', () => {
   });
 
   it('adds the people mentioned in the text it is attached to', () => {
-    const enriched = profilePlugin.enrichFormData?.(
+    const enriched = mentionsFromText(
       { content: `thanks nostr:${NPUB}`, mentions: [{ pubkey: other }] },
-      mentions
+      mentions,
+      'content'
     );
     expect(enriched).toEqual({ mentions: [{ pubkey: other }, { pubkey: HEX }] });
-    expect(profilePlugin.enrichFormData?.({ content: 'nothing' }, mentions)).toEqual({});
+    expect(mentionsFromText({ content: 'nothing' }, mentions, 'content')).toEqual({});
   });
 });

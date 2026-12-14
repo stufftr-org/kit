@@ -2,11 +2,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/signer', () => import('./testRelay.testHelpers').then((m) => m.signerMock));
 
+import { registerAction } from '@stufftr/plugins/actions';
 import { runAfterPublish } from '@stufftr/plugins/publish';
 import type { PostField } from '@stufftr/plugins/types';
-import { itemsToSave, listFieldPlugin } from './listField';
+import { itemsToSave, listFieldPlugin, listSaveAction } from './listField';
 import { createList } from './lists';
-import { relay } from './testRelay.testHelpers';
+import { relay, signerMock } from './testRelay.testHelpers';
+
+registerAction(listSaveAction);
+
+/** The composer's publish: signs and publishes, failing when no relay took it */
+const publish = async (event: never) => {
+  const { signedEvent, publishResults } = await signerMock.signAndPublish(event, ['wss://r']);
+  if (publishResults.success === 0) throw new Error('No relay accepted the event');
+  return signedEvent;
+};
 
 const field = (input: Record<string, unknown> = {}): PostField =>
   ({
@@ -70,16 +80,15 @@ describe('list field', () => {
       ],
     };
     const formData = {
-      // As runPublishHooks returns it: the venue linked to its page
+      // As runBeforePublish returns it: the venue linked to its page
       venue: venueValue,
       lists: [existing.data.address, '30003:me:stufftr:venue:visited', 'new:Date night'],
     };
-    const errors = await runAfterPublish(
-      manifest as never,
-      formData,
-      { pubkey: 'me', events: [post] },
-      (id) => (id === 'list' ? listFieldPlugin : undefined)
-    );
+    const errors = await runAfterPublish(manifest as never, formData, {
+      pubkey: 'me',
+      events: [post],
+      publish,
+    });
     expect(errors).toEqual([]);
 
     const sets = relay.events.filter((e) => e.kind === 30003);
@@ -102,8 +111,7 @@ describe('list field', () => {
     const errors = await runAfterPublish(
       { id: 'm', version: '1', fields: [field({ saveField: 'venue' })] } as never,
       { venue: venueValue, lists: ['new:A'] },
-      { pubkey: 'me', events: [post] },
-      () => listFieldPlugin
+      { pubkey: 'me', events: [post], publish }
     );
     expect(errors.map((e) => e.message)).toEqual([
       'Saving to lists failed (A: No relay accepted the event)',

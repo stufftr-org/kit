@@ -1,12 +1,13 @@
 /**
  * Create or update a venue's wiki entity (the venue hub) from OSM, and link
- * the post to it. Used by the venue plugin's beforePublish hook.
+ * the post to it. Used by the `create-venue-page` action (`venueActions.ts`).
  */
 
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { fetchEvents, getPublishRelays, publishToRelays, signEvent } from '@stufftr/signer';
+import type { PublishEvent } from '@stufftr/plugins/actions';
+import { fetchEvents } from '@stufftr/signer';
 import {
   buildWikiATag,
   checkEntityDTag,
@@ -29,7 +30,6 @@ import {
   entitySyncAction,
   isSameVenueByName,
   mergeOsmFields,
-  syncsVenuePage,
   venueDTag,
   venueEntityTags,
   venueIdentifiers,
@@ -177,17 +177,22 @@ function addMissingTags(tags: Tag[], extra: Tag[]): Tag[] {
  * Publish a new or updated version of the venue's entity when needed and
  * return the tag that links the post to it (`a`). Nothing is published when
  * the entity is up to date with OSM, or when the page isn't made or updated now
- * (`syncsVenuePage`: unticked, or the app's `createPages: false` for imports): an
- * existing page is then only linked.
+ * (`sync` false: unticked, or the app's `createPages: false` for imports): an
+ * existing page is then only linked. `publish` is the `create-venue-page` action's (its output
+ * contract is checked before signing).
  */
-export async function syncVenueEntity(venue: VenueData, field: PostField): Promise<Tag[]> {
+export async function syncVenueEntity(
+  venue: VenueData,
+  field: PostField,
+  { sync, publish }: { sync: boolean; publish: PublishEvent }
+): Promise<Tag[]> {
   // A registered id, an inline manifest, or a published manifest's address
   const manifest = await resolveManifestRef(field.input?.wikiEntity as ManifestReference);
   if (!manifest || !canHaveVenuePage(venue)) return [];
 
   const relays = DEFAULT_WIKI_RELAYS;
   const { action, osm } = await planVenueEntity(venue, relays);
-  if (action.kind === 'none' || !syncsVenuePage(venue, field)) {
+  if (action.kind === 'none' || !sync) {
     return action.kind === 'create'
       ? []
       : [['a', buildWikiATag(action.base.pubkey, dTagOf(action.base))]];
@@ -221,8 +226,6 @@ export async function syncVenueEntity(venue: VenueData, field: PostField): Promi
     addMissingTags(unsigned.tags as Tag[], [...venueEntityTags(venue, osm), ...keepTags])
   );
 
-  const signed = await signEvent(unsigned);
-  const results = await publishToRelays(signed, await getPublishRelays(signed.pubkey, relays));
-  if (results.success === 0) throw new Error('Could not publish the venue wiki page to any relay');
-  return [['a', buildWikiATag(signed.pubkey, dTag)]];
+  const published = await publish(unsigned, relays);
+  return [['a', buildWikiATag(published.pubkey, dTag)]];
 }

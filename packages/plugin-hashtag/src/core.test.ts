@@ -3,7 +3,13 @@ import type { PostField } from '@stufftr/plugins/types';
  * Unit tests for hashtag plugin core
  */
 import { describe, expect, it } from 'vitest';
-import { extractHashtags, hashtagPlugin, normalizeTag } from './core';
+import {
+  extractFromText,
+  extractHashtags,
+  hashtagActions,
+  hashtagPlugin,
+  normalizeTag,
+} from './core';
 
 const requireMethod = <T>(method: T | undefined, methodName: string): T => {
   if (!method) {
@@ -192,12 +198,7 @@ describe('hashtagPlugin.deserializeValue', () => {
   });
 });
 
-describe('hashtagPlugin.enrichFormData', () => {
-  const enrichFormData = requireMethod(
-    hashtagPlugin.enrichFormData,
-    'hashtagPlugin.enrichFormData'
-  );
-
+describe('hashtag-extract (field action)', () => {
   const field: PostField = {
     id: 'hashtags',
     type: 'string',
@@ -205,28 +206,16 @@ describe('hashtagPlugin.enrichFormData', () => {
     mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
   };
 
-  it('does nothing when no source field is configured', () => {
-    const result = enrichFormData(
-      {
-        body: 'Hello #nostr',
-      },
-      field
-    );
-
-    expect(result).toEqual({});
+  it('does nothing when the field is attached to no text', () => {
+    expect(extractFromText({ body: 'Hello #nostr' }, field)).toEqual({});
   });
 
-  it('extracts from the attached field id', () => {
-    const result = enrichFormData(
-      {
-        body: 'Hello #nostr #bitcoin',
-      },
-      {
-        ...field,
-        attachTo: 'body',
-      }
-    );
-
-    expect(result).toEqual({ hashtags: ['nostr', 'bitcoin'] });
+  it('reads the text the field is attached to', () => {
+    expect(extractFromText({ body: 'Hello #nostr #bitcoin' }, field, 'body')).toEqual({
+      hashtags: ['nostr', 'bitcoin'],
+    });
+    expect(hashtagActions[0].run({ formData: { body: '#a' }, field, from: 'body' })).toEqual({
+      hashtags: ['a'],
+    });
   });
 });
