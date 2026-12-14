@@ -124,9 +124,9 @@ export const venueReviewManifest: NostrPostManifest = {
     },
     {
       id: "venue",
-      type: "string",
+      type: "geo[]",
       uiPlugin: "venue",
-      input: { precision: 8 }, // OSM search + location
+      input: { value: { schema: { maxItems: 1 } }, precision: 8 }, // OSM search + location
       mapTo: [{ kind: 30023, target: "venue" }],
       required: true,
     },
@@ -148,14 +148,14 @@ export const venueReviewManifest: NostrPostManifest = {
     },
     {
       id: "photos",
-      type: "array",
+      type: "string[]",
       uiPlugin: "media",
       input: { value: { schema: { maxItems: 10 } } },
       mapTo: [{ kind: 30023, target: "image-tags" }],
     },
     {
       id: "tags",
-      type: "array",
+      type: "string[]",
       uiPlugin: "hashtag",
       input: { value: { schema: { default: ["osm", "venue-review"] } } },
       mapTo: [{ kind: 30023, target: "t-tags" }],

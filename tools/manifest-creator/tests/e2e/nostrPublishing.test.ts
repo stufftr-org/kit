@@ -384,7 +384,7 @@ describe('Nostr Publishing E2E', () => {
           ...v1.fields,
           {
             id: 'tags',
-            type: 'string',
+            type: 'string[]',
             uiPlugin: 'hashtag',
             mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
           },

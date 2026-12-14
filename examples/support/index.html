@@ -147,10 +147,9 @@
         },
         {
           id: 'pay',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'payment',
           mapTo: content('pay'),
-          input: { multiple: true },
           metadata: {
             label: 'Ways to pay',
             description: 'Lightning addresses (name@wallet.com), npubs, Bitcoin addresses',

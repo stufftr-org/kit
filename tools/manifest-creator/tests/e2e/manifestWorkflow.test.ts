@@ -347,7 +347,7 @@ describe('Manifest Creator E2E', () => {
         fields: [
           {
             id: 'image',
-            type: 'string',
+            type: 'string[]',
             uiPlugin: 'media',
             input: { value: { schema: { maxItems: 3 } }, accept: ['image/*'] },
             mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
@@ -375,7 +375,7 @@ describe('Manifest Creator E2E', () => {
         fields: [
           {
             id: 'tags',
-            type: 'string',
+            type: 'string[]',
             uiPlugin: 'hashtag',
             input: { suggestions: ['nostr', 'bitcoin', 'test'] },
             mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],

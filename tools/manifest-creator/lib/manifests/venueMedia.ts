@@ -38,7 +38,7 @@ export const VENUE_MEDIA_MANIFEST: NostrPostManifest = {
   fields: [
     {
       id: 'photos',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'media',
       input: {
         value: { schema: { maxItems: 10 } },
@@ -56,7 +56,7 @@ export const VENUE_MEDIA_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'video',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'media',
       input: {
         value: { schema: { maxItems: 1 } },
@@ -87,9 +87,14 @@ export const VENUE_MEDIA_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'venue',
-      type: 'geo',
+      type: 'geo[]',
       uiPlugin: 'venue',
-      input: { providers: ['osm'], linkOnly: true, wikiEntity: 'venue-entity-v1' },
+      input: {
+        value: { schema: { maxItems: 1 } },
+        providers: ['osm'],
+        linkOnly: true,
+        wikiEntity: 'venue-entity-v1',
+      },
       required: true,
       // Link only: the venue's page as an `a` tag, no venue tags
       mapTo: ALL.map((kind) => ({ kind, target: 'tag' as const, tagName: 'a' })),
@@ -100,7 +105,7 @@ export const VENUE_MEDIA_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'tags',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       input: { suggestions: ['food', 'drinks', 'interior', 'menu', 'outside'] },
       mapTo: ALL.map((kind) => ({ kind, target: 'tag' as const, tagName: 't' })),

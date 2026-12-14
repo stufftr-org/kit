@@ -220,7 +220,7 @@ Visibility, defaults, prefill, readonly, exclusion, and field attachment:
 // — renders the plugin's toggle button in the target field's toolbar
 {
   id: "tags",
-  type: "string",
+  type: "string[]",
   uiPlugin: "hashtag",
   attachTo: "content",  // auto-extract #hashtags from 'content', show # button in its toolbar
   mapTo: [{ kind: 1, target: "tag", tagName: "t" }],

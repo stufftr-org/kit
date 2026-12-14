@@ -34,9 +34,14 @@ export const SAVE_PLACE_MANIFEST: NostrPostManifest = {
   fields: [
     {
       id: 'venue',
-      type: 'geo',
+      type: 'geo[]',
       uiPlugin: 'venue',
-      input: { precision: 6, providers: ['osm'], wikiEntity: 'venue-entity-v1' },
+      input: {
+        value: { schema: { maxItems: 1 } },
+        precision: 6,
+        providers: ['osm'],
+        wikiEntity: 'venue-entity-v1',
+      },
       mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
       required: true,
       metadata: {

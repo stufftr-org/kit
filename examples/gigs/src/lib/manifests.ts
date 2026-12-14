@@ -28,7 +28,7 @@ export const ARTIST_MANIFEST: WikiManifest = {
     },
     {
       id: 'genres',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       input: { suggestions: [] },
       mapTo: [{ kind: 30818, target: 'tag', tagName: 't' }],
@@ -140,7 +140,7 @@ export const EVENT_MEDIA_MANIFEST: NostrPostManifest = {
   fields: [
     {
       id: 'media',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'media',
       input: {
         value: { schema: { maxItems: 10 } },
@@ -187,7 +187,7 @@ export const EVENT_MEDIA_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'tags',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       mapTo: MEDIA_KINDS.map((kind) => ({ kind, target: 'tag' as const, tagName: 't' })),
       metadata: { label: 'Tags' },
@@ -233,9 +233,9 @@ export const GIG_MANIFEST: NostrPostManifest = {
     }),
     {
       id: 'performers',
-      type: 'ref',
+      type: 'ref[]',
       uiPlugin: 'wiki-entity-picker',
-      input: { entityManifest: PERFORMER_MANIFEST, multiple: true },
+      input: { entityManifest: PERFORMER_MANIFEST },
       // The artists' pages as `a` tags (an artist's page can list its gigs) and as a
       // `Performers: nostr:naddr1…` line per page after the description, links in any client
       mapTo: [

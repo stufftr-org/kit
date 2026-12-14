@@ -55,9 +55,9 @@ export const CALENDAR_EVENT_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'location',
-      type: 'geo',
+      type: 'geo[]',
       uiPlugin: 'venue',
-      input: { providers: ['osm'] },
+      input: { value: { schema: { maxItems: 1 } }, providers: ['osm'] },
       // The venue's geohash (`g`) plus its address as `location`, as NIP-52 has them
       mapTo: bothKinds({ target: 'tag', tagName: 'g' }),
       metadata: { label: 'Location', description: 'Where it takes place: search OpenStreetMap' },
@@ -106,7 +106,7 @@ export const CALENDAR_EVENT_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'participants',
-      type: 'profile',
+      type: 'profile[]',
       uiPlugin: 'profile',
       input: {
         roles: ['host', 'speaker', 'organizer', 'performer', 'participant'],
@@ -136,7 +136,7 @@ export const CALENDAR_EVENT_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'image',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'media',
       input: { value: { schema: { maxItems: 1 } }, accept: ['image/*'], expandable: true },
       mapTo: bothKinds({ target: 'tag', tagName: 'image' }),
@@ -144,7 +144,7 @@ export const CALENDAR_EVENT_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'tags',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       attachTo: 'description',
       mapTo: bothKinds({ target: 'tag', tagName: 't' }),

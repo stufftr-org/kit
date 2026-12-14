@@ -53,7 +53,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'photos',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'media',
         input: { value: { schema: { maxItems: 5 } }, accept: ['image/*'] },
         mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
@@ -62,7 +62,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'tags',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'hashtag',
         input: { suggestions: ['restaurant', 'cafe', 'bar', 'park', 'museum', 'hotel'] },
         attachTo: 'review',
@@ -180,9 +180,10 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'location',
-        type: 'geo',
+        type: 'geo[]',
         uiPlugin: 'venue',
         input: {
+          value: { schema: { maxItems: 1 } },
           levels: ['country', 'city', 'place'],
           providers: ['osm'],
           // An exact place creates/links the venue's wiki page (venue hub); a city or country doesn't
@@ -197,12 +198,11 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'brewing_sites',
-        type: 'geo',
+        type: 'geo[]',
         uiPlugin: 'venue',
         input: {
           providers: ['osm'],
           linkOnly: true,
-          multiple: true,
           wikiEntity: 'venue-entity-v1',
         },
         // Link only: each venue's page as an `a` tag and in an infobox row naming the role,
@@ -219,12 +219,11 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'taprooms',
-        type: 'geo',
+        type: 'geo[]',
         uiPlugin: 'venue',
         input: {
           providers: ['osm'],
           linkOnly: true,
-          multiple: true,
           wikiEntity: 'venue-entity-v1',
         },
         // Link only: each venue's page as an `a` tag and in an infobox row naming the role,
@@ -313,9 +312,9 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'breweries',
-        type: 'ref',
+        type: 'ref[]',
         uiPlugin: 'wiki-entity-picker',
-        input: { entityManifest: 'brewery-entity-v1', emitExtraTags: false, multiple: true },
+        input: { entityManifest: 'brewery-entity-v1', emitExtraTags: false },
         // Plain `a` tags (found by `#a` queries) plus an infobox row of wikilinks naming the role
         mapTo: [
           { kind: 30818, target: 'tag', tagName: 'a' },
@@ -329,9 +328,9 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'brewed_at',
-        type: 'ref',
+        type: 'ref[]',
         uiPlugin: 'wiki-entity-picker',
-        input: { entityManifest: 'brewery-entity-v1', emitExtraTags: false, multiple: true },
+        input: { entityManifest: 'brewery-entity-v1', emitExtraTags: false },
         mapTo: [
           { kind: 30818, target: 'tag', tagName: 'a' },
           { kind: 30818, target: 'table' },
@@ -401,9 +400,9 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
     fields: [
       {
         id: 'beer',
-        type: 'ref',
+        type: 'ref[]',
         uiPlugin: 'wiki-entity-picker',
-        input: { entityManifest: 'beer-entity-v1' },
+        input: { value: { schema: { maxItems: 1 } }, entityManifest: 'beer-entity-v1' },
         required: true,
         mapTo: [
           { kind: 1, target: 'tag', tagName: 'a' },
@@ -436,9 +435,14 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'tasting_at',
-        type: 'geo',
+        type: 'geo[]',
         uiPlugin: 'venue',
-        input: { providers: ['osm'], linkOnly: true, wikiEntity: 'venue-entity-v1' },
+        input: {
+          value: { schema: { maxItems: 1 } },
+          providers: ['osm'],
+          linkOnly: true,
+          wikiEntity: 'venue-entity-v1',
+        },
         // Link only: the venue's page as an `a` tag plus the role (kind 1: a mention line
         // "Tasted at: nostr:naddr1…"; NIP-78: the address under this key), no venue tags,
         // so the two venues don't mix
@@ -456,9 +460,14 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'purchase_at',
-        type: 'geo',
+        type: 'geo[]',
         uiPlugin: 'venue',
-        input: { providers: ['osm'], linkOnly: true, wikiEntity: 'venue-entity-v1' },
+        input: {
+          value: { schema: { maxItems: 1 } },
+          providers: ['osm'],
+          linkOnly: true,
+          wikiEntity: 'venue-entity-v1',
+        },
         // Link only: the venue's page as an `a` tag plus the role (kind 1: a mention line
         // "Purchased at: nostr:naddr1…"; NIP-78: the address under this key), no venue tags,
         // so the two venues don't mix
@@ -476,7 +485,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'tags',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'hashtag',
         input: {
           suggestions: [
@@ -499,7 +508,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'media',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'media',
         input: { value: { schema: { maxItems: 2 } }, accept: ['image/*'], expandable: true },
         attachTo: 'review',
@@ -775,9 +784,10 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'venue',
-        type: 'geo',
+        type: 'geo[]',
         uiPlugin: 'venue',
         input: {
+          value: { schema: { maxItems: 1 } },
           precision: 6,
           providers: ['osm'],
           // Create/update the venue's wiki page (the venue hub) from OSM and link it
@@ -798,7 +808,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       listField({ saveField: 'venue', label: 'Save the venue to lists' }),
       {
         id: 'photos',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'media',
         input: { value: { schema: { maxItems: 5 } }, accept: ['image/*'] },
         mapBehavior: 'all-active',
@@ -825,7 +835,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'tags',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'hashtag',
         input: { suggestions: ['restaurant', 'cafe', 'bar', 'park', 'museum', 'hotel'] },
         attachTo: 'review',
@@ -871,7 +881,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'image',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'media',
         input: { accept: 'image/*' },
         mapTo: [{ kind: 30023, target: 'tag', tagName: 'image' }],
@@ -939,7 +949,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'tags',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'hashtag',
         input: { suggestions: ['cafe', 'coffee', 'coworking', 'wifi', 'food'] },
         attachTo: 'review',
@@ -1055,7 +1065,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'genres',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'hashtag',
         input: {
           suggestions: [
@@ -1075,7 +1085,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'media',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'media',
         input: { value: { schema: { maxItems: 2 } }, accept: ['image/*'], expandable: true },
         attachTo: 'review',
@@ -1160,7 +1170,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'media',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'media',
         input: { value: { schema: { maxItems: 6 } }, accept: ['image/*'], expandable: true },
         attachTo: 'review',
@@ -1169,7 +1179,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'tags',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'hashtag',
         input: {
           suggestions: ['quality', 'value', 'durable', 'eco-friendly', 'shipping', 'packaging'],

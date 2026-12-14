@@ -116,7 +116,8 @@ describe('EXAMPLE_MANIFESTS', () => {
       const manifest = EXAMPLE_MANIFESTS['venue-review'];
       const venueField = manifest.fields.find((f) => f.id === 'venue');
       expect(venueField).toBeDefined();
-      expect(venueField?.type).toBe('geo');
+      expect(venueField?.type).toBe('geo[]');
+      expect(venueField?.input?.value?.schema).toEqual({ maxItems: 1 });
       expect(venueField?.uiPlugin).toBe('venue');
       expect(venueField?.input?.providers).toEqual(['osm']);
     });
@@ -206,6 +207,9 @@ describe('examples and their field plugins', () => {
 
   it.each(Object.entries(EXAMPLE_MANIFESTS))('%s: loads as published, without issues', (_, m) => {
     const published = JSON.parse(JSON.stringify(manifestContent(m)));
-    expect(loadManifest(published).issues).toEqual([]);
+    // References by bare id are allowed, with a warning (#651): the examples name each other so
+    const issues = loadManifest(published).issues;
+    expect(issues.filter((i) => i.code !== 'bare-ref')).toEqual([]);
+    expect(issues.every((i) => i.severity === 'warning')).toBe(true);
   });
 });

@@ -50,7 +50,7 @@ export const ARTICLE_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'image',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'media',
       input: { value: { schema: { maxItems: 1 } }, accept: ['image/*'], expandable: true },
       mapTo: target('image'),
@@ -70,7 +70,7 @@ export const ARTICLE_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'tags',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       attachTo: 'body',
       mapTo: target('t'),

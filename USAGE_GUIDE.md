@@ -1361,9 +1361,9 @@ Search and select venues (wraps geo, adds OSM integration).
 ```typescript
 {
   id: "venue",
-  type: "string",
+  type: "geo[]",
   uiPlugin: "venue",
-  input: { precision: 8 },
+  input: { value: { schema: { maxItems: 1 } }, precision: 8 },
   mapTo: [{ kind: 30023, target: "venue" }],
 }
 ```
@@ -1386,9 +1386,9 @@ Search and select venues (wraps geo, adds OSM integration).
 ```typescript
 {
   id: "restaurant",
-  type: "string",
+  type: "geo[]",
   uiPlugin: "venue",
-  input: { value: { schema: { default: "u09tvw" } } },
+  input: { value: { schema: { maxItems: 1, default: [{ geohash: "u09tvw" }] } } },
   mapTo: [{ kind: 30023, target: "venue" }],
 }
 ```
@@ -1402,7 +1402,7 @@ Upload and manage image and video files with array support.
 ```typescript
 {
   id: "photos",
-  type: "array",  // Must be array type
+  type: "string[]",
   uiPlugin: "media",
   input: { value: { schema: { maxItems: 10 } },
 acceptedTypes: ["image/*", "video/*"] },
@@ -1432,7 +1432,7 @@ acceptedTypes: ["image/*", "video/*"] },
 ```typescript
 {
   id: "gallery",
-  type: "array",
+  type: "string[]",
   uiPlugin: "media",
   input: { value: { schema: { maxItems: 20 } } },
   mapTo: [{ kind: 30023, target: "image-tags" }],
@@ -1487,7 +1487,7 @@ Add and manage hashtags with array support.
 ```typescript
 {
   id: "tags",
-  type: "array",  // Must be array type
+  type: "string[]",
   uiPlugin: "hashtag",
   mapTo: [{ kind: 1, target: "hashtag-tags" }]
 }
@@ -1508,7 +1508,7 @@ Add and manage hashtags with array support.
 ```typescript
 {
   id: "topics",
-  type: "array",
+  type: "string[]",
   uiPlugin: "hashtag",
   input: { value: { schema: { default: ["nostr", "bitcoin"] } } },
   mapTo: [{ kind: 1, target: "hashtag-tags" }],
@@ -1817,20 +1817,21 @@ const eventManifest: NostrPostManifest = {
     },
     {
       id: "venue",
-      type: "string",
+      type: "geo[]",
       uiPlugin: "venue",
+      input: { value: { schema: { maxItems: 1 } } },
       mapTo: [{ kind: 1, target: "venue" }],
     },
     {
       id: "photos",
-      type: "array", // ← Array type
+      type: "string[]",
       uiPlugin: "media",
       input: { value: { schema: { maxItems: 10 } } },
       mapTo: [{ kind: 1, target: "image-tags" }],
     },
     {
       id: "topics",
-      type: "array", // ← Array type
+      type: "string[]",
       uiPlugin: "hashtag",
       input: { value: { schema: { default: ["event"] } } },
       mapTo: [{ kind: 1, target: "hashtag-tags" }],
@@ -1954,7 +1955,7 @@ async function publishWithValidation(
 
    ```typescript
    // ✅ Correct
-   { type: "array", uiPlugin: "media" }
+   { type: "string[]", uiPlugin: "media" }
 
    // ❌ Wrong
    { type: "array", uiPlugin: "textarea" }
