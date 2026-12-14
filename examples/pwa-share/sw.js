@@ -1,12 +1,12 @@
 // The app's service worker: stufftr's parts (@stufftr/pwa), from this site's root (GitHub
 // Pages, PR previews; elsewhere https://stufftr-org.github.io/kit/pwa-sw.js). It keeps the app
-// for offline and receives shares from other apps. A new version of the page: change 'v3'.
+// for offline and receives shares from other apps. A new version of the page: change 'v5'.
 importScripts('../../pwa-sw.js');
 
-NostrPostPwa.startServiceWorker({
+StufftrPwa.startServiceWorker({
   app: 'pwa-share',
   // The split modules' shared parts (and Evolu once sync starts) are kept as they're used
-  plan: NostrPostPwa.precachePlan(
+  plan: StufftrPwa.precachePlan(
     [
       'index.html',
       'app.js',
@@ -18,7 +18,7 @@ NostrPostPwa.startServiceWorker({
       '../../split/pwa.js',
       '../../split/sync.js',
     ],
-    'v4',
+    'v5',
     'pwa-share'
   ),
   // The sign-in widget, kept for offline too

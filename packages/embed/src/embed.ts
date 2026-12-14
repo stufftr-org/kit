@@ -175,9 +175,9 @@ const installFiles = (page: PageOptions, cdn: string): PageFile[] => [
     path: '/sw.js',
     type: 'text/javascript',
     content: `importScripts(${js(`${cdn}/pwa-sw.js`)});
-NostrPostPwa.startServiceWorker({
+StufftrPwa.startServiceWorker({
   app: 'embed',
-  plan: NostrPostPwa.precachePlan(['icon.svg'], 'v1', 'embed'),
+  plan: StufftrPwa.precachePlan(['icon.svg'], 'v1', 'embed'),
   shareTarget: false,
   sites: [${js(`${cdn}/`)}],
 });

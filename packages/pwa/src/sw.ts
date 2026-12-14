@@ -2,7 +2,7 @@
  * @stufftr/pwa/sw - The service worker's parts (#451, #452). Each is a handler an app's own
  * service worker can use beside its other code (or Workbox); `startServiceWorker` puts them all
  * together for an app that has no service worker of its own. Plain-HTML apps load it from the CDN
- * (`importScripts('…/pwa-sw.js')`, then `NostrPostPwa.startServiceWorker(…)`).
+ * (`importScripts('…/pwa-sw.js')`, then `StufftrPwa.startServiceWorker(…)`).
  *
  * - App shell: the built files are kept at install, so the app starts offline; pages load from the
  *   network first (fresh when online), the kept start page when offline.

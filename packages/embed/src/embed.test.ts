@@ -79,8 +79,17 @@ describe('buildPage', () => {
   });
 
   it('adds the files an installable page needs', () => {
-    const files = ok(buildPage(embed, { title: 'T', installable: true })).map((f) => f.path);
-    expect(files).toEqual(['/index.html', '/manifest.webmanifest', '/icon.svg', '/sw.js']);
+    const built = ok(buildPage(embed, { title: 'T', installable: true }));
+    expect(built.map((f) => f.path)).toEqual([
+      '/index.html',
+      '/manifest.webmanifest',
+      '/icon.svg',
+      '/sw.js',
+    ]);
+    const sw = built.find((f) => f.path === '/sw.js')?.content ?? '';
+    expect(sw).toContain('StufftrPwa.startServiceWorker');
+    expect(sw).toContain('StufftrPwa.precachePlan');
+    expect(sw).not.toContain('NostrPostPwa');
   });
 });
 
