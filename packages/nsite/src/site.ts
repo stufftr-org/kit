@@ -43,6 +43,12 @@ const contentTags = (paths: readonly SitePath[], x: string, info: SiteInfo): Nos
   ...(info.description ? [['description', info.description] as NostrTag] : []),
 ];
 
+/** NIP-31: what clients that don't know site events show (#476) */
+const altTag = (name: string, info: SiteInfo): NostrTag => [
+  'alt',
+  `Website: ${info.title ?? name}`,
+];
+
 /** A site event before signing */
 export type SiteTemplate = Omit<UnsignedNostrEvent, 'pubkey'>;
 
@@ -57,7 +63,7 @@ export const siteTemplate = (
 ): SiteTemplate => ({
   kind: NAMED_SITE_KIND,
   created_at: now(),
-  tags: [['d', name], ...contentTags(paths, x, info)],
+  tags: [['d', name], ...contentTags(paths, x, info), altTag(name, info)],
   content: '',
 });
 
@@ -71,7 +77,11 @@ export const snapshotTemplate = (
 ): SiteTemplate => ({
   kind: SITE_SNAPSHOT_KIND,
   created_at: now(),
-  tags: [['a', `${NAMED_SITE_KIND}:${pubkey}:${name}`], ...contentTags(paths, x, info)],
+  tags: [
+    ['a', `${NAMED_SITE_KIND}:${pubkey}:${name}`],
+    ...contentTags(paths, x, info),
+    altTag(name, info),
+  ],
   content: '',
 });
 

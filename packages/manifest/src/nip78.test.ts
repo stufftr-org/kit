@@ -146,6 +146,13 @@ describe('manifestToEvent', () => {
     expect(event.tags).toContainEqual(['t', 'stufftr']);
   });
 
+  it('adds an alt tag (NIP-31) with the name and description', () => {
+    expect(manifestToEvent(manifest).tags).toContainEqual([
+      'alt',
+      'Form for posts (stufftr manifest): Restaurant Review. A manifest for restaurant reviews',
+    ]);
+  });
+
   it('should serialize manifest to JSON content', () => {
     const event = manifestToEvent(manifest);
     const parsed = JSON.parse(event.content);

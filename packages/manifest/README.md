@@ -35,7 +35,7 @@ Every module is its own subpath (there is no root entry):
 | `formJson` | A manifest's form data as JSON Schema, and back |
 | `postRoles` | References with a role in posts |
 | `eventUpdates` | `update:<field>:<value>` comments applied to an event |
-| `nip78` | Manifests as NIP-78 events: d-tags, `a` tags, labels; the type label `["L", "stufftr.type"], ["l", "manifest", "stufftr.type"]` (`typeLabelTags`, `MANIFEST_TYPE_FILTER` to list manifests on relays); `manifestContent` (what's published: `format: 2`) |
+| `nip78` | Manifests as NIP-78 events: d-tags, `a` tags, labels; the type label `["L", "stufftr.type"], ["l", "manifest", "stufftr.type"]` (`typeLabelTags`, `MANIFEST_TYPE_FILTER` to list manifests on relays); `manifestContent` (what's published: `format: 2`), `manifestAlt` (its `alt` tag) |
 | `lookup` | `fetchManifestByATag`, `fetchManifestsByATags`, `fetchManifestForEvent`, the manifest cache. Relays are asked for `stufftr:<id>` only; an old `nostr-post:<id>` link is read as that. A bare parent id is looked up by the extending manifest's author first |
 
 ```ts

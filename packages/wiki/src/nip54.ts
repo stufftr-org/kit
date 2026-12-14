@@ -1,6 +1,7 @@
 import { parse, renderDjot } from '@djot/djot';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
+import { withAlt } from '@stufftr/manifest/alt';
 import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
 import { manifestLabelTags } from '@stufftr/manifest/nip78';
 import { interpolateTemplate } from '@stufftr/manifest/template';
@@ -225,7 +226,7 @@ export function manifestToWikiEvent(
   const tablePart = buildDjotTable(parts.tableRows);
   const prosePart = parts.proseChunks.join('\n\n').trim();
 
-  return {
+  const event: UnsignedNostrEvent = {
     kind: WIKI_KIND,
     created_at: config.createdAt ?? Math.floor(Date.now() / 1000),
     // NIP-73: a `k` tag per kind of the page's `i` tags
@@ -236,6 +237,8 @@ export function manifestToWikiEvent(
     content: [wikiLead(manifest, formData), tablePart, prosePart].filter(Boolean).join('\n\n'),
     pubkey: config.pubkey ?? '',
   };
+  // NIP-31: a short summary for clients that don't show wiki pages (#476)
+  return withAlt(event, manifest, formData);
 }
 
 /**

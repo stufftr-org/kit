@@ -116,6 +116,13 @@ describe('manifestToWikiEvent', () => {
     expect(event.tags[0][0]).toBe('d');
   });
 
+  it('adds an alt tag (NIP-31) with the page title', () => {
+    const event = manifestToWikiEvent(beerManifest, beerFormData);
+    const alt = event.tags.filter((t) => t[0] === 'alt');
+    expect(alt).toHaveLength(1);
+    expect(alt[0]?.[1]).toContain('Pliny the Elder');
+  });
+
   it('emits title tag', () => {
     const event = manifestToWikiEvent(beerManifest, beerFormData);
     expect(event.tags.find((t) => t[0] === 'title')?.[1]).toBe('Pliny the Elder');

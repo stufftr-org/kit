@@ -539,7 +539,12 @@ publishFormats: [{ id: "app-data", label: "App data", kinds: [30078], alt: "Revi
 ```
 
 Kind 1 gets none (its content is the text), nor an event that already has an `alt` (a field mapped to
-it). Without a template, the `alt` is generated: the manifest's `metadata.name`, then the title (from
+it). Wiki pages built from a manifest (`manifestToWikiEvent`) get it the same way. Outside manifests:
+a published manifest's `alt` is `Form for posts (stufftr manifest): <name>. <description>`
+(`manifestAlt`), a site's (NIP-5A) `Website: <title>`. Encrypted events of private spaces and chats
+get none, so they show nothing of what they hold.
+
+Without a template, the `alt` is generated: the manifest's `metadata.name`, then the title (from
 `wikiConfig.titleTemplate`, else the first text field), then the other fields shown in views
 (`view.order`, else field order) as `label: value`, e.g.
 `Venue review: Great pub; Rating: 4/5; Place: U Fleků; Date: 2026-12-13`. Each value is cut at 140

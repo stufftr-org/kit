@@ -159,6 +159,14 @@ export function manifestContent(manifest: NostrPostManifest): NostrPostManifest 
   };
 }
 
+/** The `alt` text (NIP-31) of a published manifest: its name and description */
+export const manifestAlt = (manifest: NostrPostManifest): string => {
+  const name = manifest.metadata?.name ?? manifest.id;
+  const about = manifest.metadata?.description;
+  const text = `Form for posts (stufftr manifest): ${name}${about ? `. ${about}` : ''}`;
+  return text.length > 280 ? `${text.slice(0, 279).trimEnd()}…` : text;
+};
+
 /**
  * Serialize a NostrPostManifest into an unsigned kind 30078 event.
  * The event can then be signed and published to relays.
@@ -186,6 +194,8 @@ export function manifestToEvent(manifest: NostrPostManifest, pubkey = ''): Unsig
 
   // Always add the namespace's topic tag and the type label
   tags.push(['t', NAMESPACE], ...typeLabelTags('manifest'));
+  // NIP-31: what other clients show instead of the JSON (#476)
+  tags.push(['alt', manifestAlt(manifest)]);
 
   return {
     kind: NIP78_KIND,
