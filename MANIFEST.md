@@ -140,7 +140,7 @@ Declared [actions](#actions) give `action-trigger`, `action-input`, `action-outp
 So a view is lenient and a composer strict about what changes the events (`composable`,
 `composeIssues`; `validateAndCoordinate` of `@stufftr/posts` checks it with the field plugins
 registered then). The manifest creator shows every issue. Messages are not part of an issue: apps
-make them from `code`, `keyword` and `path` (`schemaIssueText` has English defaults), so they can be
+make them from `code`, `keyword` and `path` (`schemaIssueText` of `@stufftr/manifest/schemaMessages` has English defaults), so they can be
 translated.
 
 ## Fields

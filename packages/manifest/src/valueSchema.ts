@@ -13,7 +13,8 @@ import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import type { Result } from '@stufftr/core/helpers/result';
 import { optionValue } from './enumOptions';
 import { formatDef } from './formatDefs';
-import { schemaIssueText, validateValue } from './schemaValidation';
+import { type SchemaMessages, schemaIssueText } from './schemaMessages';
+import { validateValue } from './schemaValidation';
 import type { BaseFieldType, FieldType, PostField, ValidationError } from './types';
 
 /** What a field's value schema is made of: its short form `type` and its `input` */
@@ -126,7 +127,7 @@ export const fieldDefault = (field: ValueField): unknown => schemaKeyword(field,
 export function validateFieldValue(
   field: PostField,
   value: unknown,
-  messages?: Readonly<Record<string, string>>
+  messages?: SchemaMessages
 ): Result<void, ValidationError> {
   // JSON has no NaN or Infinity, which number inputs can give: not a number
   const result =

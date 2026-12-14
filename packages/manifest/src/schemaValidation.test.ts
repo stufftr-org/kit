@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { registerSchemaDocument, schemaIssueText, validateValue } from './schemaValidation';
+import { schemaIssueText } from './schemaMessages';
+import { registerSchemaDocument, validateValue } from './schemaValidation';
 
 describe('validateValue', () => {
   it('passes a valid value', () => {
