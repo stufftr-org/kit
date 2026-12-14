@@ -1,4 +1,4 @@
-/** Forwarding a message to another chat, and saving its files */
+/** Forwarding messages to another chat, and saving their files */
 
 import { ok, type Result } from '@stufftr/local';
 import type { Chat } from '../chat';
@@ -36,6 +36,33 @@ export async function forwardMessage(
     : ok(undefined);
 }
 
+/** A message to forward, with its text as shown */
+export interface ForwardItem {
+  message: ChatMessage;
+  text?: string;
+}
+
+/**
+ * Forwards messages to `to` in order, all but those already there (`sent`: their ids, e.g. from a
+ * try that stopped). Stops at the first that fails; `sent` then says which went, for trying again
+ */
+export async function forwardMessages(
+  chat: Chat,
+  items: readonly ForwardItem[],
+  to: string,
+  sent: ReadonlySet<string> = new Set(),
+  forward: typeof forwardMessage = forwardMessage
+): Promise<{ sent: ReadonlySet<string>; result: Result<unknown> }> {
+  const done = new Set(sent);
+  for (const { message, text } of items) {
+    if (done.has(message.id)) continue;
+    const result = await forward(chat, message, to, text);
+    if (!result.success) return { sent: done, result };
+    done.add(message.id);
+  }
+  return { sent: done, result: ok(undefined) };
+}
+
 /** Saves a message's files on the device */
 export async function saveFiles(chat: Chat, message: ChatMessage): Promise<Result<unknown>> {
   for (const attachment of chat.attachments(message)) {
@@ -48,3 +75,7 @@ export async function saveFiles(chat: Chat, message: ChatMessage): Promise<Resul
   }
   return ok(undefined);
 }
+
+/** Copies text to the browser clipboard (browser-only helper, no Lit) */
+export const copyText = (text: string): Promise<void> =>
+  text && navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.resolve();

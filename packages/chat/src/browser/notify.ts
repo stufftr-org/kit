@@ -37,8 +37,13 @@ export function showNotifications(
   chats: readonly Chat[],
   options: ShowNotificationsOptions = {}
 ): () => void {
-  const title = ({ pubkey, message }: ChatNotification) =>
-    chats.length > 1 ? `${nameOf(message.pubkey)} → ${nameOf(pubkey)}` : nameOf(message.pubkey);
+  const nicknamesFor = (pubkey: string) => chats.find((c) => c.pubkey === pubkey)?.nicknames();
+  const title = ({ pubkey, message }: ChatNotification) => {
+    const names = nicknamesFor(pubkey);
+    return chats.length > 1
+      ? `${nameOf(message.pubkey, names)} → ${nameOf(pubkey, names)}`
+      : nameOf(message.pubkey, names);
+  };
   const show = async (notification: ChatNotification): Promise<void> => {
     if (!notificationsAllowed()) return;
     const { pubkey, conversation, message } = notification;

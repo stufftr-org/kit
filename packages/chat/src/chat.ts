@@ -18,7 +18,9 @@ import {
   chatSettings,
   clearChatSettings,
   defaultTransport,
+  nicknames,
   setDefaultTransport,
+  setNickname,
   updateChatSettings,
 } from './settings';
 import { type ChatStore, memoryChatStore } from './store';
@@ -106,6 +108,9 @@ export interface Chat {
   markRead: (id: string) => Promise<void>;
   settings: (id: string) => Promise<ChatSettings>;
   configure: (id: string, change: ChatSettings) => Promise<void>;
+  /** Personal nicknames for contacts (pubkey -> name), synced with `chatSyncPart` */
+  nicknames: () => Readonly<Record<string, string>>;
+  setNickname: (target: string, name: string) => Promise<void>;
   /** Messages the signer hasn't decrypted yet (the user said no, or wasn't asked) */
   locked: () => number;
   unlock: () => Promise<void>;
@@ -236,7 +241,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const summary = async (conversation: Conversation): Promise<ConversationSummary> => {
     const all = [...(messages.get(conversation.id)?.values() ?? [])];
     const own = await chatSettings(settings, pubkey, conversation.id);
-    const entries = timeline(all, pubkey);
+    const hidden = new Set(own.hiddenMessages ?? []);
+    const entries = timeline(all, pubkey).filter((e) => !hidden.has(e.message.id));
     const last = entries.at(-1);
     const isUnread = (m: ChatMessage) => m.pubkey !== pubkey && m.created_at > (own.readAt ?? 0);
     return {
@@ -261,8 +267,37 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   };
   // One after another: each change reads the settings first
   let configured: Promise<unknown> = Promise.resolve();
+  let writingSettings = 0;
+  /** Settings changed (maybe on another device) while this one wrote: read once the write ends */
+  let changedMeanwhile = false;
+  let knownNicknames: Record<string, string> = await nicknames(settings, pubkey);
+  const settingsChanged = () => {
+    void nicknames(settings, pubkey).then((next) => {
+      knownNicknames = next;
+      notify({});
+    });
+  };
+  const unsubSettings = settings.subscribe(() => {
+    if (writingSettings === 0) settingsChanged();
+    else changedMeanwhile = true;
+  });
+  /** Runs a write of this device's settings; a change heard meanwhile is read after it */
+  const writeSettings = async <T>(write: () => Promise<T>): Promise<T> => {
+    writingSettings += 1;
+    try {
+      return await write();
+    } finally {
+      writingSettings -= 1;
+      if (writingSettings === 0 && changedMeanwhile) {
+        changedMeanwhile = false;
+        settingsChanged();
+      }
+    }
+  };
   const configure = async (id: string, change: ChatSettings): Promise<void> => {
-    const changed = configured.then(() => updateChatSettings(settings, pubkey, id, change));
+    const changed = configured.then(() =>
+      writeSettings(() => updateChatSettings(settings, pubkey, id, change))
+    );
     configured = changed.catch(() => undefined);
     await changed;
     notify({ conversation: id });
@@ -284,6 +319,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
 
   const stop = (): void => {
     clearInterval(sweeping);
+    unsubSettings();
     for (const session of sessions.values()) session.stop();
     inbox.stop();
     listeners.clear();
@@ -399,6 +435,11 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     },
     settings: (id) => chatSettings(settings, pubkey, id),
     configure,
+    nicknames: () => knownNicknames,
+    setNickname: async (target, name) => {
+      knownNicknames = await writeSettings(() => setNickname(settings, pubkey, target, name));
+      notify({});
+    },
     locked: inbox.locked,
     unlock: inbox.unlock,
     subscribe: (listener) => {

@@ -12,6 +12,12 @@ export {
   onInstallChange,
   promptInstall,
 } from './browser/install';
+export {
+  followShareActions,
+  lastShareActionId,
+  rememberShareAction,
+  runShareAction,
+} from './browser/shareActions';
 export { onShare, SHARE_EVENT, shareIntoPage, takeSharedPayload } from './browser/shares';
 export {
   type PwaUpdates,

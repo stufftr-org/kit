@@ -222,7 +222,8 @@ dependencies, installed by apps that sync). They load only when the user turns s
     one (`withCapabilitiesTimeout`).
   - `parts`: what syncs (default `DEFAULT_SYNC_PARTS`, drafts). `parts()` lists them with whether
     each is on, and `setPart(name, on)` switches one (remembered): what it covers moves to the
-    synced database or back to the device. `secrets()` lists the secret settings there are, with
+    synced database or back to the device. A part the app adds takes the settings it names that the
+    device kept before, when sync starts. `secrets()` lists the secret settings there are, with
     their label and whether they sync; `setSynced(name, false)` keeps one on this device
     (remembered), `true` syncs it again.
   - `appSchema`: the app's own Evolu tables, so an app that keeps its data in evolustr has one

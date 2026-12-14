@@ -15,9 +15,10 @@ import {
   type ManifestReference,
   resolveManifestRef,
 } from '@stufftr/manifest/registered';
+import { decodeGeohash } from '@stufftr/plugin-geo';
 import type { PostField } from '@stufftr/plugins/types';
-import { StrElement, strStyles } from '@stufftr/ui/web';
-import { css, html, nothing } from 'lit';
+import { icon, StrElement, strStyles } from '@stufftr/ui/web';
+import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { googleMapsPlaceUrl, osmUrl, pageAddress, type VenueData } from '../core';
@@ -27,6 +28,7 @@ import { loadVenueFromPage, needsPage } from '../venuePage';
 import { canHaveVenuePage } from '../wikiEntity';
 import { findVenuePage } from '../wikiSync';
 import { DEFAULT_VENUE_VIEW_MESSAGES, type VenueViewMessages } from './venueMessages';
+import { venueViewStyles } from './viewStyles';
 
 // Ensure <str-geo-view> and <str-wiki-view> are defined
 import '@stufftr/plugin-geo/web';
@@ -35,76 +37,7 @@ import { actionsFor } from '@stufftr/plugins/actions';
 
 @customElement('str-venue-view')
 export class StrVenueView extends StrElement {
-  static override styles = [
-    ...strStyles,
-    css`
-    :host {
-      display: block;
-    }
-
-    .venue-name {
-      font-weight: 600;
-      font-size: var(--str-text-md);
-      color: var(--str-color-success);
-      display: flex;
-      align-items: center;
-      gap: 0.375rem;
-      margin-bottom: 0.125rem;
-    }
-
-    .venue-action {
-      margin-left: auto;
-      font-weight: 400;
-    }
-
-    .venue-wiki {
-      margin-top: 0.5rem;
-      font-size: var(--str-text-md);
-    }
-
-    .venue-wiki summary {
-      cursor: pointer;
-      color: var(--str-color-success);
-      font-weight: 500;
-      margin-bottom: 0.375rem;
-    }
-
-    .google-card {
-      width: 100%;
-      height: 18rem;
-      border: 0;
-      border-radius: var(--str-radius-sm);
-    }
-
-    .venue-links {
-      display: flex;
-      gap: 0.75rem;
-      margin-top: 0.125rem;
-    }
-
-    .venue-link {
-      font-size: var(--str-text-sm);
-      color: var(--str-color-primary);
-      text-decoration: none;
-    }
-
-    .venue-link:hover {
-      text-decoration: underline;
-    }
-
-    .osm-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-      font-size: var(--str-text-sm);
-      color: var(--str-color-on-success-container);
-      background: var(--str-color-success-container);
-      padding: 0.125rem 0.5rem;
-      border-radius: var(--str-radius-full);
-    }
-
-  `,
-  ];
+  static override styles = [...strStyles, venueViewStyles];
 
   /** A venue, or the field's list of them (`geo[]`, #651): several show one view each */
   @property({ type: Object })
@@ -168,30 +101,21 @@ export class StrVenueView extends StrElement {
     const v = this._fromPage ?? (this.value as VenueData);
 
     return html`
-      ${
-        v.name
-          ? html`<div class="venue-name">
-              📍 ${v.name}
-              ${this._renderActions(v)}
-            </div>`
-          : nothing
-      }
-      ${
-        v.osmType && v.osmId
-          ? html`<span class="osm-badge">OSM ${v.osmType}:${v.osmId}</span>`
-          : nothing
-      }
-
-      ${
-        // A country has no published area to show
-        v.geohash
-          ? html`<str-geo-view .value=${v.geohash} .field=${this.field}></str-geo-view>`
-          : nothing
-      }
-
-      ${this.renderVenueLinks(v)}
-      ${this.renderWikiPage(v)}
-      ${this._renderGoogleCard(v)}
+      <div class="place">
+        ${
+          v.name
+            ? html`<div class="venue-name">
+                <span class="venue-pin">${icon('location')}</span>
+                <span>${v.name}</span>
+                ${this._renderActions(v)}
+              </div>`
+            : nothing
+        }
+        ${this.renderVenueLinks(v)}
+        ${this._renderDetails(v)}
+        ${this.renderWikiPage(v)}
+        ${this._renderGoogleCard(v)}
+      </div>
     `;
   }
 
@@ -283,38 +207,64 @@ export class StrVenueView extends StrElement {
     `;
   }
 
+  private _renderDetails(v: VenueData) {
+    const coords = v.geohash ? decodeGeohash(v.geohash) : undefined;
+    const parts = [
+      v.geohash ? v.geohash : '',
+      coords ? `${coords.lat.toFixed(5)}, ${coords.lon.toFixed(5)}` : '',
+      v.osmType && v.osmId ? `OSM ${v.osmType}:${v.osmId}` : '',
+    ].filter(Boolean);
+    if (parts.length === 0) return nothing;
+    return html`
+      <details class="venue-details">
+        <summary>${this.m.mapDetails}</summary>
+        <div class="venue-meta">${parts.join(' · ')}</div>
+      </details>
+    `;
+  }
+
   private renderVenueLinks(v: VenueData) {
-    const osmType = v.osmType;
-    const osmId = v.osmId;
-    // A Places ID, else the CID of a pasted Google Maps link
+    const coords = v.geohash ? decodeGeohash(v.geohash) : undefined;
+    const osmHref =
+      v.osmType && v.osmId
+        ? osmUrl(v.osmType, v.osmId)
+        : coords
+          ? `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lon}#map=15/${coords.lat}/${coords.lon}`
+          : undefined;
+    // A Places ID, else the CID of a pasted Google Maps link, else decoded coordinates
     const googleUrl = v.googlePlaceId
       ? googleMapsPlaceUrl(v.googlePlaceId)
-      : v.googleCid && googleMapsCidUrl(v.googleCid);
-    const hasOsmLink = !!(osmType && osmId);
-    if (!hasOsmLink && !googleUrl) return nothing;
+      : v.googleCid
+        ? googleMapsCidUrl(v.googleCid)
+        : coords
+          ? `https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lon}`
+          : undefined;
+    if (!osmHref && !googleUrl) return nothing;
 
     return html`
       <div class="venue-links">
         ${
-          hasOsmLink
+          osmHref
             ? html`<a
-              class="venue-link"
-              href="${osmUrl(osmType, osmId)}"
-              target="_blank"
-              rel="noopener"
-              >${this.m.viewOnOsm}</a
-            >`
+                class="str-chip venue-link"
+                part="chip"
+                href=${osmHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                >${this.m.viewOnOsm} ${icon('openInNew')}</a
+              >`
             : nothing
         }
         ${
           googleUrl
             ? html`<a
-              class="venue-link"
-              href="${googleUrl}"
-              target="_blank"
-              rel="noopener"
-              >${this.m.googleMaps}</a
-            >`
+                class="str-chip venue-link"
+                part="chip"
+                href=${googleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                >${this.m.googleMaps} ${icon('openInNew')}</a
+              >`
             : nothing
         }
       </div>

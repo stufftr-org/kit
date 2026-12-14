@@ -15,6 +15,7 @@ import { AI_PROVIDERS, aiProvider } from '../lib/aiProviders';
 import { type SuggestedLink, suggestedLinks } from '../lib/links';
 import { onGigShare } from '../lib/pwa';
 import { store } from '../lib/store';
+import { type AddGigMessages, DEFAULT_ADD_GIG_MESSAGES } from './addGigMessages';
 import { DraftReview } from './DraftReview';
 import { SuggestedLinks } from './SuggestedLinks';
 
@@ -65,6 +66,104 @@ type Next =
   | { step: 'links'; answer: string; suggestions: SuggestedLink[] }
   | { step: 'review'; draft?: GigDraft; id: number };
 
+/** Poster file picker with thumbnail preview, filename, remove button, and picture toggle (#563, #565) */
+function PosterPicker({
+  poster,
+  useAsPicture,
+  messages,
+  onPick,
+  onUseAsPicture,
+}: {
+  poster?: File;
+  useAsPicture: boolean;
+  messages: AddGigMessages;
+  onPick: (file: File | undefined) => void;
+  onUseAsPicture: (use: boolean) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>();
+  useEffect(() => {
+    if (!poster) {
+      setPreviewUrl(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(poster);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [poster]);
+  return (
+    <div className="poster-picker">
+      <label>
+        {messages.poster}{' '}
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          onChange={(e) => onPick(e.target.files?.[0])}
+        />
+      </label>
+      {poster && (
+        <div className="poster-preview">
+          {previewUrl && <img src={previewUrl} alt={poster.name} />}
+          <div className="poster-meta">
+            <span>{poster.name}</span>
+            <label>
+              <input
+                type="checkbox"
+                checked={useAsPicture}
+                onChange={(e) => onUseAsPicture(e.target.checked)}
+              />{' '}
+              {messages.useAsPicture}
+            </label>
+            <button
+              type="button"
+              className="str-button str-text str-small"
+              onClick={() => {
+                onPick(undefined);
+                if (inputRef.current) inputRef.current.value = '';
+              }}
+            >
+              {messages.remove}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StatusBlock({
+  busy,
+  busyLabel,
+  status,
+  error,
+}: {
+  busy: boolean;
+  busyLabel: string;
+  status: string;
+  error: string;
+}) {
+  return (
+    <>
+      {busy && (
+        <div className="str-loading" role="status" aria-live="polite">
+          {status || busyLabel}
+        </div>
+      )}
+      {!busy && status && (
+        <p className="str-hint" role="status">
+          {status}
+        </p>
+      )}
+      {error && (
+        <div className="str-message str-error" role="alert">
+          {error}
+        </div>
+      )}
+    </>
+  );
+}
+
 /** A draft from the outbox, opened for the composer */
 const useSavedDraft = (draftId: string | undefined) => {
   const [saved, setSaved] = useState<OpenedDraft>();
@@ -79,19 +178,32 @@ const useSavedDraft = (draftId: string | undefined) => {
   return saved;
 };
 
-export function AddGig({ draftId }: { draftId?: string }) {
+export function AddGig({
+  draftId,
+  messages: messageOverrides,
+}: {
+  draftId?: string;
+  messages?: Partial<AddGigMessages>;
+}) {
+  const m: AddGigMessages = { ...DEFAULT_ADD_GIG_MESSAGES, ...messageOverrides };
   const saved = useSavedDraft(draftId);
   const [text, setText] = useState('');
   const [poster, setPoster] = useState<File>();
+  const [usePosterAsPicture, setUsePosterAsPicture] = useState(true);
   const [provider, setProvider] = useState(() => aiProvider(store.get('gigs:ai-provider')));
   const [apiKey, setApiKey] = useState(() => store.get(provider.storeKey) ?? '');
   const [rememberKey, setRememberKey] = useState(() => Boolean(store.get(provider.storeKey)));
   const [suggestLinks, setSuggestLinks] = useState(() => store.get('gigs:suggest-links') !== '0');
   const [answer, setAnswer] = useState('');
   const [status, setStatus] = useState('');
+  const [statusError, setStatusError] = useState('');
+  const [askStatus, setAskStatus] = useState('');
+  const [askError, setAskError] = useState('');
   // Reading an answer takes a while (link checks, OpenStreetMap, artist pages): one at a time
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [next, setNext] = useState<Next>();
+  const nextRef = useRef<HTMLDivElement>(null);
   // The prompt's schema comes from the form's plugins
   const [pluginsLoaded, setPluginsLoaded] = useState(false);
   useEffect(() => {
@@ -107,15 +219,22 @@ export function AddGig({ draftId }: { draftId?: string }) {
     []
   );
 
-  const review = (draft?: GigDraft) => setNext({ step: 'review', draft, id: Date.now() });
+  const review = (draft?: GigDraft) => {
+    setNext({ step: 'review', draft, id: Date.now() });
+    requestAnimationFrame(() =>
+      nextRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
+  };
 
   const whileBusy = async (work: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
+    setStatusError('');
     try {
       await work();
     } catch (error) {
-      setStatus(`Couldn't read the answer: ${messageOf(error)}`);
+      setStatus('');
+      setStatusError(m.readFailed(messageOf(error)));
     } finally {
       setBusy(false);
     }
@@ -123,7 +242,7 @@ export function AddGig({ draftId }: { draftId?: string }) {
 
   const showDraft = (answerText: string, confirmed: string[]) =>
     whileBusy(async () => {
-      setStatus('Reading the answer: finding the venue and the artists’ pages…');
+      setStatus(m.readingAnswer);
       const draft = await readAnswer(answerText, { text, hasPoster: Boolean(poster), confirmed });
       setStatus('');
       review(draft);
@@ -132,36 +251,47 @@ export function AddGig({ draftId }: { draftId?: string }) {
   // Links the post doesn't have, suggested by the AI, are offered to confirm before the preview
   const preview = async (answerText: string) => {
     setNext(undefined);
+    setStatusError('');
     const json = findJsonObject(answerText);
-    if (!json.success) return setStatus(`Couldn't read the answer: ${json.error.message}`);
+    if (!json.success) return setStatusError(m.readFailed(json.error.message));
     let suggestions: SuggestedLink[] = [];
     await whileBusy(async () => {
-      setStatus('Checking the links…');
+      setStatus(m.checkingLinks);
       suggestions = await suggestedLinks(json.data, text, Boolean(poster));
       setStatus('');
     });
     if (!suggestions.length) return showDraft(answerText, []);
     setNext({ step: 'links', answer: answerText, suggestions });
+    requestAnimationFrame(() =>
+      nextRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
   };
 
   const ask = async () => {
+    if (asking || busy) return;
     const key = apiKey.trim();
-    if (!key) return setStatus('Enter your API key, or use the prompt with any AI.');
+    setAskError('');
+    if (!key) return setAskError(m.missingApiKey);
     store.set(provider.storeKey, rememberKey ? key : null);
-    setStatus(`Asking ${provider.name}…`);
+    setAsking(true);
+    setAskStatus(m.asking(provider.name));
     try {
       const reply = await provider.ask({
         apiKey: key,
         text,
         poster,
         suggestLinks,
-        onStatus: setStatus,
+        onStatus: setAskStatus,
       });
       setAnswer(reply);
-      setStatus('Done: check the preview below.');
+      setAskStatus(m.askDone);
+      setAsking(false);
       await preview(reply);
     } catch (error) {
-      setStatus(`${provider.name}: ${messageOf(error)}`);
+      setAskStatus('');
+      setAskError(`${provider.name}: ${messageOf(error)}`);
+    } finally {
+      setAsking(false);
     }
   };
 
@@ -195,10 +325,13 @@ export function AddGig({ draftId }: { draftId?: string }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <label>
-          Poster{' '}
-          <input type="file" accept="image/*" onChange={(e) => setPoster(e.target.files?.[0])} />
-        </label>
+        <PosterPicker
+          poster={poster}
+          useAsPicture={usePosterAsPicture}
+          messages={m}
+          onPick={setPoster}
+          onUseAsPicture={setUsePosterAsPicture}
+        />
       </section>
       <section className="step str-card str-outlined">
         <h3>2. Read it with AI</h3>
@@ -237,10 +370,22 @@ export function AddGig({ draftId }: { draftId?: string }) {
             />{' '}
             Remember in this browser
           </label>
-          <button type="button" className="str-button str-filled" onClick={ask}>
-            Ask {provider.name}
+          <button
+            type="button"
+            className="str-button str-filled"
+            disabled={asking || busy}
+            aria-busy={asking}
+            onClick={ask}
+          >
+            {asking ? m.asking(provider.name) : m.ask(provider.name)}
           </button>
         </div>
+        <StatusBlock
+          busy={asking}
+          busyLabel={m.asking(provider.name)}
+          status={askStatus}
+          error={askError}
+        />
         {provider.note && <p className="str-hint">{provider.note}</p>}
         <details className="str-hint">
           <summary>{DEFAULT_AI_FILL_MESSAGES.keyHelp}</summary>
@@ -274,28 +419,37 @@ export function AddGig({ draftId }: { draftId?: string }) {
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
         />
-        <button
-          type="button"
-          className="str-button str-filled"
-          disabled={busy}
-          onClick={() => preview(answer)}
-        >
-          {busy ? 'Reading…' : 'Preview'}
-        </button>
-        <p className="str-hint" role="status">
-          {status}
-        </p>
+        <div className="row">
+          <button
+            type="button"
+            className="str-button str-filled"
+            disabled={busy || asking}
+            aria-busy={busy}
+            onClick={() => preview(answer)}
+          >
+            {busy ? m.reading : m.preview}
+          </button>
+        </div>
+        <StatusBlock busy={busy} busyLabel={m.reading} status={status} error={statusError} />
       </section>
-      {next?.step === 'links' && (
-        <SuggestedLinks
-          suggestions={next.suggestions}
-          busy={busy}
-          status={status}
-          onContinue={(confirmed) => showDraft(next.answer, confirmed)}
-        />
-      )}
-      {next?.step === 'review' && <DraftReview key={next.id} draft={next.draft} />}
-      {saved && !next && <DraftReview key={saved.draftId} saved={saved} />}
+      <div ref={nextRef}>
+        {next?.step === 'links' && (
+          <SuggestedLinks
+            suggestions={next.suggestions}
+            busy={busy}
+            status={status}
+            onContinue={(confirmed) => showDraft(next.answer, confirmed)}
+          />
+        )}
+        {next?.step === 'review' && (
+          <DraftReview
+            key={next.id}
+            draft={next.draft}
+            poster={usePosterAsPicture ? poster : undefined}
+          />
+        )}
+        {saved && !next && <DraftReview key={saved.draftId} saved={saved} />}
+      </div>
     </>
   );
 }

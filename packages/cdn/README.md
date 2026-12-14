@@ -103,7 +103,7 @@ the files from its own site and needs none of this.
 
 They register `<str-chat>`, `<str-chat-list>`, `<str-chat-panel>` and `<str-account-switcher>`.
 Exports: `accountChat`, `addChatTransport`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`,
-`canSaveChat`, `chatHistoryPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`,
+`canSaveChat`, `chatHistoryPart`, `chatSyncPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`,
 `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `messageActionsFor`, `nameOf`,
 `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `parsePeople`,
 `pictureOf`, `saveChat`, `showNotifications`,

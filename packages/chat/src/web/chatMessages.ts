@@ -60,15 +60,28 @@ export interface ChatMessages {
   reply: string;
   edit: string;
   delete: string;
+  deleteForMe: string;
+  deletedForMe: (count: number) => string;
+  undo: string;
+  pinMessage: string;
+  unpinMessage: string;
+  pinnedMessage: string;
+  pinnedCount: (index: number, total: number) => string;
   /** Public channels: not showing a message, or a person's, to the user */
   hide: string;
   hidePerson: (name: string) => string;
   copy: string;
+  select: string;
+  selectMessage: string;
+  selectedCount: (count: number) => string;
+  copySelected: string;
   info: string;
   forward: string;
   forwardTo: (name: string) => string;
   /** Before forwarding to a chat that protects less */
   forwardLess: string;
+  /** Some of several messages went: choosing the chat again sends the rest */
+  forwardedSome: (sent: number, total: number, reason: string) => string;
   save: string;
   // Info
   from: string;
@@ -78,6 +91,10 @@ export interface ChatMessages {
   link: string;
   copyLink: string;
   copyNpub: string;
+  copied: string;
+  personDetails: string;
+  openProfile: string;
+  chatsWithPerson: string;
   kind: string;
   shareAgain: string;
   sharedAgain: (name: string) => string;
@@ -99,11 +116,20 @@ export interface ChatMessages {
   // Chat menu
   chatMenu: string;
   mute: string;
+  muteFor: (duration: string) => string;
+  muteForever: string;
+  mutedUntil: (when: string) => string;
   unmute: string;
   pin: string;
   unpin: string;
   archive: string;
   unarchive: string;
+  renameChat: string;
+  chatName: string;
+  chatNameHint: string;
+  setNickname: string;
+  nickname: string;
+  saveName: string;
   addPerson: string;
   add: string;
   markUnread: string;
@@ -179,6 +205,7 @@ export interface ChatMessages {
   notNow: string;
   unread: (count: number) => string;
   markedUnread: string;
+  draft: (text: string) => string;
   notificationTitle: (name: string, account?: string) => string;
 }
 
@@ -249,13 +276,27 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   reply: 'Reply',
   edit: 'Edit',
   delete: 'Delete',
+  deleteForMe: 'Delete for me',
+  deletedForMe: (count) =>
+    count === 1 ? 'Message deleted for you' : `${count} messages deleted for you`,
+  undo: 'Undo',
+  pinMessage: 'Pin message',
+  unpinMessage: 'Unpin message',
+  pinnedMessage: 'Pinned',
+  pinnedCount: (index, total) => `Pinned ${index}/${total}`,
   hide: 'Hide for me',
   hidePerson: (name) => `Hide ${name}`,
   copy: 'Copy text',
+  select: 'Select',
+  selectMessage: 'Select message',
+  selectedCount: (count) => `${count} selected`,
+  copySelected: 'Copy',
   info: 'Info',
   forward: 'Forward',
   forwardTo: (name) => `Forward to ${name}`,
   forwardLess: 'This chat protects messages less than the one it comes from. Forward it anyway?',
+  forwardedSome: (sent, total, reason) =>
+    `Forwarded ${sent} of ${total}, then this didn't work: ${reason}. Choose the chat again to send the rest.`,
   save: 'Save file',
   from: 'From',
   sentAt: 'Sent',
@@ -264,6 +305,10 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   link: 'Link',
   copyLink: 'Copy link',
   copyNpub: 'Copy npub',
+  copied: 'Copied',
+  personDetails: 'Person details',
+  openProfile: 'Open profile',
+  chatsWithPerson: 'Chats',
   kind: 'Kind',
   shareAgain: 'Share again',
   sharedAgain: (name) => `First sent by ${name}`,
@@ -284,11 +329,20 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   switchDown: 'Use a less secure chat…',
   chatMenu: 'Chat options',
   mute: 'Mute',
+  muteFor: (duration) => `Mute for ${duration}`,
+  muteForever: 'Mute until I turn it back on',
+  mutedUntil: (when) => `Muted until ${when}`,
   unmute: 'Unmute',
   pin: 'Pin',
   unpin: 'Unpin',
   archive: 'Archive',
   unarchive: 'Move out of the archive',
+  renameChat: 'Rename chat',
+  chatName: 'Chat name (only for you)',
+  chatNameHint: 'Leave empty to use the default name',
+  setNickname: 'Set nickname',
+  nickname: 'Nickname (only for you)',
+  saveName: 'Save',
   addPerson: 'Add a person',
   add: 'Add',
   markUnread: 'Mark as unread',
@@ -375,5 +429,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   notNow: 'Not now',
   unread: (count) => `${count} unread`,
   markedUnread: 'Marked as unread',
+  draft: (text) => `Draft: ${text}`,
   notificationTitle: (name, account) => (account ? `${name} (to ${account})` : name),
 };

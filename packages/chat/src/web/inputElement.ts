@@ -58,6 +58,8 @@ export class StrChatInput extends StrElement {
   @property() security = '';
   @property({ attribute: 'security-hint' }) securityHint = '';
   @property({ type: Boolean }) uploading = false;
+  /** True while keyboard navigation highlights a message above the input */
+  @property({ type: Boolean }) navigating = false;
   /** Photos and files get a button of their own next to the + menu, not an item in it */
   @property({ type: Boolean, attribute: 'files-button' }) filesButton = false;
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
@@ -103,6 +105,7 @@ export class StrChatInput extends StrElement {
   }
 
   _setText(text: string): void {
+    if (this.navigating) this._fire('chat-nav', 'cancel');
     this.text = text;
     this._fire('chat-text', text);
   }
@@ -122,11 +125,33 @@ export class StrChatInput extends StrElement {
     this._fileError = '';
   }
 
+  _navKey(e: KeyboardEvent): boolean {
+    const plain = !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
+    if (plain && e.key === 'ArrowUp' && (this.navigating || !this.text.trim())) {
+      this._fire('chat-nav', 'up');
+      return true;
+    }
+    if (plain && e.key === 'ArrowDown' && this.navigating) {
+      this._fire('chat-nav', 'down');
+      return true;
+    }
+    if (e.key !== 'Escape') return false;
+    if (this.navigating) this._fire('chat-nav', 'cancel');
+    else if (this.context) this._fire('chat-cancel');
+    else return false;
+    return true;
+  }
+
   _onKey(e: KeyboardEvent): void {
-    // On a phone Enter makes a new line
-    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !hasKeyboard()) return;
+    if (e.isComposing || !hasKeyboard()) return;
+    if (this._navKey(e)) {
+      e.preventDefault();
+      return;
+    }
+    if (e.key !== 'Enter' || e.shiftKey) return;
     e.preventDefault();
-    this._send();
+    if (this.navigating) this._fire('chat-nav', 'enter');
+    else this._send();
   }
 
   /** Photos and files chosen, dropped or pasted wait with the message, shrunk to the user's quality */

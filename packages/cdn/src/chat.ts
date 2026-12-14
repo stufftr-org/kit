@@ -13,6 +13,7 @@ export {
   type Chat,
   type ChatTransport,
   chatHistoryPart,
+  chatSyncPart,
   createChat,
   groupSpace,
   type MessageAction,

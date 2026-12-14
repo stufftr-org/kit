@@ -119,6 +119,34 @@ main label:has(> input[type="checkbox"]) {
   gap: var(--str-space-2);
 }
 
+.poster-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--str-space-2);
+}
+
+.poster-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--str-space-3);
+}
+
+.poster-preview img {
+  width: 5rem;
+  height: 5rem;
+  object-fit: cover;
+  border-radius: var(--str-radius-md);
+  border: 1px solid var(--str-color-outline-variant);
+}
+
+.poster-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--str-space-1);
+  font-size: var(--str-text-sm);
+}
+
 textarea.str-input {
   margin: var(--str-space-2) 0;
 }

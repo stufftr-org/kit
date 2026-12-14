@@ -18,6 +18,7 @@ No UI library dependency: the main entry has no dependencies at all, `/web` need
 | `@stufftr/ui/web/dialog-button` | `<str-dialog-button>`: a button that opens its children in a dialog. |
 | `@stufftr/ui/web/menu-button` | `<str-menu-button>`: a ⋯ button that opens a menu of its children. |
 | `@stufftr/ui/web/account-switcher` | `<str-account-switcher>`: the active account, and a list to switch between them. |
+| `@stufftr/ui/web/snackbar` | `<str-snackbar>`: a transient status bar at the bottom of the screen with an optional action (e.g. Undo) and hover/focus-paused timeout. |
 | `@stufftr/ui/tokens.css` | The tokens, for any page. |
 | `@stufftr/ui/ui.css` | Tokens and primitives, for apps and plain HTML. |
 
@@ -354,6 +355,27 @@ html`<str-tick-list .items=${[{ id: 'servers', label: 'Upload to their servers',
   description?, checked, disabled? }`), `label` over them. Fires `change` (detail: `{ id, checked }`).
   Composers use it for consent next to Publish and at a field (`@stufftr/plugins/consent`).
 - Parts: `card`, `input`.
+
+### `<str-snackbar>` (`@stufftr/ui/web/snackbar`)
+
+```ts
+import '@stufftr/ui/web/snackbar';
+
+html`<str-snackbar
+  .open=${show}
+  .message=${'Message deleted for you'}
+  .action=${'Undo'}
+  undo-shortcut
+  @action=${onUndo}
+  @dismiss=${onCommit}
+></str-snackbar>`;
+```
+
+- `open`, `message`, `action` (optional button label), `duration` (ms, default `7000`; `0` disables
+  auto-dismiss), `undo-shortcut` (`⌘Z` / `Ctrl+Z` while open triggers `action` outside text inputs).
+- `role="status"` (`aria-live="polite"`); pauses the timer while hovered or focused.
+- Fires `action` when triggered and `dismiss` (`{ reason: 'timeout' }`) when the timer ends.
+- Parts: `container`, `button`.
 
 ### `<str-account-switcher>` (`@stufftr/ui/web/account-switcher`)
 

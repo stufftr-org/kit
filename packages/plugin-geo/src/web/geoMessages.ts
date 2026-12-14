@@ -23,3 +23,18 @@ export const DEFAULT_GEO_MESSAGES: GeoMessages = {
   geohash: (geohash) => `Geohash: ${geohash}`,
   hint: 'Click on the map or search to set location',
 };
+
+/** User-facing text of <str-geo-view>, with English defaults apps override (`messages`) */
+export interface GeoViewMessages {
+  noLocation: string;
+  openStreetMap: string;
+  googleMaps: string;
+  coordinates: string;
+}
+
+export const DEFAULT_GEO_VIEW_MESSAGES: GeoViewMessages = {
+  noLocation: 'No location',
+  openStreetMap: 'OpenStreetMap',
+  googleMaps: 'Google Maps',
+  coordinates: 'Coordinates',
+};

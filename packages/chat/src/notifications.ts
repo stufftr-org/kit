@@ -7,6 +7,7 @@
 import type { Chat } from './chat';
 import { isShownMessage } from './messages';
 import { now } from './rumor';
+import { isMuted } from './settings';
 import type { ChatMessage, Conversation } from './types';
 
 export interface ChatNotification {
@@ -41,7 +42,7 @@ export function notifyMessages(
       if (!message || message.pubkey === chat.pubkey || !isShownMessage(message.kind)) return;
       if (message.created_at < now() - FRESH_SECONDS) return;
       const conversation = chat.conversation(message.conversation);
-      if (!conversation || (await chat.settings(conversation.id)).muted) return;
+      if (!conversation || isMuted(await chat.settings(conversation.id))) return;
       const notification = { pubkey: chat.pubkey, conversation, message };
       if (!isShown(notification)) notify(notification);
     })

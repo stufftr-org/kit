@@ -1,4 +1,5 @@
 import { isDryRun } from '@stufftr/signer';
+import { addFilesToComposer, type NostrPostComposer } from '@stufftr/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type GigDraft, unlinkedNames } from '../lib/ai';
 import { addressOf, type Duplicate, findDuplicates, previewEvent } from '../lib/draft';
@@ -128,17 +129,28 @@ const EMPTY_FORM = {};
 export function DraftReview({
   draft,
   saved,
+  poster,
 }: {
   draft?: GigDraft;
   /** A draft from the outbox (`openDraft`): its form, and its id to replace or remove it */
   saved?: { prefill: Record<string, unknown>; draftId: string };
+  /** Poster chosen in step 1, forwarded to the composer's image field when checked (#565) */
+  poster?: File;
 }) {
   const [published, setPublished] = useState<string>();
   const section = useRef<HTMLElement>(null);
+  const composer = useRef<NostrPostComposer>(null);
   // Shown below the steps before it: brought into view (the key remounts it for each draft)
   useEffect(() => {
     section.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
+  // Each poster goes in once: checking the box again doesn't add a second copy
+  const added = useRef(new Set<File>());
+  useEffect(() => {
+    if (!poster || !composer.current || added.current.has(poster)) return;
+    added.current.add(poster);
+    void addFilesToComposer(composer.current, [poster]);
+  }, [poster]);
   const onPublished = (e: CustomEvent) => {
     const event = (
       e.detail as { kind: number; pubkey: string; tags: string[][] }[] | undefined
@@ -164,6 +176,7 @@ export function DraftReview({
       )}
       <h3>{draft ? '4. Correct and publish' : 'Fill in the gig'}</h3>
       <str-post-composer
+        ref={composer}
         manifest={GIG_MANIFEST}
         defaultFormatId={draft?.formatId}
         prefill={draft?.formData ?? saved?.prefill ?? EMPTY_FORM}

@@ -32,6 +32,9 @@ as a classic script, `pwa-sw.js`, for plain-HTML apps (see below).
   same whatever brought it (the share target, a native wrapper, a paste). `parseSharedForm(form)`,
   `sharedText(payload)` (title, text and the link once, as one text), `sharedLinks(payload)` (the
   link and those in the text), `isEmptyShare(payload)`.
+- Share actions: `registerShareAction({ id, label, description?, accepts?, run })` registers
+  places a share can go; `shareActionsFor(payload, lastUsedId?)` returns matching actions with
+  the last-used choice first.
 - Offline shell: `precachePlan(urls, version, app?, { byContent? })` (the files kept at install,
   in a cache named by `version`; `byContent`: the version is a hash of their contents, as the
   `/vite` plugin makes it, so they're served from the cache; otherwise, a version written by hand,
@@ -78,7 +81,9 @@ native wrapper's page).
   service workers (http, some wrappers) the page works as it is.
 - `onShare(listener)`: each share: the one the page was opened with (`takeSharedPayload()`), then
   any dispatched later as `SHARE_EVENT` (`shareIntoPage(payload)`: a native wrapper, the page's
-  own paste or drop).
+  own paste or drop). `followShareActions(onChoose)` routes shares to registered actions
+  (`registerShareAction`), auto-running when one matches and remembering the last-used choice
+  (`runShareAction`, `lastShareActionId`, `rememberShareAction`).
 - `installState()` (`installed`, `available`, `manual-ios`, `unavailable`), `promptInstall()`,
   `onInstallChange`, `isStandalone()`. Import `/browser` (or `/web`) early: the browser offers
   installing once, soon after the page loads.
@@ -95,6 +100,7 @@ dark):
 | `<str-post-install>` | "Install app": the browser's prompt, or on iOS how to add it to the home screen. Hidden once installed or where it can't be. `variant` (`tonal`, `filled`, `outlined`, `text`); fires `installed`. `DEFAULT_INSTALL_MESSAGES` | `button` (`dialog`, `header` in the iOS how-to) |
 | `<str-post-update>` | "A new version is available" with Later and Reload, at the bottom of the screen (`str-snackbar`). `DEFAULT_UPDATE_MESSAGES` | `container`, `button`, `primary` |
 | `<str-post-offline>` | Offline, and how many of the user's posts wait in the outbox (`@stufftr/local`). Hidden online; `.outbox` for another outbox. `DEFAULT_OFFLINE_MESSAGES` | `container` |
+| `<str-share-chooser>` | Routes incoming shares (`onShare`) to registered actions (`registerShareAction`): auto-runs if one matches, or asks in a `<str-dialog>` with the last-used choice first. `DEFAULT_SHARE_CHOOSER_MESSAGES` | `card` (`dialog`, `header`) |
 
 ## `/vite`
 

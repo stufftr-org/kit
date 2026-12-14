@@ -8,6 +8,7 @@ import {
   bunkerBackend,
   canSaveChat,
   chatHistoryPart,
+  chatSyncPart,
   closeChat,
   connectBunker,
   createAccounts,
@@ -39,7 +40,7 @@ switcher.messages = { add: 'Another account' };
 const openRows = () => spaceRows(['wss://free.evoluhq.com']);
 const sync = startEvolustrSync({
   gateways: ['nsite.lol'],
-  parts: { ...DEFAULT_SYNC_PARTS, chats: chatHistoryPart() },
+  parts: { ...DEFAULT_SYNC_PARTS, chats: chatHistoryPart(), chatSettings: chatSyncPart() },
 });
 $('sync').sync = sync;
 // Turning it on or unlocking asks the signer, whose questions a dialog would cover

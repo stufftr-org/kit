@@ -56,6 +56,8 @@ export const DEFAULT_VENUE_WIKI_MESSAGES: VenueWikiMessages = {
 export interface VenueViewMessages {
   viewOnOsm: string;
   googleMaps: string;
+  /** Summary of the collapsible coordinates & OSM IDs details */
+  mapDetails: string;
   /** Summary of the collapsible wiki page of the venue */
   wikiPage: string;
   /** While the page of a venue the post doesn't link is looked up by the venue's ids */
@@ -67,8 +69,9 @@ export interface VenueViewMessages {
 }
 
 export const DEFAULT_VENUE_VIEW_MESSAGES: VenueViewMessages = {
-  viewOnOsm: 'View on OSM ↗',
-  googleMaps: 'Google Maps ↗',
+  viewOnOsm: 'OpenStreetMap',
+  googleMaps: 'Google Maps',
+  mapDetails: 'Coordinates',
   wikiPage: 'Venue wiki page',
   wikiPageLooking: 'Looking for its page…',
   wikiPageNone: 'No wiki page for this place yet',

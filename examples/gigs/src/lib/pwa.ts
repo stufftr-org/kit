@@ -3,7 +3,7 @@
  * has none), and shares from other apps: a gig's post, link or poster opens Add a gig with it.
  */
 
-import { type SharedPayload, sharedText } from '@stufftr/pwa';
+import { registerShareAction, type SharedPayload, sharedText } from '@stufftr/pwa';
 import { onShare, registerServiceWorker } from '@stufftr/pwa/browser';
 
 export interface GigShare {
@@ -24,11 +24,20 @@ const toGigShare = (payload: SharedPayload): GigShare => {
 
 if (import.meta.env.PROD) void registerServiceWorker();
 
-onShare((payload) => {
+const openGigShare = (payload: SharedPayload) => {
   latest = toGigShare(payload);
   for (const listener of listeners) listener(latest);
   location.hash = '#/add';
+};
+
+registerShareAction({
+  id: 'add-gig',
+  label: 'Add a gig',
+  description: 'Read a post or poster and publish it as a gig',
+  run: openGigShare,
 });
+
+onShare(openGigShare);
 
 /** The share Add a gig opens with (once), and any that comes while it's open */
 export function onGigShare(listener: (share: GigShare) => void): () => void {

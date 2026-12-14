@@ -19,6 +19,7 @@ import {
 } from '../listFilter';
 import { type OpenedConversation, openConversation } from '../openConversation';
 import { chatPeople, conversationName, conversationPicture, previewText } from '../people';
+import { isMuted } from '../settings';
 import type { Conversation, DeviceState, Result, TransportId } from '../types';
 import { ChatElement } from './chatBase';
 import { securityChoice, transportName } from './chatHeader';
@@ -163,7 +164,7 @@ export class NostrChatList extends ChatElement {
 
   /** The draft, or the last message */
   _lastLine({ last, lastText, settings }: ConversationSummary): string {
-    if (settings.draft) return `✎ ${previewText(settings.draft)}`;
+    if (settings.draft) return this._m.draft(previewText(settings.draft));
     const isFile = last && !lastText && (this._chat?.attachments(last).length ?? 0) > 0;
     const text = isFile ? this._m.file : previewText(lastText);
     return last?.pubkey === this._chat?.pubkey && text ? `${this._m.you}: ${text}` : text;
@@ -173,7 +174,10 @@ export class NostrChatList extends ChatElement {
     const { conversation, last, unread, settings, level } = summary;
     const m = this._m;
     const self = this._chat?.pubkey ?? '';
-    const name = conversationName(conversation, self, m.you);
+    const name = conversationName(conversation, self, m.you, {
+      title: settings.title,
+      nicknames: this._chat?.nicknames(),
+    });
     const isOpen = conversation.id === this.selected;
     const isUnread = unread > 0 || !!settings.unread;
     const time = last
@@ -198,7 +202,7 @@ export class NostrChatList extends ChatElement {
       <div class="side">
         ${this._named.has(conversation.id) ? html`<span>${m.transports[conversation.transport] ?? conversation.transport}</span>` : nothing}
         <span title=${`${transportName(conversation.transport, m)} · ${m.levels[level]}`}
-          >${settings.pinned ? '📌 ' : ''}${settings.muted ? '🔕 ' : ''}${time}</span
+          >${settings.pinned ? '📌 ' : ''}${isMuted(settings) ? '🔕 ' : ''}${time}</span
         >
         ${isUnread ? unreadBadge(unread, m) : nothing}
       </div>
@@ -264,7 +268,7 @@ export class NostrChatList extends ChatElement {
     const filter = typeof this.filter === 'string' ? parseChatFilter(this.filter) : this.filter;
     const shown = this._list
       .filter((s) => matchesFilter(s, filter))
-      .filter((s) => matchesSearch(s, this._query, chat.pubkey));
+      .filter((s) => matchesSearch(s, this._query, chat.pubkey, chat.nicknames()));
     this._named = withSamePeople(shown);
     const locked = chat.locked();
     return html`<div class="top" part="header">

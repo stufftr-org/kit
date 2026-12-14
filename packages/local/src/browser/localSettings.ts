@@ -65,3 +65,25 @@ export function localStorageSettings(prefix = 'stufftr:setting:'): SettingsStore
     },
   };
 }
+
+/**
+ * Moves the settings under `from` that `move` names to `to`, at once (before anything reads them):
+ * e.g. an app's new sync part takes settings it kept on the device. A value already under `to`
+ * stays, and the old copy goes
+ */
+export function moveLocalSettings(from: string, to: string, move: (name: string) => boolean): void {
+  try {
+    moveLegacyKeys();
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(from) || !move(key.slice(from.length))) continue;
+      const value = localStorage.getItem(key);
+      const target = to + key.slice(from.length);
+      if (value !== null && localStorage.getItem(target) === null) {
+        localStorage.setItem(target, value);
+      }
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // no localStorage (private mode, a server): nothing kept to move
+  }
+}

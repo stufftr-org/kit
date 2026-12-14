@@ -147,6 +147,10 @@ export const onHistorySync = (listener: () => void): (() => void) => {
   return () => listeners.delete(listener);
 };
 
+/** The app's synced settings when `startChatHistory` got `sync`, otherwise localStorage */
+export const chatSettingsStore = (): SettingsStore =>
+  options?.sync?.settings ?? localStorageSettings();
+
 /** Opens a group's encrypted rows (`ChatHistoryOptions.open`), when the app gave it */
 export const groupRows = (): ChatHistoryOptions['open'] | undefined => options?.open;
 

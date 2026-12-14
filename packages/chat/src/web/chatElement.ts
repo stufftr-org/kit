@@ -10,19 +10,15 @@ import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { MessageAction } from '../actions';
 import { guestChat, isGuest, pageChat } from '../browser/chats';
+import { onPageLeave } from '../browser/pageLeave';
 import type { Chat, ChatListener } from '../chat';
-import {
-  type ChatForm,
-  chatFormOf,
-  DEFAULT_CHAT_PLUGINS,
-  showsPlugin,
-  viewPluginsOf,
-} from '../chatForm';
-import { deletion, reaction, reshare } from '../messages';
+import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
+import { createDraftSync, refreshOpenSettings } from '../draftSync';
+import type { NavCommand } from '../keyboardNav';
 import { type OpenedConversation, openConversation, parsePeople } from '../openConversation';
-import { nameOf } from '../people';
+import { createPendingDelete } from '../pendingDelete';
 import type { ChatSettings } from '../settings';
-import { type TimelineEntry, timeline } from '../timeline';
+import type { TimelineEntry } from '../timeline';
 import type {
   ChatMessage,
   Conversation,
@@ -33,22 +29,33 @@ import type {
 } from '../types';
 import { ChatElement } from './chatBase';
 import { type ChatConfig, configProperties } from './chatConfig';
-import { actionDialog, inviteDialog, upgradeOffer } from './chatDialogs';
-import { chatHeader, securityChoice, transportName } from './chatHeader';
+import { type RenameTarget, upgradeOffer, withoutConversation } from './chatDialogs';
+import { chatHeader, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
-import { loadForm, sendFromInput } from './chatSend';
+import {
+  buildRowContext,
+  commitPendingDelete,
+  deleteUndoSnackbar,
+  handleNavCommand,
+  renderChatDialogs,
+  renderPinnedBar,
+  selectionActions,
+  showPersonDetails,
+} from './chatRowContext';
+import { chatInputView, loadForm } from './chatSend';
 import { chatStyles } from './chatStyles';
 import './inputElement';
 import { messageList, showMessage } from './messageList';
 import './waitingElement';
 import type { Action } from '@stufftr/plugins/actions';
-import type { RowContext } from './messageRow';
+import { selectionBar } from './selectionBar';
+import { selectionBarStyles } from './selectionBarStyles';
 
 const list = (text: string | undefined): string[] => (text ?? '').split(/[\s,]+/).filter(Boolean);
 
 @customElement('str-chat')
 export class NostrChat extends ChatElement {
-  static override styles = [...strStyles, chatStyles];
+  static override styles = [...strStyles, chatStyles, selectionBarStyles];
 
   @property() conversation?: string;
   @property() transport: TransportId | 'auto' = 'auto';
@@ -84,10 +91,18 @@ export class NostrChat extends ChatElement {
   @state() _notice = '';
   @state() _upgrade?: TransportId;
   @state() _inviting = false;
+  @state() _renaming?: RenameTarget;
+  @state() _pinIndex = 0;
+  @state() _navId?: string;
+  @state() _selected?: Set<string>;
+  @state() _undoCount = 0;
   /** What an action shows in a dialog */
   @state() _panel?: { label: string; view: HTMLElement };
   _unwatch?: () => void;
+  _unleave?: () => void;
   _asked = '';
+  _draftSync = createDraftSync();
+  _pendingDelete = createPendingDelete((id, ids) => void commitPendingDelete(this, id, ids));
 
   get _open(): Conversation | undefined {
     const opened = this._opened;
@@ -119,7 +134,19 @@ export class NostrChat extends ChatElement {
     void this._openAsked();
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._unleave = onPageLeave(() => {
+      this._draftSync.flush();
+      this._flushPendingDelete();
+    });
+  }
+
   override disconnectedCallback(): void {
+    this._unleave?.();
+    this._unleave = undefined;
+    this._draftSync.flush();
+    this._flushPendingDelete();
     super.disconnectedCallback();
     this._unwatch?.();
     this._asked = '';
@@ -165,17 +192,23 @@ export class NostrChat extends ChatElement {
 
   async _show(opened: OpenedConversation): Promise<void> {
     const chat = this._chat;
+    this._draftSync.flush();
+    this._flushPendingDelete();
     this._unwatch?.();
     this._unwatch = undefined;
     this._upgrade = undefined;
     this._replyTo = undefined;
     this._editing = undefined;
+    this._pinIndex = 0;
+    this._navId = undefined;
+    this._selected = undefined;
     this._notice = '';
     this._opened = opened;
     if (!chat || opened.type !== 'open') return;
     const { id, members } = opened.conversation;
     this._unwatch = chat.watch(id);
     this._settings = await chat.settings(id);
+    this._draftSync.reset();
     this._text = this._settings.draft ?? '';
     void fetchProfiles([...members]).then(() => this.requestUpdate());
     this.dispatchEvent(new CustomEvent('chat-open', { detail: opened.conversation }));
@@ -201,6 +234,7 @@ export class NostrChat extends ChatElement {
       void fetchProfiles([message.pubkey]).then(() => this.requestUpdate());
       void this._read();
     }
+    refreshOpenSettings(this);
     this.requestUpdate();
   };
 
@@ -236,16 +270,21 @@ export class NostrChat extends ChatElement {
     this._report(await chat.send(id, draft));
   }
 
-  _setDraft(text: string): void {
+  _setDraft(text: string, immediate = false): void {
     this._text = text;
     const { _chat: chat, _open: open } = this;
-    if (chat && open && !this._editing) void chat.configure(open.id, { draft: text });
+    if (chat && open && !this._editing) this._draftSync.save(chat, open.id, text, immediate);
   }
 
   _cancel(): void {
     if (this._editing) this._text = '';
     this._editing = undefined;
     this._replyTo = undefined;
+    this._navId = undefined;
+  }
+
+  _onNav(command: NavCommand): void {
+    handleNavCommand(this, command);
   }
 
   /**
@@ -331,118 +370,38 @@ export class NostrChat extends ChatElement {
     this._showPanel(item.label ?? item.id, await menuItemView(item, chat, open, this._m));
   }
 
-  _rowContext(chat: Chat, conversation: Conversation, level: SecurityLevel): RowContext {
-    const entries = timeline(chat.messages(conversation.id), chat.pubkey);
-    return {
-      chat,
-      conversation,
-      level,
-      plugins: this._viewPlugins,
-      messages: this._m,
-      trusted: entries.some((e) => e.message.pubkey === chat.pubkey),
-      canWrite: this.mode !== 'read',
-      entries: new Map(entries.map((e) => [e.message.id, e])),
-      on: {
-        react: (message, emoji, image) => void this._send(reaction(message, emoji, image)),
-        reply: (entry) => {
-          this._editing = undefined;
-          this._replyTo = entry;
-        },
-        edit: (entry) => {
-          this._replyTo = undefined;
-          this._editing = entry;
-          this._text = entry.text;
-        },
-        send: (draft) => void this._send(draft),
-        remove: (message) => void this._send(deletion(message)),
-        shareAgain: (message) => {
-          const again = reshare(message);
-          if (again) void this._send(again);
-        },
-        retry: (message) => void chat.retry(conversation.id, message).then((r) => this._report(r)),
-        act: (action, message) => this._act(action, message),
-        show: (label, view) => this._showPanel(label, view),
-        report: (result) => this._report(result),
-        jump: (id) => showMessage(this, id),
-      },
-    };
+  _queueDeleteForMe(ids: readonly string[]): void {
+    const open = this._open;
+    if (!open) return;
+    const queued = this._pendingDelete.queue(open.id, ids);
+    this._undoCount = queued?.ids.length ?? 0;
+    this.requestUpdate();
   }
 
-  _input(conversation: Conversation, level: SecurityLevel) {
-    const m = this._m;
-    const { _replyTo: to, _editing: editing } = this;
-    const context = editing
-      ? m.editing
-      : to
-        ? `${m.replyingTo(nameOf(to.message.pubkey))}: ${to.text}`
-        : '';
-    const people =
-      conversation.members.length > 0
-        ? conversation.members
-        : [...new Set(this._chat?.messages(conversation.id).map((e) => e.pubkey))];
-    return html`<str-chat-waiting
-        .chat=${this._chat}
-        .conversation=${conversation.id}
-        .messages=${m}
-      ></str-chat-waiting>
-      <str-chat-input
-      exportparts="input, button, primary, hint"
-      .text=${this._text}
-      .context=${context}
-      .people=${people.filter((p) => p !== this._chat?.pubkey)}
-      .form=${this._form}
-      .mentions=${showsPlugin(this._viewPlugins, 'profile')}
-      .security=${`${transportName(conversation.transport, m)} · ${m.levels[level]}`}
-      .securityHint=${m.levelHints[level]}
-      ?uploading=${this._uploading}
-      ?files-button=${this.filesButton}
-      .messages=${m}
-      @chat-text=${(e: CustomEvent<string>) => this._setDraft(e.detail)}
-      @chat-send=${({
-        detail,
-      }: CustomEvent<{ draft?: MessageDraft; text?: string; files?: File[] }>) =>
-        detail.draft
-          ? void this._send(detail.draft)
-          : void sendFromInput(this, detail.text ?? '', detail.files)}
-      @chat-cancel=${() => this._cancel()}
-    ></str-chat-input>`;
+  _undoDeleteForMe(): void {
+    this._pendingDelete.undo();
+    this._undoCount = 0;
+    this.requestUpdate();
   }
 
-  _dialogs() {
-    if (this._panel) {
-      return actionDialog(this._panel, () => {
-        this._panel = undefined;
-      });
-    }
-    return this._inviting
-      ? inviteDialog(this._m, {
-          add: (people) => void this._invite(people),
-          close: () => {
-            this._inviting = false;
-          },
-        })
-      : nothing;
+  _flushPendingDelete(): void {
+    this._pendingDelete.flush();
+    this._undoCount = 0;
   }
 
   _without() {
-    const m = this._m;
-    const opened = this._opened;
-    if (opened.type === 'choose') {
-      return securityChoice(opened, m, {
-        invite: () => {
-          void navigator.clipboard.writeText(m.inviteText);
-          this._notice = m.invited;
-        },
-        use: (transport) => void this._switchTo(transport, opened.members),
-      });
-    }
-    if (this._opening) return html`<div class="str-loading">${m.loading}</div>`;
-    const guest = this._chat && isGuest(this._chat);
-    // A guest can't open private chats
-    if (guest && (this.members || opened.type === 'error')) return this._signIn();
-    return html`<div class="str-empty">
-      ${opened.type === 'error' ? m.failed(opened.error.message) : m.nothingOpen}
-    </div>`;
+    const guest = !!(this._chat && isGuest(this._chat));
+    const needsSignIn = guest && (!!this.members || this._opened.type === 'error');
+    return withoutConversation(this._opened, this._opening, needsSignIn, this._m, {
+      signIn: () => this._signIn(),
+      invite: () => {
+        void navigator.clipboard.writeText(this._m.inviteText);
+        this._notice = this._m.invited;
+      },
+      use: (transport) => {
+        if (this._opened.type === 'choose') void this._switchTo(transport, this._opened.members);
+      },
+    });
   }
 
   override render() {
@@ -454,10 +413,13 @@ export class NostrChat extends ChatElement {
     if (!conversation || !transport)
       return html`<slot name="back"></slot>${this._without()}${notice}`;
     const { level } = transport;
+    const rowContext =
+      this.mode === 'write' ? undefined : buildRowContext(this, chat, conversation, level);
     return html`${chatHeader({
       conversation,
       level,
       settings: this._settings,
+      nicknames: chat.nicknames(),
       pubkey: chat.pubkey,
       heading: this.heading,
       messages: m,
@@ -466,6 +428,13 @@ export class NostrChat extends ChatElement {
       items: menuItems(this, chat, conversation, m),
       on: {
         configure: (change) => void this._configure(change),
+        rename: () => {
+          this._renaming = { kind: 'chat' };
+        },
+        nickname: (pubkey) => {
+          this._renaming = { kind: 'nickname', pubkey };
+        },
+        person: (pubkey) => showPersonDetails(this, chat, pubkey),
         invite: () => {
           this._inviting = true;
         },
@@ -475,11 +444,20 @@ export class NostrChat extends ChatElement {
       },
     })}
       ${this._upgrade ? upgradeOffer(m, () => void this._switchTo(this._upgrade ?? '', conversation.members)) : nothing}
-      <div class="scroll">
-        ${this.mode === 'write' ? nothing : messageList(this._rowContext(chat, conversation, level))}
-      </div>
-      ${notice}${this.mode === 'read' ? nothing : this._input(conversation, level)}
-      ${this._dialogs()}`;
+      ${rowContext ? renderPinnedBar(this, rowContext.entries) : nothing}
+      <div class="scroll">${rowContext ? messageList(rowContext) : nothing}</div>
+      ${notice}${
+        this._selected && rowContext
+          ? selectionBar({
+              count: this._selected.size,
+              messages: m,
+              on: selectionActions(this, chat, level, rowContext.entries),
+            })
+          : this.mode === 'read'
+            ? nothing
+            : chatInputView(this, conversation, level)
+      }
+      ${renderChatDialogs(this)}${deleteUndoSnackbar(this)}`;
   }
 }
 

@@ -15,9 +15,19 @@ export interface ChatSettings {
   /** The user marked it as unread; reading it ends that */
   unread?: boolean;
   muted?: boolean;
+  /** Muted until this time (unix seconds); past this time notifications resume */
+  mutedUntil?: number;
   pinned?: boolean;
   archived?: boolean;
+  /** Personal name for this chat, shown only to this user (synced across their devices) */
+  title?: string;
   draft?: string;
+  /** When `draft` was last changed here (ms), so another device sees that it changed */
+  draftAt?: number;
+  /** Message IDs deleted for this user only (synced across their devices) */
+  hiddenMessages?: string[];
+  /** Message IDs pinned in this chat by this user (synced across their devices) */
+  pinnedMessages?: string[];
   /** Messages the user sends here disappear this long after (s), where each message says it */
   disappearAfter?: number;
   /** The user chose a less secure transport here, knowing it */
@@ -27,9 +37,32 @@ export interface ChatSettings {
 const settingName = (pubkey: string, conversation: string): string =>
   `${CHAT_PREFIX}${pubkey}:${conversation}`;
 const defaultName = (pubkey: string): string => `${CHAT_PREFIX}${pubkey}:default-transport`;
+const nicknamesName = (pubkey: string): string => `${CHAT_PREFIX}${pubkey}:nicknames`;
 
 const isObject = (value: SettingValue | undefined): value is { [key: string]: SettingValue } =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Preset timed-mute durations (s): 1 hour, 8 hours, 1 week */
+export const MUTE_CHOICES = [60 * 60, 8 * 60 * 60, 7 * 24 * 60 * 60] as const;
+
+/** Whether notifications for this chat are muted right now */
+export const isMuted = (settings: ChatSettings, at = Math.floor(Date.now() / 1000)): boolean =>
+  settings.muted === true || (typeof settings.mutedUntil === 'number' && settings.mutedUntil > at);
+
+/** Adds message IDs to the hidden list without duplicates */
+export const hideMessages = (
+  current: readonly string[] | undefined,
+  ids: readonly string[]
+): string[] => [...new Set([...(current ?? []), ...ids])];
+
+/** Pins or unpins a message ID in the chat's pinned list */
+export const togglePinnedMessage = (
+  current: readonly string[] | undefined,
+  id: string
+): string[] => {
+  const list = current ?? [];
+  return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
+};
 
 export async function chatSettings(
   store: SettingsStore,
@@ -49,7 +82,13 @@ export async function updateChatSettings(
   const before = await chatSettings(store, pubkey, conversation);
   // A read marker never goes back, whichever device wrote last
   const readAt = Math.max(before.readAt ?? 0, change.readAt ?? 0);
-  const kept = { ...before, ...change, readAt };
+  const kept: ChatSettings = { ...before, ...change, readAt };
+  if (change.muted === false && !('mutedUntil' in change)) kept.mutedUntil = undefined;
+  if (change.muted === true && !('mutedUntil' in change)) kept.mutedUntil = undefined;
+  if (change.mutedUntil !== undefined && !('muted' in change)) kept.muted = undefined;
+  // Every write here is this device's own edit: it wins. Devices' clocks differ, so a draft from
+  // another device is never compared by time (Evolu merges the synced row itself)
+  if ('draft' in change) kept.draftAt = change.draftAt ?? Date.now();
   const clean = JSON.parse(JSON.stringify(kept)) as { [key: string]: SettingValue };
   await store.set(settingName(pubkey, conversation), clean);
   return kept;
@@ -69,6 +108,35 @@ export const setDefaultTransport = (
   pubkey: string,
   transport: TransportId | 'auto'
 ) => store.set(defaultName(pubkey), transport);
+
+/** Personal nicknames for contacts (pubkey -> name), synced with `chatSyncPart` */
+export async function nicknames(
+  store: SettingsStore,
+  pubkey: string
+): Promise<Record<string, string>> {
+  const value = await store.get(nicknamesName(pubkey));
+  if (!isObject(value)) return {};
+  const result: Record<string, string> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry === 'string' && entry.trim()) result[key] = entry.trim();
+  }
+  return result;
+}
+
+/** Sets or clears (empty string) a personal nickname for `target` */
+export async function setNickname(
+  store: SettingsStore,
+  pubkey: string,
+  target: string,
+  name: string
+): Promise<Record<string, string>> {
+  const next = await nicknames(store, pubkey);
+  const trimmed = name.trim();
+  if (trimmed) next[target] = trimmed;
+  else delete next[target];
+  await store.set(nicknamesName(pubkey), next);
+  return next;
+}
 
 /** Removes the account's chat settings, drafts included, from the device */
 export async function clearChatSettings(store: SettingsStore, pubkey: string): Promise<void> {

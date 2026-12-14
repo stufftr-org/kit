@@ -37,13 +37,15 @@ export const matchesFilter = (
   (!filter.anyOf || filter.anyOf.some((m) => conversation.members.includes(m)));
 
 export const matchesSearch = (
-  { conversation, lastText }: ConversationSummary,
+  { conversation, settings, lastText }: ConversationSummary,
   query: string,
-  pubkey: string
-): boolean =>
-  `${conversationName(conversation, pubkey, '')} ${lastText}`
-    .toLowerCase()
-    .includes(query.trim().toLowerCase());
+  pubkey: string,
+  nicknames?: Readonly<Record<string, string>>
+): boolean => {
+  const custom = conversationName(conversation, pubkey, '', { title: settings.title, nicknames });
+  const original = conversationName(conversation, pubkey, '');
+  return `${custom} ${original} ${lastText}`.toLowerCase().includes(query.trim().toLowerCase());
+};
 
 /**
  * The chats whose people have another chat too (e.g. over NIP-17 and Marmot): the list names their

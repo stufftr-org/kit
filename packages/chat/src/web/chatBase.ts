@@ -1,6 +1,5 @@
 /** What the chat elements share: whose chat they show, and keeping up with it */
 
-import { requestSignIn } from '@stufftr/plugins/signIn';
 import { hasNostrSigner, onKnownPublicKeyChange } from '@stufftr/signer';
 import { StrElement } from '@stufftr/ui/web';
 import { html, type PropertyValues, type TemplateResult } from 'lit';
@@ -10,7 +9,6 @@ import type { Chat, ChatListener } from '../chat';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 
 interface Bridge {
-  login: () => Promise<void>;
   getAuthState: () => { loggedIn: boolean };
 }
 
@@ -80,24 +78,12 @@ export abstract class ChatElement extends StrElement {
 
   _changed: ChatListener = () => this.requestUpdate();
 
-  /** While there's no chat: loading, or a way to sign in */
+  /** While there's no chat: loading, or a hint to sign in (the page's own widget signs in) */
   _signIn(): TemplateResult {
     const m = this._m;
     if (!this._ready) return html`<div class="str-loading">${m.loading}</div>`;
     return html`<div class="str-empty">
       <p>${m.signInHint}</p>
-      <button
-        type="button"
-        class="str-button str-filled"
-        part="button primary"
-        @click=${() => {
-          this._signedOut = false;
-          if (!requestSignIn('chat')) void bridge()?.login();
-          void this._connect();
-        }}
-      >
-        ${m.signIn}
-      </button>
     </div>`;
   }
 }

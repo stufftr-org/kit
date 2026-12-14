@@ -19,11 +19,19 @@ export interface RowContext extends BodyContext {
   canWrite: boolean;
   /** The conversation's entries by message id, for quotes */
   entries: ReadonlyMap<string, TimelineEntry>;
+  pinnedIds?: ReadonlySet<string>;
+  focusedId?: string;
+  selecting?: boolean;
+  selectedIds?: ReadonlySet<string>;
   on: {
     react: (message: ChatMessage, emoji: string, image?: string) => void;
     reply: (entry: TimelineEntry) => void;
     edit: (entry: TimelineEntry) => void;
     remove: (message: ChatMessage) => void;
+    hideForMe: (message: ChatMessage) => void;
+    togglePin: (message: ChatMessage) => void;
+    select?: (id: string) => void;
+    person?: (pubkey: string) => void;
     /** Sends the user's choice not to see the message, or its author */
     send: (draft: MessageDraft) => void;
     shareAgain: (message: ChatMessage) => void;
@@ -72,11 +80,14 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
         : nothing
     }
     ${text ? item(m.copy, () => void navigator.clipboard.writeText(text)) : nothing}
+    ${on.select ? item(m.select, () => on.select?.(message.id)) : nothing}
+    ${item(context.pinnedIds?.has(message.id) ? m.unpinMessage : m.pinMessage, () => on.togglePin(message))}
     ${messageItems(entry, context).map(({ label, run }) => item(label, run))}
     ${canWrite && typedContent(message) ? item(m.shareAgain, () => on.shareAgain(message)) : nothing}
     ${messageActionsFor(message, level).map((a) => item(a.label, () => on.act(a, message)))}
     ${canWrite && own && isText && level !== 'public' ? item(m.edit, () => on.edit(entry)) : nothing}
-    ${canWrite && !own && context.conversation.transport === 'nip28' ? [item(m.hide, () => on.send(hide(message))), item(m.hidePerson(nameOf(message.pubkey)), () => on.send(mute(message.pubkey)))] : nothing}
+    ${canWrite && !own && context.conversation.transport === 'nip28' ? [item(m.hide, () => on.send(hide(message))), item(m.hidePerson(nameOf(message.pubkey, chat.nicknames())), () => on.send(mute(message.pubkey)))] : nothing}
+    ${item(m.deleteForMe, () => on.hideForMe(message), true)}
     ${canWrite && own ? item(m.delete, () => on.remove(message), true) : nothing}
   </str-menu-button>`;
 };
@@ -85,7 +96,7 @@ const quote = (message: ChatMessage, context: RowContext) => {
   const to = context.entries.get(repliedTo(message) ?? '');
   return to
     ? html`<button type="button" class="quote" @click=${() => context.on.jump(to.message.id)}>
-        ${nameOf(to.message.pubkey)}: ${to.deleted ? context.messages.deleted : to.text.slice(0, 120)}
+        ${nameOf(to.message.pubkey, context.chat.nicknames())}: ${to.deleted ? context.messages.deleted : to.text.slice(0, 120)}
       </button>`
     : nothing;
 };
@@ -135,7 +146,7 @@ const reactions = ({ message, reactions: all }: TimelineEntry, context: RowConte
               type="button"
               class="str-chip"
               part="chip"
-              title=${pubkeys.map(nameOf).join(', ')}
+              title=${pubkeys.map((p) => nameOf(p, context.chat.nicknames())).join(', ')}
               aria-pressed=${pubkeys.includes(context.chat.pubkey)}
               ?disabled=${!context.canWrite || pubkeys.includes(context.chat.pubkey)}
               @click=${() => context.on.react(message, emoji, image)}
@@ -150,27 +161,66 @@ const reactions = ({ message, reactions: all }: TimelineEntry, context: RowConte
         )}
       </div>`;
 
+const authorAvatar = (
+  pubkey: string,
+  name: string,
+  first: boolean,
+  onPerson?: (pubkey: string) => void
+) => {
+  if (!first) return html`<span class="indent"></span>`;
+  const img = avatar(name, pictureOf(pubkey));
+  return onPerson
+    ? html`<button
+        type="button"
+        class="author-trigger"
+        aria-label=${name}
+        @click=${() => onPerson(pubkey)}
+      >
+        ${img}
+      </button>`
+    : img;
+};
+
+const authorHeading = (pubkey: string, name: string, onPerson?: (pubkey: string) => void) =>
+  onPerson
+    ? html`<button type="button" class="author author-trigger" @click=${() => onPerson(pubkey)}>
+        ${name}
+      </button>`
+    : html`<div class="author">${name}</div>`;
+
 /** `first`: the author's first message in a row, which shows who they are */
 export const messageRow = (entry: TimelineEntry, first: boolean, context: RowContext) => {
   const { message } = entry;
   const own = message.pubkey === context.chat.pubkey;
   const isGroup = context.conversation.members.length !== 2;
-  const name = nameOf(message.pubkey);
-  return html`<div class=${classMap({ row: true, own, first })} data-id=${message.id}>
+  const name = nameOf(message.pubkey, context.chat.nicknames());
+  const focused = context.focusedId === message.id;
+  const selected = !!context.selectedIds?.has(message.id);
+  const showAuthor = !own && isGroup;
+  return html`<div
+    class=${classMap({ row: true, own, first, focused })}
+    data-id=${message.id}
+    aria-selected=${focused || selected ? 'true' : 'false'}
+  >
     ${
-      own || !isGroup
-        ? nothing
-        : first
-          ? avatar(name, pictureOf(message.pubkey))
-          : html`<span class="indent"></span>`
+      context.selecting && !entry.deleted
+        ? html`<input
+            type="checkbox"
+            class="select-box"
+            aria-label=${context.messages.selectMessage}
+            .checked=${selected}
+            @change=${() => context.on.select?.(message.id)}
+          />`
+        : nothing
     }
+    ${showAuthor ? authorAvatar(message.pubkey, name, first, context.on.person) : nothing}
     <div class="column">
       <div class="bubble" part="card">
-        ${first && !own && isGroup ? html`<div class="author">${name}</div>` : nothing}
+        ${showAuthor && first ? authorHeading(message.pubkey, name, context.on.person) : nothing}
         ${quote(message, context)} ${messageBody(entry, context)} ${status(entry, context)}
       </div>
       ${reactions(entry, context)}
     </div>
-    ${entry.deleted ? nothing : menu(entry, context)}
+    ${entry.deleted || context.selecting ? nothing : menu(entry, context)}
   </div>`;
 };

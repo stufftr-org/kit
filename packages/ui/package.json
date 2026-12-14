@@ -54,6 +54,10 @@
       "types": "./dist/web/tickList.d.ts",
       "import": "./dist/web/tickList.js"
     },
+    "./web/snackbar": {
+      "types": "./dist/web/snackbar.d.ts",
+      "import": "./dist/web/snackbar.js"
+    },
     "./tokens.css": "./dist/tokens.css",
     "./ui.css": "./dist/ui.css"
   },

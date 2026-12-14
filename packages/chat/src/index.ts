@@ -54,11 +54,13 @@ export {
   expiresAt,
   isExpired,
 } from './disappearing';
+export { createDraftSync, type DraftSync, shouldApplySyncedDraft } from './draftSync';
 export { type GroupKeys, groupKeys } from './groupKeys';
 export { type GroupSpace, groupSpace } from './groupSpace';
 export { type ChatHistory, chatHistory, type HistoryOptions } from './history';
 export type { OpenRows } from './historyLog';
 export type { InboxOptions } from './inbox';
+export { actionForMessage, type NavCommand, navigableEntries, stepMessage } from './keyboardNav';
 export {
   type ChatFilter,
   matchesFilter,
@@ -98,7 +100,12 @@ export {
 } from './openConversation';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
 export { chatHistoryPart } from './ownHistory';
-export { conversationName, conversationPicture, nameOf, pictureOf } from './people';
+export {
+  createPendingDelete,
+  type PendingDelete,
+  type PendingDeleteBatch,
+} from './pendingDelete';
+export { conversationName, conversationPicture, nameOf, pictureOf, profileNameOf } from './people';
 export { followRelays, INBOX_RELAYS_KIND, inboxRelays, sendTo } from './relays';
 export { draftToRumor, makeRumor, parseRumor } from './rumor';
 export {
@@ -109,13 +116,20 @@ export {
   type TransportOption,
   upgradeFor,
 } from './security';
+export { joinSelectedText, toggleSelected } from './selection';
 export {
   CHAT_PREFIX,
   type ChatSettings,
   chatSettings,
   chatSyncPart,
   defaultTransport,
+  hideMessages,
+  isMuted,
+  MUTE_CHOICES,
+  nicknames,
   setDefaultTransport,
+  setNickname,
+  togglePinnedMessage,
   updateChatSettings,
 } from './settings';
 export { type ChatStore, memoryChatStore } from './store';

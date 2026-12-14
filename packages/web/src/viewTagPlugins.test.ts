@@ -1,4 +1,5 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { registerField } from '@stufftr/plugins/fields';
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
 import { renderTagPlugins } from './viewTagPlugins';
@@ -121,5 +122,42 @@ describe('renderTagPlugins', () => {
       expect.stringContaining('Score:'),
       '<p>Nice place</p>',
     ]);
+  });
+
+  it("keeps the location text when the venue field with the same name isn't shown", () => {
+    registerField({
+      id: 'venue',
+      type: 'object',
+      resolveFromTags: (tags) => ({ name: tags.find((t) => t[0] === 'venue')?.[1] ?? '' }),
+    });
+    const withVenue: NostrPostManifest = {
+      id: 'gig',
+      version: '1.0.0',
+      fields: [
+        {
+          id: 'venue',
+          type: 'object',
+          uiPlugin: 'venue',
+          mapTo: [{ kind: 31922, target: 'tag', tagName: 'venue' }],
+          visibility: { view: 'hidden' },
+        },
+        {
+          id: 'location',
+          type: 'string',
+          uiPlugin: 'text',
+          mapTo: [{ kind: 31922, target: 'tag', tagName: 'location' }],
+        },
+      ],
+    };
+    const results = renderTagPlugins({
+      kind: 31922,
+      manifest: withVenue,
+      tags: [
+        ['venue', 'Hall'],
+        ['location', 'Hall'],
+      ],
+      tokens: [],
+    });
+    expect(texts(results).join('')).toContain('Hall');
   });
 });
