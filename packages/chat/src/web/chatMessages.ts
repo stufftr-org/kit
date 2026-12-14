@@ -69,6 +69,10 @@ export interface ChatMessages {
   hide: string;
   hidePerson: (name: string) => string;
   copy: string;
+  select: string;
+  selectMessage: string;
+  selectedCount: (count: number) => string;
+  copySelected: string;
   info: string;
   forward: string;
   forwardTo: (name: string) => string;
@@ -272,6 +276,10 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   hide: 'Hide for me',
   hidePerson: (name) => `Hide ${name}`,
   copy: 'Copy text',
+  select: 'Select',
+  selectMessage: 'Select message',
+  selectedCount: (count) => `${count} selected`,
+  copySelected: 'Copy',
   info: 'Info',
   forward: 'Forward',
   forwardTo: (name) => `Forward to ${name}`,

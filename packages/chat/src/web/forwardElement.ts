@@ -22,6 +22,8 @@ export class StrChatForward extends StrElement {
 
   @property({ attribute: false }) chat?: Chat;
   @property({ attribute: false }) entry?: TimelineEntry;
+  /** Multiple messages to forward in order (#549) */
+  @property({ attribute: false }) entries?: readonly TimelineEntry[];
   /** How well the message's own chat protects it */
   @property({ attribute: false }) level: SecurityLevel = 'public';
   @property({ attribute: false }) messages: ChatMessages = DEFAULT_CHAT_MESSAGES;
@@ -36,21 +38,29 @@ export class StrChatForward extends StrElement {
   }
 
   async _forward({ conversation, level }: ConversationSummary): Promise<void> {
-    const { chat, entry, messages: m } = this;
-    if (!chat || !entry) return;
+    const { chat, entry, entries, messages: m } = this;
+    const list = entries?.length ? entries : entry ? [entry] : [];
+    if (!chat || list.length === 0) return;
     if (!isAtLeast(level, this.level) && !confirm(m.forwardLess)) return;
     this._busy = true;
     this._error = '';
-    const sent = await forwardMessage(chat, entry.message, conversation.id, entry.text);
+    for (const item of list) {
+      const sent = await forwardMessage(chat, item.message, conversation.id, item.text);
+      if (!sent.success) {
+        this._busy = false;
+        this._error = m.failed(sent.error.message);
+        return;
+      }
+    }
     this._busy = false;
-    if (sent.success) this.dispatchEvent(new Event('close'));
-    else this._error = m.failed(sent.error.message);
+    this.dispatchEvent(new Event('close'));
   }
 
   override render() {
     const { chat, messages: m } = this;
     if (!chat) return nothing;
-    const shown = this._list.filter((s) => matchesSearch(s, this._query, chat.pubkey));
+    const names = chat.nicknames();
+    const shown = this._list.filter((s) => matchesSearch(s, this._query, chat.pubkey, names));
     return html`<input
         class="str-input"
         part="input"
@@ -63,8 +73,11 @@ export class StrChatForward extends StrElement {
       />
       ${this._error ? html`<div class="str-message str-error" part="error" role="alert">${this._error}</div>` : nothing}
       ${shown.map((summary) => {
-        const { conversation, level } = summary;
-        const name = conversationName(conversation, chat.pubkey, m.you);
+        const { conversation, level, settings } = summary;
+        const name = conversationName(conversation, chat.pubkey, m.you, {
+          title: settings.title,
+          nicknames: names,
+        });
         return html`<button
           type="button"
           class="str-list-item"

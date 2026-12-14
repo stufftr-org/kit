@@ -36,7 +36,7 @@ import {
 import { createDraftSync, refreshOpenSettings } from './chatDraft';
 import { chatHeader, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
-import { buildRowContext, handleNavCommand } from './chatRowContext';
+import { buildRowContext, handleNavCommand, selectionActions } from './chatRowContext';
 import { chatInputView, loadForm } from './chatSend';
 import { chatStyles } from './chatStyles';
 import './inputElement';
@@ -44,12 +44,13 @@ import { messageList, showMessage } from './messageList';
 import './waitingElement';
 import type { Action } from '@stufftr/plugins/actions';
 import { pinnedBar } from './pinnedBar';
+import { selectionBar, selectionStyles } from './selectionBar';
 
 const list = (text: string | undefined): string[] => (text ?? '').split(/[\s,]+/).filter(Boolean);
 
 @customElement('str-chat')
 export class NostrChat extends ChatElement {
-  static override styles = [...strStyles, chatStyles];
+  static override styles = [...strStyles, chatStyles, selectionStyles];
 
   @property() conversation?: string;
   @property() transport: TransportId | 'auto' = 'auto';
@@ -88,6 +89,7 @@ export class NostrChat extends ChatElement {
   @state() _renaming?: { kind: 'chat' } | { kind: 'nickname'; pubkey: string };
   @state() _pinIndex = 0;
   @state() _navId?: string;
+  @state() _selected?: Set<string>;
   /** What an action shows in a dialog */
   @state() _panel?: { label: string; view: HTMLElement };
   _unwatch?: () => void;
@@ -179,6 +181,7 @@ export class NostrChat extends ChatElement {
     this._editing = undefined;
     this._pinIndex = 0;
     this._navId = undefined;
+    this._selected = undefined;
     this._notice = '';
     this._opened = opened;
     if (!chat || opened.type !== 'open') return;
@@ -464,7 +467,17 @@ export class NostrChat extends ChatElement {
           : nothing
       }
       <div class="scroll">${rowContext ? messageList(rowContext) : nothing}</div>
-      ${notice}${this.mode === 'read' ? nothing : chatInputView(this, conversation, level)}
+      ${notice}${
+        this._selected && rowContext
+          ? selectionBar({
+              count: this._selected.size,
+              messages: m,
+              on: selectionActions(this, chat, level, rowContext.entries),
+            })
+          : this.mode === 'read'
+            ? nothing
+            : chatInputView(this, conversation, level)
+      }
       ${this._dialogs()}`;
   }
 }

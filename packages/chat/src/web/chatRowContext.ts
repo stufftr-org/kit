@@ -9,6 +9,7 @@ import type { Conversation, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
 import { showMessage } from './messageList';
 import type { RowContext } from './messageRow';
+import { joinSelectedText, toggleSelected } from './selectionBar';
 
 export function buildRowContext(
   element: NostrChat,
@@ -31,6 +32,8 @@ export function buildRowContext(
     entries: new Map(entries.map((e) => [e.message.id, e])),
     pinnedIds: new Set(element._settings.pinnedMessages ?? []),
     ...(element._navId ? { focusedId: element._navId } : {}),
+    selecting: element._selected !== undefined,
+    ...(element._selected ? { selectedIds: element._selected } : {}),
     on: {
       react: (message, emoji, image) => void element._send(reaction(message, emoji, image)),
       reply: (entry) => {
@@ -52,6 +55,9 @@ export function buildRowContext(
         void element._configure({
           pinnedMessages: togglePinnedMessage(element._settings.pinnedMessages, message.id),
         }),
+      select: (id) => {
+        element._selected = toggleSelected(element._selected ?? new Set(), id);
+      },
       shareAgain: (message) => {
         const again = reshare(message);
         if (again) void element._send(again);
@@ -104,4 +110,43 @@ export function handleNavCommand(element: NostrChat, command: NavCommand): void 
     element._editing = undefined;
     element._replyTo = entry;
   }
+}
+
+/** Runs batch actions for the multi-message selection bar (#549) */
+export function selectionActions(
+  element: NostrChat,
+  chat: Chat,
+  level: SecurityLevel,
+  entries: ReadonlyMap<string, ReturnType<typeof timeline>[number]>
+) {
+  return {
+    copy: () => {
+      const text = joinSelectedText(entries, element._selected ?? new Set(), chat.nicknames());
+      if (text) void navigator.clipboard.writeText(text);
+      element._selected = undefined;
+    },
+    forward: () => {
+      const picked = [...entries.values()].filter((e) => element._selected?.has(e.message.id));
+      element._selected = undefined;
+      if (picked.length === 0) return;
+      void import('./forwardElement').then(() => {
+        const view = document.createElement('str-chat-forward');
+        element._showPanel(
+          element._m.forward,
+          Object.assign(view, { chat, entries: picked, level, messages: element._m })
+        );
+      });
+    },
+    deleteForMe: () => {
+      const ids = [...(element._selected ?? [])];
+      element._selected = undefined;
+      if (ids.length === 0) return;
+      void element._configure({
+        hiddenMessages: hideMessages(element._settings.hiddenMessages, ids),
+      });
+    },
+    cancel: () => {
+      element._selected = undefined;
+    },
+  };
 }

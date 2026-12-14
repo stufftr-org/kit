@@ -21,6 +21,8 @@ export interface RowContext extends BodyContext {
   entries: ReadonlyMap<string, TimelineEntry>;
   pinnedIds?: ReadonlySet<string>;
   focusedId?: string;
+  selecting?: boolean;
+  selectedIds?: ReadonlySet<string>;
   on: {
     react: (message: ChatMessage, emoji: string, image?: string) => void;
     reply: (entry: TimelineEntry) => void;
@@ -28,6 +30,7 @@ export interface RowContext extends BodyContext {
     remove: (message: ChatMessage) => void;
     hideForMe: (message: ChatMessage) => void;
     togglePin: (message: ChatMessage) => void;
+    select?: (id: string) => void;
     /** Sends the user's choice not to see the message, or its author */
     send: (draft: MessageDraft) => void;
     shareAgain: (message: ChatMessage) => void;
@@ -76,6 +79,7 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
         : nothing
     }
     ${text ? item(m.copy, () => void navigator.clipboard.writeText(text)) : nothing}
+    ${on.select ? item(m.select, () => on.select?.(message.id)) : nothing}
     ${item(context.pinnedIds?.has(message.id) ? m.unpinMessage : m.pinMessage, () => on.togglePin(message))}
     ${messageItems(entry, context).map(({ label, run }) => item(label, run))}
     ${canWrite && typedContent(message) ? item(m.shareAgain, () => on.shareAgain(message)) : nothing}
@@ -163,11 +167,23 @@ export const messageRow = (entry: TimelineEntry, first: boolean, context: RowCon
   const isGroup = context.conversation.members.length !== 2;
   const name = nameOf(message.pubkey, context.chat.nicknames());
   const focused = context.focusedId === message.id;
+  const selected = !!context.selectedIds?.has(message.id);
   return html`<div
     class=${classMap({ row: true, own, first, focused })}
     data-id=${message.id}
-    aria-selected=${focused ? 'true' : 'false'}
+    aria-selected=${focused || selected ? 'true' : 'false'}
   >
+    ${
+      context.selecting && !entry.deleted
+        ? html`<input
+            type="checkbox"
+            class="select-box"
+            aria-label=${context.messages.selectMessage}
+            .checked=${selected}
+            @change=${() => context.on.select?.(message.id)}
+          />`
+        : nothing
+    }
     ${
       own || !isGroup
         ? nothing
@@ -182,6 +198,6 @@ export const messageRow = (entry: TimelineEntry, first: boolean, context: RowCon
       </div>
       ${reactions(entry, context)}
     </div>
-    ${entry.deleted ? nothing : menu(entry, context)}
+    ${entry.deleted || context.selecting ? nothing : menu(entry, context)}
   </div>`;
 };
