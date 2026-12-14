@@ -31,7 +31,7 @@ Every module is its own subpath (there is no root entry):
 | `textCompletion` | Completions while typing (`@name` mentions) |
 | `proxy` | Where an event comes from (NIP-48 `proxy` tags) |
 | `geohash` | Geohash values and prefix tags |
-| `registry` | `createRegistry<T>()`: items by id, later registration wins, `register` returns its unregister, lazy items with `load`, `onChange`; the base of `@stufftr/plugins` and packages' own sorts |
+| `registry` | `createRegistry<T>()`: items by id, later registration wins (a stub registered after the full item stays below it), `register` returns its unregister, lazy items with `load`, `onChange`; the base of `@stufftr/plugins` and packages' own sorts |
 | `jsonSchema` | `JsonSchema`, the type of contracts |
 
 ```ts

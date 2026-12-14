@@ -38,12 +38,22 @@ export const entityFromPageForm = (
   };
 };
 
-/** The picked entities with `entity` in the place of `replaces`, else added */
+const nameKey = (entity: WikiEntityData): string => entity.displayName?.trim().toLowerCase() ?? '';
+
+/**
+ * The picked entities with `entity` in the place of `replaces`, else in the place of a page to
+ * create with the same name (the same one filled in again, #668), else added
+ */
 export const withEntity = (
   picked: WikiEntityData[],
   entity: WikiEntityData,
   replaces?: WikiEntityData
-): WikiEntityData[] =>
-  replaces && picked.includes(replaces)
-    ? picked.map((e) => (e === replaces ? entity : e))
-    : [...picked, entity];
+): WikiEntityData[] => {
+  const same =
+    replaces && picked.includes(replaces)
+      ? replaces
+      : picked.find(
+          (e) => e.unlinked && e.createPage && !!nameKey(e) && nameKey(e) === nameKey(entity)
+        );
+  return same ? picked.map((e) => (e === same ? entity : e)) : [...picked, entity];
+};

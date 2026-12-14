@@ -62,6 +62,18 @@ describe('createRegistry', () => {
     expect((await registry.load('list'))?.name).toBe('ui');
   });
 
+  it('keeps a stub registered after the full item below it (#668)', async () => {
+    const registry = createRegistry<Item>();
+    // The full item's module is loaded already: the stub's load registers nothing again
+    registry.register({ id: 'venue', name: 'full' });
+    const load = vi.fn(async () => {});
+    const undo = registry.register({ id: 'venue', load });
+    expect(registry.get('venue')?.name).toBe('full');
+    expect((await registry.load('venue'))?.name).toBe('full');
+    undo();
+    expect(registry.get('venue')?.name).toBe('full');
+  });
+
   it('tells listeners about changes until they stop', () => {
     const registry = createRegistry<Item>();
     const listener = vi.fn();

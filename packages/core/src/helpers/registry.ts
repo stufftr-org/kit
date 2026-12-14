@@ -6,7 +6,9 @@
  *   brings the earlier one back;
  * - **every registration can be undone** (`register` returns the function);
  * - **any item can be lazy**: an item with `load` is a stub; `load(id)` runs the newest pending
- *   `load` of that id once (it typically imports a module that registers the full item).
+ *   `load` of that id once (it typically imports a module that registers the full item). A stub
+ *   registered after the full item goes below it: its module is loaded already and wouldn't
+ *   register the item again, so the stub would hide it for good (#668).
  *
  * State lives in the closure of `createRegistry`, not in a class.
  */
@@ -53,7 +55,11 @@ export function createRegistry<T extends RegistryItem>(): Registry<T> {
 
   const register = (item: T, options: RegisterOptions = {}): (() => void) => {
     const stack = byId.get(item.id) ?? [];
-    byId.set(item.id, [...stack, item]);
+    const full = item.load ? stack.findIndex((i) => !i.load) : -1;
+    byId.set(
+      item.id,
+      full < 0 ? [...stack, item] : [...stack.slice(0, full), item, ...stack.slice(full)]
+    );
     if (options.first) order = [item.id, ...order.filter((id) => id !== item.id)];
     else if (!order.includes(item.id)) order = [...order, item.id];
     changed();

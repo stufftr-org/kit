@@ -39,6 +39,7 @@
     "@stufftr/plugin-venue": "workspace:*",
     "@stufftr/plugin-wiki-entity": "workspace:*",
     "@stufftr/plugins": "workspace:*",
+    "@stufftr/posts": "workspace:*",
     "@stufftr/react": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",

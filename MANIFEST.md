@@ -168,7 +168,7 @@ translated.
 | `input`        | `value.schema`: the value's contract; `options` of an `enum` field; every other key is a static option of the plugin, checked against its contract ([plugin input](#plugin-input)) |
 | `mapTo`        | Where the value is stored: a list of places (one per kind, or several on one kind)                                                                |
 | `mapBehavior`  | With several `mapTo` entries: `first-active` (default) or `all-active` (write to every published kind)                                            |
-| `required`     | The post can't be published without a value                                                                                                       |
+| `required`     | The post can't be published without a value (empty: none, `null`, or `''` in a field that isn't a `string`; an empty optional field isn't checked against its schema)                                                                                                       |
 | `rules`        | The field's own [rules](#rules), shown at the field                                                                                               |
 | `visibility`   | `{ edit: 'visible' \| 'hidden' \| 'readonly', view: 'visible' \| 'hidden' }`                                                                      |
 | `attachTo`     | Id of another field this one works on instead of showing its own input, e.g. hashtags extracted from the text field, with a button in its toolbar. Data on the field, read by its plugin's extraction (its `input` field actions); `null` in a manifest that `extends` another clears the parent's |

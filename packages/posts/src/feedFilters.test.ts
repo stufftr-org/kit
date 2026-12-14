@@ -1,11 +1,25 @@
 import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
-import { buildFeedFilters, interactionFilters } from './feedFilters';
+import { buildFeedFilters, interactionFilters, manifestPostsFilter } from './feedFilters';
 import { applyReplyTargetToBundle, buildReply, buildReplyTags } from './replies';
 import { buildReactionEvent, buildReplyTarget, buildThreads } from './threads';
 
 const author = 'b'.repeat(64);
+
+describe('manifestPostsFilter', () => {
+  it("asks for the manifest's kinds, labelled with its id (#668)", () => {
+    const manifest = { ...STANDARD_KIND1_POST_MANIFEST, linkManifest: true };
+    expect(manifestPostsFilter(manifest, { authors: [author], limit: 5 })).toEqual({
+      authors: [author],
+      limit: 5,
+      kinds: [1],
+      '#l': [manifest.id],
+    });
+    // No label written: its kinds only
+    expect(manifestPostsFilter({ ...manifest, linkManifest: false })).toEqual({ kinds: [1] });
+  });
+});
 
 describe('buildFeedFilters', () => {
   it('asks for notes by default', () => {

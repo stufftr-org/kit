@@ -60,6 +60,13 @@ export interface CoordinatorConfig {
 }
 
 /**
+ * No value: missing, `null`, or `''` where the field doesn't hold text (what a cleared input
+ * sends for a list or a number, #668). `''` is a value of a `string` field.
+ */
+const isEmptyValue = (field: PostField, value: unknown): boolean =>
+  value === undefined || value === null || (value === '' && field.type !== 'string');
+
+/**
  * Validates form data against a manifest.
  */
 export const validateFormData = (
@@ -76,7 +83,7 @@ export const validateFormData = (
       activeKinds.length === 0 ||
       getFieldTargets(field).some((target) => activeKinds.includes(target.kind));
 
-    if (field.required && hasActiveMapping && !(field.id in formData)) {
+    if (field.required && hasActiveMapping && isEmptyValue(field, formData[field.id])) {
       errors.push({
         field: field.id,
         message: `Required field "${field.id}" is missing`,
@@ -98,6 +105,8 @@ export const validateFormData = (
       continue;
     }
 
+    // An empty value (a cleared input) has nothing to check; required fields are checked above
+    if (isEmptyValue(field, value)) continue;
     const typeValidation = validateFieldValue(field, value);
     if (!typeValidation.success) {
       errors.push(typeValidation.error);
@@ -147,7 +156,7 @@ const buildContentForKind = (
   const contentObj: Record<string, unknown> = {};
   for (const field of contentFields) {
     const value = formData[field.id];
-    if (value === undefined) continue;
+    if (isEmptyValue(field, value)) continue;
     const stored = structuredContentValue(field, value);
     if (field.target.path) setValueAtPath(contentObj, field.target.path, stored);
     else contentObj[field.id] = stored;
@@ -213,7 +222,7 @@ const appendTagMappings = (
 ) => {
   for (const field of tagFields) {
     const value = formData[field.id];
-    if (value === undefined || !field.target.tagName) continue;
+    if (isEmptyValue(field, value) || !field.target.tagName) continue;
     const from = tags.length;
 
     // A list: a tag per value
@@ -239,7 +248,7 @@ const appendExtraTags = (
 
   for (const field of tagFields) {
     const value = formData[field.id];
-    if (value === undefined) continue;
+    if (isEmptyValue(field, value)) continue;
 
     const extras = extraTagsFn(value, field);
     if (!extras) continue;

@@ -44,6 +44,7 @@ export {
   buildInteractionLoadKey,
   type FeedQuery,
   interactionFilters,
+  manifestPostsFilter,
   mergeUniqueEventsById,
   parseFilterTags,
 } from './feedFilters';

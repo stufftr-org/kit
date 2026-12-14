@@ -1344,6 +1344,9 @@ importers:
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../../packages/plugins
+      '@stufftr/posts':
+        specifier: workspace:*
+        version: link:../../packages/posts
       '@stufftr/react':
         specifier: workspace:*
         version: link:../../packages/react

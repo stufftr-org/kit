@@ -113,6 +113,20 @@ export const buildFetchFilters = ({
   });
 };
 
+/**
+ * The relay filter for the posts made with a manifest: its kinds, labelled with its id (the
+ * coordinator's `l` tag), so other events of the same kinds stay out, e.g. other apps' kind 30078
+ * data (#668). A manifest with `linkManifest: false` writes no label: its kinds only.
+ */
+export const manifestPostsFilter = (
+  manifest: NostrPostManifest,
+  filter: Omit<FetchFilter, 'kinds'> = {}
+): FetchFilter => ({
+  ...filter,
+  kinds: getManifestAvailableKinds(manifest),
+  ...(manifest.linkManifest === false ? {} : { '#l': [manifest.id] }),
+});
+
 /** Events asked for by default */
 const DEFAULT_LIMIT = 20;
 

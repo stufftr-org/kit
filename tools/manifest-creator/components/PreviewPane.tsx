@@ -5,6 +5,7 @@ import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { prepareFormData } from '@stufftr/plugins/attached';
 import { getField } from '@stufftr/plugins/fields';
+import { manifestPostsFilter } from '@stufftr/posts';
 import {
   NostrPostFeed,
   type NostrPostFeedRef,
@@ -49,7 +50,8 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
   const composerRef = useRef<NostrPostComposerElement>(null);
   const feedRef = useRef<NostrPostFeedRef>(null);
   const manifestKinds = getManifestAvailableKinds(manifest);
-  const manifestKindsKey = manifestKinds.join(',');
+  // The feed asks for this manifest's posts (its label), not every event of its kinds (#668)
+  const feedFilterKey = JSON.stringify(manifestPostsFilter(manifest));
 
   // Dynamically import web components and plugins (client-only, avoids SSR issues)
   useEffect(() => {
@@ -107,19 +109,18 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
       setCurrentPubkey(pubkey);
       setIsLoadingEvents(true);
 
-      const kinds = manifestKindsKey ? manifestKindsKey.split(',').map((kind) => Number(kind)) : [];
       const relays = await fetchUserRelays(pubkey);
-      const events = await fetchEvents({ authors: [pubkey], kinds, limit: 20 }, relays);
-      if (events.length > 0) {
-        setPublishedEvents(events);
-        cacheEvents(events);
-      }
+      const filter = { ...JSON.parse(feedFilterKey), authors: [pubkey], limit: 20 };
+      const events = await fetchEvents(filter, relays);
+      // Also none: the cached events may be another manifest's
+      setPublishedEvents(events);
+      cacheEvents(events);
     } catch (err) {
       console.warn('Failed to reload signer/feed:', err);
     } finally {
       setIsLoadingEvents(false);
     }
-  }, [manifestKindsKey]);
+  }, [feedFilterKey]);
 
   // Load events: show cache immediately, then fetch from relays
   useEffect(() => {

@@ -156,4 +156,13 @@ describe('entityFromPageForm', () => {
     expect(withEntity([a, unlinked], b, unlinked)).toEqual([a, b]);
     expect(withEntity([a], b)).toEqual([a, b]);
   });
+
+  it('replaces a page to create with the same name instead of adding it again (#668)', () => {
+    const draft = { ...unlinked, displayName: 'U Fleku', createPage: true as const };
+    const again = { ...draft, externalIds: ['y'], displayName: 'u fleku ' };
+    expect(withEntity([page('a'), draft], again)).toEqual([page('a'), again]);
+    // An unlinked entity read from a post isn't one to create: kept
+    const read = { ...unlinked, displayName: 'U Fleku' };
+    expect(withEntity([read], again)).toEqual([read, again]);
+  });
 });

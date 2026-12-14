@@ -308,6 +308,9 @@ export class WikiEntityPicker extends StrElement {
     const creating = this._creating;
     if (!creating) return;
     const entity = entityFromPageForm(creating.manifest, e.detail, creating.replaces);
+    // Picked: the search that offered "+ Create" is done (#668)
+    this._results = [];
+    this._query = '';
     this._emit(
       takesSeveral(this.field) ? withEntity(this._picked, entity, creating.replaces) : entity
     );
@@ -483,10 +486,7 @@ export class WikiEntityPicker extends StrElement {
 }
 
 // Register the plugin and set its elements (the input, the view), and its field actions
-const tagNames = {
-  inputTagName: 'wiki-entity-picker',
-  viewTagName: 'str-wiki-entity-view',
-};
+const tagNames = { inputTagName: 'wiki-entity-picker', viewTagName: 'str-wiki-entity-view' };
 const entry = getField('wiki-entity-picker');
 if (entry) Object.assign(entry, tagNames);
 else registerField({ ...wikiEntityPickerPlugin, ...tagNames });
