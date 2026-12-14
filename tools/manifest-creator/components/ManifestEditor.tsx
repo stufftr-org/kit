@@ -1,7 +1,7 @@
 'use client';
 
-import { getManifestAvailableKinds, getUsedKinds } from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import { getManifestAvailableKinds, getUsedKinds } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { useRef } from 'react';
 import { EXAMPLE_MANIFESTS } from '../lib/examples';
 import { FieldEditor } from './FieldEditor';
@@ -70,7 +70,7 @@ export function ManifestEditor({ manifest, resolvedManifest, onChange }: Manifes
       id: `field_${Date.now()}`,
       type: 'string',
       uiPlugin: 'text',
-      mapTo: { kind: manifestKinds[0] ?? 1, target: 'content' },
+      mapTo: [{ kind: manifestKinds[0] ?? 1, target: 'content' }],
       required: false,
       metadata: {
         label: 'New Field',
@@ -204,9 +204,12 @@ export function ManifestEditor({ manifest, resolvedManifest, onChange }: Manifes
       />
 
       <SectionsEditor
-        sections={manifest.sections ?? []}
+        sections={manifest.view?.sections ?? []}
         onChange={(sections) =>
-          onChange({ ...manifest, sections: sections.length > 0 ? sections : undefined })
+          onChange({
+            ...manifest,
+            view: { ...manifest.view, sections: sections.length > 0 ? sections : undefined },
+          })
         }
       />
 
@@ -357,6 +360,10 @@ export function ManifestEditor({ manifest, resolvedManifest, onChange }: Manifes
               fieldIds={manifest.fields.map((candidate) => candidate.id)}
               onChange={(f) => updateField(index, f)}
               onDelete={() => deleteField(index)}
+              actions={manifest.actions}
+              onActionsChange={(actions) =>
+                onChange({ ...manifest, actions: actions.length ? actions : undefined })
+              }
             />
           ))}
         </div>

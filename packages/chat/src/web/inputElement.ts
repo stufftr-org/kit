@@ -8,11 +8,11 @@
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/menu-button';
-import { encodeNpub } from '@stufftr/core/nip19';
+import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fetchProfiles } from '@stufftr/signer';
 import '@stufftr/plugin-markdown/web/wysiwyg';
 import type { StrMarkdownWysiwyg } from '@stufftr/plugin-markdown/web/wysiwyg';
-import type { MediaPluginConfig } from '@stufftr/plugin-media';
+import { type MediaPluginConfig, maxFiles } from '@stufftr/plugin-media';
 import { deferredFile, keepFiles, releaseDeferred } from '@stufftr/plugin-media/browser';
 import { icon } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues } from 'lit';
@@ -133,8 +133,8 @@ export class StrChatInput extends StrElement {
   async _keep(files: readonly File[]): Promise<void> {
     const field = formParts(this.form).files;
     if (!field || files.length === 0) return;
-    const config = field.metadata as MediaPluginConfig | undefined;
-    const { urls, tooLarge } = await keepFiles(files, config, this._staged.length);
+    const config = field.input as MediaPluginConfig | undefined;
+    const { urls, tooLarge } = await keepFiles(files, config, this._staged.length, maxFiles(field));
     this._stage([...this._staged, ...urls]);
     this._fileError = tooLarge.length > 0 ? this.messages.tooLarge(tooLarge) : '';
   }

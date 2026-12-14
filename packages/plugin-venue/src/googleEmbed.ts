@@ -18,9 +18,10 @@ export interface VenuePluginSettings {
    */
   getGooglePlacesKey?: () => Promise<string | undefined>;
   /**
-   * Whether publishing creates and updates venues' pages by default, over the manifests'
-   * `metadata.createPage`: e.g. `false` for automatic imports, which then only link the pages
-   * that exist. The author's tick in the composer and a manifest's `requirePage` still win
+   * Whether publishing creates and updates venues' pages when nobody chose, over the
+   * `create-venue-page` declaration's `default`: e.g. `false` for automatic imports, which then
+   * only link the pages that exist. The author's tick in the composer and a declaration's
+   * `required` still win
    */
   createPages?: boolean;
 }

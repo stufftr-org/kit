@@ -4,7 +4,6 @@
  * the most secure one everyone can use). See the README for its attributes, events and parts.
  */
 
-import type { EventMenuItem } from '@stufftr/plugins/entities';
 import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues } from 'lit';
@@ -42,6 +41,7 @@ import { chatStyles } from './chatStyles';
 import './inputElement';
 import { messageList, showMessage } from './messageList';
 import './waitingElement';
+import type { Action } from '@stufftr/plugins/actions';
 import type { RowContext } from './messageRow';
 
 const list = (text: string | undefined): string[] => (text ?? '').split(/[\s,]+/).filter(Boolean);
@@ -327,8 +327,8 @@ export class NostrChat extends ChatElement {
     this._panel = { label, view };
   }
 
-  async _showItem(item: EventMenuItem, chat: Chat, open: Conversation): Promise<void> {
-    this._showPanel(item.label, await menuItemView(item, chat, open, this._m));
+  async _showItem(item: Action, chat: Chat, open: Conversation): Promise<void> {
+    this._showPanel(item.label ?? item.id, await menuItemView(item, chat, open, this._m));
   }
 
   _rowContext(chat: Chat, conversation: Conversation, level: SecurityLevel): RowContext {

@@ -4,8 +4,8 @@
  * React wrapper around the <str-post-composer> web component
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
 import type { OutboxItem } from '@stufftr/local';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { NostrPostSubmitDetail } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/web';
 import '@stufftr/web'; // Register web components
@@ -27,6 +27,7 @@ interface NostrPostComposerElement extends HTMLElement {
   draftId?: string;
   schedule?: boolean;
   uploadLater?: boolean;
+  advanced?: boolean;
   space?: string;
   rootEventId?: string;
   rootPubkey?: string;
@@ -82,6 +83,8 @@ export interface NostrPostComposerProps {
   schedule?: boolean;
   /** Offer "Upload later, on wifi" in media fields: the post waits in the outbox */
   uploadLater?: boolean;
+  /** Advanced mode: the manifest may publish any kind, a custom `d` on 30078 (#598) */
+  advanced?: boolean;
   /** The private space to publish to (its id, '' for everyone); default the replied post's */
   space?: string;
   /** Called after successful publish */
@@ -125,6 +128,7 @@ export function NostrPostComposer({
   draftId,
   schedule = false,
   uploadLater = false,
+  advanced = false,
   space,
   onPublished,
   onQueued,
@@ -164,11 +168,13 @@ export function NostrPostComposer({
     element.draftId = draftId;
     element.schedule = schedule;
     element.uploadLater = uploadLater;
+    element.advanced = advanced;
     // Left out: the user's choice in the composer stays
     if (space !== undefined) element.space = space;
   }, [
     space,
     uploadLater,
+    advanced,
     drafts,
     draftId,
     schedule,

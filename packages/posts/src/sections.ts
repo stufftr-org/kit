@@ -2,12 +2,19 @@
  * A page's sections (`sections` of its manifest, `PostSection`): which posts referencing the
  * event each lists (kinds, manifests, tags, the event's `i` links, d-tag suffix), loaded and
  * matched here, framework-free; `<str-post-sections>` (`@stufftr/web`) shows them. Also
- * a post's short text and a section's stats.
+ * a post's short text and a section's numbers (`aggregate`).
  */
 
-import { eventUsesManifest } from '@stufftr/core/nip78';
-import { parsePostRoles } from '@stufftr/core/postRoles';
-import type { PostSection } from '@stufftr/core/types';
+import {
+  type AggregateOptions,
+  type AggregateRow,
+  type AggregateValue,
+  aggregate,
+  manifestRanges,
+} from '@stufftr/manifest/aggregate';
+import { eventUsesManifest, manifestLabelOf } from '@stufftr/manifest/nip78';
+import { parsePostRoles } from '@stufftr/manifest/postRoles';
+import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { referenceFilters, targetFilters } from './references';
 import { addressOf } from './threads';
@@ -39,7 +46,7 @@ export const sectionTarget = (events: readonly SignedEvent[]): SectionTarget => 
 
 /** How many posts to ask relays for: more when the section filters or counts on the client */
 export const sectionReadLimit = (section: PostSection): number =>
-  section.view === 'gallery' || section.stats || section.dTagSuffix || section.role
+  section.view === 'gallery' || section.aggregate?.length || section.dTagSuffix || section.role
     ? SECTION_READ_LIMIT
     : Math.max((section.limit ?? 20) * 2, 50);
 
@@ -141,23 +148,43 @@ export async function fetchSection(
   return section.self ? [...newestItems(own), ...items] : items;
 }
 
-/** The number of posts and the average of a numeric tag (e.g. `rating`) among those that have it */
-export function sectionStats(
+/**
+ * A section's posts as rows of field values, for `aggregate`: each value from the tag its field
+ * maps to (the manifest is the section's `add.manifest`), with the manifest the post names
+ */
+export function sectionRows(
   events: readonly SignedEvent[],
-  tag: string
-): { count: number; rated: number; average?: number } {
-  // An empty value isn't a rating (Number('') would count it as 0)
-  const values = events
-    .map((e) => e.tags.find((t) => t[0] === tag)?.[1]?.trim())
-    .filter((v): v is string => !!v)
-    .map(Number)
-    .filter((n) => Number.isFinite(n));
-  const sum = values.reduce((a, b) => a + b, 0);
-  return {
-    count: events.length,
-    rated: values.length,
-    average: values.length > 0 ? sum / values.length : undefined,
-  };
+  manifest: NostrPostManifest | undefined
+): AggregateRow[] {
+  const tagOf = new Map(
+    (manifest?.fields ?? []).flatMap((field) => {
+      const target = field.mapTo.find((t) => t.target === 'tag' && t.tagName);
+      return target?.tagName ? [[field.id, target.tagName] as const] : [];
+    })
+  );
+  return events.map((event) => {
+    const values: Record<string, unknown> = {};
+    for (const [field, tag] of tagOf) {
+      const value = event.tags.find((t) => t[0] === tag)?.[1]?.trim();
+      if (value) values[field] = value;
+    }
+    const manifestId = manifestLabelOf(event.tags);
+    return manifestId ? { manifest: manifestId, values } : { values };
+  });
+}
+
+/** A section's numbers (`aggregate`), by their `as`; `manifest` is its `add.manifest` */
+export function sectionAggregates(
+  section: PostSection,
+  events: readonly SignedEvent[],
+  manifest: NostrPostManifest | undefined,
+  options: AggregateOptions = {}
+): Record<string, AggregateValue> {
+  if (!section.aggregate?.length) return {};
+  return aggregate(section.aggregate, sectionRows(events, manifest), {
+    range: manifestRanges(manifest ? [manifest] : []),
+    ...options,
+  });
 }
 
 /** A short text for a listed post: kind 1 without role lines, JSON content its first text value */

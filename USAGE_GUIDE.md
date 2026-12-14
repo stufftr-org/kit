@@ -12,7 +12,8 @@ stufftr provides a manifest-driven architecture for creating and viewing complex
 
 | Package                 | Use Case             | Best For                            |
 | ----------------------- | -------------------- | ----------------------------------- |
-| **@stufftr/core**    | Headless logic       | Server-side, custom implementations |
+| **@stufftr/manifest** | Headless logic      | Server-side, custom implementations |
+| **@stufftr/core**    | Nostr helpers        | Events and NIP helpers, no dependencies |
 | **@stufftr/signer**  | Signing & publishing | Browser-based signing with NIP-07   |
 | **@stufftr/plugins** | Plugin system        | Creating custom UI plugins          |
 | **@stufftr/posts**   | Posts without a UI   | Your own UI: publish, threads, feeds ([README](./packages/posts/README.md)) |
@@ -34,8 +35,9 @@ npm install @stufftr/core
 ### Basic Usage
 
 ```typescript
-import { coordinateEvents, validateManifest } from "@stufftr/core";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest } from "@stufftr/manifest/manifest";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 // 1. Define your manifest
 const manifest: NostrPostManifest = {
@@ -47,7 +49,7 @@ const manifest: NostrPostManifest = {
       id: "content",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
   ],
@@ -145,7 +147,7 @@ PostField[]
 ### Advanced: Working with NIP-78
 
 ```typescript
-import { setNip78Value, getNip78Value } from "@stufftr/core/nip78";
+import { setNip78Value, getNip78Value } from "@stufftr/manifest/nip78";
 
 const data = {};
 setNip78Value(data, "venue.name", "Mario's");
@@ -282,6 +284,7 @@ Create and publish Nostr posts.
 - `drafts` - Offer "Save draft": the form goes to the outbox (`@stufftr/local`), unsigned, with its photos to upload later
 - `setComposerDefaults({ drafts?, schedule?, uploadLater? })` (`@stufftr/web`) turns these on for every composer the page creates, also those packages open themselves (a section's "Add" dialog); a composer's own attributes still decide for it
 - `upload-later` - Offer "Upload later, on wifi" in media fields: the post waits in the outbox until its photos are up
+- `advanced` - Advanced mode: the manifest may publish any kind and a custom `d` tag on kind 30078 (normal mode allows only the kinds in MANIFEST.md, Kinds in normal mode); the signer stays the last check
 - `schedule` - Offer "Publish at": the post is signed now and waits in the outbox until then (sent while the app is open, else when it opens; `ensureOutboxRunner()` at app start)
 - `draft-id` - The draft being edited (`openDraft(item)` gives it with `manifest`/`manifestRef`, `prefill` and `dTag`): saving replaces it, publishing removes it
 
@@ -306,15 +309,17 @@ Create and publish Nostr posts.
 - `str-post-form-change` - A field changed: `event.detail = { formData }`
 - `str-post-error` - Validation or publishing failed: `event.detail = { message: string }`
 
-**Plugin publish hooks:** with `auto-publish`, plugins can publish related events before the post and
-link them (e.g. the venue plugin creates the venue's wiki page and adds its `a` tag), and show what
-they'll do next to the publish button. An app that publishes `str-post-submit` itself runs the hooks
-with `runBeforePublish` and adds their tags with `withTags` (both from `@stufftr/web`):
+**Publish actions:** with `auto-publish`, actions can publish related events before the post and
+link them (e.g. the manifest's `create-venue-page` creates the venue's wiki page and adds its `a`
+tag), and show what they'll do next to the publish button, with the consent tickboxes (MANIFEST.md,
+Actions). An app that publishes `str-post-submit` itself runs them with `runBeforePublish` and adds
+their tags with `withTags` (both from `@stufftr/web`):
 
 ```js
 composer.addEventListener("str-post-submit", async (e) => {
   const { bundle, formData, manifest } = e.detail;
-  const tags = await runBeforePublish(manifest, formData, await getPublicKey());
+  const pubkey = await getPublicKey();
+  const { tags } = await runBeforePublish(manifest, formData, { pubkey, publish: publishEvent });
   const post = withTags(bundle, tags); // then sign and publish post.events
 });
 ```
@@ -433,7 +438,7 @@ viewer.interactionEvents = updateCommentReplies; // kind-1 events from same pubk
         id: "review",
         type: "string",
         uiPlugin: "textarea",
-        mapTo: { kind: 1, target: "content" },
+        mapTo: [{ kind: 1, target: "content" }],
         visibility: { view: "visible" },
       },
     ],
@@ -512,7 +517,7 @@ theirs (e.g. kind 30078 with a fixed d-tag) made with a manifest whose fields ar
 - `payment`: Lightning zaps and invoices, on-chain Bitcoin;
 - `links`: tip pages as their own buttons.
 
-`viewLayout: 'cards'` shows the ways to pay as one grid of cards; a payment view zaps the event's
+`view.layout: 'cards'` shows the ways to pay as one grid of cards; a payment view zaps the event's
 author. Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, and create
 or edit it with `<str-post-composer .manifest d-tag="<d-tag>" auto-publish>`.
 `<str-dialog-button label="♥ Support">` (`@stufftr/ui`) puts it behind a button.
@@ -637,12 +642,12 @@ export function ReviewForm() {
 | Admin/system fields | Manifest `visibility.edit = "readonly"`                     | Always read-only                             |
 | OSM-derived data    | Manifest `visibility.edit = "hidden"` + Component `prefill` | User doesn't enter; filled programmatically  |
 | Conditional display | Component `excludeFields`/`readonly-fields`                 | Runtime decision (user role, context)        |
-| Default values      | Field `defaultValue` in manifest                            | Static defaults                              |
+| Default values      | The value schema's `default` in manifest                   | Static defaults                              |
 | Dynamic pre-fill    | Component `prefill`                                         | Data from context (OSM, previous post, etc.) |
 
-#### defaultValue in Manifest
+#### Default values in the manifest
 
-Define default field values in the manifest itself:
+Define default field values in the manifest itself, as the `default` of the field's value schema:
 
 ```typescript
 const manifest: NostrPostManifest = {
@@ -656,15 +661,15 @@ const manifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 1, target: "content" },
-      defaultValue: "Untitled Post", // ← Sets default
+      input: { value: { schema: { default: "Untitled Post" } } }, // ← Sets default
+      mapTo: [{ kind: 1, target: "content" }],
     },
     {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
-      mapTo: { kind: 1, target: "rating-tag" },
-      defaultValue: 3, // ← Pre-selected rating
+      input: { value: { schema: { minimum: 1, maximum: 5, default: 3 } } },
+      mapTo: [{ kind: 1, target: "rating-tag" }], // ← Pre-selected rating
     },
   ],
 };
@@ -1008,6 +1013,7 @@ React wrapper for the composer component.
   draftId?: string;                  // The draft being edited (openDraft)
   schedule?: boolean;                // "Publish at" (a timed post in the outbox)
   uploadLater?: boolean;             // "Upload later, on wifi" in media fields
+  advanced?: boolean;                // Advanced mode: any kind (see the `advanced` attribute)
   onQueued?: (item: OutboxItem) => void;     // Waits in the outbox (upload later, timed)
   onDraftSaved?: (item: OutboxItem) => void; // "Save draft" saved it
   onPublish?: (events: NostrEvent[]) => void;
@@ -1166,7 +1172,7 @@ import {
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const manifest: NostrPostManifest = {
   id: "blog-v1",
@@ -1179,7 +1185,7 @@ const manifest: NostrPostManifest = {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
   ],
@@ -1266,11 +1272,14 @@ npm install @stufftr/plugins
 ### Using Existing Plugins
 
 ```typescript
-import { getPlugin } from "@stufftr/plugins/registry";
+// Each field's stub registers it; its input and view load when a manifest uses it
+import "@stufftr/plugin-stars/stub";
+import "@stufftr/plugin-markdown/stub";
+import "@stufftr/plugin-geo/stub";
+import { getField, loadField } from "@stufftr/plugins/fields";
 
-const starsPlugin = getPlugin("stars");
-const markdownPlugin = getPlugin("markdown");
-const geoPlugin = getPlugin("geo");
+await loadField("stars");
+const starsPlugin = getField("stars");
 ```
 
 ### Available Plugins
@@ -1286,8 +1295,9 @@ Rate items on a scale (1-5, customizable).
   id: "rating",
   type: "number",
   uiPlugin: "stars",
-  mapTo: { kind: 1, target: "rating-tag" },
-  metadata: { max: 5 }  // Default: 5
+  input: { value: { schema: { maximum: 5 } } },
+  mapTo: [{ kind: 1, target: "rating-tag" }],
+  // Default: 5
 }
 ```
 
@@ -1306,8 +1316,9 @@ Select location via map or geohash string (NIP-52 compatible).
   id: "location",
   type: "string",
   uiPlugin: "geo",
-  mapTo: { kind: 1, target: "geohash-tag" },
-  metadata: { precision: 6 }  // Geohash length (4-8)
+  input: { precision: 6 },
+  mapTo: [{ kind: 1, target: "geohash-tag" }],
+  // Geohash length (4-8)
 }
 ```
 
@@ -1334,9 +1345,10 @@ Select location via map or geohash string (NIP-52 compatible).
   id: "venue",
   type: "string",
   uiPlugin: "geo",
-  mapTo: { kind: 30023, target: "geohash-tag" },
-  metadata: { precision: 7 },
-  defaultValue: "u09tvw"  // Pre-set location
+  input: { value: { schema: { default: "u09tvw" } },
+precision: 7 },
+  mapTo: [{ kind: 30023, target: "geohash-tag" }],
+  // Pre-set location
 }
 ```
 
@@ -1349,10 +1361,10 @@ Search and select venues (wraps geo, adds OSM integration).
 ```typescript
 {
   id: "venue",
-  type: "string",
+  type: "geo[]",
   uiPlugin: "venue",
-  mapTo: { kind: 30023, target: "venue" },
-  metadata: { precision: 8 }
+  input: { value: { schema: { maxItems: 1 } }, precision: 8 },
+  mapTo: [{ kind: 30023, target: "venue" }],
 }
 ```
 
@@ -1374,10 +1386,10 @@ Search and select venues (wraps geo, adds OSM integration).
 ```typescript
 {
   id: "restaurant",
-  type: "string",
+  type: "geo[]",
   uiPlugin: "venue",
-  mapTo: { kind: 30023, target: "venue" },
-  defaultValue: "u09tvw"
+  input: { value: { schema: { maxItems: 1, default: [{ geohash: "u09tvw" }] } } },
+  mapTo: [{ kind: 30023, target: "venue" }],
 }
 ```
 
@@ -1390,13 +1402,11 @@ Upload and manage image and video files with array support.
 ```typescript
 {
   id: "photos",
-  type: "array",  // Must be array type
+  type: "string[]",
   uiPlugin: "media",
-  mapTo: { kind: 1, target: "image-tags" },
-  metadata: {
-    maxFiles: 10,
-    acceptedTypes: ["image/*", "video/*"]
-  }
+  input: { value: { schema: { maxItems: 10 } },
+acceptedTypes: ["image/*", "video/*"] },
+  mapTo: [{ kind: 1, target: "image-tags" }],
 }
 ```
 
@@ -1422,10 +1432,10 @@ Upload and manage image and video files with array support.
 ```typescript
 {
   id: "gallery",
-  type: "array",
+  type: "string[]",
   uiPlugin: "media",
-  mapTo: { kind: 30023, target: "image-tags" },
-  metadata: { maxFiles: 20 }
+  input: { value: { schema: { maxItems: 20 } } },
+  mapTo: [{ kind: 30023, target: "image-tags" }],
 }
 ```
 
@@ -1440,11 +1450,9 @@ Rich text editor with live preview and HTML rendering.
   id: "content",
   type: "string",
   uiPlugin: "markdown",
-  mapTo: { kind: 30023, target: "content" },
-  metadata: {
-    wysiwyg: true,      // Enable WYSIWYG mode toggle
-    maxLength: 50000
-  }
+  input: { value: { schema: { maxLength: 50000 } },
+wysiwyg: true },
+  mapTo: [{ kind: 30023, target: "content" }],
 }
 ```
 
@@ -1465,8 +1473,8 @@ Rich text editor with live preview and HTML rendering.
   id: "article",
   type: "string",
   uiPlugin: "markdown",
-  mapTo: { kind: 30023, target: "content" },
-  defaultValue: "# Untitled Article\n\n",
+  input: { value: { schema: { default: "# Untitled Article\n\n" } } },
+  mapTo: [{ kind: 30023, target: "content" }],
 }
 ```
 
@@ -1479,9 +1487,9 @@ Add and manage hashtags with array support.
 ```typescript
 {
   id: "tags",
-  type: "array",  // Must be array type
+  type: "string[]",
   uiPlugin: "hashtag",
-  mapTo: { kind: 1, target: "hashtag-tags" }
+  mapTo: [{ kind: 1, target: "hashtag-tags" }]
 }
 ```
 
@@ -1500,10 +1508,10 @@ Add and manage hashtags with array support.
 ```typescript
 {
   id: "topics",
-  type: "array",
+  type: "string[]",
   uiPlugin: "hashtag",
-  mapTo: { kind: 1, target: "hashtag-tags" },
-  defaultValue: ["nostr", "bitcoin"]
+  input: { value: { schema: { default: ["nostr", "bitcoin"] } } },
+  mapTo: [{ kind: 1, target: "hashtag-tags" }],
 }
 ```
 
@@ -1608,7 +1616,7 @@ export const venue = {
 Store and retrieve manifests:
 
 ```typescript
-import { manifestToEvent, eventToManifest } from "@stufftr/core";
+import { manifestToEvent, eventToManifest } from "@stufftr/manifest/nip78";
 
 // Create manifest event (Kind 30078)
 const manifestEvent = manifestToEvent(manifest, {
@@ -1624,10 +1632,12 @@ const event = await fetchManifestFromRelay();
 const recoveredManifest = eventToManifest(event);
 ```
 
-New manifests get the d-tag `stufftr:<id>`; `eventToManifest`, `parseManifestDTag` and
-`manifestLabelOf` also read manifests and labels from before the rename (`nostr-post:<id>`). To look
-a manifest up on relays, ask for both in one filter: `{ kinds: [30078], '#d': manifestDTags(id) }`
-(from `@stufftr/core/nip78`, with `NAMESPACE`, `LEGACY_NAMESPACE` and `NAMESPACES`).
+New manifests get the d-tag `stufftr:<id>`; `parseManifestATag`, `parseManifestDTag` and
+`manifestLabelOf` also read links and labels from before the rename (`nostr-post:<id>`), whose
+author and id find the converted manifest. To look a manifest up on relays, ask for
+`{ kinds: [30078], '#d': [buildManifestDTag(id)] }` only (`stufftr:<id>`, ADR-0018): the old events are
+format 1, which readers don't read (from `@stufftr/manifest/nip78`, with `NAMESPACE`,
+`LEGACY_NAMESPACE` and `NAMESPACES`).
 
 ---
 
@@ -1675,7 +1685,7 @@ function DraftComposer({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const articleManifest: NostrPostManifest = {
   id: "article-v1",
@@ -1688,20 +1698,20 @@ const articleManifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 30023, target: "title" },
+      mapTo: [{ kind: 30023, target: "title" }],
       required: true,
     },
     {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 30023, target: "content" },
+      mapTo: [{ kind: 30023, target: "content" }],
       required: true,
     },
     {
       id: "summary",
       type: "string",
-      mapTo: { kind: 30023, target: "summary" },
+      mapTo: [{ kind: 30023, target: "summary" }],
     },
   ],
 };
@@ -1728,7 +1738,7 @@ export function ArticlePublisher({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { NostrPostComposer, NostrPostView } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const manifest: NostrPostManifest = {
   id: "review-v1",
@@ -1749,6 +1759,7 @@ const manifest: NostrPostManifest = {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
+      input: { value: { schema: { minimum: 1, maximum: 5 } } },
       visibility: {
         edit: "visible",
         view: "visible",
@@ -1789,7 +1800,7 @@ export function ReviewPublisher({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const eventManifest: NostrPostManifest = {
   id: "event-v1",
@@ -1801,28 +1812,29 @@ const eventManifest: NostrPostManifest = {
     {
       id: "event-name",
       type: "string",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
     {
       id: "venue",
-      type: "string",
+      type: "geo[]",
       uiPlugin: "venue",
-      mapTo: { kind: 1, target: "venue" },
+      input: { value: { schema: { maxItems: 1 } } },
+      mapTo: [{ kind: 1, target: "venue" }],
     },
     {
       id: "photos",
-      type: "array", // ← Array type
+      type: "string[]",
       uiPlugin: "media",
-      mapTo: { kind: 1, target: "image-tags" },
-      metadata: { maxFiles: 10 },
+      input: { value: { schema: { maxItems: 10 } } },
+      mapTo: [{ kind: 1, target: "image-tags" }],
     },
     {
       id: "topics",
-      type: "array", // ← Array type
+      type: "string[]",
       uiPlugin: "hashtag",
-      mapTo: { kind: 1, target: "hashtag-tags" },
-      defaultValue: ["event"],
+      input: { value: { schema: { default: ["event"] } } },
+      mapTo: [{ kind: 1, target: "hashtag-tags" }],
     },
   ],
 };
@@ -1843,8 +1855,9 @@ export function EventPublisher({ pubkey }: { pubkey: string }) {
 ### Pattern 5: Custom Validation Before Publishing
 
 ```typescript
-import { coordinateEvents, validateManifest } from "@stufftr/core";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest } from "@stufftr/manifest/manifest";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 async function publishWithValidation(
   manifest: NostrPostManifest,
@@ -1894,15 +1907,15 @@ async function publishWithValidation(
 2. **Use TypeScript** for better type safety and autocomplete
 
    ```typescript
-   import type { NostrPostManifest, PostField } from "@stufftr/core/types";
+   import type { NostrPostManifest, PostField } from "@stufftr/manifest/types";
    ```
 
 3. **Define default values in manifests** rather than component props
 
    ```typescript
    const field: PostField = {
-     defaultValue: "Initial value",
      // ← Preferred over prefill component prop
+     input: { value: { schema: { default: "Initial value" } } },
    };
    ```
 
@@ -1942,7 +1955,7 @@ async function publishWithValidation(
 
    ```typescript
    // ✅ Correct
-   { type: "array", uiPlugin: "media" }
+   { type: "string[]", uiPlugin: "media" }
 
    // ❌ Wrong
    { type: "array", uiPlugin: "textarea" }
@@ -2018,7 +2031,7 @@ Check your manifest structure for required fields and valid types.
 **Solution:**
 
 ```typescript
-import { validateManifest } from "@stufftr/core";
+import { validateManifest } from "@stufftr/manifest/manifest";
 
 const validation = validateManifest(manifest);
 if (!validation.success) {
@@ -2176,11 +2189,11 @@ import { NostrPostComposer } from "@stufftr/react";
 
 // ❌ Wrong - plugin not registered
 import { NostrPostComposer } from "@stufftr/react";
-// Missing: import '@stufftr/plugin-geo';
+// Missing: import '@stufftr/plugin-geo/stub';
 
-// Verify plugin is registered:
-import { getPlugin } from "@stufftr/plugins/registry";
-console.log(getPlugin("geo")); // Should not be null
+// Verify the field is registered:
+import { getField } from "@stufftr/plugins/fields";
+console.log(getField("geo")); // Should not be undefined
 ```
 
 ---

@@ -4,7 +4,7 @@
  * (full screen), Copy link, Share (the system's share sheet, where there is one) and Open. With
  * `card`, a card of one shape: icon, name, a line under it (the entry's description, else the
  * link), then the link. Accepts `.entry` (a link with a label, icon, description) or `.url`,
- * `.field` (its rules, `metadata.showUrl`) or `.rules`. `hide-menu` leaves the menu out.
+ * `.field` (its rules, `input?.showUrl`) or `.rules`. `hide-menu` leaves the menu out.
  * Parts: `card`, `link`, `button`, `menu`.
  */
 

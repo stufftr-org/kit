@@ -1,10 +1,11 @@
 /**
  * <str-qr-view> and <str-qr-input>: the `qr` field. The view shows each text of the value as a QR
- * code (<str-qr>); the input edits the texts, one box each ("Add" for more with
- * `metadata.multiple`), with the code of a filled one under it.
- * Both accept .value (a text or a list) and .field.
+ * code (<str-qr>); the input edits the texts, one box each ("Add" for more while
+ * `maxItems` allows), with the code of a filled one under it.
+ * Both accept .value (a list of texts; a single text is read as one) and .field.
  */
 
+import { canAddItem } from '@stufftr/manifest/valueSchema';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -46,10 +47,6 @@ export class StrQrInput extends StrElement {
     return { ...DEFAULT_QR_MESSAGES, ...this.messages };
   }
 
-  get _multiple(): boolean {
-    return this.field?.metadata?.multiple === true;
-  }
-
   get _rows(): string[] {
     const items = (Array.isArray(this.value) ? this.value : [this.value]).filter(
       (v): v is string => typeof v === 'string'
@@ -61,7 +58,8 @@ export class StrQrInput extends StrElement {
   _emit(rows: string[]): void {
     this._blank = rows.filter((r) => !r.trim()).length;
     const kept = rows.map((r) => r.trim()).filter(Boolean);
-    const value = kept.length === 0 ? undefined : this._multiple ? kept : kept[0];
+    // A list, also of one (#651)
+    const value = kept.length === 0 ? undefined : kept;
     this.dispatchEvent(
       new CustomEvent('str-value-changed', { detail: { value }, bubbles: true, composed: true })
     );
@@ -104,7 +102,7 @@ export class StrQrInput extends StrElement {
         </div>`
       )}
       ${
-        this._multiple && rows.every((row) => row.trim())
+        this.field && canAddItem(this.field, rows.length) && rows.every((row) => row.trim())
           ? html`<button
               type="button"
               class="str-button str-small"

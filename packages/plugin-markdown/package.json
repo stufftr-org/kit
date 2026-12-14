@@ -23,6 +23,10 @@
     "./web/toolbar": {
       "types": "./dist/web/toolbar.d.ts",
       "import": "./dist/web/toolbar.js"
+    },
+    "./stub": {
+      "types": "./dist/stub.d.ts",
+      "import": "./dist/stub.js"
     }
   },
   "scripts": {
@@ -42,6 +46,7 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "lit": "^3.3.3",

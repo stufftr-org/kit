@@ -34,11 +34,14 @@
      └────────────────┬──────────────────┘
                       │
      ┌────────────────▼──────────────────┐
-     │ @stufftr/core                 │
-     │ (Zero Dependencies)              │
+     │ @stufftr/manifest             │
      │ Manifest validation              │
      │ Event coordination               │
-     │ NIP-78 storage                   │
+     │ NIP-78 storage, lookup           │
+     ├──────────────────────────────────┤
+     │ @stufftr/core                 │
+     │ (Zero Dependencies)              │
+     │ Nostr events, NIP helpers        │
      └──────────────────────────────────┘
 ```
 
@@ -46,18 +49,20 @@
 
 ### Core Packages (5)
 
-#### 1. **@stufftr/core** ✅ (Headless)
+#### 1. **@stufftr/manifest** ✅ (Headless) and **@stufftr/core**
 
-**Location:** `packages/core/`  
+**Location:** `packages/manifest/`, `packages/core/`  
 **Status:** Complete - Production ready
 
-**Purpose:** Pure TypeScript event coordination with zero dependencies
+**Purpose:** Pure TypeScript event coordination (`manifest`), on a base without dependencies
+(`core`: Nostr events and NIP helpers under `/nostr/*`, plain helpers under `/helpers/*`; ADR-0011)
 
-**Key Files:**
+**Key Files (`packages/manifest/src`):**
 
 - `types.ts` - Type system (PostField, NostrTarget, FieldVisibility, etc.)
 - `manifest.ts` - Manifest validation
 - `coordinator.ts` - Event coordination and field defaults
+- `lookup.ts` - Finding a manifest on relays and a post's manifest
 - `nip78.ts` - NIP-78 manifest serialization
 
 **Features:**
@@ -65,7 +70,7 @@
 - ✅ Multi-event coordination (split across kinds)
 - ✅ Manifest validation
 - ✅ Form data validation with type checking
-- ✅ defaultValue support (manifest-level defaults)
+- ✅ Default values (manifest-level defaults: the value schema's `default`)
 - ✅ Field visibility (hidden/visible/readonly in edit/view)
 - ✅ extraTagsFn hook for plugin tag emission
 - ✅ Geohash prefix tag expansion (NIP-52)
@@ -84,7 +89,8 @@
 - ✅ NIP-07 extension detection and fallback retry (up to 10x)
 - ✅ Event signing
 - ✅ Event publishing to relays
-- ✅ Event fetching from relays with filters: one shared connection per relay, a session cache
+- ✅ Event fetching from relays with filters: one shared connection per relay (applesauce-relay,
+  ADR-0015; publishing uses it too), a session cache
   answering first (the relays still asked), the first answer then the rest (`waitForAll` with a settle
   time; `complete` for reads a write builds on)
 
@@ -408,28 +414,29 @@ const restaurantReviewManifest: NostrPostManifest = {
       id: "reviewText",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
     {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
-      mapTo: { kind: 1, target: "tag", tagName: "r" },
+      input: { value: { schema: { minimum: 1, maximum: 5 } } },
+      mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
       required: true,
     },
     {
       id: "venueName",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "venue.name" },
+      mapTo: [{ kind: 30078, target: "content", path: "venue.name" }],
       required: true,
     },
     {
       id: "location",
       type: "geo",
       uiPlugin: "map",
-      mapTo: { kind: 30078, target: "content", path: "venue.location" },
+      mapTo: [{ kind: 30078, target: "content", path: "venue.location" }],
     },
   ],
 };
@@ -449,27 +456,27 @@ const articleManifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30023, target: "tag", tagName: "title" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
       required: true,
     },
     {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 30023, target: "content" },
+      mapTo: [{ kind: 30023, target: "content" }],
       required: true,
     },
     {
       id: "coverImage",
       type: "string",
       uiPlugin: "media",
-      mapTo: { kind: 30023, target: "tag", tagName: "image" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
     },
     {
       id: "socialText",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
     },
   ],
 };
@@ -502,7 +509,7 @@ const articleManifest: NostrPostManifest = {
 - [x] Type definitions (PostField, NostrTarget, FieldVisibility)
 - [x] Manifest validation with comprehensive error messages
 - [x] EventCoordinator with multi-event splitting
-- [x] defaultValue support at field level
+- [x] Default values at field level (the value schema's `default`)
 - [x] Field visibility (hidden/visible/readonly)
 - [x] Plugin hook support (extraTags, resolveFromTags)
 - [x] Geohash prefix tag expansion (NIP-52)

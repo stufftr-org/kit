@@ -5,13 +5,13 @@
  * decides its format: players of YouTube, Spotify, SoundCloud, Vimeo and Bandcamp (`embed`),
  * tip sites as their own buttons (`button`), payment and Nostr URIs as QR codes (`qr`), and
  * Bandcamp pages as plain links named Bandcamp. Apps put their rules before these
- * (`configureLinks({ rules })`), and fields theirs (`metadata.rules`).
+ * (`configureLinks({ rules })`), and fields theirs (`input?.rules`).
  */
 
 import type { LinkRule } from './rules';
 
 /**
- * Hosts whose players a manifest's field may use (its `metadata.rules`): the built-in players'.
+ * Hosts whose players a manifest's field may use (its `input?.rules`): the built-in players'.
  * A host allows its subdomains too. An app replaces the list with `configureLinks({ embedHosts })`
  * (spread this one in to keep them).
  */

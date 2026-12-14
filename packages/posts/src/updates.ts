@@ -5,21 +5,19 @@
  * Parsing and applying update comments is `@stufftr/core/eventUpdates`.
  */
 
-import { isCommentKind } from '@stufftr/core/comments';
+import { isCommentKind } from '@stufftr/core/nostr/comments';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import {
   isUpdateComment,
   parseUpdateComment,
   tryParseJsonObject,
-} from '@stufftr/core/eventUpdates';
-import { getFieldsByKind, isStructuredContentKind } from '@stufftr/core/manifestMappings';
-import { readPostRoles } from '@stufftr/core/postRoles';
-import type {
-  DisplayableEvent,
-  NostrPostManifest,
-  NostrTarget,
-  PostField,
-} from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+} from '@stufftr/manifest/eventUpdates';
+import { getFieldsByKind, isStructuredContentKind } from '@stufftr/manifest/manifestMappings';
+import { valueAtPath } from '@stufftr/manifest/objectPath';
+import { readPostRoles } from '@stufftr/manifest/postRoles';
+import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
+import { isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { getField } from '@stufftr/plugins/fields';
 
 /**
  * The field updates of the editors' update comments (`eventEditors`), one per line, in the
@@ -51,7 +49,7 @@ function serializeFieldValue(field: PostField, value: unknown): string | undefin
   if (typeof v === 'number' || typeof v === 'boolean') return String(v);
   if (Array.isArray(v)) return v.map(String).join(',');
   if (typeof v === 'object' && v !== null) {
-    const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+    const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
     const s = plugin?.serializeValue?.(v, field);
     return s || undefined;
   }
@@ -98,16 +96,6 @@ const parseStructuredContent = (event: DisplayableEvent): Record<string, unknown
   }
 };
 
-/** The value at a dot path (`a.b.c`), undefined if any step is missing */
-const valueAtPath = (root: unknown, path: string): unknown => {
-  let value = root;
-  for (const part of path.split('.')) {
-    if (!value || typeof value !== 'object') return undefined;
-    value = (value as Record<string, unknown>)[part];
-  }
-  return value;
-};
-
 /** A content-mapped field's value: from structured content (path or field id), else the text */
 const contentValue = (
   field: PostField,
@@ -116,7 +104,9 @@ const contentValue = (
   text: string
 ): unknown => {
   if (!parsedContent) return text;
-  return target.path ? valueAtPath(parsedContent, target.path) : parsedContent[field.id];
+  const stored = target.path ? valueAtPath(parsedContent, target.path) : parsedContent[field.id];
+  // A list is stored as its one value with `maxItems: 1`, or by an older manifest (#651)
+  return isListField(field) && stored !== undefined ? listValue(stored) : stored;
 };
 
 /**
@@ -124,12 +114,18 @@ const contentValue = (
  * returns undefined) one value or all of them
  */
 const tagValue = (field: PostField, tagName: string, tags: string[][]): unknown => {
-  const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+  const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
   // Plugins that aggregate multiple tags (e.g. venue: g + i + location); undefined: the default
   const resolved = plugin?.resolveFromTags?.(tags, field);
   if (resolved === null) return undefined;
   if (resolved !== undefined) return resolved;
   const values = tags.filter((t) => t[0] === tagName && t[1]).map((t) => t[1] as string);
+  // A list field holds a list, also of one (#651)
+  if (isListField(field) && values.length > 0) {
+    return values.flatMap((raw) =>
+      plugin?.deserializeValue ? listValue(plugin.deserializeValue(raw, field)) : [raw]
+    );
+  }
   if (values.length > 1) return values;
   const [raw] = values;
   if (raw === undefined) return undefined;
@@ -152,7 +148,7 @@ export function extractPrefillFromEvent(
 
   for (const field of getFieldsByKind(manifest, event.kind, [event.kind])) {
     if (field.id in roles.values) continue;
-    const target = [field.mapTo].flat().find((t) => t.kind === event.kind);
+    const target = field.mapTo.find((t) => t.kind === event.kind);
     let value: unknown;
     if (target?.target === 'content') {
       value = contentValue(field, target, parsedContent, roles.text);

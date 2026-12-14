@@ -8,6 +8,22 @@
  */
 
 import '@stufftr/web';
+// Every built-in field as a stub: its input and view load when a manifest uses it
+import '@stufftr/list/stub';
+import '@stufftr/plugin-date/stub';
+import '@stufftr/plugin-geo/stub';
+import '@stufftr/plugin-hashtag/stub';
+import '@stufftr/plugin-identifier/stub';
+import '@stufftr/plugin-links/stub';
+import '@stufftr/plugin-markdown/stub';
+import '@stufftr/plugin-media/stub';
+import '@stufftr/plugin-payment/stub';
+import '@stufftr/plugin-profile/stub';
+import '@stufftr/plugin-qr/stub';
+import '@stufftr/plugin-reference/stub';
+import '@stufftr/plugin-stars/stub';
+import '@stufftr/plugin-venue/stub';
+import '@stufftr/plugin-wiki-entity/stub';
 import '@stufftr/embed/web';
 import '@stufftr/local/web';
 import '@stufftr/local/web/relay-health';
@@ -16,33 +32,6 @@ import '@stufftr/local/web/storage';
 import '@stufftr/ui/web/dialog-button';
 import '@stufftr/ui/web/menu-button';
 
-export { coordinateEvents, validateFormData } from '@stufftr/core/coordinator';
-export {
-  fieldOptionLabel,
-  groupFieldOptions,
-  matchFieldOption,
-} from '@stufftr/core/enumOptions';
-export { findJsonObject, PUBLISH_FORMAT_KEY } from '@stufftr/core/formJson';
-// Core manifest & coordination
-export {
-  fieldDescription,
-  fieldLabel,
-  findFieldById,
-  getFieldsByKind,
-  getRequiredFields,
-  getUsedKinds,
-  validateManifest,
-} from '@stufftr/core/manifest';
-// NIP-19 addresses (`kind:pubkey:d-tag` ↔ `naddr1…`), e.g. for links to an event; LNURLs (LUD-01)
-export {
-  decodeLnurl,
-  decodeNaddr,
-  decodeProfile,
-  encodeLnurl,
-  encodeNaddr,
-  encodeNevent,
-  encodeNpub,
-} from '@stufftr/core/nip19';
 // Where an event comes from (NIP-48 proxy tags): imported and bridged events
 export {
   PROXY_PROTOCOLS,
@@ -52,8 +41,17 @@ export {
   proxyTag,
   siteOf,
   sourceUrl,
-} from '@stufftr/core/proxy';
-export { type PostSection, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/core/types';
+} from '@stufftr/core/helpers/proxy';
+// NIP-19 addresses (`kind:pubkey:d-tag` ↔ `naddr1…`), e.g. for links to an event; LNURLs (LUD-01)
+export {
+  decodeLnurl,
+  decodeNaddr,
+  decodeProfile,
+  encodeLnurl,
+  encodeNaddr,
+  encodeNevent,
+  encodeNpub,
+} from '@stufftr/core/nostr/nip19';
 // A component as a snippet or a page to put online (<str-post-embed>, "Embed / Share")
 export { buildEmbed, buildPage, EMBED_COMPONENTS, embedForEvent } from '@stufftr/embed';
 export { loadEmbed } from '@stufftr/embed/web';
@@ -132,7 +130,58 @@ export {
   spaces,
 } from '@stufftr/local/private';
 export { DEFAULT_OUTBOX_MESSAGES, type OutboxMessages } from '@stufftr/local/web';
+export { aggregate } from '@stufftr/manifest/aggregate';
+export { coordinateEvents, validateFormData } from '@stufftr/manifest/coordinator';
+export {
+  fieldOptionLabel,
+  groupFieldOptions,
+  matchFieldOption,
+} from '@stufftr/manifest/enumOptions';
+export { findJsonObject, PUBLISH_FORMAT_KEY } from '@stufftr/manifest/formJson';
+export {
+  composable,
+  type LoadedManifest,
+  loadManifest,
+  loadManifestJson,
+  type ManifestIssue,
+  registerManifestPart,
+} from '@stufftr/manifest/loader';
+export {
+  clearManifestCache,
+  type EventManifest,
+  fetchManifestByATag,
+  fetchManifestForEvent,
+  fetchManifestsByATags,
+  getCachedManifest,
+  type ManifestSource,
+} from '@stufftr/manifest/lookup';
+// Core manifest & coordination
+export {
+  fieldDescription,
+  fieldLabel,
+  findFieldById,
+  getFieldsByKind,
+  getRequiredFields,
+  getUsedKinds,
+  validateManifest,
+} from '@stufftr/manifest/manifest';
+export { manifestContent } from '@stufftr/manifest/nip78';
+export { evaluateRule } from '@stufftr/manifest/rules';
+export {
+  MANIFEST_FORMAT,
+  type PostSection,
+  STANDARD_KIND1_POST_MANIFEST,
+} from '@stufftr/manifest/types';
 export { deploySite } from '@stufftr/nsite';
+// Plugins: fields, views, actions, components, registered by id (later wins), loaded on demand
+export {
+  type Action,
+  actionsAt,
+  actionsFor,
+  getAction,
+  loadAction,
+  registerAction,
+} from '@stufftr/plugins/actions';
 // Background work (uploads, relay sends) shown by <str-activity> in a corner of the page
 export {
   type Activity,
@@ -145,19 +194,29 @@ export {
   subscribeActivities,
   waitForPublishBlockers,
 } from '@stufftr/plugins/activity';
-// How a page section shows (`view`): register your own element under a name
+export { getComponent, loadComponent, registerComponent } from '@stufftr/plugins/components';
+// What the user agrees to: which manifests the app trusts, the settings' texts (#598)
+export { setConsentMessages, setConsentPolicy } from '@stufftr/plugins/consent';
 export {
-  registerEventMenuItem,
-  registerSectionView,
-  type SectionView,
-  sectionViewFor,
-} from '@stufftr/plugins/entities';
+  getField,
+  listFields,
+  loadField,
+  loadFieldsFor,
+  registerField,
+} from '@stufftr/plugins/fields';
 // A manifest's form data as JSON (e.g. an AI's structured output); the plugins' versions
 export { formJsonSchema, parseFormJson } from '@stufftr/plugins/formJson';
-// Plugin registry
-export { pluginRegistry } from '@stufftr/plugins/registry';
+export { addSort, registerAll } from '@stufftr/plugins/registerAll';
 // Asking the app to sign the user in (uploads, publishing)
 export { onSignInNeeded, requestSignIn, type SignInReason } from '@stufftr/plugins/signIn';
+// How a page section shows (`view`): register your own element under a name
+export {
+  registerView,
+  type View,
+  viewForKind,
+  viewForLink,
+  viewForSection,
+} from '@stufftr/plugins/views';
 // Publishing and reading posts without the components (@stufftr/posts)
 // Post presets (#427): a manifest, values and settings the user picks; kept as settings (on the
 // device, or synced with split/sync.js and presetSyncPart)
@@ -171,6 +230,7 @@ export {
   buildReply,
   buildReplyTarget,
   buildThreads,
+  DEFAULT_ADVANCED_MODE_MESSAGES,
   DEFAULT_PUBLISH_MESSAGES,
   draftForComposer,
   draftTitle,
@@ -206,8 +266,9 @@ export {
   referenceFilters,
   type SectionTarget,
   saveDraftItem,
+  sectionAggregates,
   sectionFilters,
-  sectionStats,
+  sectionRows,
   sectionTarget,
   // The publish format chosen by the files picked (a format's `select`)
   selectedFormatFor,
@@ -219,30 +280,26 @@ export {
   validatePreset,
   withTags,
 } from '@stufftr/posts';
+// The device's advanced mode: manifests may publish any kind (#598)
+export { advancedMode, onAdvancedModeChange, setAdvancedMode } from '@stufftr/posts/browser';
 // Signing & relay utilities
 export {
   addReadSource,
   cachedEvents,
   clearDryRunEntries,
   clearEventCache,
-  clearManifestCache,
   DRY_RUN_CHANGE_EVENT,
   type DryRunChangeDetail,
   type DryRunEntry,
   type DryRunPublishResult,
   dryRunBundle,
   dryRunEvents,
-  type EventManifest,
   fetchBlossomServers,
   fetchEvents,
   fetchEventsFromRelay,
-  fetchManifestByATag,
-  fetchManifestForEvent,
-  fetchManifestsByATags,
   fetchProfile,
   fetchProfiles,
   fetchUserRelays,
-  getCachedManifest,
   getCachedProfile,
   getDryRunEntries,
   getPublicKey,
@@ -254,7 +311,6 @@ export {
   isSignerTimeout,
   KNOWN_PUBKEY_EVENT,
   knownPublicKey,
-  type ManifestSource,
   type NostrProfile,
   newerOnRelays,
   onKnownPublicKeyChange,
@@ -327,7 +383,6 @@ export {
   removeDraft,
   runAfterPublish,
   runBeforePublish,
-  runPublishHooks,
   type SuggestionMessages,
   saveDraft,
   setActivityMessages,

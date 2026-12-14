@@ -13,6 +13,7 @@ Use local workspace references while developing:
   "dependencies": {
     "@stufftr/react": "file:../kit/packages/react",
     "@stufftr/core": "file:../kit/packages/core",
+    "@stufftr/manifest": "file:../kit/packages/manifest",
     "@stufftr/signer": "file:../kit/packages/signer",
     "@stufftr/plugin-geo": "file:../kit/packages/plugin-geo",
     "@stufftr/plugin-venue": "file:../kit/packages/plugin-venue",
@@ -66,6 +67,7 @@ Then in your project:
   "dependencies": {
     "@stufftr/react": "^0.2.0",
     "@stufftr/core": "^0.2.0",
+    "@stufftr/manifest": "^0.2.0",
     "@stufftr/plugin-venue": "^0.2.0"
   }
 }
@@ -95,7 +97,7 @@ npx create-next-app@latest venue-reviews --typescript --tailwind
 cd venue-reviews
 
 # Add stufftr packages (choose Path 1 or 2 above)
-npm install @stufftr/react @stufftr/core @stufftr/plugin-venue @stufftr/plugin-media @stufftr/plugin-markdown @stufftr/plugin-stars
+npm install @stufftr/react @stufftr/core @stufftr/manifest @stufftr/plugin-venue @stufftr/plugin-media @stufftr/plugin-markdown @stufftr/plugin-stars
 ```
 
 ### Manifest Definition
@@ -103,7 +105,7 @@ npm install @stufftr/react @stufftr/core @stufftr/plugin-venue @stufftr/plugin-m
 Create `lib/manifests.ts`:
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 export const venueReviewManifest: NostrPostManifest = {
   id: "venue-review-osm-v1",
@@ -115,49 +117,48 @@ export const venueReviewManifest: NostrPostManifest = {
     {
       id: "venueName",
       type: "string",
-      mapTo: { kind: 30023, target: "title" },
+      input: { value: { schema: { default: "Venue Review" } } },
+      mapTo: [{ kind: 30023, target: "title" }],
       required: true,
-      defaultValue: "Venue Review",
       visibility: { edit: "readonly", view: "visible" },
     },
     {
       id: "venue",
-      type: "string",
-      uiPlugin: "venue", // OSM search + location
-      mapTo: { kind: 30023, target: "venue" },
+      type: "geo[]",
+      uiPlugin: "venue",
+      input: { value: { schema: { maxItems: 1 } }, precision: 8 }, // OSM search + location
+      mapTo: [{ kind: 30023, target: "venue" }],
       required: true,
-      metadata: { precision: 8 },
     },
     {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
-      mapTo: { kind: 30023, target: "rating" },
+      input: { value: { schema: { maximum: 5, default: 3 } } },
+      mapTo: [{ kind: 30023, target: "rating" }],
       required: true,
-      defaultValue: 3,
-      metadata: { max: 5 },
     },
     {
       id: "reviewText",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 30023, target: "content" },
+      input: { value: { schema: { default: "# venue Review\n\nShare your experience..." } } },
+      mapTo: [{ kind: 30023, target: "content" }],
       required: true,
-      defaultValue: "# venue Review\n\nShare your experience...",
     },
     {
       id: "photos",
-      type: "array",
+      type: "string[]",
       uiPlugin: "media",
-      mapTo: { kind: 30023, target: "image-tags" },
-      metadata: { maxFiles: 10 },
+      input: { value: { schema: { maxItems: 10 } } },
+      mapTo: [{ kind: 30023, target: "image-tags" }],
     },
     {
       id: "tags",
-      type: "array",
+      type: "string[]",
       uiPlugin: "hashtag",
-      mapTo: { kind: 30023, target: "t-tags" },
-      defaultValue: ["osm", "venue-review"],
+      input: { value: { schema: { default: ["osm", "venue-review"] } } },
+      mapTo: [{ kind: 30023, target: "t-tags" }],
     },
   ],
 };

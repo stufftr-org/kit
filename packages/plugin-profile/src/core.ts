@@ -6,9 +6,12 @@
  * mention). No DOM dependencies — safe for SSR/Node.
  */
 
-import { decodeProfile, encodeNpub } from '@stufftr/core/nip19';
+import { schemaNumber } from '@stufftr/manifest/valueSchema';
+import type { CompletionAction, ExtractAction, ResolveAction } from '@stufftr/plugins/actions';
+import { profileInput } from './input';
+import { decodeProfile, encodeNpub } from '@stufftr/core/nostr/nip19';
 import type {
-  NostrUIPlugin,
+  FieldPlugin,
   PostField,
   Result,
   TextCompletion,
@@ -17,6 +20,7 @@ import type {
 import { parseProfileJson, profileJsonSchema } from './profileJson';
 import { findPeople } from './people';
 import { personDetail, profileName } from './search';
+import { profileConsent } from './consent';
 
 /** A person in a people field */
 export interface Person {
@@ -53,9 +57,9 @@ export const personFromText = (text: string): Person | undefined => {
   return relay ? { pubkey: pointer.pubkey, relay } : { pubkey: pointer.pubkey };
 };
 
-/** The roles a field offers (`metadata.roles`), e.g. `['host', 'speaker']` */
+/** The roles a field offers (`input?.roles`), e.g. `['host', 'speaker']` */
 export const fieldRoles = (field: PostField | undefined): string[] => {
-  const roles = field?.metadata?.roles;
+  const roles = field?.input?.roles;
   return Array.isArray(roles) ? roles.filter((r): r is string => typeof r === 'string') : [];
 };
 
@@ -120,7 +124,7 @@ export const mentionCompletion = (
 };
 
 const searchRelaysOf = (field: PostField): string[] | undefined => {
-  const relays = field.metadata?.searchRelays;
+  const relays = field.input?.searchRelays;
   return Array.isArray(relays)
     ? relays.filter((r): r is string => typeof r === 'string')
     : undefined;
@@ -133,15 +137,17 @@ const invalid = (field: PostField, message: string, code: string) => ({
 
 // ── Plugin definition ───────────────────────────────────────────────
 
-export const profilePlugin: NostrUIPlugin = {
+export const profilePlugin: FieldPlugin = {
+  input: profileInput,
   id: 'profile',
-  type: 'profile',
+  consent: profileConsent,
+  type: 'profile[]',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     const items = Array.isArray(value) ? value : [value];
     if (!items.every(isPerson))
       return invalid(field, 'Pick people from the list', 'INVALID_PERSON');
-    const max = field.metadata?.max;
+    const max = schemaNumber(field, 'maxItems');
     if (typeof max === 'number' && items.length > max) {
       return invalid(field, `At most ${max} people`, 'TOO_MANY_PEOPLE');
     }
@@ -155,36 +161,60 @@ export const profilePlugin: NostrUIPlugin = {
 
   /** People as `{ name, role }`; a name only with exactly one profile of that name (`profileJson.ts`) */
   jsonSchema: profileJsonSchema,
-  parseJson: parseProfileJson,
 
   /** The tags come whole from extraTags (relay and role need more than a value) */
   serializeValue: (): string => '',
 
   extraTags: (value: unknown): [string, ...string[]][] => peopleOf(value).map(personTag),
 
-  /**
-   * Attached to a text field (`attachTo`): typing `@` and a name searches profiles and
-   * inserts the picked one as `nostr:npub…` (NIP-27)
-   */
-  textareaCompletion: {
-    trigger: '@',
-    search: async (query: string, field: PostField): Promise<TextCompletion[]> => {
+  resolveFromTags: (tags: string[][], field: PostField): unknown => {
+    const target = field.mapTo[0];
+    return peopleFromTags(tags, target?.tagName ?? 'p');
+  },
+};
+
+/** The people mentioned in the text the field is attached to, besides those picked */
+export function mentionsFromText(
+  formData: Record<string, unknown>,
+  field: PostField,
+  from?: string
+): Record<string, unknown> {
+  const text = from ? formData[from] : undefined;
+  if (typeof text !== 'string') return {};
+  const people = mentionsIn(text).reduce(withPerson, peopleOf(formData[field.id]));
+  return people.length > 0 ? { [field.id]: people } : {};
+}
+
+/**
+ * The field actions of people fields (#598): the people mentioned in the text the field is
+ * attached to; typing `@` and a name there searches profiles and inserts the picked one as
+ * `nostr:npub…` (NIP-27); names read from JSON become profiles (`profileJson.ts`)
+ */
+export const profileActions: [ExtractAction, CompletionAction, ResolveAction] = [
+  {
+    id: 'profile-mentions',
+    label: 'People mentioned in the text',
+    field: 'profile',
+    trigger: 'input',
+    run: ({ formData, field, from }) => mentionsFromText(formData, field, from),
+  },
+  {
+    id: 'profile-mention-completion',
+    label: 'Mention someone',
+    field: 'profile',
+    trigger: 'completion',
+    prefix: '@',
+    run: async ({ query, field }): Promise<TextCompletion[]> => {
       const searchRelays = searchRelaysOf(field);
       const found = await findPeople(query, searchRelays ? { searchRelays } : {});
       return found.flatMap(({ pubkey, profile }) => mentionCompletion(pubkey, profile) ?? []);
     },
   },
-
-  /** Attached to a text field: the people mentioned in it, besides those picked */
-  enrichFormData: (formData: Record<string, unknown>, field: PostField) => {
-    const text = field.attachTo ? formData[field.attachTo] : undefined;
-    if (typeof text !== 'string') return {};
-    const people = mentionsIn(text).reduce(withPerson, peopleOf(formData[field.id]));
-    return people.length > 0 ? { [field.id]: people } : {};
+  {
+    id: 'profile-resolve',
+    label: 'Find people by name',
+    field: 'profile',
+    trigger: 'resolve',
+    run: ({ value, field }) => parseProfileJson(value, field),
   },
-
-  resolveFromTags: (tags: string[][], field: PostField): unknown => {
-    const target = Array.isArray(field.mapTo) ? field.mapTo[0] : field.mapTo;
-    return peopleFromTags(tags, target?.tagName ?? 'p');
-  },
-};
+];

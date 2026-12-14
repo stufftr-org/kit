@@ -1,55 +1,29 @@
 /**
  * @stufftr/plugins - Type definitions
  *
- * Core types for the plugin system. Each plugin is a separate package
- * that registers itself with the shared PluginRegistry.
+ * Types of field plugins. Each plugin package registers its fields (`registerField`).
  */
 
-import type {
-  FieldMapBehavior,
-  FieldOption,
-  FieldType,
-  NostrPostManifest,
-  NostrTarget,
-} from '@stufftr/core/types';
+import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 
+import type { FieldInput, FieldType, PostField } from '@stufftr/manifest/types';
+
+// The manifest's own types, for plugins (one definition, in @stufftr/manifest)
 export type {
   EnumOption,
+  FieldInput,
   FieldMapBehavior,
+  FieldMetadata,
   FieldOption,
   FieldType,
+  FieldVisibility,
   NostrTarget,
-} from '@stufftr/core/types';
+  PostField,
+} from '@stufftr/manifest/types';
+/** JSON Schema, for contracts (`input`) */
+export type { JsonSchema };
 
-export interface FieldVisibility {
-  edit?: 'visible' | 'hidden' | 'readonly';
-  view?: 'visible' | 'hidden';
-}
-
-export interface PostField {
-  id: string;
-  type: FieldType;
-  uiPlugin: string;
-  mapTo: NostrTarget | NostrTarget[];
-  mapBehavior?: FieldMapBehavior;
-  required?: boolean;
-  options?: FieldOption[];
-  metadata?: Record<string, unknown>;
-  defaultValue?: unknown;
-  visibility?: FieldVisibility;
-  /**
-   * Manifest field ID that this field attaches to.
-   *
-   * This is a field-to-field relationship within the manifest, not a Nostr
-   * target such as event content.
-   *
-   * The attached field can be any field ID in the same manifest.
-   * When set, this field does not render as a standalone composer element.
-   */
-  attachTo?: string;
-}
-
-/** A completion offered while typing (see NostrUIPlugin.textareaCompletion) */
+/** A completion offered while typing (a `completion` field action) */
 export interface TextCompletion {
   /** What the list shows, e.g. a name */
   label: string;
@@ -117,7 +91,7 @@ export interface FieldAction {
   dropLabel?: string;
 }
 
-/** Context passed to handleTextareaPaste and handleTextareaDrop */
+/** What a `paste` or `drop` field action gets */
 export interface TextareaEventContext {
   /** Composer form data when the event happened */
   formData: Record<string, unknown>;
@@ -136,13 +110,7 @@ export interface ValidationError {
 
 export type Result<T, E = Error> = { success: true; data: T } | { success: false; error: E };
 
-/** Context passed to a plugin's beforePublish hook */
-export interface BeforePublishContext {
-  /** Hex pubkey of the post's author */
-  pubkey: string;
-}
-
-/** An event the post published, as afterPublish hooks get it */
+/** An event published (the post's, or an action's own) */
 export interface PublishedEvent {
   id: string;
   kind: number;
@@ -152,22 +120,7 @@ export interface PublishedEvent {
   content: string;
 }
 
-/** Context passed to a plugin's afterPublish hook */
-export interface AfterPublishContext {
-  /** Hex pubkey of the post's author */
-  pubkey: string;
-  /**
-   * The form data after the beforePublish hooks: fields they linked to a wiki page have
-   * it as `wikiEntity` (e.g. the venue whose page a venue field just created)
-   */
-  formData: Record<string, unknown>;
-  /** The post's published events; none for a hooks-only publish format (`kinds: []`) */
-  events: PublishedEvent[];
-  /** The manifest the post was made with */
-  manifest: NostrPostManifest;
-}
-
-/** Something the user may do after a field's value was parsed from JSON (`parseJson`) */
+/** Something the user may do after a field's value was read from JSON (its `resolve` field action) */
 export interface FormJsonSuggestion {
   /** What it is about, e.g. a name */
   label: string;
@@ -180,21 +133,60 @@ export interface FormJsonSuggestion {
 }
 
 /**
- * Plugin interface.
+ * A field plugin (`registerField`, `@stufftr/plugins/fields`): a field type, named by a field's
+ * `uiPlugin`. Data (accepted types, validation, tags, reading values from tags and JSON) and UI
+ * (`inputTagName`, `viewTagName`, set by its `/web` entry).
  *
- * Plugins register core logic (validate, formatValue) and optionally
- * web component tag names for input/view rendering.
+ * To swap a field's UI (e.g. Google Maps instead of OSM for geo), register another field with
+ * the same id: a later registration wins.
  *
- * The /web entrypoint of each plugin package defines the Lit custom elements
- * and sets inputTagName/viewTagName on the registry entry.
- *
- * To swap a plugin's UI (e.g. use Google Maps instead of OSM for geo),
- * import a different package that registers the same plugin ID with
- * different tag names.
+ * Its behaviour (reading hashtags from a text, lookups, completion, paste and drop, toolbar
+ * buttons, publish steps) are field actions (`registerAction` with `field`, #598).
  */
-export interface NostrUIPlugin {
+/**
+ * A static input setting of a field plugin that sends data elsewhere or lowers privacy (#598). The
+ * user ticks it (next to Publish, and at the field before first use when it sends data then);
+ * unticked, the field works with `withheld`'s input.
+ */
+export interface ConsentSetting {
+  /** Stable id, for messages and remembered choices (`upload-servers`) */
+  id: string;
+  /** Whether the field's input uses it (`blossomServers` set, `keepMetadata: true`, …) */
+  uses: (input: FieldInput) => boolean;
+  /** It sends data before Publish (on picking a file, on typing): asked at the field first */
+  beforePublish: boolean;
+  /**
+   * The input while the user hasn't agreed: without the setting (uploads go to the user's own
+   * servers, search uses the user's and the app's relays, the location is stripped);
+   * `undefined` when nothing else works, and the field is disabled
+   */
+  withheld: (input: FieldInput) => FieldInput | undefined;
+  /** What the user agrees to (the values a remembered choice is tied to) */
+  values: (input: FieldInput) => unknown;
+  /** English defaults: what happens and the risk; what unticked means; why the field is off */
+  messages: { label: string; withheld: string; disabled?: string };
+}
+
+export interface FieldPlugin {
   id: string;
   type: FieldType | FieldType[];
+
+  /**
+   * Its contract (#559, #557 item 31): the JSON Schema of its input, an object whose `value`
+   * is the values it accepts and whose other properties are its static input (options such as
+   * a star field's `showNumber`)
+   */
+  input?: JsonSchema;
+
+  /** A stub's loader: imports the module that registers the full field (its `/web` entry) */
+  load?: () => Promise<unknown>;
+
+  /**
+   * Its static input settings that send data elsewhere or lower privacy (a manifest's upload
+   * servers, search relays, keeping a photo's location): the user agrees to each before it is
+   * used (`@stufftr/plugins/consent`, #598)
+   */
+  consent?: readonly ConsentSetting[];
 
   /**
    * Validate field value. The composer runs it on submit for fields with a value, with the
@@ -240,33 +232,11 @@ export interface NostrUIPlugin {
   inputTagName?: string;
 
   /**
-   * Custom element tag name shown next to the post's publish button when the
-   * composer publishes itself, for fields with a value. Lets the plugin show
-   * and confirm what its beforePublish hook will publish (e.g. the venue's wiki
-   * page and its slug). Same contract as inputTagName: .value and .field in,
-   * 'str-value-changed' out (updates the field's value).
-   */
-  publishSummaryTagName?: string;
-
-  /**
    * Custom element tag name for the view component.
    * Set automatically when the plugin's /web entrypoint is imported.
    * The element must accept .value and .field properties.
    */
   viewTagName?: string;
-
-  /**
-   * Enrich form data before event coordination.
-   * Called once per field during the pre-coordinate phase in the composer.
-   * Plugins can use this to auto-extract values from other fields (e.g. reading
-   * the content field to extract inline #hashtags or image URLs) and merge them
-   * into the field's own value so the coordinator produces the right tags.
-   *
-   * @param formData - The current form data (read-only for other fields)
-   * @param field - The field definition from the manifest
-   * @returns Partial form data with updated values to merge in (typically just { [field.id]: newValue })
-   */
-  enrichFormData?: (formData: Record<string, unknown>, field: PostField) => Record<string, unknown>;
 
   /**
    * Emit additional tags beyond the primary mapTo tag.
@@ -277,27 +247,6 @@ export interface NostrUIPlugin {
    * @returns Array of extra [tagName, ...values] tags to add
    */
   extraTags?: (value: unknown, field: PostField) => [string, ...string[]][];
-
-  /**
-   * Async step before the post is signed and published; only runs when the
-   * composer publishes itself (auto-publish). Lets a plugin publish related
-   * events first, e.g. the venue plugin creating or updating the venue's wiki
-   * entity, and link them from the post.
-   *
-   * @returns Extra tags added to every event of the post (e.g. an `a` tag)
-   */
-  beforePublish?: (
-    value: unknown,
-    field: PostField,
-    ctx: BeforePublishContext
-  ) => Promise<[string, ...string[]][]>;
-
-  /**
-   * Async step after the post was published (fields with a value only), e.g. the list
-   * plugin saving the post's venue to the user's lists. The post is out by then: a hook
-   * that throws doesn't undo it; the composer shows the error.
-   */
-  afterPublish?: (value: unknown, field: PostField, ctx: AfterPublishContext) => Promise<void>;
 
   /**
    * Resolve a rich view value from all event tags.
@@ -321,16 +270,6 @@ export interface NostrUIPlugin {
   jsonSchema?: (field: PostField) => Record<string, unknown> | null;
 
   /**
-   * Turns a value in `jsonSchema`'s shape into the field's value, when they differ (e.g.
-   * names into picked wiki entities). `suggestions`: what the user may do next (e.g. create the
-   * page of a name that has none, add new links to a page).
-   */
-  parseJson?: (
-    value: unknown,
-    field: PostField
-  ) => Promise<{ value?: unknown; suggestions?: FormJsonSuggestion[] }>;
-
-  /**
    * Short texts a value gives that tell an entity apart from another with the same name, e.g.
    * a profile link's handle. A new wiki entity whose slug is taken tries them first as its
    * qualifier ("Doomsday (doomsdayband musician)"); fields without the hook offer their value.
@@ -345,50 +284,4 @@ export interface NostrUIPlugin {
     value: unknown,
     field: PostField
   ) => { media: 'image' | 'video'; portrait?: boolean }[];
-
-  /**
-   * Completions while typing in the text field this plugin's field is attached to
-   * (`attachTo`), e.g. `@name` mentions: after `trigger`, the composer shows what `search`
-   * finds for the typed text and inserts the picked one's `insert`.
-   */
-  textareaCompletion?: {
-    trigger: string;
-    search: (query: string, field: PostField) => Promise<TextCompletion[]>;
-  };
-
-  /**
-   * Handle clipboard paste events on textarea fields.
-   * Used by the media plugin to intercept image pastes and upload them.
-   * Plugins that want to handle textarea paste events can register this hook.
-   *
-   * @param e - The ClipboardEvent from the textarea
-   * @param field - The field definition (likely the content field)
-   * @param ctx - The form data, a callback to update fields, and the plugin's own field
-   */
-  handleTextareaPaste?: (
-    e: ClipboardEvent,
-    field: PostField,
-    ctx: TextareaEventContext
-  ) => Promise<void>;
-
-  /**
-   * Handle drag-drop events on textarea fields.
-   * Used by the media plugin to intercept image/video drops and upload them.
-   * Plugins that want to handle textarea drop events can register this hook.
-   *
-   * @param e - The DragEvent from the textarea
-   * @param field - The field definition (likely the content field)
-   * @param ctx - The form data, a callback to update fields, and the plugin's own field
-   */
-  handleTextareaDrop?: (e: DragEvent, field: PostField, ctx: TextareaEventContext) => Promise<void>;
-
-  /**
-   * Web-only: Return toolbar action buttons for a field this plugin is attached to.
-   * Called when the target field renders its toolbar and this plugin has `attachTo` set.
-   * Each returned action is rendered as a small icon button in the toolbar.
-   *
-   * @param field - This plugin's own field definition
-   * @returns Array of FieldAction objects to render as icon buttons
-   */
-  getFieldActions?: (field: PostField) => FieldAction[];
 }

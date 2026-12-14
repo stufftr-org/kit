@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/core/types';
+import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
 import { newPreset } from '@stufftr/posts';
 import { describe, expect, it } from 'vitest';
 

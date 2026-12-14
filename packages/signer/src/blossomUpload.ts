@@ -4,8 +4,9 @@
  * through `@stufftr/plugin-media`; both send files with `uploadBlossom` (`upload.ts`).
  */
 
-import { blossomUploadAuth, normalizeServer } from '@stufftr/core/blossom';
-import type { NostrTag, Result, UnsignedNostrEvent } from '@stufftr/core/types';
+import type { Result } from '@stufftr/core/helpers/result';
+import { blossomUploadAuth, normalizeServer } from '@stufftr/core/nostr/blossom';
+import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { SignedEvent } from './index';
 import { uploadBlossom, withRetries } from './upload';
 

@@ -13,12 +13,12 @@ import {
 } from './rules';
 import { configureLinks, linkRules } from './settings';
 
-const field = (metadata: Record<string, unknown> = {}): PostField => ({
+const field = (input: Record<string, unknown> = {}): PostField => ({
   id: 'links',
-  type: 'object',
+  type: 'object[]',
   uiPlugin: 'links',
-  mapTo: { kind: 30078, target: 'content', path: 'links' },
-  metadata,
+  mapTo: [{ kind: 30078, target: 'content', path: 'links' }],
+  input,
 });
 
 afterEach(() => configureLinks({ rules: undefined, embedHosts: undefined }));

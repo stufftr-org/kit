@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
     }
   },
   "scripts": {
@@ -32,6 +36,7 @@
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/local": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*"
   },

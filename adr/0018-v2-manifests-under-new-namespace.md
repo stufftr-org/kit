@@ -1,6 +1,6 @@
 # ADR-0018: v2 manifests are published under the `stufftr` namespace; v1 events stay as they are
 
-- **Status:** Accepted (code not built yet)
+- **Status:** Accepted; the lookup part amended on #651 (2026-12-13/14)
 - **Date:** 2026-12-12
 - **Supersedes:** the "updated in place" part of ADR-0007; its other points stand
 - **Issues:** #652, #648, #658, #219
@@ -10,8 +10,13 @@ ADR-0007 has the v1 manifests in use updated in place: same address, v2 content.
 
 ## Decision
 - The conversion (#652) publishes each v1 manifest in use in the v2 format **under `stufftr:<id>`**: same author, same id.
-- The `nostr-post:<id>` event stays **as it is, in v1**, for the old bundle. It isn't edited again: the lookup takes the newer of the two, so a later edit of the old event would win over the v2 one.
-- Posts keep their `a` tags: old posts name `…:nostr-post:<id>`, the lookup finds the v2 event by the same id. New posts name `…:stufftr:<id>`.
+- The `nostr-post:<id>` event stays **as it is, in v1**, for the old bundle. It isn't edited again.
+- **Lookups ask relays only for `stufftr:<id>`** (amended on #651): v2 supports old manifest
+  *links*, not the old format, so it never asks for `nostr-post:<id>`, whose v1 event it can't
+  use. Among the events it gets it takes the newest that loads (`storeNewestReadable`).
+- Posts keep their `a` tags: old posts name `…:nostr-post:<id>`; the reader takes the author and id
+  from it (and from old `l` labels, #658) and finds the v2 event at `stufftr:<id>`. New posts name
+  `…:stufftr:<id>`. A manifest that was never converted doesn't display in v2.
 - Readers still read only the v2 format (ADR-0007): the old event matters only to the old bundle.
 
 ## Consequences

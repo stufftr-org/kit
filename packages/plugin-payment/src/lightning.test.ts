@@ -1,4 +1,5 @@
-import { encodeLnurl, encodeNpub } from '@stufftr/core/nip19';
+import { encodeLnurl, encodeNpub } from '@stufftr/core/nostr/nip19';
+import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import { paymentPlugin, presetAmounts } from './core';
 import {
@@ -28,12 +29,13 @@ const params: PayParams = {
   nostrPubkey: SERVICE,
 };
 
-const field = {
+const field: PostField = {
   id: 'ln',
-  type: 'string',
+  type: 'string[]',
+  input: { value: { schema: { maxItems: 1 } } },
   uiPlugin: 'payment',
-  mapTo: { kind: 1, target: 'tag', tagName: 'ln' },
-} as const;
+  mapTo: [{ kind: 1, target: 'tag', tagName: 'ln' }],
+};
 
 /** Fake deps: a service answering for alice@getalby.com, a profile, a signer and receipts */
 const fakeDeps = (receipts: NostrEventLike[] = []): PayDeps & { urls: string[] } => {
@@ -304,7 +306,7 @@ describe('paymentPlugin', () => {
       true
     );
     expect(paymentPlugin.validate?.('alice', field).success).toBe(false);
-    expect(presetAmounts({ ...field, metadata: { amounts: [10, -1, 2.5, 50] } })).toEqual([10, 50]);
+    expect(presetAmounts({ ...field, input: { amounts: [10, -1, 2.5, 50] } })).toEqual([10, 50]);
     expect(presetAmounts(field)).toEqual([21, 100, 1000, 5000]);
   });
 });

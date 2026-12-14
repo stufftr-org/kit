@@ -7,14 +7,16 @@ vi.mock('@stufftr/signer', async (original) => ({
   fetchEvents: (...args: unknown[]) => fetchEvents(...args),
 }));
 
+// core first: profileJson and core import each other
 const { profilePlugin } = await import('./core');
+const { parseProfileJson } = await import('./profileJson');
 
 const field = {
   id: 'participants',
-  type: 'profile',
+  type: 'profile[]',
   uiPlugin: 'profile',
-  mapTo: { kind: 31923, target: 'tag', tagName: 'p' },
-  metadata: { roles: ['host', 'performer'] },
+  input: { roles: ['host', 'performer'] },
+  mapTo: [{ kind: 31923, target: 'tag', tagName: 'p' }],
 } as PostField;
 
 const profile = (pubkey: string, name: string) => ({
@@ -47,7 +49,7 @@ describe('people in form JSON', () => {
         : [profile(BOB, 'Bob'), profile(ALICE, 'Bobby')]
     );
     const { value } =
-      (await profilePlugin.parseJson?.(
+      (await parseProfileJson(
         [
           { name: 'Alice', role: 'host' },
           { name: 'Bob', role: 'performer' },

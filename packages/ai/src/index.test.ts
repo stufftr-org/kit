@@ -1,0 +1,77 @@
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  type AiProvider,
+  aiProvider,
+  aiProviders,
+  excludedFields,
+  fillPrompt,
+  fillSchema,
+  fillWithAi,
+  registerAiProvider,
+} from './index';
+
+const manifest: NostrPostManifest = {
+  id: 'gig',
+  version: '1',
+  metadata: { name: 'Gig' },
+  fields: [
+    {
+      id: 'title',
+      type: 'string',
+      uiPlugin: 'text',
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'title' }],
+    },
+    { id: 'notes', type: 'string', uiPlugin: 'textarea', mapTo: [{ kind: 1, target: 'content' }] },
+    {
+      id: 'secret',
+      type: 'string',
+      uiPlugin: 'text',
+      mapTo: [{ kind: 1, target: 'tag', tagName: 's' }],
+    },
+  ],
+  actions: [
+    { id: 'fill', action: 'ai-fill', place: 'composer-menu', input: { exclude: ['secret'] } },
+  ],
+};
+
+describe('AI fill (#598)', () => {
+  it('leaves out the fields the manifest excludes, and those asked', () => {
+    expect(excludedFields(manifest)).toEqual(['secret']);
+    expect(excludedFields(manifest, ['notes'])).toEqual(['secret', 'notes']);
+    const schema = fillSchema(manifest) as { properties?: Record<string, unknown> };
+    expect(Object.keys(schema.properties ?? {})).toContain('title');
+    expect(Object.keys(schema.properties ?? {})).not.toContain('secret');
+  });
+
+  it('asks with the form schema and reads the answer as form data', async () => {
+    const prompt = fillPrompt(manifest, 'Friday: The Band', { today: '2026-12-14' });
+    expect(prompt).toContain('"Gig" form');
+    expect(prompt).toContain('2026-12-14');
+    const ask = vi.fn(async () => 'Here: {"title":"The Band","notes":null,"secret":"x"}');
+    const provider: AiProvider = {
+      id: 'fake',
+      name: 'Fake',
+      keyLabel: 'Key',
+      keyUrl: 'https://x',
+      ask,
+    };
+    const filled = await fillWithAi(manifest, { provider, apiKey: 'k', text: 'Friday: The Band' });
+    expect(filled.success && filled.data.formData).toEqual({ title: 'The Band' });
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ apiKey: 'k' }));
+  });
+
+  it('keeps the providers registered, the first as default', () => {
+    const off = registerAiProvider({
+      id: 'one',
+      name: 'One',
+      keyLabel: '',
+      keyUrl: '',
+      ask: async () => '',
+    });
+    expect(aiProviders().map((p) => p.id)).toContain('one');
+    expect(aiProvider('missing')?.id).toBe(aiProviders()[0]?.id);
+    off();
+    expect(aiProvider('one')).toBeUndefined();
+  });
+});

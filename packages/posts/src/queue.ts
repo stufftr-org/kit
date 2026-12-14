@@ -14,7 +14,6 @@
  * stays free of UI and storage.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
 import {
   captureEvents,
   type DeferredUpload,
@@ -26,7 +25,9 @@ import {
   signedItem,
   withUploadedUrls,
 } from '@stufftr/local';
-import { fetchManifestByATag, getPublicKey, type SignedEntry } from '@stufftr/signer';
+import { fetchManifestByATag } from '@stufftr/manifest/lookup';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { getPublicKey, type SignedEntry } from '@stufftr/signer';
 import { draftTitle } from './drafts';
 import { type PublishWithHooksResult, publishWithHooks, validateAndCoordinate } from './publish';
 import { DEFAULT_PUBLISH_MESSAGES, type PublishMessages } from './publishMessages';

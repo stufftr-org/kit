@@ -55,10 +55,13 @@ Use it in plain HTML through the CDN bundle, drop in Web Components, use the Rea
     └────────────┬──────────────────┘
                  │
     ┌────────────▼──────────────────┐
-    │ @stufftr/core              │  (Zero Dependencies)
-    │ Manifest validation           │  Pure TypeScript Logic
+    │ @stufftr/manifest          │  Pure TypeScript Logic
+    │ Manifest validation           │
     │ Event coordination            │
-    │ NIP-78 storage               │
+    │ NIP-78 storage, lookup        │
+    ├───────────────────────────────┤
+    │ @stufftr/core              │  (Zero Dependencies)
+    │ Nostr events, NIP helpers     │
     └───────────────────────────────┘
 
 ### Manifest fetching
@@ -78,12 +81,14 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 
 | Package                 | Status          | Purpose                                                               |
 | ----------------------- | --------------- | --------------------------------------------------------------------- |
-| **@stufftr/core**    | ✅ **Complete** | Manifest validation, event coordination, NIP-78 storage               |
+| **@stufftr/manifest** | ✅ **Complete** | Manifest validation, event coordination, NIP-78 storage, finding a post's manifest |
+| **@stufftr/core**    | ✅ **Complete** | Nostr events and standard NIP helpers (`/nostr/*`), plain helpers (`/helpers/*`); no dependencies |
 | **@stufftr/signer**  | ✅ **Complete** | NIP-07 signing, relay publish/fetch                                   |
 | **@stufftr/plugins** | ✅ **Complete** | Plugin registry + types (extraTags, resolveFromTags)                  |
 | **@stufftr/posts**   | ✅ **Complete** | Publishing and reading posts without a UI (bundles, threads, feeds) — [README](./packages/posts/README.md) |
 | **@stufftr/local**   | 🚧 **In progress** | Events on the device: the outbox (drafts, timed posts, upload later), an offline cache, sync, private spaces — [README](./packages/local/README.md) |
 | **@stufftr/chat**    | 🚧 **In progress** | Private chats, groups and public channels; Marmot groups (experimental) with `@stufftr/chat-marmot` — [README](./packages/chat/README.md) |
+| **@stufftr/ai**      | 🚧 **In progress** | AI fill: a post's form filled from text with Claude or Gemini and the user's own key — [README](./packages/ai/README.md) |
 | **@stufftr/embed**   | 🚧 **In progress** | Any component as a copy-paste snippet or a page to share — [README](./packages/embed/README.md) |
 | **@stufftr/nsite**   | 🚧 **In progress** | Static sites on Nostr (NIP-5A), deployed from the browser — [README](./packages/nsite/README.md) |
 | **@stufftr/pwa**     | 🚧 **In progress** | Installable apps: manifest from the tokens, service worker (offline, shares from other apps), install, update and offline elements, Vite plugin — [README](./packages/pwa/README.md) |
@@ -123,14 +128,14 @@ const manifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 30023, target: "title" },
-      defaultValue: "Untitled Article",
+      input: { value: { schema: { default: "Untitled Article" } } },
+      mapTo: [{ kind: 30023, target: "title" }],
     },
     {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 30023, target: "content" },
+      mapTo: [{ kind: 30023, target: "content" }],
       required: true,
     },
   ],
@@ -207,7 +212,7 @@ Visibility, defaults, prefill, readonly, exclusion, and field attachment:
     edit: "visible",    // Author can edit
     view: "hidden"      // Viewers cannot see
   },
-  defaultValue: "My notes...",
+  input: { value: { schema: { default: "My notes..." } } },
 }
 
 // attachTo: attach a plugin field to a target field's toolbar
@@ -215,10 +220,10 @@ Visibility, defaults, prefill, readonly, exclusion, and field attachment:
 // — renders the plugin's toggle button in the target field's toolbar
 {
   id: "tags",
-  type: "string",
+  type: "string[]",
   uiPlugin: "hashtag",
   attachTo: "content",  // auto-extract #hashtags from 'content', show # button in its toolbar
-  mapTo: { kind: 1, target: "tag", tagName: "t" },
+  mapTo: [{ kind: 1, target: "tag", tagName: "t" }],
 }
 ```
 
@@ -316,9 +321,9 @@ export default function App() {
 Detailed setup: [QUICKSTART.md](./QUICKSTART.md)
 
 ```typescript
-import { coordinateEvents } from "@stufftr/core/coordinator";
-import { validateManifest, getFieldsByKind } from "@stufftr/core/manifest";
-import type { NostrPostManifest, PostField } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest, getFieldsByKind } from "@stufftr/manifest/manifest";
+import type { NostrPostManifest, PostField } from "@stufftr/manifest/types";
 ```
 
 ### [@stufftr/signer](./packages/signer) ✅
@@ -338,19 +343,17 @@ await signer.signEvent(event);
 
 **Status:** Complete
 
-Framework-agnostic plugin definitions and registry. Includes plugins for:
-
-- Stars (ratings)
-- Media (images/videos)
-- Markdown
-- Geo (location)
-- Hashtags
-- Venues
+The plugin interface: fields, views, actions and components, registered by id (see
+[PLUGINS.md](./PLUGINS.md)). The field plugins themselves (stars, media, Markdown, geo, hashtags,
+venues, …) are packages of their own (`@stufftr/plugin-*`); their `/stub` entries register them so
+they load when a manifest uses them.
 
 ```typescript
-import { getPlugin } from "@stufftr/plugins/registry";
+import "@stufftr/plugin-stars/stub";
+import { getField, loadField } from "@stufftr/plugins/fields";
 
-const starsPlugin = getPlugin("stars");
+await loadField("stars");
+const stars = getField("stars");
 ```
 
 ### [@stufftr/web](./packages/web) ✅
@@ -580,7 +583,7 @@ kit/
 
 - **[Quick Start Guide](./QUICKSTART.md)** - Get started from installation to working examples
 - **[Usage Guide](./USAGE_GUIDE.md)** - Complete API reference for all packages
-- **[Manifest Reference](./MANIFEST.md)** - Every manifest, field and plugin `metadata` key
+- **[Manifest Reference](./MANIFEST.md)** - Every manifest, field and plugin `input` key
 - **[Examples](./EXAMPLES.md)** - Real-world usage examples and code samples
 - **[Development Guide](./DEVELOPMENT_GUIDE.md)** - Comprehensive guide for contributors
 - **[Architecture](./ARCHITECTURE.md)** - System design and technical architecture
@@ -617,7 +620,7 @@ pnpm format
 | -------------------------------------------------- | -------------------------------------------------------------------- |
 | **[QUICKSTART.md](./QUICKSTART.md)**               | Setup for Web Components, React, Next.js                             |
 | **[USAGE_GUIDE.md](./USAGE_GUIDE.md)**             | Complete API reference for all packages                              |
-| **[MANIFEST.md](./MANIFEST.md)**                   | Manifest reference: fields, plugin `metadata`, wiki entity manifests |
+| **[MANIFEST.md](./MANIFEST.md)**                   | Manifest reference: fields, plugin `input`, wiki entity manifests |
 | **[ARCHITECTURE.md](./ARCHITECTURE.md)**           | Design decisions, NIP support, patterns                              |
 | **[DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md)** | Contributing, technical standards                                    |
 | **[EXAMPLES.md](./EXAMPLES.md)**                   | Real-world code examples                                             |

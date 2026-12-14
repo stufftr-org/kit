@@ -1,6 +1,6 @@
-import { encodeNaddr } from '@stufftr/core/nip19';
-import { tokenizeNoteContent } from '@stufftr/core/noteContent';
-import { registerKindView } from '@stufftr/plugins/entities';
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
+import { tokenizeNoteContent } from '@stufftr/core/nostr/noteContent';
+import { registerView } from '@stufftr/plugins/views';
 import { describe, expect, it } from 'vitest';
 import { renderNoteContent } from './viewContent';
 
@@ -20,7 +20,7 @@ describe('linked events in note text', () => {
   const calendarEvent = `31923:${'a'.repeat(64)}:gig`;
 
   it("shows a registered kind's view, and a link for other kinds", () => {
-    registerKindView({ kinds: [30003], tagName: 'test-list-view' });
+    registerView({ id: 'test-list-view', target: { kinds: [30003] }, tagName: 'test-list-view' });
     const content = `See nostr:${encodeNaddr(list)} and nostr:${encodeNaddr(calendarEvent)}`;
     const rendered = text(renderNoteContent(tokenizeNoteContent(content)));
     expect(rendered).toContain('<test-list-view');
@@ -30,8 +30,11 @@ describe('linked events in note text', () => {
 
 describe('links in note text', () => {
   it('show a registered link view (a player), other links as links', async () => {
-    const { registerLinkView } = await import('@stufftr/plugins/entities');
-    registerLinkView({ matches: (url) => url.includes('youtube.com'), tagName: 'test-player' });
+    registerView({
+      id: 'test-player',
+      target: { link: (url) => url.includes('youtube.com') },
+      tagName: 'test-player',
+    });
     const content = 'Watch https://www.youtube.com/watch?v=abc and https://example.com/page';
     const rendered = text(renderNoteContent(tokenizeNoteContent(content)));
     expect(rendered).toContain('<test-player');

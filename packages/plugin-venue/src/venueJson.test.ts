@@ -1,14 +1,16 @@
 import type { PostField } from '@stufftr/plugins/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { venuePlugin } from './core';
+import { parseVenueJson } from './venueJson';
 
-const field = (metadata: Record<string, unknown> = {}) =>
+// A venue field: one venue (`maxItems: 1`), or several (#651)
+const field = (input: Record<string, unknown> = {}, several = false) =>
   ({
     id: 'location',
-    type: 'geo',
+    type: 'geo[]',
     uiPlugin: 'venue',
-    mapTo: { kind: 31923, target: 'tag', tagName: 'g' },
-    metadata,
+    mapTo: [{ kind: 31923, target: 'tag', tagName: 'g' }],
+    input: several ? input : { ...input, value: { schema: { maxItems: 1 } } },
   }) as PostField;
 
 const JAM = {
@@ -28,6 +30,12 @@ const JAM = {
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** The one venue of a list field's value: a list of it (#651) */
+const oneOf = (value: unknown) => {
+  expect(value).toHaveLength(1);
+  return (value as unknown[])[0];
+};
+
 describe('venue in form JSON', () => {
   it('asks for a place as text, or several', () => {
     expect(venuePlugin.jsonSchema?.(field())).toMatchObject({
@@ -35,7 +43,7 @@ describe('venue in form JSON', () => {
       properties: { name: { type: 'string' }, address: { type: ['string', 'null'] } },
       required: ['name'],
     });
-    expect(venuePlugin.jsonSchema?.(field({ multiple: true }))).toMatchObject({
+    expect(venuePlugin.jsonSchema?.(field({}, true))).toMatchObject({
       type: 'array',
       items: { type: 'string' },
     });
@@ -47,10 +55,10 @@ describe('venue in form JSON', () => {
   it('reads the text as the first place OpenStreetMap finds', async () => {
     const fetchMock = vi.fn(async (_url: unknown) => new Response(JSON.stringify([JAM])));
     vi.stubGlobal('fetch', fetchMock);
-    const { value } = (await venuePlugin.parseJson?.('JAM, Bangkok', field())) ?? {};
+    const { value } = (await parseVenueJson('JAM, Bangkok', field())) ?? {};
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('q=JAM%2C+Bangkok');
-    expect(value).toMatchObject({ osmId: '42', osmType: 'node' });
-    expect((value as { geohash: string }).geohash).toMatch(/^w4rq/);
+    expect(oneOf(value)).toMatchObject({ osmId: '42', osmType: 'node' });
+    expect((oneOf(value) as { geohash: string }).geohash).toMatch(/^w4rq/);
   });
 
   it('leaves the field empty when nothing is found', async () => {
@@ -58,7 +66,7 @@ describe('venue in form JSON', () => {
       'fetch',
       vi.fn(async () => new Response('[]'))
     );
-    expect(await venuePlugin.parseJson?.('Nowhere at all', field())).toEqual({ value: undefined });
+    expect(await parseVenueJson('Nowhere at all', field())).toEqual({ value: undefined });
   });
 
   it('places a venue OpenStreetMap lacks at its address, under its own name, without an OSM id', async () => {
@@ -86,7 +94,7 @@ describe('venue in form JSON', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     const { value } =
-      (await venuePlugin.parseJson?.(
+      (await parseVenueJson(
         {
           name: 'Blueprint Livehouse, Bangkok',
           address:
@@ -105,7 +113,7 @@ describe('venue in form JSON', () => {
       // Nor by its name alone
       'Blueprint Livehouse, Bangkok',
     ]);
-    expect(value).toMatchObject({
+    expect(oneOf(value)).toMatchObject({
       name: 'Blueprint Livehouse, Soi Sukhumvit 26, Bangkok',
       level: 'place',
     });
@@ -144,7 +152,7 @@ describe('venue in form JSON', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     const { value } =
-      (await venuePlugin.parseJson?.(
+      (await parseVenueJson(
         { name: 'Blue Monkey Bar Saigon', address: '199M Nguyễn Văn Hưởng, Ho Chi Minh City' },
         field()
       )) ?? {};
@@ -156,7 +164,7 @@ describe('venue in form JSON', () => {
       'Blue Monkey Bar',
     ]);
     expect(urls[1]?.searchParams.get('bounded')).toBe('1');
-    expect(value).toMatchObject({ osmId: '99', osmType: 'node' });
+    expect(oneOf(value)).toMatchObject({ osmId: '99', osmType: 'node' });
   });
 
   it('does not take a same-named place elsewhere for the venue at its address', async () => {
@@ -193,11 +201,11 @@ describe('venue in form JSON', () => {
       )
     );
     const { value } =
-      (await venuePlugin.parseJson?.(
+      (await parseVenueJson(
         { name: 'Speakerbox', address: '1000/39 Soi Sukhumvit 55, Watthana, Bangkok' },
         field()
       )) ?? {};
-    expect(value).toMatchObject({ name: 'Speakerbox, Soi Sukhumvit 55, Bangkok' });
+    expect(oneOf(value)).toMatchObject({ name: 'Speakerbox, Soi Sukhumvit 55, Bangkok' });
     expect((value as { osmId?: string }).osmId).toBeUndefined();
   });
 
@@ -212,9 +220,8 @@ describe('venue in form JSON', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     const { value } =
-      (await venuePlugin.parseJson?.({ name: 'JAM', address: 'Silom Soi 2, Bangkok' }, field())) ??
-      {};
-    expect(value).toMatchObject({ osmId: '43' });
+      (await parseVenueJson({ name: 'JAM', address: 'Silom Soi 2, Bangkok' }, field())) ?? {};
+    expect(oneOf(value)).toMatchObject({ osmId: '43' });
     // The address not found: the name alone, in the address's city only
     const elsewhere = { ...JAM, osm_id: 2, display_name: 'JAM, Lincoln, Nebraska, United States' };
     const answers2 = [[], [elsewhere, JAM]];
@@ -222,11 +229,8 @@ describe('venue in form JSON', () => {
       'fetch',
       vi.fn(async () => new Response(JSON.stringify(answers2.shift() ?? [])))
     );
-    const found = await venuePlugin.parseJson?.(
-      { name: 'JAM', address: 'Silom Soi 2, Bangkok' },
-      field()
-    );
-    expect(found?.value).toMatchObject({ osmId: '42' });
+    const found = await parseVenueJson({ name: 'JAM', address: 'Silom Soi 2, Bangkok' }, field());
+    expect(oneOf(found?.value)).toMatchObject({ osmId: '42' });
   });
 
   it('reads { name } like the text', async () => {
@@ -234,8 +238,7 @@ describe('venue in form JSON', () => {
       'fetch',
       vi.fn(async () => new Response(JSON.stringify([JAM])))
     );
-    const { value } =
-      (await venuePlugin.parseJson?.({ name: 'JAM', address: null }, field())) ?? {};
-    expect(value).toMatchObject({ osmId: '42' });
+    const { value } = (await parseVenueJson({ name: 'JAM', address: null }, field())) ?? {};
+    expect(oneOf(value)).toMatchObject({ osmId: '42' });
   });
 });

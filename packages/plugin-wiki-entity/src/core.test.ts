@@ -1,4 +1,4 @@
-import type { NostrUIPlugin, PostField } from '@stufftr/plugins/types';
+import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import {
   createTarget,
@@ -12,10 +12,10 @@ import {
 } from './core';
 
 // Resolve optional plugin hooks once, failing loudly if one is missing.
-function hook<K extends keyof NostrUIPlugin>(name: K): NonNullable<NostrUIPlugin[K]> {
+function hook<K extends keyof FieldPlugin>(name: K): NonNullable<FieldPlugin[K]> {
   const fn = wikiEntityPickerPlugin[name];
   if (!fn) throw new Error(`wikiEntityPickerPlugin.${String(name)} is not defined`);
-  return fn as NonNullable<NostrUIPlugin[K]>;
+  return fn as NonNullable<FieldPlugin[K]>;
 }
 const validate = hook('validate');
 const serializeValue = hook('serializeValue');
@@ -26,9 +26,10 @@ const resolveFromTags = hook('resolveFromTags');
 const makeField = (overrides: Partial<PostField> = {}): PostField =>
   ({
     id: 'beer',
-    type: 'ref',
+    type: 'ref[]',
+    input: { value: { schema: { maxItems: 1 } } },
     uiPlugin: 'wiki-entity-picker',
-    mapTo: { kind: 1, target: 'tag', tagName: 'a' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
     required: false,
     ...overrides,
   }) as PostField;
@@ -132,24 +133,33 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
     ['i', 'rb:beer:9'],
   ];
 
-  it('restores the entity including its i-tags', () => {
-    expect(resolveFromTags(tags, makeField())).toEqual({
+  // A `ref[]` field holds a list, also of one entity (#651)
+  const one = (value: unknown) => (value as WikiEntityData[])[0] as WikiEntityData;
+
+  it('restores the entity including its i-tags, as a list of it', () => {
+    expect(resolveFromTags(tags, makeField())).toEqual([
+      {
+        dTag: 'pliny-the-elder',
+        resolvedPubkey: 'abc123pubkey',
+        externalIds: ['untappd:beer:4892', 'rb:beer:9'],
+      },
+    ]);
+    // A field written in code with the single type `ref` gets the entity itself
+    expect(resolveFromTags(tags, makeField({ type: 'ref', input: {} }))).toMatchObject({
       dTag: 'pliny-the-elder',
-      resolvedPubkey: 'abc123pubkey',
-      externalIds: ['untappd:beer:4892', 'rb:beer:9'],
     });
   });
 
   it('ignores a-tags that are not wiki addresses', () => {
     const other = [['a', '30023:pk:article'], ...tags];
-    const result = resolveFromTags(other, makeField()) as WikiEntityData;
-    expect(result.dTag).toBe('pliny-the-elder');
+    expect(one(resolveFromTags(other, makeField())).dTag).toBe('pliny-the-elder');
   });
 
   it('does not attach i-tags when emitExtraTags is false', () => {
-    const field = makeField({ metadata: { emitExtraTags: false } });
-    const result = resolveFromTags(tags, field) as WikiEntityData;
-    expect(result.externalIds).toEqual([]);
+    const field = makeField({
+      input: { emitExtraTags: false, value: { schema: { maxItems: 1 } } },
+    });
+    expect(one(resolveFromTags(tags, field)).externalIds).toEqual([]);
   });
 
   it("keeps only pages of the field's entity type when some are, e.g. not the venue (#275)", () => {
@@ -161,7 +171,7 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
     };
     const performers = makeField({
       id: 'performers',
-      metadata: { multiple: true, entityManifest: artist },
+      input: { entityManifest: artist },
     });
     const gig = [
       ['a', '30818:pk:1981-soul-sold-bangkok-venue'],
@@ -185,7 +195,7 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
   it('round-trips with serializeValue + extraTags', () => {
     const field = makeField();
     const emitted = [['a', serializeValue(validEntity)], ...extraTags(validEntity, field)];
-    const restored = resolveFromTags(emitted, field) as WikiEntityData;
+    const restored = one(resolveFromTags(emitted, field));
     expect(restored.externalIds).toEqual(validEntity.externalIds);
     expect(serializeValue(restored)).toBe(serializeValue(validEntity));
   });

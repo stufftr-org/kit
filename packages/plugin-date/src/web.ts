@@ -10,19 +10,22 @@
  *   // Now the date plugin is available in composer/view automatically
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
-import { datePlugin } from './core';
+import { dateActions, datePlugin } from './core';
 
 // Import web components (side-effect: defines custom elements)
 import './web/dateInput';
 import './web/dateView';
+import { registerAction } from '@stufftr/plugins/actions';
+import { registerField } from '@stufftr/plugins/fields';
 
 // Register the plugin with its web component tag names
-pluginRegistry.register({
+registerField({
   ...datePlugin,
   inputTagName: 'str-date-input',
   viewTagName: 'str-date-view',
 });
+
+for (const action of dateActions) registerAction(action);
 
 // Re-export components for direct usage
 export { StrDateInput } from './web/dateInput';

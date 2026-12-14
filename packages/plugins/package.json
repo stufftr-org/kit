@@ -8,10 +8,6 @@
       "types": "./dist/types.d.ts",
       "import": "./dist/types.js"
     },
-    "./registry": {
-      "types": "./dist/registry.d.ts",
-      "import": "./dist/registry.js"
-    },
     "./types": {
       "types": "./dist/types.d.ts",
       "import": "./dist/types.js"
@@ -20,13 +16,13 @@
       "types": "./dist/publish.d.ts",
       "import": "./dist/publish.js"
     },
+    "./consent": {
+      "types": "./dist/consent.d.ts",
+      "import": "./dist/consent.js"
+    },
     "./formJson": {
       "types": "./dist/formJson.d.ts",
       "import": "./dist/formJson.js"
-    },
-    "./entities": {
-      "types": "./dist/entities.d.ts",
-      "import": "./dist/entities.js"
     },
     "./activity": {
       "types": "./dist/activity.d.ts",
@@ -39,6 +35,30 @@
     "./panelPosition": {
       "types": "./dist/panelPosition.d.ts",
       "import": "./dist/panelPosition.js"
+    },
+    "./fields": {
+      "types": "./dist/fields.d.ts",
+      "import": "./dist/fields.js"
+    },
+    "./views": {
+      "types": "./dist/views.d.ts",
+      "import": "./dist/views.js"
+    },
+    "./actions": {
+      "types": "./dist/actions.d.ts",
+      "import": "./dist/actions.js"
+    },
+    "./attached": {
+      "types": "./dist/attached.d.ts",
+      "import": "./dist/attached.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
+    "./registerAll": {
+      "types": "./dist/registerAll.d.ts",
+      "import": "./dist/registerAll.js"
     }
   },
   "scripts": {
@@ -57,7 +77,8 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@stufftr/core": "workspace:*"
+    "@stufftr/core": "workspace:*",
+    "@stufftr/manifest": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

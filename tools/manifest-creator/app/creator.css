@@ -27,6 +27,21 @@ body {
   gap: var(--str-space-4);
 }
 
+.advanced-warning {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.advanced-warning p {
+  margin: 0 0 var(--str-space-2);
+}
+
+.advanced-warning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--str-space-2);
+}
+
 .theme-panel {
   margin-bottom: var(--str-space-6);
 }

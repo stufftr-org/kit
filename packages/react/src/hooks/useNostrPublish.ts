@@ -4,12 +4,12 @@
  * Handles signing and publishing Nostr events
  */
 
-import { coordinateEvents } from '@stufftr/core/coordinator';
+import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import {
   type FormData,
   type NostrPostManifest,
   STANDARD_KIND1_POST_MANIFEST,
-} from '@stufftr/core/types';
+} from '@stufftr/manifest/types';
 import { useCallback, useState } from 'react';
 import { getPublicKey, type SignedEvent, signAndPublish } from '../signer';
 

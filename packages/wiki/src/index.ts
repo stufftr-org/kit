@@ -1,30 +1,16 @@
-// Entity manifests for plugins (@stufftr/plugins/entities)
-import './entityManifests';
-
+export { WIKI_CONFIG_SCHEMA } from './wikiPart';
 export { normalizeDTag } from './normalizeDTag';
-export {
-  type EntityManifestRef,
-  getEntityManifest,
-  registerEntityManifest,
-  resolveEntityManifest,
-} from './registry';
 export { pageLinkValue } from './pageLink';
 export {
   type CreatedEntity,
-  type EntityCreator,
   entityCreatorFor,
-  registerEntityCreator,
 } from './creators';
 // Event actions live in @stufftr/plugins, where plugins register them
-export {
-  type EventAction,
-  eventActionsFor,
-  registerEventAction,
-} from '@stufftr/plugins/entities';
+export { type Action, actionsFor, registerAction } from '@stufftr/plugins/actions';
 export { type ExternalIdLink, entityLinks, externalIdLink } from './externalIds';
 export { linkFromTemplate, manifestLinks } from './links';
 
-export { interpolateTemplate, templateFieldIds, templateText } from './identity';
+export { interpolateTemplate, templateFieldIds, templateText } from '@stufftr/manifest/template';
 export { validateWikiForm } from './validate';
 export type { WikiConfig, WikiLinkTemplate, WikiManifest } from './types';
 

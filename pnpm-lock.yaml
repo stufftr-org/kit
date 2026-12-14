@@ -72,6 +72,9 @@ importers:
       '@google/genai':
         specifier: 3.6.1
         version: 3.6.1
+      '@stufftr/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@stufftr/calendar':
         specifier: workspace:*
         version: link:../../packages/calendar
@@ -84,6 +87,9 @@ importers:
       '@stufftr/local':
         specifier: workspace:*
         version: link:../../packages/local
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../../packages/manifest
       '@stufftr/plugin-date':
         specifier: workspace:*
         version: link:../../packages/plugin-date
@@ -232,11 +238,51 @@ importers:
         specifier: ^8.3.8
         version: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)
 
+  packages/ai:
+    dependencies:
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
+      '@stufftr/plugins':
+        specifier: workspace:*
+        version: link:../plugins
+      '@stufftr/ui':
+        specifier: workspace:*
+        version: link:../ui
+      lit:
+        specifier: ^3.3.3
+        version: 3.3.3
+    devDependencies:
+      '@anthropic-ai/sdk':
+        specifier: 1.10.0
+        version: 1.10.0
+      '@google/genai':
+        specifier: 3.6.1
+        version: 3.6.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(happy-dom@21.0.4)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2))
+
   packages/article:
     dependencies:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
+      '@stufftr/plugin-date':
+        specifier: workspace:*
+        version: link:../plugin-date
+      '@stufftr/plugin-markdown':
+        specifier: workspace:*
+        version: link:../plugin-markdown
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -250,9 +296,6 @@ importers:
         specifier: ^3.3.3
         version: 3.3.3
     devDependencies:
-      '@stufftr/plugin-date':
-        specifier: workspace:*
-        version: link:../plugin-date
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -265,6 +308,9 @@ importers:
       '@stufftr/list':
         specifier: workspace:*
         version: link:../list
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugin-date':
         specifier: workspace:*
         version: link:../plugin-date
@@ -274,6 +320,9 @@ importers:
       '@stufftr/plugin-profile':
         specifier: workspace:*
         version: link:../plugin-profile
+      '@stufftr/plugin-venue':
+        specifier: workspace:*
+        version: link:../plugin-venue
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -332,6 +381,9 @@ importers:
       '@stufftr/local':
         specifier: workspace:*
         version: link:../local
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/nsite':
         specifier: workspace:*
         version: link:../nsite
@@ -344,6 +396,9 @@ importers:
       '@stufftr/plugin-hashtag':
         specifier: workspace:*
         version: link:../plugin-hashtag
+      '@stufftr/plugin-identifier':
+        specifier: workspace:*
+        version: link:../plugin-identifier
       '@stufftr/plugin-links':
         specifier: workspace:*
         version: link:../plugin-links
@@ -408,6 +463,9 @@ importers:
       '@stufftr/local':
         specifier: workspace:*
         version: link:../local
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugin-links':
         specifier: workspace:*
         version: link:../plugin-links
@@ -494,6 +552,9 @@ importers:
       '@stufftr/list':
         specifier: workspace:*
         version: link:../list
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/nsite':
         specifier: workspace:*
         version: link:../nsite
@@ -531,6 +592,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -556,6 +620,9 @@ importers:
 
   packages/local:
     dependencies:
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../core
       '@stufftr/signer':
         specifier: workspace:*
         version: link:../signer
@@ -581,9 +648,6 @@ importers:
       '@evolustr/core':
         specifier: ^0.1.1
         version: 0.1.1(nostr-wasm@0.1.0)(typescript@7.0.2)
-      '@stufftr/core':
-        specifier: workspace:*
-        version: link:../core
       fake-indexeddb:
         specifier: ^6.0.0
         version: 6.2.8
@@ -593,6 +657,22 @@ importers:
       vitest:
         specifier: ^5.1.0
         version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(happy-dom@21.0.4)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2))
+
+  packages/manifest:
+    dependencies:
+      '@cfworker/json-schema':
+        specifier: 4.1.8
+        version: 4.1.8
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../core
+      '@stufftr/signer':
+        specifier: workspace:*
+        version: link:../signer
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
 
   packages/nsite:
     dependencies:
@@ -656,6 +736,9 @@ importers:
 
   packages/plugin-hashtag:
     dependencies:
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -688,6 +771,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugin-qr':
         specifier: workspace:*
         version: link:../plugin-qr
@@ -707,6 +793,9 @@ importers:
 
   packages/plugin-markdown:
     dependencies:
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -735,6 +824,9 @@ importers:
       '@stufftr/local':
         specifier: workspace:*
         version: link:../local
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -763,6 +855,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugin-qr':
         specifier: workspace:*
         version: link:../plugin-qr
@@ -788,6 +883,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -807,6 +905,9 @@ importers:
 
   packages/plugin-qr:
     dependencies:
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -848,6 +949,9 @@ importers:
 
   packages/plugin-stars:
     dependencies:
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -867,6 +971,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugin-geo':
         specifier: workspace:*
         version: link:../plugin-geo
@@ -895,6 +1002,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -923,6 +1033,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
     devDependencies:
       typescript:
         specifier: ^7.0.2
@@ -936,6 +1049,9 @@ importers:
       '@stufftr/local':
         specifier: workspace:*
         version: link:../local
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -992,6 +1108,9 @@ importers:
       '@stufftr/local':
         specifier: workspace:*
         version: link:../local
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/posts':
         specifier: workspace:*
         version: link:../posts
@@ -1026,6 +1145,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      applesauce-relay:
+        specifier: 7.2.0
+        version: 7.2.0(nostr-wasm@0.1.0)(typescript@7.0.2)
       nostr-tools:
         specifier: ^2.26.0
         version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
@@ -1055,51 +1177,24 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
-      '@stufftr/list':
-        specifier: workspace:*
-        version: link:../list
       '@stufftr/local':
         specifier: workspace:*
         version: link:../local
-      '@stufftr/plugin-date':
+      '@stufftr/manifest':
         specifier: workspace:*
-        version: link:../plugin-date
-      '@stufftr/plugin-geo':
-        specifier: workspace:*
-        version: link:../plugin-geo
+        version: link:../manifest
       '@stufftr/plugin-hashtag':
         specifier: workspace:*
         version: link:../plugin-hashtag
-      '@stufftr/plugin-identifier':
-        specifier: workspace:*
-        version: link:../plugin-identifier
-      '@stufftr/plugin-links':
-        specifier: workspace:*
-        version: link:../plugin-links
-      '@stufftr/plugin-markdown':
-        specifier: workspace:*
-        version: link:../plugin-markdown
       '@stufftr/plugin-media':
         specifier: workspace:*
         version: link:../plugin-media
-      '@stufftr/plugin-payment':
-        specifier: workspace:*
-        version: link:../plugin-payment
       '@stufftr/plugin-profile':
         specifier: workspace:*
         version: link:../plugin-profile
-      '@stufftr/plugin-qr':
-        specifier: workspace:*
-        version: link:../plugin-qr
       '@stufftr/plugin-reference':
         specifier: workspace:*
         version: link:../plugin-reference
-      '@stufftr/plugin-stars':
-        specifier: workspace:*
-        version: link:../plugin-stars
-      '@stufftr/plugin-venue':
-        specifier: workspace:*
-        version: link:../plugin-venue
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -1116,6 +1211,9 @@ importers:
         specifier: ^3.3.3
         version: 3.3.3
     devDependencies:
+      '@stufftr/list':
+        specifier: workspace:*
+        version: link:../list
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1128,6 +1226,12 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
+      '@stufftr/plugin-markdown':
+        specifier: workspace:*
+        version: link:../plugin-markdown
       '@stufftr/plugin-media':
         specifier: workspace:*
         version: link:../plugin-media
@@ -1192,6 +1296,12 @@ importers:
       '@stufftr/local':
         specifier: workspace:*
         version: link:../../packages/local
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../../packages/manifest
+      '@stufftr/plugin-date':
+        specifier: workspace:*
+        version: link:../../packages/plugin-date
       '@stufftr/plugin-geo':
         specifier: workspace:*
         version: link:../../packages/plugin-geo
@@ -1201,12 +1311,24 @@ importers:
       '@stufftr/plugin-identifier':
         specifier: workspace:*
         version: link:../../packages/plugin-identifier
+      '@stufftr/plugin-links':
+        specifier: workspace:*
+        version: link:../../packages/plugin-links
       '@stufftr/plugin-markdown':
         specifier: workspace:*
         version: link:../../packages/plugin-markdown
       '@stufftr/plugin-media':
         specifier: workspace:*
         version: link:../../packages/plugin-media
+      '@stufftr/plugin-payment':
+        specifier: workspace:*
+        version: link:../../packages/plugin-payment
+      '@stufftr/plugin-profile':
+        specifier: workspace:*
+        version: link:../../packages/plugin-profile
+      '@stufftr/plugin-qr':
+        specifier: workspace:*
+        version: link:../../packages/plugin-qr
       '@stufftr/plugin-reference':
         specifier: workspace:*
         version: link:../../packages/plugin-reference
@@ -1222,6 +1344,9 @@ importers:
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../../packages/plugins
+      '@stufftr/posts':
+        specifier: workspace:*
+        version: link:../../packages/posts
       '@stufftr/react':
         specifier: workspace:*
         version: link:../../packages/react
@@ -1399,6 +1524,9 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@cfworker/json-schema@4.1.8':
+    resolution: {integrity: sha512-VwbbNDbsYFimYnp9xSdm37HwWj8EAomlWWdPB37wzxUF6CREMB5jXvJB2+/EwLiOVmbyotefzWekLWCwVhMM8Q==}
 
   '@djot/djot@0.3.2':
     resolution: {integrity: sha512-joMKR24B8rxueyFiJbpZAqEiypjvOyzTxzkhyr0q5mM/sUBaOD3unna/9IxtOotFugViyYlkIRaiXg3xM//zxg==}
@@ -2326,6 +2454,9 @@ packages:
   applesauce-core@7.1.3:
     resolution: {integrity: sha512-AiH74mwt9eN326x0v2tfopMzgMPJc9qSm5q5cHec1OlxdYjrdlFjgRgv19KDVqEi3wt3miFMKeA89VrjNxd/Rg==}
 
+  applesauce-relay@7.2.0:
+    resolution: {integrity: sha512-NYDVxrKoqzyqEdRPOdFkwRAKolvsh8W2IKcvnjpX5WDDu3bQ3kC91CQ8ETWAhiV272hAtPlj466YqAbe3ZM/rQ==}
+
   argparse@3.0.4:
     resolution: {integrity: sha512-fwWK3Zq22l4XJJjx5mcBHGikIk+hJqO+32dPm0Jur7+rtG5x1scOjSfdT9ZKeWHPpsya/l0HHK4tDImBkTrtvA==}
 
@@ -3226,6 +3357,8 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.7':
     optional: true
 
+  '@cfworker/json-schema@4.1.8': {}
+
   '@djot/djot@0.3.2': {}
 
   '@emnapi/core@2.0.0-beta.2':
@@ -3903,6 +4036,17 @@ snapshots:
     dependencies:
       fast-deep-equal: 3.1.3
       hash-sum: 2.0.0
+      nanoid: 6.0.2
+      nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
+      rxjs: 7.8.2
+    transitivePeerDependencies:
+      - nostr-wasm
+      - typescript
+
+  applesauce-relay@7.2.0(nostr-wasm@0.1.0)(typescript@7.0.2):
+    dependencies:
+      '@noble/hashes': 2.4.0
+      applesauce-core: 7.1.3(nostr-wasm@0.1.0)(typescript@7.0.2)
       nanoid: 6.0.2
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       rxjs: 7.8.2

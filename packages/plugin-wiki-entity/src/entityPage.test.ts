@@ -15,6 +15,14 @@ vi.mock('@stufftr/signer', () => ({
 
 const author = 'b'.repeat(64);
 const { createEntityPage, createsPage, forgetCreatedPages } = await import('./entityPage');
+
+/** The action's publish: signs, then fails when no relay took it */
+const publish = async (event: unknown) => {
+  const signed = await signEvent(event);
+  const results = await publishToRelays(signed, []);
+  if (!results?.success) throw new Error('No relay accepted the event');
+  return signed;
+};
 const artist = {
   id: 'musician',
   version: '1',
@@ -25,22 +33,22 @@ const artist = {
       type: 'string' as const,
       uiPlugin: 'text',
       required: true,
-      mapTo: { kind: 30818, target: 'table' as const },
+      mapTo: [{ kind: 30818, target: 'table' as const }],
     },
     {
       id: 'genres',
-      type: 'string' as const,
+      type: 'string[]' as const,
       uiPlugin: 'hashtag',
-      mapTo: { kind: 30818, target: 'tag' as const, tagName: 't' },
+      mapTo: [{ kind: 30818, target: 'tag' as const, tagName: 't' }],
     },
   ],
 };
 const field = {
   id: 'performers',
-  type: 'ref' as const,
+  type: 'ref[]' as const,
   uiPlugin: 'wiki-entity-picker',
-  mapTo: { kind: 31923, target: 'tag' as const, tagName: 'a' },
-  metadata: { entityManifest: artist, multiple: true, relays: ['wss://relay'] },
+  input: { entityManifest: artist, relays: ['wss://relay'] },
+  mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
 };
 const unlinked = (extra: Record<string, unknown> = {}) => ({
   dTag: '',
@@ -81,7 +89,7 @@ describe('createsPage', () => {
 
 describe('createEntityPage', () => {
   it("publishes the page from the entity's prefill and links it", async () => {
-    const tags = await createEntityPage(unlinked(), field as never);
+    const tags = await createEntityPage(unlinked(), field as never, publish);
     expect(tags).toEqual([['a', `30818:${author}:naraka-musician`]]);
     const page = signEvent.mock.calls[0]?.[0] as { kind: number; tags: string[][] };
     expect(page.kind).toBe(30818);
@@ -90,7 +98,9 @@ describe('createEntityPage', () => {
   });
 
   it('publishes nothing when unticked', async () => {
-    expect(await createEntityPage(unlinked({ createPage: false }), field as never)).toEqual([]);
+    expect(
+      await createEntityPage(unlinked({ createPage: false }), field as never, publish)
+    ).toEqual([]);
     expect(signEvent).not.toHaveBeenCalled();
   });
 
@@ -99,31 +109,33 @@ describe('createEntityPage', () => {
       { kind: 30818, pubkey: 'c'.repeat(64), created_at: 1, tags: [['d', 'naraka-venue']] },
       { kind: 30818, pubkey: 'c'.repeat(64), created_at: 1, tags: [['d', 'naraka-musician']] },
     ]);
-    const tags = await createEntityPage(unlinked(), field as never);
+    const tags = await createEntityPage(unlinked(), field as never, publish);
     expect(tags).toEqual([['a', `30818:${'c'.repeat(64)}:naraka-musician`]]);
     expect(signEvent).not.toHaveBeenCalled();
   });
 
   it("gives a taken slug a qualifier, and never overwrites another entity's page", async () => {
     taken(['naraka-musician']);
-    const tags = await createEntityPage(unlinked(), field as never);
+    const tags = await createEntityPage(unlinked(), field as never, publish);
     expect(tags).toEqual([['a', `30818:${author}:naraka-metal-musician`]]);
     // Another Naraka (not the one just created here): no free slug left
     forgetCreatedPages();
     taken(['naraka-musician', 'naraka-metal-musician']);
-    await expect(createEntityPage(unlinked(), field as never)).rejects.toThrow('Naraka');
+    await expect(createEntityPage(unlinked(), field as never, publish)).rejects.toThrow('Naraka');
     expect(signEvent).toHaveBeenCalledTimes(1);
   });
 
   it('links the page an earlier try made when the post failed, without another', async () => {
     const first = await createEntityPage(
       unlinked({ externalIds: [], createPage: true }),
-      field as never
+      field as never,
+      publish
     );
     taken(['naraka-musician']);
     const again = await createEntityPage(
       unlinked({ externalIds: [], createPage: true }),
-      field as never
+      field as never,
+      publish
     );
     expect(again).toEqual(first);
     expect(signEvent).toHaveBeenCalledTimes(1);
@@ -144,7 +156,7 @@ describe('createEntityPage', () => {
     fetchEvents.mockImplementation(async (filter: { '#d'?: string[] }) =>
       filter['#d'] ? [own(author)] : []
     );
-    expect(await createEntityPage(unlinked(), field as never)).toEqual([
+    expect(await createEntityPage(unlinked(), field as never, publish)).toEqual([
       ['a', `30818:${author}:naraka-musician`],
     ]);
     expect(signEvent).not.toHaveBeenCalled();
@@ -152,13 +164,15 @@ describe('createEntityPage', () => {
     fetchEvents.mockImplementation(async (filter: { '#d'?: string[] }) =>
       filter['#d'] ? [own('c'.repeat(64))] : []
     );
-    expect(await createEntityPage(unlinked(), field as never)).toEqual([
+    expect(await createEntityPage(unlinked(), field as never, publish)).toEqual([
       ['a', `30818:${author}:naraka-metal-musician`],
     ]);
   });
 
   it('fails when no relay took the page, so the post is not published', async () => {
     publishToRelays.mockResolvedValue({ success: 0 });
-    await expect(createEntityPage(unlinked(), field as never)).rejects.toThrow('any relay');
+    await expect(createEntityPage(unlinked(), field as never, publish)).rejects.toThrow(
+      'Could not publish the page of Naraka: No relay accepted'
+    );
   });
 });

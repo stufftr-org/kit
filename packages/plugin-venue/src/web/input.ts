@@ -8,10 +8,12 @@
  * The geo input handles the map, marker, geolocation, and geohash.
  * This component just adds venue identity on top.
  *
- * Value: VenueData object { geohash, lat, lon, name?, osmId?, osmType? }
- * Dispatches 'str-value-changed' with { detail: { value: VenueData } }.
+ * Value: VenueData object { geohash, lat, lon, name?, osmId?, osmType? }. A `geo[]` field holds a
+ * list (#651): with `maxItems: 1` this input edits its one venue and dispatches the list of it, with
+ * more it shows <str-venue-list>. Dispatches 'str-value-changed' with { detail: { value } }.
  */
 
+import { allowsSeveral, isListField, listValue } from '@stufftr/manifest/valueSchema';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -80,7 +82,7 @@ export class StrVenueInput extends StrElement {
   private resolvedOsmId: string | null = null; // Track resolved OSM IDs to avoid re-resolving
 
   private get config(): VenuePluginConfig {
-    return (this.field?.metadata ?? {}) as VenuePluginConfig;
+    return (this.field?.input ?? {}) as VenuePluginConfig;
   }
 
   private get precision(): number {
@@ -131,7 +133,7 @@ export class StrVenueInput extends StrElement {
       return;
     }
 
-    if (changedProperties.has('value') && this.value && !this.config.multiple) {
+    if (changedProperties.has('value') && this.value && !this._several) {
       const { osmType, osmId, geohash } = this.value;
       const currentOsmId = osmId ? `${osmType}:${osmId}` : null;
 
@@ -145,13 +147,7 @@ export class StrVenueInput extends StrElement {
           // Update internal state
           this.value = mergedValue;
           // Emit the resolved value so parent components get the complete data
-          this.dispatchEvent(
-            new CustomEvent('str-value-changed', {
-              detail: { value: mergedValue },
-              bubbles: true,
-              composed: true,
-            })
-          );
+          this._send(mergedValue);
           this.requestUpdate(); // Force re-render with complete data
         }
       }
@@ -304,13 +300,7 @@ export class StrVenueInput extends StrElement {
     if (!geohash) {
       this.resolvedOsmId = null;
       this.value = null;
-      this.dispatchEvent(
-        new CustomEvent('str-value-changed', {
-          detail: { value: null },
-          bubbles: true,
-          composed: true,
-        })
-      );
+      this._send(null);
       return;
     }
 
@@ -362,13 +352,30 @@ export class StrVenueInput extends StrElement {
 
   private emitValue(venue: VenueData) {
     this.value = venue;
+    this._send(venue);
+  }
+
+  /** Whether the field takes several venues: <str-venue-list> edits them */
+  private get _several(): boolean {
+    return !!this.field && allowsSeveral(this.field);
+  }
+
+  /** The venue as the field holds it: a list of it for a list field (the list's own search not) */
+  private _send(venue: VenueData | null): void {
+    const asList = !!this.field && isListField(this.field) && !this.searchOnly;
+    const value = asList ? (venue ? [venue] : undefined) : venue;
     this.dispatchEvent(
-      new CustomEvent('str-value-changed', {
-        detail: { value: venue },
-        bubbles: true,
-        composed: true,
-      })
+      new CustomEvent('str-value-changed', { detail: { value }, bubbles: true, composed: true })
     );
+  }
+
+  /** A list field's value of one venue: this input edits the venue */
+  override willUpdate(changed: Map<string, unknown>): void {
+    super.willUpdate(changed);
+    const given = this.value as unknown;
+    if (changed.has('value') && Array.isArray(given) && !this._several) {
+      this.value = (given[0] as VenueData | undefined) ?? null;
+    }
   }
 
   private clearVenue() {
@@ -386,9 +393,9 @@ export class StrVenueInput extends StrElement {
   // ── Render ─────────────────────────────────────────────────────
 
   render() {
-    // Several venues (`metadata.multiple`): the list adds them through this input's search
-    if (this.config.multiple) {
-      return html`<str-venue-list .value=${this.value ?? []} .field=${this.field}></str-venue-list>`;
+    // Several venues (`geo[]` without `maxItems: 1`): the list adds them through this input's search
+    if (this._several) {
+      return html`<str-venue-list .value=${listValue(this.value)} .field=${this.field}></str-venue-list>`;
     }
     if (this.searchOnly) {
       // A pasted Google place OSM doesn't have is set on the map, also in a list

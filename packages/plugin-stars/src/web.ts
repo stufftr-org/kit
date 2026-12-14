@@ -10,15 +10,15 @@
  *   // Now stars plugin is available in composer/view automatically
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import { starsPlugin } from './core';
 
 // Import web components (side-effect: defines custom elements)
 import './web/input';
 import './web/view';
+import { registerField } from '@stufftr/plugins/fields';
 
 // Register the plugin with its web component tag names
-pluginRegistry.register({
+registerField({
   ...starsPlugin,
   inputTagName: 'str-stars-input',
   viewTagName: 'str-stars-view',

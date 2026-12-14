@@ -1,10 +1,7 @@
-import { commentRootOf } from '@stufftr/core/comments';
-import { filterLatestAddressableEvents } from '@stufftr/core/nip33';
-import {
-  type NostrPostManifest,
-  STANDARD_KIND1_POST_MANIFEST,
-  type UnsignedNostrEvent,
-} from '@stufftr/core/types';
+import { commentRootOf } from '@stufftr/core/nostr/comments';
+import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
+import { type NostrPostManifest, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import type { ReplyTarget } from './replies';
 

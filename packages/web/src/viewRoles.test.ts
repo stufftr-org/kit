@@ -1,5 +1,5 @@
-import { encodeNaddr } from '@stufftr/core/nip19';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { describe, expect, it } from 'vitest';
 import { postRoleView } from './viewRoles';
 
@@ -13,13 +13,13 @@ const manifest = {
   fields: [
     {
       id: 'performers',
-      type: 'ref',
+      type: 'ref[]',
       uiPlugin: 'wiki-entity-picker',
       mapTo: [
         { kind: 31923, target: 'tag', tagName: 'a' },
         { kind: 31923, target: 'content' },
       ],
-      metadata: { label: 'Performers', multiple: true },
+      metadata: { label: 'Performers' },
     },
   ],
 } as unknown as NostrPostManifest;

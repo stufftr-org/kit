@@ -9,6 +9,8 @@
  * them in order, so the first that recognises a value takes it.
  */
 
+import { createRegistry } from '@stufftr/core/helpers/registry';
+import { addSort } from '@stufftr/plugins/registerAll';
 import { bitcoinMethod } from './bitcoin';
 import { lightningMethod } from './lightningMethod';
 
@@ -35,22 +37,30 @@ export interface DetectedPayment {
   value: string;
 }
 
-let methods: PaymentMethod[] = [lightningMethod, bitcoinMethod];
+// Module state: the methods, in the order they are tried
+const methods = createRegistry<PaymentMethod>();
+methods.register(lightningMethod);
+methods.register(bitcoinMethod);
 
-/** Adds a method (`first`: tried before the others); one with the same id is replaced */
-export function registerPaymentMethod(method: PaymentMethod, { first = false } = {}): void {
-  const others = methods.filter((m) => m.id !== method.id);
-  methods = first ? [method, ...others] : [...others, method];
+/**
+ * Adds a method (`first`: tried before the others); a later one with the same id replaces it.
+ * Returns the function that removes it
+ */
+export function registerPaymentMethod(method: PaymentMethod, { first = false } = {}): () => void {
+  return methods.register(method, { first });
 }
 
+// Payment methods as data, e.g. `registerAll([{ sort: 'paymentMethod', … }])`
+addSort('paymentMethod', (method: PaymentMethod) => registerPaymentMethod(method));
+
 /** The methods, in the order they are tried */
-export const paymentMethods = (): readonly PaymentMethod[] => methods;
+export const paymentMethods = (): readonly PaymentMethod[] => methods.list();
 
 /** The first method that recognises text, and the value's stored form */
 export const detectPayment = (text: string): DetectedPayment | undefined => {
   const trimmed = text.trim();
   if (!trimmed) return undefined;
-  for (const method of methods) {
+  for (const method of methods.list()) {
     const value = method.detect(trimmed);
     if (value) return { method, value };
   }

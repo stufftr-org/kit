@@ -1,7 +1,7 @@
 /**
  * @stufftr/plugin-wiki-entity - Creating the pages of unlinked entities when a post is published
  *
- * The picker's `beforePublish` hook: an unlinked entity (e.g. a performer an AI read from a post)
+ * The picker's `wiki-entity-page` field action (before publishing): an unlinked entity (e.g. a performer an AI read from a post)
  * gets its page created from its `prefill` (name and links), and the post links it (`a` tag),
  * like the venue hub does for venues. Always optional: the user unticks it next to the publish
  * button (`createPage`); without a page the entity stays as its name and links. A page that
@@ -12,28 +12,22 @@
  * none is free, nothing is published, so another entity's page is never overwritten.
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
+import type { PublishEvent } from '@stufftr/plugins/actions';
+import { getField } from '@stufftr/plugins/fields';
 import type { PostField } from '@stufftr/plugins/types';
-import {
-  fetchEvents,
-  getPublicKey,
-  getPublishRelays,
-  publishToRelays,
-  signEvent,
-} from '@stufftr/signer';
+import { fetchEvents, getPublicKey } from '@stufftr/signer';
 import {
   buildWikiATag,
   checkEntitySlug,
   DEFAULT_WIKI_RELAYS,
   defaultResolver,
   distinguishingSuggestions,
-  type EntityManifestRef,
   entityDTagFor,
   entityTitleFor,
   entityTypeAffixes,
   fetchEntityVersions,
   manifestToWikiEvent,
-  resolveEntityManifest,
   WIKI_KIND,
   type WikiEvent,
 } from '@stufftr/wiki';
@@ -115,15 +109,20 @@ async function ownPageAt(dTag: string, entity: WikiEntityData, relays: string[])
 /**
  * Creates the unlinked entity's page and returns the tag that links the post to it (`a`); no
  * tags when it doesn't create one (`createsPage`). Rejects, so nothing is published, when the
- * page can't be made: no entity manifest, no free slug, or no relay took it.
+ * page can't be made: no entity manifest, no free slug, or no relay took it. `publish` is the
+ * `wiki-entity-page` action's (its output contract is checked before signing).
  */
-export async function createEntityPage(value: unknown, field: PostField): Promise<Tag[]> {
+export async function createEntityPage(
+  value: unknown,
+  field: PostField,
+  publish: PublishEvent
+): Promise<Tag[]> {
   const entity = value as WikiEntityData;
   if (!entity || typeof entity !== 'object' || !createsPage(entity)) return [];
-  const config = (field.metadata ?? {}) as WikiEntityPickerConfig;
+  const config = (field.input ?? {}) as WikiEntityPickerConfig;
   const relays = config.relays ?? DEFAULT_WIKI_RELAYS;
-  const ref = config.entityManifest as EntityManifestRef;
-  const manifest = await resolveEntityManifest(ref, relays);
+  const ref = config.entityManifest as ManifestReference;
+  const manifest = await resolveManifestRef(ref, relays);
   if (!manifest) throw new Error(`Can't create the page of ${entity.displayName}: no page type`);
 
   const created = createdPages.get(createdKey(manifest.id, entity));
@@ -136,7 +135,7 @@ export async function createEntityPage(value: unknown, field: PostField): Promis
   const own = baseDTag ? await ownPageAt(baseDTag, entity, relays) : undefined;
   if (own && baseDTag) return [['a', buildWikiATag(own.pubkey, baseDTag)]];
   const candidates = distinguishingSuggestions(manifest, data, (f, v) =>
-    pluginRegistry.get(f.uiPlugin)?.qualifiers?.(v, f)
+    getField(f.uiPlugin)?.qualifiers?.(v, f)
   );
   const { status, qualifier } = await checkEntitySlug(manifest, data, { candidates, relays });
   const dTag = entityDTagFor(manifest, data, qualifier);
@@ -152,11 +151,10 @@ export async function createEntityPage(value: unknown, field: PostField): Promis
     title: entityTitleFor(manifest, data, qualifier),
     manifestRef,
   });
-  const signed = await signEvent(unsigned);
-  const results = await publishToRelays(signed, await getPublishRelays(signed.pubkey, relays));
-  if (results.success === 0) {
-    throw new Error(`Could not publish the page of ${entity.displayName} to any relay`);
-  }
+  const signed = await publish(unsigned, relays).catch((error: unknown) => {
+    const why = error instanceof Error ? error.message : String(error);
+    throw new Error(`Could not publish the page of ${entity.displayName}: ${why}`);
+  });
   const tag: Tag = ['a', buildWikiATag(signed.pubkey, dTag)];
   createdPages.set(createdKey(manifest.id, entity), tag);
   return [tag];

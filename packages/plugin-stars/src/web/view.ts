@@ -12,7 +12,7 @@ import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import type { StarsPluginConfig } from '../core';
+import { starsRange } from '../core';
 
 @customElement('str-stars-view')
 export class StrStarsView extends StrElement {
@@ -57,12 +57,8 @@ export class StrStarsView extends StrElement {
   @property({ type: Object })
   field: PostField | null = null;
 
-  private get config(): StarsPluginConfig {
-    return (this.field?.metadata as StarsPluginConfig) || {};
-  }
-
   render() {
-    const max = this.config.max ?? 5;
+    const max = starsRange(this.field).max;
     const rating = typeof this.value === 'number' ? this.value : 0;
     const stars = [];
 

@@ -4,7 +4,7 @@
  * Going / Maybe / Can't go on a calendar event, with how many people answered each and the
  * signed-in user's own answer marked (`knownPublicKey`; "Loading answers…" until loaded). The
  * buttons are disabled while the answers load and while an answer is saved. An event
- * action (`registerEventAction`): views show it with events made with calendar manifests.
+ * action (`registerAction` at `event-header`): views show it with events made with calendar manifests.
  * Accepts .target (the event's address) and .relays; reading needs no signer, answering does.
  */
 

@@ -1,7 +1,7 @@
-import { matchFieldOption } from '@stufftr/core/enumOptions';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import { matchFieldOption } from '@stufftr/manifest/enumOptions';
+import { templateText } from '@stufftr/manifest/template';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import type { ExternalIdLink } from './externalIds';
-import { templateText } from './identity';
 import type { WikiLinkTemplate, WikiManifest } from './types';
 
 const encode = (value: string): string => encodeURIComponent(value).replace(/%3A/gi, ':');
@@ -54,7 +54,8 @@ export function linkFromTemplate(
     if (value === undefined) missing = true;
     return encode(value ?? '');
   });
-  return missing ? undefined : { url, provider: template.label };
+  // Web links only, also when a placeholder makes the start of the link (#651)
+  return missing || !/^https?:\/\//i.test(url) ? undefined : { url, provider: template.label };
 }
 
 /** Links the manifest's `wikiConfig.links` derive for an entity (its tags and parsed form data) */

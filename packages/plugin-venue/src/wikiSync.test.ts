@@ -15,17 +15,31 @@ vi.mock('@stufftr/wiki', async (importOriginal) => ({
   checkEntityDTag: vi.fn(async () => 'free'),
 }));
 
+import { registerManifest } from '@stufftr/manifest/registered';
 import { fetchEvents, signEvent } from '@stufftr/signer';
-import { checkEntityDTag, fetchEntityVersions, registerEntityManifest } from '@stufftr/wiki';
+import { checkEntityDTag, fetchEntityVersions } from '@stufftr/wiki';
 import { osm, venue, venueManifest } from './fixtures.testHelpers';
 import { fetchOsmElement } from './osm';
+import { syncsVenuePage } from './wikiEntity';
 import { syncVenueEntity } from './wikiSync';
+
+/** What the `create-venue-page` action does: the author's choice, the declaration's input */
+const sync = (
+  value: typeof venue,
+  f: Parameters<typeof syncVenueEntity>[1],
+  input: Record<string, unknown> = {},
+  enabled?: boolean
+) =>
+  syncVenueEntity(value, f, {
+    sync: syncsVenuePage(f, input, enabled),
+    publish: async (event) => signEvent(event as never) as never,
+  });
 
 const field = {
   id: 'venue',
-  type: 'geo',
+  type: 'geo[]',
   uiPlugin: 'venue',
-  metadata: { wikiEntity: 'venue-entity-test' },
+  input: { value: { schema: { maxItems: 1 } }, wikiEntity: 'venue-entity-test' },
 } as never;
 
 const existing = (version: number, extra: string[][] = []) => ({
@@ -48,7 +62,7 @@ const signedTags = () => (signEvent as Mock).mock.calls[0]?.[0]?.tags as string[
 
 describe('syncVenueEntity', () => {
   beforeEach(() => {
-    registerEntityManifest(venueManifest);
+    registerManifest(venueManifest);
     vi.clearAllMocks();
     (fetchOsmElement as Mock).mockResolvedValue(osm(5));
     (fetchEvents as Mock).mockResolvedValue([]);
@@ -57,7 +71,7 @@ describe('syncVenueEntity', () => {
   });
 
   it('creates a missing entity from OSM and links the post to it', async () => {
-    const tags = await syncVenueEntity(venue, field);
+    const tags = await sync(venue, field);
     expect(tags).toEqual([['a', '30818:me:café-louvre-prague-venue']]);
     const created = signedTags();
     expect(created).toContainEqual(['d', 'café-louvre-prague-venue']);
@@ -89,28 +103,26 @@ describe('syncVenueEntity', () => {
           ]
         : []
     );
-    const tags = await syncVenueEntity(venue, field);
+    const tags = await sync(venue, field);
     expect(tags).toEqual([['a', '30818:me:café-louvre-prague-venue']]);
     expect(signEvent).not.toHaveBeenCalled();
   });
 
   it('refuses a slug another venue has, instead of picking a qualifier', async () => {
     (checkEntityDTag as Mock).mockResolvedValue('taken');
-    await expect(syncVenueEntity(venue, field)).rejects.toThrow(
-      /already uses "café-louvre-prague-venue"/
-    );
+    await expect(sync(venue, field)).rejects.toThrow(/already uses "café-louvre-prague-venue"/);
     expect(signEvent).not.toHaveBeenCalled();
   });
 
   it('uses the slug the user edited, keeping the type suffix', async () => {
-    await syncVenueEntity({ ...venue, wikiSlug: 'Café Louvre Národní' }, field);
+    await sync({ ...venue, wikiSlug: 'Café Louvre Národní' }, field);
     expect(signedTags()).toContainEqual(['d', 'café-louvre-národní-venue']);
     expect(signedTags()).toContainEqual(['title', 'Café Louvre (Prague)']);
   });
 
   it('keeps the plain slug when the check stays unknown, and retries first', async () => {
     (checkEntityDTag as Mock).mockResolvedValue('unknown');
-    await syncVenueEntity(venue, field);
+    await sync(venue, field);
     expect(signedTags()).toContainEqual(['d', 'café-louvre-prague-venue']);
     expect(checkEntityDTag).toHaveBeenCalledTimes(2);
   });
@@ -118,7 +130,7 @@ describe('syncVenueEntity', () => {
   it('only links an entity that is up to date with OSM', async () => {
     (fetchEvents as Mock).mockResolvedValue([existing(5)]);
     (fetchEntityVersions as Mock).mockResolvedValue([existing(5)]);
-    const tags = await syncVenueEntity(venue, field);
+    const tags = await sync(venue, field);
     expect(tags).toEqual([['a', '30818:them:cafe-louvre-prague-venue']]);
     expect(signEvent).not.toHaveBeenCalled();
   });
@@ -128,7 +140,7 @@ describe('syncVenueEntity', () => {
     (fetchEvents as Mock).mockResolvedValue([old]);
     (fetchEntityVersions as Mock).mockResolvedValue([old]);
     (fetchOsmElement as Mock).mockResolvedValue(osm(5, { website: 'https://new.example' }));
-    await syncVenueEntity(venue, field);
+    await sync(venue, field);
     const event = (signEvent as Mock).mock.calls[0][0];
     expect(event.content).toContain('Community text about the café.');
     expect(event.content).toContain('https://new.example');
@@ -140,18 +152,21 @@ describe('syncVenueEntity', () => {
   });
 
   it('accepts the entity manifest inline, without registering it', async () => {
-    const tags = await syncVenueEntity(venue, {
+    const tags = await sync(venue, {
       id: 'venue',
-      type: 'geo',
+      type: 'geo[]',
       uiPlugin: 'venue',
-      metadata: { wikiEntity: { ...venueManifest, id: 'inline-venue-entity' } },
+      input: {
+        value: { schema: { maxItems: 1 } },
+        wikiEntity: { ...venueManifest, id: 'inline-venue-entity' },
+      },
     } as never);
     expect(tags[0]?.[0]).toBe('a');
     expect(signedTags()).toContainEqual(['d', 'café-louvre-prague-venue']);
   });
 
   it('creates nothing when the user opted out', async () => {
-    expect(await syncVenueEntity({ ...venue, syncWiki: false }, field)).toEqual([]);
+    expect(await sync(venue, field, {}, false)).toEqual([]);
     expect(signEvent).not.toHaveBeenCalled();
   });
 
@@ -160,35 +175,31 @@ describe('syncVenueEntity', () => {
     (fetchEvents as Mock).mockResolvedValue([old]);
     (fetchEntityVersions as Mock).mockResolvedValue([old]);
     (fetchOsmElement as Mock).mockResolvedValue(osm(5));
-    const tags = await syncVenueEntity({ ...venue, syncWiki: false }, field);
+    const tags = await sync(venue, field, {}, false);
     expect(tags).toEqual([['a', expect.stringMatching(/^30818:.*:cafe-louvre-prague-venue$/)]]);
     expect(signEvent).not.toHaveBeenCalled();
   });
 
-  it("follows the app's createPages (imports: link only) and the manifest's createPage", async () => {
+  it("follows the app's createPages (imports: link only) and the declaration's default", async () => {
     configureVenuePlugin({ createPages: false });
-    expect(await syncVenueEntity(venue, field)).toEqual([]);
+    expect(await sync(venue, field)).toEqual([]);
     expect(signEvent).not.toHaveBeenCalled();
     configureVenuePlugin({ createPages: undefined });
-    const unticked = {
-      ...(field as object),
-      metadata: { wikiEntity: 'venue-entity-test', createPage: false },
-    };
-    expect(await syncVenueEntity(venue, unticked as never)).toEqual([]);
-    expect(await syncVenueEntity({ ...venue, syncWiki: true }, unticked as never)).toHaveLength(1);
+    expect(await sync(venue, field, { default: false })).toEqual([]);
+    expect(await sync(venue, field, { default: false }, true)).toHaveLength(1);
   });
 
   it.each([
-    ['requirePage', { requirePage: true }],
-    ['linkOnly', { linkOnly: true }],
-  ])('ignores the opt-out when the field requires the page (%s)', async (_, metadata) => {
+    ['required', { required: true }, {}],
+    ['linkOnly', {}, { linkOnly: true }],
+  ])('ignores the opt-out when the page is required (%s)', async (_, input, fieldInput) => {
     const required = {
       id: 'venue',
-      type: 'geo',
+      type: 'geo[]',
       uiPlugin: 'venue',
-      metadata: { wikiEntity: 'venue-entity-test', ...metadata },
+      input: { value: { schema: { maxItems: 1 } }, wikiEntity: 'venue-entity-test', ...fieldInput },
     } as never;
-    const tags = await syncVenueEntity({ ...venue, syncWiki: false }, required);
+    const tags = await sync(venue, required, input, false);
     expect(tags[0]?.[0]).toBe('a');
     expect(signEvent).toHaveBeenCalled();
   });

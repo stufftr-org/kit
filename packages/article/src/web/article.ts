@@ -9,7 +9,7 @@
  * topics, date) load when the view needs them (web's plugin autoload).
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/web';

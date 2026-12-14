@@ -1,10 +1,11 @@
 'use client';
 
-import { coordinateEvents } from '@stufftr/core/coordinator';
-import { prepareFormData } from '@stufftr/core/enrichment';
-import { getManifestAvailableKinds } from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { coordinateEvents } from '@stufftr/manifest/coordinator';
+import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { prepareFormData } from '@stufftr/plugins/attached';
+import { getField } from '@stufftr/plugins/fields';
+import { manifestPostsFilter } from '@stufftr/posts';
 import {
   NostrPostFeed,
   type NostrPostFeedRef,
@@ -14,7 +15,6 @@ import {
   type SignedEvent,
 } from '@stufftr/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-
 import { registerEntityManifests } from '../lib/entityManifests';
 import { cacheEvents, loadCachedEvents } from './previewPaneHelpers';
 import { styles } from './previewPaneStyles';
@@ -50,7 +50,8 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
   const composerRef = useRef<NostrPostComposerElement>(null);
   const feedRef = useRef<NostrPostFeedRef>(null);
   const manifestKinds = getManifestAvailableKinds(manifest);
-  const manifestKindsKey = manifestKinds.join(',');
+  // The feed asks for this manifest's posts (its label), not every event of its kinds (#668)
+  const feedFilterKey = JSON.stringify(manifestPostsFilter(manifest));
 
   // Dynamically import web components and plugins (client-only, avoids SSR issues)
   useEffect(() => {
@@ -71,6 +72,13 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
     // The article view (kind view of 30023)
     import('@stufftr/article/web');
     import('@stufftr/plugin-wiki-entity/web');
+    // The other built-in fields as stubs: they load when a previewed manifest uses them
+    import('@stufftr/list/stub');
+    import('@stufftr/plugin-date/stub');
+    import('@stufftr/plugin-links/stub');
+    import('@stufftr/plugin-payment/stub');
+    import('@stufftr/plugin-profile/stub');
+    import('@stufftr/plugin-qr/stub');
   }, []);
 
   // Let entity pickers ("+ Create") open a composer for the referenced entity manifest
@@ -101,19 +109,18 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
       setCurrentPubkey(pubkey);
       setIsLoadingEvents(true);
 
-      const kinds = manifestKindsKey ? manifestKindsKey.split(',').map((kind) => Number(kind)) : [];
       const relays = await fetchUserRelays(pubkey);
-      const events = await fetchEvents({ authors: [pubkey], kinds, limit: 20 }, relays);
-      if (events.length > 0) {
-        setPublishedEvents(events);
-        cacheEvents(events);
-      }
+      const filter = { ...JSON.parse(feedFilterKey), authors: [pubkey], limit: 20 };
+      const events = await fetchEvents(filter, relays);
+      // Also none: the cached events may be another manifest's
+      setPublishedEvents(events);
+      cacheEvents(events);
     } catch (err) {
       console.warn('Failed to reload signer/feed:', err);
     } finally {
       setIsLoadingEvents(false);
     }
-  }, [manifestKindsKey]);
+  }, [feedFilterKey]);
 
   // Load events: show cache immediately, then fetch from relays
   useEffect(() => {
@@ -152,9 +159,7 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
         return;
       }
 
-      const enrichedData = prepareFormData(manifest, data, (pluginId) =>
-        pluginRegistry.get(pluginId)
-      );
+      const enrichedData = prepareFormData(manifest, data);
 
       const previewManifest: NostrPostManifest = {
         ...manifest,
@@ -166,11 +171,11 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
         createdAt: Math.floor(Date.now() / 1000),
         manifestRef,
         tagSerializer: (value, field) => {
-          const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+          const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
           return plugin?.serializeValue?.(value, field);
         },
         extraTagsFn: (value, field) => {
-          const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+          const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
           return plugin?.extraTags?.(value, field);
         },
       });

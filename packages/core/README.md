@@ -1,0 +1,40 @@
+# @stufftr/core
+
+The base every stufftr package builds on. It has **no dependencies** and no UI: plain functions
+over Nostr events and plain data. Manifests are in [`@stufftr/manifest`](../manifest/README.md).
+Where applesauce has a helper, packages import applesauce directly (ADR-0015); `core` doesn't wrap
+it.
+
+Every module is its own subpath (there is no root entry):
+
+## `@stufftr/core/nostr/*`: Nostr events and standard NIPs
+
+| Module | What |
+|---|---|
+| `event` | `NostrTag`, `UnsignedNostrEvent`, `DisplayableEvent` (NIP-01) |
+| `nip19` | `encodeNaddr`, `decodeNaddr`, `encodeNevent`, `encodeNpub`, `decodeProfile`, LNURL |
+| `nip33` | The newest addressable event per address |
+| `tags` | `dedupeTags`: a tag list without duplicates and without tags another one covers (`["a", addr]` beside `["a", addr, "", "stufftr:venue"]`); `isCoveredBy` |
+| `nip50` | Search (NIP-50) over any fetch function |
+| `nip73` | The `k` tag next to external content ids (`i` tags) |
+| `imeta` | Media metadata tags (NIP-92) |
+| `blossom` | Blossom servers and URLs, upload auth (BUD-01/02/03) |
+| `comments` | Kind-1 replies (NIP-10) and NIP-22 comments |
+| `noteContent` | A note's content as tokens (links, media, mentions) |
+
+## `@stufftr/core/helpers/*`: plain helpers
+
+| Module | What |
+|---|---|
+| `result` | `Result<T, E>`, for expected failures without throwing |
+| `textNormalize` | Slugs, NIP-54 d-tags, comparable words |
+| `textCompletion` | Completions while typing (`@name` mentions) |
+| `proxy` | Where an event comes from (NIP-48 `proxy` tags) |
+| `geohash` | Geohash values and prefix tags |
+| `registry` | `createRegistry<T>()`: items by id, later registration wins (a stub registered after the full item stays below it), `register` returns its unregister, lazy items with `load`, `onChange`; the base of `@stufftr/plugins` and packages' own sorts |
+| `jsonSchema` | `JsonSchema`, the type of contracts |
+
+```ts
+import { decodeNaddr } from '@stufftr/core/nostr/nip19';
+import type { Result } from '@stufftr/core/helpers/result';
+```

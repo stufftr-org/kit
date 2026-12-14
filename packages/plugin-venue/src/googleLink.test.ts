@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { venuePlugin } from './core';
+import { venueFromTags, venuePlugin } from './core';
 import { parseGoogleMapsUrl } from './googleLink';
 import { venueIdentifiers } from './wikiEntity';
 
@@ -59,15 +59,16 @@ describe('Google Maps links', () => {
   it('a venue keeps the CID as an i tag, reads it back, and is identified by it', () => {
     const field = {
       id: 'v',
-      type: 'geo' as const,
+      type: 'geo[]' as const,
+      input: { value: { schema: { maxItems: 1 } } },
       uiPlugin: 'venue',
-      mapTo: { kind: 1, target: 'tag' as const, tagName: 'g' },
+      mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'g' }],
     };
     const venue = { geohash: 'u2fkbx', lat: 50.07, lon: 14.41, name: 'U Fleků', googleCid: '123' };
     const tags = venuePlugin.extraTags?.(venue, field) ?? [];
     expect(tags).toContainEqual(['i', 'gcid:123']);
     expect(tags.some((t) => t[0] === 'r')).toBe(false);
-    const resolved = venuePlugin.resolveFromTags?.([['g', 'u2fkbx'], ...tags], field) as
+    const resolved = venueFromTags([['g', 'u2fkbx'], ...tags], field) as
       | { googleCid?: string }
       | undefined;
     expect(resolved?.googleCid).toBe('123');

@@ -20,7 +20,7 @@ import { CALENDAR_EVENT_MANIFEST, agendaFilters, groupEventsByDay } from '@stuff
 
 `CALENDAR_EVENT_MANIFEST` is ready to use: `<str-post-composer .manifest=${CALENDAR_EVENT_MANIFEST}>`.
 All-day or timed is its publish format. Its fields use the `date`, `venue`, `profile`, `media` and
-`hashtag` plugins, which the composer loads by itself. Its **Source** field marks an event imported
+`hashtag` plugins: import their stubs (`@stufftr/plugin-date/stub`, `@stufftr/plugin-venue/stub`; `@stufftr/web` registers `profile`, `media` and `hashtag`, the CDN bundle all of them) and the composer loads them. Its **Source** field marks an event imported
 from a page (NIP-48 `["proxy", <url>, "web"]`, plus the page as an `r` link, which relays can query);
 views show "Imported from <site>". How to build your own is in
 [MANIFEST.md](../../MANIFEST.md#dates).
@@ -126,8 +126,8 @@ filter misses. `<str-calendar-agenda calendar="31924:…">` is built on these.
 import '@stufftr/calendar/web';
 ```
 
-Defines the elements and plugs them into the views (`@stufftr/plugins/entities`): event actions
-on events made with calendar manifests, and the kind view of 31922/31923.
+Defines the elements and registers them: actions at `event-header` on events made with calendar
+manifests (`@stufftr/plugins/actions`), and the view of kinds 31922/31923 (`@stufftr/plugins/views`).
 
 ### `<str-calendar-agenda>`
 
@@ -174,11 +174,11 @@ kind view of 31922/31923, so a post linking an event (`nostr:naddr…`) shows it
 | `manifest`, `relays` | Default `CALENDAR_EVENT_MANIFEST` and the default relays |
 | `thread`             | The event's own page: also its comments, reactions and update comments (a `<str-post-feed>` of the one event) |
 | `editable`           | An Edit button: the author republishes the event, anyone else suggests the changes as an update comment (applied for the event's editors) |
-| `hide-sections`      | With `thread`, the manifest's `sections` show below the event, e.g. the photos and videos of the event and its comments (`<str-post-sections>`, see [MANIFEST.md](../../MANIFEST.md#sections)); a section's "Add" gets the event's address (`31922\|31923:<pubkey>:<d-tag>`) in its `field`; `hide-sections` hides them |
+| `hide-sections`      | With `thread`, the manifest's `view.sections` show below the event, e.g. the photos and videos of the event and its comments (`<str-post-sections>`, see [MANIFEST.md](../../MANIFEST.md#sections)); a section's "Add" gets the event's address (`31922\|31923:<pubkey>:<d-tag>`) in its `field`; `hide-sections` hides them |
 
 ### Section view `agenda`
 
-`<str-calendar-section-agenda>` is the `agenda` view of page sections (`sections` of a manifest,
+`<str-calendar-section-agenda>` is the `agenda` view of page sections (`view.sections` of a manifest,
 `view: "agenda"`): the section's calendar events from today, e.g. an artist's or a venue's upcoming
 gigs.
 

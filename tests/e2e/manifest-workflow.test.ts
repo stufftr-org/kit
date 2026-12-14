@@ -2,9 +2,13 @@
  * E2E tests for manifest publishing and retrieval workflow
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { coordinateEvents } from '../../packages/core/src/coordinator';
-import { buildManifestATag, eventToManifest, manifestToEvent } from '../../packages/core/src/nip78';
-import type { FormData, NostrPostManifest } from '../../packages/core/src/types';
+import { coordinateEvents } from '../../packages/manifest/src/coordinator';
+import {
+  buildManifestATag,
+  eventToManifest,
+  manifestToEvent,
+} from '../../packages/manifest/src/nip78';
+import type { FormData, NostrPostManifest } from '../../packages/manifest/src/types';
 import { generateMockKeypair, MockNostrRelay, mockSignEvent } from '../helpers/mock-relay';
 
 describe('E2E: Manifest Publishing and Retrieval', () => {
@@ -20,20 +24,21 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
     const manifest: NostrPostManifest = {
       id: 'restaurant-review-v1',
       version: '1.0.0',
-      publishFormats: [{ id: 'default', label: 'Default', kinds: [1, 30078], default: true }],
+      publishFormats: [{ id: 'default', label: 'Default', kinds: [1], default: true }],
       fields: [
         {
           id: 'review',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
         {
           id: 'rating',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
           required: true,
         },
       ],
@@ -57,7 +62,9 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
 
     expect(events).toHaveLength(1);
     const retrieved = eventToManifest(events[0]);
-    expect(retrieved?.manifest).toEqual(manifest);
+    // Published as format 2 (#651), read back without issues
+    expect(retrieved?.manifest).toEqual({ format: 2, ...manifest });
+    expect(retrieved?.issues).toEqual([]);
   });
 
   it('should publish a post using a manifest and link them', async () => {
@@ -71,14 +78,15 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
         {
           id: 'rating',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
         },
       ],
     };
@@ -128,19 +136,20 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
           id: 'review',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'rating',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
         },
         {
           id: 'venue',
           type: 'geo',
           uiPlugin: 'venue',
-          mapTo: { kind: 30078, target: 'content', path: 'venue' },
+          mapTo: [{ kind: 30078, target: 'content', path: 'venue' }],
         },
       ],
     };
@@ -188,13 +197,13 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'location',
           type: 'geo',
           uiPlugin: 'geo',
-          mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
         },
       ],
     };
@@ -236,13 +245,13 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'hashtags',
           type: 'string',
           uiPlugin: 'hashtag',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
@@ -280,7 +289,7 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
           id: 'bio',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 30078, target: 'content', path: 'bio' },
+          mapTo: [{ kind: 30078, target: 'content', path: 'bio' }],
         },
       ],
     };
@@ -324,7 +333,7 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
       ],
     };

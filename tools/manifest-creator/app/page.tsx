@@ -1,8 +1,9 @@
 'use client';
 
-import { resolveManifest } from '@stufftr/core/manifest';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { resolveManifest } from '@stufftr/manifest/manifest';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { useEffect, useRef, useState } from 'react';
+import { AdvancedModeToggle } from '../components/AdvancedModeToggle';
 import { ColorSchemeSwitch } from '../components/ColorSchemeSwitch';
 import { EmbedPanel } from '../components/EmbedPanel';
 import { ManifestEditor } from '../components/ManifestEditor';
@@ -38,7 +39,7 @@ const styles = {
 /** A wiki entity manifest: has wikiConfig, or maps only to kind 30818 */
 function isWikiManifest(m: NostrPostManifest): boolean {
   if ('wikiConfig' in m) return true;
-  const targets = m.fields.flatMap((f) => (f.mapTo ? [f.mapTo].flat() : []));
+  const targets = m.fields.flatMap((f) => f.mapTo);
   return targets.length > 0 && targets.every((t) => t.kind === 30818);
 }
 
@@ -48,11 +49,11 @@ async function fetchParentManifests(
 ): Promise<NostrPostManifest[]> {
   // Example manifests are parents by their id (e.g. the BJCP style list); others come from relays
   await registerEntityManifests();
-  const { getEntityManifest } = await import('@stufftr/wiki');
-  const { fetchManifestByATag } = await import('@stufftr/signer');
+  const { getManifest } = await import('@stufftr/manifest/registered');
+  const { fetchManifestByATag } = await import('@stufftr/manifest/lookup');
   if (signal.aborted) return [];
   const results = await Promise.all(
-    refs.map(async (ref) => getEntityManifest(ref) ?? (await fetchManifestByATag(ref))?.manifest)
+    refs.map(async (ref) => getManifest(ref) ?? (await fetchManifestByATag(ref))?.manifest)
   );
   if (signal.aborted) return [];
   return results.filter((p): p is NostrPostManifest => p !== undefined);
@@ -144,6 +145,7 @@ export default function Home() {
           </div>
           <div className="header-actions">
             <TestModeToggle />
+            <AdvancedModeToggle />
             <ColorSchemeSwitch />
           </div>
         </div>

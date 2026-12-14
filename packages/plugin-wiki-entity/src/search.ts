@@ -1,5 +1,5 @@
-import { nip50Search } from '@stufftr/core/nip50';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { nip50Search } from '@stufftr/core/nostr/nip50';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { fetchEvents } from '@stufftr/signer';
 import {
   DEFAULT_WIKI_RELAYS,

@@ -1,0 +1,147 @@
+/**
+ * @stufftr/manifest/valueSchema - A field's value contract as JSON Schema (#651)
+ *
+ * The contract is `input.value.schema`. Short forms expand into it: `type` (a JSON Schema type, or
+ * one of ours as a `$ref` to the shared definitions; `<type>[]` an array of them) and
+ * `input.options` (the schema's `enum`). A list's length is the schema's `maxItems`: a list plugin
+ * holding one value has `maxItems: 1`, and still holds a list (`listValue`). A given schema with its own `type`, `$ref` or `enum`
+ * replaces the short form (the manifest editor warns, `loadManifest`); one without them refines it
+ * (`minimum`, `maximum`, `default`). Pure: works on any field, loaded or written in code.
+ */
+
+import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
+import type { Result } from '@stufftr/core/helpers/result';
+import { optionValue } from './enumOptions';
+import { formatDef } from './formatDefs';
+import { type SchemaMessages, schemaIssueText } from './schemaMessages';
+import { validateValue } from './schemaValidation';
+import type { BaseFieldType, FieldType, PostField, ValidationError } from './types';
+
+/** What a field's value schema is made of: its short form `type` and its `input` */
+export type ValueField = Pick<PostField, 'type' | 'input'>;
+
+type SchemaObject = { readonly [keyword: string]: unknown };
+
+const isObject = (schema: unknown): schema is SchemaObject =>
+  typeof schema === 'object' && schema !== null && !Array.isArray(schema);
+
+/** Keywords by which a given schema replaces the short form instead of refining it */
+const REPLACING = ['type', '$ref', 'enum', 'const', 'anyOf', 'oneOf', 'allOf'];
+
+/** Whether a field's own schema replaces its short form (`type`) */
+export const replacesShortForm = (field: ValueField): boolean => {
+  const given = field.input?.value?.schema;
+  return isObject(given) && REPLACING.some((keyword) => keyword in given);
+};
+
+/** Whether a type is a list of values (`string[]`) */
+export const isListType = (type: FieldType | undefined): boolean => !!type?.endsWith('[]');
+
+/** The type of one value: `string` for `string[]` */
+export const baseType = (type: FieldType): BaseFieldType =>
+  (isListType(type) ? type.slice(0, -2) : type) as BaseFieldType;
+
+/** The schema of one value of the field's short form */
+function oneValue(field: ValueField): SchemaObject {
+  const base = field.type === undefined ? undefined : baseType(field.type);
+  switch (base) {
+    case 'number':
+      return { type: 'number' };
+    case 'boolean':
+      return { type: 'boolean' };
+    case 'enum':
+      return { enum: (field.input?.options ?? []).map(optionValue) };
+    case 'geo':
+    case 'ref':
+    case 'date':
+    case 'profile':
+      return formatDef(base);
+    case 'object':
+      return { type: 'object' };
+    default:
+      return { type: 'string' };
+  }
+}
+
+/** The schema the short form (`type`, `options`) expands to */
+export function shortFormSchema(field: ValueField): SchemaObject {
+  const one = oneValue(field);
+  return isListType(field.type) ? { type: 'array', items: one } : one;
+}
+
+// Cache: fields are immutable data, their schema computed once
+const schemas = new WeakMap<ValueField, JsonSchema>();
+
+/** The field's value contract: its own schema, the short form, or the short form refined */
+export function valueSchema(field: ValueField): JsonSchema {
+  const cached = schemas.get(field);
+  if (cached !== undefined) return cached;
+  const given = field.input?.value?.schema;
+  const schema =
+    given === undefined || typeof given === 'boolean'
+      ? (given ?? shortFormSchema(field))
+      : replacesShortForm(field)
+        ? given
+        : { ...shortFormSchema(field), ...given };
+  schemas.set(field, schema);
+  return schema;
+}
+
+/** A keyword of the field's schema (`maximum`, `maxItems`, `default`), if it has it */
+export const schemaKeyword = (field: ValueField, keyword: string): unknown => {
+  const schema = valueSchema(field);
+  return isObject(schema) ? schema[keyword] : undefined;
+};
+
+/** A numeric keyword of the field's schema (`minimum`, `maximum`, `maxItems`), if it has it */
+export const schemaNumber = (field: ValueField, keyword: string): number | undefined => {
+  const value = schemaKeyword(field, keyword);
+  return typeof value === 'number' ? value : undefined;
+};
+
+/** Whether the field holds a list: its type is a list type, or its schema an array */
+export const isListField = (field: ValueField): boolean =>
+  isListType(field.type) ||
+  (field.type === undefined && [schemaKeyword(field, 'type')].flat().includes('array'));
+
+/** Whether the field takes several values: a list without `maxItems: 1` */
+export const allowsSeveral = (field: ValueField): boolean =>
+  isListField(field) && schemaNumber(field, 'maxItems') !== 1;
+
+/** Whether a list field with `count` values takes another (`maxItems`) */
+export const canAddItem = (field: ValueField, count: number): boolean =>
+  allowsSeveral(field) && count < (schemaNumber(field, 'maxItems') ?? Number.POSITIVE_INFINITY);
+
+/**
+ * A list field's value as its list. Readers accept both shapes: a single value is the list of it
+ * (NIP-78 JSON content holds one when `maxItems` is 1, and old posts may hold one after a manifest
+ * raised `maxItems`), nothing is the empty list.
+ */
+export const listValue = (value: unknown): unknown[] =>
+  value === undefined || value === null ? [] : Array.isArray(value) ? value : [value];
+
+/** The field's default value (`default` of its schema), prefilled in composers */
+export const fieldDefault = (field: ValueField): unknown => schemaKeyword(field, 'default');
+
+/** Checks a value against the field's contract; the first issue in words, if it fails */
+export function validateFieldValue(
+  field: PostField,
+  value: unknown,
+  messages?: SchemaMessages
+): Result<void, ValidationError> {
+  // JSON has no NaN or Infinity, which number inputs can give: not a number
+  const result =
+    typeof value === 'number' && !Number.isFinite(value)
+      ? { success: false as const, error: [{ keyword: 'type', location: '', limit: 'number' }] }
+      : validateValue(value, valueSchema(field));
+  if (result.success) return result;
+  const [issue] = result.error;
+  return {
+    success: false,
+    error: {
+      field: field.id,
+      message: issue ? schemaIssueText(issue, messages) : 'Invalid value',
+      code: 'INVALID_VALUE',
+    },
+  };
+}

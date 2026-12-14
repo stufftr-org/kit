@@ -3,7 +3,7 @@
  * waiting with it, and the form it gets from `input` (inline JSON or a manifest's address).
  */
 
-import { fetchManifestByATag } from '@stufftr/signer';
+import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import { sendWithFiles } from '../browser/sendFile';
 import { sendFileLater, shouldWait } from '../browser/waitingFiles';
 import { type ChatForm, chatFormOf, parseChatForm } from '../chatForm';

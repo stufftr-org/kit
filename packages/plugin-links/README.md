@@ -39,7 +39,7 @@ A rule (`LinkRule`) is plain JSON:
   a link. `height`: an audio player's height; without it, a 16:9 video.
 - `button`: `name`, `icon` and `brand` colours (hex).
 
-The order: a field's rules (`metadata.rules`), then the app's (`configureLinks({ rules })`), then
+The order: a field's rules (`input.rules`), then the app's (`configureLinks({ rules })`), then
 the built-in ones (`DEFAULT_LINK_RULES`, in `defaultRules.ts`). A rule given again with the same
 `id` replaces the later one.
 
@@ -67,7 +67,7 @@ Lightning address) or spaces is not.
 | `linkEntries(value, field?)`, `linksOf(value, field?)` | The entries (`LinkEntry`: `{ url, label?, icon?, description? }`), or links, of a field's value that its rules can show |
 | `parseLinkEntry(raw)`, `storedEntry(entry)` | An entry from stored data (a link, an object or its JSON); the stored form (the link alone when it has nothing else) |
 | `linksPlugin` | The plugin: `validate`; one entry per tag (JSON when it has a label); profile links also written as `i` tags |
-| `showsUrl(field?, own?)` | Whether a player shows its link: the element's own choice, else the field's `metadata.showUrl`, else the app's setting, else yes |
+| `showsUrl(field?, own?)` | Whether a player shows its link: the element's own choice, else the field's `input.showUrl`, else the app's setting, else yes |
 | `profileLink(link)`   | The profile a link points to, in canonical form: `{ platform, url, handle? }`, or undefined for links that aren't profiles |
 | `profileUrls(links)`  | The canonical profile URLs among links, without repeats                            |
 | `linkFromEmbedCode(text)` | The link in a site's embed code (`<iframe src="…">`), e.g. Bandcamp's; other text as it is |
@@ -89,9 +89,12 @@ Players by provider:
 | Bandcamp   | only `bandcamp.com/EmbeddedPlayer/…` links, or Bandcamp's embed code (Share / Embed): the album or track number is only on the page, not in its link | as given |
 
 
-The field: `type: 'string'` for links (mapped to a tag such as `r`), `type: 'object'` for entries
-with a label or description (in a NIP-78 post's content). Field metadata:
-- `multiple` for several links;
+The field holds a list (#651): `type: 'string[]'` for links (mapped to a tag such as `r`),
+`type: 'object[]'` for entries with a label, icon or description (in a NIP-78 post's content).
+`holdsEntries(field)` tells them apart, and `linkValue(entries, field)` gives a value of the field's
+item shape: links, or entry objects (also for a link without a label, so the value fits
+`items: { type: "object" }`). The value schema's `maxItems` limits the links (`1`: one). Field
+input:
 - `showUrl: false` for players without their link under them;
 - `layout: 'cards'` for each link as a card;
 - `rules` for the field's own rules.
@@ -125,8 +128,8 @@ import '@stufftr/plugin-links/web';
 ```
 
 Defines `<str-link>`, `<str-embed>`, `<str-links-view>` and `<str-links-input>`, and registers the
-plugin with the last two. The composer and view load it by themselves for manifests that use it. It also registers `<str-embed>` as the link view (`registerLinkView`,
-`@stufftr/plugins/entities`) for links with a player, so a post's or comment's YouTube link
+plugin with the last two. The composer and view load it for manifests that use it once its stub is registered (`import '@stufftr/plugin-links/stub'`; the CDN bundle does). It also registers `<str-embed>` as the link view (`registerView` with a `link` target,
+`@stufftr/plugins/views`) for links with a player, so a post's or comment's YouTube link
 shows as the player.
 
 - `<str-link>`: one link (`.url`, or `.entry` with a label, icon and description), as its rule
@@ -143,12 +146,13 @@ shows as the player.
   - The link shows under the player: `show-url="false"` / `.showUrl = false` hides it; unset,
     `showsUrl` decides.
   - Links without a player show as links.
-- `<str-links-view>`: a field's links as `<str-link>`s; cards with `metadata.layout: 'cards'` or
-  `grid-items`, which also makes them items of the parent's grid (a view's `viewLayout: 'cards'`).
+- `<str-links-view>`: a field's links as `<str-link>`s; cards with `input.layout: 'cards'` or
+  `grid-items`, which also makes them items of the parent's grid (a view's `view.layout: 'cards'`).
 - `<str-links-input>`: each link as its preview with Edit and Remove.
   - Edit shows its text box: `https://` may be left out, and pasted embed code becomes its link.
-  - "Label and description" opens its label, icon and description boxes.
-  - "Add link" adds a link with `metadata.multiple`.
+  - "Label and description" opens its label, icon and description boxes, on an `object[]` field
+    only.
+  - "Add link" adds a link while the field takes more (`maxItems`).
   - A Bandcamp page link gets a hint to paste the embed code instead.
 
 They take `messages` (`Partial<LinksMessages>`, defaults in `DEFAULT_LINKS_MESSAGES`) for

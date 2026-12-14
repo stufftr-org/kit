@@ -3,7 +3,7 @@
  * selects, for fields without a plugin input
  */
 
-import type { PostField } from '@stufftr/core/types';
+import type { PostField } from '@stufftr/manifest/types';
 import { html } from 'lit';
 import { renderEnumControl } from './enumControl';
 import type { WikiComposerMessages } from './wikiComposerMessages';
@@ -34,7 +34,7 @@ export function renderNativeControl(
     `;
   }
 
-  if ((f.uiPlugin === 'select' || f.type === 'enum') && f.options?.length) {
+  if ((f.uiPlugin === 'select' || f.type === 'enum') && f.input?.options?.length) {
     return renderEnumControl(f, value, onChange, messages);
   }
 

@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { describe, expect, it, vi } from 'vitest';
 
 const fetchEvents = vi.fn();
@@ -6,13 +6,13 @@ vi.mock('@stufftr/signer', () => ({
   fetchEvents: (...args: unknown[]) => fetchEvents(...args),
 }));
 
-const { pluginRegistry } = await import('@stufftr/plugins/registry');
+const { registerField } = await import('@stufftr/plugins/fields');
 const { wikiEntityPickerPlugin } = await import('./core');
 const { entityItems, entityJsonSchema } = await import('./entityJson');
 const { resolveEntities } = await import('./resolveEntities');
 
 // A link field plugin writing `i` tags for its links (as plugin-links does for profiles)
-pluginRegistry.register({
+registerField({
   id: 'links',
   type: 'string',
   jsonSchema: () => ({ type: 'array', items: { type: 'string' } }),
@@ -33,20 +33,19 @@ const MUSICIAN = {
       type: 'string',
       uiPlugin: 'text',
       required: true,
-      mapTo: { kind: 30818, target: 'table' },
+      mapTo: [{ kind: 30818, target: 'table' }],
     },
     {
       id: 'genres',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
-      mapTo: { kind: 30818, target: 'tag', tagName: 't' },
+      mapTo: [{ kind: 30818, target: 'tag', tagName: 't' }],
     },
     {
       id: 'media',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'links',
-      mapTo: { kind: 30818, target: 'tag', tagName: 'r' },
-      metadata: { multiple: true },
+      mapTo: [{ kind: 30818, target: 'tag', tagName: 'r' }],
     },
   ],
 } as unknown as NostrPostManifest;
@@ -163,10 +162,10 @@ describe('resolveEntities', () => {
 describe('wikiEntityPickerPlugin', () => {
   const field = {
     id: 'performers',
-    type: 'ref' as const,
+    type: 'ref[]' as const,
     uiPlugin: 'wiki-entity-picker',
-    mapTo: { kind: 31923, target: 'tag' as const, tagName: 'a' },
-    metadata: { entityManifest: MUSICIAN, multiple: true },
+    input: { entityManifest: MUSICIAN },
+    mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
   };
 
   it("asks for a list of the entity manifest's items", () => {

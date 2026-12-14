@@ -1,5 +1,5 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { registerField } from '@stufftr/plugins/fields';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WIKI_KIND } from './nip54';
 import { validateWikiForm } from './validate';
@@ -10,9 +10,11 @@ const manifest = (fields: NostrPostManifest['fields']): NostrPostManifest => ({
   fields,
 });
 
+let unregister = () => {};
+
 describe('validateWikiForm', () => {
   afterEach(() => {
-    pluginRegistry.unregister('test-validating');
+    unregister();
   });
 
   it('passes when required fields are filled', () => {
@@ -22,7 +24,7 @@ describe('validateWikiForm', () => {
         type: 'string',
         uiPlugin: 'text',
         required: true,
-        mapTo: { kind: WIKI_KIND, target: 'table' },
+        mapTo: [{ kind: WIKI_KIND, target: 'table' }],
       },
     ]);
     expect(validateWikiForm(m, { name: 'Pliny' })).toBeUndefined();
@@ -36,7 +38,7 @@ describe('validateWikiForm', () => {
         uiPlugin: 'text',
         required: true,
         metadata: { label: 'Name' },
-        mapTo: { kind: WIKI_KIND, target: 'table' },
+        mapTo: [{ kind: WIKI_KIND, target: 'table' }],
       },
     ]);
     expect(validateWikiForm(m, { name: value })).toBe('Name is required');
@@ -50,14 +52,14 @@ describe('validateWikiForm', () => {
         uiPlugin: 'text',
         required: true,
         visibility: { edit: 'hidden' },
-        mapTo: { kind: WIKI_KIND, target: 'table' },
+        mapTo: [{ kind: WIKI_KIND, target: 'table' }],
       },
     ]);
     expect(validateWikiForm(m, {})).toBeUndefined();
   });
 
   it('uses the plugin validate hook when present', () => {
-    pluginRegistry.register({
+    unregister = registerField({
       id: 'test-validating',
       type: 'ref',
       validate: (value: unknown) =>
@@ -70,7 +72,7 @@ describe('validateWikiForm', () => {
         id: 'ref',
         type: 'ref',
         uiPlugin: 'test-validating',
-        mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 'a' },
+        mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 'a' }],
       },
     ]);
     expect(validateWikiForm(m, {})).toBe('Pick one');

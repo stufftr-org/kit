@@ -4,7 +4,7 @@
  * so two people sharing the same thing the same way make the same files.
  */
 
-import type { Result } from '@stufftr/core/types';
+import type { Result } from '@stufftr/core/helpers/result';
 import { buildWebManifest } from '@stufftr/pwa';
 import { embedComponent } from './components';
 

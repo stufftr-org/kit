@@ -4,16 +4,10 @@ import {
   extractMediaUrls,
   isCompressibleImage,
   isRetryableUpload,
-  mediaPlugin,
+  mediaActions,
+  mediaFromText,
   scaledSize,
 } from './core';
-
-const requireMethod = <T>(method: T | undefined, methodName: string): T => {
-  if (!method) {
-    throw new Error(`${methodName} is not implemented`);
-  }
-  return method;
-};
 
 describe('extractMediaUrls', () => {
   it('extracts only image and video URLs', () => {
@@ -41,70 +35,30 @@ describe('extractMediaUrls', () => {
   });
 });
 
-describe('mediaPlugin.enrichFormData', () => {
-  const enrichFormData = requireMethod(mediaPlugin.enrichFormData, 'mediaPlugin.enrichFormData');
-
+describe('media-extract (field action)', () => {
   const field: PostField = {
     id: 'media',
-    type: 'string',
+    type: 'string[]',
     uiPlugin: 'media',
-    mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
   };
 
-  it('does nothing when no source field is configured', () => {
-    const result = enrichFormData(
-      {
-        content: 'See https://example.com/post and https://cdn.example.com/image.jpg',
-        media: ['https://cdn.example.com/image.jpg'],
-      },
-      field
-    );
-
-    expect(result).toEqual({});
+  it('does nothing when the field is attached to no text', () => {
+    expect(mediaFromText({ content: 'https://cdn.example.com/image.jpg' }, field)).toEqual({});
   });
 
-  it('extracts media from attachTo when configured', () => {
-    const result = enrichFormData(
-      {
-        body: 'https://cdn.example.com/photo.webp https://cdn.example.com/video.mp4',
-      },
-      {
-        ...field,
-        attachTo: 'body',
-      }
-    );
-
-    expect(result).toEqual({
+  it('reads media links from the text it is attached to', () => {
+    const formData = {
+      body: 'https://cdn.example.com/photo.webp https://cdn.example.com/video.mp4',
+    };
+    expect(mediaActions[0].run({ formData, field, from: 'body' })).toEqual({
       media: ['https://cdn.example.com/photo.webp', 'https://cdn.example.com/video.mp4'],
     });
   });
 
   it('does nothing when auto extraction is disabled', () => {
-    const result = enrichFormData(
-      {
-        content: 'https://cdn.example.com/image.jpg',
-      },
-      {
-        ...field,
-        metadata: { urlAutoExtract: false },
-      }
-    );
-
-    expect(result).toEqual({});
-  });
-
-  it('supports legacy urlAutoExtractFrom metadata', () => {
-    const result = enrichFormData(
-      {
-        body: 'https://cdn.example.com/image.jpg',
-      },
-      {
-        ...field,
-        metadata: { urlAutoExtractFrom: 'body' },
-      }
-    );
-
-    expect(result).toEqual({ media: ['https://cdn.example.com/image.jpg'] });
+    const off = { ...field, input: { urlAutoExtract: false } };
+    expect(mediaFromText({ content: 'https://cdn.example.com/a.jpg' }, off, 'content')).toEqual({});
   });
 });
 

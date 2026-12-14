@@ -1,7 +1,7 @@
 'use client';
 
-import { toEnumOption } from '@stufftr/core/enumOptions';
-import type { EnumOption, FieldOption, PostField } from '@stufftr/core/types';
+import { toEnumOption } from '@stufftr/manifest/enumOptions';
+import type { EnumOption, FieldOption, PostField } from '@stufftr/manifest/types';
 import { styles } from './fieldEditorStyles';
 
 interface OptionsEditorProps {
@@ -74,8 +74,9 @@ const optionInputStyle = { ...styles.input, minWidth: 0 } as const;
 /** Edits an enum field's options. Renders nothing for other field types. */
 export function OptionsEditor({ field, onChange }: OptionsEditorProps) {
   if (field.type !== 'enum') return null;
-  const options = (field.options ?? []).map(toEnumOption);
-  const setOptions = (next: EnumOption[]) => onChange({ ...field, options: next.map(compact) });
+  const options = (field.input?.options ?? []).map(toEnumOption);
+  const setOptions = (next: EnumOption[]) =>
+    onChange({ ...field, input: { ...field.input, options: next.map(compact) } });
 
   const updateOption = (index: number, key: OptionKey, value: string) =>
     setOptions(options.map((o, i) => (i === index ? { ...o, [key]: value || undefined } : o)));

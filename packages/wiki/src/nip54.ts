@@ -1,16 +1,14 @@
 import { parse, renderDjot } from '@djot/djot';
-import { fieldOptionLabel, matchFieldOption } from '@stufftr/core/enumOptions';
-import { withExternalIdKinds } from '@stufftr/core/nip73';
-import { manifestLabelTags } from '@stufftr/core/nip78';
-import type {
-  NostrPostManifest,
-  NostrTarget,
-  PostField,
-  UnsignedNostrEvent,
-} from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
+import { withAlt } from '@stufftr/manifest/alt';
+import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
+import { manifestLabelTags } from '@stufftr/manifest/nip78';
+import { interpolateTemplate } from '@stufftr/manifest/template';
+import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
+import { baseType } from '@stufftr/manifest/valueSchema';
+import { getField } from '@stufftr/plugins/fields';
 import { escapeInline } from './djotText';
-import { interpolateTemplate } from './identity';
 import {
   type AstDoc,
   buildDjotTable,
@@ -55,7 +53,7 @@ export const STANDARD_WIKI_MANIFEST: NostrPostManifest = {
       id: 'content',
       type: 'string',
       uiPlugin: 'markdown',
-      mapTo: { kind: WIKI_KIND, target: 'content' },
+      mapTo: [{ kind: WIKI_KIND, target: 'content' }],
     },
   ],
 };
@@ -106,8 +104,7 @@ interface WikiEventParts {
 
 const isPresent = (v: unknown): boolean => v !== undefined && v !== null;
 
-const fieldTargets = (field: PostField): NostrTarget[] =>
-  Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+const fieldTargets = (field: PostField): NostrTarget[] => field.mapTo;
 
 /**
  * Applies `wikiConfig` templates. Precedence for the d-tag:
@@ -142,11 +139,11 @@ function addTagTarget(
 ): void {
   // The title template is the sole source of the title tag when present.
   if (tagName === 'title' && parts.generatedTitle !== undefined) return;
-  const plugin = pluginRegistry.get(field.uiPlugin);
+  const plugin = getField(field.uiPlugin);
   const serialize = (v: unknown): string => {
     if (plugin?.serializeValue) return plugin.serializeValue(v, field);
     // A referenced entity without its plugin loaded: its address
-    const [ref] = field.type === 'ref' ? entityRefs(v) : [];
+    const [ref] = baseType(field.type) === 'ref' ? entityRefs(v) : [];
     return ref ? buildWikiATag(ref.resolvedPubkey, ref.dTag) : serializeForTable(v);
   };
 
@@ -167,7 +164,7 @@ function addTagTarget(
  */
 function addTableTarget(parts: WikiEventParts, field: PostField, value: unknown): void {
   // References: one row of wikilinks (see roleRefs)
-  if (field.type === 'ref' || isRoleField(field)) {
+  if (baseType(field.type) === 'ref' || isRoleField(field)) {
     const row = roleRowText(value);
     if (row) parts.tableRows.push([field.id, row]);
     return;
@@ -176,7 +173,7 @@ function addTableTarget(parts: WikiEventParts, field: PostField, value: unknown)
   // Enum rows show the option's label; reading matches it back to the value.
   const text = (item: unknown): string =>
     escapeInline(
-      field.type === 'enum' && typeof item === 'string'
+      baseType(field.type) === 'enum' && typeof item === 'string'
         ? fieldOptionLabel(field, item)
         : serializeForTable(item)
     );
@@ -197,7 +194,7 @@ function addField(parts: WikiEventParts, field: PostField, value: unknown): void
     }
   }
   // Supplemental plugin tags (e.g. `i` tags from wiki-entity-picker), once per field.
-  const plugin = hasTagTarget ? pluginRegistry.get(field.uiPlugin) : undefined;
+  const plugin = hasTagTarget ? getField(field.uiPlugin) : undefined;
   if (plugin?.extraTags) parts.tags.push(...plugin.extraTags(value, field));
 }
 
@@ -229,7 +226,7 @@ export function manifestToWikiEvent(
   const tablePart = buildDjotTable(parts.tableRows);
   const prosePart = parts.proseChunks.join('\n\n').trim();
 
-  return {
+  const event: UnsignedNostrEvent = {
     kind: WIKI_KIND,
     created_at: config.createdAt ?? Math.floor(Date.now() / 1000),
     // NIP-73: a `k` tag per kind of the page's `i` tags
@@ -240,6 +237,8 @@ export function manifestToWikiEvent(
     content: [wikiLead(manifest, formData), tablePart, prosePart].filter(Boolean).join('\n\n'),
     pubkey: config.pubkey ?? '',
   };
+  // NIP-31: a short summary for clients that don't show wiki pages (#476)
+  return withAlt(event, manifest, formData);
 }
 
 /**
@@ -257,7 +256,7 @@ function castValues(
 }
 
 function readTagTarget(event: WikiEvent, field: PostField, tagName: string): unknown {
-  const plugin = pluginRegistry.get(field.uiPlugin);
+  const plugin = getField(field.uiPlugin);
   const resolved = plugin?.resolveFromTags?.(event.tags, field); // All tags; undefined: the default
   if (resolved !== undefined) return resolved;
 

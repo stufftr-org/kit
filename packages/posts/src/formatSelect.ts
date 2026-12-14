@@ -3,8 +3,8 @@
  * photos make a photo post, a video a video post, a portrait video a short video.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { getField } from '@stufftr/plugins/fields';
 
 /**
  * The format whose `select` fits every file of its field (as the field's plugin describes them,
@@ -18,7 +18,7 @@ export function selectedFormatFor(
   const fitting = (manifest.publishFormats ?? []).filter(({ select }) => {
     if (!select) return false;
     const field = manifest.fields.find((f) => f.id === select.field);
-    const describe = field && pluginRegistry.get(field.uiPlugin)?.describeMedia;
+    const describe = field && getField(field.uiPlugin)?.describeMedia;
     const files = field && describe ? describe(formData[field.id], field) : [];
     return (
       files.length > 0 &&

@@ -10,16 +10,11 @@
  *   4. On selection: runs resolver → creates WikiEntityData → dispatches 'str-value-changed'
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import './entityView';
 import './pagePublish';
-import {
-  DEFAULT_WIKI_RELAYS,
-  defaultResolver,
-  entityCreatorFor,
-  resolveEntityManifest,
-} from '@stufftr/wiki';
+import { DEFAULT_WIKI_RELAYS, defaultResolver, entityCreatorFor } from '@stufftr/wiki';
 import type { CreatedEntity, WikiEvent } from '@stufftr/wiki';
 import { html, nothing } from 'lit';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -33,11 +28,11 @@ import {
   createTarget,
   entityDataOf,
   entityPrefill,
-  entitySnippet,
   entityTypeAffixes,
   entityTypeDTag,
-  getEntityManifest,
   pickedEntities,
+  pickerValue,
+  takesSeveral,
   wikiEntityPickerPlugin,
 } from './core';
 import {
@@ -46,21 +41,30 @@ import {
 } from './pickerMessages';
 import { needsPageLinks, withPageLinks } from './eventLinks';
 import { renderModal } from './modal';
-import { entityFromPageForm, type PageForm, withEntity } from './pageDraft';
+import { entityFromPageForm, type PageForm, plannedEntities, withEntity } from './pageDraft';
+import { renderPlanned, renderResult } from './pickerResults';
 import { confirmMatch, rejectMatch } from './entityMatch';
 import { isShown, renderMatchActions, renderPickedChip } from './pickedChip';
 import { type EntitySearchResult, searchEntities } from './search';
+import type { PostField } from '@stufftr/plugins/types';
 import { pickerStyles } from './webStyles';
+import { registerAction } from '@stufftr/plugins/actions';
+import { registerField, getField } from '@stufftr/plugins/fields';
+import { wikiEntityActions } from './entityActions';
 
 @customElement('wiki-entity-picker')
 export class WikiEntityPicker extends StrElement {
   static override styles = [...strStyles, pickerStyles];
-  /** One entity, or a list with `metadata.multiple` */
+  /** The field's entities (`ref[]`; a single one is read as one, `pickerValue`) */
   @property({ attribute: false })
   value?: WikiEntityData | WikiEntityData[];
 
   @property({ attribute: false })
-  field?: { id: string; required?: boolean; metadata?: Record<string, unknown> };
+  field?: { id: string; type?: string; required?: boolean; input?: Record<string, unknown> };
+
+  /** The form's manifest and data (the composer's): pages filled in in other fields (#668) */
+  @property({ attribute: false }) manifest?: NostrPostManifest;
+  @property({ attribute: false }) formData?: Record<string, unknown>;
 
   /** Overrides for the picker's user-facing text (e.g. translations) */
   @property({ attribute: false })
@@ -90,14 +94,15 @@ export class WikiEntityPicker extends StrElement {
   }
 
   private get _config(): WikiEntityPickerConfig {
-    return (this.field?.metadata as WikiEntityPickerConfig | undefined) ?? {};
+    return (this.field?.input as WikiEntityPickerConfig | undefined) ?? {};
   }
 
   private get _picked(): WikiEntityData[] {
     return pickedEntities(this.value);
   }
 
-  private _emit(value: WikiEntityData | WikiEntityData[] | undefined): void {
+  private _emit(entities: WikiEntityData | WikiEntityData[] | undefined): void {
+    const value = pickerValue(this.field, entities);
     this.value = value;
     this.dispatchEvent(
       new CustomEvent('str-value-changed', { detail: { value }, bubbles: true, composed: true })
@@ -110,7 +115,7 @@ export class WikiEntityPicker extends StrElement {
 
   /** d-tag prefix/suffix of the picked entity type; empty if the manifest isn't known */
   private get _affixes(): EntityTypeAffixes {
-    const manifest = getEntityManifest(this._config.entityManifest);
+    const manifest = getManifest(this._config.entityManifest);
     return manifest ? entityTypeAffixes(manifest) : { prefix: '', suffix: '' };
   }
 
@@ -153,8 +158,8 @@ export class WikiEntityPicker extends StrElement {
   override updated(changed: Map<string, unknown>): void {
     if (!changed.has('field')) return;
     const ref = this._config.entityManifest;
-    if (ref && !getEntityManifest(ref)) {
-      void resolveEntityManifest(ref).then((manifest) => manifest && this.requestUpdate());
+    if (ref && !getManifest(ref)) {
+      void resolveManifestRef(ref).then((manifest) => manifest && this.requestUpdate());
     }
   }
 
@@ -169,7 +174,7 @@ export class WikiEntityPicker extends StrElement {
     this._searching = true;
     try {
       const results = await searchEntities(this._query, {
-        entityManifest: getEntityManifest(this._config.entityManifest),
+        entityManifest: getManifest(this._config.entityManifest),
         relays: this._relays,
       });
       if (searchId !== this._searchId) return;
@@ -195,7 +200,7 @@ export class WikiEntityPicker extends StrElement {
 
     this._results = [];
     this._query = '';
-    if (!this._config.multiple) {
+    if (!takesSeveral(this.field)) {
       this._emit(entityData);
       return;
     }
@@ -205,9 +210,22 @@ export class WikiEntityPicker extends StrElement {
     this._emit([...others, entityData]);
   }
 
+  /** Pages filled in in other fields of this type whose name has the query */
+  private get _planned(): WikiEntityData[] {
+    if (this._query.length < this._minLen || !this.field) return [];
+    return plannedEntities(this.manifest, this.formData, this.field as PostField, this._query);
+  }
+
+  /** The same page as in the other field: created once, with the post */
+  private _pickPlanned(entity: WikiEntityData): void {
+    this._results = [];
+    this._query = '';
+    this._emit(takesSeveral(this.field) ? [...this._picked, entity] : entity);
+  }
+
   /** Removes one picked entity (a list) or the selection */
   private _remove(entity: WikiEntityData): void {
-    if (!this._config.multiple) {
+    if (!takesSeveral(this.field)) {
       this._emit(undefined);
       return;
     }
@@ -217,7 +235,7 @@ export class WikiEntityPicker extends StrElement {
 
   /** Opens the create dialog for an unlinked entity, with its name and links */
   private _createFor(entity: WikiEntityData): void {
-    const manifest = getEntityManifest(this._config.entityManifest);
+    const manifest = getManifest(this._config.entityManifest);
     if (!manifest) return;
     this._creating = {
       manifest,
@@ -251,7 +269,7 @@ export class WikiEntityPicker extends StrElement {
       })
     );
     if (!proceed) return;
-    const manifest = getEntityManifest(this._config.entityManifest);
+    const manifest = getManifest(this._config.entityManifest);
     if (manifest) {
       this._creating = {
         manifest,
@@ -308,8 +326,11 @@ export class WikiEntityPicker extends StrElement {
     const creating = this._creating;
     if (!creating) return;
     const entity = entityFromPageForm(creating.manifest, e.detail, creating.replaces);
+    // Picked: the search that offered "+ Create" is done (#668)
+    this._results = [];
+    this._query = '';
     this._emit(
-      this._config.multiple ? withEntity(this._picked, entity, creating.replaces) : entity
+      takesSeveral(this.field) ? withEntity(this._picked, entity, creating.replaces) : entity
     );
     this._creating = undefined;
   }
@@ -351,7 +372,7 @@ export class WikiEntityPicker extends StrElement {
     const dTag = this._previewDTag;
     if (!dTag) return nothing;
     // Unknown types: <str-wiki-view> shows the article text (STANDARD_WIKI_MANIFEST)
-    const manifest = getEntityManifest(this._config.entityManifest);
+    const manifest = getManifest(this._config.entityManifest);
     // A picked entity whose page was found automatically: the user says whether it's theirs
     const found = this._picked.find((e) => !e.unlinked && e.dTag === dTag);
     return this._renderModal(
@@ -378,7 +399,7 @@ export class WikiEntityPicker extends StrElement {
   private _settleMatch(entity: WikiEntityData, settled: WikiEntityData): void {
     this._previewDTag = undefined;
     this._emit(
-      this._config.multiple ? this._picked.map((e) => (e === entity ? settled : e)) : settled
+      takesSeveral(this.field) ? this._picked.map((e) => (e === entity ? settled : e)) : settled
     );
   }
 
@@ -400,45 +421,9 @@ export class WikiEntityPicker extends StrElement {
     `;
   }
 
-  private _renderResult({ event, versions }: EntitySearchResult) {
-    const dTag = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
-    const title = event.tags.find((t) => t[0] === 'title')?.[1] ?? dTag;
-    const snippet = entitySnippet(event.tags, event.content);
-    const select = () => this._onSelect(event);
-    return html`
-      <div
-        role="option"
-        class="result-item"
-        @click=${select}
-        @keydown=${(e: KeyboardEvent) => {
-          if (e.key === ' ' || e.key === 'Enter') {
-            e.preventDefault();
-            select();
-          }
-        }}
-        tabindex="0"
-      >
-        <div class="result-main">
-          <div class="result-line">
-            <span class="result-title">${title}</span>
-            <span class="result-meta">
-              ${new Date(event.created_at * 1000).toLocaleDateString()} ·
-              ${this._m.versions(versions)}
-            </span>
-          </div>
-          <div class="result-line">
-            <span class="result-slug">${dTag}</span>
-            ${snippet ? html`<span class="result-snippet">${snippet}</span>` : nothing}
-          </div>
-        </div>
-        ${this._previewButton(dTag)}
-      </div>
-    `;
-  }
-
   override render() {
     const picked = this._picked;
-    if (picked.length > 0 && !this._config.multiple) {
+    if (picked.length > 0 && !takesSeveral(this.field)) {
       return html`<div class="picked">${this._renderPicked(picked[0] as WikiEntityData)}</div>
         ${this._renderPreview()}`;
     }
@@ -465,7 +450,15 @@ export class WikiEntityPicker extends StrElement {
             ? html`
               <div class="dropdown str-menu" part="menu" role="listbox">
                 ${this._searching ? html`<div class="status-row">${this._m.searching}</div>` : nothing}
-                ${this._results.map((result) => this._renderResult(result))}
+                ${renderPlanned(this._planned, this._m, (e) => this._pickPlanned(e))}
+                ${this._results.map((r) =>
+                  renderResult(
+                    r,
+                    this._m,
+                    () => this._onSelect(r.event),
+                    (d) => this._previewButton(d)
+                  )
+                )}
                 ${
                   !this._searching && this._query.length >= this._minLen
                     ? this._renderCreateOption()
@@ -482,15 +475,12 @@ export class WikiEntityPicker extends StrElement {
   }
 }
 
-// Register plugin and set its elements: the input, the view, and the pages to create
-const tagNames = {
-  inputTagName: 'wiki-entity-picker',
-  viewTagName: 'str-wiki-entity-view',
-  publishSummaryTagName: 'str-wiki-entity-publish',
-};
-const entry = pluginRegistry.get('wiki-entity-picker');
+// Register the plugin and set its elements (the input, the view), and its field actions
+const tagNames = { inputTagName: 'wiki-entity-picker', viewTagName: 'str-wiki-entity-view' };
+const entry = getField('wiki-entity-picker');
 if (entry) Object.assign(entry, tagNames);
-else pluginRegistry.register({ ...wikiEntityPickerPlugin, ...tagNames });
+else registerField({ ...wikiEntityPickerPlugin, ...tagNames });
+for (const action of wikiEntityActions) registerAction(action);
 
 declare global {
   interface HTMLElementTagNameMap {

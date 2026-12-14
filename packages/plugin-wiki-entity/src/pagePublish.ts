@@ -2,7 +2,8 @@
  * @stufftr/plugin-wiki-entity - <str-wiki-entity-publish>: next to the publish button
  * (publishSummaryTagName), a checkbox per picked entity without a page: create its page when the
  * post is published (`createPage`, see `createEntityPage`). Ticked for entities with links; one
- * known only by its name is left for the user to tick. Pages found automatically and not checked
+ * known only by its name is left for the user to tick; one whose page was filled in in the picker's
+ * dialog isn't listed: that was the choice (#668). Pages found automatically and not checked
  * yet are listed too (`match`), to check in the picker's preview.
  */
 
@@ -34,7 +35,7 @@ export class StrWikiEntityPublish extends StrElement {
   `,
   ];
 
-  /** The picker's value: one entity, or a list (`metadata.multiple`) */
+  /** The picker's value: its list of entities (a single one is read as one) */
   @property({ attribute: false }) value: WikiEntityData | WikiEntityData[] | null = null;
   @property({ attribute: false }) field: PostField | null = null;
   /** Overrides for the user-facing text */
@@ -51,7 +52,7 @@ export class StrWikiEntityPublish extends StrElement {
   override render() {
     const m = { ...DEFAULT_WIKI_ENTITY_PICKER_MESSAGES, ...this.messages };
     const picked = pickedEntities(this.value);
-    const withoutPage = picked.filter((e) => e.unlinked && e.displayName);
+    const withoutPage = picked.filter((e) => e.unlinked && e.displayName && !e.filled);
     const unconfirmed = picked.filter(isUnconfirmed);
     if (!withoutPage.length && !unconfirmed.length) return nothing;
     return html`<div class="pages str-card" part="card">

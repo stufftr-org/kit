@@ -8,8 +8,8 @@
  * on it with their manifest (a calendar event, an article).
  */
 
-import { filterLatestAddressableEvents } from '@stufftr/core/nip33';
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { isAddress, targetFilters } from '@stufftr/posts';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
@@ -86,7 +86,7 @@ export class NostrPostAddress extends StrElement {
 
   /** The manifest's sections, on the event's own page */
   _renderSections() {
-    const sections = this.manifest?.sections;
+    const sections = this.manifest?.view?.sections;
     if (!sections?.length || !this.thread || this.hideSections) return nothing;
     if (!isAddress(this.address)) return nothing;
     return html`<str-post-sections

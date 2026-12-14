@@ -20,7 +20,7 @@ import {
   type ShownMention,
   showMentions,
   unshowMentions,
-} from '@stufftr/core/textCompletion';
+} from '@stufftr/core/helpers/textCompletion';
 import type { PostField, TextCompletion } from '@stufftr/plugins/types';
 import { StrElement } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';

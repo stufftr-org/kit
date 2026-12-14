@@ -16,13 +16,14 @@ export interface KeptFiles {
   tooLarge: string[];
 }
 
-/** Keeps the files; `waiting` are already kept, toward `maxFiles` (default 10) */
+/** Keeps the files; `waiting` are already kept, toward `max` (the field's `maxFiles`, default 10) */
 export async function keepFiles(
   files: readonly File[],
   config: MediaPluginConfig = {},
-  waiting = 0
+  waiting = 0,
+  max = 10
 ): Promise<KeptFiles> {
-  const room = Math.max(0, (config.maxFiles ?? 10) - waiting);
+  const room = Math.max(0, max - waiting);
   const maxSize = config.maxSize ?? DEFAULT_MAX_SIZE;
   const quality = uploadQuality(config);
   const kept: KeptFiles = { urls: [], tooLarge: [] };

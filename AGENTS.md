@@ -26,7 +26,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 
 - Elements, primitive classes and tokens use the `str-` prefix (`<str-post-view>`, `str-button`,
   `--str-color-primary`; ADR-0017); TypeScript names that carry it too (`StrElement`, `strStyles`).
-- Data written to relays uses the `stufftr` namespace (`NAMESPACE` in `@stufftr/core/nip78`); code
+- Data written to relays uses the `stufftr` namespace (`NAMESPACE` in `@stufftr/manifest/nip78`); code
   that reads it also accepts `nostr-post` from before the rename (`NAMESPACES`, #648).
 - DOM events of elements use the element prefix (`str-post-published`); events on `window` the
   namespace (`stufftr:signing`).
@@ -60,8 +60,9 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 
 ### Dependencies
 
-- Framework agnostic: `@stufftr/core` has zero dependencies, and core/plugin logic must not
-  depend on React, Lit or the DOM. Framework code lives in `web`/`react` and in plugins'
+- Framework agnostic: `@stufftr/core` has zero dependencies (where applesauce has a helper, the
+  packages that need it import applesauce, and `core` doesn't wrap it), and manifest, core and
+  plugin logic must not depend on React, Lit or the DOM. Framework code lives in `web`/`react` and in plugins'
   `web` entry points.
 - A package's main entry (its logic) never imports its `/web` or `/react` entry, Lit, React or
   the DOM; `/web` and `/react` build on the main entry, not the other way round. Logic a UI needs
@@ -104,16 +105,22 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   depends on nothing of ours. Main entry framework-free (tokens as data, generated CSS, names);
   `/web` for Lit; later `/react`, `/react-native` or other UI libraries on the same tokens.
   `@stufftr/react` wraps the Lit components.
-- `@stufftr/core`, `signer`, `plugins`, `posts`, `web` (and `react`, `cdn`): the base. `posts` is
+- `@stufftr/core`: the base every package builds on, no dependencies (ADR-0011): Nostr events and
+  standard NIP helpers under `/nostr/*` (`nip19`, `comments`, `imeta`, …), plain helpers under
+  `/helpers/*` (`result`, `textNormalize`, …).
+- `@stufftr/manifest`: everything about manifests: the format, merging, mappings, storing
+  (`nip78`), finding a post's manifest (`lookup`), validation, the coordinator, update comments.
+  Framework-free; built on `core` and `signer` (for fetching).
+- `signer`, `plugins`, `posts`, `web` (and `react`, `cdn`): the base above them. `posts` is
   the UI-free logic of posts (kind 1 and manifest-made events, NIP-78 included): publishing,
   replies, threads, reactions, feeds, update comments; `web` (Lit) and `react` build their
   components on it and keep only components, templates and styles. `web` knows posts, the
-  outbox (a post whose files upload later is queued there) and the registries; it never depends on a domain package. One exception: plugin autoload (`pluginAutoLoad.ts`) lazy-loads a field's `/web`
-  entry by its `uiPlugin` id, also from a domain package that provides the field (`list`), so a
-  manifest's fields work in any app; it never imports a domain's code statically.
+  outbox (a post whose files upload later is queued there) and the registries; it never depends on a domain package. A field's `/web` entry loads by its `uiPlugin`
+  id from the stub its package registers (`/stub`, `registerField` with `load`; #650), also from a
+  domain package that provides the field (`list`), so `web` never imports a domain's code.
 - `@stufftr/local`: events on the device beside the relays: the outbox, posts published later
   (drafts, timed posts, upload later), and private spaces. Depends only on
-  `signer`, so it could move out of the repo; the other packages use it through its small API.
+  `signer` and `core` (no dependencies), so it could move out of the repo; the other packages use it through its small API.
 - `@stufftr/chat`: chats of one account over transports (NIP-17, 28, 29; `chat-marmot` adds Marmot's
   MLS groups, so apps without it don't load that code). A domain: it uses `web`'s field plugins in
   messages; `web` never depends on it.
@@ -124,7 +131,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   `/web`: its input and view).
 - `@stufftr/<domain>` (`wiki`, `calendar`, `list`): a NIP or domain of its own: its kinds, reading
   and publishing, event actions, and its own elements. Domains plug into `web` through
-  `@stufftr/plugins/entities` (`registerKindView`, `registerEventAction`, `registerSectionView`, entity manifests), and may
+  `@stufftr/plugins` (`registerView`, `registerAction`, `registerField`) and `@stufftr/manifest/registered` (entity manifests), and may
   provide fields and depend on field plugins, never the other way round.
 
 ## Packages are the product
@@ -191,7 +198,7 @@ not a dependency.
 - When a change adds or changes public API (exports, component properties/events, plugin
   hooks), update the package README in the same commit; for the CDN bundle also
   packages/cdn/README.md's export list. Plugin hooks are documented in PLUGINS.md.
-- Manifest keys (manifest, field, plugin `metadata`, `wikiConfig`) are documented in MANIFEST.md.
+- Manifest keys (manifest, field, plugin `input`, `wikiConfig`) are documented in MANIFEST.md.
   What a specific manifest's fields mean belongs in the manifest itself: `metadata.description`
   of the manifest and of each field, not in a README.
 - When a change alters behaviour a doc describes, fix that doc. Don't add new docs for it;

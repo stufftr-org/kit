@@ -1,4 +1,6 @@
 /** The user's one standard bookmarks list (NIP-51), shown by most clients as "Bookmarks" */
+
+import type { PublishEvent } from '@stufftr/plugins/actions';
 export const BOOKMARKS_KIND = 10003;
 /** Named bookmark sets (NIP-51), many per user: "Want to go", "Favourite pubs" */
 export const BOOKMARK_SET_KIND = 30003;
@@ -69,4 +71,9 @@ export interface ListRelayOptions {
   relays?: string[];
   /** Default BOOKMARK_LISTS */
   listKind?: ListKind;
+  /**
+   * Signs and publishes instead of the signer, e.g. an action's `publish` (its output contract
+   * checked first, #598); rejects when no relay took it
+   */
+  publish?: PublishEvent;
 }

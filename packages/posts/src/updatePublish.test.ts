@@ -1,4 +1,5 @@
-import type { DisplayableEvent, NostrPostManifest } from '@stufftr/core/types';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchLinkedEvents } from './linkedEvents';
 import { publishUpdateComment } from './updatePublish';

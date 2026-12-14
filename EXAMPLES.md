@@ -13,15 +13,16 @@ This document provides comprehensive examples for using stufftr across different
 
 ## Core Package Examples
 
-The `@stufftr/core` package provides headless logic for manifest-driven event coordination.
+The `@stufftr/manifest` package provides headless logic for manifest-driven event coordination.
 
 ### Example 1: Simple Post (Kind 1)
 
 The simplest use case - creating a basic text post.
 
 ```typescript
-import { coordinateEvents, validateManifest } from "@stufftr/core";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest } from "@stufftr/manifest/manifest";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 // Define manifest
 const simplePostManifest: NostrPostManifest = {
@@ -35,7 +36,7 @@ const simplePostManifest: NostrPostManifest = {
       id: "content",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
   ],
@@ -69,8 +70,8 @@ if (result.success) {
 A complete example showing how to create a restaurant review that splits data across Kind 1 (social) and Kind 30078 (structured data).
 
 ```typescript
-import { coordinateEvents } from "@stufftr/core/coordinator";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const restaurantReviewManifest: NostrPostManifest = {
   id: "restaurant-review-v1",
@@ -83,49 +84,49 @@ const restaurantReviewManifest: NostrPostManifest = {
       id: "reviewText",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
     {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
-      mapTo: { kind: 1, target: "tag", tagName: "r" },
+      input: { value: { schema: { minimum: 1, maximum: 5 } } },
+      mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
       required: true,
-      metadata: { min: 1, max: 5 },
     },
     {
       id: "venueName",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "venue.name" },
+      mapTo: [{ kind: 30078, target: "content", path: "venue.name" }],
       required: true,
     },
     {
       id: "venueAddress",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "venue.address" },
+      mapTo: [{ kind: 30078, target: "content", path: "venue.address" }],
     },
     {
       id: "location",
       type: "geo",
       uiPlugin: "map",
-      mapTo: { kind: 30078, target: "content", path: "venue.location" },
+      mapTo: [{ kind: 30078, target: "content", path: "venue.location" }],
     },
     {
       id: "cuisine",
       type: "enum",
       uiPlugin: "select",
-      mapTo: { kind: 30078, target: "content", path: "venue.cuisine" },
-      options: [
+      input: { options: [
         "Italian",
         "Japanese",
         "Mexican",
         "American",
         "French",
         "Other",
-      ],
+      ] },
+      mapTo: [{ kind: 30078, target: "content", path: "venue.cuisine" }],
     },
   ],
 };
@@ -157,7 +158,7 @@ if (result.success) {
 ### Example 3: Long-Form Article (Kind 30023)
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const articleManifest: NostrPostManifest = {
   id: "article-v1",
@@ -170,33 +171,33 @@ const articleManifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30023, target: "tag", tagName: "title" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
       required: true,
     },
     {
       id: "summary",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 30023, target: "tag", tagName: "summary" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "summary" }],
     },
     {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 30023, target: "content" },
+      mapTo: [{ kind: 30023, target: "content" }],
       required: true,
     },
     {
       id: "coverImage",
       type: "string",
       uiPlugin: "media",
-      mapTo: { kind: 30023, target: "tag", tagName: "image" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
     },
     {
       id: "publishedAt",
       type: "number",
       uiPlugin: "datetime",
-      mapTo: { kind: 30023, target: "tag", tagName: "published_at" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "published_at" }],
     },
   ],
 };
@@ -316,7 +317,7 @@ When a `manifestRef` is provided the components will fetch the manifest (once, c
         id: "content",
         type: "string",
         uiPlugin: "textarea",
-        mapTo: { kind: 1, target: "content" },
+        mapTo: [{ kind: 1, target: "content" }],
         required: true,
       },
     ],
@@ -473,7 +474,7 @@ export default App;
 
 ```tsx
 import { NostrPostFeed, NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const customManifest: NostrPostManifest = {
   id: "blog-post-v1",
@@ -486,14 +487,14 @@ const customManifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 1, target: "tag", tagName: "title" },
+      mapTo: [{ kind: 1, target: "tag", tagName: "title" }],
       required: true,
     },
     {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
   ],
@@ -546,7 +547,7 @@ function StyledComposer({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { useNostrAuth, useNostrSigner } from "@stufftr/react";
-import { coordinateEvents } from "@stufftr/core/coordinator";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
 
 function CustomPostForm() {
   const { pubkey } = useNostrAuth();
@@ -573,7 +574,7 @@ function CustomPostForm() {
             id: "content",
             type: "string",
             uiPlugin: "textarea",
-            mapTo: { kind: 1, target: "content" },
+            mapTo: [{ kind: 1, target: "content" }],
             required: true,
           },
         ],
@@ -636,7 +637,7 @@ import {
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const reviewManifest: NostrPostManifest = {
   id: "product-review-v1",
@@ -649,22 +650,22 @@ const reviewManifest: NostrPostManifest = {
       id: "reviewText",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
     },
     {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
-      mapTo: { kind: 1, target: "tag", tagName: "r" },
+      input: { value: { schema: { minimum: 1, maximum: 5 } } },
+      mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
       required: true,
-      metadata: { min: 1, max: 5 },
     },
     {
       id: "productName",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "product.name" },
+      mapTo: [{ kind: 30078, target: "content", path: "product.name" }],
       required: true,
     },
   ],
@@ -723,7 +724,7 @@ export function ReviewApp() {
 // App.tsx
 import { useState } from "react";
 import { NostrPostComposer, useNostrAuth } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 const manifests: Record<string, NostrPostManifest> = {
   simplePost: {
@@ -737,7 +738,7 @@ const manifests: Record<string, NostrPostManifest> = {
         id: "content",
         type: "string",
         uiPlugin: "textarea",
-        mapTo: { kind: 1, target: "content" },
+        mapTo: [{ kind: 1, target: "content" }],
         required: true,
       },
     ],
@@ -753,14 +754,14 @@ const manifests: Record<string, NostrPostManifest> = {
         id: "title",
         type: "string",
         uiPlugin: "text",
-        mapTo: { kind: 30023, target: "tag", tagName: "title" },
+        mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
         required: true,
       },
       {
         id: "content",
         type: "string",
         uiPlugin: "markdown",
-        mapTo: { kind: 30023, target: "content" },
+        mapTo: [{ kind: 30023, target: "content" }],
         required: true,
       },
     ],
@@ -846,7 +847,7 @@ A simpler example using just Kind 30023 (long-form content).
 ### Manifest
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 export const articleManifest: NostrPostManifest = {
   id: "article-v1",
@@ -859,27 +860,27 @@ export const articleManifest: NostrPostManifest = {
       id: "title",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30023, target: "tag", tagName: "title" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
       required: true,
     },
     {
       id: "summary",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 30023, target: "tag", tagName: "summary" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "summary" }],
     },
     {
       id: "content",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 30023, target: "content" },
+      mapTo: [{ kind: 30023, target: "content" }],
       required: true,
     },
     {
       id: "coverImage",
       type: "string",
       uiPlugin: "media",
-      mapTo: { kind: 30023, target: "tag", tagName: "image" },
+      mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
     },
   ],
   metadata: {
@@ -894,7 +895,7 @@ export const articleManifest: NostrPostManifest = {
 ### Usage
 
 ```typescript
-import { coordinateEvents } from "@stufftr/core/coordinator";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
 import { articleManifest } from "./article-manifest";
 
 const formData = {
@@ -916,7 +917,7 @@ if (result.success) {
 A manifest for storing venue information (restaurants, cafes, etc.).
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 export const venueManifest: NostrPostManifest = {
   id: "venue-v1",
@@ -929,59 +930,59 @@ export const venueManifest: NostrPostManifest = {
       id: "name",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "name" },
+      mapTo: [{ kind: 30078, target: "content", path: "name" }],
       required: true,
     },
     {
       id: "description",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 30078, target: "content", path: "description" },
+      mapTo: [{ kind: 30078, target: "content", path: "description" }],
     },
     {
       id: "category",
       type: "enum",
       uiPlugin: "select",
-      mapTo: { kind: 30078, target: "content", path: "category" },
-      options: ["Restaurant", "Cafe", "Bar", "Shop", "Park", "Museum", "Other"],
+      input: { options: ["Restaurant", "Cafe", "Bar", "Shop", "Park", "Museum", "Other"] },
+      mapTo: [{ kind: 30078, target: "content", path: "category" }],
       required: true,
     },
     {
       id: "address",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "address.street" },
+      mapTo: [{ kind: 30078, target: "content", path: "address.street" }],
     },
     {
       id: "city",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "address.city" },
+      mapTo: [{ kind: 30078, target: "content", path: "address.city" }],
     },
     {
       id: "country",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "address.country" },
+      mapTo: [{ kind: 30078, target: "content", path: "address.country" }],
     },
     {
       id: "location",
       type: "geo",
       uiPlugin: "map",
-      mapTo: { kind: 30078, target: "content", path: "coordinates" },
+      mapTo: [{ kind: 30078, target: "content", path: "coordinates" }],
       required: true,
     },
     {
       id: "website",
       type: "string",
       uiPlugin: "url",
-      mapTo: { kind: 30078, target: "content", path: "website" },
+      mapTo: [{ kind: 30078, target: "content", path: "website" }],
     },
     {
       id: "phone",
       type: "string",
       uiPlugin: "tel",
-      mapTo: { kind: 30078, target: "content", path: "contact.phone" },
+      mapTo: [{ kind: 30078, target: "content", path: "contact.phone" }],
     },
   ],
   metadata: {
@@ -998,7 +999,7 @@ export const venueManifest: NostrPostManifest = {
 ### Helper: Validate Manifest
 
 ```typescript
-import { validateManifest } from "@stufftr/core/manifest";
+import { validateManifest } from "@stufftr/manifest/manifest";
 
 const validation = validateManifest(myManifest);
 
@@ -1013,7 +1014,7 @@ if (!validation.success) {
 ### Helper: Get Required Fields
 
 ```typescript
-import { getRequiredFields } from "@stufftr/core/manifest";
+import { getRequiredFields } from "@stufftr/manifest/manifest";
 
 const requiredFields = getRequiredFields(restaurantReviewManifest);
 console.log(
@@ -1026,7 +1027,7 @@ console.log(
 ### Helper: Get Fields by Kind
 
 ```typescript
-import { getFieldsByKind } from "@stufftr/core/manifest";
+import { getFieldsByKind } from "@stufftr/manifest/manifest";
 
 const kind1Fields = getFieldsByKind(restaurantReviewManifest, 1);
 console.log(
@@ -1046,7 +1047,7 @@ console.log(
 ### Helper: Working with NIP-78 Paths
 
 ```typescript
-import { setNip78Value, getNip78Value } from "@stufftr/core/nip78";
+import { setNip78Value, getNip78Value } from "@stufftr/manifest/nip78";
 
 // Set a nested value
 const data = {};
@@ -1130,7 +1131,7 @@ pnpm dev
 
 ```tsx
 import { useState } from "react";
-import { coordinateEvents } from "@stufftr/core/coordinator";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
 import { useNostrSigner } from "@stufftr/react";
 
 function MultiStepForm({ pubkey }: { pubkey: string }) {
@@ -1209,7 +1210,8 @@ function DraftComposer({ pubkey }: { pubkey: string }) {
 ### Pattern 3: Event Validation Before Publishing
 
 ```tsx
-import { coordinateEvents, validateManifest } from "@stufftr/core";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { validateManifest } from "@stufftr/manifest/manifest";
 
 async function publishWithValidation(manifest, formData, pubkey) {
   // 1. Validate manifest

@@ -8,11 +8,11 @@
  * NIP-73 ids (`i` tags) the links give, to look the entities' pages up (`resolveEntities`).
  */
 
-import { parseFormJson } from '@stufftr/core/formJson';
-import { getFieldTargets } from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import { parseFormJson } from '@stufftr/manifest/formJson';
+import { getFieldTargets } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { getField } from '@stufftr/plugins/fields';
 import { formJsonSchema } from '@stufftr/plugins/formJson';
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import { nameFieldId } from '@stufftr/wiki';
 
 /** One entity as form JSON gave it */
@@ -60,8 +60,7 @@ export const entityJsonSchema = (manifest: NostrPostManifest): Record<string, un
 
 /** The `i` tag values a field's value gives: its plugin's extra `i` tags, or itself for `i` fields */
 const idsOf = (field: PostField, value: unknown): string[] => {
-  const fromPlugin = pluginRegistry
-    .get(field.uiPlugin)
+  const fromPlugin = getField(field.uiPlugin)
     ?.extraTags?.(value, field)
     .flatMap((tag) => (tag[0] === 'i' && tag[1] ? [tag[1]] : []));
   if (fromPlugin?.length) return fromPlugin;

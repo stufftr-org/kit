@@ -7,18 +7,29 @@
  * comes online or the connection changes.
  */
 
+import { createRegistry } from '@stufftr/core/helpers/registry';
 import { getPublicKey } from '@stufftr/signer';
 import { createOutbox, type Outbox, type OutboxJobs } from '../outbox';
 import { combineStorage, type OutboxItemStore } from '../storage';
 import { connectionConditions, networkInformation } from './connection';
 import { indexedDbStorage, requestPersistentStorage } from './indexedDb';
 
-let jobs: OutboxJobs = {};
+// Module state: the jobs packages registered, by name
+const jobs = createRegistry<{ id: string; job: OutboxJobs[keyof OutboxJobs] }>();
 
-/** Adds jobs to the browser outbox, e.g. the upload (plugin-media) */
-export function registerOutboxJobs(more: OutboxJobs): void {
-  jobs = { ...jobs, ...more };
+/**
+ * Adds jobs to the browser outbox, e.g. the upload (plugin-media); a later job with the same name
+ * replaces it. Returns the function that removes them
+ */
+export function registerOutboxJobs(more: OutboxJobs): () => void {
+  const undo = Object.entries(more).map(([id, job]) => jobs.register({ id, job }));
+  return () => {
+    for (const fn of undo) fn();
+  };
 }
+
+const registeredJobs = (): OutboxJobs =>
+  Object.fromEntries(jobs.list().map(({ id, job }) => [id, job])) as OutboxJobs;
 
 let outbox: Outbox | undefined;
 
@@ -37,7 +48,7 @@ export function setBrowserOutboxItems(store: OutboxItemStore): void {
 export function browserOutbox(): Outbox {
   if (!outbox) {
     const local = indexedDbStorage();
-    outbox = createOutbox(itemStore ? combineStorage(itemStore, local) : local, () => jobs);
+    outbox = createOutbox(itemStore ? combineStorage(itemStore, local) : local, registeredJobs);
     void requestPersistentStorage();
   }
   return outbox;

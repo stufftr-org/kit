@@ -4,28 +4,35 @@
  * <str-list-save> saves something to the user's lists; <str-list-view> shows lists;
  * <str-list-input> is the list field's input (`uiPlugin: "list"`). Importing this entry
  * registers the field plugin and adds Save to events made with manifests that have `lists`
- * (<str-post-view>, <str-wiki-view>, the venue view: `@stufftr/plugins/entities`).
+ * (<str-post-view>, <str-wiki-view>, the venue view: `registerAction` at `event-header`).
  */
 
-import { registerEventAction, registerKindView } from '@stufftr/plugins/entities';
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import { listFieldPlugin } from './listField';
 import { manifestListPresets } from './core';
 import { BOOKMARK_SET_KIND, BOOKMARKS_KIND } from './types';
 import './web/listInput';
 import './web/listSave';
 import './web/listView';
+import { registerField } from '@stufftr/plugins/fields';
+import { registerView } from '@stufftr/plugins/views';
+import { registerAction } from '@stufftr/plugins/actions';
 
-pluginRegistry.register({ ...listFieldPlugin, inputTagName: 'str-list-input' });
+registerField({ ...listFieldPlugin, inputTagName: 'str-list-input' });
 
 // Save on events made with manifests that name lists (posts, wiki pages, venues)
-registerEventAction({
+registerAction({
+  id: 'str-list-save',
+  place: 'event-header',
   tagName: 'str-list-save',
   matches: (manifest) => manifestListPresets(manifest).length > 0,
 });
 
 // A post linking a list (`nostr:naddr…`) shows the list
-registerKindView({ kinds: [BOOKMARKS_KIND, BOOKMARK_SET_KIND], tagName: 'str-list-view' });
+registerView({
+  id: 'str-list-view',
+  target: { kinds: [BOOKMARKS_KIND, BOOKMARK_SET_KIND] },
+  tagName: 'str-list-view',
+});
 
 export { StrListInput } from './web/listInput';
 export { StrListSave } from './web/listSave';

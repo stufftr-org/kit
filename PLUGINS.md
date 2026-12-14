@@ -1,23 +1,92 @@
-# Creating Custom Plugins
+# Plugins
 
-Plugins extend the stufftr composer and view with custom field types (star ratings, map pickers, media uploaders, etc.).
+A **plugin** is anything a package or an app registers with `@stufftr/plugins`, by id. There are
+four sorts:
 
-## Architecture
+| Sort | What it is | Register | Find |
+| --- | --- | --- | --- |
+| **field** | A field type: its value, tags and JSON, its input and view (`uiPlugin` in a manifest) | `registerField` (`/fields`) | `getField(id)`, `loadField(id)`, `loadFieldsFor(manifest)` |
+| **view** | How something shows: events of kinds, links, a page section's items, typed chat messages | `registerView` (`/views`) | `viewForKind`, `viewForLink`, `viewForSection`, `viewForMessage` |
+| **action** | Behaviour, chosen by the user at a **place** or run by a **trigger** (ADR-0009) | `registerAction` (`/actions`) | `getAction(id)`, `actionsAt(place)`, `actionsFor(place, manifest)` |
+| **component** | An element a dashboard places by registry id (ADR-0010) | `registerComponent` (`/components`) | `getComponent(id)`, `loadComponent(id)` |
 
-Each plugin is a **separate npm package** with two entrypoints:
+A **package** is the npm package a plugin comes in (`@stufftr/plugin-stars`, `@stufftr/list`).
+Packages add sorts of their own on the same registry (`registerPaymentMethod` of
+`@stufftr/plugin-payment`, `registerOutboxJobs` of `@stufftr/local/browser`).
 
-| Entrypoint | Purpose                                                                       | Dependencies                  |
-| ---------- | ----------------------------------------------------------------------------- | ----------------------------- |
-| Root (`.`) | Core logic: validate, serialize/deserialize. No DOM.                          | `@stufftr/plugins` only    |
-| `/web`     | Lit web components for input & view. Auto-registers with the plugin registry. | `@stufftr/plugins` + `lit` |
+## Registering
+
+Every sort is built on `createRegistry` (`@stufftr/core/helpers/registry`), so all behave alike:
+
+- `register(item)` returns the function that removes it; removing a registration brings back the
+  one it replaced.
+- A later registration with the same id wins, so an app can replace a package's plugin (see
+  [Overriding a built-in plugin](#overriding-a-built-in-plugin)). `{ first: true }` registers below
+  the others, e.g. a default.
+- An item may be **lazy**: a stub with `load` (`{ id, …, load: () => import('./web') }`). `load(id)`
+  runs it once, and the full registration it makes then wins.
+- `onChange(listener)` tells when items are registered or removed (`onFieldsChange` for fields).
+
+`registerAll(list)` (`/registerAll`) takes plugins **as data**, `{ sort, id, … }`, and passes each
+to its sort's function; a package that adds a sort makes it known with `addSort(sort, register)`.
+Plugins of a sort not loaded are skipped.
+
+```ts
+import { registerAll } from "@stufftr/plugins/registerAll";
+
+const stop = registerAll([
+  { sort: "field", id: "color", type: "string", load: () => import("./color/web") },
+  { sort: "view", id: "my-agenda", target: { section: "agenda" }, tagName: "my-agenda" },
+  { sort: "action", id: "share", place: "event-menu", label: "Share", tagName: "my-share" },
+]);
+```
+
+### Stubs: loading by id
+
+A package registers small **stubs** from its `/stub` entry; the code behind them (its `/web` entry)
+loads when something asks for the id. A field's stub:
+
+```ts
+// src/stub.ts
+import { registerField } from "@stufftr/plugins/fields";
+
+registerField({ id: "my-plugin", type: "string", load: () => import("./web") });
+```
+
+The composer, view and sections load the fields a manifest uses (`loadFieldsFor(manifest)`) before
+they show it; a field without a stub (and not registered otherwise) stays as plain text. Who
+registers which stubs:
+
+- `@stufftr/web` those of the standard kind-1 manifest's fields (`media`, `reference`, `profile`,
+  `hashtag`), so notes work without more;
+- a domain package's `/web` those of its own manifests (`@stufftr/calendar/web`: `date`, `venue`;
+  `@stufftr/article/web`: `date`, `markdown`; `@stufftr/wiki/web`: `markdown`);
+- the CDN bundle every built-in field;
+- an app the stubs of the other fields its manifests use (`import "@stufftr/plugin-stars/stub"`),
+  and its own plugins' stubs.
+
+### Contracts
+
+Each plugin declares what it takes and gives as JSON Schema (#559): a field its `input`, an object
+whose `value` is the values it accepts and whose other properties are its static input (options
+such as a star field's `showNumber`); an action its `input`, `output` and `settings`; a component
+its `input` (attributes) and `output`. The built-in fields declare theirs in their `src/input.ts`.
+
+## Creating a field plugin
+
+Each field plugin is a **separate npm package** with three entry points:
+
+| Entry point | Purpose | Dependencies |
+| --- | --- | --- |
+| Main (`.`) | The field's logic: validate, serialise, tags, JSON. No DOM. | `@stufftr/plugins` |
+| `/stub` | Registers the field as a stub, so it loads by id | `@stufftr/plugins` |
+| `/web` | Lit elements for input and view; registers the whole field | `@stufftr/plugins`, `@stufftr/ui`, `lit` |
 
 This split lets you:
 
 - Use different UI implementations for the same data type (e.g. Leaflet vs Google Maps for `geo`)
-- Run core logic server-side (validation, serialization) without DOM dependencies
-- Tree-shake unused UI code
-
-## Quick Start
+- Run the logic server-side (validation, serialisation) without DOM dependencies
+- Load the UI only when a manifest uses the field
 
 ### 1. Create the package
 
@@ -27,19 +96,21 @@ packages/plugin-{name}/
   tsconfig.json        # type-checks src/, tests included
   tsconfig.build.json  # builds dist/, tests left out
   src/
-    core.ts         # validation + serialization (no DOM)
-    index.ts        # re-exports core
-    web.ts          # imports web components + registers plugin
+    core.ts         # validation + serialisation (no DOM)
+    input.ts        # the field's contract (JSON Schema)
+    index.ts        # the main entry: named exports of core
+    stub.ts         # registers the stub
+    web.ts          # imports the elements + registers the field
     web/
-      input.ts      # <np-{name}-input> Lit element
-      view.ts       # <np-{name}-view> Lit element
+      input.ts      # <str-{name}-input> Lit element
+      view.ts       # <str-{name}-view> Lit element
 ```
 
 ### 2. Define core logic (`src/core.ts`)
 
 ```ts
 import type {
-  NostrUIPlugin,
+  FieldPlugin,
   PostField,
   ValidationError,
 } from "@stufftr/plugins/types";
@@ -49,9 +120,14 @@ export interface MyPluginConfig {
   maxLength?: number;
 }
 
-export const myPlugin: NostrUIPlugin = {
+export const myPlugin: FieldPlugin = {
   id: "my-plugin", // Must match uiPlugin in manifests
-  type: "string", // or 'number', 'geo', 'boolean', 'enum', 'ref', 'date', or an array
+  type: "string", // or 'number', 'geo', …; a list of them ('string[]') for a plugin taking several; or an array of types
+  // Its contract: the value and the options (a field's `input`) it reads
+  input: {
+    type: "object",
+    properties: { value: { type: "string" }, minHeight: { type: "integer" } },
+  },
 
   validate(value: unknown, field: PostField) {
     if (typeof value !== "string") {
@@ -84,10 +160,12 @@ export const myPlugin: NostrUIPlugin = {
 };
 ```
 
-### 3. Re-export core (`src/index.ts`)
+### 3. The main entry (`src/index.ts`)
+
+Named exports, no `export *` (AGENTS.md):
 
 ```ts
-export * from "./core";
+export { type MyPluginConfig, myPlugin } from "./core";
 ```
 
 ### 4. Create the input web component (`src/web/input.ts`)
@@ -184,22 +262,30 @@ shared primitives (`str-button`, `str-input`, `str-chip`, `str-message`, …) an
 colors, sizes and radii instead of your own; expose `part`s with the shared names. See
 [packages/ui](packages/ui/README.md). The plugin's package depends on `@stufftr/ui`.
 
-### 6. Register with the plugin registry (`src/web.ts`)
+### 6. Register the field (`src/web.ts`, `src/stub.ts`)
 
 ```ts
-import { pluginRegistry } from "@stufftr/plugins/registry";
+// src/web.ts
+import { registerField } from "@stufftr/plugins/fields";
 import { myPlugin } from "./core";
 
 // Side-effect: import web components to register custom elements
 import "./web/input";
 import "./web/view";
 
-// Register the plugin with tag names
-pluginRegistry.register({
+// The whole field, with its elements: replaces the stub
+registerField({
   ...myPlugin,
   inputTagName: "str-my-plugin-input",
   viewTagName: "str-my-plugin-view",
 });
+```
+
+```ts
+// src/stub.ts
+import { registerField } from "@stufftr/plugins/fields";
+
+registerField({ id: "my-plugin", type: "string", load: () => import("./web") });
 ```
 
 ### 7. Package configuration
@@ -215,6 +301,10 @@ pluginRegistry.register({
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./stub": {
+      "types": "./dist/stub.d.ts",
+      "import": "./dist/stub.js"
     },
     "./web": {
       "types": "./dist/web.d.ts",
@@ -240,8 +330,7 @@ pluginRegistry.register({
     "useDefineForClassFields": false,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "paths": {
-      "@stufftr/plugins/registry": ["../plugins/dist/registry.d.ts"],
-      "@stufftr/plugins/types": ["../plugins/dist/types.d.ts"]
+      "@stufftr/plugins/*": ["../plugins/dist/*.d.ts"]
     }
   },
   "include": ["src/**/*"]
@@ -258,13 +347,14 @@ runs `tsc --noEmit`, so tests are type-checked but not published):
 }
 ```
 
-## Using a Plugin
+## Using a field plugin
 
-Import the `/web` entrypoint **once** in your app to register the custom elements:
+Import its `/stub` entry **once** in your app: the field then loads when a manifest uses it. Import
+`/web` instead to load it at start.
 
 ```ts
 // In your app entry point
-import "@stufftr/plugin-my-plugin/web";
+import "@stufftr/plugin-my-plugin/stub";
 ```
 
 Then reference it in your manifest:
@@ -276,7 +366,7 @@ Then reference it in your manifest:
       "id": "myField",
       "type": "string",
       "uiPlugin": "my-plugin",
-      "mapTo": { "kind": 1, "target": "tag", "tagName": "my-tag" }
+      "mapTo": [{ "kind": 1, "target": "tag", "tagName": "my-tag" }]
     }
   ]
 }
@@ -293,23 +383,26 @@ If your plugin auto-extracts data from another field (like hashtags from a conte
       "id": "content",
       "type": "string",
       "uiPlugin": "textarea",
-      "mapTo": { "kind": 1, "target": "content" }
+      "mapTo": [{ "kind": 1, "target": "content" }]
     },
     {
       "id": "tags",
       "type": "string",
       "uiPlugin": "hashtag",
       "attachTo": "content",
-      "mapTo": { "kind": 1, "target": "tag", "tagName": "t" }
+      "mapTo": [{ "kind": 1, "target": "tag", "tagName": "t" }]
     }
   ]
 }
 ```
 
-`attachTo` must reference an existing field ID in the same manifest. When set:
+`attachTo` must reference an existing field ID in the same manifest. It stays data on the field
+(nothing is expanded when the manifest loads; `null` in a child manifest clears the parent's). When
+set, the plugin's [field actions](#actions) work on the target field:
 
-- The plugin's `enrichFormData` reads from that field's value to auto-extract data
-- The plugin's toolbar button (from `getFieldActions`) appears in the target field's composer toolbar
+- `trigger: 'input'` (`ExtractAction`) reads the target's value to auto-extract data (`from`)
+- `trigger: 'completion'`, `'paste'`, `'drop'` work in the target's text
+- `place: 'field-toolbar'` (`ToolbarAction`) puts its buttons in the target's toolbar
 - The plugin's editor is shown inline under the target field when toggled
 
 The `media`, `hashtag`, and `reference` plugins all use `attachTo` for this behaviour.
@@ -355,26 +448,33 @@ The media plugin asks when an upload server wants auth and no one is signed in (
 "Sign in to upload …"), and `<str-post-composer auto-publish>` when publishing without a signer's
 pubkey.
 
-## Overriding a Built-in Plugin
+## Overriding a built-in plugin
 
-Since plugins register by ID, you can replace any built-in plugin by registering a new one with the same ID **after** the original:
+Since plugins register by id, you can replace any built-in plugin by registering a new one with the
+same id **after** the original:
 
 ```ts
-// Import the original (registers as 'geo' with Leaflet/OSM)
+// Import the original (registers 'geo' with Leaflet/OSM)
 import "@stufftr/plugin-geo/web";
 
-// Override with your own implementation (re-registers 'geo' with Google Maps)
+// Override with your own implementation (registers 'geo' with Google Maps)
 import "@my-org/stufftr-plugin-geo-gmap/web";
 ```
 
-The last import wins. The plugin registry logs a warning when overwriting.
+The last registration wins; calling the function it returned brings back the original. The same
+goes for views, actions and components.
 
-## Plugin Interface Reference
+## Field plugin reference
+
+Behaviour (extraction, lookups, completion, paste, drop, toolbar buttons, publish steps) isn't a
+hook here: it's [field actions](#actions) the plugin registers (#598, ADR-0020).
 
 ```ts
-interface NostrUIPlugin {
+interface FieldPlugin {
   id: string; // Unique identifier, matches uiPlugin in manifests
-  type: FieldType | FieldType[]; // 'string' | 'number' | 'boolean' | 'enum' | 'geo' | 'ref' | 'date' | 'profile'
+  type: FieldType | FieldType[]; // 'string' | 'number' | … | 'object', or a list of one: 'string[]', 'geo[]', …
+  input?: JsonSchema; // Its contract: { value, ...options } (see Contracts)
+  load?: () => Promise<unknown>; // A stub's loader (its /web entry)
 
   // Core (no DOM)
   // The composer runs it on submit for fields with a value; the field's mapTo is narrowed to
@@ -396,21 +496,6 @@ interface NostrUIPlugin {
   // Schema of the field's value (null: leave the field out; without the hook it's left out),
   // strict like structured outputs (every property required, optional ones nullable, no others)
   jsonSchema?(field: PostField): Record<string, unknown> | null;
-  // Turns the JSON's value into the field's value when they differ (e.g. names into picked
-  // wiki entities); `suggestions`: what the user may do next, e.g. `{ label, action: 'create', prefill }`
-  // for a name without a page, `{ label, action: 'update', address, prefill }` for links a page lacks
-  parseJson?(
-    value: unknown,
-    field: PostField,
-  ): Promise<{ value?: unknown; suggestions?: FormJsonSuggestion[] }>;
-
-  // Pre-coordinate: auto-extract values from other fields (e.g. read content to extract #hashtags or URLs)
-  // Only runs for fields with `attachTo` pointing at a source field that has data
-  enrichFormData?(
-    formData: Record<string, unknown>,
-    field: PostField,
-  ): Record<string, unknown>;
-
   // Short texts that tell an entity apart from another with the same name (e.g. the embed field's
   // profile handles): a new wiki entity whose slug is taken tries them first as its qualifier
   qualifiers?(value: unknown, field: PostField): string[];
@@ -419,94 +504,47 @@ interface NostrUIPlugin {
   // A publish format with `select` is chosen by them (selectedFormatFor, @stufftr/posts)
   describeMedia?(value: unknown, field: PostField): { media: 'image' | 'video'; portrait?: boolean }[];
 
-  // Async, before the post's events are signed (fields with a value only). May publish
-  // events of its own (e.g. the venue's wiki entity); returned tags are added to every
-  // event of the post (e.g. an `a` tag). Throwing stops publishing and shows the error.
-  // Runs when a composer publishes itself (<str-post-composer> or <str-wiki-composer>
-  // with auto-publish); apps that publish on str-post-submit / str-wiki-submit call
-  // runBeforePublish (@stufftr/plugins/publish, also exported by @stufftr/web), or
-  // runPublishHooks, which also returns the form data with each field's linked wiki page
-  // (`wikiEntity`, from the hook's `a` tag) to build the post again before signing.
-  beforePublish?(
-    value: unknown,
-    field: PostField,
-    ctx: { pubkey: string },
-  ): Promise<[string, ...string[]][]>;
-
-  // Async, after the post was published (fields with a value only), e.g. the list field saving
-  // the post's venue to the user's lists. `formData` is what runPublishHooks returned (with the
-  // pages beforePublish hooks linked, as `wikiEntity`); `events` the published events (none for
-  // a hooks-only publish format, `kinds: []`). The post is out by then: throwing doesn't undo
-  // it, the composer shows the error. Apps publishing on str-post-submit / str-wiki-submit
-  // call runAfterPublish(manifest, formData, { pubkey, events }) (@stufftr/plugins/publish).
-  afterPublish?(
-    value: unknown,
-    field: PostField,
-    ctx: {
-      pubkey: string;
-      formData: Record<string, unknown>;
-      events: PublishedEvent[];
-      manifest: NostrPostManifest;
-    },
-  ): Promise<void>;
-
   // Web component tag names (set by /web entrypoint)
   inputTagName?: string; // e.g. 'str-stars-input'
   viewTagName?: string; // e.g. 'str-stars-view'
-  // Shown next to the publish button when the composer publishes itself, to show and confirm
-  // what beforePublish will do (e.g. 'str-venue-wiki-publish'). Same contract as the input.
-  publishSummaryTagName?: string;
 
-  // Web-only: toolbar action buttons rendered in the target field's toolbar when attachTo is set.
-  // FieldAction: { id, icon, label, onClick(ctx), setting?, runLabel?, onDropFiles?, dropLabel? }.
-  // onClick gets { field, targetField, formData, getFormData, onUpdateField }: read getFormData()
-  // when work finishes later (an upload), the user may have typed meanwhile. With a `setting`
-  // ({ label, options: [{ value, label, description? }], value, onChange, hint? }) the button
-  // opens a panel (<str-field-action-panel>): a drop zone (<str-drop-zone> of @stufftr/ui) whose
-  // button runs onClick (`runLabel`) and that takes files when `onDropFiles(files, ctx)` is given
-  // (`dropLabel`), and the choice (<str-choice-list>), each option with its description. E.g. the
-  // media plugin's Add media with its photo quality. `icon` names one of @stufftr/ui's icons
-  // (`image`) or is an emoji. The panel is `@stufftr/web/field-action-panel` (`.action`: icon,
-  // label, runLabel, setting, run, dropLabel, dropFiles); the chat input uses it for its files.
-  getFieldActions?(field: PostField): FieldAction[];
-
-  // Completions while typing in the text field this field is attached to (attachTo), e.g.
-  // @mentions: after `trigger` and 2+ characters (a name of up to three words) the composer
-  // shows what `search` finds (label, detail, image) and replaces the trigger and query with the
-  // picked `insert`. With `showAs` (e.g. `@Alice`) the field shows that name while its value
-  // keeps `insert` (`nostr:npub1…`); editing the name by hand leaves it as plain text. The list
-  // says "Searching…" and "Nothing found", and with the caret at a picked name a note says whom it
-  // names (text in ComposerMessages: completionSearching, completionNone, mentionOf). The
-  // finding/replacing is @stufftr/core/textCompletion (completionAt, applyCompletion,
-  // showMentions, unshowMentions, mentionName).
-  textareaCompletion?: {
-    trigger: string;
-    search(query: string, field: PostField): Promise<TextCompletion[]>; // { label, detail?, image?, insert, showAs? }
-  };
-
-  // Web-only: intercept clipboard paste on textarea fields (e.g. media plugin handles image paste)
-  handleTextareaPaste?(
-    e: ClipboardEvent,
-    field: PostField,
-    ctx: TextareaEventContext, // { formData, getFormData, onUpdateField, attachedField }
-  ): Promise<void>;
-
-  // Web-only: intercept drag-drop on textarea fields (e.g. media plugin handles file drop)
-  handleTextareaDrop?(
-    e: DragEvent,
-    field: PostField,
-    ctx: TextareaEventContext, // { formData, getFormData, onUpdateField, attachedField }
-  ): Promise<void>;
+  // Its static input settings that send data elsewhere or lower privacy (upload servers, search
+  // relays, keeping a photo's location): the user agrees to each first (see Consent below).
+  // Give them on the stub's registration too, so they're known before the field loads.
+  consent?: ConsentSetting[];
 }
 ```
+
+### Consent settings
+
+```ts
+interface ConsentSetting {
+  id: string; // 'upload-servers'; messages and remembered choices use it
+  uses(input: FieldInput): boolean; // the field's input has it (e.g. blossomServers set)
+  beforePublish: boolean; // sends data before Publish (picking a file, typing): asked at the field first
+  withheld(input: FieldInput): FieldInput | undefined; // the input while unticked; undefined: the field is off
+  values(input: FieldInput): unknown; // what the user agrees to (a changed value asks again)
+  messages: { label: string; withheld: string; disabled?: string }; // English defaults
+}
+```
+
+`@stufftr/plugins/consent` turns them into choices: `dataSettings(manifest)`,
+`settingChoices` (unticked for a manifest the app doesn't trust: `setConsentPolicy({ trusts })`),
+`withConsent(manifest, choices)` (the manifest with unticked settings withheld, and the fields that
+are off), `consentTicks` (the tickboxes, for `<str-tick-list>` of `@stufftr/ui`), `consentChoices`
+and `pickConsent` (every choice of a publish, steps included; remembered per manifest address and
+settings hash), `setConsentMessages` (translations by setting id). `<str-post-composer>` and
+`<str-wiki-composer>` show them next to Publish and at the field. The media plugin has
+`upload-servers` and `keep-location`, the profile plugin `search-relays`.
 
 ### Input Component Contract
 
 | Property    | Type                | Description                                                               |
 | ----------- | ------------------- | ------------------------------------------------------------------------- |
 | `.value`    | `unknown`           | Current field value                                                       |
-| `.field`    | `PostField`         | Full field definition from manifest (includes metadata)                   |
+| `.field`    | `PostField`         | Full field definition from manifest (its `input` and `metadata`)          |
 | `.manifest` | `NostrPostManifest` | The whole manifest, for inputs that use other fields (e.g. `saveField`)   |
+| `.formData` | `Record<string, unknown>` | The form's values, for inputs that use other fields' values (the entity picker offers pages filled in in another picker of the type) |
 | `.pubkey`   | `string`            | The author, when the composer knows it (its `pubkey`), so inputs needing the user's data don't ask the signer |
 | `.activeKinds` | `number[]`        | Kinds the selected publish format writes, e.g. the date input shows a date or a time by them |
 | `.error`    | `string \| undefined` | The composer's validation error for the field, shown under it; an input with its own live message hides that one meanwhile |
@@ -541,16 +579,14 @@ if (parsed.success) {
 }
 ```
 
-Both need the fields' plugins registered: import their entries, or with `@stufftr/web` call
-`await ensurePluginsForManifest(manifest)` first (composers load them themselves, but a schema
-built before any composer is shown would leave their fields out). Packages below `web` use
-`loadPluginsFor(manifest)` (`@stufftr/plugins/registry`): it loads them through the loader
-`@stufftr/web` sets (`setPluginLoader`), and resolves at once without one; `<str-wiki-view>`
-does, so a page's Markdown text and hashtags show formatted.
+Both need the fields' plugins loaded: call `await loadFieldsFor(manifest)` (`@stufftr/plugins/fields`;
+`ensurePluginsForManifest` of `@stufftr/web` is the same) first. It loads the fields registered as
+stubs; composers do it themselves, but a schema built before any composer is shown would leave
+their fields out. `<str-wiki-view>` does too, so a page's Markdown text and hashtags show formatted.
 
 Fields get their schema from their plugin's `jsonSchema`; fields without a plugin (`text`,
-`textarea`, `number`, `select`) from their type (`string`, `number`, `boolean`, `enum`, an array
-with `metadata.multiple`). A plugin without `jsonSchema` is left out: its value's shape isn't
+`textarea`, `number`, `select`) from their type (`string`, `number`, `boolean`, `enum`, or a list
+of them, `string[]`). A plugin without `jsonSchema` is left out: its value's shape isn't
 known. With several user-selectable publish formats the schema adds `publishFormat`. The plugins
 that have it: `date` (`{ start, end, tzid }`), `hashtag`, `markdown`, `stars`, `identifier`,
 `embed` (profile links also as `i` tags), `media`, `venue` (a place as text, e.g. "JAM, Bangkok",
@@ -562,7 +598,7 @@ them), and `wiki-entity-picker`. `reference` (derived from a text field) and `li
 own lists, not part of the post) have none on purpose. The picker asks
 for each entity by what tells it apart: the entity manifest's name field, link fields (written
 as `r` or `i` tags) and hashtag fields (`t`), e.g. a musician's name, profiles and genres; the
-hashtags prefill a new page and qualify its slug when the name is taken. `parseJson` looks their pages up by the
+hashtags prefill a new page and qualify its slug when the name is taken. Its `resolve` action looks their pages up by the
 links' `i` tags first, then by the name's d-tag (a page with that name but none of the same links
 is another entity). Entities without a page stay in the value unlinked (no `a` tag, their links
 still as `i` tags, so a page created later finds the post; in a plain-text kind a role line with
@@ -572,7 +608,7 @@ value it was): the picker's chip says so, and its preview has "It's them" (`conf
 "Not them" (`rejectMatch`: back to its name and links); the publish summary lists those not
 checked yet. Entities without a page: the picker
 shows them with "Create page", prefilled, and when the post is published creates their pages
-(its `beforePublish` hook, `createEntityPage`), which the post then links. That's always the
+(its `wiki-entity-page` field action, `beforePublish`, `createEntityPage`), which the post then links. That's always the
 user's choice: next to the publish button each one has a checkbox, ticked when it has links,
 unticked for a name alone. A page of its type published meanwhile with one of its links is linked
 instead, and a name another page has gets a qualifier (a handle, a genre); when none is free,
@@ -581,76 +617,145 @@ suggestion. In a post's view (`<str-wiki-entity-view>`) each linked page opens i
 app with a page of its own for them sets where with `setEntityPageHref((entity, manifest) => href)`:
 each row then links there ("Open page", `WikiEntityViewMessages`). Without plugins:
 `formJsonSchema(manifest, { fieldSchema })` and `parseFormJson` (synchronous) in
-`@stufftr/core/formJson`.
+`@stufftr/manifest/formJson`.
 
-## Event actions and entity manifests
+## Views
 
-Plugins meet the views and the wiki package through `@stufftr/plugins/entities` instead of
-depending on them (or on each other):
+`registerView({ id, target, tagName })` (`@stufftr/plugins/views`): an element that shows something,
+by its `target`. For each target the newest registration wins, so an app can replace a package's.
 
-- `registerEventAction({ tagName, matches })`: a control shown with events made with the manifests
-  `matches` accepts, a custom element with `target` (the event's address, e.g. `30818:<pubkey>:<d-tag>`,
-  or its id) and `manifest` properties. `<str-post-view>` (in its header), `<str-wiki-view>` (next to
-  the title) and the venue view show them (`eventActionsFor(manifest)`); the list plugin's Save button,
-  for manifests with `lists`, is one.
-- `registerEventMenuItem({ id, label, tagName, load?, attributes?, count? })`: an item in posts' and the
-  composer's "⋯" menu that opens a dialog with a custom element. From a post it gets the post as `event`;
-  from a composer, `component: 'composer'` and `initial` (its post type). `count` shows a number after the label. `load` loads the element when
-  it's first chosen. `no-<id>` on the component, or on anything around it, leaves the item out.
-- `registerKindView({ kinds, tagName })`: a domain package's element for events of its kinds, a custom
-  element with an `address` property (`kind:pubkey:d-tag`) that loads and shows the event. A post linking
-  such an event (`nostr:naddr…`) shows it in place of the link (`kindViewFor(kind)`); a later
-  registration for the same kind wins, so an app can replace a package's. The wiki registers
+- `{ kinds }`: a domain package's element for events of its kinds, a custom element with an
+  `address` property (`kind:pubkey:d-tag`) that loads and shows the event. A post linking such an
+  event (`nostr:naddr…`) shows it in place of the link (`viewForKind(kind)`). The wiki registers
   `<str-wiki-view>` for 30818, the list plugin `<str-list-view>` for 10003/30003.
-- `registerLinkView({ matches, tagName })`: an element for links in a post's text that a plugin shows
-  richer than a link, a custom element with a `url` property; `matches(url)` says which
-  (`linkViewFor(url)`, a later registration wins). The embed plugin registers `<str-embed>` for links
-  with a player (YouTube, Spotify, SoundCloud…), so a comment's YouTube link shows its player.
-- `registerSectionView({ view, tagName })`: how a page section with that `view` shows its items
-  (`sections` of a manifest, see [MANIFEST.md](./MANIFEST.md#sections)), a custom element with `items`
-  (the section's events, newest first), `section` and `relays` properties (`sectionViewFor(view)`); a
-  later registration with the same name wins. The media plugin registers `<str-media-gallery>` as
-  `gallery`, the calendar `<str-calendar-section-agenda>` as `agenda`; `<str-post-sections>` shows
-  `list` itself.
-- `entityManifests()`: once `@stufftr/wiki` is loaded, `resolve(ref)`, an entity manifest from its id,
-  `30078:` address or the manifest itself. The list field uses it for the lists of the venue it saves.
+- `{ link: (url) => boolean }`: an element for links in a post's text shown richer than a link, a
+  custom element with a `url` property (`viewForLink(url)`). The links plugin registers `<str-embed>`
+  for links with a player (YouTube, Spotify, SoundCloud…), so a comment's YouTube link shows its
+  player.
+- `{ section }`: how a page section with that `view` shows its items (`view.sections` of a manifest, see
+  [MANIFEST.md](./MANIFEST.md#sections)), a custom element with `items` (the section's events,
+  newest first), `section` and `relays` properties (`viewForSection(view)`). The media plugin
+  registers `<str-media-gallery>` as `gallery`, the calendar `<str-calendar-section-agenda>` as
+  `agenda`; `<str-post-sections>` shows `list` itself.
+- `{ message }`: a chat's view of typed messages of that type, with `render(context)` making the
+  element (`viewForMessage(type)`, see [In chats](#in-chats)).
 
-Fields meet through the manifest and the publish hooks: the venue field's `beforePublish` links the
-venue's page, `runPublishHooks` puts it into the form data (`wikiEntity`), and the list field's
-`afterPublish` saves what its `saveField` holds. Neither plugin knows the other.
+## Actions
 
-## Existing Plugins
+`registerAction({ id, place?, trigger?, field?, label?, tagName?, input?, output?, needs?, matches?, run?, … })`
+(`@stufftr/plugins/actions`): behaviour, offered at a **place** or run by a **trigger**. It
+declares its contract (`input`: JSON Schema; `output`: `{ events: [{ kind, requiredTags }] }`) and
+what it needs the user to agree to (`needs.consent`: `sign-events`, `third-party`, `paid`). A
+manifest declares the actions it uses (`actions`, see [MANIFEST.md](./MANIFEST.md#actions)); a
+**field action** (`field: '<plugin id>'`) works for every field of that plugin without a
+declaration (`fieldActions(pluginId, { trigger } | { place })`).
 
-Each plugin's manifest `metadata` keys are listed in [MANIFEST.md](./MANIFEST.md#plugin-metadata).
+Places are ids. The kit's elements render `field-toolbar`, `event-header`, `event-menu`,
+`composer-menu`, `message-menu` and `entity-create` (`PLACES`, `KnownPlace`). A package's or app's
+component that offers actions names its own place `<prefix>:<name>` (`calendar:day`,
+`list:item-menu`; `CustomPlace`, `isActionPlace` of `@stufftr/manifest/actionTypes`) and renders
+`actionsAt('calendar:day')`; actions register at it like at any other.
+
+Triggers, each with its own context (typed variants in `@stufftr/plugins/actions`):
+
+- `input` (`ExtractAction`): `run({ field, formData, from? })` returns values to merge into the form
+  data, e.g. hashtags from the text the field is attached to (`from`). `prepareFormData(manifest,
+  formData)` of `@stufftr/plugins/attached` runs them before a post is built.
+- `beforePublish`, `afterPublish` (`PublishStepAction`): `run({ manifest, formData, pubkey, input,
+  field?, value?, enabled?, events?, publish })`, a step of publishing, e.g. the venue's page or
+  saving to lists. Before: returned `tags` go into every event of the post, a returned `value`
+  replaces the item (a linked page). It publishes through `publish`, which checks each event
+  against the action's registered output and the declaration's narrowing of it, both, **before**
+  signing: an event outside them is never signed. `tagName` is its summary next to the publish
+  button (`.field`, `.value`, `.input`, `.enabled` in; `str-value-changed`, `str-action-choice`
+  out). `@stufftr/plugins/publish` runs them: `publishSteps`, `runBeforePublish`,
+  `runAfterPublish`, `publishSummaries`, `contractPublish`. Composers that publish themselves run
+  them; apps that publish on `str-post-submit` / `str-wiki-submit` call `runBeforePublish` and
+  `runAfterPublish`.
+- `resolve` (`ResolveAction`): `run({ value, field })` turns a value read from JSON into the
+  field's value, with `suggestions` (see [form data as JSON](#a-posts-form-data-as-json)).
+- `completion` (`CompletionAction`): completions after `prefix` (e.g. `@` mentions) in the text the
+  field is attached to: `run({ query, field })` gives `{ label, detail?, image?, insert, showAs? }`.
+- `paste`, `drop` (`TextEventAction`): on the text the field is attached to, e.g. a pasted photo's upload.
+
+Places:
+
+- `field-toolbar` (`ToolbarAction`): `buttons(field)` in the toolbar of the text the field is
+  attached to. FieldAction: `{ id, icon, label, onClick(ctx), setting?, runLabel?, onDropFiles?,
+  dropLabel? }`; with a `setting` the button opens `<str-field-action-panel>` (a drop zone and a
+  choice, e.g. the media plugin's photo quality).
+- `event-header`: a control shown with events made with the manifests `matches` accepts, a custom
+  element with `target` (the event's address, e.g. `30818:<pubkey>:<d-tag>`, or its id) and
+  `manifest` properties. `<str-post-view>` (in its header), `<str-wiki-view>` (next to the title)
+  and the venue view show them (`actionsFor('event-header', manifest)`); the list plugin's Save
+  button, for manifests with `lists`, is one.
+- `event-menu`: an item in posts' and the composer's "⋯" menu (`label`, `tagName`, `load?`,
+  `attributes?`, `count?`) that opens a dialog with the element. From a post it gets the post as
+  `event`; from a composer, `component: 'composer'` and `initial` (its post type). `count` shows a
+  number after the label. `load` loads the element when it's first chosen. `no-<id>` on the
+  component, or on anything around it, leaves the item out.
+- `message-menu`: an action on chat messages (`MessageAction` of `@stufftr/chat`).
+- `entity-create`: a plugin's own "+ Create" form in the entity picker for the entity manifests
+  `matches` accepts, a custom element with `manifest`, `query` and `relays` that dispatches
+  `wiki-entity-created` (`entityCreatorFor(manifest)` of `@stufftr/wiki`). The venue plugin
+  registers one for venue pages from OpenStreetMap.
+- `composer-menu`: an item in the composer's menu.
+
+`actionsAt(place)` lists the actions at a place, without field actions.
+
+## Components
+
+`registerComponent({ id, input, output, tagName, load? })` (`@stufftr/plugins/components`): an
+element a dashboard places by registry id (ADR-0010, ADR-0016); each platform registers its own
+implementation under the same id. Renaming an id is a breaking change.
+
+## Entity manifests
+
+Plugins resolve entity manifests through `@stufftr/manifest/registered` instead of depending on the
+wiki package: `resolveManifestRef(ref)` gives one from a registered id, a `30078:` address or the
+manifest itself; `getManifest(ref)` a known one; `registerManifest(manifest)` registers one. The
+list field uses it for the lists of the venue it saves.
+
+Fields meet through the manifest and the publish steps: the declared `create-venue-page` action
+links the venue's page, `runBeforePublish` puts it into the form data (`wikiEntity`), and the list
+field's `list-save` field action (`afterPublish`) saves what its `saveField` holds. Neither plugin
+knows the other.
+
+## Built-in field plugins
+
+Each plugin's `input` keys are listed in [MANIFEST.md](./MANIFEST.md#plugin-input).
 When a plugin reads a new key, add it there.
 
 | Package                        | ID          | Type     | Description                                                                      |
 | ------------------------------ | ----------- | -------- | -------------------------------------------------------------------------------- |
-| `@stufftr/plugin-stars`     | `stars`     | `number` | Interactive star rating (configurable max via `metadata.max`)                    |
+| `@stufftr/plugin-stars`     | `stars`     | `number` | Interactive star rating (its number of stars: the schema's `maximum`)                    |
 | `@stufftr/plugin-geo`       | `geo`       | `geo`    | Map location picker using Leaflet/OpenStreetMap (NIP-52 geohash), "Use my location" on the map; a place picked from the search comes with its name (`str-value-changed` `detail.label`); `.messages` (`DEFAULT_GEO_MESSAGES`) |
 | `@stufftr/plugin-date`      | `date`      | `date`   | Date or date and time with time zone; on NIP-52 calendar events (31922/31923) also `end`, `start_tzid`/`end_tzid` and `D` day tags (the events themselves: `@stufftr/calendar`). Text overridable through `messages` (`DateMessages`, `DEFAULT_DATE_MESSAGES`) |
-| `@stufftr/plugin-qr`        | `qr`        | `string` | QR codes of payment and share URIs (`lightning:`, `bitcoin:`, `nostr:`, `https:`), made locally (`qrSvg`), with Copy and an Open link |
-| `@stufftr/plugin-payment`  | `payment`   | `string` | Ways to pay as a registry of methods: Lightning (LNURL-pay, NIP-57 zaps with the receipt checked, WebLN or a QR code), on-chain Bitcoin (QR with an amount); apps add methods with `registerPaymentMethod` |
-| `@stufftr/plugin-links`    | `links`     | `string`, `object` | Links shown as their JSON rule says: players (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp; a "Play" button first, the provider loads on click), sites' buttons in their colours, QR codes or links; a ⋯ menu per link (QR, copy, share, open); profile links also as `i` tags |
-| `@stufftr/plugin-profile`   | `profile`   | `profile` | People picker: search profiles (NIP-50) or paste an npub, a role each; `p` tags `["p", pubkey, relay, role]` (NIP-52 participants). Text overridable through `messages` (`ProfileMessages`) |
-| `@stufftr/plugin-venue`     | `venue`     | `geo`    | OSM venue search + NIP-73 identity tags; wraps `plugin-geo`                      |
-| `@stufftr/plugin-media`     | `media`     | `string` | Multi-file upload: the user's Blossom servers, then nostr.build (NIP-98); `imeta` tags; paste/drop on textarea via `attachTo`; `<str-media-input>` and the text field's Add media panel choose files the same way (`<str-drop-zone>`, its button named by `accept`: `chooseLabel`) and offer the photo quality as `<str-choice-list>`; `defer` on `<str-media-input>` keeps the files instead (shrunk, `deferFile` in `/browser`: a local URL each, `deferredFile(url)` gives the file back, `releaseDeferred(url)`) for an app that sends them itself, e.g. encrypted in a chat; `keepFiles(files, config, waiting)` keeps files the same way from an app's own picker, paste or drop |
+| `@stufftr/plugin-qr`        | `qr`        | `string[]` | QR codes of payment and share URIs (`lightning:`, `bitcoin:`, `nostr:`, `https:`), made locally (`qrSvg`), with Copy and an Open link |
+| `@stufftr/plugin-payment`  | `payment`   | `string[]` | Ways to pay as a registry of methods: Lightning (LNURL-pay, NIP-57 zaps with the receipt checked, WebLN or a QR code), on-chain Bitcoin (QR with an amount); apps add methods with `registerPaymentMethod` |
+| `@stufftr/plugin-links`    | `links`     | `string[]`, `object[]` | Links (`string[]`) or entries with a label, icon and description (`object[]`), shown as their JSON rule says: players (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp; a "Play" button first, the provider loads on click), sites' buttons in their colours, QR codes or links; a ⋯ menu per link (QR, copy, share, open); profile links also as `i` tags |
+| `@stufftr/plugin-profile`   | `profile`   | `profile[]` | People picker: search profiles (NIP-50) or paste an npub, a role each; `p` tags `["p", pubkey, relay, role]` (NIP-52 participants). Text overridable through `messages` (`ProfileMessages`) |
+| `@stufftr/plugin-venue`     | `venue`     | `geo[]`    | OSM venue search + NIP-73 identity tags; wraps `plugin-geo`                      |
+| `@stufftr/plugin-media`     | `media`     | `string[]` | Multi-file upload: the user's Blossom servers, then nostr.build (NIP-98); `imeta` tags; paste/drop on textarea via `attachTo`; `<str-media-input>` and the text field's Add media panel choose files the same way (`<str-drop-zone>`, its button named by `accept`: `chooseLabel`) and offer the photo quality as `<str-choice-list>`; `defer` on `<str-media-input>` keeps the files instead (shrunk, `deferFile` in `/browser`: a local URL each, `deferredFile(url)` gives the file back, `releaseDeferred(url)`) for an app that sends them itself, e.g. encrypted in a chat; `keepFiles(files, config, waiting)` keeps files the same way from an app's own picker, paste or drop |
 | `@stufftr/plugin-markdown`  | `markdown`  | `string` | Markdown editor: `<str-markdown-input>` is the formatting toolbar (`<str-markdown-toolbar>`, `/web/toolbar`) over the visual editor (`<str-markdown-wysiwyg>`, `/web/wysiwyg`: the text as readers see it), with a switch to the Markdown editor (`<str-markdown-live>`, `/web/live`: the signs shown faint); the field's `defaultMode` chooses the first; the view and the main entry's `renderMarkdown(text)` give safe HTML (raw HTML shown as text, no script links), for text from anyone (`{ images: false }` links images instead of loading them). Main entry: `formatMarkdown({ text, start, end }, format)` wraps or unwraps a text box's selection (`MARKDOWN_FORMATS`: bold, italic, strike, code, h1–h3, quote, list, numbered, link, rule), `MARKDOWN_FORMAT_INFO` (each one's icon, shortcut and group) and `DEFAULT_MARKDOWN_TOOLBAR_MESSAGES` for any toolbar, `shortcutFormat(keyEvent)` maps Ctrl/⌘ B, I, E, K, Shift X; `markdownRuns(text)` splits Markdown into runs with their marks (headings by level, list items, images, rules), `markdownText(text)` is the text without its signs (for previews and notifications); `markdownFromHtml(node)` writes Markdown from the visual editor's HTML. `<str-markdown-toolbar>`: `formats` (which, default all), `messages`, fires `markdown-format`; `<str-markdown-wysiwyg>` (the chat's text box): `value`, `placeholder`, `names`, `messages`, `format(format)`, fires `input`; Markdown signs typed at a line's start make blocks (`# `, `- `, `1. `, `> `, `---` and Enter) and pasted Markdown shows formatted; `<str-markdown-live>`: `value`, `placeholder`, `names` (shows a `nostr:npub1…` mention as a name, deleted as one; pasted npubs become mentions), `format(format)`, fires `input` |
-| `@stufftr/plugin-hashtag`   | `hashtag`   | `string` | Hashtag array input; auto-extracts from target field when `attachTo` is set      |
-| `@stufftr/plugin-reference` | `reference` | `string` | URL/nostr reference list; auto-extracts from target field when `attachTo` is set |
+| `@stufftr/plugin-hashtag`   | `hashtag`   | `string[]` | Hashtag array input; auto-extracts from target field when `attachTo` is set      |
+| `@stufftr/plugin-reference` | `reference` | `string[]` | URL/nostr reference list: an `https://` URL or a NIP-21 URI (`nostr:npub1…`, `nevent1…`, `naddr1…`, `note1…`) per item, written as `r`, `p`, `q` and `a` tags; auto-extracts from target field when `attachTo` is set (`referencesFromText`); a value stored as JSON before list types is read as a list (`referenceList`) |
 | `@stufftr/plugin-identifier` | `identifier` | `string` | External identifier (NIP-73 `i` tag), e.g. an ISBN, with an optional fixed prefix |
-| `@stufftr/list` | `list` | `string` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (`metadata.saveField`) or the post to, after publishing (`afterPublish`); adds Save to events made with manifests that have `lists` (`registerEventAction`) |
-| `@stufftr/plugin-wiki-entity` | `wiki-entity-picker` | `ref` | Search, pick and create wiki entities (NIP-54); links the post with an `a` tag. Its text is overridable through the `messages` property (`WikiEntityPickerMessages`, defaults in `DEFAULT_WIKI_ENTITY_PICKER_MESSAGES`) |
+| `@stufftr/list` | `list` | `string[]` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (`input.saveField`) or the post to, after publishing (its `list-save` field action, `afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
+| `@stufftr/plugin-wiki-entity` | `wiki-entity-picker` | `ref[]` | Search, pick and create wiki entities (NIP-54); links the post with an `a` tag. Its text is overridable through the `messages` property (`WikiEntityPickerMessages`, defaults in `DEFAULT_WIKI_ENTITY_PICKER_MESSAGES`) |
 
 ## In chats
 
 [`@stufftr/chat`](./packages/chat/README.md) uses field plugins in messages: a value (a rating, a
 place, a date) is entered with the plugin's input and shown with its view. An app adds its own
-message types with `registerMessageView` and actions on messages with `registerMessageAction`.
+message types with `registerView({ id, target: { message: type }, render })` and actions on
+messages with `registerAction({ id, place: 'message-menu', … })`.
 
 ## Custom Field Types
 
-The `FieldType` union currently supports `'string' | 'number' | 'boolean' | 'enum' | 'geo' | 'ref' | 'date' | 'profile' | 'object'`. `'object'` is for a plugin's structured value (an object or a list of them, e.g. `plugin-links`' entries): core only checks that it is objects, the plugin's `validate` checks the rest.
+The `FieldType` union supports one value, `'string' | 'number' | 'boolean' | 'enum' | 'geo' | 'ref' | 'date' | 'profile' | 'object'`, and a list of each, `'string[]'`, `'geo[]'`, … (#651). `'object'` is for a plugin's structured value (e.g. `plugin-links`' entries): core only checks that it is an object, the plugin's `validate` checks the rest.
+
+A plugin that takes several values holds a list (`media`, `hashtag`, `list`, `profile`, `qr`, `payment`, `venue`, `wiki-entity-picker`), also when its field allows one (`maxItems: 1` in the value schema): its `type` is the list type, its input dispatches a list, and readers give it one. `allowsSeveral(field)`, `canAddItem(field, count)`, `isListField(field)` and `listValue(value)` of `@stufftr/manifest/valueSchema` say what the field takes and read a single value (an old post's) as the list of it. A field whose type doesn't fit its plugin's is a load issue (`plugin-type`).
 
 If your plugin needs a custom type that doesn't fit these, you have two options:
 

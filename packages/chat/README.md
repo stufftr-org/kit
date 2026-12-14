@@ -57,14 +57,23 @@ the message's menu.
 Messages can carry data other code reads. Clients that don't know the type show the text.
 
 ```ts
-import { registerMessageAction, registerMessageView, typedMessage } from '@stufftr/chat';
+import { typedMessage } from '@stufftr/chat';
+import { registerAction } from '@stufftr/plugins/actions';
+import { registerView } from '@stufftr/plugins/views';
 
 await chat.send(id, typedMessage({ type: 'my-app/offer', data: { price: 20 } }, 'Offer: 20 €'));
 
-registerMessageView('my-app/offer', ({ data }) => offerElement(data));
-registerMessageAction({
+// A view with a `message` target shows typed messages of that type
+registerView({
+  id: 'my-app/offer',
+  target: { message: 'my-app/offer' },
+  render: ({ data }: MessageViewContext) => offerElement(data),
+});
+// An action at the place `message-menu` (a `MessageAction`)
+registerAction({
   id: 'accept',
   label: 'Accept',
+  place: 'message-menu',
   types: ['my-app/offer'],
   minSecurity: 'basic', // not offered in public chats
   run: ({ reply }) => reply(typedMessage({ type: 'my-app/accepted', data: null }, 'Accepted')),
@@ -74,7 +83,7 @@ registerMessageAction({
 **The input's form.** What the input offers is a form like a post composer's manifest (`ChatForm`):
 the field `content` is the text box (`uiPlugin: 'markdown'` formats it), a `media` field adds photos
 and files (its label, default "Photo or file"), and every other field is a value to attach under +, each with its plugin's own input and
-config (`metadata`, e.g. a photo `quality`, `alt`, `accept`, or a place's `precision`).
+config (`input`, e.g. a photo `quality`, `alt`, `accept`, or a place's `precision`).
 `chatFormOf(plugins)` makes the usual form from a plugin list (a place is exact there, and any file
 type is taken); `formParts(form)` says what each field is, `parseChatForm(json)` reads one.
 `viewPluginsOf(form, list?)` are the plugins whose views show in messages: the form's, `links` and

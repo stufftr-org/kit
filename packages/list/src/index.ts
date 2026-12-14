@@ -1,3 +1,4 @@
+export { LIST_KEYS_SCHEMA } from './listPart';
 export {
   currentLists,
   deletionEvent,
@@ -40,6 +41,7 @@ export {
   listChoices,
   listField,
   listFieldPlugin,
+  listSaveAction,
   saveToChoices,
 } from './listField';
 export {
@@ -66,8 +68,10 @@ export {
   WIKI_KIND,
 } from './types';
 
-// Register the list field plugin (the /web entry adds its input)
-import { pluginRegistry } from '@stufftr/plugins/registry';
-import { listFieldPlugin } from './listField';
+// Register the list field plugin and its saving (the /web entry adds its input)
+import { listFieldPlugin, listSaveAction } from './listField';
+import { registerAction } from '@stufftr/plugins/actions';
+import { registerField } from '@stufftr/plugins/fields';
 
-pluginRegistry.register(listFieldPlugin);
+registerField(listFieldPlugin);
+registerAction(listSaveAction);

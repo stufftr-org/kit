@@ -182,7 +182,7 @@ const safeFieldRule = (item: unknown, embedHosts: readonly string[]): LinkRule |
 };
 
 /**
- * Rules a manifest's field may add (`metadata.rules`), read from relays: buttons, QR codes and
+ * Rules a manifest's field may add (`input?.rules`), read from relays: buttons, QR codes and
  * links, colours as hex; players only from the allowed hosts (`embedHosts`, default
  * `DEFAULT_EMBED_HOSTS`), as a player loads another site's page into the reader's
  */

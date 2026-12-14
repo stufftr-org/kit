@@ -1,6 +1,6 @@
 /** Finding or starting the conversation an app asks for, by its parameters */
 
-import { decodeProfile } from '@stufftr/core/nip19';
+import { decodeProfile } from '@stufftr/core/nostr/nip19';
 import type { Chat } from './chat';
 import { isAtLeast, type SecurityPolicy, type TransportChoice } from './security';
 import type { Conversation, Result, TransportId } from './types';

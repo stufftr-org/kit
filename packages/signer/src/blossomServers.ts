@@ -3,7 +3,7 @@
  * where to find a file of theirs by its hash when its URL fails.
  */
 
-import { BLOSSOM_SERVER_LIST_KIND, blossomServersOf } from '@stufftr/core/blossom';
+import { BLOSSOM_SERVER_LIST_KIND, blossomServersOf } from '@stufftr/core/nostr/blossom';
 import { DEFAULT_RELAYS, fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
 import { INDEXER_RELAYS } from './relays';

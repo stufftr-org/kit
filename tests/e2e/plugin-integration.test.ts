@@ -1,14 +1,25 @@
 /**
  * E2E tests for plugin integration with coordinator
  */
-import { beforeEach, describe, expect, it } from 'vitest';
-import { coordinateEvents } from '../../packages/core/src/coordinator';
-import { prepareFormData } from '../../packages/core/src/enrichment';
-import type { FormData, NostrPostManifest, PostField } from '../../packages/core/src/types';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { coordinateEvents } from '../../packages/manifest/src/coordinator';
+import type { FormData, NostrPostManifest, PostField } from '../../packages/manifest/src/types';
 import { datePlugin } from '../../packages/plugin-date/src/core';
 import { encodeGeohash, geoPlugin } from '../../packages/plugin-geo/src/core';
-import { hashtagPlugin, normalizeTag } from '../../packages/plugin-hashtag/src/core';
+import {
+  hashtagActions,
+  hashtagPlugin,
+  normalizeTag,
+} from '../../packages/plugin-hashtag/src/core';
+import { registerAction } from '../../packages/plugins/src/actions';
+import { prepareFormData } from '../../packages/plugins/src/attached';
 import { generateMockKeypair, MockNostrRelay, mockSignEvent } from '../helpers/mock-relay';
+
+// The hashtag field reads #tags from the text through its field action (#598)
+const undo = hashtagActions.map((action) => registerAction(action));
+afterAll(() => {
+  for (const fn of undo) fn();
+});
 
 describe('E2E: Plugin Integration', () => {
   let relay: MockNostrRelay;
@@ -29,14 +40,14 @@ describe('E2E: Plugin Integration', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'hashtags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
-          metadata: { maxTags: 5 },
+          input: { value: { schema: { maxItems: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
@@ -61,11 +72,10 @@ describe('E2E: Plugin Integration', () => {
     const result2 = coordinateEvents(manifest, invalidData, {
       pubkey: keypair.pubkey,
     });
-    // This should pass coordinator validation because it only checks types, not plugin-specific rules
-    // Plugin validation would happen at the UI layer
-    expect(result2.success).toBe(true);
+    // The limit is in the field's value schema (`maxItems`), which the coordinator checks
+    expect(result2.success).toBe(false);
 
-    // But the plugin's validate function should catch it
+    // And the plugin's validate function reads it from the schema too
     const pluginValidation = hashtagPlugin.validate(invalidData.hashtags, manifest.fields[1]);
     expect(pluginValidation.success).toBe(false);
   });
@@ -80,13 +90,13 @@ describe('E2E: Plugin Integration', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'hashtags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
@@ -126,13 +136,13 @@ describe('E2E: Plugin Integration', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'location',
           type: 'geo',
           uiPlugin: 'geo',
-          mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
         },
       ],
     };
@@ -177,20 +187,21 @@ describe('E2E: Plugin Integration', () => {
           id: 'review',
           type: 'string',
           uiPlugin: 'markdown',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
           required: true,
         },
         {
           id: 'hashtags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
         {
           id: 'rating',
           type: 'number',
           uiPlugin: 'stars',
-          mapTo: { kind: 1, target: 'tag', tagName: 'r' },
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
           required: true,
         },
         {
@@ -208,7 +219,7 @@ describe('E2E: Plugin Integration', () => {
           id: 'venueName',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: 30078, target: 'content', path: 'venue.name' },
+          mapTo: [{ kind: 30078, target: 'content', path: 'venue.name' }],
         },
       ],
     };
@@ -280,24 +291,22 @@ describe('E2E: Plugin Integration', () => {
           id: 'content',
           type: 'string',
           uiPlugin: 'textarea',
-          mapTo: { kind: 1, target: 'content' },
+          mapTo: [{ kind: 1, target: 'content' }],
         },
         {
           id: 'tags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
-          // The composer runs the hashtag plugin's enrichment, which reads #tags from this field
+          // The composer runs the hashtag field action, which reads #tags from this field
           attachTo: 'content',
-          mapTo: { kind: 1, target: 'tag', tagName: 't' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
 
-    const formData = prepareFormData(
-      manifest,
-      { content: 'Testing #nostr and #bitcoin integration! #web3' },
-      (id) => (id === 'hashtag' ? hashtagPlugin : undefined)
-    );
+    const formData = prepareFormData(manifest, {
+      content: 'Testing #nostr and #bitcoin integration! #web3',
+    });
 
     const result = coordinateEvents(manifest, formData, {
       pubkey: keypair.pubkey,

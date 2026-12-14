@@ -1,24 +1,27 @@
 /**
  * @stufftr/plugins - A manifest's form data as JSON, with the field plugins
  *
- * `@stufftr/core/formJson` with the registered plugins: each plugin describes its field's
- * value (`jsonSchema`) and turns the JSON's value into the field's (`parseJson`). E.g. an AI's
- * structured output about a post becomes a composer's prefill.
+ * `@stufftr/manifest/formJson` with the registered plugins: each plugin describes its field's
+ * value (`jsonSchema`), and its `resolve` field action turns the JSON's value into the field's
+ * (looking up pages by name, #598). E.g. an AI's structured output about a post becomes a
+ * composer's prefill.
  */
 
+import type { Result } from '@stufftr/core/helpers/result';
 import {
   formJsonSchema as coreFormJsonSchema,
   parseFormJson as coreParseFormJson,
   type FormJson,
   type JsonSchema,
-} from '@stufftr/core/formJson';
-import type { NostrPostManifest, Result } from '@stufftr/core/types';
-import { pluginRegistry } from './registry';
-import type { FormJsonSuggestion, NostrUIPlugin } from './types';
+} from '@stufftr/manifest/formJson';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { fieldActions, type ResolveAction } from './actions';
+import { getField } from './fields';
+import type { FieldPlugin, FormJsonSuggestion } from './types';
 
-type GetPlugin = (id: string) => NostrUIPlugin | undefined;
+type GetPlugin = (id: string) => FieldPlugin | undefined;
 
-const defaultGetPlugin: GetPlugin = (id) => pluginRegistry.get(id);
+const defaultGetPlugin: GetPlugin = (id) => getField(id);
 
 /**
  * The JSON Schema of `manifest`'s form data, with the registered plugins' schemas. Fields of a
@@ -45,13 +48,12 @@ export interface ParsedFormJson extends FormJson {
 
 /**
  * Form data from JSON in `formJsonSchema`'s shape (text, possibly wrapped in prose or code
- * fences, or already parsed): empty values dropped, and each plugin's `parseJson` applied
- * (they may look things up on relays).
+ * fences, or already parsed): empty values dropped, and each field's `resolve` field action
+ * applied (they may look things up on relays).
  */
 export const parseFormJson = async (
   manifest: NostrPostManifest,
-  input: unknown,
-  getPlugin: GetPlugin = defaultGetPlugin
+  input: unknown
 ): Promise<Result<ParsedFormJson>> => {
   const parsed = coreParseFormJson(manifest, input);
   if (!parsed.success) return parsed;
@@ -60,9 +62,9 @@ export const parseFormJson = async (
   const resolved = { ...formData };
   await Promise.all(
     manifest.fields.map(async (field) => {
-      const parseJson = getPlugin(field.uiPlugin)?.parseJson;
-      if (!parseJson || !(field.id in formData)) return;
-      const result = await parseJson(formData[field.id], field);
+      const [resolve] = fieldActions<ResolveAction>(field.uiPlugin, { trigger: 'resolve' });
+      if (!resolve || !(field.id in formData)) return;
+      const result = await resolve.run({ value: formData[field.id], field });
       if (result.value === undefined) delete resolved[field.id];
       else resolved[field.id] = result.value;
       if (result.suggestions?.length) suggestions[field.id] = result.suggestions;

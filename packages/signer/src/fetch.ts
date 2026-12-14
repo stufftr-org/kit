@@ -2,7 +2,7 @@ import { dryRunEventsForReads } from './dryRun';
 import { cachedEvents, cacheEvent } from './eventCache';
 import type { FetchFilter, SignedEvent } from './index';
 import { keepEvent, querySources } from './readSources';
-import { subscribe } from './relayPool';
+import { subscribe } from './relayConnections';
 /** Default relays to publish to */
 export const DEFAULT_RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
 
@@ -39,7 +39,7 @@ const noteSeenOn = (id: string, relayUrl: string) => {
 export const relaysSeenOn = (id: string): string[] => seenOn.get(id) ?? [];
 
 /**
- * Fetch events from a single relay, over its shared connection (`relayPool`). Events that don't
+ * Fetch events from a single relay, over its shared connection (`relayConnections`). Events that don't
  * match any of the filters are dropped (see matchesFilter); those that do are kept in the
  * session cache (`eventCache`). In dry-run mode, logged events matching the filters are returned
  * too.

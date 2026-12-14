@@ -6,8 +6,8 @@ import {
   manifestDeleteEvent,
   manifestToEvent,
   NIP78_KIND,
-} from '@stufftr/core/nip78';
-import type { NostrPostManifest } from '@stufftr/core/types';
+} from '@stufftr/manifest/nip78';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { NostrPostFeed } from '@stufftr/react';
 import type { SignedEvent } from '@stufftr/web';
 import { useCallback, useEffect, useState } from 'react';

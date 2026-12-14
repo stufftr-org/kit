@@ -79,7 +79,7 @@ describe('geoPlugin.validate', () => {
     id: 'location',
     type: 'geo',
     uiPlugin: 'geo',
-    mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
   };
 
   it('should validate valid geohash string', () => {
@@ -162,7 +162,7 @@ describe('geoPlugin.deserializeValue', () => {
     id: 'location',
     type: 'geo',
     uiPlugin: 'geo',
-    mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
   };
 
   it('should return geohash string as-is', () => {

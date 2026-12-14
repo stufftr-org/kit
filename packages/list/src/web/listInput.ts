@@ -2,12 +2,12 @@
  * @stufftr/list - <str-list-input>, the list field's input
  *
  * The signed-in user's lists to tick, with the lists to save to first (`lists` of the
- * entity manifest of `metadata.saveField`, or of the post's manifest), and new lists by
- * title. Nothing is published here: the field's afterPublish hook saves once the post is
+ * entity manifest of `input?.saveField`, or of the post's manifest), and new lists by
+ * title. Nothing is published here: the field's `list-save` action saves once the post is
  * out. Value: list addresses, and `new:<title>` for lists to create.
  */
 
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -26,7 +26,7 @@ export class StrListInput extends StrElement {
 
   @property({ attribute: false }) value: unknown = null;
   @property({ attribute: false }) field: PostField | null = null;
-  /** The post's manifest (set by the composers), to find `metadata.saveField` */
+  /** The post's manifest (set by the composers), to find `input?.saveField` */
   @property({ attribute: false }) manifest?: NostrPostManifest;
   /** The author, when the composer knows it: then the signer isn't asked */
   @property({ attribute: false }) pubkey?: string;
@@ -74,7 +74,7 @@ export class StrListInput extends StrElement {
   _loads = 0;
 
   _load(): Promise<void> {
-    const relays = this.field?.metadata?.relays as string[] | undefined;
+    const relays = this.field?.input?.relays as string[] | undefined;
     const load = ++this._loads;
     return loadMyLists(
       relays,

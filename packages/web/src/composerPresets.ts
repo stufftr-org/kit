@@ -6,8 +6,8 @@
  * (`messages`, `auto-publish`) stay out (`NOT_PRESET_OPTIONS`).
  */
 
-import { fieldLabel } from '@stufftr/core/manifest';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import { fieldLabel } from '@stufftr/manifest/manifest';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import {
   type PostPreset,
   presetFormData,

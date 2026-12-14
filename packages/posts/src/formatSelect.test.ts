@@ -1,10 +1,10 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { registerField } from '@stufftr/plugins/fields';
 import { describe, expect, it } from 'vitest';
 import { selectedFormatFor } from './formatSelect';
 
 // Files as `<media>[:portrait]`, the way a media plugin would describe them
-pluginRegistry.register({
+registerField({
   id: 'test-media',
   validate: () => ({ success: true, data: undefined }),
   formatValue: () => '',

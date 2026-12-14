@@ -4,9 +4,10 @@
  * Supports automatic signing and publishing via NIP-07
  */
 
-import { getActiveKinds, getSelectablePublishFormats } from '@stufftr/core/manifestMappings';
-import { type NostrPostManifest, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/core/types';
 import { missingUploadsIn } from '@stufftr/local';
+import { getActiveKinds, getSelectablePublishFormats } from '@stufftr/manifest/manifestMappings';
+import { type NostrPostManifest, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
+import { pickConsent } from '@stufftr/plugins/consent';
 import {
   buildInitialFormData,
   type CoordinateOptions,
@@ -22,9 +23,11 @@ import {
   validateAndCoordinate,
   waitForUploads,
 } from '@stufftr/posts';
+import { advancedMode } from '@stufftr/posts/browser';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from './baseComponent';
+import { type ComposerConsent, composerConsent, renderPublishConsent } from './composerConsent';
 import { composerDefaults as outboxDefaults } from './composerDefaults';
 import type { FieldRenderContext } from './composerField';
 import { renderFieldList } from './composerFieldList';
@@ -35,7 +38,7 @@ import { type ComposerMessages, DEFAULT_COMPOSER_MESSAGES } from './composerMess
 import { publishOrQueue, queuedMessage, removeDraft, saveComposerDraft } from './composerOutbox';
 import { renderReplyTargetPanel } from './composerReply';
 import { composerStyle } from './composerStyle';
-import { publishedNotice, renderPublishSummaries, renderSubmitArea } from './composerSubmit';
+import { publishedNotice, renderSubmitArea } from './composerSubmit';
 import './composerElement';
 import { ensurePluginsForManifest } from './pluginAutoLoad';
 import { fetchManifestByATag, SIGNING_EVENT, type SignedEvent, type SigningDetail } from './signer';
@@ -119,8 +122,12 @@ export class NostrPostComposer extends NostrPostElement {
     outboxDefaults().uploadLater ?? false;
   /** The private space to publish to (its id; '': everyone). Default: the replied post's */
   @property() space?: string;
+  /** Advanced mode for this composer; else the device's (`@stufftr/posts/browser`) */
+  @property({ type: Boolean }) advanced = false;
   @state() private _sendAt?: number;
   @state() private _formData: Record<string, unknown> = {};
+  /** This publish's consent picks, by step or setting id (`@stufftr/plugins/consent`) */
+  @state() private _picked: Record<string, boolean> = {};
 
   /** Current form data (read-only accessor for external consumers) */
   get formData(): Record<string, unknown> {
@@ -205,24 +212,15 @@ export class NostrPostComposer extends NostrPostElement {
   private async _resolveManifestRef(): Promise<boolean> {
     if (this.manifest) return true;
     if (!this.manifestRef) return false;
-
     this.isResolvingManifestRef = true;
-
-    try {
-      const stored = await fetchManifestByATag(this.manifestRef, this.relays);
-      if (stored) {
-        this.manifest = stored.manifest;
-        this.initDefaults({ resetUnknownFields: true });
-        this._resetForManifest(stored.manifest);
-        void this.ensureManifestPlugins();
-        return true;
-      }
-      return false;
-    } catch {
-      return false;
-    } finally {
-      this.isResolvingManifestRef = false;
-    }
+    const stored = await fetchManifestByATag(this.manifestRef, this.relays).catch(() => undefined);
+    this.isResolvingManifestRef = false;
+    if (!stored) return false;
+    this.manifest = stored.manifest;
+    this.initDefaults({ resetUnknownFields: true });
+    this._resetForManifest(stored.manifest);
+    void this.ensureManifestPlugins();
+    return true;
   }
 
   private async ensureManifestPlugins() {
@@ -240,13 +238,7 @@ export class NostrPostComposer extends NostrPostElement {
   }
 
   private dispatchFormChange(): void {
-    this.dispatchEvent(
-      new CustomEvent('str-post-form-change', {
-        detail: { formData: this._formData },
-        bubbles: true,
-        composed: true,
-      })
-    );
+    this.dispatchCustomEvent('str-post-form-change', { formData: this._formData });
   }
 
   private handleFieldChange(fieldId: string, value: unknown): void {
@@ -274,6 +266,7 @@ export class NostrPostComposer extends NostrPostElement {
       this.showError(error.message);
     } else {
       this.errors = error.errors;
+      if (error.message) this.showError(error.message);
       void this.updateComplete.then(() =>
         this.shadowRoot?.querySelector('.field-error')?.scrollIntoView({ block: 'center' })
       );
@@ -287,7 +280,17 @@ export class NostrPostComposer extends NostrPostElement {
     }
     const pubkey = await signedInPubkey(this.pubkey, this.autoPublish);
     if (!pubkey) throw new Error(this._m.signInToPublish);
-    return { manifest: this._manifest, pubkey };
+    // What the user agreed to: unticked settings withheld
+    return { manifest: this._consent.manifest, pubkey };
+  }
+
+  /** The consent of the form as it is: choices, the manifest as agreed to */
+  private get _consent(): ComposerConsent {
+    const manifest = this._manifest;
+    const state = { manifestRef: this.manifestRef, picked: this._picked };
+    return composerConsent(manifest, this._formData, state, (id, checked) => {
+      this._picked = pickConsent(manifest, state, id, checked);
+    });
   }
 
   /**
@@ -364,14 +367,8 @@ export class NostrPostComposer extends NostrPostElement {
     const manifest = this.manifest ?? this.manifestRef ?? STANDARD_KIND1_POST_MANIFEST;
     const { pubkey, autoPublish, dTag, draftId, _formData: formData } = this;
     return this._busy(this._m.savingDraft, async () => {
-      const item = await saveComposerDraft({
-        pubkey,
-        autoPublish,
-        manifest,
-        formData,
-        dTag,
-        draftId,
-      });
+      const draft = { pubkey, autoPublish, manifest, formData, dTag, draftId };
+      const item = await saveComposerDraft(draft);
       if (!item) return this.showError(this._m.signInToPublish);
       this.draftId = item.id;
       this.successMessage = this._m.draftSaved;
@@ -393,6 +390,7 @@ export class NostrPostComposer extends NostrPostElement {
     return validateAndCoordinate(manifest, formData as never, {
       pubkey,
       ...this._coordinateOptions,
+      advanced: this.advanced || advancedMode(),
     });
   }
 
@@ -409,6 +407,8 @@ export class NostrPostComposer extends NostrPostElement {
         this._submitStep = step;
       },
       isSigning: () => this._signing,
+      choices: this._consent.choices,
+      advanced: this.advanced || advancedMode(),
     });
   }
 
@@ -418,7 +418,8 @@ export class NostrPostComposer extends NostrPostElement {
   }
 
   render() {
-    const manifest = this._manifest;
+    const consent = this._consent;
+    const manifest = consent.manifest;
     const selectableFormats = getSelectablePublishFormats(manifest);
 
     const ctx: Omit<FieldRenderContext, 'attachedByTarget'> = {
@@ -435,10 +436,10 @@ export class NostrPostComposer extends NostrPostElement {
       getFormData: () => this._formData,
       isReadonly: (f) => isFieldReadonly(f, this.readonlyFields),
       onFieldChange: (id, val) => this.handleFieldChange(id, val),
+      consent,
       onToggleExpanded: (fieldId) => {
         const next = new Set(this._expandedFields);
-        if (this._expandedFields.has(fieldId)) next.delete(fieldId);
-        else next.add(fieldId);
+        if (!next.delete(fieldId)) next.add(fieldId);
         this._expandedFields = next;
       },
     };
@@ -472,7 +473,7 @@ export class NostrPostComposer extends NostrPostElement {
           ${renderFieldList(manifest, ctx, this.excludeFields, this.prefill)}
           ${
             this.autoPublish
-              ? renderPublishSummaries(manifest, this._formData, (id, val) =>
+              ? renderPublishConsent(this._manifest, this._formData, consent, (id, val) =>
                   this.handleFieldChange(id, val)
                 )
               : ''

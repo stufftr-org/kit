@@ -4,7 +4,7 @@
  * Shared signing/publishing code for @stufftr/web and @stufftr/react
  */
 
-import type { UnsignedNostrEvent } from '@stufftr/core/types';
+import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { isDryRun, logDryRunEvent } from './dryRun';
 import { captured, type PublishOptions, publishToRelay } from './publishRelay';
 import { withCaptureTags } from './publishSigned';
@@ -290,6 +290,23 @@ export async function signAndPublish(
   return { signedEvent, publishResults };
 }
 
+/**
+ * Sign an event and publish it to the user's write relays plus `relays` (`getPublishRelays`);
+ * rejects when no relay took it. The `publish` composers give actions (#598)
+ */
+export async function publishEvent(
+  event: UnsignedNostrEvent,
+  relays?: string[]
+): Promise<SignedEvent> {
+  const signedEvent = await signEvent(event);
+  const results = await publishToRelays(
+    signedEvent,
+    await getPublishRelays(signedEvent.pubkey, relays)
+  );
+  if (results.success === 0) throw new Error('No relay accepted the event');
+  return signedEvent;
+}
+
 export interface FetchFilter {
   ids?: string[];
   kinds?: number[];
@@ -358,7 +375,7 @@ export {
 } from './readSources';
 export { type PublishOptions, publishToRelay } from './publishRelay';
 export type { RelayLogin } from './relayLogin';
-export { type SubscriptionHandlers, subscribe as subscribeToRelay } from './relayPool';
+export { type SubscriptionHandlers, subscribe as subscribeToRelay } from './relayConnections';
 export {
   KNOWN_PUBKEY_EVENT,
   knownPublicKey,
@@ -402,16 +419,6 @@ export {
   setPublishCapture,
 } from './publishSigned';
 
-export {
-  fetchManifestByATag,
-  fetchManifestsByATags,
-  fetchManifestForEvent,
-  type EventManifest,
-  type ManifestSource,
-  getCachedManifest,
-  clearManifestCache,
-  _manifestCache,
-} from './manifest';
 export {
   INDEXER_RELAYS,
   fetchUserRelays,

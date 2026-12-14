@@ -7,16 +7,18 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { wikiEntityInput } from './input';
+import { getManifest } from '@stufftr/manifest/registered';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { allowsSeveral, isListField, type ValueField } from '@stufftr/manifest/valueSchema';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import {
   type EntityTypeAffixes,
   extractExternalIds,
-  getEntityManifest,
   normalizeDTag,
   type WikiEvent,
 } from '@stufftr/wiki';
-import { entityItems, entityJsonSchema } from './entityJson';
+import { entityJsonSchema } from './entityJson';
 
 /**
  * Data shape stored for a wiki-entity-picker field.
@@ -44,6 +46,11 @@ export interface WikiEntityData {
    */
   createPage?: boolean;
   /**
+   * For an unlinked entity: its page was filled in in the picker's create dialog (`prefill`) and is
+   * published with the post; other pickers of the type offer it (`plannedEntities`, #668)
+   */
+  filled?: true;
+  /**
    * A page found for the entity automatically (`resolveEntities`), not confirmed by the user yet:
    * found `by` its links or its name; `instead`, the unlinked value it was ("Not them")
    */
@@ -59,7 +66,7 @@ export interface WikiEntityPickerConfig {
   /**
    * The manifest that defines the entity type being picked: a published
    * manifest's address (`30078:<pubkey>:stufftr:<id>`, fetched from relays),
-   * an id registered with registerEntityManifest, or the manifest itself.
+   * an id registered with registerManifest, or the manifest itself.
    * Scopes search to that type and enables "+ Create".
    */
   entityManifest?: string | NostrPostManifest;
@@ -74,12 +81,26 @@ export interface WikiEntityPickerConfig {
    * Defaults to `true` (extra tags are emitted).
    */
   emitExtraTags?: boolean;
-  /** Pick several entities (the value is an array), e.g. the breweries of a collaboration beer */
-  multiple?: boolean;
 }
 
-const isMultiple = (field: PostField): boolean =>
-  (field.metadata as WikiEntityPickerConfig | undefined)?.multiple === true;
+/** What the picker needs of its field to know the shape of its value */
+type PickerField = { type?: unknown; input?: Record<string, unknown> } | null | undefined;
+/**
+ * Whether the picker takes several entities: a `ref[]` field without `maxItems: 1` (#651), e.g.
+ * the breweries of a collaboration beer
+ */
+export const takesSeveral = (field: PickerField): boolean =>
+  !!field && allowsSeveral(field as ValueField);
+/** Entities as the field holds them: a list for a `ref[]` field (also of one), else the first */
+export function pickerValue(
+  field: PickerField,
+  entities: WikiEntityData | WikiEntityData[] | undefined
+): WikiEntityData | WikiEntityData[] | undefined {
+  const list = pickedEntities(entities);
+  if (list.length === 0) return undefined;
+  if (takesSeveral(field)) return list;
+  return field && isListField(field as ValueField) ? list.slice(0, 1) : list[0];
+}
 
 /** A picked entity's value from its (resolved) wiki event */
 export const entityDataOf = (event: WikiEvent): WikiEntityData => {
@@ -98,9 +119,7 @@ export const entityDataOf = (event: WikiEvent): WikiEntityData => {
  * → `-musician`); undefined when the template ends in a placeholder or the type isn't known
  */
 export const entityTypeSuffix = (field: PostField): string | undefined => {
-  const manifest = getEntityManifest(
-    (field.metadata as WikiEntityPickerConfig | undefined)?.entityManifest
-  );
+  const manifest = getManifest((field.input as WikiEntityPickerConfig | undefined)?.entityManifest);
   const template = (manifest as { wikiConfig?: { dTagTemplate?: string } } | undefined)?.wikiConfig
     ?.dTagTemplate;
   const tail = template?.slice(template.lastIndexOf('}') + 1) ?? '';
@@ -112,9 +131,6 @@ export const pickedEntities = (value: unknown): WikiEntityData[] =>
   (Array.isArray(value) ? value : [value]).filter(
     (v): v is WikiEntityData => !!v && typeof v === 'object' && !Array.isArray(v)
   );
-
-// The registry lives in @stufftr/wiki so other plugins (e.g. venue) share it
-export { getEntityManifest, registerEntityManifest } from '@stufftr/wiki';
 
 /**
  * Form data that puts `name` into the entity's name field: the first
@@ -224,9 +240,11 @@ function entityProblem(
   return undefined;
 }
 
-export const wikiEntityPickerPlugin: NostrUIPlugin = {
+export const wikiEntityPickerPlugin: FieldPlugin = {
+  input: wikiEntityInput,
   id: 'wiki-entity-picker',
-  type: 'ref',
+  // A list of entities (#651); `maxItems: 1` for one
+  type: 'ref[]',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     const empty =
@@ -245,7 +263,7 @@ export const wikiEntityPickerPlugin: NostrUIPlugin = {
       return { success: true, data: undefined };
     }
 
-    if (typeof value !== 'object' || (Array.isArray(value) && !isMultiple(field))) {
+    if (typeof value !== 'object') {
       return {
         success: false,
         error: {
@@ -295,7 +313,7 @@ export const wikiEntityPickerPlugin: NostrUIPlugin = {
     tags: string[][],
     field: PostField
   ): WikiEntityData | WikiEntityData[] | undefined => {
-    const targets = Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+    const targets = field.mapTo;
     const tagName = targets.find((t) => t.target === 'tag' && t.tagName)?.tagName ?? 'a';
     const linked = tags
       .filter((t) => t[0] === tagName && t[1]?.startsWith('30818:'))
@@ -308,7 +326,7 @@ export const wikiEntityPickerPlugin: NostrUIPlugin = {
     const ofType = suffix ? linked.filter((e) => e.dTag.endsWith(suffix)) : [];
     const entities = ofType.length > 0 ? ofType : linked;
     const ids = tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1] as string);
-    if (isMultiple(field)) {
+    if (takesSeveral(field)) {
       // The `i` tags can't be told apart by entity: kept on a nameless unlinked value, so editing
       // the event keeps the links of picked and unlinked entities alike (`withPageLinks` gives
       // picked entities theirs back)
@@ -320,11 +338,11 @@ export const wikiEntityPickerPlugin: NostrUIPlugin = {
     }
     if (entities.length === 0) return undefined;
     const [entity] = entities as [WikiEntityData];
-    const config = field.metadata as WikiEntityPickerConfig | undefined;
+    const config = field.input as WikiEntityPickerConfig | undefined;
     if (config?.emitExtraTags !== false) {
       entity.externalIds = tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1]);
     }
-    return entity;
+    return pickerValue(field, entity);
   },
 
   /**
@@ -332,30 +350,11 @@ export const wikiEntityPickerPlugin: NostrUIPlugin = {
    * ask (`entityJsonSchema`), or by name when the entity manifest isn't known yet
    */
   jsonSchema: (field: PostField) => {
-    const manifest = getEntityManifest((field.metadata as WikiEntityPickerConfig)?.entityManifest);
+    const manifest = getManifest((field.input as WikiEntityPickerConfig)?.entityManifest);
     const item = manifest
       ? entityJsonSchema(manifest)
       : { type: 'string', description: 'A name, as written' };
-    return isMultiple(field) ? { type: 'array', items: item } : item;
-  },
-
-  /**
-   * Creates the pages of unlinked entities the user left ticked (`createEntityPage`), so the
-   * post links them; runs per entity of a list. Loaded lazily, like the venue's
-   */
-  beforePublish: async (value: unknown, field: PostField) => {
-    const { createEntityPage } = await import('./entityPage');
-    return createEntityPage(value, field);
-  },
-
-  /** The entities' pages, found by link or name (`resolveEntities`); unlinked values for the others */
-  parseJson: async (value: unknown, field: PostField) => {
-    const config = (field.metadata as WikiEntityPickerConfig | undefined) ?? {};
-    const manifest = getEntityManifest(config.entityManifest);
-    const { resolveEntities } = await import('./resolveEntities');
-    const { entities, suggestions } = await resolveEntities(entityItems(value, manifest), config);
-    const picked = isMultiple(field) ? entities : entities[0];
-    return { value: entities.length ? picked : undefined, suggestions };
+    return takesSeveral(field) ? { type: 'array', items: item } : item;
   },
 
   /**
@@ -366,7 +365,7 @@ export const wikiEntityPickerPlugin: NostrUIPlugin = {
    * together with the field's `mapTo.tagName: 'a'` — no duplication.
    */
   extraTags: (value: unknown, field: PostField): [string, ...string[]][] => {
-    const config = field.metadata as WikiEntityPickerConfig | undefined;
+    const config = field.input as WikiEntityPickerConfig | undefined;
     if (config?.emitExtraTags === false) return [];
     const ids = pickedEntities(value).flatMap((e) =>
       Array.isArray(e.externalIds) ? e.externalIds : []

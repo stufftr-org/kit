@@ -1,6 +1,7 @@
-import { fieldDescription, fieldLabel } from '@stufftr/core/manifest';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
+import { inputFields } from '@stufftr/manifest/manifestActions';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { getField } from '@stufftr/plugins/fields';
 import { SIGNING_EVENT, type SigningDetail } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -27,7 +28,7 @@ import type { WikiEvent, WikiResolverFunction } from '../resolver';
 import { defaultResolver } from '../resolver';
 import type { WikiManifest } from '../types';
 import { validateWikiForm } from '../validate';
-import { renderPublishSummaries } from './publishSummaries';
+import { type WikiConsent, wikiConsent } from './publishSummaries';
 import { renderNativeControl } from './wikiComposerControls';
 import { DEFAULT_WIKI_COMPOSER_MESSAGES, type WikiComposerMessages } from './wikiComposerMessages';
 import { renderSlugCheck, type SlugStatus } from './wikiComposerSlug';
@@ -81,6 +82,8 @@ export class NostrWikiComposer extends StrElement {
   @state() private _signing = false;
   @state() private _error?: string;
   @state() private _formData: Record<string, unknown> = {};
+  /** The author's choices for actions that sign events (`str-action-choice`) */
+  @state() private _picked: Record<string, boolean> = {};
   @state() private _baseEvent?: WikiEvent;
   @state() private _published = false;
   /** Text added to a new entity's name to make its d-tag distinct */
@@ -177,7 +180,7 @@ export class NostrWikiComposer extends StrElement {
   private _suggestions(): string[] {
     if (!this.manifest) return [];
     return distinguishingSuggestions(this.manifest, this._formData, (field, value) =>
-      pluginRegistry.get(field.uiPlugin)?.qualifiers?.(value, field)
+      getField(field.uiPlugin)?.qualifiers?.(value, field)
     );
   }
 
@@ -197,7 +200,7 @@ export class NostrWikiComposer extends StrElement {
 
   private _titleFieldId(): string | undefined {
     return this.manifest?.fields.find((f) => {
-      const targets = Array.isArray(f.mapTo) ? f.mapTo : [f.mapTo];
+      const targets = f.mapTo;
       return targets.some(
         (t) => t.kind === WIKI_KIND && t.target === 'tag' && t.tagName === 'title'
       );
@@ -286,7 +289,8 @@ export class NostrWikiComposer extends StrElement {
     this._publishing = true;
     this._error = undefined;
 
-    const manifest = this.manifest;
+    // What the author agreed to: unticked settings withheld
+    const { manifest, choices } = this._consent;
     try {
       const { unsignedEvent, dTag } = this._buildEvent(manifest);
 
@@ -297,46 +301,25 @@ export class NostrWikiComposer extends StrElement {
           build: (formData) => this._buildEvent(manifest, formData),
           relays: this.relays,
           publishFailed: this._m.publishFailed,
+          choices,
         });
         const { signedEvent, publishResults, afterPublishErrors: errors } = published;
         if (errors.length > 0)
           this._error = this._m.afterPublishFailed(errors.map((e) => e.message));
-        this.dispatchEvent(
-          new CustomEvent('str-wiki-published', {
-            detail: {
-              event: published.unsignedEvent,
-              results: { signedEvent, publishResults },
-              dTag: published.dTag,
-            },
-            bubbles: true,
-            composed: true,
-          })
-        );
+        this._emit('str-wiki-published', {
+          event: published.unsignedEvent,
+          results: { signedEvent, publishResults },
+          dTag: published.dTag,
+        });
         this._published = true;
       } else {
-        this.dispatchEvent(
-          // formData + manifest let the app run plugin hooks itself (runBeforePublish)
-          new CustomEvent('str-wiki-submit', {
-            detail: {
-              event: unsignedEvent,
-              dTag,
-              formData: { ...this._formData },
-              manifest: this.manifest,
-            },
-            bubbles: true,
-            composed: true,
-          })
-        );
+        // formData + manifest let the app run the publish actions itself (runBeforePublish)
+        const formData = { ...this._formData };
+        this._emit('str-wiki-submit', { event: unsignedEvent, dTag, formData, manifest });
       }
     } catch (err) {
       this._error = err instanceof Error ? err.message : String(err);
-      this.dispatchEvent(
-        new CustomEvent('str-wiki-error', {
-          detail: { error: err },
-          bubbles: true,
-          composed: true,
-        })
-      );
+      this._emit('str-wiki-error', { error: err });
     } finally {
       this._publishing = false;
     }
@@ -373,6 +356,7 @@ export class NostrWikiComposer extends StrElement {
       const error = this._error ? html`<p class="wiki-composer-error">${this._error}</p>` : nothing;
       return html`<slot name="success"><p>${m.published}</p></slot>${error}`;
     }
+    const consent = this._consent;
 
     return html`
       <form novalidate class="str-wiki-composer str-card str-outlined" part="container" @submit=${(
@@ -405,16 +389,15 @@ export class NostrWikiComposer extends StrElement {
         ${this._renderDisambiguation()}
 
         <div class="wiki-fields">
-          ${this.manifest.fields
-            .filter((f) => f.visibility?.edit !== 'hidden' && !f.attachTo)
-            .map((f) => this._renderField(f))}
+          ${inputFields(consent.manifest).map(
+            (f) =>
+              html`${consent.atField(f.id)}${consent.off(f.id) ? nothing : this._renderField(f)}`
+          )}
         </div>
 
         ${this._error ? html`<p class="wiki-error str-message str-error" part="error" role="alert">${this._error}</p>` : nothing}
 
-        ${renderPublishSummaries(this.manifest, this._formData, (id, value) =>
-          this._onFieldChange(id, value)
-        )}
+        ${consent.atPublish((id, value) => this._onFieldChange(id, value))}
 
         <div class="wiki-composer-actions" part="actions">
           <button
@@ -432,6 +415,18 @@ export class NostrWikiComposer extends StrElement {
         </div>
       </form>
     `;
+  }
+
+  private _emit(name: string, detail: unknown): void {
+    this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  /** The consent of the form as it is (`@stufftr/plugins/consent`) */
+  private get _consent(): WikiConsent {
+    const state = { manifestRef: this.manifestRef, picked: this._picked };
+    return wikiConsent(this.manifest as NostrPostManifest, this._formData, state, (picked) => {
+      this._picked = picked;
+    });
   }
 
   private _headerTitle(): string {
@@ -456,7 +451,7 @@ export class NostrWikiComposer extends StrElement {
     }
 
     // Plugin web components aren't labelable elements, so their label has no `for`.
-    const plugin = pluginRegistry.get(f.uiPlugin);
+    const plugin = getField(f.uiPlugin);
     const control = plugin?.inputTagName
       ? this._renderPluginControl(f, value, plugin.inputTagName)
       : renderNativeControl(f, value, (v) => this._onFieldChange(f.id, v), this._m);
@@ -480,6 +475,7 @@ export class NostrWikiComposer extends StrElement {
       .value=${value}
       .field=${f}
       .manifest=${this.manifest}
+      .formData=${this._formData}
       @str-value-changed=${(e: CustomEvent) => this._onFieldChange(f.id, e.detail.value)}
     ></${tag}>`;
   }

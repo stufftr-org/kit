@@ -1,6 +1,7 @@
-import { encodeNaddr } from '@stufftr/core/nip19';
-import type { DisplayableEvent, NostrPostManifest, PostSection } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
+import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
+import { registerField } from '@stufftr/plugins/fields';
 import { describe, expect, it } from 'vitest';
 import { alsoLinkOptions, alsoLinkTags } from './alsoLinks';
 
@@ -10,7 +11,7 @@ const band = `30818:${pk}:naraka-musician`;
 const gig = `31923:${pk}:gig`;
 
 // A venue field reading its page from the tags, as the venue plugin does
-pluginRegistry.register({
+registerField({
   id: 'test-venue',
   validate: () => ({ success: true, data: undefined }),
   formatValue: () => '',
@@ -32,23 +33,23 @@ const manifest: NostrPostManifest = {
       id: 'title',
       type: 'string',
       uiPlugin: 'text',
-      mapTo: { kind: 31923, target: 'tag', tagName: 'title' },
+      mapTo: [{ kind: 31923, target: 'tag', tagName: 'title' }],
     },
     {
       id: 'location',
       type: 'geo',
       uiPlugin: 'test-venue',
-      mapTo: { kind: 31923, target: 'tag', tagName: 'g' },
+      mapTo: [{ kind: 31923, target: 'tag', tagName: 'g' }],
     },
     {
       id: 'performers',
-      type: 'ref',
+      type: 'ref[]',
       uiPlugin: 'wiki-entity-picker',
       mapTo: [
         { kind: 31923, target: 'tag', tagName: 'a' },
         { kind: 31923, target: 'content' },
       ],
-      metadata: { label: 'Performers', multiple: true },
+      metadata: { label: 'Performers' },
     },
   ],
 };
@@ -70,6 +71,7 @@ const event: DisplayableEvent = {
 };
 
 const section = (also: { field: string; checked?: boolean }[]): PostSection => ({
+  id: 'photos',
   label: 'Photos',
   add: { manifest: 'event-media-v1', field: 'event', also },
 });
@@ -90,9 +92,9 @@ describe('alsoLinkOptions', () => {
   });
 
   it('offers nothing without `also`, and each page once', () => {
-    expect(alsoLinkOptions({ label: 'Photos', add: { manifest: 'm' } }, manifest, event)).toEqual(
-      []
-    );
+    expect(
+      alsoLinkOptions({ id: 'photos', label: 'Photos', add: { manifest: 'm' } }, manifest, event)
+    ).toEqual([]);
     const twice = alsoLinkOptions(
       section([{ field: 'performers' }, { field: 'performers' }]),
       manifest,

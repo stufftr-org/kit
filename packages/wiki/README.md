@@ -57,25 +57,25 @@ A wiki entity is a collaborative document where **many pubkeys each publish thei
         type: "string",
         uiPlugin: "text",
         required: true,
-        mapTo: { kind: 30818, target: "tag", tagName: "title" },
+        mapTo: [{ kind: 30818, target: "tag", tagName: "title" }],
       },
       {
         id: "style",
         type: "string",
         uiPlugin: "text",
-        mapTo: { kind: 30818, target: "tag", tagName: "t" },
+        mapTo: [{ kind: 30818, target: "tag", tagName: "t" }],
       },
       {
         id: "abv",
         type: "number",
         uiPlugin: "number",
-        mapTo: { kind: 30818, target: "table" },
+        mapTo: [{ kind: 30818, target: "table" }],
       },
       {
         id: "description",
         type: "string",
         uiPlugin: "textarea",
-        mapTo: { kind: 30818, target: "content" },
+        mapTo: [{ kind: 30818, target: "content" }],
       },
     ],
   };
@@ -127,7 +127,7 @@ Define the shape of your entity. Each field's `mapTo.target` determines where it
 Each field goes to exactly one location — no duplication.
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 export const BEER_MANIFEST: NostrPostManifest = {
   id: "beer-entity-v1",
@@ -138,43 +138,43 @@ export const BEER_MANIFEST: NostrPostManifest = {
       type: "string",
       uiPlugin: "text",
       required: true,
-      mapTo: { kind: 30818, target: "tag", tagName: "title" },
+      mapTo: [{ kind: 30818, target: "tag", tagName: "title" }],
       metadata: { label: "Beer Name" },
     },
     {
       id: "style",
       type: "enum",
       uiPlugin: "select",
-      options: ["IPA", "Double IPA", "Stout", "Lager"],
-      mapTo: { kind: 30818, target: "tag", tagName: "t" },
+      input: { options: ["IPA", "Double IPA", "Stout", "Lager"] },
+      mapTo: [{ kind: 30818, target: "tag", tagName: "t" }],
       metadata: { label: "Style" },
     },
     {
       id: "abv",
       type: "number",
       uiPlugin: "number",
-      mapTo: { kind: 30818, target: "table" },
+      mapTo: [{ kind: 30818, target: "table" }],
       metadata: { label: "ABV %" },
     },
     {
       id: "ibu",
       type: "number",
       uiPlugin: "number",
-      mapTo: { kind: 30818, target: "table" },
+      mapTo: [{ kind: 30818, target: "table" }],
       metadata: { label: "IBU" },
     },
     {
       id: "external_ids",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30818, target: "tag", tagName: "i" },
+      mapTo: [{ kind: 30818, target: "tag", tagName: "i" }],
       metadata: { label: "External IDs", placeholder: "untappd:beer:4892" },
     },
     {
       id: "description",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 30818, target: "content" },
+      mapTo: [{ kind: 30818, target: "content" }],
       metadata: { label: "Description (Djot)" },
     },
   ],
@@ -192,6 +192,11 @@ All manifest keys, including the picker's and the venue field's, are documented 
 `checkEntityDTag`, `checkEntitySlug` (a taken slug's first free qualifier among candidates),
 `distinguishingSuggestions` (other fields' values, with fields' own qualifiers first, e.g. a profile
 handle from the plugins' `qualifiers` hook), `entityTypeAffixes`, `manifestLinks`.
+
+`wikiConfig` is this package's part of the manifest format: importing `@stufftr/wiki` registers its
+JSON Schema (`WIKI_CONFIG_SCHEMA`) with `registerManifestPart`, so `loadManifest` checks it; each
+derived link needs an `id`. The template functions (`interpolateTemplate`, `templateText`,
+`templateFieldIds`) are `@stufftr/manifest/template`'s, exported here too.
 
 ### Unknown and newer fields
 
@@ -227,10 +232,10 @@ Tables written that way by older versions are still read correctly.
 ## Entity manifest references and the venue hub
 
 Pickers and venue fields refer to an entity manifest by a published `30078:` address, an inline
-object or a registered id: `resolveEntityManifest(ref)` fetches and remembers it,
-`getEntityManifest(ref)` returns a known one, `registerEntityManifest(manifest)` registers one.
+object or a registered id: `resolveManifestRef(ref)` (`@stufftr/manifest/registered`) fetches and remembers it,
+`getManifest(ref)` returns a known one, `registerManifest(manifest)` registers one.
 An entity manifest's `extends` parents are merged in: registered ids first, else fetched from relays
-(`getEntityManifest` returns undefined until `resolveEntityManifest` has looked them up).
+(`getManifest` returns undefined until `resolveManifestRef` has looked them up).
 `@stufftr/plugin-venue` uses a wiki entity as the hub for a venue's data, filled from
 OpenStreetMap when a review is published. See [MANIFEST.md](../../MANIFEST.md#referencing-entity-manifests) and
 [the venue hub](../../MANIFEST.md#venue-hub).
@@ -242,7 +247,7 @@ OpenStreetMap when a review is published. See [MANIFEST.md](../../MANIFEST.md#re
 Reviews cite the wiki entity using the `wiki-entity-picker` plugin. The picker emits an `["a", "30818:<pubkey>:<dTag>"]` tag and copies all `i` (external ID) tags from the entity for cross-platform discovery.
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
 
 export const BEER_REVIEW_MANIFEST: NostrPostManifest = {
   id: "beer-review-v1",
@@ -250,25 +255,27 @@ export const BEER_REVIEW_MANIFEST: NostrPostManifest = {
   fields: [
     {
       id: "beer",
-      type: "ref",
+      type: "ref[]",
       uiPlugin: "wiki-entity-picker", // registered by @stufftr/plugin-wiki-entity
+      input: { value: { schema: { maxItems: 1 } }, entityManifest: "beer-entity-v1" },
       required: true,
-      mapTo: { kind: 1, target: "tag", tagName: "a" },
+      mapTo: [{ kind: 1, target: "tag", tagName: "a" }],
       // The entity type: its manifest's 30078: address, a registered id, or the manifest itself
-      metadata: { label: "Beer", entityManifest: "beer-entity-v1" },
+      metadata: { label: "Beer" },
     },
     {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
-      mapTo: { kind: 1, target: "tag", tagName: "rating" },
-      metadata: { label: "Rating", max: 5 },
+      input: { value: { schema: { maximum: 5 } } },
+      mapTo: [{ kind: 1, target: "tag", tagName: "rating" }],
+      metadata: { label: "Rating" },
     },
     {
       id: "review_text",
       type: "string",
       uiPlugin: "textarea",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       required: true,
       metadata: { label: "Review" },
     },
@@ -278,7 +285,7 @@ export const BEER_REVIEW_MANIFEST: NostrPostManifest = {
 
 ---
 
-`<str-wiki-view>` shows its manifest's `sections` (see [MANIFEST.md](../../MANIFEST.md#sections)),
+`<str-wiki-view>` shows its manifest's `view.sections` (see [MANIFEST.md](../../MANIFEST.md#sections)),
 e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, unless it has
 `hide-sections` (React: `hideSections`). They are `<str-post-sections>` from `@stufftr/web`, which
 the app loads (the CDN bundle does; the wiki package can't depend on web), over every version of the
@@ -288,11 +295,11 @@ link to the page (`pageLinkValue(page)`).
 The page's header has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when
 `@stufftr/web` is loaded; `hide-menu` leaves it out.
 
-The picker's `metadata` keys (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`,
-`multiple`) are listed in [MANIFEST.md](../../MANIFEST.md#plugin-metadata); fields that reference entities in
+The picker's `input` keys (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`) are listed in [MANIFEST.md](../../MANIFEST.md#plugin-input); fields that reference entities in
 roles (e.g. a beer's breweries and where it was brewed) in
 [References with a role](../../MANIFEST.md#references-with-a-role). `pickedEntities(value)` lists the
-picked entities of a single or `multiple` field.
+picked entities of a field (`ref[]`, one with `maxItems: 1`, or a single one read back). `takesSeveral(field)` says whether it takes several, `pickerValue(field, entities)` shapes them as the
+field holds them (a list for `ref[]`).
 
 "+ Create" (also "Create page" on a picked entity without one) opens a wiki composer for the entity
 type, prefilled with the name. It doesn't publish: its "Add" picks the filled-in page as an entity
@@ -302,18 +309,20 @@ When the post then fails (a relay, the signer), publishing again links the pages
 instead of making them again: those made in this browser session, and after a reload the user's own
 page with the entity's name and links at its slug.
 That's unless a plugin registered its own form
-for that type with `registerEntityCreator({ tagName, matches })`: a custom element with `manifest`,
+for that type as an action at the place `entity-create` (`registerAction({ id, place:
+'entity-create', tagName, matches })`, `@stufftr/plugins/actions`): a custom element with `manifest`,
 `query` and `relays` properties that dispatches `wiki-entity-created` with `{ dTag, pubkey,
 displayName }` once the entity exists. `@stufftr/plugin-venue/web` registers one for venue pages
 (entity manifests with `sources.osm` fields): search OpenStreetMap, then create or link the page. Without `entityManifest` the picker searches all wiki
 articles and can't create entities.
 
-Plugins add controls to pages: `registerEventAction({ tagName, matches })` (from
-`@stufftr/plugins/entities`, re-exported here) names a custom element with `target` (the shown
-version's address, `30818:<pubkey>:<d-tag>`) and `manifest` properties, which `<str-wiki-view>` shows
-next to the title for the manifests `matches` accepts (`eventActionsFor(manifest)` lists them). Loading
-this package also lets plugins resolve entity manifests there (`entityManifests()`), so they don't
-depend on it, see [PLUGINS.md](../../PLUGINS.md#event-actions-and-entity-manifests).
+Plugins add controls to pages: an action at `event-header` (`registerAction({ id, place:
+'event-header', tagName, matches })` of `@stufftr/plugins/actions`, re-exported here) names a custom
+element with `target` (the shown version's address, `30818:<pubkey>:<d-tag>`) and `manifest`
+properties, which `<str-wiki-view>` shows next to the title for the manifests `matches` accepts
+(`actionsFor('event-header', manifest)` lists them). Entity manifests resolve with
+`@stufftr/manifest/registered`, so plugins don't depend on this package, see
+[PLUGINS.md](../../PLUGINS.md#actions).
 
 ---
 
@@ -353,7 +362,7 @@ Displays a resolved wiki entity as a read-only infobox and its article, with:
 - the attribution line from a `source` tag;
 - contributors and all versions;
 - a collapsed "All data" section: infobox rows the manifest doesn't know, all tags and the source;
-- next to the title, plugins' controls for the manifest (`registerEventAction`), e.g. Save to lists for
+- next to the title, plugins' controls for the manifest (actions at `event-header`), e.g. Save to lists for
   manifests with [`lists`](../../MANIFEST.md#lists) (`@stufftr/list/web`).
 
 | Attribute / Property        | Type                        | Description                                                   |
@@ -393,9 +402,10 @@ A form for creating or editing a wiki entity. Pre-fills from the resolved event 
 | `messages`                     | `Partial<WikiComposerMessages>` | Override user-facing text, e.g. translations (property only)  |
 | `manifest-ref` / `manifestRef` | `string`                        | The published manifest's address; pages link it with an `a` tag (they always carry its label) |
 
-Publishing goes to `relays` plus the author's own relays (NIP-65). Plugins' publish summaries (e.g. the
-venue field's "Also create/update the venue's wiki page") show next to the publish button, and their
-`beforePublish` hooks run before the event is signed, as in `<str-post-composer>`. For a new entity the composer
+Publishing goes to `relays` plus the author's own relays (NIP-65). The publish actions' summaries (e.g. the
+venue's "Also create/update the venue's wiki page") and the consent tickboxes of settings that send
+data elsewhere show next to the publish button, as in `<str-post-composer>`, and `beforePublish`
+actions run before the event is signed. For a new entity the composer
 checks that the slug is free. When it isn't, it picks the first distinguishing detail whose slug is
 free (fields' plugin `qualifiers` first, e.g. a profile's handle, then other fields' values such as a
 genre), until the user edits the detail themselves. While the signer has
@@ -406,7 +416,7 @@ shows next to the button (`SIGNING_EVENT` from `@stufftr/signer`; text: `waiting
 
 | Event                     | `detail`             | Description                                        |
 | ------------------------- | -------------------- | -------------------------------------------------- |
-| `str-wiki-submit`       | `{ event, dTag, formData, manifest }` | Unsigned event ready (when `autoPublish` is false); plugin publish hooks haven't run: call `runBeforePublish` and add its tags, and `runAfterPublish` once it's published |
+| `str-wiki-submit`       | `{ event, dTag, formData, manifest }` | Unsigned event ready (when `autoPublish` is false); the publish actions haven't run: call `runBeforePublish` and add its tags, and `runAfterPublish` once it's published |
 | `str-wiki-published`    | `{ event, results, dTag }` | Event signed and published, and plugins' after-publish steps ran (one that failed is shown, the page stays published); `event` is the unsigned event, `results` `{ signedEvent, publishResults }` |
 | `str-wiki-error`        | `{ error }`          | Error during sign/publish                          |
 | `str-wiki-field-change` | `{ fieldId, value }` | A field value changed                              |

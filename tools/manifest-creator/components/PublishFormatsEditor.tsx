@@ -1,6 +1,6 @@
 'use client';
 
-import type { NostrPostManifest, PublishFormat } from '@stufftr/core/types';
+import type { NostrPostManifest, PublishFormat } from '@stufftr/manifest/types';
 import { formatKindLabel } from './kindLabels';
 import { styles } from './manifestEditorStyles';
 import { useListKeys } from './useListKeys';

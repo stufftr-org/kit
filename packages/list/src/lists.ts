@@ -5,7 +5,8 @@
  * (`signAndPublish`), so test mode (dry run) and the user's relays apply.
  */
 
-import type { NostrTag, Result } from '@stufftr/core/types';
+import type { Result } from '@stufftr/core/helpers/result';
+import type { NostrTag } from '@stufftr/core/nostr/event';
 import {
   DEFAULT_RELAYS,
   type FetchFilter,
@@ -90,8 +91,12 @@ const failure = (error: unknown): { success: false; error: Error } => ({
 /** Sign and publish to the user's relays; fails when no relay accepted it */
 async function publish(event: ListEvent, options: ListRelayOptions): Promise<Result<ListEvent>> {
   try {
-    const relays = await getPublishRelays(event.pubkey, options.relays ?? DEFAULT_RELAYS);
     const tags = event.tags.filter((t): t is NostrTag => t.length > 0);
+    if (options.publish) {
+      const published = await options.publish({ ...event, tags }, options.relays ?? DEFAULT_RELAYS);
+      return { success: true, data: published as ListEvent };
+    }
+    const relays = await getPublishRelays(event.pubkey, options.relays ?? DEFAULT_RELAYS);
     const { signedEvent, publishResults } = await signAndPublish({ ...event, tags }, relays);
     if (publishResults.success === 0) return failure(new Error('No relay accepted the event'));
     return { success: true, data: signedEvent };

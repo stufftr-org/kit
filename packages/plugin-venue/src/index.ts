@@ -6,6 +6,7 @@
  */
 export {
   venuePlugin,
+  venueFromTags,
   searchNominatim,
   nominatimToVenue,
   osmIdentifier,
@@ -37,6 +38,12 @@ export {
   searchGooglePlaces,
 } from './googlePlaces';
 export { fetchOsmElement, type OsmElement } from './osm';
+export {
+  CREATE_VENUE_PAGE,
+  createVenuePageAction,
+  venueActions,
+  venueResolveAction,
+} from './venueActions';
 export { type GoogleLinkProblem, googleLinkChange, lacksGoogleLink } from './venueLinks';
 export { type GoogleLinkMatches, searchGoogleLink } from './googleSearch';
 export {

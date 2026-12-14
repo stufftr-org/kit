@@ -7,13 +7,13 @@ const blossom = `https://b.example/${hash}.jpg`;
 
 const pictureField = {
   id: 'photos',
-  type: 'string' as const,
+  type: 'string[]' as const,
   uiPlugin: 'media',
-  mapTo: { kind: 20, target: 'tag' as const, tagName: 'imeta' },
+  mapTo: [{ kind: 20, target: 'tag' as const, tagName: 'imeta' }],
 };
 const noteField = {
   ...pictureField,
-  mapTo: { kind: 1, target: 'tag' as const, tagName: 'r' },
+  mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'r' }],
 };
 
 describe('media files', () => {
@@ -33,7 +33,7 @@ describe('media files', () => {
   it('writes imeta next to r tags only with `imeta: true`', () => {
     expect(mediaPlugin.serializeValue?.(blossom, noteField)).toBe(blossom);
     expect(mediaPlugin.extraTags?.([blossom], noteField)).toEqual([]);
-    const withImeta = { ...noteField, metadata: { imeta: true } };
+    const withImeta = { ...noteField, input: { imeta: true } };
     expect(mediaPlugin.extraTags?.([blossom], withImeta)).toHaveLength(1);
   });
 

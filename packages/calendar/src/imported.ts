@@ -8,7 +8,7 @@
  * user can RSVP to the one already there instead. No DOM dependencies.
  */
 
-import { proxyOf } from '@stufftr/core/proxy';
+import { proxyOf } from '@stufftr/core/helpers/proxy';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 import { type CalendarEventLike, latestByAddress } from './agenda';
 

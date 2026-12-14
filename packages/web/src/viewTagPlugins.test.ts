@@ -1,4 +1,4 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { html } from 'lit';
 import { describe, expect, it } from 'vitest';
 import { renderTagPlugins } from './viewTagPlugins';
@@ -11,21 +11,21 @@ const manifest: NostrPostManifest = {
       id: 'mood',
       type: 'enum',
       uiPlugin: 'select',
-      options: [{ value: 'calm', label: 'Calm' }],
-      mapTo: { kind: 31922, target: 'tag', tagName: 'mood' },
+      input: { options: [{ value: 'calm', label: 'Calm' }] },
+      mapTo: [{ kind: 31922, target: 'tag', tagName: 'mood' }],
       metadata: { label: 'Mood' },
     },
     {
       id: 'title',
       type: 'string',
       uiPlugin: 'text',
-      mapTo: { kind: 31922, target: 'tag', tagName: 'title' },
+      mapTo: [{ kind: 31922, target: 'tag', tagName: 'title' }],
     },
     {
       id: 'secret',
       type: 'string',
       uiPlugin: 'text',
-      mapTo: { kind: 31922, target: 'tag', tagName: 'x' },
+      mapTo: [{ kind: 31922, target: 'tag', tagName: 'x' }],
       visibility: { view: 'hidden' },
     },
   ],
@@ -72,7 +72,7 @@ describe('renderTagPlugins', () => {
           id: 'link',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: 31922, target: 'tag', tagName: 'r' },
+          mapTo: [{ kind: 31922, target: 'tag', tagName: 'r' }],
           metadata: { label: 'Link' },
         },
       ],
@@ -91,12 +91,17 @@ describe('renderTagPlugins', () => {
       id: 'review',
       version: '1.0.0',
       fields: [
-        { id: 'text', type: 'string', uiPlugin: 'textarea', mapTo: { kind: 1, target: 'content' } },
+        {
+          id: 'text',
+          type: 'string',
+          uiPlugin: 'textarea',
+          mapTo: [{ kind: 1, target: 'content' }],
+        },
         {
           id: 'score',
           type: 'number',
           uiPlugin: 'number',
-          mapTo: { kind: 1, target: 'tag', tagName: 'score' },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'score' }],
           metadata: { label: 'Score' },
         },
       ],
@@ -111,7 +116,7 @@ describe('renderTagPlugins', () => {
       '<p>Nice place</p>',
       expect.stringContaining('Score:'),
     ]);
-    const scoreFirst = { ...review, viewOrder: ['score'] };
+    const scoreFirst = { ...review, view: { order: ['score'] } };
     expect(texts(renderTagPlugins({ ...input, manifest: scoreFirst }))).toEqual([
       expect.stringContaining('Score:'),
       '<p>Nice place</p>',

@@ -6,15 +6,16 @@
  * content. The d-tag is generated once and kept, so edits replace the article.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest, NostrTarget } from '@stufftr/manifest/types';
 
 /** NIP-23 long-form content */
 export const ARTICLE_KIND = 30023;
 
-const target = (tagName?: string) =>
+const target = (tagName?: string): NostrTarget[] => [
   tagName
-    ? { kind: ARTICLE_KIND, target: 'tag' as const, tagName }
-    : { kind: ARTICLE_KIND, target: 'content' as const };
+    ? { kind: ARTICLE_KIND, target: 'tag', tagName }
+    : { kind: ARTICLE_KIND, target: 'content' },
+];
 
 export const ARTICLE_MANIFEST: NostrPostManifest = {
   id: 'article-v1',
@@ -49,32 +50,27 @@ export const ARTICLE_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'image',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'media',
+      input: { value: { schema: { maxItems: 1 } }, accept: ['image/*'], expandable: true },
       mapTo: target('image'),
-      metadata: {
-        label: 'Image',
-        description: 'A header image',
-        accept: ['image/*'],
-        maxFiles: 1,
-        expandable: true,
-      },
+      metadata: { label: 'Image', description: 'A header image' },
     },
     {
       id: 'body',
       type: 'string',
       uiPlugin: 'markdown',
+      input: { minHeight: 320 },
       mapTo: target(),
       required: true,
       metadata: {
         label: 'Text',
         description: 'The article, in Markdown: headings, lists, links, images, quotes',
-        minHeight: 320,
       },
     },
     {
       id: 'tags',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       attachTo: 'body',
       mapTo: target('t'),
@@ -84,18 +80,16 @@ export const ARTICLE_MANIFEST: NostrPostManifest = {
       id: 'published',
       type: 'date',
       uiPlugin: 'date',
+      input: { precision: 'time', defaultNow: true, expandable: true },
       mapTo: target('published_at'),
       metadata: {
         label: 'Published',
         description: 'When it was first published; empty: when you publish it. Edits keep it',
-        precision: 'time',
-        defaultNow: true,
-        expandable: true,
       },
     },
   ],
   // The header image under the title, then the text; topics and the date after it
-  viewOrder: ['image', 'summary', 'body'],
+  view: { order: ['image', 'summary', 'body'] },
   metadata: {
     name: 'Article',
     description:

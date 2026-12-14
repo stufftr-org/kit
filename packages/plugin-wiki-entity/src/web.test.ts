@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
+
+import { registerManifest } from '@stufftr/manifest/registered';
 import { describe, expect, it, vi } from 'vitest';
-import { registerEntityManifest } from './core';
 
 const wikiEvent = (d: string, title: string, pubkey = 'pk') => ({
   id: `${d}-${pubkey}`,
@@ -16,6 +17,10 @@ const wikiEvent = (d: string, title: string, pubkey = 'pk') => ({
 });
 
 // Relay results for "bitcoin": general wiki articles plus one beer entity
+// The wiki view looks up the manifest of the page it shows: none here
+vi.mock('@stufftr/manifest/lookup', () => ({
+  fetchManifestForEvent: vi.fn(async () => undefined),
+}));
 vi.mock('@stufftr/signer', () => ({
   fetchEvents: vi.fn(async () => [
     wikiEvent('bitcoin', 'Bitcoin'),
@@ -24,8 +29,6 @@ vi.mock('@stufftr/signer', () => ({
     wikiEvent('bitcoin-beer', 'Bitcoin (Beer)', 'pk2'),
     wikiEvent('bitcoin-brewery', 'Bitcoin (Brewery)'),
   ]),
-  // The wiki view looks up the manifest of the page it shows: none here
-  fetchManifestForEvent: vi.fn(async () => undefined),
   // The wiki composer listens for it to show "Waiting for your signer…"
   SIGNING_EVENT: 'stufftr:signing',
 }));
@@ -43,7 +46,7 @@ const breweryManifest = {
       type: 'string',
       uiPlugin: 'text',
       required: true,
-      mapTo: { kind: 30818, target: 'table' },
+      mapTo: [{ kind: 30818, target: 'table' }],
     },
   ],
   metadata: { name: 'Brewery' },
@@ -51,7 +54,7 @@ const breweryManifest = {
 
 async function pickerWithQuery(query: string, metadata: Record<string, unknown>) {
   const picker = document.createElement('wiki-entity-picker') as WikiEntityPicker;
-  picker.field = { id: 'brewery', metadata };
+  picker.field = { id: 'brewery', input: metadata };
   document.body.appendChild(picker);
   await picker.updateComplete;
   // biome-ignore lint/suspicious/noExplicitAny: driving private state in a test
@@ -62,7 +65,7 @@ async function pickerWithQuery(query: string, metadata: Record<string, unknown>)
 
 describe('<wiki-entity-picker> create', () => {
   it('opens a prefilled composer whose page is picked, to publish with the post', async () => {
-    registerEntityManifest(breweryManifest);
+    registerManifest(breweryManifest);
     const { picker, p } = await pickerWithQuery('Moonshine', {
       entityManifest: 'brewery-entity-test',
     });
@@ -117,6 +120,7 @@ describe('<wiki-entity-picker> create', () => {
       unlinked: true,
       prefill: { name: 'Moonshine', website: 'https://moonshine.example.com' },
       createPage: true,
+      filled: true,
     });
     expect(outer).toHaveBeenCalledTimes(1);
     expect(picker.shadowRoot?.querySelector('str-wiki-composer')).toBeNull();
@@ -147,7 +151,7 @@ describe('<wiki-entity-picker> create', () => {
 
 describe('<wiki-entity-picker> search', () => {
   it('lists only entities of the picked type', async () => {
-    registerEntityManifest({
+    registerManifest({
       id: 'beer-entity-test',
       version: '1.0.0',
       wikiConfig: { titleTemplate: '{title} (Beer)', dTagTemplate: '{title}-(beer)' },
@@ -217,11 +221,12 @@ describe('<wiki-entity-picker> result details and preview', () => {
 
 describe('<wiki-entity-picker> unlinked entities', () => {
   it('shows them with "Create page"; the created page takes their place with their links', async () => {
-    registerEntityManifest(breweryManifest);
+    registerManifest(breweryManifest);
     const picker = document.createElement('wiki-entity-picker') as WikiEntityPicker;
     picker.field = {
       id: 'brewery',
-      metadata: { entityManifest: 'brewery-entity-test', multiple: true },
+      type: 'ref[]',
+      input: { entityManifest: 'brewery-entity-test' },
     };
     const unlinked = {
       dTag: '',
@@ -263,7 +268,7 @@ describe('<wiki-entity-picker> unlinked entities', () => {
 describe('<str-wiki-entity-view> page links', () => {
   it("links each page to the app's own page for it, when the app has one", async () => {
     const { setEntityPageHref } = await import('./entityPageHref');
-    registerEntityManifest(breweryManifest);
+    registerManifest(breweryManifest);
     setEntityPageHref((entity, manifest) =>
       manifest?.id === 'brewery-entity-test' ? `#/brewery/${entity.dTag}` : undefined
     );
@@ -274,10 +279,10 @@ describe('<str-wiki-entity-view> page links', () => {
     };
     view.field = {
       id: 'brewery',
-      type: 'ref',
+      type: 'ref[]',
       uiPlugin: 'wiki-entity-picker',
-      mapTo: { kind: 1, target: 'tag', tagName: 'a' },
-      metadata: { entityManifest: 'brewery-entity-test' },
+      input: { value: { schema: { maxItems: 1 } }, entityManifest: 'brewery-entity-test' },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
     };
     view.value = [
       { dTag: 'jam-(brewery)', resolvedPubkey: 'pk', externalIds: [], displayName: 'JAM' },

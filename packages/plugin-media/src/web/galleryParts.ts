@@ -1,6 +1,6 @@
 /** Template parts of <str-media-gallery>: the grid, and a photo or video as a lightbox slide */
 
-import { encodeNaddr, encodeNevent, encodeNpub } from '@stufftr/core/nip19';
+import { encodeNaddr, encodeNevent, encodeNpub } from '@stufftr/core/nostr/nip19';
 import type { LightboxSlide } from '@stufftr/ui/web/lightbox';
 import { html, type TemplateResult } from 'lit';
 import type { MediaItem } from '../eventMedia';

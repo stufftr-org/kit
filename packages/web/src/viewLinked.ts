@@ -5,35 +5,29 @@
  * using manifest field definitions and plugin view components.
  */
 
-import { fieldOptionLabel } from '@stufftr/core/enumOptions';
-import { fieldDescription, fieldLabel } from '@stufftr/core/manifest';
+import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
+import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import {
   getFieldsByKind,
   getFieldTargets,
   isStructuredContentKind,
   type ResolvedPostField,
-} from '@stufftr/core/manifestMappings';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+} from '@stufftr/manifest/manifestMappings';
+import { valueAtPath } from '@stufftr/manifest/objectPath';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { isListField } from '@stufftr/manifest/valueSchema';
+import { getField } from '@stufftr/plugins/fields';
+import type { FieldPlugin } from '@stufftr/plugins/types';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { DisplayableEvent } from './view';
 
-type RegisteredPlugin = Exclude<ReturnType<typeof pluginRegistry.get>, undefined>;
+type RegisteredPlugin = FieldPlugin;
 
-/**
- * Get a nested value from an object using dot notation (e.g. "ratings.wifi").
- */
-export const getNestedValue = (obj: Record<string, unknown>, path: string): unknown => {
-  const parts = path.split('.');
-  let current: unknown = obj;
-  for (const part of parts) {
-    if (current === null || current === undefined || typeof current !== 'object') return undefined;
-    current = (current as Record<string, unknown>)[part];
-  }
-  return current;
-};
+/** A nested value by dot notation (e.g. "ratings.wifi"), own keys only (`objectPath`) */
+export const getNestedValue = (obj: Record<string, unknown>, path: string): unknown =>
+  valueAtPath(obj, path);
 
 /** A value as text; enum values show their option's label */
 const displayValue = (field: PostField, value: unknown): string =>
@@ -95,7 +89,7 @@ const renderFieldRow = (
  */
 const renderLinkedTagField = (tag: string[], field: PostField, ctx: FieldViewContext) => {
   const rawValue = tag[1];
-  const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+  const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
   let value: unknown = rawValue;
   if (plugin?.deserializeValue) {
     value = plugin.deserializeValue(rawValue, field);
@@ -147,9 +141,8 @@ const getLinkedTagGroupValue = (
     return group.map((tag) => tag[1]).reduce((a, b) => (a.length >= b.length ? a : b));
   }
 
-  if (group.length > 1 || field.uiPlugin === 'hashtag' || field.uiPlugin === 'media') {
-    return group.map((tag) => tag[1]);
-  }
+  // A list field holds a list, also of one (#651)
+  if (group.length > 1 || isListField(field)) return group.map((tag) => tag[1]);
 
   return undefined;
 };
@@ -169,7 +162,7 @@ const renderLinkedTagPlugins = (tags: string[][], fields: PostField[], ctx: Fiel
     for (const field of tagFields) {
       if (field.visibility?.view === 'hidden') continue;
 
-      const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+      const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
 
       const groupValue = getLinkedTagGroupValue(plugin, field, group, tags);
       if (groupValue !== undefined) {
@@ -198,13 +191,12 @@ const renderStructuredContentFields = (
     if (field.visibility?.view === 'hidden') continue;
 
     // Resolve value from JSON data (supports dot-notation paths)
+    const [only, ...more] = field.mapTo;
     const value =
-      !Array.isArray(field.mapTo) && field.mapTo.path
-        ? getNestedValue(data, field.mapTo.path)
-        : data[field.id];
+      only?.path && more.length === 0 ? getNestedValue(data, only.path) : data[field.id];
     if (value === undefined || value === null) continue;
 
-    const plugin = field.uiPlugin ? pluginRegistry.get(field.uiPlugin) : undefined;
+    const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
     results.push(renderFieldRow(field, value, ctx, plugin));
   }
 
@@ -230,10 +222,10 @@ const renderSingleLinkedEvent = (linkedEvent: DisplayableEvent, m: NostrPostMani
   const ctx: FieldViewContext = {
     author: linkedEvent.pubkey || undefined,
     address: addressOfEvent(linkedEvent),
-    cards: m.viewLayout === 'cards',
+    cards: m.view?.layout === 'cards',
   };
 
-  const contentFields = fieldsForKind.filter((f) => f.mapTo.target === 'content');
+  const contentFields = fieldsForKind.filter((f) => f.target.target === 'content');
   const hasStructuredContentFields =
     contentFields.length > 0 && isStructuredContentKind(linkedEvent.kind);
 
@@ -247,7 +239,7 @@ const renderSingleLinkedEvent = (linkedEvent: DisplayableEvent, m: NostrPostMani
   }
 
   // Also render tag-based fields from linked events
-  const tagFields = fieldsForKind.filter((f) => f.mapTo.target === 'tag' && f.mapTo.tagName);
+  const tagFields = fieldsForKind.filter((f) => f.target.target === 'tag' && f.target.tagName);
   if (tagFields.length > 0) {
     results.push(...renderLinkedTagPlugins(linkedEvent.tags, tagFields, ctx));
   }
@@ -300,6 +292,6 @@ export const hasStructuredContentMappings = (
   if (!isStructuredContentKind(event.kind)) return false;
 
   return getFieldsByKind(manifest, event.kind, [event.kind]).some(
-    (field) => field.mapTo.target === 'content'
+    (field) => field.target.target === 'content'
   );
 };

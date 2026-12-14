@@ -5,7 +5,8 @@
  * shorthand for the usual form.
  */
 
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { FieldType, NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { getField } from '@stufftr/plugins/fields';
 
 /** A field of the chat's form: what a post field has, without where it goes in an event */
 export type ChatField = Pick<PostField, 'id' | 'type' | 'uiPlugin'> &
@@ -39,6 +40,12 @@ const CHAT_DEFAULTS: Record<string, Record<string, unknown>> = {
   media: { accept: ['*/*'] },
 };
 
+/** The type a field plugin holds (a list for media, `string[]`), `string` when not registered */
+export const pluginType = (plugin: string): FieldType => {
+  const type = getField(plugin)?.type;
+  return (Array.isArray(type) ? type[0] : type) ?? 'string';
+};
+
 /** The form a plugin list stands for: the text (Markdown with `markdown`), files, then the rest */
 export function chatFormOf(plugins: readonly string[]): ChatForm {
   const text: ChatField = {
@@ -51,9 +58,9 @@ export function chatFormOf(plugins: readonly string[]): ChatForm {
     .map(
       (p): ChatField => ({
         id: p,
-        type: 'string',
+        type: pluginType(p),
         uiPlugin: p,
-        ...(CHAT_DEFAULTS[p] ? { metadata: CHAT_DEFAULTS[p] } : {}),
+        ...(CHAT_DEFAULTS[p] ? { input: CHAT_DEFAULTS[p] } : {}),
       })
     );
   return { fields: [text, ...others] };

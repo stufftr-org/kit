@@ -1,5 +1,6 @@
-import type { ManifestList, NostrPostManifest } from '@stufftr/core/types';
 import { listField } from '@stufftr/list';
+import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
+import { withVenuePage } from './venuePageAction';
 
 /**
  * Lists the examples' entity types offer (`lists`). A list's d-tag is
@@ -28,22 +29,27 @@ export const BEER_LISTS: ManifestList[] = [
 export const SAVE_PLACE_MANIFEST: NostrPostManifest = {
   id: 'save-place-v1',
   version: '1.0.0',
+  // The list saves the venue's page: creating it is offered ticked
+  actions: withVenuePage([], 'venue', { declared: true, default: true, required: false }),
   // No event of its own: the venue field creates or links the venue's page, the list field
   // saves it
   publishFormats: [{ id: 'save', label: 'Save only', kinds: [], default: true }],
   fields: [
     {
       id: 'venue',
-      type: 'geo',
+      type: 'geo[]',
       uiPlugin: 'venue',
-      mapTo: { kind: 1, target: 'tag', tagName: 'g' },
+      input: {
+        value: { schema: { maxItems: 1 } },
+        precision: 6,
+        providers: ['osm'],
+        wikiEntity: 'venue-entity-v1',
+      },
+      mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
       required: true,
       metadata: {
         label: 'Place',
         description: 'Search OpenStreetMap for the place; its wiki page is created or linked',
-        precision: 6,
-        providers: ['osm'],
-        wikiEntity: 'venue-entity-v1',
       },
     },
     listField({ saveField: 'venue', label: 'Save to lists', required: true }),

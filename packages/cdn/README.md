@@ -38,7 +38,7 @@ with a map field):
 
 ```html
 <script type="module">
-  import { pluginRegistry } from 'https://stufftr-org.github.io/kit/split/base.js';
+  import { registerField } from 'https://stufftr-org.github.io/kit/split/base.js';
   import 'https://stufftr-org.github.io/kit/split/calendar.js';
 </script>
 ```
@@ -106,7 +106,7 @@ Exports: `accountChat`, `addChatTransport`, `allowNotifications`, `browserChatSi
 `canSaveChat`, `chatHistoryPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`,
 `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `messageActionsFor`, `nameOf`,
 `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `parsePeople`,
-`pictureOf`, `registerMessageAction`, `registerMessageView`, `saveChat`, `showNotifications`,
+`pictureOf`, `saveChat`, `showNotifications`,
 `startChatHistory`, `startOfflineCache`, `textMessage`,
 `typedContent`, `typedMessage`. See [@stufftr/chat](../chat/README.md).
 
@@ -177,7 +177,7 @@ The bundle re-exports utilities for advanced usage:
 ```html
 <script type="module">
   import {
-    pluginRegistry,
+    getField,
     signAndPublish,
     getUserRelays,
     validateManifest,
@@ -195,7 +195,7 @@ The bundle re-exports utilities for advanced usage:
 ```html
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 <script>
-  const { pluginRegistry, signAndPublish, getUserRelays, decodeGeohash } =
+  const { getField, signAndPublish, getUserRelays, decodeGeohash } =
     NostrPost;
 
   console.log(decodeGeohash("dr5reg"));
@@ -210,10 +210,23 @@ The bundle re-exports utilities for advanced usage:
 - `fieldLabel(field)`, `fieldDescription(field)`: a field's label and description (see [MANIFEST.md](../../MANIFEST.md#field-metadata))
 - `fieldOptionLabel(field, value)`, `groupFieldOptions(field)`, `matchFieldOption(field, text)`: an enum field's option labels and groups, and the option a stored text stands for (see [MANIFEST.md](../../MANIFEST.md#enum-options))
 - `coordinateEvents`, `validateFormData`
+- `loadManifest(raw)`, `loadManifestJson(text)`: a published manifest (format 2, `MANIFEST_FORMAT`) checked and expanded, with its issues; `composable(manifest)`: whether a composer may publish with it; `registerManifestPart(part)`; `manifestContent(manifest)`: what's published (see [MANIFEST.md](../../MANIFEST.md#loading-and-issues))
+- `evaluateRule(rule, data)`: a [rule](../../MANIFEST.md#rules) (JSON Logic subset); `aggregate(aggregations, rows)`: [aggregations](../../MANIFEST.md#aggregations)
 
-**Plugin Registry**
+**Plugins** (fields, views, actions, components by id; see [PLUGINS.md](../../PLUGINS.md))
 
-- `pluginRegistry`
+The bundle registers every built-in field as a stub: a field's input and view load when a manifest
+uses it.
+
+- `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`: field plugins
+  (a stub with `load`, or the whole plugin; a later registration wins)
+- `registerView({ id, target, tagName })`, `viewForKind`, `viewForLink`, `viewForSection`: how
+  events of a kind, links or a page section's items show
+- `registerAction({ id, place, tagName, matches?, … })`, `getAction`, `loadAction`, `actionsAt(place)`,
+  `actionsFor(place, manifest)`: controls and menu items (`event-header`, `event-menu`,
+  `message-menu`, `entity-create`, …)
+- `registerComponent`, `getComponent`, `loadComponent`: components by registry id
+- `registerAll(plugins)`, `addSort(sort, register)`: plugins as data (`{ sort, id, … }`)
 
 **Form data as JSON** (e.g. an AI's structured output; see [PLUGINS.md](../../PLUGINS.md#a-posts-form-data-as-json))
 
@@ -342,7 +355,8 @@ The bundle re-exports utilities for advanced usage:
   `getPublicKey`'s answer, nostr-login's `nlAuth`, or the app: `setKnownPublicKey(pubkey)`);
   `onKnownPublicKeyChange(listener)`, `KNOWN_PUBKEY_EVENT`. `<str-rsvp>` marks the user's answer by it
 - `getPublicKey` (gives up after `PUBKEY_TIMEOUT_MS`, 30 s, when the signer doesn't answer: `isSignerTimeout(error)`), `hasNostrSigner`, `fetchEvents`, `fetchEventsFromRelay`, `relaysSeenOn(id)` (the relays an event was fetched from this session)
-- Loading: one shared connection per relay; every event fetched is kept for the session
+- Loading: one shared connection per relay, for reading and publishing (on applesauce-relay); a
+  relay that asks for a login gets one on a connection of its own per account. Every event fetched is kept for the session
   (`cachedEvents(filters)`, `clearEventCache()`). `fetchEvents` answers from that cache first and
   still asks the relays (newer and more events follow through `onUpdate`); `waitForAll` ends when every
   relay answered or `settleMs` (2.5 s) after the first did, `complete: true` waits for every relay
@@ -490,14 +504,17 @@ The bundle re-exports utilities for advanced usage:
 
 **Publishing a submitted post yourself** (composer without `auto-publish`)
 
-- `runPublishHooks(manifest, formData, pubkey)`: like `runBeforePublish`, plus the form data with each
-  field's linked wiki page, to build the post again before signing (a role's mention line needs it)
-- `runBeforePublish(manifest, formData, pubkey)`: runs plugin publish hooks (e.g. the venue's wiki
-  page), returns tags for the post
+- `runBeforePublish(manifest, formData, { pubkey, publish, choices? })`: runs the publish actions
+  (e.g. the venue's wiki page; `publish` signs and publishes their events, each checked against the
+  action's output contract first), returns `{ tags, formData }`: tags for the post, and the form
+  data with each field's linked wiki page, to build the post again before signing
 - `withTags(bundle, tags)`: adds them to every event of the submitted bundle
+- `setConsentPolicy({ trusts(manifest, ref) })`: which manifests the app trusts; their settings that
+  send data elsewhere (upload servers, search relays) start ticked. Default: none (a general app)
+- `setConsentMessages({ [settingId]: { label?, withheld?, disabled? } })`: the consent tickboxes' text
 - `runAfterPublish(manifest, formData, { pubkey, events })`: once the post is published, runs plugins'
   after-publish steps (e.g. the list field saving the venue to lists) with the form data
-  `runPublishHooks` returned; returns the errors of those that failed
+  `runBeforePublish` returned; returns the errors of those that failed
 - `extractPrefillFromEvent(event, manifest)`: an event's values as form data, to edit it in a
   composer (`prefill`, with the event's `dTag`)
 - `rawEventData(event, relays?)`: what a post's "⋯" menu (`<str-post-menu>`) copies and shows:
@@ -509,6 +526,9 @@ The bundle re-exports utilities for advanced usage:
 
 - `validateAndCoordinate`, `publishWithHooks`, `signAndPublishBundle`, `DEFAULT_PUBLISH_MESSAGES`,
   `PublishMessages`: publishing a post made with a manifest
+- `advancedMode()`, `setAdvancedMode(on)`, `onAdvancedModeChange(listener)`: the device's advanced
+  mode, which every composer follows (manifests may publish any kind); `DEFAULT_ADVANCED_MODE_MESSAGES`:
+  a switch's text and the warning to show before turning it on
 - `buildReply`, `ReplyTarget`, `buildReplyTarget`, `buildThreads`, `FeedThread`,
   `buildReactionEvent`, `publishReaction`: replies, threads, reactions
 - `buildFeedFilters`, `interactionFilters`, `fetchFeedEvents`: feeds and their interactions
@@ -536,14 +556,14 @@ The bundle re-exports utilities for advanced usage:
 - `manifestToWikiEvent`, `wikiEventToManifestData`, `unmappedTableRows`, `buildWikiATag`,
   `extractExternalIds`, `externalIdLink`, `entityLinks`, `manifestLinks`, `normalizeDTag`
 - `defaultResolver`, `collectEntityATags`, `fetchEntityVersions`, `checkEntityDTag`
-- `registerEntityManifest`, `getEntityManifest`, `resolveEntityManifest`: entity manifests by id,
+- `registerManifest`, `getManifest`, `resolveManifestRef`: entity manifests by id,
   inline, or by a published manifest's `30078:` address
 - `pageLinkValue(page)`: a field value linking a wiki page (for a section's "Add"); the posts linking
   a page come from `fetchSection` with `sectionTarget(versions)`
-- Sections (`sections` of a manifest, MANIFEST.md): `fetchSection(section, target)`,
-  `sectionFilters`, `matchesSection`, `sectionStats`, `sectionTarget(events)`, `postSnippet(event)`;
+- Sections (`view.sections` of a manifest, MANIFEST.md): `fetchSection(section, target)`,
+  `sectionFilters`, `matchesSection`, `sectionAggregates(section, events, manifest)`, `sectionRows`, `sectionTarget(events)`, `postSnippet(event)`;
   `<str-post-sections .sections .target>` shows them (wiki pages and calendar events' pages do;
-  `hide-sections` hides them); `registerSectionView({ view, tagName })` adds a view. With
+  `hide-sections` hides them); `registerView({ id, target: { section: view }, tagName })` adds a view. With
   `.manifest` (the page's or event's own), "Add" offers the pages its fields link (`add.also`) as
   "Also show on" checkboxes: `loadAlsoLinks(section, manifest, address)`, `alsoLinkOptions`,
   `alsoLinkTags(addresses)` (the composer's `extraTags`)
@@ -553,14 +573,13 @@ The bundle re-exports utilities for advanced usage:
   keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the
   posts referencing addresses or event ids (comments included); `<str-media-gallery>` shows their
   media (a section's `gallery` view); a photo opens in `<str-lightbox>` (see the design system)
-- `registerEntityCreator({ tagName, matches })`, `entityCreatorFor(manifest)`: a plugin's own "+ Create"
-  form in the entity picker for the types it can fill (the venue plugin creates venue pages from OSM)
+- `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it
+  can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
 - `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`);
   `deploySite(files, options)` (see `@stufftr/nsite`)
-- `registerEventMenuItem({ id, label, tagName, load?, attributes? })`: an item in posts' "⋯" menu (see
-  [PLUGINS.md](../../PLUGINS.md))
-- `registerEventAction({ tagName, matches })`, `eventActionsFor(manifest)`: a plugin's control shown with
-  events made with a manifest, in `<str-post-view>` and `<str-wiki-view>` (the list plugin's Save button)
+- An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a
+  manifest (in `<str-post-view>` and `<str-wiki-view>`, the list plugin's Save button) one at
+  `event-header` with `matches` (see [PLUGINS.md](../../PLUGINS.md))
 - `searchEntities`, `entityTypeAffixes`
 - `setEntityPageHref((entity, manifest) => href)`: where an entity's own page opens in your app;
   a post's view (`<str-wiki-entity-view>`, e.g. a gig's performers) links each page there ("Open page")
@@ -579,7 +598,7 @@ The bundle re-exports utilities for advanced usage:
   your domain); venues with a Google link then show Google's place card (name, address, rating), loaded
   when opened, nothing stored. Keep keys out of manifests: they're public on Nostr
 - `configureVenuePlugin({ createPages: false })`: publishing creates or updates no venue pages unless
-  the author ticks it (over manifests' `metadata.createPage`), e.g. for automatic imports; existing
+  the author ticks it (over manifests' `input.createPage`), e.g. for automatic imports; existing
   pages are still linked
 - `configureVenuePlugin({ getGooglePlacesKey: async () => key })`: the user's Google Places API key, asked
   only when a Google Maps short link (`maps.app.goo.gl`, what phones share) is pasted. The place is

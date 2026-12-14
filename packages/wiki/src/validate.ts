@@ -1,5 +1,5 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { getField } from '@stufftr/plugins/fields';
 
 const isEmpty = (value: unknown): boolean =>
   value === undefined ||
@@ -23,7 +23,7 @@ export function validateWikiForm(
   for (const field of manifest.fields) {
     if (field.visibility?.edit === 'hidden' || field.attachTo) continue;
     const value = formData[field.id];
-    const plugin = pluginRegistry.get(field.uiPlugin);
+    const plugin = getField(field.uiPlugin);
     if (plugin?.validate) {
       const result = plugin.validate(value, field);
       if (!result.success) return result.error.message;

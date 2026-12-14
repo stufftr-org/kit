@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
-import { registerEventAction } from '@stufftr/plugins/entities';
+import { registerManifest } from '@stufftr/manifest/registered';
 import { describe, expect, it, vi } from 'vitest';
-import { registerEntityManifest } from '../registry';
 import './wikiView';
+import { registerAction } from '@stufftr/plugins/actions';
 
 /** A relay that answers every REQ with EOSE */
 class EmptyRelay {
@@ -26,7 +26,7 @@ const text = (el: Element) => el.shadowRoot?.textContent?.replace(/\s+/g, ' ') ?
 describe('<str-wiki-view> without a manifest', () => {
   it('formats a page with the manifest its label names (registered by the app)', async () => {
     vi.stubGlobal('WebSocket', EmptyRelay);
-    registerEntityManifest({
+    registerManifest({
       id: 'cafe-entity-test',
       version: '1.0.0',
       fields: [
@@ -34,7 +34,7 @@ describe('<str-wiki-view> without a manifest', () => {
           id: 'beans',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: 30818, target: 'table' },
+          mapTo: [{ kind: 30818, target: 'table' }],
           metadata: { label: 'Coffee beans' },
         },
       ],
@@ -71,7 +71,9 @@ describe('<str-wiki-view> entity actions', () => {
         target?: string;
       }
     );
-    registerEventAction({
+    registerAction({
+      id: 'test-save-action',
+      place: 'event-header',
       tagName: 'test-save-action',
       matches: (manifest) => manifest.id === 'listed-entity-test',
     });

@@ -16,8 +16,8 @@
  * upload (`uploadMedia`, signing then). Resolves with the file's URL.
  */
 
-import { blobUrl, blossomUploadAuth, extensionOf } from '@stufftr/core/blossom';
-import type { MediaFileInfo } from '@stufftr/core/imeta';
+import { blobUrl, blossomUploadAuth, extensionOf } from '@stufftr/core/nostr/blossom';
+import type { MediaFileInfo } from '@stufftr/core/nostr/imeta';
 import { deferredUpload, deferUpload, type OutboxUpload } from '@stufftr/local';
 import { moveLegacyKeys } from '@stufftr/signer';
 import type { MediaPluginConfig } from '../core';

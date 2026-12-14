@@ -4,8 +4,9 @@
  * or the empty form, filled in by hand.
  */
 
-import { findJsonObject } from '@stufftr/core/formJson';
+import { DEFAULT_AI_FILL_MESSAGES } from '@stufftr/ai';
 import { browserOutbox } from '@stufftr/local/browser';
+import { findJsonObject } from '@stufftr/manifest/formJson';
 import type { OpenedDraft } from '@stufftr/posts';
 import { openDraft } from '@stufftr/web';
 import { useEffect, useRef, useState } from 'react';
@@ -241,6 +242,15 @@ export function AddGig({ draftId }: { draftId?: string }) {
           </button>
         </div>
         {provider.note && <p className="str-hint">{provider.note}</p>}
+        <details className="str-hint">
+          <summary>{DEFAULT_AI_FILL_MESSAGES.keyHelp}</summary>
+          <ol>
+            {(provider.keySteps ?? [provider.keyUrl]).map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <p>{DEFAULT_AI_FILL_MESSAGES.keyHelpSafety(provider.name)}</p>
+        </details>
         <p className="str-hint">
           Using ChatGPT or another AI? Copy the prompt below into it and paste its answer back: the
           answer is checked the same way.

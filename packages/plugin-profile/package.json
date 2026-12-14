@@ -15,6 +15,10 @@
     "./web/people-search": {
       "types": "./dist/web/peopleSearch.d.ts",
       "import": "./dist/web/peopleSearch.js"
+    },
+    "./stub": {
+      "types": "./dist/stub.d.ts",
+      "import": "./dist/stub.js"
     }
   },
   "scripts": {
@@ -37,6 +41,7 @@
   "license": "MIT",
   "dependencies": {
     "@stufftr/core": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",

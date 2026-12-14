@@ -6,21 +6,18 @@
  * secondary events (e.g. kind 30078 NIP-78 structured data) shown as one post.
  */
 
-import {
-  applyUpdateCommentsToEvent,
-  eventEditors,
-  suggestedUpdates,
-} from '@stufftr/core/eventUpdates';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import {
   mentionedPubkeys,
   mentionRelayHints,
   tokenizeNoteContent,
-} from '@stufftr/core/noteContent';
+} from '@stufftr/core/nostr/noteContent';
 import {
-  type DisplayableEvent,
-  type NostrPostManifest,
-  STANDARD_KIND1_POST_MANIFEST,
-} from '@stufftr/core/types';
+  applyUpdateCommentsToEvent,
+  eventEditors,
+  suggestedUpdates,
+} from '@stufftr/manifest/eventUpdates';
+import { type NostrPostManifest, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
 import { authorDisplayName, fetchLinkedEvents, truncatePubkey } from '@stufftr/posts';
 import type { NostrProfile } from '@stufftr/signer';
 import { html, nothing } from 'lit';
@@ -69,7 +66,7 @@ import { renderTagPlugins } from './viewTagPlugins';
 import { renderUpdateComments } from './viewUpdates';
 
 /** Event type that can be either unsigned or signed — re-exported from core for convenience */
-export type { DisplayableEvent } from '@stufftr/core/types';
+export type { DisplayableEvent } from '@stufftr/core/nostr/event';
 
 /**
  * View Web Component for displaying Nostr events

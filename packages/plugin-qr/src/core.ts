@@ -2,11 +2,13 @@
  * @stufftr/plugin-qr - Core
  *
  * The `qr` field plugin: a field whose value is text to show as a QR code (a `lightning:` or
- * `bitcoin:` URI, a `nostr:` link, a web link); `metadata.multiple` for several. Validation
- * checks that each fits in a QR code. No DOM dependencies.
+ * `bitcoin:` URI, a `nostr:` link, a web link). It holds a list (`string[]`); `maxItems: 1` for
+ * one. Validation checks that each fits in a QR code. No DOM dependencies.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { schemaNumber } from '@stufftr/manifest/valueSchema';
+import { qrInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { qrMatrix } from './qr';
 
 /** The texts of a field's value: one or a list, empty ones left out */
@@ -15,9 +17,10 @@ export const qrTexts = (value: unknown): string[] =>
     (v): v is string => typeof v === 'string' && v.trim() !== ''
   );
 
-export const qrPlugin: NostrUIPlugin = {
+export const qrPlugin: FieldPlugin = {
+  input: qrInput,
   id: 'qr',
-  type: 'string',
+  type: 'string[]',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     const items = Array.isArray(value) ? value : [value];
@@ -38,7 +41,8 @@ export const qrPlugin: NostrUIPlugin = {
 
   jsonSchema: (field: PostField) => {
     const one = { type: 'string', description: 'A lightning:, bitcoin:, nostr: or https: URI' };
-    return field.metadata?.multiple === true ? { type: 'array', items: one } : one;
+    const max = schemaNumber(field, 'maxItems');
+    return { type: 'array', items: one, ...(max === undefined ? {} : { maxItems: max }) };
   },
 
   formatValue: (value: unknown): string => qrTexts(value).join(', '),

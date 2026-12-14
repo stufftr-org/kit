@@ -1,8 +1,10 @@
-import { fieldDescription, fieldLabel } from '@stufftr/core/manifest';
-import type { NostrPostManifest } from '@stufftr/core/types';
-import { eventActionsFor } from '@stufftr/plugins/entities';
-import { loadPluginsFor } from '@stufftr/plugins/registry';
-import { type EventManifest, fetchEvents, fetchManifestForEvent } from '@stufftr/signer';
+import { type EventManifest, fetchManifestForEvent } from '@stufftr/manifest/lookup';
+import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
+import { getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { actionsFor } from '@stufftr/plugins/actions';
+import { loadFieldsFor } from '@stufftr/plugins/fields';
+import { fetchEvents } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -18,7 +20,6 @@ import {
   WIKI_KIND,
   wikiEventToManifestData,
 } from '../nip54';
-import { getEntityManifest, resolveEntityManifest } from '../registry';
 import type { WikiEvent, WikiResolverFunction } from '../resolver';
 import { countContributors, defaultResolver, selectNewestEntity } from '../resolver';
 import { renderFieldValue } from './wikiFieldValue';
@@ -198,7 +199,7 @@ export class NostrWikiView extends StrElement {
     const given = this.manifest;
     this._givenResolved = undefined;
     if (!given?.extends) return;
-    void resolveEntityManifest(given).then((resolved) => {
+    void resolveManifestRef(given).then((resolved) => {
       if (this.manifest !== given || !resolved) return;
       this._givenResolved = resolved;
       this._refreshData();
@@ -213,7 +214,7 @@ export class NostrWikiView extends StrElement {
     this._manifestLookup = event.id;
     const found = await fetchManifestForEvent(event, {
       relays: this.relays,
-      registered: (id) => getEntityManifest(id),
+      registered: (id) => getManifest(id),
     }).catch(() => undefined);
     if (this._winningEvent !== event || this.manifest || !found) return;
     this._found = found;
@@ -229,7 +230,7 @@ export class NostrWikiView extends StrElement {
     const manifest = this._manifest;
     if (this._pluginsFor === manifest) return;
     this._pluginsFor = manifest;
-    void loadPluginsFor(manifest).then(() => {
+    void loadFieldsFor(manifest).then(() => {
       if (this._manifest === manifest) this._refreshData();
     });
   }
@@ -311,13 +312,14 @@ export class NostrWikiView extends StrElement {
       : html`<str-post-menu .event=${event}></str-post-menu>`;
   }
 
-  /** Plugins' controls for this entity type (registerEventAction), e.g. Save to a list */
+  /** Plugins' controls for this entity type (actions at `event-header`), e.g. Save to a list */
   private _renderActions(manifest: NostrPostManifest) {
     const event = this._winningEvent;
     const dTag = event?.tags.find((t) => t[0] === 'd')?.[1];
     if (!event || !dTag) return nothing;
     const target = `${WIKI_KIND}:${event.pubkey}:${dTag}`;
-    return eventActionsFor(manifest).map((action) => {
+    return actionsFor('event-header', manifest).flatMap((action) => {
+      if (!action.tagName) return [];
       const tag = unsafeStatic(action.tagName);
       return staticHtml`<${tag} .target=${target} .manifest=${manifest}></${tag}>`;
     });
@@ -336,7 +338,7 @@ export class NostrWikiView extends StrElement {
     const infoFields = manifest.fields
       .filter((f) => f.visibility?.view !== 'hidden' && !f.attachTo)
       .filter((f) => {
-        const targets = Array.isArray(f.mapTo) ? f.mapTo : [f.mapTo];
+        const targets = f.mapTo;
         return targets.some((t) => {
           if (t.kind !== WIKI_KIND) return false;
           if (t.target === 'table') return true;
@@ -347,7 +349,7 @@ export class NostrWikiView extends StrElement {
       .filter((f) => data[f.id] !== undefined);
 
     const titleField = manifest.fields.find((f) => {
-      const targets = Array.isArray(f.mapTo) ? f.mapTo : [f.mapTo];
+      const targets = f.mapTo;
       return targets.some(
         (t) => t.kind === WIKI_KIND && t.target === 'tag' && t.tagName === 'title'
       );
@@ -405,7 +407,7 @@ export class NostrWikiView extends StrElement {
           this.hideSections
             ? nothing
             : renderWikiSections({
-                sections: this._manifest.sections,
+                sections: this._manifest.view?.sections,
                 page: this._winningEvent,
                 versions: this._allEvents,
                 relays: this.relays,
@@ -437,7 +439,7 @@ export class NostrWikiView extends StrElement {
   private _renderProseField() {
     if (!this._formData) return nothing;
     const contentField = this._manifest.fields.find((f) => {
-      const targets = Array.isArray(f.mapTo) ? f.mapTo : [f.mapTo];
+      const targets = f.mapTo;
       return targets.some((t) => t.kind === WIKI_KIND && t.target === 'content');
     });
     if (!contentField) return nothing;

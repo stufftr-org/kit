@@ -2,7 +2,7 @@
  * One post of <str-post-feed> with its reactions, actions, reply composer and replies.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { type FeedThread, type ReplyTarget, summarizeReactionsWithAuthors } from '@stufftr/posts';
 import { strExportParts } from '@stufftr/ui';
 import { html, type TemplateResult } from 'lit';

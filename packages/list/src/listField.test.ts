@@ -2,20 +2,31 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/signer', () => import('./testRelay.testHelpers').then((m) => m.signerMock));
 
-import { provideEntityManifests } from '@stufftr/plugins/entities';
+import { type PublishEvent, registerAction } from '@stufftr/plugins/actions';
 import { runAfterPublish } from '@stufftr/plugins/publish';
 import type { PostField } from '@stufftr/plugins/types';
-import { itemsToSave, listFieldPlugin } from './listField';
+import { itemsToSave, listFieldPlugin, listSaveAction } from './listField';
 import { createList } from './lists';
-import { relay } from './testRelay.testHelpers';
+import { relay, signerMock } from './testRelay.testHelpers';
 
-const field = (metadata: Record<string, unknown> = {}): PostField =>
+registerAction(listSaveAction);
+
+/** The composer's publish: signs and publishes, failing when no relay took it */
+const publish: PublishEvent = async (event) => {
+  const { signedEvent, publishResults } = await signerMock.signAndPublish(event as never, [
+    'wss://r',
+  ]);
+  if (publishResults.success === 0) throw new Error('No relay accepted the event');
+  return signedEvent;
+};
+
+const field = (input: Record<string, unknown> = {}): PostField =>
   ({
     id: 'lists',
-    type: 'string',
+    type: 'string[]',
     uiPlugin: 'list',
-    mapTo: { kind: 1, target: 'tag' },
-    metadata,
+    mapTo: [{ kind: 1, target: 'tag' }],
+    input,
   }) as PostField;
 
 const venueValue = { name: 'Tap House', wikiEntity: { pubkey: 'hub', dTag: 'tap-house-venue' } };
@@ -23,11 +34,6 @@ const venueAddress = '30818:hub:tap-house-venue';
 const post = { id: 'post1', kind: 1, pubkey: 'me', created_at: 1, tags: [], content: '' };
 
 beforeEach(() => relay.reset());
-
-// What @stufftr/wiki provides: inline manifests resolve to themselves
-provideEntityManifests({
-  resolve: async (ref) => (typeof ref === 'object' ? (ref as never) : undefined),
-});
 
 describe('list field', () => {
   it('saves the entity of saveField, else the post itself', () => {
@@ -58,11 +64,10 @@ describe('list field', () => {
       fields: [
         {
           id: 'venue',
-          type: 'geo',
+          type: 'geo[]',
           uiPlugin: 'venue',
-          mapTo: { kind: 1, target: 'tag' },
-          // The venue's entity manifest names the list (its title comes from there)
-          metadata: {
+          input: {
+            value: { schema: { maxItems: 1 } },
             wikiEntity: {
               id: 'venue-e',
               version: '1',
@@ -71,21 +76,22 @@ describe('list field', () => {
               fields: [],
             },
           },
+          mapTo: [{ kind: 1, target: 'tag' }],
+          // The venue's entity manifest names the list (its title comes from there)
         },
         field({ saveField: 'venue' }),
       ],
     };
     const formData = {
-      // As runPublishHooks returns it: the venue linked to its page
+      // As runBeforePublish returns it: the venue linked to its page
       venue: venueValue,
       lists: [existing.data.address, '30003:me:stufftr:venue:visited', 'new:Date night'],
     };
-    const errors = await runAfterPublish(
-      manifest as never,
-      formData,
-      { pubkey: 'me', events: [post] },
-      (id) => (id === 'list' ? listFieldPlugin : undefined)
-    );
+    const errors = await runAfterPublish(manifest as never, formData, {
+      pubkey: 'me',
+      events: [post],
+      publish,
+    });
     expect(errors).toEqual([]);
 
     const sets = relay.events.filter((e) => e.kind === 30003);
@@ -108,8 +114,7 @@ describe('list field', () => {
     const errors = await runAfterPublish(
       { id: 'm', version: '1', fields: [field({ saveField: 'venue' })] } as never,
       { venue: venueValue, lists: ['new:A'] },
-      { pubkey: 'me', events: [post] },
-      () => listFieldPlugin
+      { pubkey: 'me', events: [post], publish }
     );
     expect(errors.map((e) => e.message)).toEqual([
       'Saving to lists failed (A: No relay accepted the event)',

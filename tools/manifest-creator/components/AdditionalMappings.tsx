@@ -1,7 +1,7 @@
 'use client';
 
-import { isStructuredContentKind } from '@stufftr/core/manifestMappings';
-import type { NostrTarget, PostField } from '@stufftr/core/types';
+import { isStructuredContentKind } from '@stufftr/manifest/manifestMappings';
+import type { NostrTarget, PostField } from '@stufftr/manifest/types';
 import { styles } from './fieldEditorStyles';
 import { formatKindLabel } from './kindLabels';
 import { useListKeys } from './useListKeys';

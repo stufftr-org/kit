@@ -3,7 +3,13 @@ import type { PostField } from '@stufftr/plugins/types';
  * Unit tests for hashtag plugin core
  */
 import { describe, expect, it } from 'vitest';
-import { extractHashtags, hashtagPlugin, normalizeTag } from './core';
+import {
+  extractFromText,
+  extractHashtags,
+  hashtagActions,
+  hashtagPlugin,
+  normalizeTag,
+} from './core';
 
 const requireMethod = <T>(method: T | undefined, methodName: string): T => {
   if (!method) {
@@ -77,9 +83,9 @@ describe('hashtagPlugin.validate', () => {
 
   const field: PostField = {
     id: 'hashtags',
-    type: 'string',
+    type: 'string[]',
     uiPlugin: 'hashtag',
-    mapTo: { kind: 1, target: 'tag', tagName: 't' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
   };
 
   it('should validate array of strings', () => {
@@ -111,7 +117,7 @@ describe('hashtagPlugin.validate', () => {
   it('should enforce maxTags limit', () => {
     const fieldWithLimit: PostField = {
       ...field,
-      metadata: { maxTags: 3 },
+      input: { value: { schema: { maxItems: 3 } } },
     };
     const result = validate(['tag1', 'tag2', 'tag3', 'tag4'], fieldWithLimit);
     expect(result.success).toBe(false);
@@ -123,7 +129,7 @@ describe('hashtagPlugin.validate', () => {
   it('should accept up to maxTags', () => {
     const fieldWithLimit: PostField = {
       ...field,
-      metadata: { maxTags: 3 },
+      input: { value: { schema: { maxItems: 3 } } },
     };
     const result = validate(['tag1', 'tag2', 'tag3'], fieldWithLimit);
     expect(result.success).toBe(true);
@@ -171,9 +177,9 @@ describe('hashtagPlugin.deserializeValue', () => {
 
   const field: PostField = {
     id: 'hashtags',
-    type: 'string',
+    type: 'string[]',
     uiPlugin: 'hashtag',
-    mapTo: { kind: 1, target: 'tag', tagName: 't' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
   };
 
   it('should deserialize comma-separated string to array', () => {
@@ -192,55 +198,24 @@ describe('hashtagPlugin.deserializeValue', () => {
   });
 });
 
-describe('hashtagPlugin.enrichFormData', () => {
-  const enrichFormData = requireMethod(
-    hashtagPlugin.enrichFormData,
-    'hashtagPlugin.enrichFormData'
-  );
-
+describe('hashtag-extract (field action)', () => {
   const field: PostField = {
     id: 'hashtags',
-    type: 'string',
+    type: 'string[]',
     uiPlugin: 'hashtag',
-    mapTo: { kind: 1, target: 'tag', tagName: 't' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
   };
 
-  it('does nothing when no source field is configured', () => {
-    const result = enrichFormData(
-      {
-        body: 'Hello #nostr',
-      },
-      field
-    );
-
-    expect(result).toEqual({});
+  it('does nothing when the field is attached to no text', () => {
+    expect(extractFromText({ body: 'Hello #nostr' }, field)).toEqual({});
   });
 
-  it('extracts from the attached field id', () => {
-    const result = enrichFormData(
-      {
-        body: 'Hello #nostr #bitcoin',
-      },
-      {
-        ...field,
-        attachTo: 'body',
-      }
-    );
-
-    expect(result).toEqual({ hashtags: ['nostr', 'bitcoin'] });
-  });
-
-  it('supports legacy autoExtractFrom metadata', () => {
-    const result = enrichFormData(
-      {
-        body: 'Hello #nostr',
-      },
-      {
-        ...field,
-        metadata: { autoExtractFrom: 'body' },
-      }
-    );
-
-    expect(result).toEqual({ hashtags: ['nostr'] });
+  it('reads the text the field is attached to', () => {
+    expect(extractFromText({ body: 'Hello #nostr #bitcoin' }, field, 'body')).toEqual({
+      hashtags: ['nostr', 'bitcoin'],
+    });
+    expect(hashtagActions[0].run({ formData: { body: '#a' }, field, from: 'body' })).toEqual({
+      hashtags: ['a'],
+    });
   });
 });

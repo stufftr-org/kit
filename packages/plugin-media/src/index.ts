@@ -5,8 +5,11 @@
  * Import '@stufftr/plugin-media/web' for Lit web components.
  */
 export {
+  mediaActions,
+  mediaFromText,
   mediaPlugin,
   type MediaPluginConfig,
+  maxFiles,
   toArray,
   isImageUrl,
   isVideoUrl,
@@ -68,3 +71,4 @@ export {
   VIDEO_KIND,
 } from './eventMedia';
 export { chooseLabel } from './mediaMessages';
+export { keepLocationConsent, mediaConsent, uploadServersConsent } from './consent';

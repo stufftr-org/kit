@@ -1,6 +1,6 @@
 /** Names and pictures of people and chats */
 
-import { decodeProfile, encodeNpub } from '@stufftr/core/nip19';
+import { decodeProfile, encodeNpub } from '@stufftr/core/nostr/nip19';
 import { markdownText } from '@stufftr/plugin-markdown';
 import { getCachedProfile } from '@stufftr/signer';
 import type { Conversation } from './types';

@@ -4,7 +4,8 @@
  * Displays a list of Nostr events
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import { fetchManifestByATag } from '@stufftr/manifest/lookup';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   buildFeedFilters,
   buildInteractionLoadKey,
@@ -20,12 +21,7 @@ import {
   publishReaction,
   type ReplyTarget,
 } from '@stufftr/posts';
-import {
-  type FetchFilter,
-  fetchEvents,
-  fetchManifestByATag,
-  type NostrProfile,
-} from '@stufftr/signer';
+import { type FetchFilter, fetchEvents, type NostrProfile } from '@stufftr/signer';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from './baseComponent';

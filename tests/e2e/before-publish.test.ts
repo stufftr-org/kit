@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import type { EventBundle, NostrPostManifest } from '../../packages/core/src/types';
+import { afterAll, describe, expect, it } from 'vitest';
+import type { EventBundle, NostrPostManifest } from '../../packages/manifest/src/types';
+import { type PublishStepAction, registerAction } from '../../packages/plugins/src/actions';
 import { runBeforePublish } from '../../packages/plugins/src/publish';
-import type { NostrUIPlugin } from '../../packages/plugins/src/types';
 import { withTags } from '../../packages/posts/src/publish';
 
 const manifest = {
@@ -12,32 +12,37 @@ const manifest = {
       id: 'place',
       type: 'string',
       uiPlugin: 'hook-test-plugin',
-      mapTo: { kind: 1, target: 'content' },
+      mapTo: [{ kind: 1, target: 'content' }],
     },
     {
       id: 'empty',
       type: 'string',
       uiPlugin: 'hook-test-plugin',
-      mapTo: { kind: 1, target: 'content' },
+      mapTo: [{ kind: 1, target: 'content' }],
     },
-    { id: 'text', type: 'string', uiPlugin: 'text', mapTo: { kind: 1, target: 'content' } },
+    { id: 'text', type: 'string', uiPlugin: 'text', mapTo: [{ kind: 1, target: 'content' }] },
   ],
 } as unknown as NostrPostManifest;
 
-const hookPlugin = {
-  id: 'hook-test-plugin',
-  type: 'string',
-  beforePublish: async (value, field, ctx) => [['a', `30818:${ctx.pubkey}:${field.id}-${value}`]],
-} as unknown as NostrUIPlugin;
-const getPlugin = (id: string) => (id === 'hook-test-plugin' ? hookPlugin : undefined);
+// A field action of the plugin's fields (#598), run before publishing for fields with a value
+const hookAction: PublishStepAction = {
+  id: 'hook-test-action',
+  field: 'hook-test-plugin',
+  trigger: 'beforePublish',
+  run: async ({ value, field, pubkey }) => ({
+    tags: [['a', `30818:${pubkey}:${field?.id}-${value}`]],
+  }),
+};
+const undo = registerAction(hookAction);
+afterAll(() => undo());
+const publish = () => Promise.reject(new Error('the hook publishes nothing'));
 
 describe('beforePublish hooks', () => {
   it('runs hooks of fields with a value and collects their tags', async () => {
-    const tags = await runBeforePublish(
+    const { tags } = await runBeforePublish(
       manifest,
       { place: 'louvre', empty: '', text: 'hi' },
-      'pk',
-      getPlugin
+      { pubkey: 'pk', publish }
     );
     expect(tags).toEqual([['a', '30818:pk:place-louvre']]);
   });

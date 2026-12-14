@@ -52,7 +52,9 @@ export function WikiLinksEditor({ links, fieldIds, onChange }: WikiLinksEditorPr
         <button
           type="button"
           className="str-button str-small"
-          onClick={() => onChange([...links, { label: '', url: '' }])}
+          onClick={() =>
+            onChange([...links, { id: `link${links.length + 1}`, label: '', url: '' }])
+          }
         >
           + Add Link
         </button>
@@ -111,9 +113,9 @@ export function WikiLinksEditor({ links, fieldIds, onChange }: WikiLinksEditorPr
             style={inputStyle}
             type="text"
             aria-label={`Link ${index + 1} id`}
-            value={link.id ?? ''}
-            onChange={(e) => update(index, { ...link, id: e.target.value || undefined })}
-            placeholder="Id for extending manifests, e.g. btc-map"
+            value={link.id}
+            onChange={(e) => update(index, { ...link, id: e.target.value })}
+            placeholder="Id (unique; extending manifests use it), e.g. btc-map"
           />
         </div>
       ))}

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   fieldRoles,
   mentionCompletion,
+  mentionsFromText,
   mentionsIn,
   peopleFromTags,
   personFromText,
@@ -18,10 +19,10 @@ const other = 'b'.repeat(64);
 
 const field: PostField = {
   id: 'participants',
-  type: 'profile',
+  type: 'profile[]',
   uiPlugin: 'profile',
-  mapTo: { kind: 31923, target: 'tag', tagName: 'p' },
-  metadata: { roles: ['host', 'speaker'], max: 2 },
+  input: { value: { schema: { maxItems: 2 } }, roles: ['host', 'speaker'] },
+  mapTo: [{ kind: 31923, target: 'tag', tagName: 'p' }],
 };
 
 describe('personFromText', () => {
@@ -88,10 +89,10 @@ describe('editing and checking people', () => {
 describe('mentions', () => {
   const mentions: PostField = {
     id: 'mentions',
-    type: 'profile',
+    type: 'profile[]',
     uiPlugin: 'profile',
     attachTo: 'content',
-    mapTo: { kind: 1, target: 'tag', tagName: 'p' },
+    mapTo: [{ kind: 1, target: 'tag', tagName: 'p' }],
   };
 
   it('finds nostr: mentions in a text, each once', () => {
@@ -114,11 +115,12 @@ describe('mentions', () => {
   });
 
   it('adds the people mentioned in the text it is attached to', () => {
-    const enriched = profilePlugin.enrichFormData?.(
+    const enriched = mentionsFromText(
       { content: `thanks nostr:${NPUB}`, mentions: [{ pubkey: other }] },
-      mentions
+      mentions,
+      'content'
     );
     expect(enriched).toEqual({ mentions: [{ pubkey: other }, { pubkey: HEX }] });
-    expect(profilePlugin.enrichFormData?.({ content: 'nothing' }, mentions)).toEqual({});
+    expect(mentionsFromText({ content: 'nothing' }, mentions, 'content')).toEqual({});
   });
 });

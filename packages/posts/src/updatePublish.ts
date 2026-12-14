@@ -1,8 +1,10 @@
 /** Publishing an update comment: changes to a post by someone who can't republish it */
 
-import { commentTags } from '@stufftr/core/comments';
-import type { DisplayableEvent, NostrPostManifest, Result } from '@stufftr/core/types';
+import type { Result } from '@stufftr/core/helpers/result';
+import { commentTags } from '@stufftr/core/nostr/comments';
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { publishBeside } from '@stufftr/local/private';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { type SignedEvent, signAndPublish } from '@stufftr/signer';
 import { getUserRelays } from './relays';
 import { addressOf } from './threads';

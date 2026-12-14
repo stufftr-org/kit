@@ -6,7 +6,7 @@
  * the event was found on, the event as JSON and its signature. Framework-free.
  */
 
-import { encodeNaddr, encodeNevent, encodeNpub } from '@stufftr/core/nip19';
+import { encodeNaddr, encodeNevent, encodeNpub } from '@stufftr/core/nostr/nip19';
 import { relaysSeenOn, type SignedEvent } from '@stufftr/signer';
 import { isAddressableKind } from './publish';
 

@@ -12,7 +12,7 @@ players, RSVP, `.ics` import and export.
   copy or download.
 - **Gig** (`#/event/<naddr>`): one event, shareable, with its comments and reactions, and the photos
   and videos of the gig and its comments. All of it is the packages'
-  `<str-calendar-event thread editable>`, the app only passes the gig manifest (its `sections`: photos and videos, with "Add" posting
+  `<str-calendar-event thread editable>`, the app only passes the gig manifest (its `view.sections`: photos and videos, with "Add" posting
   photos or a video that link the gig, `EVENT_MEDIA_MANIFEST`):
   editing (who posted it republishes it, anyone else's changes are update comments, see
   [USAGE_GUIDE.md](../../USAGE_GUIDE.md) and [NOSTR_CONVENTIONS.md](../../NOSTR_CONVENTIONS.md#update-comments)),
@@ -62,7 +62,7 @@ players, RSVP, `.ics` import and export.
   `(musician)`); links play (`@stufftr/plugin-links`), and its upcoming gigs are listed: those
   that link the page (`a` tag) or one of its profiles (`i` tag), so gigs added before the page show
   too, with "Add" a gig with the musician as a performer. All from the artist page manifest's
-  "Gigs" section (`sections`, `ARTIST_PAGE_MANIFEST`); the app has no query of its own.
+  "Gigs" section (`view.sections`, `ARTIST_PAGE_MANIFEST`); the app has no query of its own.
 - **Add a gig** (`#/add`): paste a post's text and its poster → AI reads it (Claude or Google Gemini
   with your own API key, called from the browser; Gemini with high thinking; Gemini's key from Google AI Studio has a free
   tier, on which Google may use what you send to improve its products; a busy Gemini is tried
@@ -97,7 +97,8 @@ The code is in `src/`:
 
 - `lib/`: the logic, without React. The app's own data (the musician and gig manifests, genres)
   in `manifests.ts`; the AI prompt and reading its answer in `ai.ts`; the Claude and Gemini calls
-  (their official SDKs, loaded only when asked) in `aiProviders.ts`; the performers' links in `links.ts` (the checks are `@stufftr/plugin-links`'s
+  are `@stufftr/ai`'s providers (their official SDKs, loaded only when asked), given the gig's
+  prompt in `aiProviders.ts`; the performers' links in `links.ts` (the checks are `@stufftr/plugin-links`'s
   `keepKnownLinks` and `checkSuggestedLinks`); the browse filter and cities in `filter.ts`; sharing in
   `share.ts`; the draft's preview and duplicates in `draft.ts`; hash routes in `routes.ts`.
 - `pages/`: a component per page, and the add flow's parts (`SuggestedLinks`, `DraftReview`).

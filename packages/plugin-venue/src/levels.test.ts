@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type NominatimResult, nominatimToVenue, venuePlugin } from './core';
+import { type NominatimResult, nominatimToVenue, venueFromTags, venuePlugin } from './core';
 import { levelPrecision, resultLevel, searchFeatureType, venueLevels } from './levels';
 
 const result = (over: Partial<NominatimResult>): NominatimResult => ({
@@ -20,9 +20,10 @@ const result = (over: Partial<NominatimResult>): NominatimResult => ({
 
 const field = {
   id: 'location',
-  type: 'geo' as const,
+  type: 'geo[]' as const,
+  input: { value: { schema: { maxItems: 1 } } },
   uiPlugin: 'venue',
-  mapTo: { kind: 30818, target: 'tag' as const, tagName: 'g' },
+  mapTo: [{ kind: 30818, target: 'tag' as const, tagName: 'g' }],
 };
 
 describe('location levels', () => {
@@ -68,7 +69,7 @@ describe('location levels', () => {
     expect(venuePlugin.serializeValue?.(country, field)).toBe('');
     const tags = venuePlugin.extraTags?.(country, field) ?? [];
     expect(tags.some((t) => t[0] === 'g')).toBe(false);
-    const read = venuePlugin.resolveFromTags?.(tags, field) as {
+    const read = venueFromTags(tags, field) as {
       level: string;
       countryCode: string;
     };
@@ -89,9 +90,10 @@ describe('location levels', () => {
 describe('venue validation', () => {
   const field = {
     id: 'v',
-    type: 'geo' as const,
+    type: 'geo[]' as const,
+    input: { value: { schema: { maxItems: 1 } } },
     uiPlugin: 'venue',
-    mapTo: { kind: 1, target: 'tag' as const, tagName: 'g' },
+    mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'g' }],
   };
   it('accepts an empty optional field and checks each venue of a list', () => {
     expect(venuePlugin.validate?.(undefined, field).success).toBe(true);

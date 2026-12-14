@@ -6,7 +6,10 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import type { ExtractAction } from '@stufftr/plugins/actions';
+import { schemaNumber, type ValueField } from '@stufftr/manifest/valueSchema';
+import { mediaInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import {
   describeMediaFiles,
   imetaUrls,
@@ -15,14 +18,17 @@ import {
   writesImeta,
 } from './mediaFiles';
 import { toArray } from './values';
+import { mediaConsent } from './consent';
+
+/** How many files a field takes: its schema's `maxItems`, default 10 */
+export const maxFiles = (field?: ValueField | null): number =>
+  (field && schemaNumber(field, 'maxItems')) ?? 10;
 
 export interface MediaPluginConfig {
   /** Accepted MIME types (default: ['image/*', 'video/*']) */
   accept?: string[];
   /** Max file size in bytes for upload (default: 10MB) */
   maxSize?: number;
-  /** Maximum number of files. Default: 10 */
-  maxFiles?: number;
   /**
    * NIP-96 / NIP-98 upload endpoint, tried after the Blossom servers (default: nostr.build,
    * where the server chooses the file's URL)
@@ -45,15 +51,10 @@ export interface MediaPluginConfig {
   /** Show file upload (default: true) */
   allowUpload?: boolean;
   /**
-   * Auto-extract image/video URLs from the attachTo field (or urlAutoExtractFrom).
+   * Auto-extract image/video URLs from the attachTo field.
    * Default: true
    */
   urlAutoExtract?: boolean;
-  /**
-   * Field ID to auto-extract media URLs from. Deprecated — prefer PostField.attachTo.
-   * Used only for legacy manifests that have not been updated to use attachTo.
-   */
-  urlAutoExtractFrom?: string;
   /**
    * Photo quality before the user picks one (they can change it; their pick is remembered).
    * Default 'mid'
@@ -172,33 +173,41 @@ export const extractMediaUrls = (text: string): string[] => {
   return urls;
 };
 
-export const mediaPlugin: NostrUIPlugin = {
-  id: 'media',
-  type: 'string',
+/** The media URLs of the text the field is attached to, merged into its value */
+export function mediaFromText(
+  formData: Record<string, unknown>,
+  field: PostField,
+  from?: string
+): Record<string, unknown> {
+  const config = (field.input as MediaPluginConfig) ?? {};
+  if (config.urlAutoExtract === false || !from) return {};
+  const content = typeof formData[from] === 'string' ? (formData[from] as string) : '';
+  if (!content) return {};
+  const urls = extractMediaUrls(content);
+  if (!urls.length) return {};
+  const existing = toArray(formData[field.id]);
+  const existingSet = new Set(existing);
+  const newUrls = urls.filter((u) => !existingSet.has(u));
+  if (!newUrls.length) return {};
+  return { [field.id]: [...existing, ...newUrls] };
+}
 
-  enrichFormData: (
-    formData: Record<string, unknown>,
-    field: PostField
-  ): Record<string, unknown> => {
-    const config = (field.metadata as MediaPluginConfig) ?? {};
-    if (config.urlAutoExtract === false) return {};
-    // Resolve source field by manifest field ID. No implicit default.
-    const sourceField = field.attachTo ?? config.urlAutoExtractFrom;
-    if (!sourceField) return {};
-    const content =
-      typeof formData[sourceField] === 'string' ? (formData[sourceField] as string) : '';
-    if (!content) return {};
-
-    const urls = extractMediaUrls(content);
-    if (!urls.length) return {};
-
-    const existing = toArray(formData[field.id]);
-    const existingSet = new Set(existing);
-    const newUrls = urls.filter((u) => !existingSet.has(u));
-    if (!newUrls.length) return {};
-
-    return { [field.id]: [...existing, ...newUrls] };
+/** The field actions of media fields without the browser (#598): media links from the text */
+export const mediaActions: [ExtractAction] = [
+  {
+    id: 'media-extract',
+    label: 'Media links from the text',
+    field: 'media',
+    trigger: 'input',
+    run: ({ formData, field, from }) => mediaFromText(formData, field, from),
   },
+];
+
+export const mediaPlugin: FieldPlugin = {
+  input: mediaInput,
+  id: 'media',
+  consent: mediaConsent,
+  type: 'string[]',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     const urls = toArray(value);
@@ -214,8 +223,7 @@ export const mediaPlugin: NostrUIPlugin = {
       };
     }
 
-    const config = (field.metadata as MediaPluginConfig) || {};
-    const max = config.maxFiles ?? 10;
+    const max = maxFiles(field);
 
     if (urls.length > max) {
       return {

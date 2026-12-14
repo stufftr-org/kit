@@ -1,6 +1,6 @@
 import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
-import { embedFor, linkProvider, linksOf, linksPlugin } from './core';
+import { embedFor, holdsEntries, linkProvider, linksOf, linksPlugin, linkValue } from './core';
 
 describe('embedFor', () => {
   it('makes privacy-friendly YouTube players from any YouTube link', () => {
@@ -51,9 +51,10 @@ describe('embedFor', () => {
 describe('linksPlugin', () => {
   const field: PostField = {
     id: 'media',
-    type: 'string',
+    type: 'string[]',
+    input: { value: { schema: { maxItems: 1 } } },
     uiPlugin: 'links',
-    mapTo: { kind: 30818, target: 'tag', tagName: 'r' },
+    mapTo: [{ kind: 30818, target: 'tag', tagName: 'r' }],
   };
 
   it('accepts links only', () => {
@@ -62,5 +63,49 @@ describe('linksPlugin', () => {
     );
     expect(linksPlugin.validate?.('nope', field).success).toBe(false);
     expect(linksOf(['https://a.example', 'x', 3])).toEqual(['https://a.example']);
+  });
+});
+
+describe('the item shape follows the field type (#651)', () => {
+  const links: PostField = {
+    id: 'links',
+    type: 'string[]',
+    uiPlugin: 'links',
+    mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
+  };
+  const cards: PostField = {
+    ...links,
+    type: 'object[]',
+    input: { value: { schema: { maxItems: 3 } } },
+    mapTo: [{ kind: 30078, target: 'content', path: 'links' }],
+  };
+  const entries = [{ url: 'https://a.example/' }, { url: 'https://b.example/', label: 'B' }];
+
+  it('string[] holds links, object[] entries, never mixed', () => {
+    expect(holdsEntries(links)).toBe(false);
+    expect(holdsEntries(cards)).toBe(true);
+    expect(linkValue(entries, links)).toEqual(['https://a.example/', 'https://b.example/']);
+    // A link without a label is an object too, so `items: { type: "object" }` holds
+    expect(linkValue(entries, cards)).toEqual(entries);
+  });
+
+  it('reads a tag as the field holds it', () => {
+    const labeled = JSON.stringify({ url: 'https://b.example/', label: 'B' });
+    expect(linksPlugin.deserializeValue?.(labeled, links)).toBe('https://b.example/');
+    expect(linksPlugin.deserializeValue?.('https://a.example', cards)).toEqual({
+      url: 'https://a.example',
+    });
+  });
+
+  it("describes the field's list for AI fill, with its limit", () => {
+    expect(linksPlugin.jsonSchema?.(links)).toMatchObject({
+      type: 'array',
+      items: { type: 'string' },
+    });
+    expect(linksPlugin.jsonSchema?.(cards)).toMatchObject({
+      type: 'array',
+      items: { type: 'object', required: ['url'] },
+      maxItems: 3,
+    });
   });
 });

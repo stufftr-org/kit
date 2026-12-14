@@ -11,6 +11,10 @@
     "./web": {
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
+    },
+    "./stub": {
+      "types": "./dist/stub.d.ts",
+      "import": "./dist/stub.js"
     }
   },
   "scripts": {
@@ -33,6 +37,7 @@
   "license": "MIT",
   "dependencies": {
     "@stufftr/core": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-qr": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*",

@@ -2,7 +2,7 @@
  * <str-chat-info>: who sent a message, when and how, and its raw data. Parts: `button`.
  */
 
-import { encodeNevent, encodeNpub } from '@stufftr/core/nip19';
+import { encodeNevent, encodeNpub } from '@stufftr/core/nostr/nip19';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import type { EventFact } from '@stufftr/ui/web/event-data';
 import '@stufftr/ui/web/event-data';

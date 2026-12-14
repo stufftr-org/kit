@@ -36,13 +36,15 @@
   "license": "MIT",
   "dependencies": {
     "@stufftr/core": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugin-date": "workspace:*",
+    "@stufftr/plugin-markdown": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "@stufftr/web": "workspace:*",
     "lit": "^3.3.3"
   },
   "devDependencies": {
-    "@stufftr/plugin-date": "workspace:*",
     "typescript": "^7.0.2"
   }
 }

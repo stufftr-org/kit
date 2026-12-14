@@ -1,4 +1,4 @@
-import { encodeNaddr } from '@stufftr/core/nip19';
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { describe, expect, it } from 'vitest';
 import { eventsToIcs, icsDTag, icsToDrafts } from './ics';
 

@@ -10,7 +10,7 @@ import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import type { StarsPluginConfig } from '../core';
+import { type StarsPluginConfig, starsRange } from '../core';
 
 @customElement('str-stars-input')
 export class StrStarsInput extends StrElement {
@@ -89,15 +89,15 @@ export class StrStarsInput extends StrElement {
   field: PostField | null = null;
 
   private get config(): StarsPluginConfig {
-    return (this.field?.metadata as StarsPluginConfig) || {};
+    return (this.field?.input as StarsPluginConfig) || {};
   }
 
   private get max(): number {
-    return this.config.max ?? 5;
+    return starsRange(this.field).max;
   }
 
   private get min(): number {
-    return this.config.min ?? 1;
+    return starsRange(this.field).min;
   }
 
   private get step(): number {

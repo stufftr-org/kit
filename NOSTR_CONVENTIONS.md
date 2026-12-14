@@ -57,9 +57,9 @@ IDs. We also write our own namespaces:
 | `gplace:<place id>`          | venue field (Google provider; a pasted short link) | A Google Places place ID: the only thing kept from Google (its terms allow keeping coordinates 30 days at most) |
 | `gcid:<cid>`                 | venue field (Google Maps link) | A Google Maps CID, link worked out from it               |
 | `wikidata:Q<id>`             | venue field (cities, countries) | A Wikidata item                                        |
-| `<prefix>:<id>`              | `identifier` field            | Any prefix a manifest sets (`metadata.prefix`), e.g. the examples' `gtin`, `ean`, `upc`, `asin` |
+| `<prefix>:<id>`              | `identifier` field            | Any prefix a manifest sets (`input.prefix`), e.g. the examples' `gtin`, `ean`, `upc`, `asin` |
 
-Each kind of `i` tag on an event also gets NIP-73's `k` tag (`@stufftr/core/nip73`): a URL is
+Each kind of `i` tag on an event also gets NIP-73's `k` tag (`@stufftr/core/nostr/nip73`): a URL is
 `web`, a hashtag `#`, any other ID its prefix (`iso3166:CZ` → `iso3166`), our own namespaces
 included (`osm:node:123` → `osm:node`, `gcid:…` → `gcid`). Posts get them from the coordinator,
 wiki pages from `manifestToWikiEvent` and the venue hub.
@@ -108,7 +108,7 @@ leaves them out. A reference field mapped only to an `a` tag shows the same rows
 ## Update comments
 
 A comment (kind-1 reply or NIP-22 comment, see below) whose every line is
-`update: <field id>: <value>` changes that field in our view (`@stufftr/core` `eventUpdates`).
+`update: <field id>: <value>` changes that field in our view (`@stufftr/manifest/eventUpdates`).
 Other clients show it as an ordinary comment, and the event itself never changes.
 
 - **Applied** from the event's author, from people it names in a `p` tag with role `host`,
@@ -121,7 +121,7 @@ Other clients show it as an ordinary comment, and the event itself never changes
 
 ## Comments
 
-Standard (`@stufftr/core/comments`):
+Standard (`@stufftr/core/nostr/comments`):
 
 - On a note (kind 1): kind-1 replies with NIP-10 `e` tags (`root`, `reply`).
 - On anything else (calendar events, wiki pages, kind-30078 posts): NIP-22 comments (kind 1111). On

@@ -1,6 +1,6 @@
 'use client';
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { entityPrefill } from '@stufftr/plugin-wiki-entity';
 import type { WikiEvent } from '@stufftr/wiki';
 import { useCallback, useEffect, useState } from 'react';

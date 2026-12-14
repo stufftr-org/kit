@@ -7,7 +7,7 @@
  * with its description, author, date and a link to its post.
  */
 
-import type { PostSection } from '@stufftr/core/types';
+import type { PostSection } from '@stufftr/manifest/types';
 import { fetchReferences } from '@stufftr/posts';
 import { DEFAULT_RELAYS, fetchProfiles } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';

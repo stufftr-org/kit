@@ -1,14 +1,17 @@
 /**
  * @stufftr/plugin-links - Core
  *
- * The `links` field plugin: a field's links, one or several (`metadata.multiple`), each shown by the rules (`rules.ts`): a
- * player, a site's button, a QR code or a link. A value is a link (`r` tags, for example) or an
- * entry with a label, icon and description (`LinkEntry`, in a NIP-78 post's content). Links to
+ * The `links` field plugin: a field's links (a list, `maxItems: 1` for one), each shown by the
+ * rules (`rules.ts`): a player, a site's button, a QR code or a link. The field's type decides the
+ * items (#651): `string[]` holds links (`r` tags, for example), `object[]` entries with a label,
+ * icon and description (`LinkEntry`, in a NIP-78 post's content). Views read both. Links to
  * profiles (`profileLinks.ts`) are also written as NIP-73 `i` tags in canonical form.
  * No DOM dependencies.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { linksInput } from './input';
+import { baseType, schemaNumber } from '@stufftr/manifest/valueSchema';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { DEFAULT_LINK_RULES } from './defaultRules';
 import { profileLink, profileUrls } from './profileLinks';
 import { isShowableLink, normalizeLink, viewLink } from './rules';
@@ -101,11 +104,35 @@ export const linksOf = (value: unknown, field?: PostField): string[] =>
 export const storedEntry = (entry: LinkEntry): string | LinkEntry =>
   entry.label || entry.icon || entry.description ? entry : entry.url;
 
+/** The field holds entries with a label, icon and description (`object[]`), else links (#651) */
+export const holdsEntries = (field?: PostField): boolean =>
+  !!field?.type && baseType(field.type) === 'object';
+
+/**
+ * The field's value from entries, of one item shape: entry objects for an `object[]` field
+ * (never bare links, so it fits `items: { type: "object" }`), else the links
+ */
+export const linkValue = (entries: LinkEntry[], field?: PostField): string[] | LinkEntry[] =>
+  holdsEntries(field) ? entries : entries.map((entry) => entry.url);
+
+const LINK_SCHEMA = { type: 'string', description: 'A web link (https://…)' };
+const ENTRY_SCHEMA = {
+  type: 'object',
+  properties: {
+    url: LINK_SCHEMA,
+    label: { type: 'string' },
+    icon: { type: 'string' },
+    description: { type: 'string' },
+  },
+  required: ['url'],
+};
+
 // ── Plugin definition ───────────────────────────────────────────────
 
-export const linksPlugin: NostrUIPlugin = {
+export const linksPlugin: FieldPlugin = {
+  input: linksInput,
   id: 'links',
-  type: ['string', 'object'],
+  type: ['string[]', 'object[]'],
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     const rules = linkRules(field);
@@ -123,8 +150,12 @@ export const linksPlugin: NostrUIPlugin = {
   },
 
   jsonSchema: (field: PostField) => {
-    const link = { type: 'string', description: 'A web link (https://…)' };
-    return field.metadata?.multiple === true ? { type: 'array', items: link } : link;
+    const max = schemaNumber(field, 'maxItems');
+    return {
+      type: 'array',
+      items: holdsEntries(field) ? ENTRY_SCHEMA : LINK_SCHEMA,
+      ...(max === undefined ? {} : { maxItems: max }),
+    };
   },
 
   formatValue: (value: unknown): string => linksOf(value).join(', '),
@@ -137,9 +168,11 @@ export const linksPlugin: NostrUIPlugin = {
     return typeof stored === 'string' ? stored : JSON.stringify(stored);
   },
 
-  deserializeValue: (raw: string): unknown => {
+  /** One tag's item: an entry for an `object[]` field, else the link */
+  deserializeValue: (raw: string, field: PostField): unknown => {
     const entry = parseLinkEntry(raw);
-    return entry ? storedEntry(entry) : raw;
+    if (!entry) return raw;
+    return holdsEntries(field) ? entry : entry.url;
   },
 
   /** Profile handles (Bandcamp, Instagram, …): they tell apart entities with the same name */

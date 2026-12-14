@@ -31,6 +31,9 @@ import '@stufftr/plugin-qr/web';
 html`<str-qr .text=${'bitcoin:bc1q…'}></str-qr>`;
 ```
 
+The composer and view load it for manifests with `uiPlugin: 'qr'` once its stub is registered
+(`import '@stufftr/plugin-qr/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
+
 - `<str-qr>`: the code, the text under it (long ones, like invoices, shortened in the middle; Copy
   copies all of it), Copy (`<str-copy>` of `@stufftr/ui`) and a link that opens it: "Open in
   wallet" for `lightning:`, `bitcoin:` and `nostr:` URIs, "Open link" for `https:` (new tab,
@@ -40,7 +43,7 @@ html`<str-qr .text=${'bitcoin:bc1q…'}></str-qr>`;
   The image is a quarter rem a module, at least 12rem, so long invoices stay scannable, and never
   wider than its container (it shrinks to fit a card).
   Parts: `image`, `text`, `button`, `link`.
-- `<str-qr-view>`, `<str-qr-input>`: the `qr` field (`.value`, `.field`; `metadata.multiple` for
-  several codes). The input shows each code under its text box.
+- `<str-qr-view>`, `<str-qr-input>`: the `qr` field (`.value`, `.field`; `string[]`, several codes unless
+  `maxItems` is 1). The input shows each code under its text box.
 - Messages (`QrMessages`, defaults `DEFAULT_QR_MESSAGES`): `qrCode`, `fullScreen`, `openInApp`, `openLink`,
   `tooLong`, `placeholder`, `add`, `remove`.

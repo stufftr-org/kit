@@ -1,4 +1,4 @@
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { registerField } from '@stufftr/plugins/fields';
 import { validateWithPlugins } from '@stufftr/posts';
 import { describe, expect, it } from 'vitest';
 
@@ -24,11 +24,11 @@ const manifest = {
 
 // Records the kinds it was checked for, and rejects an end before the start
 const seenKinds: number[][] = [];
-pluginRegistry.register({
+registerField({
   id: 'test-date',
   type: 'date',
   validate: (value, field) => {
-    const targets = Array.isArray(field.mapTo) ? field.mapTo : [field.mapTo];
+    const targets = field.mapTo;
     seenKinds.push(targets.map((t) => t.kind));
     const { start, end } = value as { start: string; end?: string };
     return end && end < start

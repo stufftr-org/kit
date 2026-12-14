@@ -6,13 +6,16 @@
  * Dispatches `wiki-entity-created` with `{ dTag, pubkey, displayName }`.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { contractPublish } from '@stufftr/plugins/publish';
 import type { PostField } from '@stufftr/plugins/types';
+import { publishEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import type { CreatedEntity } from '@stufftr/wiki';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type NominatimResult, nominatimToVenue, searchNominatim, type VenueData } from '../core';
+import { CREATE_VENUE_PAGE, createVenuePageAction } from '../venueActions';
 import { venueInputStyles } from './inputStyles';
 import { DEFAULT_VENUE_CREATE_MESSAGES, type VenueCreateMessages } from './venueMessages';
 import './wikiPublish';
@@ -20,10 +23,10 @@ import './wikiPublish';
 /** A venue field whose wiki page is the given manifest's type */
 const venueField = (manifest: NostrPostManifest): PostField => ({
   id: 'venue',
-  type: 'geo',
+  type: 'geo[]',
   uiPlugin: 'venue',
-  mapTo: { kind: 30818, target: 'tag', tagName: 'g' },
-  metadata: { wikiEntity: manifest },
+  input: { value: { schema: { maxItems: 1 } }, wikiEntity: manifest },
+  mapTo: [{ kind: 30818, target: 'tag', tagName: 'g' }],
 });
 
 /** The page a linking `a` tag names: `30818:<pubkey>:<d-tag>` */
@@ -76,10 +79,17 @@ export class StrVenueEntityCreate extends StrElement {
     this._error = undefined;
     try {
       const { syncVenueEntity } = await import('../wikiSync');
-      const created = createdFrom(
-        await syncVenueEntity(this._venue, venueField(this.manifest)),
-        this._venue
+      // The user asked for the page: published within `create-venue-page`'s output contract
+      const publish = contractPublish(
+        createVenuePageAction.output,
+        createVenuePageAction.label ?? CREATE_VENUE_PAGE,
+        publishEvent
       );
+      const tags = await syncVenueEntity(this._venue, venueField(this.manifest), {
+        sync: true,
+        publish,
+      });
+      const created = createdFrom(tags, this._venue);
       if (!created) throw new Error(this._m.nothingLinked);
       this.dispatchEvent(
         new CustomEvent<CreatedEntity>('wiki-entity-created', {

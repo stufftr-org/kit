@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import type { PostField } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import type { PostField } from '@stufftr/manifest/types';
+import { registerField } from '@stufftr/plugins/fields';
 import { render } from 'lit';
 import { describe, expect, it } from 'vitest';
 import { renderFieldValue } from './wikiFieldValue';
@@ -9,7 +9,7 @@ const field = (uiPlugin: string): PostField => ({
   id: 'media',
   type: 'string',
   uiPlugin,
-  mapTo: { kind: 30818, target: 'tag', tagName: 'r' },
+  mapTo: [{ kind: 30818, target: 'tag', tagName: 'r' }],
 });
 
 const shown = (value: unknown) => {
@@ -20,7 +20,7 @@ const shown = (value: unknown) => {
 
 describe('renderFieldValue', () => {
   it("uses the plugin's view element, with the value and field, before its text", () => {
-    pluginRegistry.register({
+    registerField({
       id: 'test-view-plugin',
       type: 'string',
       viewTagName: 'test-field-view',

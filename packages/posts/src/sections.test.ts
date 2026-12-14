@@ -1,11 +1,12 @@
+import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
 import {
   matchesSection,
   newestItems,
   postSnippet,
+  sectionAggregates,
   sectionFilters,
-  sectionStats,
   sectionTarget,
 } from './sections';
 
@@ -43,7 +44,13 @@ describe('sectionTarget', () => {
 describe('sectionFilters', () => {
   it('asks for posts referencing the page, with the kinds, manifests and tags', () => {
     const filters = sectionFilters(
-      { label: 'Reviews', kinds: [1], manifests: ['beer-review-v1'], tags: { t: ['ipa'] } },
+      {
+        id: 'reviews',
+        label: 'Reviews',
+        kinds: [1],
+        manifests: ['beer-review-v1'],
+        tags: { t: ['ipa'] },
+      },
       target,
       20
     );
@@ -54,14 +61,18 @@ describe('sectionFilters', () => {
   });
 
   it("also asks by the page's i links when `links`", () => {
-    const filters = sectionFilters({ label: 'Gigs', kinds: [31923], links: true }, target, 10);
+    const filters = sectionFilters(
+      { id: 'gigs', label: 'Gigs', kinds: [31923], links: true },
+      target,
+      10
+    );
     expect(filters.at(-1)).toEqual({ kinds: [31923], '#i': ['https://x.example'], limit: 10 });
   });
 });
 
 describe('matchesSection', () => {
   it('keeps posts of the kinds and manifests (by label or a tag), not the page itself', () => {
-    const section = { label: 'Reviews', kinds: [1], manifests: ['beer-review-v1'] };
+    const section = { id: 'reviews', label: 'Reviews', kinds: [1], manifests: ['beer-review-v1'] };
     const labelled = event({ tags: [['l', 'beer-review-v1', 'nostr-post']] });
     const linked = event({ tags: [['a', `30078:${pk}:nostr-post:beer-review-v1`]] });
     const other = event({ tags: [['l', 'coffee-review-v1', 'nostr-post']] });
@@ -70,18 +81,18 @@ describe('matchesSection', () => {
       true,
       false,
     ]);
-    expect(matchesSection(page, { label: 'All', kinds: [30818] }, target)).toBe(false);
+    expect(matchesSection(page, { id: 'all', label: 'All', kinds: [30818] }, target)).toBe(false);
   });
 
   it('by default: any kind but reactions, deletions and other wiki pages', () => {
-    const all = { label: 'All' };
+    const all = { id: 'all', label: 'All' };
     expect(matchesSection(event({ kind: 1111 }), all, target)).toBe(true);
     expect(matchesSection(event({ kind: 7 }), all, target)).toBe(false);
     expect(matchesSection(event({ kind: 30818, tags: [['d', 'y']] }), all, target)).toBe(false);
   });
 
   it('wiki pages of one type by d-tag suffix', () => {
-    const section = { label: 'Beers', kinds: [30818], dTagSuffix: '-beer' };
+    const section = { id: 'beers', label: 'Beers', kinds: [30818], dTagSuffix: '-beer' };
     expect(matchesSection(event({ kind: 30818, tags: [['d', 'ipa-beer']] }), section, target)).toBe(
       true
     );
@@ -105,7 +116,7 @@ describe('newestItems', () => {
   });
 });
 
-describe('postSnippet / sectionStats', () => {
+describe('postSnippet / sectionAggregates', () => {
   it('snippets: kind 1 without role lines, JSON its first text, else the title', () => {
     expect(postSnippet(event({ content: 'Great beer.\nTasted at: nostr:naddr1qqqqqq' }))).toBe(
       'Great beer.'
@@ -116,13 +127,40 @@ describe('postSnippet / sectionStats', () => {
     expect(postSnippet(event({ kind: 31923, tags: [['title', 'Gig']] }))).toBe('Gig');
   });
 
-  it('stats: count and the average of a numeric tag; an empty value is no rating', () => {
+  it('numbers: rows of field values from their tags, then the aggregations', () => {
+    const manifest = {
+      id: 'review',
+      version: '1',
+      fields: [
+        {
+          id: 'rating',
+          type: 'number',
+          uiPlugin: 'stars',
+          input: { value: { schema: { minimum: 1, maximum: 5 } } },
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'rating' }],
+        },
+      ],
+    } as NostrPostManifest;
+    const section = {
+      id: 'reviews',
+      label: 'Reviews',
+      aggregate: [
+        { op: 'count', as: 'reviewsCount' },
+        { op: 'mean', field: 'rating', as: 'reviewsMean' },
+      ],
+    } as PostSection;
     const posts = [
       event({ tags: [['rating', '5']] }),
       event({ tags: [['rating', '4']] }),
       event({ tags: [['rating', '']] }),
     ];
-    expect(sectionStats(posts, 'rating')).toEqual({ count: 3, rated: 2, average: 4.5 });
-    expect(sectionStats([], 'rating')).toEqual({ count: 0, rated: 0, average: undefined });
+    expect(sectionAggregates(section, posts, manifest)).toEqual({
+      reviewsCount: 3,
+      reviewsMean: 4.5,
+    });
+    expect(sectionAggregates(section, [], manifest)).toEqual({
+      reviewsCount: 0,
+      reviewsMean: undefined,
+    });
   });
 });

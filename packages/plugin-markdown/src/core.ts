@@ -5,22 +5,19 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import type { NostrUIPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
+import { schemaNumber } from '@stufftr/manifest/valueSchema';
+import { markdownInput } from './input';
+import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
 export interface MarkdownPluginConfig {
-  /** Minimum length (default: 0) */
-  minLength?: number;
-  /** Maximum length (default: unlimited) */
-  maxLength?: number;
-  /** Placeholder text */
-  placeholder?: string;
   /** Editor min height in px (default: 200) */
   minHeight?: number;
   /** The editor it starts in: 'wysiwyg' (formatted, default) or 'raw' (Markdown) */
   defaultMode?: 'raw' | 'wysiwyg';
 }
 
-export const markdownPlugin: NostrUIPlugin = {
+export const markdownPlugin: FieldPlugin = {
+  input: markdownInput,
   id: 'markdown',
   type: 'string',
 
@@ -39,9 +36,8 @@ export const markdownPlugin: NostrUIPlugin = {
       return { success: true, data: undefined };
     }
 
-    const config = (field.metadata as MarkdownPluginConfig) || {};
-    const min = config.minLength ?? 0;
-    const max = config.maxLength;
+    const min = schemaNumber(field, 'minLength') ?? 0;
+    const max = schemaNumber(field, 'maxLength');
 
     if (value.length < min) {
       return {

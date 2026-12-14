@@ -3,10 +3,10 @@ import { needsPage, venueFromPage } from './venuePage';
 
 const field = {
   id: 'tasting_at',
-  type: 'geo' as const,
+  type: 'geo[]' as const,
   uiPlugin: 'venue',
-  mapTo: { kind: 1, target: 'tag' as const, tagName: 'a' },
-  metadata: { linkOnly: true },
+  input: { value: { schema: { maxItems: 1 } }, linkOnly: true },
+  mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'a' }],
 };
 
 const page = {

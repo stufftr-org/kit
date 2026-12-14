@@ -3,27 +3,22 @@
  *
  * A page's sections (`sections` of its manifest, `PostSection`): for each, the posts referencing
  * the page or event that match it (`fetchSection`, `@stufftr/posts`), shown by its view
- * (`list` here; `gallery`, `agenda`… registered by other packages, `registerSectionView`), with
+ * (`list` here; `gallery`, `agenda`… registered by other packages, `registerView` with a `section` target), with
  * stats and an optional "Add" composer linking the page. Wiki pages and calendar events' pages
  * show their manifest's sections with it.
  */
 
-import type { NostrPostManifest, PostSection } from '@stufftr/core/types';
-import { entityManifests } from '@stufftr/plugins/entities';
+import { resolveManifestRef } from '@stufftr/manifest/registered';
+import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 import {
   type AlsoLinkOption,
   alsoLinkTags,
   fetchSection,
   loadAlsoLinks,
   type SectionTarget,
-  sectionStats,
+  sectionAggregates,
 } from '@stufftr/posts';
-import {
-  DEFAULT_RELAYS,
-  fetchManifestByATag,
-  fetchProfiles,
-  type SignedEvent,
-} from '@stufftr/signer';
+import { DEFAULT_RELAYS, fetchProfiles, type SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -35,16 +30,13 @@ import { DEFAULT_SECTIONS_MESSAGES, type SectionsMessages } from './sectionsMess
 import { addPrefill, renderAlso, renderList, renderStats, renderView } from './sectionsParts';
 import { sectionsStyles } from './sectionsStyles';
 
-/** A manifest by reference: the manifest, a `30078:` address, or an id the wiki package knows */
+/** A manifest by reference: the manifest, a `30078:` address, or a registered id */
 const resolveManifest = async (
   ref: string | NostrPostManifest,
   relays: string[]
 ): Promise<NostrPostManifest | undefined> => {
   if (typeof ref === 'object') return ref;
-  if (ref.startsWith('30078:')) {
-    return (await fetchManifestByATag(ref, relays).catch(() => undefined))?.manifest;
-  }
-  return entityManifests()?.resolve(ref);
+  return resolveManifestRef(ref, relays).catch(() => undefined);
 };
 
 @customElement('str-post-sections')
@@ -75,6 +67,8 @@ export class NostrPostSections extends StrElement {
   @state() _items: (SignedEvent[] | undefined)[] = [];
   @state() _shown: number[] = [];
   @state() _names: ReadonlyMap<string, string> = new Map();
+  /** Each section's `add.manifest`, resolved for its `aggregate` (field ids, ranges) */
+  @state() _addManifests: (NostrPostManifest | undefined)[] = [];
   /** The section whose "Add" composer is open, and its manifest (null: not found) */
   @state() _adding?: { index: number; manifest: NostrPostManifest | null };
   /** The pages "Add" offers to link too, and those ticked */
@@ -108,15 +102,22 @@ export class NostrPostSections extends StrElement {
     const section = this.sections[index];
     const key = this._loadedFor;
     if (!section) return;
-    const items = await fetchSection(section, this.target, {
-      relays: this.relays,
-      self: this.self,
-      matches: this.itemFilter,
-    }).catch(() => []);
+    const ref = section.aggregate?.length ? section.add?.manifest : undefined;
+    const [items, manifest] = await Promise.all([
+      fetchSection(section, this.target, {
+        relays: this.relays,
+        self: this.self,
+        matches: this.itemFilter,
+      }).catch(() => []),
+      ref ? resolveManifest(ref, this.relays) : undefined,
+    ]);
     if (key !== this._loadedFor) return;
     const next = [...this._items];
     next[index] = items;
     this._items = next;
+    const manifests = [...this._addManifests];
+    manifests[index] = manifest;
+    this._addManifests = manifests;
     void this._loadNames(items);
   }
 
@@ -210,7 +211,11 @@ export class NostrPostSections extends StrElement {
     const m = this._m;
     const items = this._items[index];
     const shown = this._shown[index] ?? 20;
-    const stats = items && section.stats ? sectionStats(items, section.stats.tag) : undefined;
+    const addManifest = this._addManifests[index];
+    const values =
+      items && section.aggregate?.length
+        ? sectionAggregates(section, items, addManifest, { constants: this.manifest?.constants })
+        : undefined;
     const list = () => html`
       ${renderList((items ?? []).slice(0, shown), this._names, m)}
       ${
@@ -239,7 +244,7 @@ export class NostrPostSections extends StrElement {
           ? html`<div class="str-message str-info" part="message" role="status">${m.queued}</div>`
           : nothing
       }
-      ${renderStats(section, stats, m)}
+      ${renderStats(section, values, addManifest, m)}
       ${items?.length ? renderView(section, items, this.relays, list) : nothing}
     </section>`;
   }

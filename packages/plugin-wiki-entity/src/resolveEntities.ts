@@ -10,6 +10,7 @@
  * from a post.
  */
 
+import { resolveManifestRef } from '@stufftr/manifest/registered';
 import type { FormJsonSuggestion } from '@stufftr/plugins/types';
 import { fetchEvents } from '@stufftr/signer';
 import {
@@ -17,7 +18,6 @@ import {
   defaultResolver,
   entityTypeAffixes,
   groupByDTag,
-  resolveEntityManifest,
   WIKI_KIND,
   type WikiEvent,
 } from '@stufftr/wiki';
@@ -64,7 +64,7 @@ export async function resolveEntities(
   items: EntityItem[],
   config: Pick<WikiEntityPickerConfig, 'entityManifest' | 'relays'> = {}
 ): Promise<{ entities: WikiEntityData[]; suggestions: FormJsonSuggestion[] }> {
-  const manifest = await resolveEntityManifest(config.entityManifest, config.relays);
+  const manifest = await resolveManifestRef(config.entityManifest, config.relays);
   const affixes = manifest ? entityTypeAffixes(manifest) : { prefix: '', suffix: '' };
   const linkFieldIds = manifest ? linkFields(manifest).map((f) => f.id) : [];
   const dTags = items.map((item) => entityTypeDTag(item.name, affixes));

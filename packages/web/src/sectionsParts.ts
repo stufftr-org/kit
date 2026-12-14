@@ -4,9 +4,11 @@
  * the "Add" composer's prefill.
  */
 
-import { encodeNpub } from '@stufftr/core/nip19';
-import type { NostrPostManifest, PostSection } from '@stufftr/core/types';
-import { kindViewFor, sectionViewFor } from '@stufftr/plugins/entities';
+import { encodeNpub } from '@stufftr/core/nostr/nip19';
+import { type AggregateValue, schemaRange } from '@stufftr/manifest/aggregate';
+import type { Aggregation, NostrPostManifest, PostSection } from '@stufftr/manifest/types';
+import { isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { viewForKind, viewForSection } from '@stufftr/plugins/views';
 import { type AlsoLinkOption, addressOf, postSnippet } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/signer';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -25,7 +27,7 @@ const openItem = (e: Event, item: SignedEvent) => {
   const details = e.target as HTMLDetailsElement;
   if (!details.open || details.querySelector('.item-view')) return;
   const address = addressOf(item);
-  const kindView = address ? kindViewFor(item.kind) : undefined;
+  const kindView = address ? viewForKind(item.kind) : undefined;
   const view = document.createElement(kindView?.tagName ?? 'str-post-view') as HTMLElement & {
     address?: string;
     event?: SignedEvent;
@@ -62,8 +64,8 @@ export const renderView = (
   list: () => TemplateResult
 ): TemplateResult => {
   const registered =
-    section.view && section.view !== 'list' ? sectionViewFor(section.view) : undefined;
-  if (!registered) return list();
+    section.view && section.view !== 'list' ? viewForSection(section.view) : undefined;
+  if (!registered?.tagName) return list();
   const tag = unsafeStatic(registered.tagName);
   return staticHtml`<${tag} .items=${items} .section=${section} .relays=${relays}></${tag}>`;
 };
@@ -77,7 +79,7 @@ export const addPrefill = (
   const fieldId = section.add?.field;
   if (!fieldId || linkValue === undefined) return {};
   const field = manifest.fields.find((f) => f.id === fieldId);
-  return { [fieldId]: field?.metadata?.multiple ? [linkValue] : linkValue };
+  return { [fieldId]: field && isListField(field) ? listValue(linkValue) : linkValue };
 };
 
 /** "Also show on": the pages "Add" can link too (`add.also`), as checkboxes */
@@ -104,12 +106,39 @@ export const renderAlso = (
         )}
       </fieldset>`;
 
-/** The stats line, when the section has `stats` */
+/** One aggregate result as text: `count` as a total, others with their field's label and maximum */
+const aggregateText = (
+  entry: Aggregation,
+  value: AggregateValue,
+  manifest: NostrPostManifest | undefined,
+  m: SectionsMessages
+): string | undefined => {
+  if (value === undefined) return undefined;
+  if (typeof value === 'object') {
+    const groups = Object.entries(value).filter(
+      (pair): pair is [string, number] => pair[1] !== undefined
+    );
+    return groups.length ? m.grouped(entry.as, groups) : undefined;
+  }
+  if ('formula' in entry) return m.aggregate(entry.as, value, undefined);
+  if (entry.op === 'count') return m.count(value);
+  const field = manifest?.fields.find((f) => f.id === entry.field);
+  const label = field?.metadata?.label ?? entry.field ?? entry.as;
+  const max = entry.normalize ? 1 : schemaRange(field)?.[1];
+  return m.aggregate(label, value, max);
+};
+
+/** The numbers line, when the section has `aggregate` */
 export const renderStats = (
   section: PostSection,
-  stats: { count: number; average?: number } | undefined,
+  values: Readonly<Record<string, AggregateValue>> | undefined,
+  manifest: NostrPostManifest | undefined,
   m: SectionsMessages
-): TemplateResult | typeof nothing =>
-  section.stats && stats
-    ? html`<div class="stats">${m.stats(stats.count, stats.average, section.stats.max)}</div>`
-    : nothing;
+): TemplateResult | typeof nothing => {
+  if (!values || !section.aggregate?.length) return nothing;
+  const texts = section.aggregate.flatMap((entry) => {
+    const text = aggregateText(entry, values[entry.as], manifest, m);
+    return text ? [text] : [];
+  });
+  return texts.length ? html`<div class="stats">${texts.join(m.statsSeparator)}</div>` : nothing;
+};

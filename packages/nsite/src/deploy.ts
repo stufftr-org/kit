@@ -1,6 +1,6 @@
 /** Deploying a site from the browser (or anywhere with fetch), and reusing one already there */
 
-import type { Result } from '@stufftr/core/types';
+import type { Result } from '@stufftr/core/helpers/result';
 import {
   fetchBlossomServers,
   fetchEvents,

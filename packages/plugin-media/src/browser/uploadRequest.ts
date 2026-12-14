@@ -4,7 +4,7 @@
  * upload are `@stufftr/signer`'s, shared with other packages.
  */
 
-import { nostrAuthorization } from '@stufftr/core/blossom';
+import { nostrAuthorization } from '@stufftr/core/nostr/blossom';
 import {
   type UploadOptions as SharedOptions,
   type RetryOptions as SharedRetryOptions,

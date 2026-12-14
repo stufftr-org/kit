@@ -3,11 +3,11 @@
  * (e.g. links as players, a venue with its map), else as text
  */
 
-import { fieldOptionLabel } from '@stufftr/core/enumOptions';
-import type { PostField } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
+import { templateText } from '@stufftr/manifest/template';
+import type { PostField } from '@stufftr/manifest/types';
+import { getField } from '@stufftr/plugins/fields';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
-import { templateText } from '../identity';
 
 /** A field value as text: lists joined, enum values as their option's label, references as names */
 export const displayValue = (f: PostField, value: unknown): string => {
@@ -24,7 +24,7 @@ export const displayValue = (f: PostField, value: unknown): string => {
  * (`viewTagName`, as `<str-post-view>` uses), else its `formatValue`, else as text
  */
 export const renderFieldValue = (f: PostField, value: unknown): unknown => {
-  const plugin = pluginRegistry.get(f.uiPlugin);
+  const plugin = getField(f.uiPlugin);
   if (plugin?.renderView) return plugin.renderView(value, f);
   if (plugin?.viewTagName) {
     const tag = unsafeStatic(plugin.viewTagName);

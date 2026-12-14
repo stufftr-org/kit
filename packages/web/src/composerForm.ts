@@ -1,6 +1,6 @@
 /** The composer's hidden-field errors (the form logic is `@stufftr/posts`' formData) */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { hiddenFieldErrorEntries } from '@stufftr/posts';
 import { html } from 'lit';
 

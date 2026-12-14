@@ -1,13 +1,15 @@
-import { pluginRegistry } from '@stufftr/plugins/registry';
-
-import { referencePlugin } from './core';
+import { registerAction } from '@stufftr/plugins/actions';
+import { referenceActions, referencePlugin } from './core';
 import './web/input';
 import './web/view';
+import { registerField } from '@stufftr/plugins/fields';
 
-pluginRegistry.register({
+registerField({
   ...referencePlugin,
   inputTagName: 'str-reference-input',
   viewTagName: 'str-reference-view',
 });
+
+for (const action of referenceActions) registerAction(action);
 
 export { referencePlugin } from './core';

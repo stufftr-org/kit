@@ -1,23 +1,22 @@
 /**
- * <str-venue-wiki-publish>: next to the publish button (publishSummaryTagName),
- * for a venue field with `metadata.wikiEntity`: whether the venue's wiki page
- * will be created, updated or just linked, with the checkbox to opt out. For a
+ * <str-venue-wiki-publish>: next to the publish button, the summary of the
+ * `create-venue-page` action for a venue field with `input?.wikiEntity`: whether
+ * the venue's wiki page will be created, updated or just linked, with the checkbox
+ * to opt out (`str-action-choice`, `{ enabled }`; the composer remembers it). For a
  * new page it shows the slug (it can't be changed later) as an editable input
  * with its availability, plus suggested details when another venue has it, and
  * an optional Google Maps link for a venue from OpenStreetMap.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import {
+  getManifest,
+  type ManifestReference,
+  resolveManifestRef,
+} from '@stufftr/manifest/registered';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import {
-  type DTagAvailability,
-  type EntityManifestRef,
-  entityTypeAffixes,
-  getEntityManifest,
-  normalizeDTag,
-  resolveEntityManifest,
-} from '@stufftr/wiki';
+import { type DTagAvailability, entityTypeAffixes, normalizeDTag } from '@stufftr/wiki';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { VenueData } from '../core';
@@ -46,9 +45,13 @@ type Plan =
 export class StrVenueWikiPublish extends StrElement {
   static override styles = [...strStyles, wikiPublishStyles];
 
-  /** One venue, or a list (`metadata.multiple`): then one panel per venue */
+  /** The field's venues (`geo[]`; a single one is read as one): a panel per venue */
   @property({ attribute: false }) value: VenueData | VenueData[] | null = null;
   @property({ attribute: false }) field: PostField | null = null;
+  /** The `create-venue-page` declaration's input (`required`, `default`) */
+  @property({ attribute: false }) input: Record<string, unknown> = {};
+  /** The author's choice (the composer remembers it); undefined: the default */
+  @property({ attribute: false }) enabled?: boolean;
   /** Overrides for the user-facing text */
   @property({ attribute: false }) messages?: Partial<VenueWikiMessages>;
 
@@ -72,17 +75,17 @@ export class StrVenueWikiPublish extends StrElement {
   }
 
   private get _manifest(): NostrPostManifest | undefined {
-    return getEntityManifest(this.field?.metadata?.wikiEntity as EntityManifestRef | undefined);
+    return getManifest(this.field?.input?.wikiEntity as ManifestReference | undefined);
   }
 
   private _resolvedRef?: unknown;
 
   /** Fetch a manifest given by its published address once; re-render when it arrives */
   private _resolveManifest(): void {
-    const ref = this.field?.metadata?.wikiEntity as EntityManifestRef | undefined;
+    const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
     if (!ref || ref === this._resolvedRef || this._manifest) return;
     this._resolvedRef = ref;
-    void resolveEntityManifest(ref).then((manifest) => {
+    void resolveManifestRef(ref).then((manifest) => {
       if (manifest) this.requestUpdate();
     });
   }
@@ -266,12 +269,21 @@ export class StrVenueWikiPublish extends StrElement {
     `;
   }
 
-  /** A panel per venue of a list; each one's changes (opt-out, slug) go back into the list */
+  /** The author's tick: the composer keeps it for this publish and remembers it */
+  private _choose(enabled: boolean): void {
+    this.dispatchEvent(
+      new CustomEvent('str-action-choice', { detail: { enabled }, bubbles: true, composed: true })
+    );
+  }
+
+  /** A panel per venue of a list; each one's changes (slug) go back into the list */
   private _renderList(venues: VenueData[]) {
     return venues.map(
       (venue, index) => html`<str-venue-wiki-publish
         .value=${venue}
         .field=${this.field}
+        .input=${this.input}
+        .enabled=${this.enabled}
         .messages=${this.messages}
         @str-value-changed=${(e: CustomEvent) => {
           e.stopPropagation();
@@ -293,8 +305,8 @@ export class StrVenueWikiPublish extends StrElement {
     if (!this._enabled || !this._venue) return nothing;
     const m = this._m;
     // A required page has no opt-out: the plan below says what happens to it
-    const required = !!this.field && venuePageRequired(this.field);
-    const checked = !!this.field && syncsVenuePage(this._venue, this.field);
+    const required = !!this.field && venuePageRequired(this.field, this.input);
+    const checked = !!this.field && syncsVenuePage(this.field, this.input, this.enabled);
     return html`
       <div class="wiki-publish str-card" part="card">
         ${
@@ -304,7 +316,7 @@ export class StrVenueWikiPublish extends StrElement {
                 <input
                   type="checkbox"
                   .checked=${checked}
-                  @change=${(e: Event) => this._emit({ syncWiki: (e.target as HTMLInputElement).checked })}
+                  @change=${(e: Event) => this._choose((e.target as HTMLInputElement).checked)}
                 />
                 ${m.syncLabel}
               </label>`

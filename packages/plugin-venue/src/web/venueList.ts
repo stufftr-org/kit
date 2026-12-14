@@ -1,5 +1,5 @@
 /**
- * <str-venue-list>: a venue field with `metadata.multiple` (e.g. a brewery's
+ * <str-venue-list>: a venue field of several venues (`geo[]`, e.g. a brewery's
  * taprooms). Lists the picked venues, each removable, and adds more through
  * the single-venue input's OSM search. Emits the list as `str-value-changed`.
  */
@@ -64,10 +64,7 @@ export class StrVenueList extends StrElement {
 
   override render() {
     // The search input edits one venue at a time
-    const single = this.field && {
-      ...this.field,
-      metadata: { ...this.field.metadata, multiple: false },
-    };
+    const single: PostField | null = this.field && { ...this.field, type: 'geo' };
     return html`
       ${this.value.map(
         (venue, index) => html`

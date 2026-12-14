@@ -6,6 +6,13 @@
 import '@stufftr/wiki/web';
 import '@stufftr/plugin-wiki-entity/web';
 
+// Manifests by id: register your own, or reference a published one by its 30078: address
+export {
+  getManifest,
+  type ManifestReference,
+  registerManifest,
+  resolveManifestRef,
+} from '@stufftr/manifest/registered';
 // Venues and the venue hub (wiki entity filled from OpenStreetMap)
 export {
   // The app's Google keys: Embed (venues' place card), Places (short links, the user's key)
@@ -39,23 +46,14 @@ export {
   defaultResolver,
   entityCreatorFor,
   entityLinks,
-  eventActionsFor,
   externalIdLink,
   extractExternalIds,
   fetchEntityVersions,
-  getEntityManifest,
   manifestLinks,
   manifestToWikiEvent,
   normalizeDTag,
   // A value linking a wiki page (a section's "Add")
   pageLinkValue,
-  // A plugin's "+ Create" form in the entity picker (e.g. venue pages from OpenStreetMap)
-  registerEntityCreator,
-  // Entity manifests: register your own, or reference a published one by its 30078: address
-  registerEntityManifest,
-  // A plugin's control shown with events of a manifest (e.g. Save to lists)
-  registerEventAction,
-  resolveEntityManifest,
   STANDARD_WIKI_MANIFEST,
   unmappedTableRows,
   WIKI_KIND,

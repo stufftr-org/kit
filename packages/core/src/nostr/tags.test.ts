@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { dedupeTags, isCoveredBy } from './tags';
+
+const addr = '30818:abc:pivovar-z';
+
+describe('isCoveredBy', () => {
+  it('a bare tag is covered by the same tag with a relay slot and a marker', () => {
+    expect(isCoveredBy(['a', addr], ['a', addr, '', 'stufftr:venue'])).toBe(true);
+    expect(isCoveredBy(['a', addr, ''], ['a', addr, 'wss://r', 'stufftr:venue'])).toBe(true);
+  });
+
+  it('not by another value, another name, a different relay or a shorter tag', () => {
+    expect(isCoveredBy(['a', addr], ['a', '30818:abc:other', '', 'x'])).toBe(false);
+    expect(isCoveredBy(['e', addr], ['a', addr, '', 'x'])).toBe(false);
+    expect(isCoveredBy(['a', addr, 'wss://r'], ['a', addr, 'wss://s', 'x'])).toBe(false);
+    expect(isCoveredBy(['a', addr, '', 'x'], ['a', addr])).toBe(false);
+  });
+});
+
+describe('dedupeTags', () => {
+  it('drops exact duplicates and covered tags, keeping the order', () => {
+    const tags = [
+      ['t', 'beer'],
+      ['a', addr],
+      ['a', addr, '', 'stufftr:tasting_at'],
+      ['t', 'beer'],
+    ];
+    expect(dedupeTags(tags)).toEqual([
+      ['t', 'beer'],
+      ['a', addr, '', 'stufftr:tasting_at'],
+    ]);
+  });
+
+  it('keeps one entity in two roles', () => {
+    const tags = [
+      ['a', addr, '', 'stufftr:tasting_at'],
+      ['a', addr, '', 'stufftr:bought_at'],
+    ];
+    expect(dedupeTags(tags)).toEqual(tags);
+  });
+});

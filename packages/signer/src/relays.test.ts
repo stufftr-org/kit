@@ -1,4 +1,4 @@
-import type { NostrTag } from '@stufftr/core/types';
+import type { NostrTag } from '@stufftr/core/nostr/event';
 import type { Mock } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {

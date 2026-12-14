@@ -10,19 +10,22 @@
  *   // Now hashtag plugin is available in composer/view automatically
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
-import { hashtagPlugin } from './core';
+import { registerAction } from '@stufftr/plugins/actions';
+import { hashtagActions, hashtagPlugin } from './core';
 
 // Import web components (side-effect: defines custom elements)
 import './web/input';
 import './web/view';
+import { registerField } from '@stufftr/plugins/fields';
 
 // Register the plugin with its web component tag names
-pluginRegistry.register({
+registerField({
   ...hashtagPlugin,
   inputTagName: 'str-hashtag-input',
   viewTagName: 'str-hashtag-view',
 });
+
+for (const action of hashtagActions) registerAction(action);
 
 // Re-export components for direct usage
 export { StrHashtagInput } from './web/input';

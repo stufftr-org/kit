@@ -7,7 +7,7 @@
  */
 
 import '@stufftr/plugin-media/web';
-import type { PostSection } from '@stufftr/core/types';
+import type { PostSection } from '@stufftr/manifest/types';
 import { sectionTarget } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/signer';
 import { html, nothing, type TemplateResult } from 'lit';

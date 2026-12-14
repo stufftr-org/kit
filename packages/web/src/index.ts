@@ -4,6 +4,9 @@
  * Universal, framework-independent UI for stufftr.
  */
 
+// The standard kind-1 manifest's fields, loaded on demand
+import './standardFields';
+
 // Components
 export { NostrPostComposer } from './composer';
 export { addFilesToComposer } from './composerFiles';
@@ -55,8 +58,8 @@ export { NostrPostElement } from './baseComponent';
 // Theme (single source of truth for colors and styles)
 export { baseStyles } from './theme';
 
-// Publishing a submitted post yourself: run plugin hooks, add their tags
-export { runAfterPublish, runBeforePublish, runPublishHooks } from '@stufftr/plugins/publish';
+// Publishing a submitted post yourself: run the publish actions (#598), add their tags
+export { runAfterPublish, runBeforePublish } from '@stufftr/plugins/publish';
 export { type NostrPostSubmitDetail, withTags } from '@stufftr/posts';
 
 // An event's values as form data, e.g. to edit it in your own composer
@@ -64,7 +67,7 @@ export { extractPrefillFromEvent } from '@stufftr/posts';
 export { ensurePluginsForManifest } from './pluginAutoLoad';
 
 // Standard manifests
-export { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/core/types';
+export { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
 
 // Signer and relay utilities
 export {

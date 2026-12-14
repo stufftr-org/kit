@@ -11,7 +11,7 @@
  * ({ from, days, view }) when the window moves.
  */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { FetchFilter } from '@stufftr/signer';
 import { baseStyles, type FeedLayout, feedStyle } from '@stufftr/web';
 import '@stufftr/web';

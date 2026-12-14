@@ -15,4 +15,5 @@ With the rename, when package names change anyway:
 
 ## Consequences
 - #618 is decided first, so the helpers move once.
-- Open: the packages' names; a machine package next to them or in its own repo.
+- **Names (decided 2026-12-13, #649):** the manifest half is **`@stufftr/manifest`**; the rest keeps **`@stufftr/core`**, without dependencies, split by subpath: `@stufftr/core/nostr/*` (event and tag types, NIP helpers) and `@stufftr/core/helpers/*` (`Result`, text, NIP-48 proxy, geohash). Most packages already imported `core`, so fewer imports changed; where applesauce has a helper, packages import applesauce directly, and `core` never wraps it.
+- Open: a machine package next to them or in its own repo.

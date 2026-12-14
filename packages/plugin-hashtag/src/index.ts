@@ -5,8 +5,10 @@
  * Import '@stufftr/plugin-hashtag/web' for Lit web components.
  */
 export {
+  hashtagActions,
   hashtagPlugin,
   normalizeTag,
   extractHashtags,
   type HashtagPluginConfig,
+  maxTags,
 } from './core';

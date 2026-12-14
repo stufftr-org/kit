@@ -2,8 +2,8 @@ import type { PostField } from '@stufftr/plugins/types';
 import { afterEach, describe, expect, it } from 'vitest';
 import { configureLinks, linkText, showsUrl } from './settings';
 
-const field = (metadata: Record<string, unknown> = {}) =>
-  ({ id: 'media', type: 'string', uiPlugin: 'links', metadata }) as unknown as PostField;
+const field = (input: Record<string, unknown> = {}) =>
+  ({ id: 'media', type: 'string[]', uiPlugin: 'links', input }) as unknown as PostField;
 
 afterEach(() => configureLinks({ showUrl: undefined }));
 

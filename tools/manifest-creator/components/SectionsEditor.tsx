@@ -1,6 +1,6 @@
 'use client';
 
-import type { PostSection } from '@stufftr/core/types';
+import type { Aggregation, PostSection } from '@stufftr/manifest/types';
 import { styles } from './fieldEditorStyles';
 import { useListKeys } from './useListKeys';
 
@@ -79,13 +79,13 @@ export function SectionsEditor({ sections: related, onChange }: SectionsEditorPr
             page): posts referencing it, e.g. its reviews (by manifest), photos and videos
             (gallery), gigs (agenda), or wiki entities of another type (by d-tag suffix, optionally
             in a role), with an optional "Add". A manifest extending this one adds sections; one
-            with the same id (else label) replaces it, e.g. to translate the heading.
+            with the same id replaces it, e.g. to translate the heading.
           </div>
         </div>
         <button
           type="button"
           className="str-button str-small"
-          onClick={() => onChange([...related, { label: '' }])}
+          onClick={() => onChange([...related, { id: `section${related.length + 1}`, label: '' }])}
         >
           + Add Section
         </button>
@@ -105,6 +105,23 @@ export function SectionsEditor({ sections: related, onChange }: SectionsEditorPr
 }
 
 /** One section's settings */
+/** The field a section averages, from its `aggregate` */
+const meanField = (section: PostSection): string | undefined => {
+  for (const entry of section.aggregate ?? []) {
+    if ('op' in entry && entry.op === 'mean') return entry.field;
+  }
+  return undefined;
+};
+
+/** A count of the posts and the mean of one field; none without a field */
+const countAndMean = (sectionId: string, field: string): Aggregation[] | undefined =>
+  field
+    ? [
+        { op: 'count', as: `${sectionId}Count` },
+        { op: 'mean', field, as: `${sectionId}Mean` },
+      ]
+    : undefined;
+
 function SectionCard({
   section,
   index,
@@ -134,14 +151,14 @@ function SectionCard({
       </div>
       <div style={groupStyle}>
         <label style={styles.label} htmlFor={id('id')}>
-          Id (for manifests extending this one)
+          Id (unique; manifests extending this one use it)
         </label>
         <input
           id={id('id')}
           style={inputStyle}
           type="text"
-          value={section.id ?? ''}
-          onChange={(e) => patch({ id: e.target.value || undefined })}
+          value={section.id}
+          onChange={(e) => patch({ id: e.target.value })}
           placeholder="e.g. reviews"
         />
       </div>
@@ -268,40 +285,16 @@ function SectionCard({
       </div>
       <div style={groupStyle}>
         <label style={styles.label} htmlFor={id('stats')}>
-          Average of tag (out of max)
+          Count and average of field (of the "Add" manifest)
         </label>
-        <div style={{ display: 'flex', gap: '0.375rem' }}>
-          <input
-            id={id('stats')}
-            style={inputStyle}
-            type="text"
-            value={section.stats?.tag ?? ''}
-            onChange={(e) =>
-              patch({
-                stats: e.target.value ? { ...section.stats, tag: e.target.value } : undefined,
-              })
-            }
-            placeholder="e.g. rating"
-          />
-          <input
-            style={{ ...inputStyle, width: '5rem' }}
-            type="number"
-            min={1}
-            aria-label={`Section ${index + 1} stats max`}
-            disabled={!section.stats}
-            value={section.stats?.max ?? ''}
-            onChange={(e) =>
-              section.stats &&
-              patch({
-                stats: {
-                  tag: section.stats.tag,
-                  max: e.target.value ? Number(e.target.value) : undefined,
-                },
-              })
-            }
-            placeholder="5"
-          />
-        </div>
+        <input
+          id={id('stats')}
+          style={inputStyle}
+          type="text"
+          value={meanField(section) ?? ''}
+          onChange={(e) => patch({ aggregate: countAndMean(section.id, e.target.value) })}
+          placeholder="e.g. rating"
+        />
       </div>
       <div style={{ ...groupStyle, flexDirection: 'row', alignItems: 'center', gap: '0.75rem' }}>
         <label style={{ ...styles.label, display: 'flex', gap: '0.375rem' }}>

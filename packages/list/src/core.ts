@@ -5,9 +5,9 @@
  * create and delete lists. No relays, signer or DOM here (see lists.ts for those).
  */
 
-import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/core/nip78';
-import { slugify } from '@stufftr/core/textNormalize';
-import type { ManifestList, NostrPostManifest } from '@stufftr/core/types';
+import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
+import { slugify } from '@stufftr/core/helpers/textNormalize';
+import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
 import {
   BOOKMARK_LISTS,
   BOOKMARK_SET_KIND,

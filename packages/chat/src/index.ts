@@ -6,7 +6,6 @@ export {
   type MessageAction,
   type MessageActionContext,
   messageActionsFor,
-  registerMessageAction,
 } from './actions';
 export {
   type Chat,
@@ -88,7 +87,6 @@ export {
   type MessageView,
   type MessageViewContext,
   messageViewFor,
-  registerMessageView,
 } from './messageViews';
 export {
   type ConversationRequest,

@@ -22,7 +22,7 @@ vi.mock('@stufftr/signer', () => ({
 }));
 
 const { entityRows, linkedEntities, pageTitles } = await import('./pageTitles');
-const { entityFromPageForm, withEntity } = await import('./pageDraft');
+const { entityFromPageForm, plannedEntities, withEntity } = await import('./pageDraft');
 
 const page = (dTag: string) => ({ dTag, resolvedPubkey: 'pk', externalIds: [] });
 const unlinked = { dTag: '', resolvedPubkey: '', externalIds: ['x'], unlinked: true as const };
@@ -147,6 +147,7 @@ describe('entityFromPageForm', () => {
       unlinked: true,
       prefill: { title: 'Doom' },
       createPage: true,
+      filled: true,
     });
   });
 
@@ -155,5 +156,53 @@ describe('entityFromPageForm', () => {
     const b = page('b');
     expect(withEntity([a, unlinked], b, unlinked)).toEqual([a, b]);
     expect(withEntity([a], b)).toEqual([a, b]);
+  });
+
+  it('replaces a page to create with the same name instead of adding it again (#668)', () => {
+    const draft = { ...unlinked, displayName: 'U Fleku', createPage: true as const };
+    const again = { ...draft, externalIds: ['y'], displayName: 'u fleku ' };
+    expect(withEntity([page('a'), draft], again)).toEqual([page('a'), again]);
+    // An unlinked entity read from a post isn't one to create: kept
+    const read = { ...unlinked, displayName: 'U Fleku' };
+    expect(withEntity([read], again)).toEqual([read, again]);
+  });
+});
+
+describe('plannedEntities (#668)', () => {
+  const picker = (id: string, entityManifest = 'brewery') => ({
+    id,
+    type: 'ref[]' as const,
+    uiPlugin: 'wiki-entity-picker',
+    input: { entityManifest },
+    mapTo: [],
+  });
+  const manifest = {
+    id: 'beer',
+    version: '1',
+    fields: [picker('breweries'), picker('brewed_at'), picker('styles', 'style')],
+  };
+  const filled = {
+    ...unlinked,
+    displayName: 'U Fleku',
+    createPage: true as const,
+    filled: true as const,
+  };
+
+  it('offers pages filled in in other pickers of the type, by name', () => {
+    const formData = { breweries: [filled], styles: [{ ...filled, displayName: 'Lager' }] };
+    const at = picker('brewed_at');
+    expect(plannedEntities(manifest, formData, at, 'fle')).toEqual([filled]);
+    expect(plannedEntities(manifest, formData, at, 'lag')).toEqual([]);
+    // Not again where it is picked, nor where it was filled in
+    expect(plannedEntities(manifest, { ...formData, brewed_at: [filled] }, at, 'fle')).toEqual([]);
+    expect(plannedEntities(manifest, formData, picker('breweries'), 'fle')).toEqual([]);
+    // Only pages filled in, not names read from a post
+    const read = { breweries: [{ ...unlinked, displayName: 'U Fleku' }] };
+    expect(plannedEntities(manifest, read, at, 'fle')).toEqual([]);
+  });
+
+  it('marks the page filled in in the dialog', () => {
+    const form = { event: { tags: [['title', 'U Fleku']] }, formData: { name: 'U Fleku' } };
+    expect(entityFromPageForm({ id: 'm', version: '1', fields: [] }, form).filled).toBe(true);
   });
 });

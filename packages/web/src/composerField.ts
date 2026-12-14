@@ -5,24 +5,27 @@
  * in its own file, separate from lifecycle, state, and event publishing.
  */
 
+import { fieldDefault, schemaNumber } from '@stufftr/manifest/valueSchema';
 import type { Completer } from './composerCompletion';
 import './composerCompletion';
-import { fieldDescription, fieldLabel } from '@stufftr/core/manifest';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
-import type {
-  FieldActionContext,
-  FieldActionSetting,
-  NostrUIPlugin,
-  TextareaEventContext,
-} from '@stufftr/plugins/types';
+import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import {
+  type CompletionAction,
+  fieldActions,
+  type TextEventAction,
+  type ToolbarAction,
+} from '@stufftr/plugins/actions';
+import type { FieldAction, FieldActionContext, FieldActionSetting } from '@stufftr/plugins/types';
 import { iconOrText } from '@stufftr/ui/web';
 import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { CompletionMessages } from './completionMessages';
+import type { ComposerConsent } from './composerConsent';
 import { renderEnumInput } from './composerEnum';
 import './fieldActionPanel';
+import { getField } from '@stufftr/plugins/fields';
 
 type NumberFieldConfig = {
   min?: number;
@@ -31,11 +34,11 @@ type NumberFieldConfig = {
 };
 
 function getNumberFieldConfig(field: PostField): NumberFieldConfig {
-  const metadata = (field.metadata as Record<string, unknown> | undefined) ?? {};
+  const step = field.input?.step;
   return {
-    min: typeof metadata.min === 'number' ? metadata.min : undefined,
-    max: typeof metadata.max === 'number' ? metadata.max : undefined,
-    step: typeof metadata.step === 'number' && metadata.step > 0 ? metadata.step : undefined,
+    min: schemaNumber(field, 'minimum'),
+    max: schemaNumber(field, 'maximum'),
+    step: typeof step === 'number' && step > 0 ? step : undefined,
   };
 }
 
@@ -84,6 +87,8 @@ export interface FieldRenderContext {
   isReadonly: (field: PostField) => boolean;
   onFieldChange: (fieldId: string, value: unknown) => void;
   onToggleExpanded: (fieldId: string) => void;
+  /** What the user agreed to: tickboxes at fields that send data before Publish (#598) */
+  consent?: ComposerConsent;
 }
 
 interface BoundFieldAction {
@@ -110,7 +115,7 @@ function getPluginIcon(field: PostField): string {
  */
 export function renderFieldView(field: PostField, value: unknown): TemplateResult {
   if (field.uiPlugin) {
-    const plugin = pluginRegistry.get(field.uiPlugin);
+    const plugin = getField(field.uiPlugin);
     if (plugin?.viewTagName) {
       const tag = unsafeStatic(plugin.viewTagName);
       return staticHtml`<${tag} .value=${value} .field=${field}></${tag}>`;
@@ -128,7 +133,7 @@ export function renderFieldInput(
   ctx: FieldRenderContext
 ): TemplateResult {
   if (field.uiPlugin) {
-    const plugin = pluginRegistry.get(field.uiPlugin);
+    const plugin = getField(field.uiPlugin);
     if (plugin?.inputTagName) {
       const tag = unsafeStatic(plugin.inputTagName);
       // The manifest too, for inputs that use other fields (e.g. the list field's saveField)
@@ -136,6 +141,7 @@ export function renderFieldInput(
         .value=${value}
         .field=${field}
         .manifest=${ctx.manifest}
+        .formData=${ctx.formData}
         .activeKinds=${ctx.activeKinds}
         .error=${ctx.errors[field.id]}
         .pubkey=${ctx.pubkey}
@@ -218,18 +224,29 @@ function renderTextarea(
     ></textarea>`;
 }
 
-/** Completions while typing (e.g. `@` mentions) from the plugins attached to this field */
+/** Completions while typing (e.g. `@` mentions): the attached fields' `completion` actions */
 function getTextareaCompleters(field: PostField, ctx: FieldRenderContext): Completer[] {
-  return (ctx.attachedByTarget.get(field.id) ?? []).flatMap((attachedField) => {
-    const completion = pluginRegistry.get(attachedField.uiPlugin)?.textareaCompletion;
-    return completion ? [{ ...completion, field: attachedField }] : [];
-  });
+  return (ctx.attachedByTarget.get(field.id) ?? []).flatMap((attachedField) =>
+    fieldActions<CompletionAction>(attachedField.uiPlugin, { trigger: 'completion' }).map(
+      (action) => ({
+        trigger: action.prefix,
+        search: (query: string, f: PostField) => action.run({ query, field: f }),
+        field: attachedField,
+      })
+    )
+  );
 }
 
-/**
- * Get textarea event handlers from all plugins attached to this field.
- * Collects paste/drop handlers from every attached plugin that registers them.
- */
+/** The attached fields' `paste` or `drop` actions, each with the field it works for */
+const textEventActions = (field: PostField, ctx: FieldRenderContext, trigger: 'paste' | 'drop') =>
+  (ctx.attachedByTarget.get(field.id) ?? []).flatMap((attachedField) =>
+    fieldActions<TextEventAction>(attachedField.uiPlugin, { trigger }).map((action) => ({
+      action,
+      attachedField,
+    }))
+  );
+
+/** Paste and drop on a text field: the `paste` and `drop` actions of the fields attached to it */
 function getTextareaEventHandlers(
   field: PostField,
   ctx: FieldRenderContext
@@ -237,60 +254,40 @@ function getTextareaEventHandlers(
   onPaste?: (e: ClipboardEvent) => void;
   onDrop?: (e: DragEvent) => void;
 } {
-  const attached = ctx.attachedByTarget.get(field.id) ?? [];
-  type Bound<H> = { handler: NonNullable<H>; attachedField: PostField };
-  const pasteHandlers: Bound<NostrUIPlugin['handleTextareaPaste']>[] = [];
-  const dropHandlers: Bound<NostrUIPlugin['handleTextareaDrop']>[] = [];
-
-  for (const attachedField of attached) {
-    const plugin = pluginRegistry.get(attachedField.uiPlugin) as NostrUIPlugin | undefined;
-    if (plugin?.handleTextareaPaste) {
-      pasteHandlers.push({ handler: plugin.handleTextareaPaste.bind(plugin), attachedField });
-    }
-    if (plugin?.handleTextareaDrop) {
-      dropHandlers.push({ handler: plugin.handleTextareaDrop.bind(plugin), attachedField });
-    }
-  }
-  const eventContext = (attachedField: PostField): TextareaEventContext => ({
-    formData: ctx.formData,
-    getFormData: ctx.getFormData,
-    onUpdateField: ctx.onFieldChange,
-    attachedField,
-  });
-
-  if (!pasteHandlers.length && !dropHandlers.length) return {};
-
-  return {
-    onPaste: pasteHandlers.length
-      ? (e: ClipboardEvent) => {
-          for (const { handler, attachedField } of pasteHandlers) {
-            void handler(e, field, eventContext(attachedField));
-          }
-        }
-      : undefined,
-    onDrop: dropHandlers.length
-      ? (e: DragEvent) => {
-          for (const { handler, attachedField } of dropHandlers) {
-            void handler(e, field, eventContext(attachedField));
-          }
-        }
-      : undefined,
+  const handler = (trigger: 'paste' | 'drop') => {
+    const bound = textEventActions(field, ctx, trigger);
+    if (!bound.length) return undefined;
+    return (event: ClipboardEvent | DragEvent) => {
+      for (const { action, attachedField } of bound) {
+        void action.run({
+          event,
+          text: field,
+          formData: ctx.formData,
+          getFormData: ctx.getFormData,
+          onUpdateField: ctx.onFieldChange,
+          attachedField,
+        });
+      }
+    };
   };
+  return { onPaste: handler('paste'), onDrop: handler('drop') };
 }
 
-/**
- * Collect FieldActions from all plugins attached to a given field.
- */
+/** The toolbar buttons of an attached field (its plugin's `field-toolbar` actions) */
+const toolbarButtons = (attachedField: PostField): FieldAction[] =>
+  fieldActions<ToolbarAction>(attachedField.uiPlugin, { place: 'field-toolbar' }).flatMap((a) =>
+    a.buttons(attachedField)
+  );
+
+/** The toolbar buttons of the fields attached to a text field, bound to the composer */
 function getFieldActions(field: PostField, ctx: FieldRenderContext): BoundFieldAction[] {
   const attached = ctx.attachedByTarget.get(field.id) ?? [];
   const actions: BoundFieldAction[] = [];
 
   for (const attachedField of attached) {
-    const plugin = pluginRegistry.get(attachedField.uiPlugin) as NostrUIPlugin | undefined;
-    if (!plugin?.getFieldActions) continue;
-    const fieldActions = plugin.getFieldActions(attachedField);
+    const buttons = toolbarButtons(attachedField);
     // Wire up onClick context
-    for (const action of fieldActions) {
+    for (const action of buttons) {
       const actionCtx = (): FieldActionContext => ({
         field: attachedField,
         targetField: field,
@@ -316,9 +313,7 @@ function getFieldActions(field: PostField, ctx: FieldRenderContext): BoundFieldA
 }
 
 /** An attached field whose plugin adds its own toolbar buttons (e.g. media's "Add media") */
-const hasOwnActions = (field: PostField): boolean =>
-  ((pluginRegistry.get(field.uiPlugin) as NostrUIPlugin | undefined)?.getFieldActions?.(field)
-    .length ?? 0) > 0;
+const hasOwnActions = (field: PostField): boolean => toolbarButtons(field).length > 0;
 
 const hasValue = (value: unknown): boolean =>
   Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== '';
@@ -334,7 +329,7 @@ function renderFieldToolbar(
   const attached = ctx.attachedByTarget.get(field.id) ?? [];
   const expandableAttached = attached.filter(
     (f) =>
-      (f.metadata as Record<string, unknown>)?.expandable &&
+      (f.input as Record<string, unknown>)?.expandable &&
       f.visibility?.edit !== 'hidden' &&
       !hasOwnActions(f)
   );
@@ -403,7 +398,7 @@ export function renderField(
   isHidden: boolean,
   ctx: FieldRenderContext
 ): TemplateResult {
-  const value = ctx.formData[field.id] ?? field.defaultValue ?? '';
+  const value = ctx.formData[field.id] ?? fieldDefault(field) ?? '';
   const error = ctx.errors[field.id];
   const isRequired = field.required === true;
   const readonly = ctx.isReadonly(field);

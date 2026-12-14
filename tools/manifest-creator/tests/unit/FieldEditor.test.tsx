@@ -1,4 +1,4 @@
-import type { PostField } from '@stufftr/core/types';
+import type { PostField } from '@stufftr/manifest/types';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FieldEditor } from '../../components/FieldEditor';
@@ -8,7 +8,7 @@ describe('FieldEditor', () => {
     id: 'test-field',
     type: 'string',
     uiPlugin: 'text',
-    mapTo: { kind: 1, target: 'content' },
+    mapTo: [{ kind: 1, target: 'content' }],
     required: false,
     metadata: {
       label: 'Test Field',

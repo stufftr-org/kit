@@ -1,6 +1,6 @@
 /** What can be embedded: each component's element and the CDN modules (`split/*.js`) it needs */
 
-import { isAddressableKind } from '@stufftr/core/comments';
+import { isAddressableKind } from '@stufftr/core/nostr/comments';
 
 export type EmbedModule = 'base' | 'wiki' | 'calendar' | 'article' | 'list' | 'chat';
 

@@ -4,7 +4,9 @@
 
 ### 1. Core: Zero Dependencies
 
-**@stufftr/core** has ZERO dependencies by design:
+**@stufftr/core** (Nostr events, standard NIP helpers, plain helpers) has ZERO dependencies by
+design, and **@stufftr/manifest** (manifest parsing, validation, event coordination) builds on it
+without a UI (ADR-0011):
 
 - **Pure TypeScript logic** - manifest parsing, validation, event coordination
 - **Creates unsigned events** - doesn't sign or publish
@@ -71,7 +73,7 @@ Benefits:
 Plugins return DOM elements, not JSX or framework-specific code:
 
 ```typescript
-export const starsPlugin: NostrUIPlugin = {
+export const starsPlugin: FieldPlugin = {
   id: "stars",
   type: "number",
 
@@ -258,14 +260,14 @@ const restaurantReview = {
     {
       id: "body",
       uiPlugin: "textarea",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       metadata: { label: "Restaurant Review" },
     },
     // Append a new field not in the parent
     {
       id: "cuisine",
       uiPlugin: "hashtag",
-      mapTo: { kind: 1, target: "tag", tagName: "t" },
+      mapTo: [{ kind: 1, target: "tag", tagName: "t" }],
     },
   ],
 };
@@ -288,7 +290,7 @@ const coffeeInCafe = {
     {
       id: "notes",
       uiPlugin: "textarea",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
       metadata: {
         label: "Review",
         placeholder: "How was the coffee and the cafe?",
@@ -305,11 +307,11 @@ This avoids the awkward chain `coffee-review extends cafe-visit` (which would im
 | Property         | Rule                                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`, `version`  | Child's value always wins                                                                                                                               |
-| `fields`         | Parent fields are the base; child overrides by `id`; field `metadata` is **shallow-merged** (child patches individual keys); child-only fields appended |
+| `fields`         | Parent fields are the base; child overrides by `id`; field `metadata` and `input` are **shallow-merged** (child patches individual keys); child-only fields appended |
 | `publishFormats` | Same override-then-append as fields                                                                                                                     |
 | `metadata`       | Shallow-merged; child wins on conflicts                                                                                                                 |
 | `linkManifest`   | Child takes priority; falls back to parent                                                                                                              |
-| Other objects    | Keys whose values are objects in both, e.g. `wikiConfig`, merge per key; a list of labelled entries (`links`, `related`) keeps the parent's, a child entry with the same `id` (else `label`) replacing its parent's, then appends the child's new ones; with ids, a child can translate labels; any other value is the child's |
+| Other objects    | Keys whose values are objects in both, e.g. `wikiConfig`, merge per key; a list of entries with ids (`rules`, `view.sections`, `wikiConfig.links`, `lists`) keeps the parent's, a child entry with the same `id` replacing its parent's, then appends the child's new ones (by `id` only, never by label), so a child can translate labels; any other value is the child's |
 | `extends`        | Consumed and **not** forwarded to the resolved manifest                                                                                                 |
 
 For array `extends`, sibling parents are merged in the same left-to-right fashion before the child is applied.
@@ -340,7 +342,7 @@ There is no separate "fetch raw" vs "fetch resolved" API — the resolved result
 | ---------- | ---------------------------- | -------------------------------------------------- |
 | **NIP-01** | Base protocol                | All events build on this                           |
 | **NIP-07** | Browser extension signing    | useNostrAuth() connects to window.nostr            |
-| **NIP-22** | Comments (kind 1111)         | Comments on anything but notes (`@stufftr/core/comments`) |
+| **NIP-22** | Comments (kind 1111)         | Comments on anything but notes (`@stufftr/core/nostr/comments`) |
 | **NIP-23** | Kind 30023 (articles)        | Manifest publishFormats: [{ kinds: [30023] }]      |
 | **NIP-52** | Geohash prefix tags          | plugin-geo emits ["g", "u09"], ["g", "u09t"], etc. |
 | **NIP-73** | External identity (`i` tags) | `iso3166:` countries, profile URLs; plus our own `osm:`, `gplace:`, `gcid:`, `wikidata:` ([NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#external-ids-i-tags)) |

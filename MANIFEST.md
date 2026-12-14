@@ -10,46 +10,73 @@ field descriptions as help text, and views show them as a tooltip on the label. 
 people filling in and reading posts. This file documents the keys; a manifest's own descriptions
 document its fields.
 
-Types: `NostrPostManifest`, `PostField` and `FieldMetadata` in `@stufftr/core/types`;
-`WikiManifest` in `@stufftr/wiki`. Validation: `validateManifest` in `@stufftr/core/manifest`.
+This is format 2 (`"format": 2`, #651; the decisions are in [ADR-0019](./adr/0019-manifest-format-2-keys.md)). What
+changed from format 1 is [at the end](#changes-from-format-1).
+
+Types: `NostrPostManifest`, `PostField`, `FieldInput` and `FieldMetadata` in
+`@stufftr/manifest/types`; `WikiManifest` in `@stufftr/wiki`. Loading and checking:
+`loadManifest` in `@stufftr/manifest/loader`.
 
 - [Manifest](#manifest)
+- [Loading and issues](#loading-and-issues)
 - [Fields](#fields)
+- [Value schemas](#value-schemas)
 - [Field metadata](#field-metadata)
 - [Enum options](#enum-options)
-- [Plugin metadata](#plugin-metadata)
+- [Plugin input](#plugin-input)
+- [Rules](#rules)
+- [Sections](#sections) and [aggregations](#aggregations)
+- [Alt text](#alt-text)
 - [Wiki entity manifests](#wiki-entity-manifests)
+- [Changes from format 1](#changes-from-format-1)
 
 ## Manifest
 
 ```typescript
 {
+  format: 2,                      // required when published
   id: "venue-review-v1",          // unique id; the d-tag when published
   version: "1.0.0",
   extends: "30078:<pubkey>:stufftr:base-review", // optional parent(s)
   publishFormats: [               // optional: which event kinds a post is published as
     { id: "note", label: "Note", kinds: [1], default: true },
-    { id: "app-data", label: "App data", kinds: [30078], userSelectable: true },
+    { id: "app-data", label: "App data", kinds: [30078], userSelectable: true,
+      alt: "Review of {venue}: {rating}/5" },
   ],
   linkManifest: true,             // tag posts and wiki pages with this manifest (label, and `a` when published)
   fields: [/* see Fields */],
+  rules: [/* see Rules */],
+  constants: { maxScore: 5 },
+  actions: [/* see Actions */],
+  view: { layout: "list", order: ["rating", "review"], sections: [/* see Sections */] },
   metadata: { name: "Venue review", description: "Review a place", author: "…", tags: [] },
 }
 ```
 
 | Key              | Description                                                                                                                                              |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format`         | `2`. A published manifest without it is not read (`manifestToEvent` writes it). A manifest written in code may leave it out |
 | `id`, `version`  | Required. The id identifies the manifest; publish a new version under the same id                                                                        |
-| `extends`        | A parent's address or bare id, or an array of them; fields are merged by id ([inheritance](./ARCHITECTURE.md#manifest-inheritance))                      |
-| `publishFormats` | Choices of event kinds (`kinds`), the `default` one, and whether the author can pick (`userSelectable`). Without it, kinds come from the fields' `mapTo`. `kinds: []` publishes no event of its own, only what plugins' publish hooks do, e.g. [save a place to lists](#lists). `select: { field, media, portrait? }` chooses a format by the files picked in `field` (all photos, all videos; `portrait`: all taller than wide), until the author picks one: e.g. photos a picture post (kind 20), a portrait video a short video (kind 22), another video a video (kind 21) |
+| `extends`        | A parent's address or bare id, or an array of them; fields, rules, sections and links are merged by `id` ([inheritance](./ARCHITECTURE.md#manifest-inheritance))  |
+| `publishFormats` | Choices of event kinds (`kinds`), the `default` one, and whether the author can pick (`userSelectable`). Without it, kinds come from the fields' `mapTo`. `kinds: []` publishes no event of its own, only what its [publish actions](#actions) do, e.g. [save a place to lists](#lists). `select: { field, media, portrait? }` chooses a format by the files picked in `field` (all photos, all videos; `portrait`: all taller than wide), until the author picks one: e.g. photos a picture post (kind 20), a portrait video a short video (kind 22), another video a video (kind 21). `alt`: the [alt text](#alt-text) of its kinds |
 | `linkManifest`   | Default `true`: events made with it carry its [label and address](#which-manifest-an-event-was-made-with). `false` for manifests that only preset the editor (e.g. hashtags) and need no custom view, like the standard post and wiki manifests |
+| `rules`          | Checks across fields, see [rules](#rules)                                                                                                                |
+| `constants`      | Named values rules and formulas read (`{ "var": "constants.maxScore" }`)                                                                                 |
+| `actions`        | What runs besides publishing the post, e.g. creating a venue's wiki page, see [actions](#actions)                                                        |
+| `alt`            | The default [alt text](#alt-text) template of every kind it publishes                                                                                    |
+| `view`           | How views show events made with it: `layout`, `order`, `sections` (below)                                                                                |
 | `metadata`       | `name`, `description` (shown in the composer's header), `author`, `tags`                                                                                 |
-| `lists`          | Lists people save events made with it to, e.g. a venue type's "Want to go", see [lists](#lists)                                                         |
+| `lists`          | Lists people save events made with it to, e.g. a venue type's "Want to go", see [lists](#lists) (`@stufftr/list`'s part of the format)                 |
 | `listType`       | The type part of those lists' d-tags; default the manifest's `id`, see [lists](#lists)                                                                   |
-| `viewLayout`     | `list` (default: each field a row with its label) or `cards`: text fields (Markdown) first without labels, the other plugin fields as one grid of cards, e.g. a support page's ways to pay |
-| `viewOrder`      | Field ids in the order views show them, e.g. `["rating", "review"]` for the stars above the text; fields not listed follow in manifest order. Without it, views follow the field order. A manifest extending another replaces it |
-| `sections`       | What the page of an event made with it lists: reviews, photos and videos, gigs…, each its way and with "Add", see [sections](#sections)                  |
-| `wikiConfig`     | Wiki entity manifests only, see [below](#wiki-entity-manifests)                                                                                          |
+| `wikiConfig`     | Wiki entity manifests only, see [below](#wiki-entity-manifests) (`@stufftr/wiki`'s part of the format)                                                   |
+
+`view`:
+
+| Key        | Description                                                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout`   | `list` (default: each field a row with its label) or `cards`: text fields (Markdown) first without labels, the other plugin fields as one grid of cards, e.g. a support page's ways to pay |
+| `order`    | Field ids in the order views show them, e.g. `["rating", "review"]` for the stars above the text; fields not listed follow in manifest order. A manifest extending another replaces it |
+| `sections` | What the page of an event made with it lists: reviews, photos and videos, gigs…, each its way and with "Add", see [sections](#sections)                  |
 
 ### Which manifest an event was made with
 
@@ -61,6 +88,10 @@ Posts and wiki pages made with a manifest (`linkManifest` not `false`) say so in
 - **Address**, when the manifest is published: `["a", "30078:<pubkey>:stufftr:<id>"]`, the exact
   manifest (the composers' `manifestRef` / `manifest-ref`).
 
+A published manifest itself carries the type label `["L", "stufftr.type"], ["l", "manifest",
+"stufftr.type"]` (`manifestToEvent`), so apps list manifests on relays without reading other
+NIP-78 data (`MANIFEST_TYPE_FILTER`).
+
 Relays can combine the label with other tags: a related section of one manifest asks for
 `#a` (the entity) and `#l` (the manifest), so a busy venue's beer reviews don't come with every other
 post linking it. Posts from before labels existed (`a` tag only) don't show up in such a section.
@@ -71,6 +102,294 @@ registered, then any author's published one. A manifest found by id can differ f
 was made with (same id by another author, or a changed version), so it's used only when the event's
 tags fit its fields, and the view says when it's another author's; else the event is shown
 unformatted.
+
+## Loading and issues
+
+A published manifest is read with `loadManifest` (`loadManifestJson` for an event's content;
+`eventToManifest` and the lookups use it). It checks the manifest against the format's JSON Schema
+(`MANIFEST_SCHEMA`) and the keys packages register (`registerManifestPart`: `wikiConfig` by
+`@stufftr/wiki`, `lists` and `listType` by `@stufftr/list`), fills in each field's `type` from its
+schema when only the schema is given, and collects the fields' own `rules` into `rules` (each with
+`field`). A manifest with `extends` is first checked as a part (no `fields` needed), then merged
+with its parents (`resolveLoaded`) and checked again as one manifest; registering a part late
+(`registerManifestPart` after a manifest loaded) clears the cached results. What it finds is a list of issues, each with a JSON pointer (`/fields/2/mapTo`) and a
+severity:
+
+| Severity       | Means                                                                 | Composer               | View                  |
+| -------------- | --------------------------------------------------------------------- | ---------------------- | --------------------- |
+| `fatal`        | Not a format 2 manifest, or no `id` or `fields`                       | not loaded             | the event unformatted |
+| `event`        | Something that changes the events: a field, `mapTo`, a rule, `publishFormats`, a duplicate id, a field whose plugin doesn't take its type (`plugin-type`) | won't publish with it  | shown                 |
+| `presentation` | Text, `view`, an option of a plugin (`plugin-input`), `lists`         | publishes              | shown                 |
+| `warning`      | Allowed but odd: a field with both `type` and a schema that replaces it | publishes            | shown                 |
+
+Other `event` issues: `structure` (a field or section that the merged manifest leaves incomplete)
+`schema-ref` (a value schema whose `$ref` points nowhere or back to itself) and `schema-pattern` (a
+`pattern`, or a `patternProperties` key, that is over 512 characters, doesn't compile as a `u` regex,
+or repeats a group that repeats inside, like `(a+)+`, which can freeze the page; `detail` says
+which). Such a pattern never runs: the value fails with a `pattern` issue instead. Other warnings:
+`bare-ref` (`extends` or a manifest reference given as a bare id, which only resolves where an app
+registered it; publish with its `30078:` address) and `rule-object` (a rule comparing a field that
+holds an object or a list with `==`, `<` and the like: JSON Logic compares those by identity, so
+the rule never holds as meant).
+
+Kinds outside the [normal mode](#kinds-in-normal-mode) allowlist (`kind-restricted`) and a custom
+`d` tag on kind 30078 (`d-restricted`) are `event` issues that an app's advanced mode lifts.
+Declared [actions](#actions) give `action-trigger`, `action-input`, `action-output` (`event`) and
+`action-unavailable` (a `warning`: shown as unavailable).
+
+So a view is lenient and a composer strict about what changes the events (`composable`,
+`composeIssues`; `validateAndCoordinate` of `@stufftr/posts` checks it with the field plugins
+registered then). The manifest creator shows every issue. Messages are not part of an issue: apps
+make them from `code`, `keyword` and `path` (`schemaIssueText` of `@stufftr/manifest/schemaMessages` has English defaults), so they can be
+translated.
+
+## Fields
+
+```typescript
+{
+  id: "rating",
+  type: "number",                 // short form: string | number | boolean | enum | geo | ref | date | profile | object
+  uiPlugin: "stars",              // the input/view: a plugin id or a built-in input
+  input: {                        // what the plugin's elements receive
+    value: { schema: { minimum: 1, maximum: 5 } }, // the value's contract (JSON Schema)
+    showNumber: true,             // a static option of the plugin
+  },
+  mapTo: [{ kind: 1, target: "tag", tagName: "rating" }],
+  required: true,
+  metadata: { label: "Rating", description: "Overall impression, 1–5" },
+}
+```
+
+| Key            | Description                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | Unique within the manifest; the key in form data                                                                                                  |
+| `type`         | The short form of the value's schema, see [value schemas](#value-schemas). May be left out when `input.value.schema` says what the value is      |
+| `uiPlugin`     | Built-in inputs: `text`, `textarea`, `number` (`input.step`, limits from the schema's `minimum`/`maximum`), `select` (with `input.options`). Plugins: see [below](#plugin-input). The view shows a built-in input's tag as text: `title` as the heading, others as "label: value", web links clickable |
+| `input`        | `value.schema`: the value's contract; `options` of an `enum` field; every other key is a static option of the plugin, checked against its contract ([plugin input](#plugin-input)) |
+| `mapTo`        | Where the value is stored: a list of places (one per kind, or several on one kind)                                                                |
+| `mapBehavior`  | With several `mapTo` entries: `first-active` (default) or `all-active` (write to every published kind)                                            |
+| `required`     | The post can't be published without a value (empty: none, `null`, or `''` in a field that isn't a `string`; an empty optional field isn't checked against its schema)                                                                                                       |
+| `rules`        | The field's own [rules](#rules), shown at the field                                                                                               |
+| `visibility`   | `{ edit: 'visible' \| 'hidden' \| 'readonly', view: 'visible' \| 'hidden' }`                                                                      |
+| `attachTo`     | Id of another field this one works on instead of showing its own input, e.g. hashtags extracted from the text field, with a button in its toolbar. Data on the field, read by its plugin's extraction (its `input` field actions); `null` in a manifest that `extends` another clears the parent's |
+| `metadata`     | Human text only, see [below](#field-metadata)                                                                                                     |
+
+`mapTo` targets:
+
+| `target`    | Stored in                                                                     | Notes                                                   |
+| ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `'content'` | The event content. For NIP-78 (30078) posts a JSON object, at `path` if given | `path`: dot path, e.g. `"venue.address.city"`           |
+| `'tag'`     | A tag named `tagName`: relay-filterable                                       | e.g. `t`, `a`, `i`, `g`, `title`, `rating`. `tagExtra`: fixed elements after the value, e.g. `{ tagName: "proxy", tagExtra: ["web"] }` writes NIP-48's `["proxy", <url>, "web"]` |
+| `'table'`   | A row of the infobox table in a wiki entity's content (kind 30818 only)       | Written by `@stufftr/wiki`, not the core coordinator |
+
+## Value schemas
+
+A field's value is checked against a JSON Schema (draft 2020-12, `@cfworker/json-schema`), its
+`input.value.schema`, before it's published (`validateFieldValue`, by the coordinator). The short
+form `type` stands for a schema, so most fields need none:
+
+| `type`                           | Schema                                                                                   |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `string`                         | `{ "type": "string" }`: one text                                                         |
+| `number`, `boolean`              | `{ "type": "number" }`, `{ "type": "boolean" }`                                          |
+| `enum`                           | `{ "enum": [...] }`, the values of `input.options`                                       |
+| `geo`, `ref`, `date`, `profile`  | `{ "$ref": "https://stufftr.org/format/2/defs#/$defs/<type>" }`: a geohash or place, an entity reference or address, a `{ start, end?, tzid? }`, a person `{ pubkey, relay?, role? }` (`FORMAT_DEFS`) |
+| `object`                         | one plugin object (`links` entries)                                                      |
+| `<type>[]`                       | a list of them: `{ "type": "array", "items": <the type's schema> }`, e.g. `string[]`, `geo[]`, `ref[]`, `profile[]` |
+
+Each type is one value; a list is its `<type>[]`, limited by the schema's `maxItems`. Plugins that
+take several values hold a list, also with `maxItems: 1` (one venue, one picked entity): `media`,
+`hashtag`, `list` (`string[]`), `profile` (`profile[]`), `qr`, `payment` (`string[]`), `venue`
+(`geo[]`), `wiki-entity-picker` (`ref[]`), `reference` (`string[]`: a URL or NIP-21 URI each),
+`links` (`string[]` links or `object[]` entries). A field whose type doesn't fit its plugin's is a load
+issue (`plugin-type`). In a NIP-78 post's JSON content a list with `maxItems: 1` is written as its
+one value (the shape of format 1), any other list as a list; readers take both, also when a
+manifest later raises `maxItems`. A given schema with `type`,
+`$ref`, `enum`, `const`, `anyOf`, `oneOf` or `allOf` replaces the short form; one without them
+refines it, e.g. `{ "maximum": 5 }` on a `number`, `{ "maxItems": 3 }` on a list. The value's limits
+are in the schema only: plugins read them from it (a stars field's `maximum` is its number of stars,
+a media field's `maxItems` its most files), so they aren't repeated in `input`. The default value is
+the schema's `default`.
+
+## Field metadata
+
+Human text, the keys every field understands (`FieldMetadata`); translations replace them:
+
+| Key           | Description                                                                      |
+| ------------- | -------------------------------------------------------------------------------- |
+| `label`       | Shown in composers and views; default: the field id                              |
+| `description` | What the field means and where its value comes from: help text and label tooltip |
+| `placeholder` | Example input shown in an empty input                                            |
+| `share`       | What shared into the app fills this field (a link, text or photo shared from another app, `@stufftr/pwa`; post presets): `"text"` or `"url"`. Without it, shared text goes to a field with id `content` |
+
+Plugins' options are in `input`, not here.
+
+## Enum options
+
+An `enum` field's `input.options` are plain strings, or objects when the text people see differs
+from the stored value. The schema's `enum` is made from their values:
+
+```typescript
+input: {
+  options: [
+    { value: "american-ipa", label: "American IPA", group: "21. IPA", code: "21A", category: "21" },
+    { value: "kellerbier", label: "Kellerbier", group: "27. Historical Beer", code: "27A" },
+    "other",
+  ],
+}
+```
+
+| Key           | Description                                                                               |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `value`       | Required, unique. What is published, through the field's `mapTo` like any field value. Also the stable id translations refer to |
+| `label`       | Shown in selects and views; default: the value                                            |
+| `group`       | Selects list the option under this heading (`<optgroup>`); the search list shows it beside the option |
+| `description` | Tooltip on the option                                                                     |
+| other keys    | Strings that aren't published, e.g. `code` and `category` in an external list. They may repeat; [link templates](#derived-links) read them as `{fieldId.key}` |
+
+Composers show a select, or for more than 20 options a search input that filters the labels as
+you type (`input.searchable: true | false` overrides that). Text that matches no option clears
+the value.
+
+The value is published once, where `mapTo` says, so an event holds one piece of information per
+field. Prefer readable values (`american-ipa` in a `t` tag) over codes few people know. A wiki
+infobox row (`table` target) shows the label instead, for clients without the manifest. Reading
+matches a stored text to the option by value, or by value or label ignoring case, so events written
+with an older list still load.
+
+Long, shared lists belong in a base manifest that other manifests `extends`. The manifest creator's
+`beer-style-bjcp-2021` example (`tools/manifest-creator/lib/manifests/beerStyleBjcp2021.json`) holds the 121 BJCP 2021 beer
+styles, mapped to `t` for posts and wiki entities; the beer entity extends it and links each style to bjcp.org with
+`https://www.bjcp.org/style/2021/{style.category}/{style.code}/`.
+
+## Plugin input
+
+Each field plugin declares what it takes as a JSON Schema (its `input` contract, see
+[PLUGINS.md](./PLUGINS.md)); a field's `input` keys besides `value` and `options` are
+checked against it when the manifest loads (`plugin-input`, a presentation issue). Limits are in the
+value's schema:
+
+| `uiPlugin`           | `type`   | Value schema limits      | `input` keys                                                                                                                                                                                                                  |
+| -------------------- | -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `stars`              | `number` | `minimum`, `maximum` (1–5) | `step`, `showNumber`                                                                                                                                                                                                         |
+| `markdown`           | `string` | `minLength`, `maxLength` | `defaultMode` (`'wysiwyg'` \| `'raw'`: the editor it starts in, formatted or Markdown), `minHeight`                                                                                                                         |
+| `hashtag`            | `string[]` | `maxItems` (20)        | `suggestions`, `autoExtract` (from the `attachTo` field, default `true`)                                                                                                                                                     |
+| `media`              | `string[]` | `maxItems` (10)        | `accept` (MIME types), `maxSize` (bytes, after shrinking), `blossomServers` (Blossom servers to upload to, after the user's own kind 10063 list), `userServers` (`false`: not the user's own servers), `uploadUrl` (NIP-96 endpoint tried last, default nostr.build), `imeta` (`true`: an `imeta` tag per file next to the mapped tag; a field mapped to the `imeta` tag, e.g. NIP-68 pictures, always writes them), `keepMetadata` (`true`: keep JPEG photos' metadata, such as where they were taken; removed by default, and shrinking drops it anyway), `alt` (`true`: a description input under each photo, written to its `imeta` tag), `allowUrl`, `allowUpload`, `urlAutoExtract`, `quality` (`low`, `mid`: default, `full`: how much photos are shrunk on the device before upload, until the user picks; their pick is remembered), `qualityChoice` (`false`: no choice, always `quality`), `uploadLater` (`false`: never offer "Upload later, on wifi" here, even in a composer with `upload-later`) |
+| `reference`          | `string[]` |                        | `urlDedupeMode` (`'normalized'` \| `'exact'` \| `'origin-path'`)                                                                                                                                                             |
+| `identifier`         | `string` |                          | `prefix` (`i` tag namespace, e.g. NIP-73 `isbn`; others are [our own](./NOSTR_CONVENTIONS.md#external-ids-i-tags))                                                                                                          |
+| `geo`                | `geo`    |                          | `precision` (geohash length 4-9, default 6), `defaultZoom`, `allowSearch`                                                                                                                                                    |
+| `date`               | `date`   |                          | `precision` (`'day'` default \| `'time'`), on kinds other than NIP-52 calendar events; `defaultNow: true`: left empty, the value is the time of publishing (an article's `published_at`; an edit keeps the value it opened with), see [dates](#dates) |
+| `links`              | `string[]` / `object[]` | `maxItems` (`1`: one link) | `rules` (the field's own link rules: buttons, QR codes, links, and players from the app's allowed hosts, see [plugin-links](./packages/plugin-links/README.md#rules)); `layout: 'cards'` (each link a card); `showUrl: false` (players without their link under them; default: the app's `configureLinks`, else shown). A link shows as its rule says: a player (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp), a site's button, a QR code or a link. The type decides the items: links (`string[]`, e.g. mapped to `r` tags), or entries `{ url, label?, icon?, description? }` (`object[]`, in a NIP-78 post's content; the input then offers "Label and description") |
+| `qr`                 | `string[]` | `maxItems` (`1`: one code) | Each value (a `lightning:`, `bitcoin:` or `nostr:` URI, or an `https:` link) shows as a QR code made locally, with Copy and an Open link                                                         |
+| `payment`            | `string[]` | `maxItems` (`1`: one way to pay) | `amounts` (preset amounts in sats, default `[21, 100, 1000, 5000]`). A value is what a payment method recognises: a Lightning address, an LNURL or an npub (zaps or invoices), an on-chain Bitcoin address (a QR code, with an amount when set), or an app's method. The view zaps the event's author |
+| `profile`            | `profile[]` | `maxItems` (most people) | `roles` (role suggestions, e.g. `['host', 'speaker']`), `searchRelays` (NIP-50 relays to search profiles; default `DEFAULT_SEARCH_RELAYS`). The value: `{ pubkey, role?, relay? }[]`, written as `["p", pubkey, relay, role]`. With `attachTo` a text field: `@` mentions in it (`nostr:npub…`), the people mentioned get `p` tags |
+| `venue`              | `geo[]`  | `maxItems` (`1`: one venue) | Like `geo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)). Several venues (no `maxItems: 1`) are edited as a list |
+| `list`               | `string[]` |                        | `saveField`: the field whose wiki entity is saved (a `venue` field's page, a `wiki-entity-picker`'s entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [lists](#lists) |
+| `wiki-entity-picker` | `ref[]`  | `maxItems` (`1`: one entity) | `entityManifest`: the entity type ([reference](#referencing-entity-manifests)), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags). Without `maxItems: 1` it picks several. In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post, and the other pickers of the same `entityManifest` in the form offer them too (the same page, created once) |
+
+## Rules
+
+Checks across fields (or with constants) that a schema of one value can't say: the end after the
+start, a price under the manifest's maximum. A rule is [JSON Logic](https://jsonlogic.com) over the
+post's values by field id and `constants`; publishing waits while one is false, and the composer
+shows its `metadata.message` at its field (else below the publish button).
+
+```typescript
+rules: [
+  { id: "endAfterStart", check: { "<=": [{ var: "start" }, { var: "end" }] },
+    metadata: { message: "The end comes after the start" } },
+],
+fields: [
+  { id: "price", type: "number", uiPlugin: "number", mapTo: [/* … */],
+    rules: [{ id: "underMax", check: { "<=": [{ var: "price" }, { var: "constants.maxPrice" }] },
+              metadata: { message: "At most the maximum price" } }] },
+],
+```
+
+| Key        | Description                                                                             |
+| ---------- | --------------------------------------------------------------------------------------- |
+| `id`       | Unique among the manifest's rules (a field's rules too); `extends` merges by it         |
+| `check`    | JSON Logic; true (truthy) passes                                                        |
+| `metadata` | `message`: what the author sees when it fails                                           |
+
+A field's own `rules` don't run while that field is empty (no value, `''` or `[]`): whether a field
+is needed is its schema's say (`required`), so an optional price's "under the maximum" doesn't
+block a post without a price. `var` reads only a value's own keys (`hasOwn`), never inherited ones.
+| `field`    | Set by the loader on a field's own rules; not written                                   |
+
+Operators (`RULE_OPERATORS`, a subset of JSON Logic with its semantics, checked against its shared
+tests): `var`, `==`, `===`, `!=`, `!==`, `<`, `<=`, `>`, `>=` (`<` and `<=` with three
+arguments: between), `+`, `-`, `*`, `/`, `%`, `min`, `max`, `and`, `or`, `if` / `?:`, `!`, `!!`. A rule with
+another operator is an `event` issue: composers don't publish with it. Single-field limits belong in
+the value's schema, not in rules.
+
+## Actions
+
+What runs besides publishing the post: an operation that may produce events (ADR-0009, ADR-0020).
+The app registers actions (`registerAction` of `@stufftr/plugins`); a manifest declares the ones it
+uses, with their settings and when they run:
+
+```typescript
+actions: [
+  { id: "venue-page", action: "create-venue-page", trigger: "beforePublish",
+    input: { field: "location", default: true, required: false },
+    output: { events: [{ kind: 30818, requiredTags: ["d", "title"] }] } },
+],
+```
+
+| Key        | Description                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------- |
+| `id`       | This use, unique in the manifest (one action can be declared twice); `extends` merges by it        |
+| `action`   | The registered action. One the app hasn't registered is shown as unavailable, not an error         |
+| `trigger`  | When it runs: `beforePublish`, `afterPublish`, `input` (while typing), `paste`, `drop`, `completion`, `resolve` |
+| `place`    | Or where it's offered: `composer-menu`, `field-toolbar`, `event-header`, `event-menu`, `message-menu`, `entity-create`, or a component's own place `<prefix>:<name>` (`calendar:day`; lower-case words and dashes). A place nothing on the page shows offers nothing. A trigger or a place, not both |
+| `input`    | Fixed values, checked against the action's `input` contract                                        |
+| `output`   | `{ events: [{ kind, requiredTags }] }`: may only narrow the action's own contract                  |
+| `metadata` | `label`, `description`: human text                                                                 |
+
+`create-venue-page` (`@stufftr/plugin-venue`): `field` is the venue field whose page it creates or
+updates; `default: false` starts its tickbox unticked; `required: true` removes the opt-out.
+
+Field plugins register **field actions** too, for every field of their plugin without a
+declaration: extracting from the text a field is attached to (`attachTo`), lookups when filling a
+post from JSON, completion, paste, drop, toolbar buttons, and publish steps that follow from a
+field's value (a picked wiki entity's new page, saving a place to lists).
+
+Publishing is an action as well: its output contract is the kinds of `publishFormats` and `mapTo`
+(addressable ones with their `d` tag; a manifest that publishes notes may publish replies as NIP-22
+comments, kind 1111). Every event an action makes is checked **before signing** against the
+action's registered contract and the declaration's narrowing of it, both: an event outside them is
+never signed.
+
+### Kinds in normal mode
+
+In normal mode, `mapTo` and `publishFormats` may only name an allowlist of kinds: `1`, `1111`,
+`20`–`22`, `1063`, `9802` and `30000`–`39999` without the NIP-51 sets (`30000`–`30007`, `30015`,
+`30030`), `37375` (the old Cashu wallet) and `39000`–`39009` (NIP-29 group metadata). New kinds
+fail closed. Profiles, contacts, deletions, reactions, reposts, reports, zap requests, wallet and
+auth kinds are what registered actions make, under their own contracts (`@stufftr/list` saving to
+`10003`/`30003`), not form fields. A `mapTo` may not write the `d` tag of kind 30078 either: such
+posts get `stufftr:<manifest id>:<uuid>`, so a hidden field can't overwrite a published manifest or
+another app's data. Advanced mode lifts both: a setting of the device (`setAdvancedMode` of
+`@stufftr/posts/browser`; the manifest creator's "Advanced mode" switch) that every composer
+on the site follows, or `advanced` on one composer. The signer is the last check (`allowedKind`,
+`kindIssues` of `@stufftr/manifest/kindPolicy`).
+
+### Consent
+
+Next to the publish button the composer shows a tickbox for each action that signs events of its
+own (from its `default`/`required`, then the last choice) and for each setting of the manifest
+that sends data elsewhere or lowers privacy: a media field's upload servers (`uploadUrl`,
+`blossomServers`, `userServers: false`) and `keepMetadata`, a profile field's `searchRelays`. Those
+that send data before Publish (picking a file, typing a search) are also shown at their field,
+before first use. Choices are remembered per manifest address and settings (changed servers ask
+again), with the last one as the next default (`@stufftr/plugins/consent`).
+
+For a manifest the app doesn't trust (`setConsentPolicy`; a community app may trust its own, a
+general app none), the settings start unticked, whatever the manifest says. Unticked, uploads go to
+the user's own servers, search uses the user's and the app's relays, and a photo's location is
+stripped; a field that allows nothing else (`userServers: false`) is turned off, with a line saying
+why. Manifest relays never get an automatic NIP-42 AUTH. Kinds aren't part of consent.
 
 ## Lists
 
@@ -103,7 +422,7 @@ Lists shown together with the same title get the type from their d-tag ("Liked (
 and typing the name of a list the user has ticks that list instead of creating another.
 
 A `list` field saves to the lists the author ticks, once the post is published; it adds nothing to the
-post. With `metadata.saveField` it saves that field's wiki entity (the venue field's page, which it may
+post. With `input.saveField` it saves that field's wiki entity (the venue field's page, which it may
 have just created) and offers that entity manifest's `lists`; without it, it saves the post itself and
 offers the post manifest's own `lists`. A review can have both. With a publish format of `kinds: []` a
 manifest only saves:
@@ -111,29 +430,32 @@ manifest only saves:
 ```typescript
 publishFormats: [{ id: "save", label: "Save only", kinds: [], default: true }],
 fields: [
-  { id: "venue", type: "geo", uiPlugin: "venue", mapTo: { kind: 1, target: "tag", tagName: "g" },
-    metadata: { wikiEntity: "venue-entity-v1" } },
+  { id: "venue", type: "geo[]", uiPlugin: "venue", mapTo: [{ kind: 1, target: "tag", tagName: "g" }],
+    input: { wikiEntity: "venue-entity-v1" } },
   // listField({ saveField: "venue", label: "Save to lists" }) from @stufftr/list
-  { id: "venue_lists", type: "string", uiPlugin: "list", mapTo: { kind: 1, target: "tag", tagName: "lists" },
-    metadata: { label: "Save to lists", saveField: "venue" } },
+  { id: "venue_lists", type: "string[]", uiPlugin: "list", mapTo: [{ kind: 1, target: "tag", tagName: "lists" }],
+    input: { saveField: "venue" }, metadata: { label: "Save to lists" } },
 ]
 ```
 
 ## Sections
 
-`sections` lists, on the page of an event made with the manifest, the posts that reference it: a wiki
-page (`<str-wiki-view>`) and a calendar event's page (`<str-calendar-event thread>`) show them with
+`view.sections` lists, on the page of an event made with the manifest, the posts that reference it: a
+wiki page (`<str-wiki-view>`) and a calendar event's page (`<str-calendar-event thread>`) show them with
 `<str-post-sections>` (`@stufftr/web`), unless they have `hide-sections`. Each section says which
 posts, how they show, and whether people can add one there.
 
 ```typescript
-sections: [
-  { id: "media", label: "Photos and videos", view: "gallery", self: true,
-    add: { manifest: "venue-media-v1", field: "venue" } },
-  { id: "reviews", label: "Reviews", kinds: [1, 30078], manifests: ["venue-review-v1"],
-    stats: { tag: "rating", max: 5 }, add: { manifest: "venue-review-v1", field: "venue" } },
-  { id: "events", label: "Upcoming events", kinds: [31922, 31923], view: "agenda" },
-]
+view: {
+  sections: [
+    { id: "media", label: "Photos and videos", view: "gallery", self: true,
+      add: { manifest: "venue-media-v1", field: "venue" } },
+    { id: "reviews", label: "Reviews", kinds: [1, 30078], manifests: ["venue-review-v1"],
+      aggregate: [{ op: "count", as: "reviewsCount" }, { op: "mean", field: "rating", as: "reviewsMean" }],
+      add: { manifest: "venue-review-v1", field: "venue" } },
+    { id: "events", label: "Upcoming events", kinds: [31922, 31923], view: "agenda" },
+  ],
+}
 ```
 
 **Which posts.** Those that reference the event: by its address (`a`, and `A` of NIP-22 comments; on a
@@ -142,7 +464,7 @@ deletions and other wiki pages.
 
 | Key          | Description                                                                                        |
 | ------------ | -------------------------------------------------------------------------------------------------- |
-| `id`         | Optional stable key: a manifest extending this one replaces the section with the same `id` (else the same `label`), e.g. to translate it |
+| `id`         | Required, unique: a manifest extending this one replaces the section with the same `id`, e.g. to translate it |
 | `label`      | The section's heading                                                                              |
 | `kinds`      | Only these kinds, e.g. `[1, 30078]` for reviews, `[30818]` for wiki entities, `[31922, 31923]` for calendar events |
 | `manifests`  | Only posts made with these manifests (their ids: the `l` label or the manifest's `a` tag)          |
@@ -160,125 +482,84 @@ deletions and other wiki pages.
   21 and 22), `image` / `thumb` tags, `r` tags of image or video files, links in the text, URLs in
   JSON content. The same file shows once (by its hash).
 - `agenda`: calendar events from today (`@stufftr/calendar`).
-- Another view a package or app registers (`registerSectionView({ view, tagName })`, an element with
+- Another view a package or app registers (`registerView({ id, target: { section: view }, tagName })`, an element with
   `items`, `section` and `relays`). A view that isn't loaded shows as a list.
 
-| Key     | Description                                                                                         |
-| ------- | --------------------------------------------------------------------------------------------------- |
-| `view`  | `list`, `gallery`, `agenda` or a registered view                                                    |
-| `limit` | Shown at first (20; galleries 12); "Show more" shows more                                           |
-| `stats` | `{ tag, max }`: how many posts and the average of that tag ("12 in total · ★ 4.3 / 5")              |
-| `add`   | `{ manifest, field }`: an "Add" button opening that manifest's composer (its id, a published manifest's `30078:` address, or the manifest), with `field` linking the page where the page knows how (wiki pages: a picked entity's or a venue's value; calendar events: the event's address, e.g. for a hidden field mapped to an `a` tag; a field taking several gets a list). `also: [{ field, checked? }]`: fields of the page's or event's own manifest whose linked pages "Add" offers as "Also show on" checkboxes, ticked with `checked`; the ticked ones are linked too (`a` tags), so one post shows on each page's gallery, e.g. a gig's photo also on its venue's page (`{ field: 'location', checked: true }`) and, if the user ticks them, its performers' (`{ field: 'performers' }`) |
+| Key         | Description                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `view`      | `list`, `gallery`, `agenda` or a registered view                                                    |
+| `limit`     | Shown at first (20; galleries 12); "Show more" shows more                                           |
+| `aggregate` | Numbers about the posts it lists, see [aggregations](#aggregations) ("12 in total · Rating 4.3 / 5") |
+| `add`       | `{ manifest, field }`: an "Add" button opening that manifest's composer (its id, a published manifest's `30078:` address, or the manifest), with `field` linking the page where the page knows how (wiki pages: a picked entity's or a venue's value; calendar events: the event's address, e.g. for a hidden field mapped to an `a` tag; a field taking several gets a list). `also: [{ field, checked? }]`: fields of the page's or event's own manifest whose linked pages "Add" offers as "Also show on" checkboxes, ticked with `checked`; the ticked ones are linked too (`a` tags), so one post shows on each page's gallery, e.g. a gig's photo also on its venue's page (`{ field: 'location', checked: true }`) and, if the user ticks them, its performers' (`{ field: 'performers' }`) |
 
-A section that counts (`stats`), filters on the client (`dTagSuffix`, `role`) or shows a gallery reads
+A section that aggregates, filters on the client (`dTagSuffix`, `role`) or shows a gallery reads
 up to 500 posts, and still lists `limit`; numbers are computed when shown, never stored.
 
-## Fields
+## Aggregations
+
+A section's `aggregate` is a list of numbers about the posts it lists, as data, so every client
+computes them the same way (`aggregate` of `@stufftr/manifest/aggregate`; `sectionAggregates` of
+`@stufftr/posts` reads a section's posts as rows). Each entry is an operation over a field of the
+section's `add.manifest`, or a formula over the entries before it:
 
 ```typescript
-{
-  id: "rating",
-  type: "number",                 // string | number | boolean | enum | geo | ref | date | profile | object
-  uiPlugin: "stars",              // the input/view: a plugin id or a built-in input
-  mapTo: { kind: 1, target: "tag", tagName: "rating" },
-  required: true,
-  metadata: { label: "Rating", description: "Overall impression, 1–5", max: 5 },
-}
-```
-
-| Key            | Description                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`           | Unique within the manifest; the key in form data                                                                                                  |
-| `type`         | Value type for validation. `object`: a plugin's structured value, an object or a list of them (e.g. `links` entries with a label), checked by the plugin |
-| `uiPlugin`     | Built-in inputs: `text`, `textarea`, `number` (`metadata.min`/`max`/`step`), `select` (with `options`). Plugins: see [below](#plugin-metadata). The view shows a built-in input's tag as text: `title` as the heading, others as "label: value", web links clickable |
-| `mapTo`        | Where the value is stored, or an array of places (one per kind)                                                                                   |
-| `mapBehavior`  | With several `mapTo` entries: `first-active` (default) or `all-active` (write to every published kind)                                            |
-| `required`     | The post can't be published without a value                                                                                                       |
-| `options`      | Allowed values of an `enum` field: strings or objects with a label, see [enum options](#enum-options)                                             |
-| `defaultValue` | Prefilled value                                                                                                                                   |
-| `visibility`   | `{ edit: 'visible' \| 'hidden' \| 'readonly', view: 'visible' \| 'hidden' }`                                                                      |
-| `attachTo`     | Id of another field this one works on instead of showing its own input, e.g. hashtags extracted from the text field, with a button in its toolbar |
-| `metadata`     | See below                                                                                                                                         |
-
-`mapTo` targets:
-
-| `target`    | Stored in                                                                     | Notes                                                   |
-| ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `'content'` | The event content. For NIP-78 (30078) posts a JSON object, at `path` if given | `path`: dot path, e.g. `"venue.address.city"`           |
-| `'tag'`     | A tag named `tagName`: relay-filterable                                       | e.g. `t`, `a`, `i`, `g`, `title`, `rating`. `tagExtra`: fixed elements after the value, e.g. `{ tagName: "proxy", tagExtra: ["web"] }` writes NIP-48's `["proxy", <url>, "web"]` |
-| `'table'`   | A row of the infobox table in a wiki entity's content (kind 30818 only)       | Written by `@stufftr/wiki`, not the core coordinator |
-
-## Field metadata
-
-Keys every field understands (`FieldMetadata`):
-
-| Key           | Description                                                                      |
-| ------------- | -------------------------------------------------------------------------------- |
-| `label`       | Shown in composers and views; default: the field id                              |
-| `description` | What the field means and where its value comes from: help text and label tooltip |
-| `placeholder` | Example input shown in an empty input                                            |
-| `share`       | What shared into the app fills this field (a link, text or photo shared from another app, `@stufftr/pwa`; post presets): `"text"` or `"url"`. Without it, shared text goes to a field with id `content` |
-
-Plugins read further keys from the same object.
-
-## Enum options
-
-An `enum` field's `options` are plain strings, or objects when the text people see differs from the
-stored value:
-
-```typescript
-options: [
-  { value: "american-ipa", label: "American IPA", group: "21. IPA", code: "21A", category: "21" },
-  { value: "kellerbier", label: "Kellerbier", group: "27. Historical Beer", code: "27A" },
-  "other",
+aggregate: [
+  { op: "count", as: "reviews" },
+  { op: "mean", field: "rating", as: "rating" },
+  { op: "mean", normalize: true, as: "score",
+    fields: [{ manifest: "venue-review-v1", field: "rating" }, { manifest: "beer-review-v1", field: "score", weight: 0.5 }] },
+  { op: "count", groupBy: "style", as: "byStyle" },
+  { formula: { "*": [{ var: "rating" }, 20] }, as: "percent" },
 ]
 ```
 
-| Key           | Description                                                                               |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| `value`       | Required, unique. What is published, through the field's `mapTo` like any field value    |
-| `label`       | Shown in selects and views; default: the value                                            |
-| `group`       | Selects list the option under this heading (`<optgroup>`); the search list shows it beside the option |
-| `description` | Tooltip on the option                                                                     |
-| other keys    | Strings that aren't published, e.g. `code` and `category` in an external list. They may repeat; [link templates](#derived-links) read them as `{fieldId.key}` |
+| Key         | Description                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `op`        | `count`, `sum`, `mean`, `median`, `min`, `max`, `distinct`                                          |
+| `field`     | A field id (not for a plain `count`: then it counts the posts)                                      |
+| `fields`    | Fields of several manifests, each with an optional `weight`                                         |
+| `normalize` | `true`: each value scaled to 0–1 by its field's schema `minimum` and `maximum`, so values on different scales (stars 1–5, a score 1–10) compare |
+| `groupBy`   | One result per value of this field (a list value counts in each of its groups)                      |
+| `formula`   | JSON Logic ([rules](#rules)' operators) over the earlier results by `as` and `constants`, instead of `op` |
+| `as`        | The result's name, unique in the whole manifest: views and formulas use it                          |
 
-Composers show a select, or for more than 20 options a search input that filters the labels as
-you type (`metadata.searchable: true | false` overrides that). Text that matches no option clears
-the value.
+`<str-post-sections>` shows them on one line: `count` as "12 in total", others with their field's
+label and maximum ("Rating 4.3 / 5"), groups as "Style: ipa 3, stout 1" (`messages.count`,
+`aggregate`, `grouped`).
 
-The value is published once, where `mapTo` says, so an event holds one piece of information per
-field. Prefer readable values (`american-ipa` in a `t` tag) over codes few people know. A wiki
-infobox row (`table` target) shows the label instead, for clients without the manifest. Reading
-matches a stored text to the option by value, or by value or label ignoring case, so events written
-with an older list still load.
+## Alt text
 
-Long, shared lists belong in a base manifest that other manifests `extends`. The manifest creator's
-`beer-style-bjcp-2021` example (`tools/manifest-creator/lib/manifests/beerStyleBjcp2021.json`) holds the 121 BJCP 2021 beer
-styles, mapped to `t` for posts and wiki entities; the beer entity extends it and links each style to bjcp.org with
-`https://www.bjcp.org/style/2021/{style.category}/{style.code}/`.
+Events of kinds other clients may not know (NIP-78 data, wiki pages, calendar events) carry an `alt`
+tag (NIP-31): a short summary those clients show instead of nothing or raw JSON. The template of a
+kind comes from the selected publish format when it publishes that kind (else the first format that
+does), else the manifest's `alt`, in the `{fieldId}` syntax of [`titleTemplate`](#title-and-d-tag-templates)
+(`@stufftr/manifest/template`):
 
-## Plugin metadata
+```typescript
+alt: "Review of {venue}",
+publishFormats: [{ id: "app-data", label: "App data", kinds: [30078], alt: "Review of {venue}: {rating}/5" }],
+```
 
-| `uiPlugin`           | `type`   | Metadata keys                                                                                                                                                                                                                  |
-| -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `stars`              | `number` | `min`, `max`, `step`, `showNumber`                                                                                                                                                                                             |
-| `markdown`           | `string` | `defaultMode` (`'wysiwyg'` \| `'raw'`: the editor it starts in, formatted or Markdown), `minLength`, `maxLength`, `minHeight`, `placeholder`                                                                                                                                                  |
-| `hashtag`            | `string` | `maxTags` (20), `suggestions`, `autoExtract` (from the `attachTo` field, default `true`)                                                                                                                                       |
-| `media`              | `string` | `accept` (MIME types), `maxSize` (bytes, after shrinking), `maxFiles`, `blossomServers` (Blossom servers to upload to, after the user's own kind 10063 list), `userServers` (`false`: not the user's own servers), `uploadUrl` (NIP-96 endpoint tried last, default nostr.build), `imeta` (`true`: an `imeta` tag per file next to the mapped tag; a field mapped to the `imeta` tag, e.g. NIP-68 pictures, always writes them), `keepMetadata` (`true`: keep JPEG photos' metadata, such as where they were taken; removed by default, and shrinking drops it anyway), `alt` (`true`: a description input under each photo, written to its `imeta` tag), `allowUrl`, `allowUpload`, `urlAutoExtract`, `quality` (`low`, `mid`: default, `full`: how much photos are shrunk on the device before upload, until the user picks; their pick is remembered), `qualityChoice` (`false`: no choice, always `quality`), `uploadLater` (`false`: never offer "Upload later, on wifi" here, even in a composer with `upload-later`)                                                                                                                 |
-| `reference`          | `string` | `urlDedupeMode` (`'normalized'` \| `'exact'` \| `'origin-path'`)                                                                                                                                                               |
-| `identifier`         | `string` | `prefix` (`i` tag namespace, e.g. NIP-73 `isbn`; others are [our own](./NOSTR_CONVENTIONS.md#external-ids-i-tags))                                                                                                                                                                                       |
-| `geo`                | `geo`    | `precision` (geohash length 4-9, default 6), `defaultZoom`, `allowSearch`                                                                                                                                                          |
-| `date`               | `date`   | `precision` (`'day'` default \| `'time'`), on kinds other than NIP-52 calendar events; `defaultNow: true`: left empty, the value is the time of publishing (an article's `published_at`; an edit keeps the value it opened with), see [dates](#dates) |
-| `links`              | `string` / `object` | `multiple` (several links); `rules` (the field's own link rules: buttons, QR codes, links, and players from the app's allowed hosts, see [plugin-links](./packages/plugin-links/README.md#rules)); `layout: 'cards'` (each link a card); `showUrl: false` (players without their link under them; default: the app's `configureLinks`, else shown). A link shows as its rule says: a player (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp), a site's button, a QR code or a link. Values are links, or entries `{ url, label?, icon?, description? }` (`type: 'object'`, in a NIP-78 post's content) |
-| `qr`                 | `string` | `multiple` (several codes). Each value (a `lightning:`, `bitcoin:` or `nostr:` URI, or an `https:` link) shows as a QR code made locally, with Copy and an Open link |
-| `payment`            | `string` | `multiple` (several ways to pay); `amounts` (preset amounts in sats, default `[21, 100, 1000, 5000]`). A value is what a payment method recognises: a Lightning address, an LNURL or an npub (zaps or invoices), an on-chain Bitcoin address (a QR code, with an amount when set), or an app's method. The view zaps the event's author |
-| `profile`            | `profile` | `roles` (role suggestions, e.g. `['host', 'speaker']`), `max` (most people), `searchRelays` (NIP-50 relays to search profiles; default `DEFAULT_SEARCH_RELAYS`). The value: `{ pubkey, role?, relay? }[]`, written as `["p", pubkey, relay, role]`. With `attachTo` a text field: `@` mentions in it (`nostr:npub…`), the people mentioned get `p` tags |
-| `venue`              | `geo`    | Like `geo`, plus `providers` (`['osm']`, `'google'` with `googleApiKey`) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page, see [venue hub](#venue-hub), `requirePage` (no opt-out from it) and `createPage: false` (its checkbox starts unticked); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)); `multiple` (several venues, a list)                                                                                  |
-| `list`               | `string` | `saveField`: the field whose wiki entity is saved (a `venue` field's page, a `wiki-entity-picker`'s entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [lists](#lists) |
-| `wiki-entity-picker` | `ref`    | `entityManifest`: the entity type ([reference](#referencing-entity-manifests)), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags); `multiple` (pick several; the value is a list). In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post |
+Where an event's `alt` comes from, first match wins:
 
-Deprecated: `hashtag.autoExtractFrom`, `media.urlAutoExtractFrom` and `reference.enrichFrom`
-name the source field for manifests without `attachTo`.
+1. **By hand:** a field mapped to the tag, e.g. a "Summary for other apps" field
+   (`mapTo: [{ kind: 30818, target: "tag", tagName: "alt" }]`). An empty field falls back to 2 or 3.
+2. **The manifest's template:** the publish format's `alt`, else the top-level `alt` (above).
+3. **Generated** (below).
+
+Kind 1 gets none: its content is the text. Wiki pages built from a manifest (`manifestToWikiEvent`)
+get one the same way as the coordinator's events. Outside manifests, a published manifest's `alt` is
+`Form for posts (stufftr manifest): <name>. <description>` (`manifestAlt`), and a site's (NIP-5A)
+`Website: <title>`. Encrypted events of private spaces and chats get none, so they show nothing of
+what they hold.
+
+Without a template, the `alt` is generated: the manifest's `metadata.name`, then the title (from
+`wikiConfig.titleTemplate`, else the first text field), then the other fields shown in views
+(`view.order`, else field order) as `label: value`, e.g.
+`Venue review: Great pub; Rating: 4/5; Place: U Fleků; Date: 2026-12-13`. Each value is cut at 140
+characters and the line ends at a whole field before 280. Values are written for any language:
+numbers with a schema `maximum` as `4/5`, enum options by label, dates as ISO dates, references and
+places by name; media, bare geohashes and fields hidden in views (`visibility.view`) are left out.
 
 ### Dates
 
@@ -290,9 +571,9 @@ kind it is written to:
 | --------------- | -------------------------------------------------- | --------------------------------------------- |
 | 31922 (all-day) | `YYYY-MM-DD`; `end` is the day after the last day  | one `D` tag per day                           |
 | 31923 (timed)   | unix seconds                                       | `start_tzid`, `end_tzid`, one `D` tag per day |
-| any other       | its `mapTo` tag at `metadata.precision`, no `end`  | nothing                                       |
+| any other       | its `mapTo` tag at `input.precision`, no `end`     | nothing                                       |
 
-With `metadata.defaultNow`, an empty value becomes the time of publishing (today with `precision:
+With `input.defaultNow`, an empty value becomes the time of publishing (today with `precision:
 'day'`), e.g. NIP-23's `published_at`: the first publishing, kept by edits.
 
 `D` tags are unix day numbers (`floor(unix / 86400)`), at most 366 per event. NIP-52 defines them
@@ -335,18 +616,18 @@ components and API.
 wikiConfig: {
   titleTemplate: "{name} (Beer)",   // => "Bitcoin (Beer)"
   dTagTemplate: "{name}-(beer)",    // => "bitcoin-beer"
-  links: [{ label: "Untappd", url: "https://untappd.com/b/{i:untappd}" }],
+  links: [{ id: "untappd", label: "Untappd", url: "https://untappd.com/b/{i:untappd}" }],
   lead: ["styles", "links"],        // => "Styles: #ipa" before the infobox
 }
 ```
 
 ### Sections of entity pages
 
-An entity's page lists what its manifest's [`sections`](#sections) say, e.g. a brewery's beers (wiki
+An entity's page lists what its manifest's [`view.sections`](#sections) say, e.g. a brewery's beers (wiki
 entities `-beer` in the role `breweries`) or a beer's reviews.
 
 Keep sections to the entity type itself; domain sections belong in a manifest that `extends` it, which
-only lists what it adds (`sections` and links merge by `id`, else `label`, see
+only lists what it adds (sections and links merge by `id`, see
 [inheritance](./ARCHITECTURE.md#manifest-inheritance)). Like any extending manifest it can add fields
 too, and create pages: they stay pages of the same type as long as it keeps the parent's title and
 d-tag templates, and a viewer using the parent shows the added fields among "all data". An app can
@@ -358,7 +639,7 @@ link ids, and only translated labels, shows the pages in another language:
 ```typescript
 { id: "venue-entity-v1-cs", extends: "venue-entity-v1",
   fields: [{ id: "name", metadata: { label: "Název" } }],
-  sections: [{ id: "reviews", label: "Recenze", kinds: [1, 30078], manifests: ["venue-review-v1"] }] }
+  view: { sections: [{ id: "reviews", label: "Recenze", kinds: [1, 30078], manifests: ["venue-review-v1"] }] } }
 ```
 
 ### Title and d-tag templates
@@ -382,12 +663,14 @@ shown. They aren't stored on the event, so a site changing its URLs needs only a
 
 | Key     | Description                                                                                                                           |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`    | Optional stable key: a manifest extending this one replaces the link with the same `id` (else the same `label`)                        |
+| `id`    | Required, unique: a manifest extending this one replaces the link with the same `id`, e.g. to translate its label                     |
 | `label` | Link text, e.g. the site's name                                                                                                       |
 | `url`   | `{i:<namespace>}`: the entity's `i` tag value without the prefix (`{i:osm}` → `node:123`); `{fieldId}`: a field's value; `{fieldId.key}`: a key of the option selected in an enum field (`{style.code}`). Values are URL-encoded |
 | `when`  | Optional: `{ field, equals }`, shown only when that field's value matches (case-insensitive)                                          |
 
-A link is left out when a placeholder has no value. The wiki view shows these next to the links
+A link is left out when a placeholder has no value, and when the filled-in URL doesn't start
+with `http://` or `https://` (the manifest schema asks the same of `url`), so a value can't turn
+a link into `javascript:`. The wiki view shows these next to the links
 from `i` tags (OpenStreetMap, Google Maps) and `r` URL tags.
 
 ### Lead
@@ -406,19 +689,20 @@ the content, the `title` or `d` tag, and references are left out (the infobox sh
 ### References with a role
 
 An entity can point to other entities in roles, e.g. a beer's breweries and the brewery it was
-brewed at. Give each role its own `ref` field (`wiki-entity-picker`, usually `multiple`) mapped to
+brewed at. Give each role its own `ref[]` field (`wiki-entity-picker`, usually several) mapped to
 an `a` tag and to the infobox:
 
 ```typescript
 {
   id: "brewed_at",
-  type: "ref",
+  type: "ref[]",
   uiPlugin: "wiki-entity-picker",
   mapTo: [
     { kind: 30818, target: "tag", tagName: "a" },
     { kind: 30818, target: "table" },
   ],
-  metadata: { label: "Brewed at", entityManifest: "brewery-entity-v1", multiple: true },
+  input: { entityManifest: "brewery-entity-v1" },
+  metadata: { label: "Brewed at" },
 }
 ```
 
@@ -435,7 +719,7 @@ an `a` tag and to the infobox:
   role rows claim, so a brewery's own location and its taprooms don't mix.
 - A picker on venue pages (an entity manifest with `sources.osm` fields) creates missing ones from
   OpenStreetMap: "+ Create" searches OSM and runs the [venue hub](#venue-hub).
-- Venues in a role can also be a `venue` field with `linkOnly`, `multiple` and `wikiEntity` mapped to an
+- Venues in a role can also be a `venue` field of several venues with `linkOnly` and `wikiEntity` mapped to an
   `a` tag and the infobox (the brewery's `taprooms`): the author searches OSM for each venue, the venue
   hub creates or links their pages when publishing, and the row lists them. The wiki composer builds
   the page again after its hooks, so the row names the linked pages.
@@ -448,7 +732,7 @@ was bought. A `ref` field mapped to an `a` tag and to the content:
 ```typescript
 {
   id: "tasting_at",
-  type: "ref",
+  type: "ref[]",
   uiPlugin: "wiki-entity-picker",
   mapTo: [
     { kind: 1, target: "tag", tagName: "a" },
@@ -456,7 +740,8 @@ was bought. A `ref` field mapped to an `a` tag and to the content:
     { kind: 30078, target: "tag", tagName: "a" },
     { kind: 30078, target: "content", path: "tasting_at" },
   ],
-  metadata: { label: "Tasted at", entityManifest: "venue-entity-v1" },
+  input: { value: { schema: { maxItems: 1 } }, entityManifest: "venue-entity-v1" },
+  metadata: { label: "Tasted at" },
 }
 ```
 
@@ -471,8 +756,12 @@ was bought. A `ref` field mapped to an `a` tag and to the content:
   shown again from its tags (where the post's other `a` tags, e.g. its venue's page, would read as
   its entities).
 - NIP-78 (JSON): the entity's address under the field's key, `{"tasting_at": "30818:…"}`.
-- Every entity is also a plain `a` tag; a reference field without a content mapping (the reviewed
-  beer) gets the `a` tags no role claims.
+- Every entity is also an `a` tag. On plain-text kinds a role's tag names the role in its fourth
+  slot, `["a", "30818:…", "", "stufftr:tasting_at"]` (the `stufftr:` prefix keeps it apart from
+  NIP-10 markers), and an entity in two roles gets a tag per role. Reading still goes by the lines'
+  labels; reading by the marker, so the labels can be translated, comes with
+  [#24](https://github.com/stufftr-org/kit/issues/24). A reference field without a content mapping
+  (the reviewed beer) gets the `a` tags no role claims, and writes plain ones.
 - A field's mappings on the kind being published all apply (here the `a` tag and the content).
 - Venues in a role use a `venue` field with `linkOnly: true` and `wikiEntity` instead of a picker:
   the author searches OpenStreetMap, the [venue hub](#venue-hub) creates or links the venue's page
@@ -487,7 +776,7 @@ was bought. A `ref` field mapped to an `a` tag and to the content:
 - **A published manifest's address** (`30078:<pubkey>:stufftr:<id>`), fetched from relays.
   Works in any app without setup.
 - **An inline manifest object.**
-- **An id registered with `registerEntityManifest(manifest)`**: app-local, e.g. for examples.
+- **An id registered with `registerManifest(manifest)`**: app-local, e.g. for examples.
 
 An entity manifest can `extends` others like any manifest; parents are looked up among registered ids
 first, then on relays.
@@ -520,7 +809,7 @@ iframe that loads when opened. Nothing from it is read or stored.
 
 ### Location levels
 
-A `venue` field with `metadata.levels` can stand for a country, a city or an exact place, e.g. a
+A `venue` field with `input.levels` can stand for a country, a city or an exact place, e.g. a
 brewery's location: its brewery site, or only its city or country when it has no place of its own.
 Search offers results of those levels (Nominatim's `addresstype`), and each gets:
 
@@ -537,23 +826,23 @@ follow OpenStreetMap.
 
 ### Venue hub
 
-A `venue` field with `metadata.wikiEntity` also creates the venue's wiki page from OpenStreetMap
+A `venue` field with `input.wikiEntity` also creates the venue's wiki page from OpenStreetMap
 when a review (or a wiki page, e.g. a brewery's location) is published, or updates it when OSM has
 a newer version of the place; only for an exact place, not a city or country. The review or page
-links to it with an `a` tag. The author sees what will happen, an editable slug and an opt-out
-checkbox next to the publish button: a page is one more event to sign, and without it the post
-keeps the venue's own tags, so a page made later still finds it. `metadata.requirePage: true`
-removes the opt-out (the manifest requires the page); `linkOnly` fields always require it, as their
-post has nothing but the page's link. The checkbox starts ticked; `metadata.createPage: false` starts
-it unticked, and an app overrides both with `configureVenuePlugin({ createPages })`, e.g. `false` for
-automatic imports. Unticked, no page is created or updated, but an existing page of the venue is
+links to it with an `a` tag. The manifest declares it as a `create-venue-page` [action](#actions) naming
+the field. The author sees what will happen, an editable slug and an opt-out checkbox next to the
+publish button: a page is one more event to sign, and without it the post keeps the venue's own
+tags, so a page made later still finds it. The action's `required: true` removes the opt-out;
+`linkOnly` fields always require it, as their post has nothing but the page's link. The checkbox
+starts ticked; `default: false` starts it unticked, and an app overrides both with
+`configureVenuePlugin({ createPages })`, e.g. `false` for automatic imports. Unticked, no page is created or updated, but an existing page of the venue is
 still linked. A place OpenStreetMap doesn't have (placed by its address or the author's pin) gets a
 page too, with NIP-73's `i geo:<geohash>` as its id. This runs when `<str-post-composer auto-publish>` or
 `<str-wiki-composer auto-publish>` publishes; apps that publish `str-post-submit` or
 `str-wiki-submit` themselves call `runBeforePublish` (see the
 [composer docs](./USAGE_GUIDE.md#str-post-composer)).
 
-The venue manifest's fields declare their OSM source with `metadata.sources.osm`:
+The venue manifest's fields declare their OSM source with `input.sources.osm`:
 
 - an OSM tag key, e.g. `opening_hours`;
 - alternatives separated by `|`, first present wins: `amenity|shop|craft`;
@@ -572,5 +861,30 @@ the title's "(qualifier)": the post links it as it is, without syncing another e
 Bitcoin payments are OSM tags too, the data [BTC Map](https://btcmap.org) shows: `currency:XBT`,
 `payment:lightning`, `payment:onchain`, `payment:lightning_contactless`, `check_date:currency:XBT`.
 A venue manifest can map them to infobox rows and link to BTC Map with
-`{ label: "BTC Map", url: "https://btcmap.org/merchant/{i:osm}", when: { field: "bitcoin", equals: "yes" } }`.
+`{ id: "btc-map", label: "BTC Map", url: "https://btcmap.org/merchant/{i:osm}", when: { field: "bitcoin", equals: "yes" } }`.
 The manifest creator's `venue-entity-v1` example does both.
+
+## Changes from format 1
+
+Format 1 manifests (no `format` key) are not read anymore; the repo's manifests were converted
+(#651), and published ones are republished converted (#652). A format 1 manifest becomes format 2 so:
+
+| Format 1                                              | Format 2                                                                      |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| no `format`                                           | `"format": 2`                                                                 |
+| `mapTo: { … }` or a list                              | `mapTo: [{ … }]`, always a list                                               |
+| plugin options in `metadata` (`multiple`, `wikiEntity`, `accept`, …) | in `input`; `metadata` keeps `label`, `description`, `placeholder`, `share`; `multiple` is gone, see the list types below |
+| a list plugin's field typed as one value (`string` on `media`; `multiple` on `venue`, `qr`, `payment`, `wiki-entity-picker`) | `<type>[]`: `media`, `hashtag`, `list` `string[]`, `profile` `profile[]`, `qr`, `payment` `string[]`, `venue` `geo[]`, `wiki-entity-picker` `ref[]`, `reference` `string[]`, `links` `string[]` or `object[]` (after its old type); one value (no `multiple` before) gets `maxItems: 1`. A `reference` value stored as JSON (`{ urls, p, q, a }`) is read as its list |
+| limits in `metadata`: stars `min`/`max`, markdown `minLength`/`maxLength`, hashtag `maxTags`, media `maxFiles`, profile `max`, number `min`/`max` | in `input.value.schema`: `minimum`/`maximum`, `minLength`/`maxLength`, `maxItems` |
+| `options`                                             | `input.options`                                                               |
+| `defaultValue`                                        | `input.value.schema.default`                                                  |
+| `type` required                                       | may be left out when `input.value.schema` says what the value is              |
+| `viewLayout`, `viewOrder`, `sections`                 | `view.layout`, `view.order`, `view.sections`                                  |
+| a section's `id` optional (merged by `label`)         | required; sections, rules and derived links merge by `id` only                |
+| a section's `stats: { tag, max }`                     | `aggregate: [{ op: "count", as }, { op: "mean", field, as }]`; the maximum is the field's schema `maximum` |
+| `wikiConfig.links[].id` optional                      | required                                                                      |
+| `hashtag.autoExtractFrom`, `media.urlAutoExtractFrom`, `reference.enrichFrom` (deprecated) | removed: `attachTo`                                     |
+| `venue.googleApiKey`                                  | removed: the app's key (`configureVenuePlugin`), never in a public manifest   |
+| `venue.createPage`, `venue.requirePage`               | a `create-venue-page` [action](#actions) with `default`, `required`           |
+| validation by type in code                            | JSON Schema (`input.value.schema`, `FORMAT_DEFS`), checked when publishing    |
+| —                                                     | `rules`, `constants`, `alt`, `publishFormats[].alt`, `aggregate`              |

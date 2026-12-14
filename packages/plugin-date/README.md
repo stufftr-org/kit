@@ -28,7 +28,7 @@ The precision a field is written at (`datePrecision(field, activeKinds?)`):
 | --------------- | --------------------------------------- | --------------------------------------------------------------------- |
 | 31922 (all-day) | `day`                                   | `start`/`end` as `YYYY-MM-DD` (`end` exclusive, per NIP-52), `D` tags |
 | 31923 (timed)   | `time`                                  | `start`/`end` as unix seconds, `start_tzid`/`end_tzid`, `D` tags      |
-| any other       | `metadata.precision` (`day` by default) | only the field's `mapTo` tag                                          |
+| any other       | `input.precision` (`day` by default) | only the field's `mapTo` tag                                          |
 
 `D` tags are unix day numbers (`floor(unix / 86400)`), one per day the value covers, at most
 `MAX_DAY_TAGS` (366). NIP-52 defines them for timed events only; all-day events get them too, so
@@ -57,8 +57,8 @@ iCalendar) are [`@stufftr/calendar`](../calendar/README.md), built on this field
 import '@stufftr/plugin-date/web';
 ```
 
-Defines `<str-date-input>` and `<str-date-view>` and registers the plugin with them. The composer
-loads it by itself for manifests with `uiPlugin: 'date'`.
+Defines `<str-date-input>` and `<str-date-view>` and registers the plugin with them. The composer and view load it for manifests with `uiPlugin: 'date'` once its stub is registered
+(`import '@stufftr/plugin-date/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
 
 - `<str-date-input>`: `.value`, `.field`, `.activeKinds` (from the composer: a date picker for
   all-day, date-time pickers and a time zone for timed, searchable through the known zones), an

@@ -2,7 +2,8 @@
  * @stufftr/posts - A composer's form: initial values, hidden and read-only fields, extra tags
  */
 
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { fieldDefault } from '@stufftr/manifest/valueSchema';
 
 export const isFieldExcluded = (field: PostField, excludeFields?: string[]): boolean => {
   if (excludeFields?.includes(field.id)) return true;
@@ -17,7 +18,7 @@ export const isExcludedButPrefilled = (
 ): boolean => {
   return (
     isFieldExcluded(field, excludeFields) &&
-    (prefill?.[field.id] !== undefined || field.defaultValue !== undefined)
+    (prefill?.[field.id] !== undefined || fieldDefault(field) !== undefined)
   );
 };
 
@@ -40,8 +41,8 @@ export const buildInitialFormData = ({
 }): Record<string, unknown> => {
   const defaults: Record<string, unknown> = {};
   for (const field of manifest.fields) {
-    if (field.defaultValue !== undefined) {
-      defaults[field.id] = field.defaultValue;
+    if (fieldDefault(field) !== undefined) {
+      defaults[field.id] = fieldDefault(field);
     }
   }
 

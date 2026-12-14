@@ -1,6 +1,6 @@
 /**
  * Location levels: a venue field can stand for a country, a city or an exact
- * place (`metadata.levels`). A brewery without a taproom picks its city; one
+ * place (`input?.levels`). A brewery without a taproom picks its city; one
  * that brews on others' equipment only its country. Only an exact place gets a
  * venue wiki page; every level is tagged with its country (NIP-73
  * `iso3166:CZ`), so "everything in Czechia" is one `#i` query.

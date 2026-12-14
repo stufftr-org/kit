@@ -399,7 +399,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 - `indexedDbStorage(name?)`: items and their files in IndexedDB (photos are far too big for
   localStorage). `requestPersistentStorage()` asks the browser to keep the site's data.
 - `browserOutbox()`: the page's one outbox, in IndexedDB, with the jobs packages register
-  (`registerOutboxJobs({ upload })`, e.g. plugin-media's upload). `setBrowserOutboxItems(store)`,
+  (`registerOutboxJobs({ upload })`, e.g. plugin-media's upload; a later job of the same name wins, and it returns the function that removes them). `setBrowserOutboxItems(store)`,
   before it's first used, keeps its items in another store (e.g. synced); files stay in IndexedDB.
 - `startOutboxRunner(outbox?, { pubkey?, intervalMs? })`: runs due items now, every 30 s (timed
   posts), when the browser comes online and when the connection changes; returns `stop()`.

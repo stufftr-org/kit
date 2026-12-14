@@ -1,4 +1,4 @@
-import type { NostrTag } from '@stufftr/core/types';
+import type { NostrTag } from '@stufftr/core/nostr/event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearDryRunEntries, getDryRunEntries, isDryRun, setDryRun } from './dryRun';
 import { fetchEvents, fetchEventsFromRelay } from './fetch';

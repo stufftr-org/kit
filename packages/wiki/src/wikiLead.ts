@@ -7,8 +7,9 @@
  * strips it, so it never ends up in a field's text.
  */
 
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { baseType } from '@stufftr/manifest/valueSchema';
+import { getField } from '@stufftr/plugins/fields';
 import { serializeForTable } from './infoboxTable';
 import { isRoleField } from './roleRefs';
 import type { WikiManifest } from './types';
@@ -17,11 +18,11 @@ const WIKI_KIND = 30818;
 
 /** A field the lead can show: mapped to wiki tags only (other than title and d), not a reference */
 const isTagOnly = (field: PostField): boolean => {
-  const targets = [field.mapTo].flat().filter((t) => t.kind === WIKI_KIND);
+  const targets = field.mapTo.filter((t) => t.kind === WIKI_KIND);
   return (
     targets.length > 0 &&
     targets.every((t) => t.target === 'tag' && t.tagName !== 'title' && t.tagName !== 'd') &&
-    field.type !== 'ref' &&
+    baseType(field.type) !== 'ref' &&
     !isRoleField(field)
   );
 };
@@ -38,7 +39,7 @@ const leadText = (field: PostField, value: unknown): string => {
     (v) => v !== undefined && v !== null && v !== ''
   );
   if (!items.length) return '';
-  const formatted = pluginRegistry.get(field.uiPlugin)?.formatValue?.(items)?.trim();
+  const formatted = getField(field.uiPlugin)?.formatValue?.(items)?.trim();
   return formatted || items.map(serializeForTable).join(', ');
 };
 

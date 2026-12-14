@@ -1,5 +1,5 @@
-import type { NostrPostManifest } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { registerField } from '@stufftr/plugins/fields';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   manifestToWikiEvent,
@@ -22,28 +22,38 @@ const beerManifest: NostrPostManifest = {
       type: 'string',
       uiPlugin: 'text',
       required: true,
-      mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 'title' },
+      mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 'title' }],
     },
     {
       id: 'style',
       type: 'enum',
       uiPlugin: 'select',
-      options: ['IPA', 'Stout', 'Double IPA'],
-      mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 't' },
+      input: { options: ['IPA', 'Stout', 'Double IPA'] },
+      mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 't' }],
     },
-    { id: 'abv', type: 'number', uiPlugin: 'number', mapTo: { kind: WIKI_KIND, target: 'table' } },
-    { id: 'ibu', type: 'number', uiPlugin: 'number', mapTo: { kind: WIKI_KIND, target: 'table' } },
+    {
+      id: 'abv',
+      type: 'number',
+      uiPlugin: 'number',
+      mapTo: [{ kind: WIKI_KIND, target: 'table' }],
+    },
+    {
+      id: 'ibu',
+      type: 'number',
+      uiPlugin: 'number',
+      mapTo: [{ kind: WIKI_KIND, target: 'table' }],
+    },
     {
       id: 'external_ids',
       type: 'string',
       uiPlugin: 'text',
-      mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 'i' },
+      mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 'i' }],
     },
     {
       id: 'description',
       type: 'string',
       uiPlugin: 'markdown',
-      mapTo: { kind: WIKI_KIND, target: 'content' },
+      mapTo: [{ kind: WIKI_KIND, target: 'content' }],
     },
   ],
 };
@@ -106,6 +116,37 @@ describe('manifestToWikiEvent', () => {
     expect(event.tags[0][0]).toBe('d');
   });
 
+  it('adds an alt tag (NIP-31) with the page title', () => {
+    const event = manifestToWikiEvent(beerManifest, beerFormData);
+    const alt = event.tags.filter((t) => t[0] === 'alt');
+    expect(alt).toHaveLength(1);
+    expect(alt[0]?.[1]).toContain('Pliny the Elder');
+  });
+
+  it('keeps an alt written by hand (a field mapped to the alt tag)', () => {
+    const withSummary = {
+      ...beerManifest,
+      fields: [
+        ...beerManifest.fields,
+        {
+          id: 'summary',
+          type: 'string' as const,
+          uiPlugin: 'text',
+          mapTo: [{ kind: 30818, target: 'tag' as const, tagName: 'alt' }],
+        },
+      ],
+    };
+    const event = manifestToWikiEvent(withSummary, {
+      ...beerFormData,
+      summary: 'A famous double IPA',
+    });
+    expect(event.tags.filter((t) => t[0] === 'alt')).toEqual([['alt', 'A famous double IPA']]);
+    const empty = manifestToWikiEvent(withSummary, { ...beerFormData, summary: '' });
+    const alt = empty.tags.filter((t) => t[0] === 'alt');
+    expect(alt).toHaveLength(1);
+    expect(alt[0]?.[1]).toContain('Pliny the Elder');
+  });
+
   it('emits title tag', () => {
     const event = manifestToWikiEvent(beerManifest, beerFormData);
     expect(event.tags.find((t) => t[0] === 'title')?.[1]).toBe('Pliny the Elder');
@@ -160,10 +201,12 @@ describe('enum fields', () => {
     id: 'style',
     type: 'enum' as const,
     uiPlugin: 'select',
-    options: [
-      { value: 'american-ipa', label: 'American IPA', group: '21. IPA', code: '21A' },
-      'other',
-    ],
+    input: {
+      options: [
+        { value: 'american-ipa', label: 'American IPA', group: '21. IPA', code: '21A' },
+        'other',
+      ],
+    },
   };
   const manifest: NostrPostManifest = {
     id: 'm',
@@ -173,10 +216,10 @@ describe('enum fields', () => {
         id: 'title',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 'title' },
+        mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 'title' }],
       },
-      { ...styleField, mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 't' } },
-      { ...styleField, id: 'style_row', mapTo: { kind: WIKI_KIND, target: 'table' } },
+      { ...styleField, mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 't' }] },
+      { ...styleField, id: 'style_row', mapTo: [{ kind: WIKI_KIND, target: 'table' }] },
     ],
   };
 
@@ -216,13 +259,13 @@ describe('references with a role', () => {
   });
   const refField = (id: string, label: string) => ({
     id,
-    type: 'ref' as const,
+    type: 'ref[]' as const,
     uiPlugin: 'wiki-entity-picker',
     mapTo: [
       { kind: WIKI_KIND, target: 'tag' as const, tagName: 'a' },
       { kind: WIKI_KIND, target: 'table' as const },
     ],
-    metadata: { label, multiple: true },
+    metadata: { label },
   });
   const manifest: NostrPostManifest = {
     id: 'beer',
@@ -232,7 +275,7 @@ describe('references with a role', () => {
         id: 'title',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 'title' },
+        mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 'title' }],
       },
       refField('breweries', 'Breweries'),
       refField('brewed_at', 'Brewed at'),
@@ -295,7 +338,7 @@ describe('references with a role', () => {
           id: 'brewery',
           type: 'ref',
           uiPlugin: 'ref-without-plugin',
-          mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 'a' },
+          mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 'a' }],
         },
       ],
     };
@@ -320,17 +363,16 @@ describe('a tags other fields skip', () => {
           id: 'site',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 'a' },
+          mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 'a' }],
         },
         {
           id: 'taprooms',
-          type: 'ref',
+          type: 'ref[]',
           uiPlugin: 'wiki-entity-picker',
           mapTo: [
             { kind: WIKI_KIND, target: 'tag', tagName: 'a' },
             { kind: WIKI_KIND, target: 'table' },
           ],
-          metadata: { multiple: true },
         },
       ],
     };
@@ -412,7 +454,7 @@ describe('wikiEventToManifestData', () => {
           id: 'brewer_note',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: WIKI_KIND, target: 'table' },
+          mapTo: [{ kind: WIKI_KIND, target: 'table' }],
         },
       ],
     };
@@ -432,7 +474,7 @@ describe('wikiEventToManifestData', () => {
           id: 'brewer_note',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: { kind: WIKI_KIND, target: 'table' },
+          mapTo: [{ kind: WIKI_KIND, target: 'table' }],
         },
       ],
     };
@@ -499,7 +541,7 @@ describe('wikiConfig identity generation', () => {
         id: 'name',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: WIKI_KIND, target: 'table' },
+        mapTo: [{ kind: WIKI_KIND, target: 'table' }],
       },
     ],
   };
@@ -564,13 +606,13 @@ describe('manifestToWikiEvent edge cases', () => {
         id: 'notes',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: WIKI_KIND, target: 'table' },
+        mapTo: [{ kind: WIKI_KIND, target: 'table' }],
       },
       {
         id: 'tags',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: WIKI_KIND, target: 'tag', tagName: 't' },
+        mapTo: [{ kind: WIKI_KIND, target: 'tag', tagName: 't' }],
       },
     ],
   };
@@ -595,13 +637,15 @@ describe('manifestToWikiEvent edge cases', () => {
   });
 });
 
+let unregister = () => {};
+
 describe('manifestToWikiEvent plugin extraTags', () => {
   afterEach(() => {
-    pluginRegistry.unregister('test-extra');
+    unregister();
   });
 
   it('emits extraTags once per field even with several tag targets', () => {
-    pluginRegistry.register({
+    unregister = registerField({
       id: 'test-extra',
       type: 'string',
       extraTags: () => [['i', 'ext:1']],
@@ -707,7 +751,7 @@ describe('manifest tags on wiki pages', () => {
     id: 'venue-entity-v1',
     version: '1.0.0',
     fields: [
-      { id: 'name', type: 'string', uiPlugin: 'text', mapTo: { kind: 30818, target: 'table' } },
+      { id: 'name', type: 'string', uiPlugin: 'text', mapTo: [{ kind: 30818, target: 'table' }] },
     ],
   } as NostrPostManifest;
 

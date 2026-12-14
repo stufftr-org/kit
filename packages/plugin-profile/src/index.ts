@@ -13,6 +13,8 @@ export {
   peopleOf,
   personFromText,
   personTag,
+  mentionsFromText,
+  profileActions,
   profilePlugin,
   withoutPerson,
   withPerson,
@@ -35,3 +37,4 @@ export {
   searchProfiles,
   shortNpub,
 } from './search';
+export { profileConsent, searchRelaysConsent } from './consent';

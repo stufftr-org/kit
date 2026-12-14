@@ -1,7 +1,14 @@
 import { sha256Hex } from '@stufftr/signer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deploySite } from './deploy';
-import { aggregateHash, isSiteName, siteUrl, snapshotUrl } from './site';
+import {
+  aggregateHash,
+  isSiteName,
+  siteTemplate,
+  siteUrl,
+  snapshotTemplate,
+  snapshotUrl,
+} from './site';
 
 const sha = (text: string) => sha256Hex(new TextEncoder().encode(text));
 const PUBKEY = '5cb8926e9443580638187403cf6e0696cb23be84f670040e1d46f4b52b3cf90c';
@@ -22,6 +29,14 @@ describe('site events', () => {
       'https://2b70n74ii1k0s96wxeqeihmf4c9wil2oueizx0du0hlfk2vwnggigs.nsite.lol/'
     );
     expect(snapshotUrl(`${'0'.repeat(63)}1`)).toBe(`https://v${'0'.repeat(49)}1.nsite.lol/`);
+  });
+
+  it('adds an alt tag (NIP-31) with the title, else the name', () => {
+    const alt = (tags: string[][]) => tags.find((t) => t[0] === 'alt')?.[1];
+    expect(alt(siteTemplate('gigs', [], 'x').tags)).toBe('Website: gigs');
+    expect(alt(snapshotTemplate(PUBKEY, 'gigs', [], 'x', { title: 'Gigs' }).tags)).toBe(
+      'Website: Gigs'
+    );
   });
 
   it('knows a site name', () => {

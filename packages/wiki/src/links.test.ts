@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { linkFromTemplate, manifestLinks } from './links';
 
 const btcMap = {
+  id: 'btc-map',
   label: 'BTC Map',
   url: 'https://btcmap.org/merchant/{i:osm}',
   when: { field: 'bitcoin', equals: 'yes' },
@@ -26,7 +27,7 @@ describe('linkFromTemplate', () => {
   });
 
   it('fills and encodes field placeholders', () => {
-    const search = { label: 'Search', url: 'https://example.org/?q={name}' };
+    const search = { id: 'search', label: 'Search', url: 'https://example.org/?q={name}' };
     expect(linkFromTemplate(search, [], { name: 'Café Louvre' })?.url).toBe(
       'https://example.org/?q=Caf%C3%A9%20Louvre'
     );
@@ -45,13 +46,16 @@ describe('manifestLinks', () => {
       id: 'style',
       type: 'enum' as const,
       uiPlugin: 'select',
-      mapTo: { kind: 30818, target: 'tag' as const, tagName: 't' },
-      options: [
-        { value: 'american-ipa', label: 'American IPA', code: '21A', category: '21' },
-        { value: 'italian-grape-ale', label: 'Italian Grape Ale', code: 'X3' },
-      ],
+      input: {
+        options: [
+          { value: 'american-ipa', label: 'American IPA', code: '21A', category: '21' },
+          { value: 'italian-grape-ale', label: 'Italian Grape Ale', code: 'X3' },
+        ],
+      },
+      mapTo: [{ kind: 30818, target: 'tag' as const, tagName: 't' }],
     };
     const bjcp = {
+      id: 'bjcp',
       label: 'BJCP',
       url: 'https://www.bjcp.org/style/2021/{style.category}/{style.code}/',
     };
@@ -60,5 +64,19 @@ describe('manifestLinks', () => {
     );
     expect(linkFromTemplate(bjcp, [], { style: 'italian-grape-ale' }, [style])).toBeUndefined();
     expect(linkFromTemplate(bjcp, [], {}, [style])).toBeUndefined();
+  });
+});
+
+describe('derived links are web links (#651)', () => {
+  it('drops a link a placeholder turns into another scheme', () => {
+    const template = { id: 'x', label: 'X', url: '{site}' };
+    expect(linkFromTemplate(template, [], { site: 'javascript:alert(1)' })).toBeUndefined();
+    expect(linkFromTemplate(template, [], { site: 'data:text/html,x' })).toBeUndefined();
+    expect(
+      linkFromTemplate({ ...template, url: 'https://x.org/{site}' }, [], { site: 'a' })
+    ).toEqual({
+      url: 'https://x.org/a',
+      provider: 'X',
+    });
   });
 });

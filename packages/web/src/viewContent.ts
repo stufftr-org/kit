@@ -3,10 +3,10 @@
  * references in place, the way other Nostr clients show a kind 1 note.
  */
 
-import { blossomFallbacks, blossomHash } from '@stufftr/core/blossom';
-import { decodeNaddr } from '@stufftr/core/nip19';
-import type { NoteToken } from '@stufftr/core/noteContent';
-import { kindViewFor, linkViewFor } from '@stufftr/plugins/entities';
+import { blossomFallbacks, blossomHash } from '@stufftr/core/nostr/blossom';
+import { decodeNaddr } from '@stufftr/core/nostr/nip19';
+import type { NoteToken } from '@stufftr/core/nostr/noteContent';
+import { viewForKind, viewForLink } from '@stufftr/plugins/views';
 import { fetchBlossomServers, type NostrProfile } from '@stufftr/signer';
 import { html, type TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
@@ -102,8 +102,8 @@ const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateRes
     case 'nostr': {
       // An event a domain package shows (calendar event, list, wiki page): its view, not a link
       const address = token.id.startsWith('naddr1') ? decodeNaddr(token.id) : undefined;
-      const view = address ? kindViewFor(Number(address.split(':')[0])) : undefined;
-      if (address && view) {
+      const view = address ? viewForKind(Number(address.split(':')[0])) : undefined;
+      if (address && view?.tagName) {
         const tag = unsafeStatic(view.tagName);
         return staticHtml`<${tag} class="note-embed" .address=${address}></${tag}>`;
       }
@@ -121,8 +121,8 @@ const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateRes
 
 /** A link: the view a plugin registered for it (e.g. a YouTube player), else the link */
 const renderLink = (url: string): TemplateResult => {
-  const view = linkViewFor(url);
-  if (view) {
+  const view = viewForLink(url);
+  if (view?.tagName) {
     const tag = unsafeStatic(view.tagName);
     return staticHtml`<${tag} class="note-embed" .url=${url}></${tag}>`;
   }

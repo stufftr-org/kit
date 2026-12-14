@@ -10,15 +10,15 @@
  *   // Now geo plugin is available in composer/view automatically
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import { geoPlugin } from './core';
 
 // Import web components (side-effect: defines custom elements)
 import './web/input';
 import './web/view';
+import { registerField } from '@stufftr/plugins/fields';
 
 // Register the plugin with its web component tag names
-pluginRegistry.register({
+registerField({
   ...geoPlugin,
   inputTagName: 'str-geo-input',
   viewTagName: 'str-geo-view',

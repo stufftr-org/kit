@@ -21,7 +21,8 @@ All phases of development complete:
 
 | Package                 | Purpose                                             | Status      |
 | ----------------------- | --------------------------------------------------- | ----------- |
-| **@stufftr/core**    | Event coordination, manifest validation (zero deps) | ✅ Complete |
+| **@stufftr/manifest** | Event coordination, manifest validation (no UI)    | ✅ Complete |
+| **@stufftr/core**    | Nostr events, NIP helpers (zero deps)               | ✅ Complete |
 | **@stufftr/signer**  | NIP-07 signing, relay communication                 | ✅ Complete |
 | **@stufftr/plugins** | Plugin registry + interface with hooks              | ✅ Complete |
 | **@stufftr/web**     | Lit web components (composer, view, feed)           | ✅ Complete |
@@ -84,9 +85,9 @@ All phases of development complete:
      └────────────────┬──────────────────┘
                       │
      ┌────────────────▼──────────────────┐
-     │ @stufftr/core                 │
-     │ (Zero Dependencies)              │
+     │ @stufftr/manifest             │
      │ validation, coordination, NIP-78 │
+     │ on @stufftr/core (zero deps)  │
      └──────────────────────────────────┘
 ```
 
@@ -139,7 +140,7 @@ All phases of development complete:
 ## Architecture
 
 ```
-@stufftr/core (Headless - COMPLETE ✅)
+@stufftr/core → @stufftr/manifest (Headless - COMPLETE ✅)
     ↓
 @stufftr/plugins (Complete ✅)
     ↓
@@ -150,7 +151,7 @@ All phases of development complete:
 
 ### What Each Package Does
 
-1. **@stufftr/core** ✅
+1. **@stufftr/manifest** ✅ (on **@stufftr/core**: events and NIP helpers, zero dependencies)
    - Pure TypeScript logic
    - Zero UI dependencies
    - Manifest parsing and validation
@@ -196,19 +197,20 @@ const manifest = {
       id: "rating",
       type: "number",
       uiPlugin: "stars",
-      mapTo: { kind: 1, target: "tag", tagName: "r" },
+      input: { value: { schema: { minimum: 1, maximum: 5 } } },
+      mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
     },
     {
       id: "text",
       type: "string",
       uiPlugin: "markdown",
-      mapTo: { kind: 1, target: "content" },
+      mapTo: [{ kind: 1, target: "content" }],
     },
     {
       id: "venueName",
       type: "string",
       uiPlugin: "text",
-      mapTo: { kind: 30078, target: "content", path: "venue.name" },
+      mapTo: [{ kind: 30078, target: "content", path: "venue.name" }],
     },
   ],
 };
@@ -260,9 +262,9 @@ The package.json exports are configured:
 Usage:
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/core/types";
-import { validateManifest } from "@stufftr/core/manifest";
-import { coordinateEvents } from "@stufftr/core/coordinator";
+import type { NostrPostManifest } from "@stufftr/manifest/types";
+import { validateManifest } from "@stufftr/manifest/manifest";
+import { coordinateEvents } from "@stufftr/manifest/coordinator";
 ```
 
 ## Next Steps
@@ -271,7 +273,7 @@ import { coordinateEvents } from "@stufftr/core/coordinator";
 
 All 4 packages are implemented and working:
 
-- ✅ @stufftr/core - Manifest system and event coordination
+- ✅ @stufftr/manifest - Manifest system and event coordination (on @stufftr/core)
 - ✅ @stufftr/plugins - 4 core plugins with registry
 - ✅ @stufftr/web - Web components with plugin integration
 - ✅ @stufftr/react - React wrappers with hooks
@@ -289,7 +291,7 @@ All 4 packages are implemented and working:
 
 2. **Testing & Stability**
 
-- Add unit tests for @stufftr/core validation functions
+- Add unit tests for @stufftr/manifest validation functions
 - Test EventCoordinator edge cases
 - Integration tests for manifest → events flow
 - E2E tests for web components and new scenario manifests

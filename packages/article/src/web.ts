@@ -2,14 +2,17 @@
  * @stufftr/article/web
  *
  * Importing this module defines <str-article> (one article by address) and makes it the kind
- * view of 30023 (`@stufftr/plugins/entities`): a post linking an article shows it.
+ * view of 30023 (`registerView`, `@stufftr/plugins/views`): a post linking an article shows it.
  */
 
-import { registerKindView } from '@stufftr/plugins/entities';
+// The article manifest's fields, loaded on demand
+import '@stufftr/plugin-date/stub';
+import '@stufftr/plugin-markdown/stub';
 import { ARTICLE_KIND } from './articleManifest';
 
 import './web/article';
+import { registerView } from '@stufftr/plugins/views';
 
-registerKindView({ kinds: [ARTICLE_KIND], tagName: 'str-article' });
+registerView({ id: 'str-article', target: { kinds: [ARTICLE_KIND] }, tagName: 'str-article' });
 
 export { NostrArticle } from './web/article';

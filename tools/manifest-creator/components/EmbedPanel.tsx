@@ -2,8 +2,8 @@
 
 /** Embed: the manifest on any site, as a snippet or a page put online (@stufftr/embed) */
 
-import type { NostrPostManifest } from '@stufftr/core/types';
 import type { NostrPostEmbed } from '@stufftr/embed/web';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { useEffect, useRef, useState } from 'react';
 
 export function EmbedPanel({

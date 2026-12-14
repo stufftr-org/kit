@@ -1,11 +1,12 @@
 // Entity manifests for plugins (the list field finding a venue type's lists)
-import '../entityManifests';
-import { registerKindView } from '@stufftr/plugins/entities';
+// The standard wiki manifest's content field, loaded on demand
+import '@stufftr/plugin-markdown/stub';
 import { WIKI_KIND } from '../nip54';
 import './wikiView';
+import { registerView } from '@stufftr/plugins/views';
 
 // A post linking a wiki page (`nostr:naddr…`) shows the page
-registerKindView({ kinds: [WIKI_KIND], tagName: 'str-wiki-view' });
+registerView({ id: 'str-wiki-view', target: { kinds: [WIKI_KIND] }, tagName: 'str-wiki-view' });
 
 export { NostrWikiView } from './wikiView';
 export { NostrWikiComposer } from './wikiComposer';

@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./osm', () => ({ fetchOsmElement: vi.fn() }));
 
-import { clearDryRunEntries, getDryRunEntries, setDryRun } from '@stufftr/signer';
-import { registerEntityManifest } from '@stufftr/wiki';
+import { registerManifest } from '@stufftr/manifest/registered';
+import { clearDryRunEntries, getDryRunEntries, publishEvent, setDryRun } from '@stufftr/signer';
 import { osm, venue, venueManifest } from './fixtures.testHelpers';
 import { fetchOsmElement } from './osm';
 import { syncVenueEntity } from './wikiSync';
@@ -33,14 +33,17 @@ class EmptyRelay {
 const pubkey = 'a'.repeat(64);
 const field = {
   id: 'venue',
-  type: 'geo',
+  type: 'geo[]',
   uiPlugin: 'venue',
-  metadata: { wikiEntity: 'venue-entity-test' },
+  input: { value: { schema: { maxItems: 1 } }, wikiEntity: 'venue-entity-test' },
 } as never;
+
+/** As `create-venue-page` publishes: with the real signer */
+const sync = () => syncVenueEntity(venue, field, { sync: true, publish: publishEvent });
 
 describe('syncVenueEntity in test mode', () => {
   beforeEach(() => {
-    registerEntityManifest(venueManifest);
+    registerManifest(venueManifest);
     vi.stubGlobal('WebSocket', EmptyRelay);
     let n = 0;
     window.nostr = {
@@ -58,7 +61,7 @@ describe('syncVenueEntity in test mode', () => {
   });
 
   it('logs the new venue page instead of publishing it, and links the post to it', async () => {
-    const tags = await syncVenueEntity(venue, field);
+    const tags = await sync();
     const [entry] = getDryRunEntries();
     expect(getDryRunEntries()).toHaveLength(1);
     expect(entry?.event.kind).toBe(30818);
@@ -66,8 +69,8 @@ describe('syncVenueEntity in test mode', () => {
   });
 
   it('finds the logged page on the next post instead of creating it again', async () => {
-    const first = await syncVenueEntity(venue, field);
-    const second = await syncVenueEntity(venue, field);
+    const first = await sync();
+    const second = await sync();
     expect(second).toEqual(first);
     expect(getDryRunEntries()).toHaveLength(1);
   });

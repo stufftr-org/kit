@@ -5,16 +5,18 @@
  * already shows are left out.
  */
 
-import { fieldOptionLabel } from '@stufftr/core/enumOptions';
-import { fieldLabel, viewFieldOrder } from '@stufftr/core/manifest';
-import { getFieldsByKind, getFieldTargets } from '@stufftr/core/manifestMappings';
-import { isShownInNote, type NoteToken } from '@stufftr/core/noteContent';
-import type { NostrPostManifest, PostField } from '@stufftr/core/types';
-import { pluginRegistry } from '@stufftr/plugins/registry';
+import { isShownInNote, type NoteToken } from '@stufftr/core/nostr/noteContent';
+import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
+import { fieldLabel, viewFieldOrder } from '@stufftr/manifest/manifest';
+import { getFieldsByKind, getFieldTargets } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { isListField } from '@stufftr/manifest/valueSchema';
+import { getField } from '@stufftr/plugins/fields';
+import type { FieldPlugin } from '@stufftr/plugins/types';
 import { html, nothing, type TemplateResult } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 
-type RegisteredPlugin = Exclude<ReturnType<typeof pluginRegistry.get>, undefined>;
+type RegisteredPlugin = FieldPlugin;
 
 export type TagPluginsInput = {
   kind: number;
@@ -50,11 +52,11 @@ const tagFieldMap = (manifest: NostrPostManifest | undefined, kind: number) => {
   if (!manifest) return map;
   const apart = shownApart(manifest);
   for (const field of getFieldsByKind(manifest, kind, [kind])) {
-    if (Array.isArray(field.mapTo) || apart.has(field.id)) continue;
-    if (field.mapTo.target === 'tag' && field.mapTo.tagName) {
-      const fields = map.get(field.mapTo.tagName) ?? [];
+    if (apart.has(field.id)) continue;
+    if (field.target.target === 'tag' && field.target.tagName) {
+      const fields = map.get(field.target.tagName) ?? [];
       fields.push(field);
-      map.set(field.mapTo.tagName, fields);
+      map.set(field.target.tagName, fields);
     }
   }
   return map;
@@ -92,9 +94,8 @@ const resolveTagPluginValue = (
   const resolved = plugin.resolveFromTags?.(tags, field);
   if (resolved !== undefined) return resolved;
   if (field.uiPlugin === 'geo') return values.reduce((a, b) => (a.length >= b.length ? a : b));
-  if (values.length > 1 || field.uiPlugin === 'hashtag' || field.uiPlugin === 'media') {
-    return values;
-  }
+  // A list field holds a list, also of one (#651)
+  if (values.length > 1 || isListField(field)) return values;
   return deserializeTagValue(plugin, field, values[0] ?? '');
 };
 
@@ -127,11 +128,11 @@ const renderTagField = (
   tags: string[][],
   author?: string
 ): TemplateResult | undefined => {
-  const plugin = pluginRegistry.get(field.uiPlugin);
+  const plugin = getField(field.uiPlugin);
   if (!plugin) {
     // A field of one value shows its own, the first: later tags of the name are plugins' extra
     // tags (e.g. a venue's `location` after a gig's place text)
-    const own = field.metadata?.multiple === true ? values : values.slice(0, 1);
+    const own = isListField(field) ? values : values.slice(0, 1);
     return BUILT_IN_INPUTS.has(field.uiPlugin)
       ? renderPlainTagField(field, tagName, own)
       : undefined;
@@ -183,7 +184,7 @@ const renderContent = (
   text: string | undefined,
   content: TemplateResult | typeof nothing | undefined
 ): TemplateResult | undefined => {
-  const viewTagName = field ? pluginRegistry.get(field.uiPlugin)?.viewTagName : undefined;
+  const viewTagName = field ? getField(field.uiPlugin)?.viewTagName : undefined;
   if (field && viewTagName && text) {
     const viewTag = unsafeStatic(viewTagName);
     return staticHtml`<${viewTag} .value=${text} .field=${field}></${viewTag}>`;
@@ -196,7 +197,7 @@ const renderContent = (
  * Aggregates multi-value tags (hashtags, media) into arrays.
  * Skips fields without a plugin view (built-in inputs show as text), hidden in view, or in
  * `excludeFields`. A `title` comes first; the rest follow the manifest's view order
- * (`viewOrder`, else field order), the text where its content field is (else first).
+ * (`view.order`, else field order), the text where its content field is (else first).
  */
 export const renderTagPlugins = ({
   kind,

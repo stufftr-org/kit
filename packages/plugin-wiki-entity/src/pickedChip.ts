@@ -3,7 +3,8 @@
  *
  * A picked entity shows its name and slug; an unlinked one (no page yet, e.g. a performer read
  * from a post) shows its name with "Create page", which opens the create dialog with its name
- * and links filled in. One whose page was found automatically says how, to check it in its
+ * and links filled in; one filled in there already says its page is published with the post, with
+ * "Edit page" (#668). One whose page was found automatically says how, to check it in its
  * preview, where "It's them" / "Not them" confirm or drop the page (`renderMatchActions`).
  */
 
@@ -15,7 +16,7 @@ import type { WikiEntityPickerMessages } from './pickerMessages';
 export interface PickedChipActions {
   messages: WikiEntityPickerMessages;
   onRemove: () => void;
-  /** Creates the page of an unlinked entity */
+  /** Creates the page of an unlinked entity, or edits the one filled in */
   onCreate: () => void;
   /** The preview button of a picked entity */
   preview: (dTag: string) => unknown;
@@ -35,8 +36,8 @@ export const renderPickedChip = (
     <span class="selected-name">${entity.displayName ?? entity.dTag}</span>
     ${
       entity.unlinked
-        ? html`<span class="selected-slug">${m.noPage}</span>
-            <button type="button" class="chip-create str-button str-text str-small" part="button" @click=${onCreate}>${m.createPage}</button>`
+        ? html`<span class="selected-slug">${entity.filled ? m.pageWithPost : m.noPage}</span>
+            <button type="button" class="chip-create str-button str-text str-small" part="button" @click=${onCreate}>${entity.filled ? m.editPage : m.createPage}</button>`
         : html`<span class="selected-slug"
               >${entity.match ? m.foundBy(entity.match.by) : entity.dTag}</span
             >${preview(entity.dTag)}`

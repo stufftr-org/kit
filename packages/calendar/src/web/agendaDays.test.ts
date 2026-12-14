@@ -33,7 +33,7 @@ const ctx: FeedThreadContext = {
         id: 'title',
         type: 'string',
         uiPlugin: 'text',
-        mapTo: { kind: 31922, target: 'tag', tagName: 'title' },
+        mapTo: [{ kind: 31922, target: 'tag', tagName: 'title' }],
       },
     ],
   },

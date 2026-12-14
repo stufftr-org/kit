@@ -11,7 +11,6 @@
  *   // Now markdown plugin is available in composer/view automatically
  */
 
-import { pluginRegistry } from '@stufftr/plugins/registry';
 import { markdownPlugin } from './core';
 
 // Import web components (side-effect: defines custom elements)
@@ -20,9 +19,10 @@ import './web/live';
 import './web/toolbar';
 import './web/view';
 import './web/wysiwyg';
+import { registerField } from '@stufftr/plugins/fields';
 
 // Register the plugin with its web component tag names
-pluginRegistry.register({
+registerField({
   ...markdownPlugin,
   inputTagName: 'str-markdown-input',
   viewTagName: 'str-markdown-view',

@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/signer', () => import('../testRelay.testHelpers').then((m) => m.signerMock));
 
-import { provideEntityManifests } from '@stufftr/plugins/entities';
 import { createList } from '../lists';
 import { relay } from '../testRelay.testHelpers';
 import './listSave';
@@ -123,11 +122,6 @@ const venueManifest = {
   fields: [],
 };
 
-// What @stufftr/wiki provides: inline manifests resolve to themselves
-provideEntityManifests({
-  resolve: async (ref) => (typeof ref === 'object' ? (ref as never) : undefined),
-});
-
 describe('preset lists', () => {
   it('<str-list-save> offers the manifest presets first and creates one when ticked', async () => {
     const el = document.createElement('str-list-save');
@@ -155,11 +149,11 @@ describe('preset lists', () => {
   it("<str-list-input> offers the saved field's presets and emits the choices", async () => {
     await import('./listInput');
     const el = document.createElement('str-list-input');
-    el.field = { id: 'lists', metadata: { saveField: 'venue' } } as never;
+    el.field = { id: 'lists', input: { saveField: 'venue' } } as never;
     el.manifest = {
       id: 'review',
       version: '1',
-      fields: [{ id: 'venue', metadata: { wikiEntity: venueManifest } }],
+      fields: [{ id: 'venue', input: { wikiEntity: venueManifest } }],
     } as never;
     document.body.append(el);
     await settle();
@@ -199,11 +193,11 @@ describe('loading', () => {
     );
     await import('./listInput');
     const el = document.createElement('str-list-input');
-    el.field = { id: 'lists', metadata: { saveField: 'venue' } } as never;
+    el.field = { id: 'lists', input: { saveField: 'venue' } } as never;
     el.manifest = {
       id: 'review',
       version: '1',
-      fields: [{ id: 'venue', metadata: { wikiEntity: venueManifest } }],
+      fields: [{ id: 'venue', input: { wikiEntity: venueManifest } }],
     } as never;
     document.body.append(el);
     await settle();
