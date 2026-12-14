@@ -78,6 +78,8 @@ export interface ChatMessages {
   forwardTo: (name: string) => string;
   /** Before forwarding to a chat that protects less */
   forwardLess: string;
+  /** Some of several messages went: choosing the chat again sends the rest */
+  forwardedSome: (sent: number, total: number, reason: string) => string;
   save: string;
   // Info
   from: string;
@@ -288,6 +290,8 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   forward: 'Forward',
   forwardTo: (name) => `Forward to ${name}`,
   forwardLess: 'This chat protects messages less than the one it comes from. Forward it anyway?',
+  forwardedSome: (sent, total, reason) =>
+    `Forwarded ${sent} of ${total}, then this didn't work: ${reason}. Choose the chat again to send the rest.`,
   save: 'Save file',
   from: 'From',
   sentAt: 'Sent',

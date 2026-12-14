@@ -169,6 +169,8 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
 - `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`), so a reload or a link
   opens it, and Back goes to the list.
 - `forwardMessage(chat, message, to)`: sends it to another chat as the user's own, files included.
+  `forwardMessages(chat, items, to, sent?)` forwards several in order; when one fails it stops and
+  says which went (`sent`), so trying again with them sends only the rest.
   `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.
 - `pageChat()`: the chat of whoever is signed in on the page (NIP-07). `accountChat(pubkey, signer)`:
   another account's; `closeChat(pubkey)` stops it. Messages are kept in IndexedDB;

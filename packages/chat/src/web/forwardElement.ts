@@ -6,7 +6,7 @@
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { forwardMessage } from '../browser/forward';
+import { forwardMessages } from '../browser/forward';
 import type { Chat, ConversationSummary } from '../chat';
 import { matchesSearch } from '../listFilter';
 import { conversationName, conversationPicture } from '../people';
@@ -37,6 +37,9 @@ export class StrChatForward extends StrElement {
     this._list = (await this.chat?.list()) ?? [];
   }
 
+  /** Messages already forwarded, by the chat they went to: trying again sends only the rest */
+  _sent = new Map<string, ReadonlySet<string>>();
+
   async _forward({ conversation, level }: ConversationSummary): Promise<void> {
     const { chat, entry, entries, messages: m } = this;
     const list = entries?.length ? entries : entry ? [entry] : [];
@@ -44,16 +47,22 @@ export class StrChatForward extends StrElement {
     if (!isAtLeast(level, this.level) && !confirm(m.forwardLess)) return;
     this._busy = true;
     this._error = '';
-    for (const item of list) {
-      const sent = await forwardMessage(chat, item.message, conversation.id, item.text);
-      if (!sent.success) {
-        this._busy = false;
-        this._error = m.failed(sent.error.message);
-        return;
-      }
-    }
+    const { sent, result } = await forwardMessages(
+      chat,
+      list,
+      conversation.id,
+      this._sent.get(conversation.id)
+    );
     this._busy = false;
-    this.dispatchEvent(new Event('close'));
+    if (result.success) {
+      this.dispatchEvent(new Event('close'));
+      return;
+    }
+    this._sent.set(conversation.id, sent);
+    this._error =
+      sent.size > 0
+        ? m.forwardedSome(sent.size, list.length, result.error.message)
+        : m.failed(result.error.message);
   }
 
   override render() {
