@@ -1,5 +1,7 @@
 /** Builds the `RowContext` for `<str-chat>` so `chatElement.ts` stays focused on state and layout */
 
+import '@stufftr/ui/web/snackbar';
+import { html, nothing } from 'lit';
 import { copyText } from '../browser/forward';
 import type { Chat } from '../chat';
 import { actionForMessage, type NavCommand, stepMessage } from '../keyboardNav';
@@ -8,9 +10,11 @@ import { joinSelectedText, toggleSelected } from '../selection';
 import { hideMessages, togglePinnedMessage } from '../settings';
 import { timeline } from '../timeline';
 import type { Conversation, SecurityLevel } from '../types';
+import { actionDialog, chatRenameDialog, inviteDialog } from './chatDialogs';
 import type { NostrChat } from './chatElement';
 import { showMessage } from './messageList';
 import type { RowContext } from './messageRow';
+import { pinnedBar } from './pinnedBar';
 
 export function buildRowContext(
   element: NostrChat,
@@ -18,7 +22,10 @@ export function buildRowContext(
   conversation: Conversation,
   level: SecurityLevel
 ): RowContext {
-  const hidden = new Set(element._settings.hiddenMessages ?? []);
+  const hidden = new Set([
+    ...(element._settings.hiddenMessages ?? []),
+    ...element._pendingDelete.pendingIds(conversation.id),
+  ]);
   const entries = timeline(chat.messages(conversation.id), chat.pubkey).filter(
     (e) => !hidden.has(e.message.id)
   );
@@ -48,10 +55,7 @@ export function buildRowContext(
       },
       send: (draft) => void element._send(draft),
       remove: (message) => void element._send(deletion(message)),
-      hideForMe: (message) =>
-        void element._configure({
-          hiddenMessages: hideMessages(element._settings.hiddenMessages, [message.id]),
-        }),
+      hideForMe: (message) => element._queueDeleteForMe([message.id]),
       togglePin: (message) =>
         void element._configure({
           pinnedMessages: togglePinnedMessage(element._settings.pinnedMessages, message.id),
@@ -143,15 +147,96 @@ export function selectionActions(
       const ids = [...(element._selected ?? [])];
       element._selected = undefined;
       if (ids.length === 0) return;
-      void element._configure({
-        hiddenMessages: hideMessages(element._settings.hiddenMessages, ids),
-      });
+      element._queueDeleteForMe(ids);
     },
     cancel: () => {
       element._selected = undefined;
     },
   };
 }
+
+/** Commits a flushed pending delete batch to `chat.configure` (#548) */
+export async function commitPendingDelete(
+  element: NostrChat,
+  conversationId: string,
+  ids: readonly string[]
+): Promise<void> {
+  const chat = element._chat;
+  if (!chat || ids.length === 0) return;
+  const current = await chat.settings(conversationId);
+  await chat.configure(conversationId, {
+    hiddenMessages: hideMessages(current.hiddenMessages, ids),
+  });
+  if (element._open?.id === conversationId) {
+    element._settings = await chat.settings(conversationId);
+  }
+}
+
+/** Undo snackbar for pending delete-for-me (#548) */
+export const deleteUndoSnackbar = (element: NostrChat) => html`<str-snackbar
+  .open=${element._undoCount > 0}
+  .message=${element._m.deletedForMe(element._undoCount)}
+  .action=${element._m.undo}
+  undo-shortcut
+  @action=${() => element._undoDeleteForMe()}
+  @dismiss=${() => element._flushPendingDelete()}
+></str-snackbar>`;
+
+/** Renders the active dialog (action panel, rename/nickname, or invite) for `<str-chat>` */
+export const renderChatDialogs = (element: NostrChat) => {
+  if (element._panel) {
+    return actionDialog(element._panel, () => {
+      element._panel = undefined;
+    });
+  }
+  if (element._renaming) {
+    const target = element._renaming;
+    const value =
+      target.kind === 'chat'
+        ? (element._settings.title ?? '')
+        : (element._chat?.nicknames()[target.pubkey] ?? '');
+    return chatRenameDialog(target, value, element._m, {
+      save: (next) => {
+        element._renaming = undefined;
+        if (target.kind === 'chat') void element._configure({ title: next.trim() });
+        else void element._chat?.setNickname(target.pubkey, next);
+      },
+      close: () => {
+        element._renaming = undefined;
+      },
+    });
+  }
+  return element._inviting
+    ? inviteDialog(element._m, {
+        add: (people) => void element._invite(people),
+        close: () => {
+          element._inviting = false;
+        },
+      })
+    : nothing;
+};
+
+/** Renders the pinned messages banner for `<str-chat>` */
+export const renderPinnedBar = (
+  element: NostrChat,
+  entries: ReadonlyMap<string, ReturnType<typeof timeline>[number]>
+) =>
+  pinnedBar({
+    pinnedIds: element._settings.pinnedMessages ?? [],
+    entries,
+    index: element._pinIndex,
+    messages: element._m,
+    on: {
+      jump: (id) => showMessage(element, id),
+      next: () => {
+        element._pinIndex += 1;
+      },
+      unpin: (id) =>
+        void element._configure({
+          pinnedMessages: togglePinnedMessage(element._settings.pinnedMessages, id),
+        }),
+    },
+  });
 
 /** Opens the person details dialog for `pubkey` (#576) */
 export function showPersonDetails(element: NostrChat, chat: Chat, pubkey: string): void {

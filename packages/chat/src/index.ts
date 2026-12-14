@@ -100,6 +100,11 @@ export {
 } from './openConversation';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
 export { chatHistoryPart } from './ownHistory';
+export {
+  createPendingDelete,
+  type PendingDelete,
+  type PendingDeleteBatch,
+} from './pendingDelete';
 export { conversationName, conversationPicture, nameOf, pictureOf, profileNameOf } from './people';
 export { followRelays, INBOX_RELAYS_KIND, inboxRelays, sendTo } from './relays';
 export { draftToRumor, makeRumor, parseRumor } from './rumor';

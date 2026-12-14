@@ -10,12 +10,14 @@ import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { MessageAction } from '../actions';
 import { guestChat, isGuest, pageChat } from '../browser/chats';
+import { onPageLeave } from '../browser/pageLeave';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
 import { createDraftSync, refreshOpenSettings } from '../draftSync';
 import type { NavCommand } from '../keyboardNav';
 import { type OpenedConversation, openConversation, parsePeople } from '../openConversation';
-import { type ChatSettings, togglePinnedMessage } from '../settings';
+import { createPendingDelete } from '../pendingDelete';
+import type { ChatSettings } from '../settings';
 import type { TimelineEntry } from '../timeline';
 import type {
   ChatMessage,
@@ -27,18 +29,16 @@ import type {
 } from '../types';
 import { ChatElement } from './chatBase';
 import { type ChatConfig, configProperties } from './chatConfig';
-import {
-  actionDialog,
-  inviteDialog,
-  renameDialog,
-  upgradeOffer,
-  withoutConversation,
-} from './chatDialogs';
+import { type RenameTarget, upgradeOffer, withoutConversation } from './chatDialogs';
 import { chatHeader, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
 import {
   buildRowContext,
+  commitPendingDelete,
+  deleteUndoSnackbar,
   handleNavCommand,
+  renderChatDialogs,
+  renderPinnedBar,
   selectionActions,
   showPersonDetails,
 } from './chatRowContext';
@@ -48,7 +48,6 @@ import './inputElement';
 import { messageList, showMessage } from './messageList';
 import './waitingElement';
 import type { Action } from '@stufftr/plugins/actions';
-import { pinnedBar } from './pinnedBar';
 import { selectionBar } from './selectionBar';
 import { selectionBarStyles } from './selectionBarStyles';
 
@@ -92,15 +91,18 @@ export class NostrChat extends ChatElement {
   @state() _notice = '';
   @state() _upgrade?: TransportId;
   @state() _inviting = false;
-  @state() _renaming?: { kind: 'chat' } | { kind: 'nickname'; pubkey: string };
+  @state() _renaming?: RenameTarget;
   @state() _pinIndex = 0;
   @state() _navId?: string;
   @state() _selected?: Set<string>;
+  @state() _undoCount = 0;
   /** What an action shows in a dialog */
   @state() _panel?: { label: string; view: HTMLElement };
   _unwatch?: () => void;
+  _unleave?: () => void;
   _asked = '';
   _draftSync = createDraftSync();
+  _pendingDelete = createPendingDelete((id, ids) => void commitPendingDelete(this, id, ids));
 
   get _open(): Conversation | undefined {
     const opened = this._opened;
@@ -132,8 +134,19 @@ export class NostrChat extends ChatElement {
     void this._openAsked();
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._unleave = onPageLeave(() => {
+      this._draftSync.flush();
+      this._flushPendingDelete();
+    });
+  }
+
   override disconnectedCallback(): void {
+    this._unleave?.();
+    this._unleave = undefined;
     this._draftSync.flush();
+    this._flushPendingDelete();
     super.disconnectedCallback();
     this._unwatch?.();
     this._asked = '';
@@ -180,6 +193,7 @@ export class NostrChat extends ChatElement {
   async _show(opened: OpenedConversation): Promise<void> {
     const chat = this._chat;
     this._draftSync.flush();
+    this._flushPendingDelete();
     this._unwatch?.();
     this._unwatch = undefined;
     this._upgrade = undefined;
@@ -356,46 +370,23 @@ export class NostrChat extends ChatElement {
     this._showPanel(item.label ?? item.id, await menuItemView(item, chat, open, this._m));
   }
 
-  _dialogs() {
-    if (this._panel) {
-      return actionDialog(this._panel, () => {
-        this._panel = undefined;
-      });
-    }
-    if (this._renaming) {
-      const target = this._renaming;
-      const isChat = target.kind === 'chat';
-      const value = isChat
-        ? (this._settings.title ?? '')
-        : (this._chat?.nicknames()[target.pubkey] ?? '');
-      return renameDialog(
-        {
-          heading: isChat ? this._m.renameChat : this._m.setNickname,
-          label: isChat ? this._m.chatName : this._m.nickname,
-          hint: this._m.chatNameHint,
-          value,
-          save: this._m.saveName,
-        },
-        {
-          save: (next) => {
-            this._renaming = undefined;
-            if (isChat) void this._configure({ title: next.trim() });
-            else void this._chat?.setNickname(target.pubkey, next);
-          },
-          close: () => {
-            this._renaming = undefined;
-          },
-        }
-      );
-    }
-    return this._inviting
-      ? inviteDialog(this._m, {
-          add: (people) => void this._invite(people),
-          close: () => {
-            this._inviting = false;
-          },
-        })
-      : nothing;
+  _queueDeleteForMe(ids: readonly string[]): void {
+    const open = this._open;
+    if (!open) return;
+    const queued = this._pendingDelete.queue(open.id, ids);
+    this._undoCount = queued?.ids.length ?? 0;
+    this.requestUpdate();
+  }
+
+  _undoDeleteForMe(): void {
+    this._pendingDelete.undo();
+    this._undoCount = 0;
+    this.requestUpdate();
+  }
+
+  _flushPendingDelete(): void {
+    this._pendingDelete.flush();
+    this._undoCount = 0;
   }
 
   _without() {
@@ -453,26 +444,7 @@ export class NostrChat extends ChatElement {
       },
     })}
       ${this._upgrade ? upgradeOffer(m, () => void this._switchTo(this._upgrade ?? '', conversation.members)) : nothing}
-      ${
-        rowContext
-          ? pinnedBar({
-              pinnedIds: this._settings.pinnedMessages ?? [],
-              entries: rowContext.entries,
-              index: this._pinIndex,
-              messages: m,
-              on: {
-                jump: (id) => showMessage(this, id),
-                next: () => {
-                  this._pinIndex += 1;
-                },
-                unpin: (id) =>
-                  void this._configure({
-                    pinnedMessages: togglePinnedMessage(this._settings.pinnedMessages, id),
-                  }),
-              },
-            })
-          : nothing
-      }
+      ${rowContext ? renderPinnedBar(this, rowContext.entries) : nothing}
       <div class="scroll">${rowContext ? messageList(rowContext) : nothing}</div>
       ${notice}${
         this._selected && rowContext
@@ -485,7 +457,7 @@ export class NostrChat extends ChatElement {
             ? nothing
             : chatInputView(this, conversation, level)
       }
-      ${this._dialogs()}`;
+      ${renderChatDialogs(this)}${deleteUndoSnackbar(this)}`;
   }
 }
 

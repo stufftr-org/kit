@@ -61,6 +61,8 @@ export interface ChatMessages {
   edit: string;
   delete: string;
   deleteForMe: string;
+  deletedForMe: (count: number) => string;
+  undo: string;
   pinMessage: string;
   unpinMessage: string;
   pinnedMessage: string;
@@ -275,6 +277,9 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   edit: 'Edit',
   delete: 'Delete',
   deleteForMe: 'Delete for me',
+  deletedForMe: (count) =>
+    count === 1 ? 'Message deleted for you' : `${count} messages deleted for you`,
+  undo: 'Undo',
   pinMessage: 'Pin message',
   unpinMessage: 'Unpin message',
   pinnedMessage: 'Pinned',

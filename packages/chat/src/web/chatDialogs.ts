@@ -50,6 +50,26 @@ export const renameDialog = (
   </form>
 </str-dialog>`;
 
+export type RenameTarget = { kind: 'chat' } | { kind: 'nickname'; pubkey: string };
+
+/** Builds the rename-chat or set-nickname dialog for `<str-chat>` */
+export const chatRenameDialog = (
+  target: RenameTarget,
+  currentValue: string,
+  m: ChatMessages,
+  on: { save: (value: string) => void; close: () => void }
+) =>
+  renameDialog(
+    {
+      heading: target.kind === 'chat' ? m.renameChat : m.setNickname,
+      label: target.kind === 'chat' ? m.chatName : m.nickname,
+      hint: m.chatNameHint,
+      value: currentValue,
+      save: m.saveName,
+    },
+    on
+  );
+
 export const upgradeOffer = (m: ChatMessages, use: () => void) => html`<div
   class="notice str-message str-success"
 >
