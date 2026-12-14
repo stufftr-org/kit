@@ -540,12 +540,18 @@ alt: "Review of {venue}",
 publishFormats: [{ id: "app-data", label: "App data", kinds: [30078], alt: "Review of {venue}: {rating}/5" }],
 ```
 
-Kind 1 gets none (its content is the text), nor an event that already has an `alt`: to let the
-author write it by hand, map a field to the tag (`mapTo: [{ kind: 30818, target: "tag", tagName:
-"alt" }]`); an empty field falls back to the template or the generated text. Wiki pages built from a manifest (`manifestToWikiEvent`) get it the same way. Outside manifests:
-a published manifest's `alt` is `Form for posts (stufftr manifest): <name>. <description>`
-(`manifestAlt`), a site's (NIP-5A) `Website: <title>`. Encrypted events of private spaces and chats
-get none, so they show nothing of what they hold.
+Where an event's `alt` comes from, first match wins:
+
+1. **By hand:** a field mapped to the tag, e.g. a "Summary for other apps" field
+   (`mapTo: [{ kind: 30818, target: "tag", tagName: "alt" }]`). An empty field falls back to 2 or 3.
+2. **The manifest's template:** the publish format's `alt`, else the top-level `alt` (above).
+3. **Generated** (below).
+
+Kind 1 gets none: its content is the text. Wiki pages built from a manifest (`manifestToWikiEvent`)
+get one the same way as the coordinator's events. Outside manifests, a published manifest's `alt` is
+`Form for posts (stufftr manifest): <name>. <description>` (`manifestAlt`), and a site's (NIP-5A)
+`Website: <title>`. Encrypted events of private spaces and chats get none, so they show nothing of
+what they hold.
 
 Without a template, the `alt` is generated: the manifest's `metadata.name`, then the title (from
 `wikiConfig.titleTemplate`, else the first text field), then the other fields shown in views
