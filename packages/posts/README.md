@@ -108,6 +108,10 @@ const stop = onAdvancedModeChange((on) => render(on)); // here and in other tabs
 Pass it to publishing yourself with `publishWithHooks({ ..., advanced: advancedMode() })`. Without
 `localStorage` it is off.
 
+A switch for it warns before turning it on: a manifest could then replace the profile, follow or
+relay list, or delete posts. `DEFAULT_ADVANCED_MODE_MESSAGES` (main entry, `AdvancedModeMessages`)
+has the switch's label, that warning, its buttons and the line shown while it is on.
+
 ## Post presets
 
 A composer's setup saved under a name, picked e.g. when something is shared into the app: its

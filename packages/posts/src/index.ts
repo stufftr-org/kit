@@ -187,3 +187,8 @@ export {
   sharedFormData,
   validatePreset,
 } from './presets';
+// The text of an advanced mode switch, its warning included (#671)
+export {
+  type AdvancedModeMessages,
+  DEFAULT_ADVANCED_MODE_MESSAGES,
+} from './advancedModeMessages';

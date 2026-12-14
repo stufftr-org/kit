@@ -230,6 +230,7 @@ export {
   buildReply,
   buildReplyTarget,
   buildThreads,
+  DEFAULT_ADVANCED_MODE_MESSAGES,
   DEFAULT_PUBLISH_MESSAGES,
   draftForComposer,
   draftTitle,

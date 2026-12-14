@@ -525,7 +525,8 @@ uses it.
 - `validateAndCoordinate`, `publishWithHooks`, `signAndPublishBundle`, `DEFAULT_PUBLISH_MESSAGES`,
   `PublishMessages`: publishing a post made with a manifest
 - `advancedMode()`, `setAdvancedMode(on)`, `onAdvancedModeChange(listener)`: the device's advanced
-  mode, which every composer follows (manifests may publish any kind)
+  mode, which every composer follows (manifests may publish any kind); `DEFAULT_ADVANCED_MODE_MESSAGES`:
+  a switch's text and the warning to show before turning it on
 - `buildReply`, `ReplyTarget`, `buildReplyTarget`, `buildThreads`, `FeedThread`,
   `buildReactionEvent`, `publishReaction`: replies, threads, reactions
 - `buildFeedFilters`, `interactionFilters`, `fetchFeedEvents`: feeds and their interactions
