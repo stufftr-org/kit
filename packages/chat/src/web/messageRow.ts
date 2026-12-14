@@ -19,12 +19,14 @@ export interface RowContext extends BodyContext {
   canWrite: boolean;
   /** The conversation's entries by message id, for quotes */
   entries: ReadonlyMap<string, TimelineEntry>;
+  pinnedIds?: ReadonlySet<string>;
   on: {
     react: (message: ChatMessage, emoji: string, image?: string) => void;
     reply: (entry: TimelineEntry) => void;
     edit: (entry: TimelineEntry) => void;
     remove: (message: ChatMessage) => void;
     hideForMe: (message: ChatMessage) => void;
+    togglePin: (message: ChatMessage) => void;
     /** Sends the user's choice not to see the message, or its author */
     send: (draft: MessageDraft) => void;
     shareAgain: (message: ChatMessage) => void;
@@ -73,6 +75,7 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
         : nothing
     }
     ${text ? item(m.copy, () => void navigator.clipboard.writeText(text)) : nothing}
+    ${item(context.pinnedIds?.has(message.id) ? m.unpinMessage : m.pinMessage, () => on.togglePin(message))}
     ${messageItems(entry, context).map(({ label, run }) => item(label, run))}
     ${canWrite && typedContent(message) ? item(m.shareAgain, () => on.shareAgain(message)) : nothing}
     ${messageActionsFor(message, level).map((a) => item(a.label, () => on.act(a, message)))}

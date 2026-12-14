@@ -7,6 +7,7 @@ import {
   chatSyncPart,
   hideMessages,
   isMuted,
+  togglePinnedMessage,
   updateChatSettings,
 } from './settings';
 import { testAccount } from './testing';
@@ -98,5 +99,11 @@ describe('chat settings and draft sync (#641)', () => {
     expect(merged).toEqual(['m1', 'm2']);
     await updateChatSettings(store, pubkey, 'c1', { hiddenMessages: merged });
     expect((await chatSettings(store, pubkey, 'c1')).hiddenMessages).toEqual(['m1', 'm2']);
+  });
+
+  it('toggles pinnedMessages in order (#552)', () => {
+    expect(togglePinnedMessage(undefined, 'm1')).toEqual(['m1']);
+    expect(togglePinnedMessage(['m1'], 'm2')).toEqual(['m1', 'm2']);
+    expect(togglePinnedMessage(['m1', 'm2'], 'm1')).toEqual(['m2']);
   });
 });

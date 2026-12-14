@@ -11,17 +11,10 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { MessageAction } from '../actions';
 import { guestChat, isGuest, pageChat } from '../browser/chats';
 import type { Chat, ChatListener } from '../chat';
-import {
-  type ChatForm,
-  chatFormOf,
-  DEFAULT_CHAT_PLUGINS,
-  showsPlugin,
-  viewPluginsOf,
-} from '../chatForm';
+import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
 import { deletion, reaction, reshare } from '../messages';
 import { type OpenedConversation, openConversation, parsePeople } from '../openConversation';
-import { nameOf } from '../people';
-import { type ChatSettings, hideMessages } from '../settings';
+import { type ChatSettings, hideMessages, togglePinnedMessage } from '../settings';
 import { type TimelineEntry, timeline } from '../timeline';
 import type {
   ChatMessage,
@@ -37,13 +30,14 @@ import { actionDialog, inviteDialog, upgradeOffer, withoutConversation } from '.
 import { createDraftSync, refreshOpenSettings } from './chatDraft';
 import { chatHeader, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
-import { loadForm, sendFromInput } from './chatSend';
+import { chatInputView, loadForm } from './chatSend';
 import { chatStyles } from './chatStyles';
 import './inputElement';
 import { messageList, showMessage } from './messageList';
 import './waitingElement';
 import type { Action } from '@stufftr/plugins/actions';
 import type { RowContext } from './messageRow';
+import { pinnedBar } from './pinnedBar';
 
 const list = (text: string | undefined): string[] => (text ?? '').split(/[\s,]+/).filter(Boolean);
 
@@ -85,6 +79,7 @@ export class NostrChat extends ChatElement {
   @state() _notice = '';
   @state() _upgrade?: TransportId;
   @state() _inviting = false;
+  @state() _pinIndex = 0;
   /** What an action shows in a dialog */
   @state() _panel?: { label: string; view: HTMLElement };
   _unwatch?: () => void;
@@ -174,6 +169,7 @@ export class NostrChat extends ChatElement {
     this._upgrade = undefined;
     this._replyTo = undefined;
     this._editing = undefined;
+    this._pinIndex = 0;
     this._notice = '';
     this._opened = opened;
     if (!chat || opened.type !== 'open') return;
@@ -351,6 +347,7 @@ export class NostrChat extends ChatElement {
       trusted: entries.some((e) => e.message.pubkey === chat.pubkey),
       canWrite: this.mode !== 'read',
       entries: new Map(entries.map((e) => [e.message.id, e])),
+      pinnedIds: new Set(this._settings.pinnedMessages ?? []),
       on: {
         react: (message, emoji, image) => void this._send(reaction(message, emoji, image)),
         reply: (entry) => {
@@ -368,6 +365,10 @@ export class NostrChat extends ChatElement {
           void this._configure({
             hiddenMessages: hideMessages(this._settings.hiddenMessages, [message.id]),
           }),
+        togglePin: (message) =>
+          void this._configure({
+            pinnedMessages: togglePinnedMessage(this._settings.pinnedMessages, message.id),
+          }),
         shareAgain: (message) => {
           const again = reshare(message);
           if (again) void this._send(again);
@@ -379,46 +380,6 @@ export class NostrChat extends ChatElement {
         jump: (id) => showMessage(this, id),
       },
     };
-  }
-
-  _input(conversation: Conversation, level: SecurityLevel) {
-    const m = this._m;
-    const { _replyTo: to, _editing: editing } = this;
-    const context = editing
-      ? m.editing
-      : to
-        ? `${m.replyingTo(nameOf(to.message.pubkey))}: ${to.text}`
-        : '';
-    const people =
-      conversation.members.length > 0
-        ? conversation.members
-        : [...new Set(this._chat?.messages(conversation.id).map((e) => e.pubkey))];
-    return html`<str-chat-waiting
-        .chat=${this._chat}
-        .conversation=${conversation.id}
-        .messages=${m}
-      ></str-chat-waiting>
-      <str-chat-input
-      exportparts="input, button, primary, hint"
-      .text=${this._text}
-      .context=${context}
-      .people=${people.filter((p) => p !== this._chat?.pubkey)}
-      .form=${this._form}
-      .mentions=${showsPlugin(this._viewPlugins, 'profile')}
-      .security=${`${transportName(conversation.transport, m)} · ${m.levels[level]}`}
-      .securityHint=${m.levelHints[level]}
-      ?uploading=${this._uploading}
-      ?files-button=${this.filesButton}
-      .messages=${m}
-      @chat-text=${(e: CustomEvent<string>) => this._setDraft(e.detail)}
-      @chat-send=${({
-        detail,
-      }: CustomEvent<{ draft?: MessageDraft; text?: string; files?: File[] }>) =>
-        detail.draft
-          ? void this._send(detail.draft)
-          : void sendFromInput(this, detail.text ?? '', detail.files)}
-      @chat-cancel=${() => this._cancel()}
-    ></str-chat-input>`;
   }
 
   _dialogs() {
@@ -461,6 +422,8 @@ export class NostrChat extends ChatElement {
     if (!conversation || !transport)
       return html`<slot name="back"></slot>${this._without()}${notice}`;
     const { level } = transport;
+    const rowContext =
+      this.mode === 'write' ? undefined : this._rowContext(chat, conversation, level);
     return html`${chatHeader({
       conversation,
       level,
@@ -482,10 +445,28 @@ export class NostrChat extends ChatElement {
       },
     })}
       ${this._upgrade ? upgradeOffer(m, () => void this._switchTo(this._upgrade ?? '', conversation.members)) : nothing}
-      <div class="scroll">
-        ${this.mode === 'write' ? nothing : messageList(this._rowContext(chat, conversation, level))}
-      </div>
-      ${notice}${this.mode === 'read' ? nothing : this._input(conversation, level)}
+      ${
+        rowContext
+          ? pinnedBar({
+              pinnedIds: this._settings.pinnedMessages ?? [],
+              entries: rowContext.entries,
+              index: this._pinIndex,
+              messages: m,
+              on: {
+                jump: (id) => showMessage(this, id),
+                next: () => {
+                  this._pinIndex += 1;
+                },
+                unpin: (id) =>
+                  void this._configure({
+                    pinnedMessages: togglePinnedMessage(this._settings.pinnedMessages, id),
+                  }),
+              },
+            })
+          : nothing
+      }
+      <div class="scroll">${rowContext ? messageList(rowContext) : nothing}</div>
+      ${notice}${this.mode === 'read' ? nothing : chatInputView(this, conversation, level)}
       ${this._dialogs()}`;
   }
 }

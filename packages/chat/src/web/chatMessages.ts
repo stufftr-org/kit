@@ -61,6 +61,10 @@ export interface ChatMessages {
   edit: string;
   delete: string;
   deleteForMe: string;
+  pinMessage: string;
+  unpinMessage: string;
+  pinnedMessage: string;
+  pinnedCount: (index: number, total: number) => string;
   /** Public channels: not showing a message, or a person's, to the user */
   hide: string;
   hidePerson: (name: string) => string;
@@ -255,6 +259,10 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   edit: 'Edit',
   delete: 'Delete',
   deleteForMe: 'Delete for me',
+  pinMessage: 'Pin message',
+  unpinMessage: 'Unpin message',
+  pinnedMessage: 'Pinned',
+  pinnedCount: (index, total) => `Pinned ${index}/${total}`,
   hide: 'Hide for me',
   hidePerson: (name) => `Hide ${name}`,
   copy: 'Copy text',

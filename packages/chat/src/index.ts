@@ -119,6 +119,7 @@ export {
   isMuted,
   MUTE_CHOICES,
   setDefaultTransport,
+  togglePinnedMessage,
   updateChatSettings,
 } from './settings';
 export { type ChatStore, memoryChatStore } from './store';

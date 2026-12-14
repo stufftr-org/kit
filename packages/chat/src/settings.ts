@@ -24,6 +24,8 @@ export interface ChatSettings {
   draftAt?: number;
   /** Message IDs deleted for this user only (synced across their devices) */
   hiddenMessages?: string[];
+  /** Message IDs pinned in this chat by this user (synced across their devices) */
+  pinnedMessages?: string[];
   /** Messages the user sends here disappear this long after (s), where each message says it */
   disappearAfter?: number;
   /** The user chose a less secure transport here, knowing it */
@@ -49,6 +51,15 @@ export const hideMessages = (
   current: readonly string[] | undefined,
   ids: readonly string[]
 ): string[] => [...new Set([...(current ?? []), ...ids])];
+
+/** Pins or unpins a message ID in the chat's pinned list */
+export const togglePinnedMessage = (
+  current: readonly string[] | undefined,
+  id: string
+): string[] => {
+  const list = current ?? [];
+  return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
+};
 
 export async function chatSettings(
   store: SettingsStore,

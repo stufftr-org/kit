@@ -36,6 +36,40 @@ export const chatStyles = css`
   .header > .str-badge {
     flex-shrink: 0;
   }
+  .pinned-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--str-space-2);
+    padding: var(--str-space-1) var(--str-space-3);
+    background: var(--str-color-surface-container);
+    border-bottom: 1px solid var(--str-color-outline-variant);
+    font-size: var(--str-text-sm);
+  }
+  .pinned-jump {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: baseline;
+    gap: var(--str-space-2);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pinned-label {
+    flex-shrink: 0;
+    font-weight: 600;
+    color: var(--str-color-primary);
+  }
+  .pinned-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--str-color-on-surface-variant);
+  }
   /* Narrow (phones): the badge is its lock, the name gets the room; its text stays for readers */
   @container (max-width: 30rem) {
     .header .level-text:not(:only-child) {

@@ -4,13 +4,16 @@
  */
 
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
+import { html } from 'lit';
 import { sendWithFiles } from '../browser/sendFile';
 import { sendFileLater, shouldWait } from '../browser/waitingFiles';
-import { type ChatForm, chatFormOf, parseChatForm } from '../chatForm';
+import { type ChatForm, chatFormOf, parseChatForm, showsPlugin } from '../chatForm';
 import { edit, textMessage } from '../messages';
 import { toPubkey } from '../openConversation';
-import type { MessageDraft } from '../types';
+import { nameOf } from '../people';
+import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
+import { transportName } from './chatHeader';
 
 const draftOf = (chat: NostrChat, text: string): MessageDraft => {
   const { _editing: editing, _replyTo: to } = chat;
@@ -57,4 +60,49 @@ export async function loadForm(
   if (input.trim().startsWith('{')) return parseChatForm(input) ?? chatFormOf(plugins);
   const manifest = (await fetchManifestByATag(input).catch(() => undefined))?.manifest;
   return manifest ?? chatFormOf(plugins);
+}
+
+/** Renders the waiting-files banner and <str-chat-input> for an open conversation */
+export function chatInputView(
+  element: NostrChat,
+  conversation: Conversation,
+  level: SecurityLevel
+) {
+  const m = element._m;
+  const { _replyTo: to, _editing: editing } = element;
+  const context = editing
+    ? m.editing
+    : to
+      ? `${m.replyingTo(nameOf(to.message.pubkey))}: ${to.text}`
+      : '';
+  const people =
+    conversation.members.length > 0
+      ? conversation.members
+      : [...new Set(element._chat?.messages(conversation.id).map((e) => e.pubkey))];
+  return html`<str-chat-waiting
+      .chat=${element._chat}
+      .conversation=${conversation.id}
+      .messages=${m}
+    ></str-chat-waiting>
+    <str-chat-input
+      exportparts="input, button, primary, hint"
+      .text=${element._text}
+      .context=${context}
+      .people=${people.filter((p) => p !== element._chat?.pubkey)}
+      .form=${element._form}
+      .mentions=${showsPlugin(element._viewPlugins, 'profile')}
+      .security=${`${transportName(conversation.transport, m)} · ${m.levels[level]}`}
+      .securityHint=${m.levelHints[level]}
+      ?uploading=${element._uploading}
+      ?files-button=${element.filesButton}
+      .messages=${m}
+      @chat-text=${(e: CustomEvent<string>) => element._setDraft(e.detail)}
+      @chat-send=${({
+        detail,
+      }: CustomEvent<{ draft?: MessageDraft; text?: string; files?: File[] }>) =>
+        detail.draft
+          ? void element._send(detail.draft)
+          : void sendFromInput(element, detail.text ?? '', detail.files)}
+      @chat-cancel=${() => element._cancel()}
+    ></str-chat-input>`;
 }
