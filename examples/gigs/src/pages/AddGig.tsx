@@ -89,9 +89,14 @@ export function AddGig({ draftId }: { draftId?: string }) {
   const [suggestLinks, setSuggestLinks] = useState(() => store.get('gigs:suggest-links') !== '0');
   const [answer, setAnswer] = useState('');
   const [status, setStatus] = useState('');
+  const [statusError, setStatusError] = useState('');
+  const [askStatus, setAskStatus] = useState('');
+  const [askError, setAskError] = useState('');
   // Reading an answer takes a while (link checks, OpenStreetMap, artist pages): one at a time
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [next, setNext] = useState<Next>();
+  const nextRef = useRef<HTMLDivElement>(null);
   // The prompt's schema comes from the form's plugins
   const [pluginsLoaded, setPluginsLoaded] = useState(false);
   useEffect(() => {
@@ -107,15 +112,22 @@ export function AddGig({ draftId }: { draftId?: string }) {
     []
   );
 
-  const review = (draft?: GigDraft) => setNext({ step: 'review', draft, id: Date.now() });
+  const review = (draft?: GigDraft) => {
+    setNext({ step: 'review', draft, id: Date.now() });
+    requestAnimationFrame(() =>
+      nextRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
+  };
 
   const whileBusy = async (work: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
+    setStatusError('');
     try {
       await work();
     } catch (error) {
-      setStatus(`Couldn't read the answer: ${messageOf(error)}`);
+      setStatus('');
+      setStatusError(`Couldn't read the answer: ${messageOf(error)}`);
     } finally {
       setBusy(false);
     }
@@ -132,8 +144,9 @@ export function AddGig({ draftId }: { draftId?: string }) {
   // Links the post doesn't have, suggested by the AI, are offered to confirm before the preview
   const preview = async (answerText: string) => {
     setNext(undefined);
+    setStatusError('');
     const json = findJsonObject(answerText);
-    if (!json.success) return setStatus(`Couldn't read the answer: ${json.error.message}`);
+    if (!json.success) return setStatusError(`Couldn't read the answer: ${json.error.message}`);
     let suggestions: SuggestedLink[] = [];
     await whileBusy(async () => {
       setStatus('Checking the links…');
@@ -142,26 +155,36 @@ export function AddGig({ draftId }: { draftId?: string }) {
     });
     if (!suggestions.length) return showDraft(answerText, []);
     setNext({ step: 'links', answer: answerText, suggestions });
+    requestAnimationFrame(() =>
+      nextRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
   };
 
   const ask = async () => {
+    if (asking || busy) return;
     const key = apiKey.trim();
-    if (!key) return setStatus('Enter your API key, or use the prompt with any AI.');
+    setAskError('');
+    if (!key) return setAskError('Enter your API key, or use the prompt with any AI.');
     store.set(provider.storeKey, rememberKey ? key : null);
-    setStatus(`Asking ${provider.name}…`);
+    setAsking(true);
+    setAskStatus(`Asking ${provider.name}…`);
     try {
       const reply = await provider.ask({
         apiKey: key,
         text,
         poster,
         suggestLinks,
-        onStatus: setStatus,
+        onStatus: setAskStatus,
       });
       setAnswer(reply);
-      setStatus('Done: check the preview below.');
+      setAskStatus('Done: check the preview below.');
+      setAsking(false);
       await preview(reply);
     } catch (error) {
-      setStatus(`${provider.name}: ${messageOf(error)}`);
+      setAskStatus('');
+      setAskError(`${provider.name}: ${messageOf(error)}`);
+    } finally {
+      setAsking(false);
     }
   };
 
@@ -237,10 +260,31 @@ export function AddGig({ draftId }: { draftId?: string }) {
             />{' '}
             Remember in this browser
           </label>
-          <button type="button" className="str-button str-filled" onClick={ask}>
-            Ask {provider.name}
+          <button
+            type="button"
+            className="str-button str-filled"
+            disabled={asking || busy}
+            aria-busy={asking}
+            onClick={ask}
+          >
+            {asking ? `Asking ${provider.name}…` : `Ask ${provider.name}`}
           </button>
         </div>
+        {asking && (
+          <div className="str-loading" role="status" aria-live="polite">
+            {askStatus || `Asking ${provider.name}…`}
+          </div>
+        )}
+        {!asking && askStatus && (
+          <p className="str-hint" role="status">
+            {askStatus}
+          </p>
+        )}
+        {askError && (
+          <div className="str-message str-error" role="alert">
+            {askError}
+          </div>
+        )}
         {provider.note && <p className="str-hint">{provider.note}</p>}
         <details className="str-hint">
           <summary>{DEFAULT_AI_FILL_MESSAGES.keyHelp}</summary>
@@ -274,28 +318,45 @@ export function AddGig({ draftId }: { draftId?: string }) {
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
         />
-        <button
-          type="button"
-          className="str-button str-filled"
-          disabled={busy}
-          onClick={() => preview(answer)}
-        >
-          {busy ? 'Reading…' : 'Preview'}
-        </button>
-        <p className="str-hint" role="status">
-          {status}
-        </p>
+        <div className="row">
+          <button
+            type="button"
+            className="str-button str-filled"
+            disabled={busy || asking}
+            aria-busy={busy}
+            onClick={() => preview(answer)}
+          >
+            {busy ? 'Reading…' : 'Preview'}
+          </button>
+          {busy && (
+            <span className="str-loading" role="status" aria-live="polite">
+              {status || 'Reading…'}
+            </span>
+          )}
+        </div>
+        {!busy && status && (
+          <p className="str-hint" role="status">
+            {status}
+          </p>
+        )}
+        {statusError && (
+          <div className="str-message str-error" role="alert">
+            {statusError}
+          </div>
+        )}
       </section>
-      {next?.step === 'links' && (
-        <SuggestedLinks
-          suggestions={next.suggestions}
-          busy={busy}
-          status={status}
-          onContinue={(confirmed) => showDraft(next.answer, confirmed)}
-        />
-      )}
-      {next?.step === 'review' && <DraftReview key={next.id} draft={next.draft} />}
-      {saved && !next && <DraftReview key={saved.draftId} saved={saved} />}
+      <div ref={nextRef}>
+        {next?.step === 'links' && (
+          <SuggestedLinks
+            suggestions={next.suggestions}
+            busy={busy}
+            status={status}
+            onContinue={(confirmed) => showDraft(next.answer, confirmed)}
+          />
+        )}
+        {next?.step === 'review' && <DraftReview key={next.id} draft={next.draft} />}
+        {saved && !next && <DraftReview key={saved.draftId} saved={saved} />}
+      </div>
     </>
   );
 }
