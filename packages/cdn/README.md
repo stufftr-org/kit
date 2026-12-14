@@ -98,7 +98,7 @@ the files from its own site and needs none of this.
 
 - `stufftr-chat.js`: the chat alone, also next to `stufftr.js`. Marmot loads with the first chat.
 - `stufftr-chat.iife.js`: the same for a classic `<script>`, all in one file (about 600 KB
-  gzipped), as `NostrPostChat`.
+  gzipped), as `StufftrChat`.
 - `split/chat.js`: shares its code with the other split modules. Private posts need it.
 
 They register `<str-chat>`, `<str-chat-list>`, `<str-chat-panel>` and `<str-account-switcher>`.
@@ -196,7 +196,7 @@ The bundle re-exports utilities for advanced usage:
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 <script>
   const { getField, signAndPublish, getUserRelays, decodeGeohash } =
-    NostrPost;
+    Stufftr;
 
   console.log(decodeGeohash("dr5reg"));
 </script>
@@ -488,7 +488,7 @@ uses it.
   `themeColorMeta`, `DEFAULT_INSTALL_MESSAGES`, `DEFAULT_UPDATE_MESSAGES`, `DEFAULT_OFFLINE_MESSAGES`
 - `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`:
   `importScripts('https://stufftr-org.github.io/kit/pwa-sw.js')`, then
-  `NostrPostPwa.startServiceWorker({ plan: NostrPostPwa.precachePlan([...], 'v1') })` (see
+  `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see
   `examples/pwa-share`)
 
 **Composer text**
@@ -657,7 +657,7 @@ IIFE/global example:
 ```html
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 <script>
-  const { fetchManifestByATag } = window.NostrPost;
+  const { fetchManifestByATag } = window.Stufftr;
   // Optional: preload into the cache first so the composer reads it from cache.
   fetchManifestByATag("30078:...");
 </script>

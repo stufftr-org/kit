@@ -59,10 +59,10 @@ handler that answers), `precache(plan)`, `deleteOldCaches(plan, app?)`, `onUpdat
 ```js
 // sw.js of a plain-HTML app: the parts from the CDN
 importScripts('https://stufftr-org.github.io/kit/pwa-sw.js');
-NostrPostPwa.startServiceWorker({
+StufftrPwa.startServiceWorker({
   app: 'my-app',
   // The files the app starts with; change 'v1' for a new version
-  plan: NostrPostPwa.precachePlan(['index.html', 'icon-192.png'], 'v1', 'my-app'),
+  plan: StufftrPwa.precachePlan(['index.html', 'icon-192.png'], 'v1', 'my-app'),
   sites: ['https://stufftr-org.github.io/kit/'],
 });
 ```
