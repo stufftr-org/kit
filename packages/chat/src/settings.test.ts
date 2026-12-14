@@ -1,7 +1,14 @@
 import { memorySettings } from '@stufftr/local';
 import { describe, expect, it, vi } from 'vitest';
 import { createChat } from './chat';
-import { CHAT_PREFIX, chatSettings, chatSyncPart, isMuted, updateChatSettings } from './settings';
+import {
+  CHAT_PREFIX,
+  chatSettings,
+  chatSyncPart,
+  hideMessages,
+  isMuted,
+  updateChatSettings,
+} from './settings';
 import { testAccount } from './testing';
 import { shouldApplySyncedDraft } from './web/chatDraft';
 
@@ -82,5 +89,14 @@ describe('chat settings and draft sync (#641)', () => {
     const unmuted = await chatSettings(store, pubkey, 'c1');
     expect(unmuted.mutedUntil).toBeUndefined();
     expect(isMuted(unmuted, 4000)).toBe(false);
+  });
+
+  it('tracks hiddenMessages without duplicates (#548)', async () => {
+    const store = memorySettings();
+    const pubkey = 'a'.repeat(64);
+    const merged = hideMessages(['m1'], ['m1', 'm2']);
+    expect(merged).toEqual(['m1', 'm2']);
+    await updateChatSettings(store, pubkey, 'c1', { hiddenMessages: merged });
+    expect((await chatSettings(store, pubkey, 'c1')).hiddenMessages).toEqual(['m1', 'm2']);
   });
 });

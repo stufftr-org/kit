@@ -24,6 +24,7 @@ export interface RowContext extends BodyContext {
     reply: (entry: TimelineEntry) => void;
     edit: (entry: TimelineEntry) => void;
     remove: (message: ChatMessage) => void;
+    hideForMe: (message: ChatMessage) => void;
     /** Sends the user's choice not to see the message, or its author */
     send: (draft: MessageDraft) => void;
     shareAgain: (message: ChatMessage) => void;
@@ -77,6 +78,7 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
     ${messageActionsFor(message, level).map((a) => item(a.label, () => on.act(a, message)))}
     ${canWrite && own && isText && level !== 'public' ? item(m.edit, () => on.edit(entry)) : nothing}
     ${canWrite && !own && context.conversation.transport === 'nip28' ? [item(m.hide, () => on.send(hide(message))), item(m.hidePerson(nameOf(message.pubkey)), () => on.send(mute(message.pubkey)))] : nothing}
+    ${item(m.deleteForMe, () => on.hideForMe(message), true)}
     ${canWrite && own ? item(m.delete, () => on.remove(message), true) : nothing}
   </str-menu-button>`;
 };

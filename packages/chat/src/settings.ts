@@ -22,6 +22,8 @@ export interface ChatSettings {
   draft?: string;
   /** When `draft` was last changed (ms), so newer edits or sends win across devices */
   draftAt?: number;
+  /** Message IDs deleted for this user only (synced across their devices) */
+  hiddenMessages?: string[];
   /** Messages the user sends here disappear this long after (s), where each message says it */
   disappearAfter?: number;
   /** The user chose a less secure transport here, knowing it */
@@ -41,6 +43,12 @@ export const MUTE_CHOICES = [60 * 60, 8 * 60 * 60, 7 * 24 * 60 * 60] as const;
 /** Whether notifications for this chat are muted right now */
 export const isMuted = (settings: ChatSettings, at = Math.floor(Date.now() / 1000)): boolean =>
   settings.muted === true || (typeof settings.mutedUntil === 'number' && settings.mutedUntil > at);
+
+/** Adds message IDs to the hidden list without duplicates */
+export const hideMessages = (
+  current: readonly string[] | undefined,
+  ids: readonly string[]
+): string[] => [...new Set([...(current ?? []), ...ids])];
 
 export async function chatSettings(
   store: SettingsStore,

@@ -115,6 +115,7 @@ export {
   chatSettings,
   chatSyncPart,
   defaultTransport,
+  hideMessages,
   isMuted,
   MUTE_CHOICES,
   setDefaultTransport,

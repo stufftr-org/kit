@@ -236,7 +236,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const summary = async (conversation: Conversation): Promise<ConversationSummary> => {
     const all = [...(messages.get(conversation.id)?.values() ?? [])];
     const own = await chatSettings(settings, pubkey, conversation.id);
-    const entries = timeline(all, pubkey);
+    const hidden = new Set(own.hiddenMessages ?? []);
+    const entries = timeline(all, pubkey).filter((e) => !hidden.has(e.message.id));
     const last = entries.at(-1);
     const isUnread = (m: ChatMessage) => m.pubkey !== pubkey && m.created_at > (own.readAt ?? 0);
     return {

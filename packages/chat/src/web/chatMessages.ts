@@ -60,6 +60,7 @@ export interface ChatMessages {
   reply: string;
   edit: string;
   delete: string;
+  deleteForMe: string;
   /** Public channels: not showing a message, or a person's, to the user */
   hide: string;
   hidePerson: (name: string) => string;
@@ -253,6 +254,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   reply: 'Reply',
   edit: 'Edit',
   delete: 'Delete',
+  deleteForMe: 'Delete for me',
   hide: 'Hide for me',
   hidePerson: (name) => `Hide ${name}`,
   copy: 'Copy text',

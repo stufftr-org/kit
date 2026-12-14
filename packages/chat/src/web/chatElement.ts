@@ -21,7 +21,7 @@ import {
 import { deletion, reaction, reshare } from '../messages';
 import { type OpenedConversation, openConversation, parsePeople } from '../openConversation';
 import { nameOf } from '../people';
-import type { ChatSettings } from '../settings';
+import { type ChatSettings, hideMessages } from '../settings';
 import { type TimelineEntry, timeline } from '../timeline';
 import type {
   ChatMessage,
@@ -33,9 +33,9 @@ import type {
 } from '../types';
 import { ChatElement } from './chatBase';
 import { type ChatConfig, configProperties } from './chatConfig';
-import { actionDialog, inviteDialog, upgradeOffer } from './chatDialogs';
+import { actionDialog, inviteDialog, upgradeOffer, withoutConversation } from './chatDialogs';
 import { createDraftSync, refreshOpenSettings } from './chatDraft';
-import { chatHeader, securityChoice, transportName } from './chatHeader';
+import { chatHeader, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
 import { loadForm, sendFromInput } from './chatSend';
 import { chatStyles } from './chatStyles';
@@ -338,7 +338,10 @@ export class NostrChat extends ChatElement {
   }
 
   _rowContext(chat: Chat, conversation: Conversation, level: SecurityLevel): RowContext {
-    const entries = timeline(chat.messages(conversation.id), chat.pubkey);
+    const hidden = new Set(this._settings.hiddenMessages ?? []);
+    const entries = timeline(chat.messages(conversation.id), chat.pubkey).filter(
+      (e) => !hidden.has(e.message.id)
+    );
     return {
       chat,
       conversation,
@@ -361,6 +364,10 @@ export class NostrChat extends ChatElement {
         },
         send: (draft) => void this._send(draft),
         remove: (message) => void this._send(deletion(message)),
+        hideForMe: (message) =>
+          void this._configure({
+            hiddenMessages: hideMessages(this._settings.hiddenMessages, [message.id]),
+          }),
         shareAgain: (message) => {
           const again = reshare(message);
           if (again) void this._send(again);
@@ -431,24 +438,18 @@ export class NostrChat extends ChatElement {
   }
 
   _without() {
-    const m = this._m;
-    const opened = this._opened;
-    if (opened.type === 'choose') {
-      return securityChoice(opened, m, {
-        invite: () => {
-          void navigator.clipboard.writeText(m.inviteText);
-          this._notice = m.invited;
-        },
-        use: (transport) => void this._switchTo(transport, opened.members),
-      });
-    }
-    if (this._opening) return html`<div class="str-loading">${m.loading}</div>`;
-    const guest = this._chat && isGuest(this._chat);
-    // A guest can't open private chats
-    if (guest && (this.members || opened.type === 'error')) return this._signIn();
-    return html`<div class="str-empty">
-      ${opened.type === 'error' ? m.failed(opened.error.message) : m.nothingOpen}
-    </div>`;
+    const guest = !!(this._chat && isGuest(this._chat));
+    const needsSignIn = guest && (!!this.members || this._opened.type === 'error');
+    return withoutConversation(this._opened, this._opening, needsSignIn, this._m, {
+      signIn: () => this._signIn(),
+      invite: () => {
+        void navigator.clipboard.writeText(this._m.inviteText);
+        this._notice = this._m.invited;
+      },
+      use: (transport) => {
+        if (this._opened.type === 'choose') void this._switchTo(transport, this._opened.members);
+      },
+    });
   }
 
   override render() {
