@@ -1,14 +1,25 @@
 /**
  * E2E tests for plugin integration with coordinator
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { coordinateEvents } from '../../packages/manifest/src/coordinator';
-import { prepareFormData } from '../../packages/manifest/src/enrichment';
 import type { FormData, NostrPostManifest, PostField } from '../../packages/manifest/src/types';
 import { datePlugin } from '../../packages/plugin-date/src/core';
 import { encodeGeohash, geoPlugin } from '../../packages/plugin-geo/src/core';
-import { hashtagPlugin, normalizeTag } from '../../packages/plugin-hashtag/src/core';
+import {
+  hashtagActions,
+  hashtagPlugin,
+  normalizeTag,
+} from '../../packages/plugin-hashtag/src/core';
+import { registerAction } from '../../packages/plugins/src/actions';
+import { prepareFormData } from '../../packages/plugins/src/attached';
 import { generateMockKeypair, MockNostrRelay, mockSignEvent } from '../helpers/mock-relay';
+
+// The hashtag field reads #tags from the text through its field action (#598)
+const undo = hashtagActions.map((action) => registerAction(action));
+afterAll(() => {
+  for (const fn of undo) fn();
+});
 
 describe('E2E: Plugin Integration', () => {
   let relay: MockNostrRelay;
@@ -33,7 +44,7 @@ describe('E2E: Plugin Integration', () => {
         },
         {
           id: 'hashtags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
           input: { value: { schema: { maxItems: 5 } } },
           mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
@@ -83,7 +94,7 @@ describe('E2E: Plugin Integration', () => {
         },
         {
           id: 'hashtags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
           mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
@@ -181,7 +192,7 @@ describe('E2E: Plugin Integration', () => {
         },
         {
           id: 'hashtags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
           mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
@@ -284,20 +295,18 @@ describe('E2E: Plugin Integration', () => {
         },
         {
           id: 'tags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
-          // The composer runs the hashtag plugin's enrichment, which reads #tags from this field
+          // The composer runs the hashtag field action, which reads #tags from this field
           attachTo: 'content',
           mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
       ],
     };
 
-    const formData = prepareFormData(
-      manifest,
-      { content: 'Testing #nostr and #bitcoin integration! #web3' },
-      (id) => (id === 'hashtag' ? hashtagPlugin : undefined)
-    );
+    const formData = prepareFormData(manifest, {
+      content: 'Testing #nostr and #bitcoin integration! #web3',
+    });
 
     const result = coordinateEvents(manifest, formData, {
       pubkey: keypair.pubkey,

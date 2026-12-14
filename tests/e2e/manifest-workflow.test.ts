@@ -24,7 +24,7 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
     const manifest: NostrPostManifest = {
       id: 'restaurant-review-v1',
       version: '1.0.0',
-      publishFormats: [{ id: 'default', label: 'Default', kinds: [1, 30078], default: true }],
+      publishFormats: [{ id: 'default', label: 'Default', kinds: [1], default: true }],
       fields: [
         {
           id: 'review',
