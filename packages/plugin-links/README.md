@@ -89,9 +89,12 @@ Players by provider:
 | Bandcamp   | only `bandcamp.com/EmbeddedPlayer/…` links, or Bandcamp's embed code (Share / Embed): the album or track number is only on the page, not in its link | as given |
 
 
-The field: `type: 'string'` for links (mapped to a tag such as `r`), `type: 'object'` for entries
-with a label or description (in a NIP-78 post's content). Field metadata:
-- `multiple` for several links;
+The field holds a list (#651): `type: 'string[]'` for links (mapped to a tag such as `r`),
+`type: 'object[]'` for entries with a label, icon or description (in a NIP-78 post's content).
+`holdsEntries(field)` tells them apart, and `linkValue(entries, field)` gives a value of the field's
+item shape: links, or entry objects (also for a link without a label, so the value fits
+`items: { type: "object" }`). The value schema's `maxItems` limits the links (`1`: one). Field
+input:
 - `showUrl: false` for players without their link under them;
 - `layout: 'cards'` for each link as a card;
 - `rules` for the field's own rules.
@@ -147,8 +150,9 @@ shows as the player.
   `grid-items`, which also makes them items of the parent's grid (a view's `view.layout: 'cards'`).
 - `<str-links-input>`: each link as its preview with Edit and Remove.
   - Edit shows its text box: `https://` may be left out, and pasted embed code becomes its link.
-  - "Label and description" opens its label, icon and description boxes.
-  - "Add link" adds a link with `input.multiple`.
+  - "Label and description" opens its label, icon and description boxes, on an `object[]` field
+    only.
+  - "Add link" adds a link while the field takes more (`maxItems`).
   - A Bandcamp page link gets a hint to paste the embed code instead.
 
 They take `messages` (`Partial<LinksMessages>`, defaults in `DEFAULT_LINKS_MESSAGES`) for

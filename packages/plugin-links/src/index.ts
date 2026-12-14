@@ -16,6 +16,8 @@ export {
   linksOf,
   linksPlugin,
   parseLinkEntry,
+  holdsEntries,
+  linkValue,
   storedEntry,
 } from './core';
 export { DEFAULT_EMBED_HOSTS, DEFAULT_LINK_RULES } from './defaultRules';

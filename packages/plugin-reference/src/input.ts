@@ -2,22 +2,16 @@
 
 import type { JsonSchema } from '@stufftr/plugins/types';
 
-/** Links to events or pages (`e`, `a`, `r` tags) */
+/** Links to pages and Nostr references (`r`, `p`, `q`, `a` tags) */
 export const referenceInput: JsonSchema = {
   type: 'object',
   properties: {
+    // A URL or a NIP-21 URI per item (#651)
     value: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'array',
-          items: {
-            type: 'string',
-          },
-        },
-      ],
+      type: 'array',
+      items: {
+        type: 'string',
+      },
     },
     urlDedupeMode: {
       enum: ['exact', 'normalized', 'origin-path'],

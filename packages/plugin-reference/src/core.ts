@@ -5,6 +5,10 @@
  * from an attached field's value. Designed to attach to another field via
  * the PostField.attachTo property.
  *
+ * The value is a list (`string[]`, #651): an `https://` URL or a NIP-21 URI
+ * (`nostr:npub1…`, `nostr:nprofile1…`, `nostr:note1…`, `nostr:nevent1…`, `nostr:naddr1…`)
+ * per reference; the tags follow from each item.
+ *
  * No DOM dependencies — safe for SSR/Node.
  */
 
@@ -23,7 +27,10 @@ export interface ReferencePluginConfig {
   urlDedupeMode?: 'exact' | 'normalized' | 'origin-path';
 }
 
-/** Internal structured value stored (as JSON) in the reference field. */
+/**
+ * The value before list types (#651): the references grouped by tag, stored as a JSON
+ * string. Read back as a list (`referenceList`).
+ */
 export interface ReferenceValue {
   urls: string[];
   p: string[]; // pubkeys from npub/nprofile mentions
@@ -104,53 +111,96 @@ const extractUrls = (
 
 // ── Nostr identifier helpers ─────────────────────────────────────────────────
 
-const extractNostrRefs = (content: string): Pick<ReferenceValue, 'p' | 'q' | 'a'> => {
-  const re =
-    /(?:\bnostr:)?((?:npub1|nprofile1|note1|nevent1|naddr1)[023456789acdefghjklmnpqrstuvwxyz]+)/gi;
+const NOSTR_REF =
+  /(?:\bnostr:)?((?:npub1|nprofile1|note1|nevent1|naddr1)[023456789acdefghjklmnpqrstuvwxyz]+)/gi;
 
-  const p: string[] = [];
-  const q: string[] = [];
-  const a: string[] = [];
-  const seen = new Set<string>();
-
-  let m: RegExpExecArray | null;
-  // biome-ignore lint/suspicious/noAssignInExpressions: standard while-exec pattern
-  while ((m = re.exec(content)) !== null) {
-    const id = m[1].toLowerCase();
-    if (seen.has(id)) continue;
-    seen.add(id);
-    try {
-      const decoded = nip19.decode(id);
-      if (decoded.type === 'npub') p.push(decoded.data);
-      else if (decoded.type === 'nprofile') p.push(decoded.data.pubkey);
-      else if (decoded.type === 'note') q.push(decoded.data);
-      else if (decoded.type === 'nevent') q.push(decoded.data.id);
-      else if (decoded.type === 'naddr')
-        a.push(`${decoded.data.kind}:${decoded.data.pubkey}:${decoded.data.identifier}`);
-    } catch {
-      // skip malformed identifiers
+/** The tag a Nostr identifier (bech32, without `nostr:`) stands for: `p`, `q` or `a` */
+const nostrTag = (id: string): [string, string] | undefined => {
+  try {
+    const decoded = nip19.decode(id);
+    if (decoded.type === 'npub') return ['p', decoded.data];
+    if (decoded.type === 'nprofile') return ['p', decoded.data.pubkey];
+    if (decoded.type === 'note') return ['q', decoded.data];
+    if (decoded.type === 'nevent') return ['q', decoded.data.id];
+    if (decoded.type === 'naddr') {
+      return ['a', `${decoded.data.kind}:${decoded.data.pubkey}:${decoded.data.identifier}`];
     }
+  } catch {
+    // a malformed identifier
   }
-
-  return { p, q, a };
+  return undefined;
 };
+
+/** The tag of one item: `r` for a URL, `p`/`q`/`a` for a Nostr URI; undefined for anything else */
+export const referenceTag = (item: string): [string, string] | undefined => {
+  if (/^https?:\/\//i.test(item)) return ['r', item];
+  return item.toLowerCase().startsWith('nostr:')
+    ? nostrTag(item.slice(6).toLowerCase())
+    : undefined;
+};
+
+const extractNostrRefs = (content: string): string[] =>
+  [...content.matchAll(NOSTR_REF)]
+    .map((m) => (m[1] ?? '').toLowerCase())
+    .filter((id) => nostrTag(id))
+    .map((id) => `nostr:${id}`);
 
 // ── Value codec ──────────────────────────────────────────────────────────────
 
-const EMPTY: ReferenceValue = { urls: [], p: [], q: [], a: [] };
-
-const decode = (raw: unknown): ReferenceValue => {
-  if (typeof raw === 'string' && raw.startsWith('{')) {
+/** A value from before list types (`{ urls, p, q, a }` as JSON) as items */
+const fromGrouped = (grouped: Partial<ReferenceValue>): string[] => {
+  const encodeA = (addr: string) => {
+    const [kind, pubkey, ...d] = addr.split(':');
+    const identifier = d.join(':');
+    return pubkey ? nip19.naddrEncode({ kind: Number(kind), pubkey, identifier }) : undefined;
+  };
+  const nostr = (encode: () => string | undefined) => {
     try {
-      return JSON.parse(raw) as ReferenceValue;
+      const id = encode();
+      return id ? [`nostr:${id}`] : [];
     } catch {
-      /* fall through */
+      return [];
     }
-  }
-  return { ...EMPTY };
+  };
+  return [
+    ...(grouped.urls ?? []),
+    ...(grouped.p ?? []).flatMap((pk) => nostr(() => nip19.npubEncode(pk))),
+    ...(grouped.q ?? []).flatMap((id) => nostr(() => nip19.noteEncode(id))),
+    ...(grouped.a ?? []).flatMap((addr) => nostr(() => encodeA(addr))),
+  ];
 };
 
-/** The URLs and Nostr references of the text the field is attached to, merged into its value */
+/**
+ * The field's items from any stored shape: a list, one item, or the JSON string of a value
+ * from before list types (#651)
+ */
+export const referenceList = (raw: unknown): string[] => {
+  if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === 'string');
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  if (!raw.startsWith('{')) return [raw];
+  try {
+    return fromGrouped(JSON.parse(raw) as Partial<ReferenceValue>);
+  } catch {
+    return [];
+  }
+};
+
+/** The URL to add from what was typed; undefined when it isn't an http(s) URL or is there already */
+export const urlToAdd = (draft: string, items: string[]): string | undefined => {
+  const raw = draft.trim();
+  if (!raw) return undefined;
+  const url = normalizeExternalUrl(raw);
+  return /^https?:\/\//i.test(url) && !items.includes(url) ? url : undefined;
+};
+
+/** What makes two items the same reference: the URL's key, else the tag it stands for */
+const itemKey = (item: string, mode: ReferencePluginConfig['urlDedupeMode']): string => {
+  const tag = referenceTag(item);
+  if (tag?.[0] === 'r') return `r:${urlDedupeKey(normalizeExternalUrl(item), mode)}`;
+  return tag ? tag.join(':') : item;
+};
+
+/** The URLs and Nostr references of the text the field is attached to, added to its value */
 export function referencesFromText(
   formData: Record<string, unknown>,
   field: PostField,
@@ -160,37 +210,18 @@ export function referencesFromText(
   if (!from) return {};
   const content = typeof formData[from] === 'string' ? (formData[from] as string) : '';
   if (!content) return {};
-  const existing = decode(formData[field.id]);
+  const existing = referenceList(formData[field.id]);
   const dedupeMode = config.urlDedupeMode ?? 'normalized';
-
-  // Merge new URLs with existing, deduped
-  const existingUrlKeys = new Set(
-    existing.urls.map((u) => urlDedupeKey(normalizeExternalUrl(u), dedupeMode))
+  const seen = new Set(existing.map((item) => itemKey(item, dedupeMode)));
+  const found = [...extractUrls(content, dedupeMode), ...extractNostrRefs(content)].filter(
+    (item) => {
+      const key = itemKey(item, dedupeMode);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }
   );
-  const newUrls = extractUrls(content, dedupeMode).filter(
-    (u) => !existingUrlKeys.has(urlDedupeKey(u, dedupeMode))
-  );
-
-  // Merge nostr references
-  const { p, q, a } = extractNostrRefs(content);
-  const existingP = new Set(existing.p);
-  const existingQ = new Set(existing.q);
-  const existingA = new Set(existing.a);
-
-  const newP = p.filter((x) => !existingP.has(x));
-  const newQ = q.filter((x) => !existingQ.has(x));
-  const newA = a.filter((x) => !existingA.has(x));
-
-  if (!newUrls.length && !newP.length && !newQ.length && !newA.length) return {};
-
-  const merged: ReferenceValue = {
-    urls: [...existing.urls, ...newUrls],
-    p: [...existing.p, ...newP],
-    q: [...existing.q, ...newQ],
-    a: [...existing.a, ...newA],
-  };
-
-  return { [field.id]: JSON.stringify(merged) };
+  return found.length ? { [field.id]: [...existing, ...found] } : {};
 }
 
 /** The field actions of reference fields (#598): links and Nostr references from the text */
@@ -209,7 +240,7 @@ export const referenceActions: [ExtractAction] = [
 export const referencePlugin: FieldPlugin = {
   input: referenceInput,
   id: 'reference',
-  type: 'string',
+  type: 'string[]',
 
   /**
    * Return '' to suppress coordinator's default tag emission for this field.
@@ -219,24 +250,14 @@ export const referencePlugin: FieldPlugin = {
 
   validate: () => ({ success: true, data: undefined }),
 
-  /**
-   * Emit r (URLs), p (mentions), q (quotes), a (address references) tags.
-   * Called by the coordinator / composer after enrichment.
-   */
-  extraTags: (value): [string, ...string[]][] => {
-    const v = decode(value);
-    return [
-      ...(v.urls ?? []).map((url) => ['r', url] as [string, string]),
-      ...(v.p ?? []).map((pubkey) => ['p', pubkey] as [string, string]),
-      ...(v.q ?? []).map((id) => ['q', id] as [string, string]),
-      ...(v.a ?? []).map((addr) => ['a', addr] as [string, string]),
-    ];
-  },
+  /** An `r`, `p`, `q` or `a` tag per item */
+  extraTags: (value): [string, ...string[]][] =>
+    referenceList(value).flatMap((item) => {
+      const tag = referenceTag(item);
+      return tag ? [tag] : [];
+    }),
 
-  formatValue: (value): string => {
-    const v = decode(value);
-    return [...(v.urls ?? []), ...(v.p ?? []).map((pk) => `@${pk.slice(0, 8)}…`)].join(', ');
-  },
+  formatValue: (value): string => referenceList(value).join(', '),
 
-  deserializeValue: (raw) => raw, // stored as JSON string
+  deserializeValue: (raw) => referenceList(raw),
 };

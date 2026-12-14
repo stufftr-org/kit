@@ -6,4 +6,4 @@
 
 import { registerField } from '@stufftr/plugins/fields';
 
-registerField({ id: 'reference', type: 'string', load: () => import('./web') });
+registerField({ id: 'reference', type: 'string[]', load: () => import('./web') });

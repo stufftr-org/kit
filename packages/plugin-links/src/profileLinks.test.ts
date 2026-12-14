@@ -60,7 +60,8 @@ describe('profile links as i tags', () => {
     expect(profileUrls(links)).toEqual(['https://doomsday.bandcamp.com']);
     const field = {
       id: 'media',
-      type: 'string' as const,
+      type: 'string[]' as const,
+      input: { value: { schema: { maxItems: 1 } } },
       uiPlugin: 'links',
       mapTo: [{ kind: 30818, target: 'tag' as const, tagName: 'r' }],
     };
@@ -78,7 +79,8 @@ describe('profile handles as qualifiers', () => {
     expect(
       linksPlugin.qualifiers?.(links, {
         id: 'media',
-        type: 'string',
+        type: 'string[]',
+        input: { value: { schema: { maxItems: 1 } } },
         uiPlugin: 'links',
         mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
       })

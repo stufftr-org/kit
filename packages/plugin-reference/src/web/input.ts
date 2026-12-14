@@ -1,127 +1,56 @@
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import { css, html } from 'lit';
+import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { normalizeExternalUrl, type ReferenceValue } from '../core';
-
-const EMPTY: ReferenceValue = { urls: [], p: [], q: [], a: [] };
-
-const decodeValue = (value: unknown): ReferenceValue => {
-  if (typeof value === 'string' && value.startsWith('{')) {
-    try {
-      return { ...EMPTY, ...(JSON.parse(value) as Partial<ReferenceValue>) };
-    } catch {
-      return { ...EMPTY };
-    }
-  }
-  return { ...EMPTY };
-};
+import { referenceList, referenceTag, urlToAdd } from '../core';
+import { DEFAULT_REFERENCE_MESSAGES, type ReferenceMessages } from './referenceMessages';
+import { referenceInputStyles } from './referenceStyles';
 
 @customElement('str-reference-input')
 export class StrReferenceInput extends StrElement {
-  static override styles = [
-    ...strStyles,
-    css`
-    :host {
-      display: block;
-    }
+  static override styles = [...strStyles, referenceInputStyles];
 
-    .container {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    .row {
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
-    }
-
-    .row .str-input {
-      flex: 1;
-    }
-
-    .list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .item {
-      flex-direction: row;
-      align-items: center;
-      padding: var(--str-space-1) var(--str-space-1) var(--str-space-1) var(--str-space-3);
-    }
-
-    .item a {
-      flex: 1;
-      color: var(--str-color-primary);
-      text-decoration: none;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .item a:hover {
-      text-decoration: underline;
-    }
-
-  `,
-  ];
-
-  @property({ type: String })
-  value = '';
+  /** The items: URLs and NIP-21 URIs (#651); older JSON values are read too */
+  @property({ attribute: false })
+  value: unknown = [];
 
   @property({ type: Object })
   field: PostField | null = null;
 
-  @state() private draftUrl = '';
+  @property({ attribute: false }) messages: Partial<ReferenceMessages> = {};
 
-  private get refValue(): ReferenceValue {
-    return decodeValue(this.value);
+  @state() private _draftUrl = '';
+
+  private get _m(): ReferenceMessages {
+    return { ...DEFAULT_REFERENCE_MESSAGES, ...this.messages };
   }
 
-  private emitValue(next: ReferenceValue) {
-    this.value = JSON.stringify(next);
+  private _emit(next: string[]) {
+    this.value = next;
     this.dispatchEvent(
       new CustomEvent('str-value-changed', {
-        detail: { value: this.value },
+        detail: { value: next },
         bubbles: true,
         composed: true,
       })
     );
   }
 
-  private addUrl() {
-    const raw = this.draftUrl.trim();
-    if (!raw) return;
-    const normalized = normalizeExternalUrl(raw);
-    if (!/^https?:\/\//i.test(normalized)) return;
-
-    const current = this.refValue;
-    if (current.urls.includes(normalized)) {
-      this.draftUrl = '';
-      return;
-    }
-
-    this.emitValue({
-      ...current,
-      urls: [...current.urls, normalized],
-    });
-    this.draftUrl = '';
+  private _addUrl() {
+    const items = referenceList(this.value);
+    const url = urlToAdd(this._draftUrl, items);
+    if (url) this._emit([...items, url]);
+    this._draftUrl = '';
   }
 
-  private removeUrl(url: string) {
-    const current = this.refValue;
-    this.emitValue({
-      ...current,
-      urls: current.urls.filter((candidate) => candidate !== url),
-    });
+  private _remove(item: string) {
+    this._emit(referenceList(this.value).filter((candidate) => candidate !== item));
   }
 
-  render() {
-    const refs = this.refValue;
+  override render() {
+    const m = this._m;
+    // The URLs: Nostr references come from the text and go with it
+    const urls = referenceList(this.value).filter((item) => referenceTag(item)?.[0] === 'r');
 
     return html`
       <div class="container">
@@ -129,33 +58,34 @@ export class StrReferenceInput extends StrElement {
           <input
             class="str-input" part="input"
             type="url"
-            .value=${this.draftUrl}
-            placeholder="https://example.com"
+            .value=${this._draftUrl}
+            placeholder=${m.placeholder}
             @input=${(e: Event) => {
-              this.draftUrl = (e.target as HTMLInputElement).value;
+              this._draftUrl = (e.target as HTMLInputElement).value;
             }}
             @keydown=${(e: KeyboardEvent) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                this.addUrl();
+                this._addUrl();
               }
             }}
           />
-          <button type="button" class="str-button" part="button" @click=${this.addUrl} title="Add URL">
-            Add URL
+          <button type="button" class="str-button" part="button" @click=${this._addUrl} title=${m.addUrl}>
+            ${m.addUrl}
           </button>
         </div>
-        <div class="str-hint" part="hint">Add external links manually. URLs found in the attached field are also extracted automatically.</div>
+        <div class="str-hint" part="hint">${m.hint}</div>
         <div class="list">
-          ${refs.urls.map(
+          ${urls.map(
             (url) => html`
               <div class="item str-card str-outlined" part="card">
                 <a href=${url} target="_blank" rel="noopener">${url}</a>
                 <button
                   type="button"
                   class="str-icon-button str-danger" part="button"
-                  title="Remove URL"
-                  @click=${() => this.removeUrl(url)}
+                  title=${m.removeUrl}
+                  aria-label=${m.removeUrl}
+                  @click=${() => this._remove(url)}
                 >×</button>
               </div>
             `

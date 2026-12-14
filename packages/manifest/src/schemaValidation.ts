@@ -12,6 +12,7 @@ import { dereference, type Schema, validate } from '@cfworker/json-schema';
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import type { Result } from '@stufftr/core/helpers/result';
+import { patternsAreSafe } from './schemaPatterns';
 import { refsAreSafe } from './schemaRefs';
 
 /** One way a value fails its schema */
@@ -97,6 +98,12 @@ const unusable: Result<void, SchemaIssue[]> = {
   error: [{ keyword: '$ref', location: '' }],
 };
 
+// A pattern that may not run: too long, not compiling, or backtracking badly (`schemaPatterns`)
+const unsafePattern: Result<void, SchemaIssue[]> = {
+  success: false,
+  error: [{ keyword: 'pattern', location: '' }],
+};
+
 /** Whether a schema can be validated with: its `$ref`s resolve without a cycle (`schemaRefs`) */
 export function schemaIsUsable(schema: JsonSchema): boolean {
   try {
@@ -120,6 +127,7 @@ export function validateValue(value: unknown, schema: JsonSchema): Result<void, 
     // The registered documents last: a schema's own `$id` can't replace one of them (#651)
     lookup = { ...dereference(schema as Schema | boolean, {}), ...documentLookup() };
     if (!refsAreSafe(schema, lookup)) return unusable;
+    if (!patternsAreSafe(schema)) return unsafePattern;
     result = validate(value, schema as Schema | boolean, '2020-12', lookup, false);
   } catch {
     return unusable;

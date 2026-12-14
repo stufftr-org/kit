@@ -6,32 +6,19 @@ import type { JsonSchema } from '@stufftr/plugins/types';
 export const linksInput: JsonSchema = {
   type: 'object',
   properties: {
+    // A list (#651): links for a `string[]` field, entries for an `object[]` one
     value: {
-      anyOf: [
-        {
-          anyOf: [
-            {
-              type: 'string',
-            },
-            {
-              type: 'object',
-            },
-          ],
-        },
-        {
-          type: 'array',
-          items: {
-            anyOf: [
-              {
-                type: 'string',
-              },
-              {
-                type: 'object',
-              },
-            ],
+      type: 'array',
+      items: {
+        anyOf: [
+          {
+            type: 'string',
           },
-        },
-      ],
+          {
+            type: 'object',
+          },
+        ],
+      },
     },
     rules: {
       type: 'array',
@@ -44,9 +31,6 @@ export const linksInput: JsonSchema = {
     },
     layout: {
       enum: ['list', 'cards'],
-    },
-    multiple: {
-      type: 'boolean',
     },
   },
 };

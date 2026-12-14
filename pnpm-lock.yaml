@@ -771,6 +771,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugin-qr':
         specifier: workspace:*
         version: link:../plugin-qr

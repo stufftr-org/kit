@@ -6,20 +6,23 @@
  * (or `grid-items`, which also makes the cards items of the parent's grid) each link is a card.
  * The input edits them: each link as its preview with Edit and Remove; Edit shows its text box
  * (a link, `https://` may be left out, or a site's embed code), and "Label and description"
- * its label, icon and description. "Add link" for more with `input?.multiple`.
+ * its label, icon and description, for an `object[]` field only (a `string[]` one holds links).
+ * "Add link" for more, up to the value schema's `maxItems` (#651).
  */
 
+import { canAddItem } from '@stufftr/manifest/valueSchema';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import {
+  holdsEntries,
   type LinkEntry,
   linkEntries,
   linkFromEmbedCode,
+  linkValue,
   parseLinkEntry,
-  storedEntry,
 } from '../core';
 import { normalizeLink, viewLink } from '../rules';
 import { linkRules } from '../settings';
@@ -77,8 +80,9 @@ export class StrLinksInput extends StrElement {
     return { ...DEFAULT_LINKS_MESSAGES, ...this.messages };
   }
 
-  get _multiple(): boolean {
-    return this.field?.input?.multiple === true;
+  /** "Add link" shows: every row has a link, and the field takes one more */
+  _canAdd(rows: Row[]): boolean {
+    return !!this.field && canAddItem(this.field, rows.length) && rows.every((r) => r.url.trim());
   }
 
   get _current(): Row[] {
@@ -94,8 +98,9 @@ export class StrLinksInput extends StrElement {
     this._rows = rows;
     const kept = rows
       .filter((row) => row.url.trim())
-      .map(({ editing: _, details: __, ...entry }) => storedEntry(entry));
-    const value = kept.length === 0 ? undefined : this._multiple ? kept : kept[0];
+      .map(({ editing: _, details: __, ...entry }) => entry);
+    // A list, also of one, of the field's item shape (#651)
+    const value = kept.length === 0 ? undefined : linkValue(kept, this.field);
     this.dispatchEvent(
       new CustomEvent('str-value-changed', { detail: { value }, bubbles: true, composed: true })
     );
@@ -187,7 +192,7 @@ export class StrLinksInput extends StrElement {
       }
       <div class="str-toolbar">
         ${
-          row.details
+          row.details || !holdsEntries(this.field)
             ? nothing
             : html`<button
                 type="button"
@@ -236,7 +241,7 @@ export class StrLinksInput extends StrElement {
           : this._editor(rows, row, index)
       )}
       ${
-        this._multiple && rows.every((row) => row.url.trim())
+        this._canAdd(rows)
           ? html`<div>
               <button
                 type="button"

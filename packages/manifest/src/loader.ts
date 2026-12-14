@@ -25,6 +25,7 @@ import { bareRefIssues } from './manifestRefs';
 import { MANIFEST_SCHEMA, partialManifestSchema } from './manifestSchema';
 import { checkRule } from './rules';
 import { ruleObjectIssues } from './ruleWarnings';
+import { unsafePatterns } from './schemaPatterns';
 import { type SchemaIssue, schemaIsUsable, validateValue } from './schemaValidation';
 import { structureIssues } from './structureIssues';
 import {
@@ -50,7 +51,9 @@ export interface ManifestIssue {
    * `kind-restricted`, `d-restricted` (`kindPolicy`: lifted in advanced mode),
    * `bare-ref` (a reference to another manifest by bare id, not pinned to its author),
    * `rule-object` (a rule compares an object-valued field as a whole, `ruleWarnings`),
-   * `schema-ref` (a field's schema has a `$ref` cycle or one to nothing, `schemaRefs`)
+   * `schema-ref` (a field's schema has a `$ref` cycle or one to nothing, `schemaRefs`),
+   * `schema-pattern` (a `pattern` too long, not compiling or backtracking badly, `schemaPatterns`;
+   * `detail`: the problem)
    */
   code: string;
   /** Where, as a JSON pointer into the manifest (`/fields/2/mapTo`) */
@@ -222,6 +225,10 @@ function expandField(field: PostField, i: number, options: LoadOptions, issues: 
   }
   if (given !== undefined && !schemaIsUsable(given)) {
     issues.push({ severity: 'event', code: 'schema-ref', path: `/fields/${i}/input/value/schema` });
+  }
+  for (const { path, problem } of unsafePatterns(given)) {
+    const at = `/fields/${i}/input/value/schema${path}`;
+    issues.push({ severity: 'event', code: 'schema-pattern', path: at, detail: problem });
   }
   const type = written.type ?? typeFromSchema(given);
   const plugin = options.plugin?.(field.uiPlugin);
