@@ -1,11 +1,10 @@
 /**
- * Debounced draft saving and remote draft sync for <str-chat>.
- * Saves after a short pause so typing doesn't spam the settings store, flushes on send/switch/leave,
- * and applies incoming synced drafts when the user isn't mid-edit.
+ * Debounced draft saving and remote draft sync for a conversation (#641).
+ * Framework-free: `/web`, React, or any app UI builds on it.
  */
 
-import type { Chat } from '../chat';
-import type { ChatSettings } from '../settings';
+import type { Chat } from './chat';
+import type { ChatSettings } from './settings';
 
 const DRAFT_SAVE_MS = 400;
 

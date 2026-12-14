@@ -54,6 +54,7 @@ export {
   expiresAt,
   isExpired,
 } from './disappearing';
+export { createDraftSync, type DraftSync, shouldApplySyncedDraft } from './draftSync';
 export { type GroupKeys, groupKeys } from './groupKeys';
 export { type GroupSpace, groupSpace } from './groupSpace';
 export { type ChatHistory, chatHistory, type HistoryOptions } from './history';
@@ -110,6 +111,7 @@ export {
   type TransportOption,
   upgradeFor,
 } from './security';
+export { joinSelectedText, toggleSelected } from './selection';
 export {
   CHAT_PREFIX,
   type ChatSettings,

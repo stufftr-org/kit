@@ -12,6 +12,7 @@ import type { MessageAction } from '../actions';
 import { guestChat, isGuest, pageChat } from '../browser/chats';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
+import { createDraftSync, refreshOpenSettings } from '../draftSync';
 import type { NavCommand } from '../keyboardNav';
 import { type OpenedConversation, openConversation, parsePeople } from '../openConversation';
 import { type ChatSettings, togglePinnedMessage } from '../settings';
@@ -33,7 +34,6 @@ import {
   upgradeOffer,
   withoutConversation,
 } from './chatDialogs';
-import { createDraftSync, refreshOpenSettings } from './chatDraft';
 import { chatHeader, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
 import {
@@ -49,13 +49,14 @@ import { messageList, showMessage } from './messageList';
 import './waitingElement';
 import type { Action } from '@stufftr/plugins/actions';
 import { pinnedBar } from './pinnedBar';
-import { selectionBar, selectionStyles } from './selectionBar';
+import { selectionBar } from './selectionBar';
+import { selectionBarStyles } from './selectionBarStyles';
 
 const list = (text: string | undefined): string[] => (text ?? '').split(/[\s,]+/).filter(Boolean);
 
 @customElement('str-chat')
 export class NostrChat extends ChatElement {
-  static override styles = [...strStyles, chatStyles, selectionStyles];
+  static override styles = [...strStyles, chatStyles, selectionBarStyles];
 
   @property() conversation?: string;
   @property() transport: TransportId | 'auto' = 'auto';

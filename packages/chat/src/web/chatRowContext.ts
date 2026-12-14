@@ -1,15 +1,16 @@
 /** Builds the `RowContext` for `<str-chat>` so `chatElement.ts` stays focused on state and layout */
 
+import { copyText } from '../browser/forward';
 import type { Chat } from '../chat';
 import { actionForMessage, type NavCommand, stepMessage } from '../keyboardNav';
 import { deletion, reaction, reshare } from '../messages';
+import { joinSelectedText, toggleSelected } from '../selection';
 import { hideMessages, togglePinnedMessage } from '../settings';
 import { timeline } from '../timeline';
 import type { Conversation, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
 import { showMessage } from './messageList';
 import type { RowContext } from './messageRow';
-import { joinSelectedText, toggleSelected } from './selectionBar';
 
 export function buildRowContext(
   element: NostrChat,
@@ -123,7 +124,7 @@ export function selectionActions(
   return {
     copy: () => {
       const text = joinSelectedText(entries, element._selected ?? new Set(), chat.nicknames());
-      if (text) void navigator.clipboard.writeText(text);
+      void copyText(text);
       element._selected = undefined;
     },
     forward: () => {

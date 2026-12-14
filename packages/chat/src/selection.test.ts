@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { TimelineEntry } from '../timeline';
-import { joinSelectedText, toggleSelected } from './selectionBar';
+import { joinSelectedText, toggleSelected } from './selection';
+import type { TimelineEntry } from './timeline';
 
 const entry = (id: string, pubkey: string, text: string, deleted = false): TimelineEntry => ({
   message: {

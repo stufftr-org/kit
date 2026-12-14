@@ -125,29 +125,27 @@ export class StrChatInput extends StrElement {
     this._fileError = '';
   }
 
-  _onKey(e: KeyboardEvent): void {
-    if (e.isComposing || !hasKeyboard()) return;
+  _navKey(e: KeyboardEvent): boolean {
     const plain = !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
     if (plain && e.key === 'ArrowUp' && (this.navigating || !this.text.trim())) {
-      e.preventDefault();
       this._fire('chat-nav', 'up');
-      return;
+      return true;
     }
     if (plain && e.key === 'ArrowDown' && this.navigating) {
-      e.preventDefault();
       this._fire('chat-nav', 'down');
-      return;
+      return true;
     }
-    if (e.key === 'Escape') {
-      if (this.navigating) {
-        e.preventDefault();
-        this._fire('chat-nav', 'cancel');
-        return;
-      }
-      if (this.context) {
-        e.preventDefault();
-        this._fire('chat-cancel');
-      }
+    if (e.key !== 'Escape') return false;
+    if (this.navigating) this._fire('chat-nav', 'cancel');
+    else if (this.context) this._fire('chat-cancel');
+    else return false;
+    return true;
+  }
+
+  _onKey(e: KeyboardEvent): void {
+    if (e.isComposing || !hasKeyboard()) return;
+    if (this._navKey(e)) {
+      e.preventDefault();
       return;
     }
     if (e.key !== 'Enter' || e.shiftKey) return;

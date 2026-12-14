@@ -48,3 +48,7 @@ export async function saveFiles(chat: Chat, message: ChatMessage): Promise<Resul
   }
   return ok(undefined);
 }
+
+/** Copies text to the browser clipboard (browser-only helper, no Lit) */
+export const copyText = (text: string): Promise<void> =>
+  text && navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.resolve();

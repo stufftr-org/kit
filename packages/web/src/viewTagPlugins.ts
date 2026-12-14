@@ -145,30 +145,44 @@ const renderTagField = (
 
 type TagEntry = { fieldId: string; template: TemplateResult };
 
+const extractVenueNames = (resolved: unknown): string[] => {
+  const items = Array.isArray(resolved) ? resolved : [resolved];
+  return items.flatMap((item) => {
+    if (typeof item !== 'object' || item === null || !('name' in item)) return [];
+    const name = (item as { name?: unknown }).name;
+    return typeof name === 'string' && name.trim() ? [name.trim().toLowerCase()] : [];
+  });
+};
+
 /** Venue names already rendered by a `venue` field in this post (to avoid repeating `location` text) */
 const shownVenueNames = (
   fieldMap: Map<string, PostField[]>,
   grouped: Map<string, string[]>,
   tags: string[][]
 ): Set<string> => {
+  const plugin = getField('venue');
+  if (!plugin) return new Set();
   const names = new Set<string>();
   for (const [tagName, values] of grouped) {
-    for (const field of fieldMap.get(tagName) ?? []) {
-      if (field.uiPlugin !== 'venue') continue;
-      const plugin = getField('venue');
-      if (!plugin) continue;
-      const resolved = resolveTagPluginValue(plugin, field, values, tags);
-      const items = Array.isArray(resolved) ? resolved : [resolved];
-      for (const item of items) {
-        if (typeof item === 'object' && item !== null && 'name' in item) {
-          const name = (item as { name?: unknown }).name;
-          if (typeof name === 'string' && name.trim()) names.add(name.trim().toLowerCase());
-        }
+    const venueFields = (fieldMap.get(tagName) ?? []).filter((f) => f.uiPlugin === 'venue');
+    for (const field of venueFields) {
+      for (const name of extractVenueNames(resolveTagPluginValue(plugin, field, values, tags))) {
+        names.add(name);
       }
     }
   }
   return names;
 };
+
+const dedupLocationValues = (
+  field: PostField,
+  tagName: string,
+  values: string[],
+  venueNames: ReadonlySet<string>
+): string[] =>
+  tagName === 'location' && BUILT_IN_INPUTS.has(field.uiPlugin) && venueNames.size > 0
+    ? values.filter((v) => !venueNames.has(v.trim().toLowerCase()))
+    : values;
 
 /** Each shown field's rendered values: a `title` apart, as the heading */
 const renderTagEntries = ({
@@ -187,10 +201,7 @@ const renderTagEntries = ({
   for (const [tagName, values] of grouped) {
     for (const field of fieldMap.get(tagName) ?? []) {
       if (field.visibility?.view === 'hidden' || excludeFields?.includes(field.id)) continue;
-      const filtered =
-        tagName === 'location' && BUILT_IN_INPUTS.has(field.uiPlugin) && venueNames.size > 0
-          ? values.filter((v) => !venueNames.has(v.trim().toLowerCase()))
-          : values;
+      const filtered = dedupLocationValues(field, tagName, values, venueNames);
       if (filtered.length === 0) continue;
       const rendered = renderTagField(field, tagName, filtered, tags, author);
       if (!rendered) continue;

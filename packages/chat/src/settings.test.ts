@@ -1,6 +1,7 @@
 import { memorySettings } from '@stufftr/local';
 import { describe, expect, it, vi } from 'vitest';
 import { createChat } from './chat';
+import { shouldApplySyncedDraft } from './draftSync';
 import { matchesSearch } from './listFilter';
 import { conversationName, nameOf } from './people';
 import {
@@ -15,7 +16,6 @@ import {
   updateChatSettings,
 } from './settings';
 import { testAccount } from './testing';
-import { shouldApplySyncedDraft } from './web/chatDraft';
 
 describe('chat settings and draft sync (#641)', () => {
   it('stamps draftAt and keeps the newer draft on last-write-wins', async () => {

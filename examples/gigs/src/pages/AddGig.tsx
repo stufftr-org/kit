@@ -15,6 +15,7 @@ import { AI_PROVIDERS, aiProvider } from '../lib/aiProviders';
 import { type SuggestedLink, suggestedLinks } from '../lib/links';
 import { onGigShare } from '../lib/pwa';
 import { store } from '../lib/store';
+import { type AddGigMessages, DEFAULT_ADD_GIG_MESSAGES } from './addGigMessages';
 import { DraftReview } from './DraftReview';
 import { SuggestedLinks } from './SuggestedLinks';
 
@@ -69,11 +70,13 @@ type Next =
 function PosterPicker({
   poster,
   useAsPicture,
+  messages,
   onPick,
   onUseAsPicture,
 }: {
   poster?: File;
   useAsPicture: boolean;
+  messages: AddGigMessages;
   onPick: (file: File | undefined) => void;
   onUseAsPicture: (use: boolean) => void;
 }) {
@@ -91,7 +94,7 @@ function PosterPicker({
   return (
     <div className="poster-picker">
       <label>
-        Poster{' '}
+        {messages.poster}{' '}
         <input
           ref={inputRef}
           type="file"
@@ -110,7 +113,7 @@ function PosterPicker({
                 checked={useAsPicture}
                 onChange={(e) => onUseAsPicture(e.target.checked)}
               />{' '}
-              Use as the event's picture
+              {messages.useAsPicture}
             </label>
             <button
               type="button"
@@ -120,12 +123,44 @@ function PosterPicker({
                 if (inputRef.current) inputRef.current.value = '';
               }}
             >
-              Remove
+              {messages.remove}
             </button>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+function StatusBlock({
+  busy,
+  busyLabel,
+  status,
+  error,
+}: {
+  busy: boolean;
+  busyLabel: string;
+  status: string;
+  error: string;
+}) {
+  return (
+    <>
+      {busy && (
+        <div className="str-loading" role="status" aria-live="polite">
+          {status || busyLabel}
+        </div>
+      )}
+      {!busy && status && (
+        <p className="str-hint" role="status">
+          {status}
+        </p>
+      )}
+      {error && (
+        <div className="str-message str-error" role="alert">
+          {error}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -143,7 +178,14 @@ const useSavedDraft = (draftId: string | undefined) => {
   return saved;
 };
 
-export function AddGig({ draftId }: { draftId?: string }) {
+export function AddGig({
+  draftId,
+  messages: messageOverrides,
+}: {
+  draftId?: string;
+  messages?: Partial<AddGigMessages>;
+}) {
+  const m: AddGigMessages = { ...DEFAULT_ADD_GIG_MESSAGES, ...messageOverrides };
   const saved = useSavedDraft(draftId);
   const [text, setText] = useState('');
   const [poster, setPoster] = useState<File>();
@@ -192,7 +234,7 @@ export function AddGig({ draftId }: { draftId?: string }) {
       await work();
     } catch (error) {
       setStatus('');
-      setStatusError(`Couldn't read the answer: ${messageOf(error)}`);
+      setStatusError(m.readFailed(messageOf(error)));
     } finally {
       setBusy(false);
     }
@@ -200,7 +242,7 @@ export function AddGig({ draftId }: { draftId?: string }) {
 
   const showDraft = (answerText: string, confirmed: string[]) =>
     whileBusy(async () => {
-      setStatus('Reading the answer: finding the venue and the artists’ pages…');
+      setStatus(m.readingAnswer);
       const draft = await readAnswer(answerText, { text, hasPoster: Boolean(poster), confirmed });
       setStatus('');
       review(draft);
@@ -211,10 +253,10 @@ export function AddGig({ draftId }: { draftId?: string }) {
     setNext(undefined);
     setStatusError('');
     const json = findJsonObject(answerText);
-    if (!json.success) return setStatusError(`Couldn't read the answer: ${json.error.message}`);
+    if (!json.success) return setStatusError(m.readFailed(json.error.message));
     let suggestions: SuggestedLink[] = [];
     await whileBusy(async () => {
-      setStatus('Checking the links…');
+      setStatus(m.checkingLinks);
       suggestions = await suggestedLinks(json.data, text, Boolean(poster));
       setStatus('');
     });
@@ -229,10 +271,10 @@ export function AddGig({ draftId }: { draftId?: string }) {
     if (asking || busy) return;
     const key = apiKey.trim();
     setAskError('');
-    if (!key) return setAskError('Enter your API key, or use the prompt with any AI.');
+    if (!key) return setAskError(m.missingApiKey);
     store.set(provider.storeKey, rememberKey ? key : null);
     setAsking(true);
-    setAskStatus(`Asking ${provider.name}…`);
+    setAskStatus(m.asking(provider.name));
     try {
       const reply = await provider.ask({
         apiKey: key,
@@ -242,7 +284,7 @@ export function AddGig({ draftId }: { draftId?: string }) {
         onStatus: setAskStatus,
       });
       setAnswer(reply);
-      setAskStatus('Done: check the preview below.');
+      setAskStatus(m.askDone);
       setAsking(false);
       await preview(reply);
     } catch (error) {
@@ -286,6 +328,7 @@ export function AddGig({ draftId }: { draftId?: string }) {
         <PosterPicker
           poster={poster}
           useAsPicture={usePosterAsPicture}
+          messages={m}
           onPick={setPoster}
           onUseAsPicture={setUsePosterAsPicture}
         />
@@ -334,24 +377,15 @@ export function AddGig({ draftId }: { draftId?: string }) {
             aria-busy={asking}
             onClick={ask}
           >
-            {asking ? `Asking ${provider.name}…` : `Ask ${provider.name}`}
+            {asking ? m.asking(provider.name) : m.ask(provider.name)}
           </button>
         </div>
-        {asking && (
-          <div className="str-loading" role="status" aria-live="polite">
-            {askStatus || `Asking ${provider.name}…`}
-          </div>
-        )}
-        {!asking && askStatus && (
-          <p className="str-hint" role="status">
-            {askStatus}
-          </p>
-        )}
-        {askError && (
-          <div className="str-message str-error" role="alert">
-            {askError}
-          </div>
-        )}
+        <StatusBlock
+          busy={asking}
+          busyLabel={m.asking(provider.name)}
+          status={askStatus}
+          error={askError}
+        />
         {provider.note && <p className="str-hint">{provider.note}</p>}
         <details className="str-hint">
           <summary>{DEFAULT_AI_FILL_MESSAGES.keyHelp}</summary>
@@ -393,24 +427,10 @@ export function AddGig({ draftId }: { draftId?: string }) {
             aria-busy={busy}
             onClick={() => preview(answer)}
           >
-            {busy ? 'Reading…' : 'Preview'}
+            {busy ? m.reading : m.preview}
           </button>
-          {busy && (
-            <span className="str-loading" role="status" aria-live="polite">
-              {status || 'Reading…'}
-            </span>
-          )}
         </div>
-        {!busy && status && (
-          <p className="str-hint" role="status">
-            {status}
-          </p>
-        )}
-        {statusError && (
-          <div className="str-message str-error" role="alert">
-            {statusError}
-          </div>
-        )}
+        <StatusBlock busy={busy} busyLabel={m.reading} status={status} error={statusError} />
       </section>
       <div ref={nextRef}>
         {next?.step === 'links' && (

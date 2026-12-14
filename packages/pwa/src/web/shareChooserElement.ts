@@ -1,36 +1,17 @@
 /**
- * <str-share-chooser>: listens for incoming shares (`onShare`) and dispatches them to
- * registered share actions (`registerShareAction`). Auto-runs when one matches; opens a
- * `<str-dialog>` when several match, placing the last-used action first (#563).
+ * <str-share-chooser>: listens for incoming shares (`followShareActions` from `/browser`) and
+ * opens a `<str-dialog>` when several registered share actions match (#563).
  */
 
 import '@stufftr/ui/web/dialog';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { onShare } from '../browser';
+import { followShareActions, runShareAction } from '../browser/shareActions';
 import type { SharedPayload } from '../share';
-import { type ShareAction, shareActionsFor } from '../shareActions';
+import type { ShareAction } from '../shareActions';
 import { DEFAULT_SHARE_CHOOSER_MESSAGES, type ShareChooserMessages } from './shareChooserMessages';
 import { shareChooserStyles } from './shareChooserStyles';
-
-const LAST_ACTION_KEY = 'stufftr:last-share-action';
-
-const readLastAction = (): string | undefined => {
-  try {
-    return localStorage.getItem(LAST_ACTION_KEY) ?? undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-const saveLastAction = (id: string): void => {
-  try {
-    localStorage.setItem(LAST_ACTION_KEY, id);
-  } catch {
-    // Storage may be unavailable in private browsing
-  }
-};
 
 @customElement('str-share-chooser')
 export class NostrShareChooser extends StrElement {
@@ -44,7 +25,10 @@ export class NostrShareChooser extends StrElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this._stop = onShare((payload) => this._handle(payload));
+    this._stop = followShareActions((payload, actions) => {
+      this._payload = payload;
+      this._actions = actions;
+    });
   }
 
   override disconnectedCallback(): void {
@@ -53,28 +37,10 @@ export class NostrShareChooser extends StrElement {
     super.disconnectedCallback();
   }
 
-  _handle(payload: SharedPayload): void {
-    const matches = shareActionsFor(payload, readLastAction());
-    if (matches.length === 0) return;
-    if (matches.length === 1) {
-      const only = matches[0];
-      if (only) {
-        saveLastAction(only.id);
-        void only.run(payload);
-      }
-      return;
-    }
-    this._payload = payload;
-    this._actions = matches;
-  }
-
   _pick(action: ShareAction): void {
     const payload = this._payload;
-    this._payload = undefined;
-    this._actions = [];
-    if (!payload) return;
-    saveLastAction(action.id);
-    void action.run(payload);
+    this._close();
+    if (payload) void runShareAction(action, payload);
   }
 
   _close(): void {

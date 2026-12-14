@@ -25,7 +25,12 @@ registerField({
 });
 
 // Re-export components for direct usage
-export { DEFAULT_GEO_MESSAGES, type GeoMessages } from './web/geoMessages';
+export {
+  DEFAULT_GEO_MESSAGES,
+  DEFAULT_GEO_VIEW_MESSAGES,
+  type GeoMessages,
+  type GeoViewMessages,
+} from './web/geoMessages';
 export { StrGeoInput } from './web/input';
 export { StrGeoView } from './web/view';
 export { geoPlugin } from './core';

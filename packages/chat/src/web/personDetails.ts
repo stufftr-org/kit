@@ -6,7 +6,7 @@
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fetchProfiles, getCachedProfile } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import { css, html, nothing } from 'lit';
+import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Chat, ConversationSummary } from '../chat';
 import { conversationName, nameOf, pictureOf, profileNameOf } from '../people';
@@ -14,70 +14,11 @@ import { isMuted } from '../settings';
 import { transportName } from './chatHeader';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 import { avatar } from './parts';
-
-const styles = css`
-  :host {
-    display: flex;
-    flex-direction: column;
-    gap: var(--str-space-3);
-  }
-  .top {
-    display: flex;
-    align-items: center;
-    gap: var(--str-space-3);
-  }
-  .top .str-avatar {
-    width: 3.5rem;
-    height: 3.5rem;
-    font-size: var(--str-text-lg);
-  }
-  .identity {
-    min-width: 0;
-  }
-  .title {
-    font-weight: 600;
-    font-size: var(--str-text-md);
-  }
-  .sub {
-    color: var(--str-color-on-surface-variant);
-    font-size: var(--str-text-sm);
-    overflow-wrap: anywhere;
-  }
-  .about {
-    margin: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-size: var(--str-text-sm);
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: var(--str-space-2);
-  }
-  .npub {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-family: var(--str-font-mono);
-    font-size: var(--str-text-xs);
-    color: var(--str-color-on-surface-variant);
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--str-space-2);
-  }
-  .chats {
-    display: flex;
-    flex-direction: column;
-    gap: var(--str-space-1);
-  }
-`;
+import { personDetailsStyles } from './personDetailsStyles';
 
 @customElement('str-chat-person')
 export class StrChatPerson extends StrElement {
-  static override styles = [...strStyles, styles];
+  static override styles = [...strStyles, personDetailsStyles];
 
   @property({ attribute: false }) chat?: Chat;
   @property() pubkey = '';

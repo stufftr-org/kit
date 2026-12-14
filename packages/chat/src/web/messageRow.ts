@@ -161,6 +161,33 @@ const reactions = ({ message, reactions: all }: TimelineEntry, context: RowConte
         )}
       </div>`;
 
+const authorAvatar = (
+  pubkey: string,
+  name: string,
+  first: boolean,
+  onPerson?: (pubkey: string) => void
+) => {
+  if (!first) return html`<span class="indent"></span>`;
+  const img = avatar(name, pictureOf(pubkey));
+  return onPerson
+    ? html`<button
+        type="button"
+        class="author-trigger"
+        aria-label=${name}
+        @click=${() => onPerson(pubkey)}
+      >
+        ${img}
+      </button>`
+    : img;
+};
+
+const authorHeading = (pubkey: string, name: string, onPerson?: (pubkey: string) => void) =>
+  onPerson
+    ? html`<button type="button" class="author author-trigger" @click=${() => onPerson(pubkey)}>
+        ${name}
+      </button>`
+    : html`<div class="author">${name}</div>`;
+
 /** `first`: the author's first message in a row, which shows who they are */
 export const messageRow = (entry: TimelineEntry, first: boolean, context: RowContext) => {
   const { message } = entry;
@@ -169,6 +196,7 @@ export const messageRow = (entry: TimelineEntry, first: boolean, context: RowCon
   const name = nameOf(message.pubkey, context.chat.nicknames());
   const focused = context.focusedId === message.id;
   const selected = !!context.selectedIds?.has(message.id);
+  const showAuthor = !own && isGroup;
   return html`<div
     class=${classMap({ row: true, own, first, focused })}
     data-id=${message.id}
@@ -185,37 +213,10 @@ export const messageRow = (entry: TimelineEntry, first: boolean, context: RowCon
           />`
         : nothing
     }
-    ${
-      own || !isGroup
-        ? nothing
-        : first
-          ? context.on.person
-            ? html`<button
-                type="button"
-                class="author-trigger"
-                aria-label=${name}
-                @click=${() => context.on.person?.(message.pubkey)}
-              >
-                ${avatar(name, pictureOf(message.pubkey))}
-              </button>`
-            : avatar(name, pictureOf(message.pubkey))
-          : html`<span class="indent"></span>`
-    }
+    ${showAuthor ? authorAvatar(message.pubkey, name, first, context.on.person) : nothing}
     <div class="column">
       <div class="bubble" part="card">
-        ${
-          first && !own && isGroup
-            ? context.on.person
-              ? html`<button
-                  type="button"
-                  class="author author-trigger"
-                  @click=${() => context.on.person?.(message.pubkey)}
-                >
-                  ${name}
-                </button>`
-              : html`<div class="author">${name}</div>`
-            : nothing
-        }
+        ${showAuthor && first ? authorHeading(message.pubkey, name, context.on.person) : nothing}
         ${quote(message, context)} ${messageBody(entry, context)} ${status(entry, context)}
       </div>
       ${reactions(entry, context)}

@@ -81,7 +81,9 @@ native wrapper's page).
   service workers (http, some wrappers) the page works as it is.
 - `onShare(listener)`: each share: the one the page was opened with (`takeSharedPayload()`), then
   any dispatched later as `SHARE_EVENT` (`shareIntoPage(payload)`: a native wrapper, the page's
-  own paste or drop).
+  own paste or drop). `followShareActions(onChoose)` routes shares to registered actions
+  (`registerShareAction`), auto-running when one matches and remembering the last-used choice
+  (`runShareAction`, `lastShareActionId`, `rememberShareAction`).
 - `installState()` (`installed`, `available`, `manual-ios`, `unavailable`), `promptInstall()`,
   `onInstallChange`, `isStandalone()`. Import `/browser` (or `/web`) early: the browser offers
   installing once, soon after the page loads.

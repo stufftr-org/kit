@@ -1,77 +1,7 @@
-/** Multi-message selection bar and helpers for `<str-chat>` (#549) */
+/** Multi-message selection toolbar template for `<str-chat>` (#549) */
 
-import { css, html } from 'lit';
-import { nameOf } from '../people';
-import type { TimelineEntry } from '../timeline';
+import { html } from 'lit';
 import type { ChatMessages } from './chatMessages';
-
-export const selectionStyles = css`
-  .selection-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--str-space-2);
-    padding: var(--str-space-2) var(--str-space-3);
-    border-top: 1px solid var(--str-color-outline-variant);
-    background: var(--str-color-surface-container);
-  }
-  .selection-count {
-    flex: 1;
-    font-weight: 600;
-    font-size: var(--str-text-sm);
-  }
-  .select-box {
-    flex: none;
-    align-self: center;
-    accent-color: var(--str-color-primary);
-    cursor: pointer;
-  }
-  .person-trigger {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    align-items: center;
-    gap: var(--str-space-3);
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  .author-trigger {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-`;
-
-export function toggleSelected(selected: ReadonlySet<string>, id: string): Set<string> {
-  const next = new Set(selected);
-  if (next.has(id)) next.delete(id);
-  else next.add(id);
-  return next;
-}
-
-/** Joins the text of selected messages in timeline order for clipboard copy */
-export function joinSelectedText(
-  entries: ReadonlyMap<string, TimelineEntry>,
-  selected: ReadonlySet<string>,
-  nicknames?: Readonly<Record<string, string>>
-): string {
-  const picked = [...entries.values()].filter(
-    (entry) => selected.has(entry.message.id) && !entry.deleted && entry.text
-  );
-  if (picked.length <= 1) return picked[0]?.text ?? '';
-  return picked
-    .map((entry) => `${nameOf(entry.message.pubkey, nicknames)}: ${entry.text}`)
-    .join('\n');
-}
 
 export interface SelectionBarContext {
   count: number;

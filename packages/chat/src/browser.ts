@@ -14,7 +14,7 @@ export {
   pageChat,
   saveChat,
 } from './browser/chats';
-export { forwardMessage, saveFiles } from './browser/forward';
+export { copyText, forwardMessage, saveFiles } from './browser/forward';
 export {
   type ChatHistoryOptions,
   canSaveChat,
