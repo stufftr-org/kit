@@ -98,7 +98,7 @@ export {
 } from './openConversation';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
 export { chatHistoryPart } from './ownHistory';
-export { conversationName, conversationPicture, nameOf, pictureOf } from './people';
+export { conversationName, conversationPicture, nameOf, pictureOf, profileNameOf } from './people';
 export { followRelays, INBOX_RELAYS_KIND, inboxRelays, sendTo } from './relays';
 export { draftToRumor, makeRumor, parseRumor } from './rumor';
 export {
@@ -118,7 +118,9 @@ export {
   hideMessages,
   isMuted,
   MUTE_CHOICES,
+  nicknames,
   setDefaultTransport,
+  setNickname,
   togglePinnedMessage,
   updateChatSettings,
 } from './settings';

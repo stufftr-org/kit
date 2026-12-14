@@ -73,7 +73,7 @@ export function chatInputView(
   const context = editing
     ? m.editing
     : to
-      ? `${m.replyingTo(nameOf(to.message.pubkey))}: ${to.text}`
+      ? `${m.replyingTo(nameOf(to.message.pubkey, element._chat?.nicknames()))}: ${to.text}`
       : '';
   const people =
     conversation.members.length > 0

@@ -174,7 +174,10 @@ export class NostrChatList extends ChatElement {
     const { conversation, last, unread, settings, level } = summary;
     const m = this._m;
     const self = this._chat?.pubkey ?? '';
-    const name = conversationName(conversation, self, m.you);
+    const name = conversationName(conversation, self, m.you, {
+      title: settings.title,
+      nicknames: this._chat?.nicknames(),
+    });
     const isOpen = conversation.id === this.selected;
     const isUnread = unread > 0 || !!settings.unread;
     const time = last
@@ -265,7 +268,7 @@ export class NostrChatList extends ChatElement {
     const filter = typeof this.filter === 'string' ? parseChatFilter(this.filter) : this.filter;
     const shown = this._list
       .filter((s) => matchesFilter(s, filter))
-      .filter((s) => matchesSearch(s, this._query, chat.pubkey));
+      .filter((s) => matchesSearch(s, this._query, chat.pubkey, chat.nicknames()));
     this._named = withSamePeople(shown);
     const locked = chat.locked();
     return html`<div class="top" part="header">

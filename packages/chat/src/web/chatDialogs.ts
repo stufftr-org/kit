@@ -30,6 +30,26 @@ export const inviteDialog = (
   </form>
 </str-dialog>`;
 
+export const renameDialog = (
+  options: { heading: string; label: string; hint: string; value: string; save: string },
+  on: { save: (value: string) => void; close: () => void }
+) => html`<str-dialog open heading=${options.heading} @close=${on.close}>
+  <form
+    class="choice"
+    @submit=${(e: SubmitEvent) => {
+      e.preventDefault();
+      on.save(String(new FormData(e.target as HTMLFormElement).get('name') ?? ''));
+    }}
+  >
+    <label class="str-field">
+      <span class="str-label">${options.label}</span>
+      <input class="str-input" name="name" .value=${options.value} />
+      <span class="str-hint">${options.hint}</span>
+    </label>
+    <button type="submit" class="str-button str-filled">${options.save}</button>
+  </form>
+</str-dialog>`;
+
 export const upgradeOffer = (m: ChatMessages, use: () => void) => html`<div
   class="notice str-message str-success"
 >

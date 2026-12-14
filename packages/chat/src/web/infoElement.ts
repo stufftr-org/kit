@@ -44,7 +44,9 @@ export class StrChatInfo extends StrElement {
         ? [
             {
               label: m.reactions,
-              value: entry.reactions.map((r) => `${r.emoji} ${r.pubkeys.map(nameOf).join(', ')}`),
+              value: entry.reactions.map(
+                (r) => `${r.emoji} ${r.pubkeys.map((p) => nameOf(p)).join(', ')}`
+              ),
             },
           ]
         : []),

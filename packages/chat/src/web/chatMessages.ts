@@ -112,6 +112,12 @@ export interface ChatMessages {
   unpin: string;
   archive: string;
   unarchive: string;
+  renameChat: string;
+  chatName: string;
+  chatNameHint: string;
+  setNickname: string;
+  nickname: string;
+  saveName: string;
   addPerson: string;
   add: string;
   markUnread: string;
@@ -306,6 +312,12 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   unpin: 'Unpin',
   archive: 'Archive',
   unarchive: 'Move out of the archive',
+  renameChat: 'Rename chat',
+  chatName: 'Chat name (only for you)',
+  chatNameHint: 'Leave empty to use the default name',
+  setNickname: 'Set nickname',
+  nickname: 'Nickname (only for you)',
+  saveName: 'Save',
   addPerson: 'Add a person',
   add: 'Add',
   markUnread: 'Mark as unread',

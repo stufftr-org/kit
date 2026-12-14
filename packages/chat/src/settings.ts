@@ -19,6 +19,8 @@ export interface ChatSettings {
   mutedUntil?: number;
   pinned?: boolean;
   archived?: boolean;
+  /** Personal name for this chat, shown only to this user (synced across their devices) */
+  title?: string;
   draft?: string;
   /** When `draft` was last changed (ms), so newer edits or sends win across devices */
   draftAt?: number;
@@ -35,6 +37,7 @@ export interface ChatSettings {
 const settingName = (pubkey: string, conversation: string): string =>
   `${CHAT_PREFIX}${pubkey}:${conversation}`;
 const defaultName = (pubkey: string): string => `${CHAT_PREFIX}${pubkey}:default-transport`;
+const nicknamesName = (pubkey: string): string => `${CHAT_PREFIX}${pubkey}:nicknames`;
 
 const isObject = (value: SettingValue | undefined): value is { [key: string]: SettingValue } =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -113,6 +116,35 @@ export const setDefaultTransport = (
   pubkey: string,
   transport: TransportId | 'auto'
 ) => store.set(defaultName(pubkey), transport);
+
+/** Personal nicknames for contacts (pubkey -> name), synced with `chatSyncPart` */
+export async function nicknames(
+  store: SettingsStore,
+  pubkey: string
+): Promise<Record<string, string>> {
+  const value = await store.get(nicknamesName(pubkey));
+  if (!isObject(value)) return {};
+  const result: Record<string, string> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry === 'string' && entry.trim()) result[key] = entry.trim();
+  }
+  return result;
+}
+
+/** Sets or clears (empty string) a personal nickname for `target` */
+export async function setNickname(
+  store: SettingsStore,
+  pubkey: string,
+  target: string,
+  name: string
+): Promise<Record<string, string>> {
+  const next = await nicknames(store, pubkey);
+  const trimmed = name.trim();
+  if (trimmed) next[target] = trimmed;
+  else delete next[target];
+  await store.set(nicknamesName(pubkey), next);
+  return next;
+}
 
 /** Removes the account's chat settings, drafts included, from the device */
 export async function clearChatSettings(store: SettingsStore, pubkey: string): Promise<void> {

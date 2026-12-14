@@ -12,10 +12,9 @@ import type { MessageAction } from '../actions';
 import { guestChat, isGuest, pageChat } from '../browser/chats';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
-import { deletion, reaction, reshare } from '../messages';
 import { type OpenedConversation, openConversation, parsePeople } from '../openConversation';
-import { type ChatSettings, hideMessages, togglePinnedMessage } from '../settings';
-import { type TimelineEntry, timeline } from '../timeline';
+import { type ChatSettings, togglePinnedMessage } from '../settings';
+import type { TimelineEntry } from '../timeline';
 import type {
   ChatMessage,
   Conversation,
@@ -26,17 +25,23 @@ import type {
 } from '../types';
 import { ChatElement } from './chatBase';
 import { type ChatConfig, configProperties } from './chatConfig';
-import { actionDialog, inviteDialog, upgradeOffer, withoutConversation } from './chatDialogs';
+import {
+  actionDialog,
+  inviteDialog,
+  renameDialog,
+  upgradeOffer,
+  withoutConversation,
+} from './chatDialogs';
 import { createDraftSync, refreshOpenSettings } from './chatDraft';
 import { chatHeader, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
+import { buildRowContext } from './chatRowContext';
 import { chatInputView, loadForm } from './chatSend';
 import { chatStyles } from './chatStyles';
 import './inputElement';
 import { messageList, showMessage } from './messageList';
 import './waitingElement';
 import type { Action } from '@stufftr/plugins/actions';
-import type { RowContext } from './messageRow';
 import { pinnedBar } from './pinnedBar';
 
 const list = (text: string | undefined): string[] => (text ?? '').split(/[\s,]+/).filter(Boolean);
@@ -79,6 +84,7 @@ export class NostrChat extends ChatElement {
   @state() _notice = '';
   @state() _upgrade?: TransportId;
   @state() _inviting = false;
+  @state() _renaming?: { kind: 'chat' } | { kind: 'nickname'; pubkey: string };
   @state() _pinIndex = 0;
   /** What an action shows in a dialog */
   @state() _panel?: { label: string; view: HTMLElement };
@@ -333,60 +339,37 @@ export class NostrChat extends ChatElement {
     this._showPanel(item.label ?? item.id, await menuItemView(item, chat, open, this._m));
   }
 
-  _rowContext(chat: Chat, conversation: Conversation, level: SecurityLevel): RowContext {
-    const hidden = new Set(this._settings.hiddenMessages ?? []);
-    const entries = timeline(chat.messages(conversation.id), chat.pubkey).filter(
-      (e) => !hidden.has(e.message.id)
-    );
-    return {
-      chat,
-      conversation,
-      level,
-      plugins: this._viewPlugins,
-      messages: this._m,
-      trusted: entries.some((e) => e.message.pubkey === chat.pubkey),
-      canWrite: this.mode !== 'read',
-      entries: new Map(entries.map((e) => [e.message.id, e])),
-      pinnedIds: new Set(this._settings.pinnedMessages ?? []),
-      on: {
-        react: (message, emoji, image) => void this._send(reaction(message, emoji, image)),
-        reply: (entry) => {
-          this._editing = undefined;
-          this._replyTo = entry;
-        },
-        edit: (entry) => {
-          this._replyTo = undefined;
-          this._editing = entry;
-          this._text = entry.text;
-        },
-        send: (draft) => void this._send(draft),
-        remove: (message) => void this._send(deletion(message)),
-        hideForMe: (message) =>
-          void this._configure({
-            hiddenMessages: hideMessages(this._settings.hiddenMessages, [message.id]),
-          }),
-        togglePin: (message) =>
-          void this._configure({
-            pinnedMessages: togglePinnedMessage(this._settings.pinnedMessages, message.id),
-          }),
-        shareAgain: (message) => {
-          const again = reshare(message);
-          if (again) void this._send(again);
-        },
-        retry: (message) => void chat.retry(conversation.id, message).then((r) => this._report(r)),
-        act: (action, message) => this._act(action, message),
-        show: (label, view) => this._showPanel(label, view),
-        report: (result) => this._report(result),
-        jump: (id) => showMessage(this, id),
-      },
-    };
-  }
-
   _dialogs() {
     if (this._panel) {
       return actionDialog(this._panel, () => {
         this._panel = undefined;
       });
+    }
+    if (this._renaming) {
+      const target = this._renaming;
+      const isChat = target.kind === 'chat';
+      const value = isChat
+        ? (this._settings.title ?? '')
+        : (this._chat?.nicknames()[target.pubkey] ?? '');
+      return renameDialog(
+        {
+          heading: isChat ? this._m.renameChat : this._m.setNickname,
+          label: isChat ? this._m.chatName : this._m.nickname,
+          hint: this._m.chatNameHint,
+          value,
+          save: this._m.saveName,
+        },
+        {
+          save: (next) => {
+            this._renaming = undefined;
+            if (isChat) void this._configure({ title: next.trim() });
+            else void this._chat?.setNickname(target.pubkey, next);
+          },
+          close: () => {
+            this._renaming = undefined;
+          },
+        }
+      );
     }
     return this._inviting
       ? inviteDialog(this._m, {
@@ -423,11 +406,12 @@ export class NostrChat extends ChatElement {
       return html`<slot name="back"></slot>${this._without()}${notice}`;
     const { level } = transport;
     const rowContext =
-      this.mode === 'write' ? undefined : this._rowContext(chat, conversation, level);
+      this.mode === 'write' ? undefined : buildRowContext(this, chat, conversation, level);
     return html`${chatHeader({
       conversation,
       level,
       settings: this._settings,
+      nicknames: chat.nicknames(),
       pubkey: chat.pubkey,
       heading: this.heading,
       messages: m,
@@ -436,6 +420,12 @@ export class NostrChat extends ChatElement {
       items: menuItems(this, chat, conversation, m),
       on: {
         configure: (change) => void this._configure(change),
+        rename: () => {
+          this._renaming = { kind: 'chat' };
+        },
+        nickname: (pubkey) => {
+          this._renaming = { kind: 'nickname', pubkey };
+        },
         invite: () => {
           this._inviting = true;
         },

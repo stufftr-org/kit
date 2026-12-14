@@ -1,12 +1,16 @@
 import { memorySettings } from '@stufftr/local';
 import { describe, expect, it, vi } from 'vitest';
 import { createChat } from './chat';
+import { matchesSearch } from './listFilter';
+import { conversationName, nameOf } from './people';
 import {
   CHAT_PREFIX,
   chatSettings,
   chatSyncPart,
   hideMessages,
   isMuted,
+  nicknames,
+  setNickname,
   togglePinnedMessage,
   updateChatSettings,
 } from './settings';
@@ -105,5 +109,47 @@ describe('chat settings and draft sync (#641)', () => {
     expect(togglePinnedMessage(undefined, 'm1')).toEqual(['m1']);
     expect(togglePinnedMessage(['m1'], 'm2')).toEqual(['m1', 'm2']);
     expect(togglePinnedMessage(['m1', 'm2'], 'm1')).toEqual(['m2']);
+  });
+
+  it('stores nicknames and custom chat titles synced via chatSyncPart (#628)', async () => {
+    const store = memorySettings();
+    const self = 'a'.repeat(64);
+    const peer = 'b'.repeat(64);
+    await setNickname(store, self, peer, 'Work Bob');
+    const map = await nicknames(store, self);
+    expect(map[peer]).toBe('Work Bob');
+    expect(nameOf(peer, map)).toBe('Work Bob');
+
+    const conv = { id: 'c1', transport: 'nip17', target: peer, members: [self, peer] };
+    expect(conversationName(conv, self, 'You', { nicknames: map })).toBe('Work Bob');
+    expect(conversationName(conv, self, 'You', { title: 'Project X', nicknames: map })).toBe(
+      'Project X'
+    );
+    expect(
+      matchesSearch(
+        {
+          conversation: conv,
+          level: 'basic',
+          settings: { title: 'Project X' },
+          lastText: '',
+          unread: 0,
+        },
+        'project',
+        self,
+        map
+      )
+    ).toBe(true);
+    expect(
+      matchesSearch(
+        { conversation: conv, level: 'basic', settings: {}, lastText: '', unread: 0 },
+        'work bob',
+        self,
+        map
+      )
+    ).toBe(true);
+
+    // Clearing nickname removes it
+    await setNickname(store, self, peer, '   ');
+    expect((await nicknames(store, self))[peer]).toBeUndefined();
   });
 });

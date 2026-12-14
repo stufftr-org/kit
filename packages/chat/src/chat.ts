@@ -18,7 +18,9 @@ import {
   chatSettings,
   clearChatSettings,
   defaultTransport,
+  nicknames,
   setDefaultTransport,
+  setNickname,
   updateChatSettings,
 } from './settings';
 import { type ChatStore, memoryChatStore } from './store';
@@ -106,6 +108,9 @@ export interface Chat {
   markRead: (id: string) => Promise<void>;
   settings: (id: string) => Promise<ChatSettings>;
   configure: (id: string, change: ChatSettings) => Promise<void>;
+  /** Personal nicknames for contacts (pubkey -> name), synced with `chatSyncPart` */
+  nicknames: () => Readonly<Record<string, string>>;
+  setNickname: (target: string, name: string) => Promise<void>;
   /** Messages the signer hasn't decrypted yet (the user said no, or wasn't asked) */
   locked: () => number;
   unlock: () => Promise<void>;
@@ -263,8 +268,14 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   // One after another: each change reads the settings first
   let configured: Promise<unknown> = Promise.resolve();
   let writingSettings = 0;
+  let knownNicknames: Record<string, string> = await nicknames(settings, pubkey);
   const unsubSettings = settings.subscribe(() => {
-    if (writingSettings === 0) notify({});
+    if (writingSettings === 0) {
+      void nicknames(settings, pubkey).then((next) => {
+        knownNicknames = next;
+        notify({});
+      });
+    }
   });
   const configure = async (id: string, change: ChatSettings): Promise<void> => {
     const changed = configured.then(async () => {
@@ -412,6 +423,16 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     },
     settings: (id) => chatSettings(settings, pubkey, id),
     configure,
+    nicknames: () => knownNicknames,
+    setNickname: async (target, name) => {
+      writingSettings += 1;
+      try {
+        knownNicknames = await setNickname(settings, pubkey, target, name);
+      } finally {
+        writingSettings -= 1;
+      }
+      notify({});
+    },
     locked: inbox.locked,
     unlock: inbox.unlock,
     subscribe: (listener) => {
