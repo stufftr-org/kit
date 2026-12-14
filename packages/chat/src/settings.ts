@@ -15,6 +15,8 @@ export interface ChatSettings {
   /** The user marked it as unread; reading it ends that */
   unread?: boolean;
   muted?: boolean;
+  /** Muted until this time (unix seconds); past this time notifications resume */
+  mutedUntil?: number;
   pinned?: boolean;
   archived?: boolean;
   draft?: string;
@@ -32,6 +34,13 @@ const defaultName = (pubkey: string): string => `${CHAT_PREFIX}${pubkey}:default
 
 const isObject = (value: SettingValue | undefined): value is { [key: string]: SettingValue } =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Preset timed-mute durations (s): 1 hour, 8 hours, 1 week */
+export const MUTE_CHOICES = [60 * 60, 8 * 60 * 60, 7 * 24 * 60 * 60] as const;
+
+/** Whether notifications for this chat are muted right now */
+export const isMuted = (settings: ChatSettings, at = Math.floor(Date.now() / 1000)): boolean =>
+  settings.muted === true || (typeof settings.mutedUntil === 'number' && settings.mutedUntil > at);
 
 export async function chatSettings(
   store: SettingsStore,
@@ -52,6 +61,9 @@ export async function updateChatSettings(
   // A read marker never goes back, whichever device wrote last
   const readAt = Math.max(before.readAt ?? 0, change.readAt ?? 0);
   const kept: ChatSettings = { ...before, ...change, readAt };
+  if (change.muted === false && !('mutedUntil' in change)) kept.mutedUntil = undefined;
+  if (change.muted === true && !('mutedUntil' in change)) kept.mutedUntil = undefined;
+  if (change.mutedUntil !== undefined && !('muted' in change)) kept.muted = undefined;
   // A draft uses last-write-wins: older synced drafts don't overwrite newer edits or clears
   if ('draft' in change) {
     const incomingAt = change.draftAt ?? Date.now();

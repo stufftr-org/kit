@@ -1,7 +1,7 @@
 import { memorySettings } from '@stufftr/local';
 import { describe, expect, it, vi } from 'vitest';
 import { createChat } from './chat';
-import { CHAT_PREFIX, chatSettings, chatSyncPart, updateChatSettings } from './settings';
+import { CHAT_PREFIX, chatSettings, chatSyncPart, isMuted, updateChatSettings } from './settings';
 import { testAccount } from './testing';
 import { shouldApplySyncedDraft } from './web/chatDraft';
 
@@ -64,5 +64,23 @@ describe('chat settings and draft sync (#641)', () => {
     expect(
       shouldApplySyncedDraft({ draft: '' }, { draft: 'from phone', draftAt: 10 }, false, true)
     ).toBe(false);
+  });
+
+  it('supports timed mute and clears mutedUntil on unmute (#550)', async () => {
+    const store = memorySettings();
+    const pubkey = 'a'.repeat(64);
+    expect(isMuted({}, 1000)).toBe(false);
+    expect(isMuted({ muted: true }, 1000)).toBe(true);
+    expect(isMuted({ mutedUntil: 2000 }, 1000)).toBe(true);
+    expect(isMuted({ mutedUntil: 2000 }, 2000)).toBe(false);
+
+    await updateChatSettings(store, pubkey, 'c1', { mutedUntil: 5000 });
+    expect(isMuted(await chatSettings(store, pubkey, 'c1'), 4000)).toBe(true);
+    expect(isMuted(await chatSettings(store, pubkey, 'c1'), 5001)).toBe(false);
+
+    await updateChatSettings(store, pubkey, 'c1', { muted: false });
+    const unmuted = await chatSettings(store, pubkey, 'c1');
+    expect(unmuted.mutedUntil).toBeUndefined();
+    expect(isMuted(unmuted, 4000)).toBe(false);
   });
 });

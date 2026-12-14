@@ -19,6 +19,7 @@ import {
 } from '../listFilter';
 import { type OpenedConversation, openConversation } from '../openConversation';
 import { chatPeople, conversationName, conversationPicture, previewText } from '../people';
+import { isMuted } from '../settings';
 import type { Conversation, DeviceState, Result, TransportId } from '../types';
 import { ChatElement } from './chatBase';
 import { securityChoice, transportName } from './chatHeader';
@@ -198,7 +199,7 @@ export class NostrChatList extends ChatElement {
       <div class="side">
         ${this._named.has(conversation.id) ? html`<span>${m.transports[conversation.transport] ?? conversation.transport}</span>` : nothing}
         <span title=${`${transportName(conversation.transport, m)} · ${m.levels[level]}`}
-          >${settings.pinned ? '📌 ' : ''}${settings.muted ? '🔕 ' : ''}${time}</span
+          >${settings.pinned ? '📌 ' : ''}${isMuted(settings) ? '🔕 ' : ''}${time}</span
         >
         ${isUnread ? unreadBadge(unread, m) : nothing}
       </div>

@@ -5,7 +5,7 @@ import type { Action } from '@stufftr/plugins/actions';
 import { html, nothing } from 'lit';
 import type { OpenedConversation } from '../openConversation';
 import { conversationName, conversationPicture, nameOf } from '../people';
-import type { ChatSettings } from '../settings';
+import { type ChatSettings, isMuted, MUTE_CHOICES } from '../settings';
 import type { Conversation, SecurityLevel, TransportId } from '../types';
 import type { ChatMessages } from './chatMessages';
 import { avatar } from './parts';
@@ -53,9 +53,18 @@ export const chatHeader = (context: HeaderContext) => {
     >
       ${label}
     </button>`;
-  const { muted, pinned, archived } = settings;
+  const { pinned, archived } = settings;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const muted = isMuted(settings, nowSec);
+  const muteLabel =
+    settings.mutedUntil && settings.mutedUntil > nowSec
+      ? `🔕 ${m.mutedUntil(new Date(settings.mutedUntil * 1000).toLocaleString())}`
+      : muted
+        ? '🔕'
+        : '';
   const disappear = conversation.disappearAfter ?? settings.disappearAfter;
   const about = [
+    muteLabel,
     disappear ? `⏱ ${m.duration(disappear)}` : '',
     conversation.about ??
       (conversation.members.length > 2 ? m.members(conversation.members.length) : ''),
@@ -76,7 +85,15 @@ export const chatHeader = (context: HeaderContext) => {
     >
     <str-menu-button label=${m.chatMenu}>
       ${item(m.markUnread, () => on.configure({ unread: true }))}
-      ${item(muted ? m.unmute : m.mute, () => on.configure({ muted: !muted }))}
+      ${
+        muted
+          ? item(m.unmute, () => on.configure({ muted: false }))
+          : html`${MUTE_CHOICES.map((seconds) =>
+              item(m.muteFor(m.duration(seconds)), () =>
+                on.configure({ mutedUntil: Math.floor(Date.now() / 1000) + seconds })
+              )
+            )}${item(m.muteForever, () => on.configure({ muted: true }))}`
+      }
       ${item(pinned ? m.unpin : m.pin, () => on.configure({ pinned: !pinned }))}
       ${item(archived ? m.unarchive : m.archive, () => on.configure({ archived: !archived }))}
       ${context.canInvite ? item(m.addPerson, on.invite) : nothing}

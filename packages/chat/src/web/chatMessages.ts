@@ -99,6 +99,9 @@ export interface ChatMessages {
   // Chat menu
   chatMenu: string;
   mute: string;
+  muteFor: (duration: string) => string;
+  muteForever: string;
+  mutedUntil: (when: string) => string;
   unmute: string;
   pin: string;
   unpin: string;
@@ -285,6 +288,9 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   switchDown: 'Use a less secure chat…',
   chatMenu: 'Chat options',
   mute: 'Mute',
+  muteFor: (duration) => `Mute for ${duration}`,
+  muteForever: 'Mute until I turn it back on',
+  mutedUntil: (when) => `Muted until ${when}`,
   unmute: 'Unmute',
   pin: 'Pin',
   unpin: 'Unpin',

@@ -115,6 +115,8 @@ export {
   chatSettings,
   chatSyncPart,
   defaultTransport,
+  isMuted,
+  MUTE_CHOICES,
   setDefaultTransport,
   updateChatSettings,
 } from './settings';
