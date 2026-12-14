@@ -340,7 +340,7 @@ describe('validateManifest', () => {
         },
         {
           id: 'refs',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'reference',
           attachTo: 'body',
           mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],

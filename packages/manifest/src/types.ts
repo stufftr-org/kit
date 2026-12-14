@@ -406,7 +406,7 @@ export const STANDARD_KIND1_POST_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'refs',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'reference',
       input: { expandable: true },
       // Attaches to content field for enrichment and optional manual URL entry.

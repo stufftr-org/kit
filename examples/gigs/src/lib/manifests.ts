@@ -36,9 +36,8 @@ export const ARTIST_MANIFEST: WikiManifest = {
     },
     {
       id: 'media',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'links',
-      input: { multiple: true },
       mapTo: [{ kind: 30818, target: 'tag', tagName: 'r' }],
       metadata: {
         label: 'Listen',

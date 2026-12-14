@@ -7,7 +7,8 @@
  * - media, hashtag, list, profile: `<type>[]`, keeping an existing `maxItems`
  * - qr, payment, venue, wiki-entity-picker: `<type>[]`; without `multiple: true` the field held
  *   one value, so it gets `maxItems: 1`
- * - links and reference: left as they are until #651 decides their item type
+ * - reference: `string[]` (a URL or NIP-21 URI per item; old JSON values are read by the plugin)
+ * - links: `string[]` or `object[]` after its type; without `multiple: true`, `maxItems: 1`
  *
  * Converts manifests written in code (object literals with `uiPlugin`, in .ts/.tsx) and in JSON.
  * Usage: node scripts/convertListFields.mjs <file or folder>... [--dry]
@@ -19,7 +20,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Plugin → [old type, list type, held one value unless `multiple`] */
+/** Plugin → [old type, list type (or one per old type), held one value unless `multiple`] */
 const PLUGINS = {
   media: ['string', 'string[]', false],
   hashtag: ['string', 'string[]', false],
@@ -29,6 +30,15 @@ const PLUGINS = {
   payment: ['string', 'string[]', true],
   venue: ['geo', 'geo[]', true],
   'wiki-entity-picker': ['ref', 'ref[]', true],
+  reference: ['string', 'string[]', false],
+  links: ['string', { string: 'string[]', object: 'object[]' }, true],
+};
+
+/** The list type a field of this type gets; undefined when it has one already or none fits */
+const listTypeOf = (rule, type) => {
+  if (typeof type === 'string' && type.endsWith('[]')) return undefined;
+  const listType = rule[1];
+  return typeof listType === 'string' ? listType : listType[type ?? 'string'];
 };
 
 const SKIP = new Set(['node_modules', 'dist', '.next', '.git', 'coverage']);
@@ -41,8 +51,9 @@ const report = [];
 export function convertField(field) {
   const rule = PLUGINS[field?.uiPlugin];
   if (!rule) return undefined;
-  const [, listType, single] = rule;
-  if (field.type === listType) return undefined;
+  const [, , single] = rule;
+  const listType = listTypeOf(rule, field.type);
+  if (!listType) return undefined;
   const { multiple, ...input } = field.input ?? {};
   const schema = input.value?.schema ?? {};
   const maxItems =
@@ -135,24 +146,29 @@ function maxItemsEdit(inputProp, input, typeProp, rest, where) {
   };
 }
 
+/** The list type to write, or undefined (reported) when the field has one or it can't be told */
+function targetType(rule, typeProp, type, where) {
+  if (type?.endsWith('[]')) return undefined;
+  if (!typeProp || type === undefined) {
+    report.push(`  ${typeProp ? 'computed type' : 'no type'} (left as is): ${where}`);
+    return undefined;
+  }
+  const listType = listTypeOf(rule, type);
+  if (!listType) report.push(`  type ${type} (left as is): ${where}`);
+  return listType;
+}
+
 /** The text edits converting one field literal */
 function fieldEdits(object, text, file) {
   const plugin = stringValue(prop(object, 'uiPlugin'));
   const rule = PLUGINS[plugin];
   if (!rule) return [];
-  const [, listType, single] = rule;
+  const [, , single] = rule;
   const where = `${file}:${object.loc.start.line}`;
   const typeProp = prop(object, 'type');
   const type = stringValue(typeProp);
-  if (type === listType) return [];
-  if (!typeProp) {
-    report.push(`  no type (left as is): ${where} ${plugin}`);
-    return [];
-  }
-  if (type === undefined) {
-    report.push(`  computed type (left as is): ${where} ${plugin}`);
-    return [];
-  }
+  const listType = targetType(rule, typeProp, type, `${where} ${plugin}`);
+  if (!listType) return [];
   const edits = [];
   const literal = literalOf(typeProp);
   const quote = text[literal.start];

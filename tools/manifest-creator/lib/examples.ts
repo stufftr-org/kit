@@ -821,7 +821,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       },
       {
         id: 'refs',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'reference',
         input: { expandable: true },
         attachTo: 'review',
