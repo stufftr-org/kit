@@ -5,6 +5,7 @@
  * itself (`registerManifestPart`). Unknown keys are allowed and kept. Part of the format spec (#560).
  */
 
+import { CUSTOM_PLACE_PATTERN, PLACES } from './actionTypes';
 import { UNSAFE_PATH_PATTERN } from './objectPath';
 import { BASE_FIELD_TYPES } from './types';
 
@@ -73,16 +74,8 @@ const action = {
     trigger: {
       enum: ['beforePublish', 'afterPublish', 'input', 'paste', 'drop', 'completion', 'resolve'],
     },
-    place: {
-      enum: [
-        'field-toolbar',
-        'event-header',
-        'event-menu',
-        'composer-menu',
-        'message-menu',
-        'entity-create',
-      ],
-    },
+    // A known place, or a component's own `<prefix>:<name>` (#645)
+    place: { anyOf: [{ enum: [...PLACES] }, { type: 'string', pattern: CUSTOM_PLACE_PATTERN }] },
     input: { type: 'object' },
     output: {
       type: 'object',

@@ -28,6 +28,7 @@ Every module is its own subpath (there is no root entry):
 | `rules` | The JSON Logic subset: `evaluateRule`, `checkRule`, `truthy`, `RULE_OPERATORS` |
 | `manifestRules` | A manifest's `rules` over form data: `manifestRules`, `ruleErrors` (`validateFormData` runs them) |
 | `aggregate` | Aggregations as data: `aggregate(aggregations, rows, { range, constants })`, `schemaRange`, `manifestRanges` |
+| `actionTypes` | Declared actions' types; places: `PLACES` (the kit's own), `KnownPlace`, `CustomPlace` (`<prefix>:<name>`), `ActionPlace`, `CUSTOM_PLACE_PATTERN`, `isActionPlace` |
 | `alt` | The `alt` tag (NIP-31): `altTemplate`, `eventAlt`, `withAlt` (the coordinator adds it) |
 | `altDefault` | The generated `alt` when a manifest sets no template: `generatedAlt`, `altValue` |
 | `template` | The `{fieldId}` template syntax: `interpolateTemplate`, `templateText`, `templateFieldIds` |

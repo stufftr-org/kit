@@ -342,7 +342,7 @@ actions: [
 | `id`       | This use, unique in the manifest (one action can be declared twice); `extends` merges by it        |
 | `action`   | The registered action. One the app hasn't registered is shown as unavailable, not an error         |
 | `trigger`  | When it runs: `beforePublish`, `afterPublish`, `input` (while typing), `paste`, `drop`, `completion`, `resolve` |
-| `place`    | Or where it's offered: `composer-menu`, `field-toolbar`, `event-header`, `event-menu`, `message-menu`, `entity-create`; a trigger or a place, not both |
+| `place`    | Or where it's offered: `composer-menu`, `field-toolbar`, `event-header`, `event-menu`, `message-menu`, `entity-create`, or a component's own place `<prefix>:<name>` (`calendar:day`; lower-case words and dashes). A place nothing on the page shows offers nothing. A trigger or a place, not both |
 | `input`    | Fixed values, checked against the action's `input` contract                                        |
 | `output`   | `{ events: [{ kind, requiredTags }] }`: may only narrow the action's own contract                  |
 | `metadata` | `label`, `description`: human text                                                                 |

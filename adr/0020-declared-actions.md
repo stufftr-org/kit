@@ -20,6 +20,13 @@ moves it to actions (ADR-0009). The manifest key, consent and the AI package wer
   both. `input` holds fixed values, checked against the action's `input` contract; `output`
   (`{ events: [{ kind, requiredTags }] }`) may only narrow the action's own. A manifest naming an
   action the app hasn't registered shows it as unavailable, not as an error.
+- **Places are open ids** (#667 review, 2026-12-14): the kit's own places (`field-toolbar`,
+  `event-header`, `event-menu`, `composer-menu`, `message-menu`, `entity-create`) are known, and any
+  other place is `<prefix>:<name>` (`calendar:day`, `list:item-menu`), owned by the component that
+  renders it (`actionsAt(place)`). A dashboard is a tree of components (#645, #458) that domains and
+  apps add, so the kit can't list their places. A place nothing on the page renders offers nothing,
+  like an unregistered action. Placing an action in one component of a dashboard (a component id
+  next to the place) waits for the dashboard's data model (#458).
 - **`mapTo` and `attachTo` stay field data** (#557, corrected on #598 2026-12-14): nothing is
   expanded into `actions` when the manifest loads. Publishing reads `mapTo` (its output contract
   is derived from it); the attached field's extraction (its plugin's `input` field actions) reads

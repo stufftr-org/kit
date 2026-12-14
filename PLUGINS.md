@@ -650,6 +650,12 @@ manifest declares the actions it uses (`actions`, see [MANIFEST.md](./MANIFEST.m
 **field action** (`field: '<plugin id>'`) works for every field of that plugin without a
 declaration (`fieldActions(pluginId, { trigger } | { place })`).
 
+Places are ids. The kit's elements render `field-toolbar`, `event-header`, `event-menu`,
+`composer-menu`, `message-menu` and `entity-create` (`PLACES`, `KnownPlace`). A package's or app's
+component that offers actions names its own place `<prefix>:<name>` (`calendar:day`,
+`list:item-menu`; `CustomPlace`, `isActionPlace` of `@stufftr/manifest/actionTypes`) and renders
+`actionsAt('calendar:day')`; actions register at it like at any other.
+
 Triggers, each with its own context (typed variants in `@stufftr/plugins/actions`):
 
 - `input` (`ExtractAction`): `run({ field, formData, from? })` returns values to merge into the form

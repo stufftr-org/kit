@@ -15,7 +15,9 @@ export type {
   ActionOutput,
   ActionPlace,
   ActionTrigger,
+  CustomPlace,
   EventContract,
+  KnownPlace,
   ManifestAction,
 } from './actionTypes';
 export type { AggregateOp, Aggregation, ManifestView, PostSection } from './viewTypes';

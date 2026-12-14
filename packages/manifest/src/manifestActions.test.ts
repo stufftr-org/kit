@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isActionPlace } from './actionTypes';
 import { loadManifest } from './loader';
 import {
   actionIssues,
@@ -109,6 +110,22 @@ describe('declared actions (#598)', () => {
       ['action-input', 'event'],
       ['action-output', 'event'],
     ]);
+  });
+
+  it('takes known places and components’ own <prefix>:<name> places (#645)', () => {
+    const at = (place: string) =>
+      loadManifest({
+        ...JSON.parse(JSON.stringify(manifest)),
+        actions: [{ id: 'a', action: 'ai-fill', place }],
+      }).issues.filter((i) => i.path === '/actions/0/place');
+    for (const place of ['composer-menu', 'calendar:day', 'list:item-menu', 'my-app:board:card']) {
+      expect(at(place), place).toEqual([]);
+    }
+    for (const place of ['day', 'Calendar:day', 'calendar:', ':day']) {
+      expect(at(place).length, place).toBeGreaterThan(0);
+    }
+    expect(isActionPlace('calendar:day')).toBe(true);
+    expect(isActionPlace('day')).toBe(false);
   });
 
   it('lets an output only narrow the action’s own', () => {

@@ -5,14 +5,37 @@
  * manifest names it, gives its fixed input and says when it runs or where it's offered.
  */
 
-/** Where the user chooses an action */
-export type ActionPlace =
-  | 'field-toolbar'
-  | 'event-header'
-  | 'event-menu'
-  | 'composer-menu'
-  | 'message-menu'
-  | 'entity-create';
+/** The places the kit's own elements render (`actionsAt` of `@stufftr/plugins/actions`) */
+export const PLACES = [
+  'field-toolbar',
+  'event-header',
+  'event-menu',
+  'composer-menu',
+  'message-menu',
+  'entity-create',
+] as const;
+
+export type KnownPlace = (typeof PLACES)[number];
+
+/**
+ * A place of a package's or app's own component, named `<prefix>:<name>` (`calendar:day`,
+ * `list:item-menu`): the component that renders it owns it, so a dashboard's components (#645,
+ * #458) add places without the kit listing them
+ */
+export type CustomPlace = `${string}:${string}`;
+
+/**
+ * Where the user chooses an action: a known place or a custom one. A place that nothing on the
+ * page renders offers nothing; it isn't an error
+ */
+export type ActionPlace = KnownPlace | CustomPlace;
+
+/** The form of a custom place: lower-case words and dashes, a prefix, then one or more `:` parts */
+export const CUSTOM_PLACE_PATTERN = '^[a-z][a-z0-9-]*:[a-z0-9:-]*[a-z0-9]$';
+
+/** Whether a string names a place: a known one, or a custom one in the `<prefix>:<name>` form */
+export const isActionPlace = (place: string): place is ActionPlace =>
+  (PLACES as readonly string[]).includes(place) || new RegExp(CUSTOM_PLACE_PATTERN).test(place);
 
 /** When an action runs by itself */
 export type ActionTrigger =
