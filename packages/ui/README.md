@@ -341,6 +341,19 @@ html`<str-choice-list label="Photo quality" .options=${options} value="standard"
 - One of a few options, each with what it means: `options` (`{ value, label, description? }`),
   `value`, `label` over them, `hint` under them, `disabled`. Fires `change` (detail: the value).
 
+### `<str-tick-list>` (`@stufftr/ui/web/tick-list`)
+
+```ts
+html`<str-tick-list .items=${[{ id: 'servers', label: 'Upload to their servers',
+  description: 'Unticked: your own servers', checked: false }]}
+  @change=${(e) => tick(e.detail.id, e.detail.checked)}></str-tick-list>`;
+```
+
+- A few things to agree to, each a tickbox with what it means: `items` (`{ id, label,
+  description?, checked, disabled? }`), `label` over them. Fires `change` (detail: `{ id, checked }`).
+  Composers use it for consent next to Publish and at a field (`@stufftr/plugins/consent`).
+- Parts: `card`, `input`.
+
 ### `<str-account-switcher>` (`@stufftr/ui/web/account-switcher`)
 
 ```ts

@@ -47,6 +47,7 @@ Types: `NostrPostManifest`, `PostField`, `FieldInput` and `FieldMetadata` in
   fields: [/* see Fields */],
   rules: [/* see Rules */],
   constants: { maxScore: 5 },
+  actions: [/* see Actions */],
   view: { layout: "list", order: ["rating", "review"], sections: [/* see Sections */] },
   metadata: { name: "Venue review", description: "Review a place", author: "…", tags: [] },
 }
@@ -57,10 +58,11 @@ Types: `NostrPostManifest`, `PostField`, `FieldInput` and `FieldMetadata` in
 | `format`         | `2`. A published manifest without it is not read (`manifestToEvent` writes it). A manifest written in code may leave it out |
 | `id`, `version`  | Required. The id identifies the manifest; publish a new version under the same id                                                                        |
 | `extends`        | A parent's address or bare id, or an array of them; fields, rules, sections and links are merged by `id` ([inheritance](./ARCHITECTURE.md#manifest-inheritance))  |
-| `publishFormats` | Choices of event kinds (`kinds`), the `default` one, and whether the author can pick (`userSelectable`). Without it, kinds come from the fields' `mapTo`. `kinds: []` publishes no event of its own, only what plugins' publish hooks do, e.g. [save a place to lists](#lists). `select: { field, media, portrait? }` chooses a format by the files picked in `field` (all photos, all videos; `portrait`: all taller than wide), until the author picks one: e.g. photos a picture post (kind 20), a portrait video a short video (kind 22), another video a video (kind 21). `alt`: the [alt text](#alt-text) of its kinds |
+| `publishFormats` | Choices of event kinds (`kinds`), the `default` one, and whether the author can pick (`userSelectable`). Without it, kinds come from the fields' `mapTo`. `kinds: []` publishes no event of its own, only what its [publish actions](#actions) do, e.g. [save a place to lists](#lists). `select: { field, media, portrait? }` chooses a format by the files picked in `field` (all photos, all videos; `portrait`: all taller than wide), until the author picks one: e.g. photos a picture post (kind 20), a portrait video a short video (kind 22), another video a video (kind 21). `alt`: the [alt text](#alt-text) of its kinds |
 | `linkManifest`   | Default `true`: events made with it carry its [label and address](#which-manifest-an-event-was-made-with). `false` for manifests that only preset the editor (e.g. hashtags) and need no custom view, like the standard post and wiki manifests |
 | `rules`          | Checks across fields, see [rules](#rules)                                                                                                                |
 | `constants`      | Named values rules and formulas read (`{ "var": "constants.maxScore" }`)                                                                                 |
+| `actions`        | What runs besides publishing the post, e.g. creating a venue's wiki page, see [actions](#actions)                                                        |
 | `alt`            | The default [alt text](#alt-text) template of every kind it publishes                                                                                    |
 | `view`           | How views show events made with it: `layout`, `order`, `sections` (below)                                                                                |
 | `metadata`       | `name`, `description` (shown in the composer's header), `author`, `tags`                                                                                 |
@@ -114,6 +116,11 @@ severity:
 | `presentation` | Text, `view`, an option of a plugin (`plugin-input`), `lists`         | publishes              | shown                 |
 | `warning`      | Allowed but odd: a field with both `type` and a schema that replaces it | publishes            | shown                 |
 
+Kinds outside the [normal mode](#kinds-in-normal-mode) allowlist (`kind-restricted`) and a custom
+`d` tag on kind 30078 (`d-restricted`) are `event` issues that an app's advanced mode lifts.
+Declared [actions](#actions) give `action-trigger`, `action-input`, `action-output` (`event`) and
+`action-unavailable` (a `warning`: shown as unavailable).
+
 So a view is lenient and a composer strict about what changes the events (`composable`,
 `composeIssues`; `validateAndCoordinate` of `@stufftr/posts` checks it with the field plugins
 registered then). The manifest creator shows every issue. Messages are not part of an issue: apps
@@ -148,7 +155,7 @@ translated.
 | `required`     | The post can't be published without a value                                                                                                       |
 | `rules`        | The field's own [rules](#rules), shown at the field                                                                                               |
 | `visibility`   | `{ edit: 'visible' \| 'hidden' \| 'readonly', view: 'visible' \| 'hidden' }`                                                                      |
-| `attachTo`     | Id of another field this one works on instead of showing its own input, e.g. hashtags extracted from the text field, with a button in its toolbar |
+| `attachTo`     | Id of another field this one works on instead of showing its own input, e.g. hashtags extracted from the text field, with a button in its toolbar. Data on the field, read by its plugin's extraction (its `input` field actions); `null` in a manifest that `extends` another clears the parent's |
 | `metadata`     | Human text only, see [below](#field-metadata)                                                                                                     |
 
 `mapTo` targets:
@@ -252,7 +259,7 @@ value's schema:
 | `qr`                 | `string` |                          | `multiple` (several codes). Each value (a `lightning:`, `bitcoin:` or `nostr:` URI, or an `https:` link) shows as a QR code made locally, with Copy and an Open link                                                         |
 | `payment`            | `string` |                          | `multiple` (several ways to pay); `amounts` (preset amounts in sats, default `[21, 100, 1000, 5000]`). A value is what a payment method recognises: a Lightning address, an LNURL or an npub (zaps or invoices), an on-chain Bitcoin address (a QR code, with an amount when set), or an app's method. The view zaps the event's author |
 | `profile`            | `profile` | `maxItems` (most people) | `roles` (role suggestions, e.g. `['host', 'speaker']`), `searchRelays` (NIP-50 relays to search profiles; default `DEFAULT_SEARCH_RELAYS`). The value: `{ pubkey, role?, relay? }[]`, written as `["p", pubkey, relay, role]`. With `attachTo` a text field: `@` mentions in it (`nostr:npub…`), the people mentioned get `p` tags |
-| `venue`              | `geo`    |                          | Like `geo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page, see [venue hub](#venue-hub), `requirePage` (no opt-out from it) and `createPage: false` (its checkbox starts unticked); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)); `multiple` (several venues, a list) |
+| `venue`              | `geo`    |                          | Like `geo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)); `multiple` (several venues, a list) |
 | `list`               | `string` |                          | `saveField`: the field whose wiki entity is saved (a `venue` field's page, a `wiki-entity-picker`'s entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [lists](#lists) |
 | `wiki-entity-picker` | `ref`    |                          | `entityManifest`: the entity type ([reference](#referencing-entity-manifests)), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags); `multiple` (pick several; the value is a list). In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post |
 
@@ -287,6 +294,72 @@ tests): `var`, `==`, `===`, `!=`, `!==`, `<`, `<=`, `>`, `>=` (`<` and `<=` with
 arguments: between), `+`, `-`, `*`, `/`, `%`, `min`, `max`, `and`, `or`, `if` / `?:`, `!`, `!!`. A rule with
 another operator is an `event` issue: composers don't publish with it. Single-field limits belong in
 the value's schema, not in rules.
+
+## Actions
+
+What runs besides publishing the post: an operation that may produce events (ADR-0009, ADR-0020).
+The app registers actions (`registerAction` of `@stufftr/plugins`); a manifest declares the ones it
+uses, with their settings and when they run:
+
+```typescript
+actions: [
+  { id: "venue-page", action: "create-venue-page", trigger: "beforePublish",
+    input: { field: "location", default: true, required: false },
+    output: { events: [{ kind: 30818, requiredTags: ["d", "title"] }] } },
+],
+```
+
+| Key        | Description                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------- |
+| `id`       | This use, unique in the manifest (one action can be declared twice); `extends` merges by it        |
+| `action`   | The registered action. One the app hasn't registered is shown as unavailable, not an error         |
+| `trigger`  | When it runs: `beforePublish`, `afterPublish`, `input` (while typing), `paste`, `drop`, `completion`, `resolve` |
+| `place`    | Or where it's offered: `composer-menu`, `field-toolbar`, `event-header`, `event-menu`, `message-menu`, `entity-create`; a trigger or a place, not both |
+| `input`    | Fixed values, checked against the action's `input` contract                                        |
+| `output`   | `{ events: [{ kind, requiredTags }] }`: may only narrow the action's own contract                  |
+| `metadata` | `label`, `description`: human text                                                                 |
+
+`create-venue-page` (`@stufftr/plugin-venue`): `field` is the venue field whose page it creates or
+updates; `default: false` starts its tickbox unticked; `required: true` removes the opt-out.
+
+Field plugins register **field actions** too, for every field of their plugin without a
+declaration: extracting from the text a field is attached to (`attachTo`), lookups when filling a
+post from JSON, completion, paste, drop, toolbar buttons, and publish steps that follow from a
+field's value (a picked wiki entity's new page, saving a place to lists).
+
+Publishing is an action as well: its output contract is the kinds of `publishFormats` and `mapTo`
+(addressable ones with their `d` tag; a manifest that publishes notes may publish replies as NIP-22
+comments, kind 1111). Every event an action makes is checked **before signing** against the
+action's registered contract and the declaration's narrowing of it, both: an event outside them is
+never signed.
+
+### Kinds in normal mode
+
+In normal mode, `mapTo` and `publishFormats` may only name an allowlist of kinds: `1`, `1111`,
+`20`–`22`, `1063`, `9802` and `30000`–`39999` without the NIP-51 sets (`30000`–`30007`, `30015`,
+`30030`), `37375` (the old Cashu wallet) and `39000`–`39009` (NIP-29 group metadata). New kinds
+fail closed. Profiles, contacts, deletions, reactions, reposts, reports, zap requests, wallet and
+auth kinds are what registered actions make, under their own contracts (`@stufftr/list` saving to
+`10003`/`30003`), not form fields. A `mapTo` may not write the `d` tag of kind 30078 either: such
+posts get `stufftr:<manifest id>:<uuid>`, so a hidden field can't overwrite a published manifest or
+another app's data. An app's advanced mode (`advanced` on the composer) lifts both; the signer is
+the last check (`allowedKind`, `kindIssues` of `@stufftr/manifest/kindPolicy`).
+
+### Consent
+
+Next to the publish button the composer shows a tickbox for each action that signs events of its
+own (from its `default`/`required`, then the last choice) and for each setting of the manifest
+that sends data elsewhere or lowers privacy: a media field's upload servers (`uploadUrl`,
+`blossomServers`, `userServers: false`) and `keepMetadata`, a profile field's `searchRelays`. Those
+that send data before Publish (picking a file, typing a search) are also shown at their field,
+before first use. Choices are remembered per manifest address and settings (changed servers ask
+again), with the last one as the next default (`@stufftr/plugins/consent`).
+
+For a manifest the app doesn't trust (`setConsentPolicy`; a community app may trust its own, a
+general app none), the settings start unticked, whatever the manifest says. Unticked, uploads go to
+the user's own servers, search uses the user's and the app's relays, and a photo's location is
+stripped; a field that allows nothing else (`userServers: false`) is turned off, with a line saying
+why. Manifest relays never get an automatic NIP-42 AUTH. Kinds aren't part of consent.
 
 ## Lists
 
@@ -708,13 +781,13 @@ follow OpenStreetMap.
 A `venue` field with `input.wikiEntity` also creates the venue's wiki page from OpenStreetMap
 when a review (or a wiki page, e.g. a brewery's location) is published, or updates it when OSM has
 a newer version of the place; only for an exact place, not a city or country. The review or page
-links to it with an `a` tag. The author sees what will happen, an editable slug and an opt-out
-checkbox next to the publish button: a page is one more event to sign, and without it the post
-keeps the venue's own tags, so a page made later still finds it. `input.requirePage: true`
-removes the opt-out (the manifest requires the page); `linkOnly` fields always require it, as their
-post has nothing but the page's link. The checkbox starts ticked; `input.createPage: false` starts
-it unticked, and an app overrides both with `configureVenuePlugin({ createPages })`, e.g. `false` for
-automatic imports. Unticked, no page is created or updated, but an existing page of the venue is
+links to it with an `a` tag. The manifest declares it as a `create-venue-page` [action](#actions) naming
+the field. The author sees what will happen, an editable slug and an opt-out checkbox next to the
+publish button: a page is one more event to sign, and without it the post keeps the venue's own
+tags, so a page made later still finds it. The action's `required: true` removes the opt-out;
+`linkOnly` fields always require it, as their post has nothing but the page's link. The checkbox
+starts ticked; `default: false` starts it unticked, and an app overrides both with
+`configureVenuePlugin({ createPages })`, e.g. `false` for automatic imports. Unticked, no page is created or updated, but an existing page of the venue is
 still linked. A place OpenStreetMap doesn't have (placed by its address or the author's pin) gets a
 page too, with NIP-73's `i geo:<geohash>` as its id. This runs when `<str-post-composer auto-publish>` or
 `<str-wiki-composer auto-publish>` publishes; apps that publish `str-post-submit` or
@@ -763,5 +836,6 @@ Format 1 manifests (no `format` key) are not read anymore; the repo's manifests 
 | `wikiConfig.links[].id` optional                      | required                                                                      |
 | `hashtag.autoExtractFrom`, `media.urlAutoExtractFrom`, `reference.enrichFrom` (deprecated) | removed: `attachTo`                                     |
 | `venue.googleApiKey`                                  | removed: the app's key (`configureVenuePlugin`), never in a public manifest   |
+| `venue.createPage`, `venue.requirePage`               | a `create-venue-page` [action](#actions) with `default`, `required`           |
 | validation by type in code                            | JSON Schema (`input.value.schema`, `FORMAT_DEFS`), checked when publishing    |
 | —                                                     | `rules`, `constants`, `alt`, `publishFormats[].alt`, `aggregate`              |

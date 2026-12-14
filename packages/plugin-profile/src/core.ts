@@ -20,6 +20,7 @@ import type {
 import { parseProfileJson, profileJsonSchema } from './profileJson';
 import { findPeople } from './people';
 import { personDetail, profileName } from './search';
+import { profileConsent } from './consent';
 
 /** A person in a people field */
 export interface Person {
@@ -139,6 +140,7 @@ const invalid = (field: PostField, message: string, code: string) => ({
 export const profilePlugin: FieldPlugin = {
   input: profileInput,
   id: 'profile',
+  consent: profileConsent,
   type: 'profile',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {

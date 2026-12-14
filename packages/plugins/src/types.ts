@@ -6,7 +6,7 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 
-import type { FieldType, PostField } from '@stufftr/manifest/types';
+import type { FieldInput, FieldType, PostField } from '@stufftr/manifest/types';
 
 // The manifest's own types, for plugins (one definition, in @stufftr/manifest)
 export type {
@@ -143,6 +143,30 @@ export interface FormJsonSuggestion {
  * Its behaviour (reading hashtags from a text, lookups, completion, paste and drop, toolbar
  * buttons, publish steps) are field actions (`registerAction` with `field`, #598).
  */
+/**
+ * A static input setting of a field plugin that sends data elsewhere or lowers privacy (#598). The
+ * user ticks it (next to Publish, and at the field before first use when it sends data then);
+ * unticked, the field works with `withheld`'s input.
+ */
+export interface ConsentSetting {
+  /** Stable id, for messages and remembered choices (`upload-servers`) */
+  id: string;
+  /** Whether the field's input uses it (`blossomServers` set, `keepMetadata: true`, …) */
+  uses: (input: FieldInput) => boolean;
+  /** It sends data before Publish (on picking a file, on typing): asked at the field first */
+  beforePublish: boolean;
+  /**
+   * The input while the user hasn't agreed: without the setting (uploads go to the user's own
+   * servers, search uses the user's and the app's relays, the location is stripped);
+   * `undefined` when nothing else works, and the field is disabled
+   */
+  withheld: (input: FieldInput) => FieldInput | undefined;
+  /** What the user agrees to (the values a remembered choice is tied to) */
+  values: (input: FieldInput) => unknown;
+  /** English defaults: what happens and the risk; what unticked means; why the field is off */
+  messages: { label: string; withheld: string; disabled?: string };
+}
+
 export interface FieldPlugin {
   id: string;
   type: FieldType | FieldType[];
@@ -156,6 +180,13 @@ export interface FieldPlugin {
 
   /** A stub's loader: imports the module that registers the full field (its `/web` entry) */
   load?: () => Promise<unknown>;
+
+  /**
+   * Its static input settings that send data elsewhere or lower privacy (a manifest's upload
+   * servers, search relays, keeping a photo's location): the user agrees to each before it is
+   * used (`@stufftr/plugins/consent`, #598)
+   */
+  consent?: readonly ConsentSetting[];
 
   /**
    * Validate field value. The composer runs it on submit for fields with a value, with the

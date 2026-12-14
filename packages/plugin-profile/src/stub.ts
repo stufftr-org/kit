@@ -5,5 +5,11 @@
  */
 
 import { registerField } from '@stufftr/plugins/fields';
+import { profileConsent } from './consent';
 
-registerField({ id: 'profile', type: 'profile', load: () => import('./web') });
+registerField({
+  id: 'profile',
+  type: 'profile',
+  consent: profileConsent,
+  load: () => import('./web'),
+});

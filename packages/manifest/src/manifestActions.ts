@@ -1,10 +1,10 @@
 /**
  * @stufftr/manifest/manifestActions - A manifest's declared actions (#598, ADR-0020)
  *
- * `attachTo` on a field is the short form of an `extract` action; `manifestActions` gives the
- * declared actions with the short forms expanded (also for a manifest written in code, which the
- * loader never saw). `actionIssues` checks declarations against the actions registered in the
- * app; `eventFits` checks an event against an output contract before it is signed.
+ * `mapTo` and `attachTo` stay data on the field (#557): publishing reads `mapTo`, the attached
+ * field's extraction (its plugin's `input` field actions) reads `attachTo`; nothing is expanded
+ * when the manifest loads. `actionIssues` checks declarations against the actions registered in
+ * the app; `eventFits` checks an event against an output contract before it is signed.
  */
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
@@ -15,9 +15,6 @@ import type { ManifestIssue } from './loader';
 import { validateValue } from './schemaValidation';
 import type { NostrPostManifest, PostField } from './types';
 
-/** The registered action `attachTo` stands for */
-export const EXTRACT_ACTION = 'extract';
-
 /** What `actionIssues` needs to know of a registered action (an `Action` has it) */
 export interface ActionContract {
   trigger?: ActionTrigger;
@@ -26,52 +23,17 @@ export interface ActionContract {
   output?: ActionOutput;
 }
 
-/** The `extract` action a field's `attachTo` stands for */
-export const attachAction = (field: PostField): ManifestAction | undefined =>
-  field.attachTo
-    ? {
-        id: `${field.id}-extract`,
-        action: EXTRACT_ACTION,
-        trigger: 'input',
-        input: { from: field.attachTo, to: field.id },
-        field: field.id,
-      }
-    : undefined;
-
-/** The declared actions, with the fields' `attachTo` expanded (a declared id wins) */
-export function manifestActions(manifest: NostrPostManifest): ManifestAction[] {
-  const declared = manifest.actions ?? [];
-  const ids = new Set(declared.map((a) => a.id));
-  const expanded = manifest.fields.flatMap((field) => {
-    const action = attachAction(field);
-    return action && !ids.has(action.id) ? [action] : [];
-  });
-  return [...declared, ...expanded];
-}
-
 /** The declared uses of a registered action, e.g. every `create-venue-page` */
 export const declaredUses = (manifest: NostrPostManifest, action: string): ManifestAction[] =>
-  manifestActions(manifest).filter((a) => a.action === action);
+  (manifest.actions ?? []).filter((a) => a.action === action);
 
-const extractInput = (action: ManifestAction): { from?: unknown; to?: unknown } =>
-  action.action === EXTRACT_ACTION ? (action.input ?? {}) : {};
-
-/** The text field a field is attached to (its `extract` action's `from`) */
-export const attachedTo = (manifest: NostrPostManifest, fieldId: string): string | undefined => {
-  const found = manifestActions(manifest).find((a) => extractInput(a).to === fieldId);
-  const from = found ? extractInput(found).from : undefined;
-  return typeof from === 'string' ? from : undefined;
-};
+/** The text field a field is attached to (its `attachTo`; `null` from `extends` clears it) */
+export const attachedTo = (manifest: NostrPostManifest, fieldId: string): string | undefined =>
+  manifest.fields.find((f) => f.id === fieldId)?.attachTo ?? undefined;
 
 /** The fields attached to a text field, in manifest order */
-export const fieldsAttachedTo = (manifest: NostrPostManifest, fromId: string): PostField[] => {
-  const ids = new Set(
-    manifestActions(manifest)
-      .filter((a) => extractInput(a).from === fromId)
-      .map((a) => extractInput(a).to)
-  );
-  return manifest.fields.filter((f) => ids.has(f.id));
-};
+export const fieldsAttachedTo = (manifest: NostrPostManifest, fromId: string): PostField[] =>
+  manifest.fields.filter((f) => f.attachTo === fromId);
 
 /** Whether a field is attached to another (and shows no input of its own) */
 export const isAttached = (manifest: NostrPostManifest, fieldId: string): boolean =>
@@ -120,11 +82,28 @@ export function narrows(narrow: ActionOutput, own: ActionOutput): boolean {
   );
 }
 
-/** The output an action declared in a manifest may produce: the declaration's, else the action's */
-export const effectiveOutput = (
-  declared: ManifestAction,
+/**
+ * The contracts an event of a declared action is checked against before signing: the action's
+ * own (registered) and the declaration's narrowing, both (#598). Undefined when the action has
+ * no contract of its own: then it may not publish at all.
+ */
+export const outputContracts = (
+  declared: ManifestAction | undefined,
   own: ActionOutput | undefined
-): ActionOutput | undefined => declared.output ?? own;
+): ActionOutput[] | undefined =>
+  own ? (declared?.output ? [own, declared.output] : [own]) : undefined;
+
+/** An event against every contract (`outputContracts`): the first mismatch, else `ok` */
+export function eventFitsAll(
+  event: Pick<UnsignedNostrEvent, 'kind' | 'tags'>,
+  outputs: readonly ActionOutput[]
+): Result<void, OutputMismatch> {
+  for (const output of outputs) {
+    const fits = eventFits(event, output);
+    if (!fits.success) return fits;
+  }
+  return { success: true, data: undefined };
+}
 
 // --- Publishing as an action ------------------------------------------------------------------
 
@@ -133,20 +112,26 @@ export const PUBLISH_ACTION = 'publish';
 
 const isAddressable = (kind: number): boolean => kind >= 30000 && kind < 40000;
 
+/** A NIP-22 comment: what a reply to an addressable post (or a comment) becomes */
+const COMMENT_KIND = 1111;
+
 /**
  * What publishing a post may produce, from `mapTo` (its short form) and the publish formats: the
- * kinds they name, an addressable kind with its `d` tag. The composer checks the post's events
- * against it before signing.
+ * kinds they name, an addressable kind with its `d` tag. A manifest that publishes notes (kind 1)
+ * may also publish them as replies, which become NIP-22 comments (kind 1111, with their `K` and
+ * `k` tags). The composer checks the post's events against it before signing.
  */
 export function publishOutput(manifest: NostrPostManifest): ActionOutput {
   const kinds = new Set<number>([
     ...(manifest.publishFormats ?? []).flatMap((format) => format.kinds),
     ...manifest.fields.flatMap((field) => field.mapTo.map((target) => target.kind)),
   ]);
+  const events = [...kinds].map((kind) =>
+    isAddressable(kind) ? { kind, requiredTags: ['d'] } : { kind }
+  );
+  const reply = kinds.has(1) && !kinds.has(COMMENT_KIND);
   return {
-    events: [...kinds].map((kind) =>
-      isAddressable(kind) ? { kind, requiredTags: ['d'] } : { kind }
-    ),
+    events: reply ? [...events, { kind: COMMENT_KIND, requiredTags: ['K', 'k'] }] : events,
   };
 }
 
@@ -159,23 +144,11 @@ const issue = (
   extra: Partial<ManifestIssue> = {}
 ): ManifestIssue => ({ severity, code, path, ...extra });
 
-/** A declaration's shape: a trigger or a place, an `extract` naming existing fields */
-function shapeIssues(manifest: NostrPostManifest, action: ManifestAction, path: string) {
-  const issues: ManifestIssue[] = [];
-  if ((action.trigger === undefined) === (action.place === undefined)) {
-    issues.push(issue('event', 'action-trigger', path));
-  }
-  if (action.action === EXTRACT_ACTION) {
-    const { from, to } = extractInput(action);
-    const ids = new Set(manifest.fields.map((f) => f.id));
-    if (typeof from !== 'string' || !ids.has(from) || from === to) {
-      issues.push(issue('event', 'action-input', `${path}/input/from`));
-    }
-    if (typeof to !== 'string' || !ids.has(to)) {
-      issues.push(issue('event', 'action-input', `${path}/input/to`));
-    }
-  }
-  return issues;
+/** A declaration's shape: a trigger or a place */
+function shapeIssues(action: ManifestAction, path: string): ManifestIssue[] {
+  return (action.trigger === undefined) === (action.place === undefined)
+    ? [issue('event', 'action-trigger', path)]
+    : [];
 }
 
 /** A declaration against the registered action: its input contract, its output narrowing */
@@ -201,7 +174,7 @@ function contractIssues(action: ManifestAction, own: ActionContract, path: strin
 }
 
 /**
- * The manifest's declared actions: their shape (`action-trigger`, `action-input` of `extract`),
+ * The manifest's declared actions: their shape (`action-trigger`),
  * and with `registered` against the app's actions: an action it hasn't got is a warning
  * (`action-unavailable`: shown as unavailable), its input and output contracts are `event` issues
  */
@@ -212,7 +185,7 @@ export function actionIssues(
   const declared = manifest.actions ?? [];
   return declared.flatMap((action, i) => {
     const path = `/actions/${i}`;
-    const issues = shapeIssues(manifest, action, path);
+    const issues = shapeIssues(action, path);
     if (!registered) return issues;
     const own = registered(action.action);
     if (!own) return [...issues, issue('warning', 'action-unavailable', `${path}/action`)];

@@ -16,17 +16,13 @@ import {
   type TextEventAction,
   type ToolbarAction,
 } from '@stufftr/plugins/actions';
-import type {
-  FieldAction,
-  FieldActionContext,
-  FieldActionSetting,
-  FieldPlugin,
-} from '@stufftr/plugins/types';
+import type { FieldAction, FieldActionContext, FieldActionSetting } from '@stufftr/plugins/types';
 import { iconOrText } from '@stufftr/ui/web';
 import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { CompletionMessages } from './completionMessages';
+import type { ComposerConsent } from './composerConsent';
 import { renderEnumInput } from './composerEnum';
 import './fieldActionPanel';
 import { getField } from '@stufftr/plugins/fields';
@@ -91,6 +87,8 @@ export interface FieldRenderContext {
   isReadonly: (field: PostField) => boolean;
   onFieldChange: (fieldId: string, value: unknown) => void;
   onToggleExpanded: (fieldId: string) => void;
+  /** What the user agreed to: tickboxes at fields that send data before Publish (#598) */
+  consent?: ComposerConsent;
 }
 
 interface BoundFieldAction {

@@ -12,7 +12,7 @@ import type { StrIconName } from '@stufftr/ui';
 import { icon, iconOrText } from '@stufftr/ui/web';
 import '@stufftr/ui/web/choice-list';
 import '@stufftr/ui/web/drop-zone';
-import { getField } from '@stufftr/plugins/fields';
+import { fieldActions, type ToolbarAction } from '@stufftr/plugins/actions';
 import type { PanelFieldAction } from '@stufftr/web/field-action-panel';
 import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
@@ -47,7 +47,9 @@ function mediaAction(input: StrChatInput) {
   if (!files || !input._mediaReady) return undefined;
   const label = fieldLabel(input, files);
   const [field] = fieldForm('media', label, files).fields;
-  const [media] = (field && getField('media')?.getFieldActions?.(field)) || [];
+  // The media plugin's toolbar button (its `field-toolbar` action)
+  const toolbar = fieldActions<ToolbarAction>('media', { place: 'field-toolbar' });
+  const [media] = field ? toolbar.flatMap((a) => a.buttons(field)) : [];
   if (!media) return undefined;
   const config = files.input as MediaPluginConfig | undefined;
   return { media, label, run: () => pickFiles(input, config?.accept) };

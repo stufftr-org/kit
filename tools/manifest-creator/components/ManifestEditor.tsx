@@ -360,6 +360,10 @@ export function ManifestEditor({ manifest, resolvedManifest, onChange }: Manifes
               fieldIds={manifest.fields.map((candidate) => candidate.id)}
               onChange={(f) => updateField(index, f)}
               onDelete={() => deleteField(index)}
+              actions={manifest.actions}
+              onActionsChange={(actions) =>
+                onChange({ ...manifest, actions: actions.length ? actions : undefined })
+              }
             />
           ))}
         </div>

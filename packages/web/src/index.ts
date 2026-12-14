@@ -58,8 +58,8 @@ export { NostrPostElement } from './baseComponent';
 // Theme (single source of truth for colors and styles)
 export { baseStyles } from './theme';
 
-// Publishing a submitted post yourself: run plugin hooks, add their tags
-export { runAfterPublish, runBeforePublish, runPublishHooks } from '@stufftr/plugins/publish';
+// Publishing a submitted post yourself: run the publish actions (#598), add their tags
+export { runAfterPublish, runBeforePublish } from '@stufftr/plugins/publish';
 export { type NostrPostSubmitDetail, withTags } from '@stufftr/posts';
 
 // An event's values as form data, e.g. to edit it in your own composer

@@ -1,7 +1,7 @@
 'use client';
 
 import { getFieldTargets, isStructuredContentKind } from '@stufftr/manifest/manifestMappings';
-import type { NostrTarget, PostField } from '@stufftr/manifest/types';
+import type { ManifestAction, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { fieldDefault } from '@stufftr/manifest/valueSchema';
 import { AdditionalMappings } from './AdditionalMappings';
 import { EntityManifestInput, WIKI_MANIFEST_KEYS } from './EntityManifestInput';
@@ -17,6 +17,9 @@ interface FieldEditorProps {
   fieldIds?: string[];
   onChange: (field: PostField) => void;
   onDelete: () => void;
+  /** The manifest's declared actions (a venue field's page) */
+  actions?: readonly ManifestAction[];
+  onActionsChange?: (actions: ManifestAction[]) => void;
 }
 
 /** Default value as shown in the text input (lists comma-separated) */
@@ -104,7 +107,15 @@ function TargetDetailInputs({
   return null;
 }
 
-export function FieldEditor({ field, kinds, fieldIds = [], onChange, onDelete }: FieldEditorProps) {
+export function FieldEditor({
+  field,
+  kinds,
+  fieldIds = [],
+  onChange,
+  onDelete,
+  actions = [],
+  onActionsChange = () => {},
+}: FieldEditorProps) {
   const currentTargets = getFieldTargets(field);
   const primaryTarget = currentTargets[0] ?? defaultTarget(kinds);
 
@@ -370,7 +381,12 @@ export function FieldEditor({ field, kinds, fieldIds = [], onChange, onDelete }:
         )}
 
         <PickerSettings field={field} onInputChange={updateInput} />
-        <VenueSettings field={field} onInputChange={updateInput} />
+        <VenueSettings
+          field={field}
+          onInputChange={updateInput}
+          actions={actions}
+          onActionsChange={onActionsChange}
+        />
 
         <div style={styles.formGroup}>
           <label style={styles.label} htmlFor="field-default">

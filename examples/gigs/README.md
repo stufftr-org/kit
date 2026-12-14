@@ -97,7 +97,8 @@ The code is in `src/`:
 
 - `lib/`: the logic, without React. The app's own data (the musician and gig manifests, genres)
   in `manifests.ts`; the AI prompt and reading its answer in `ai.ts`; the Claude and Gemini calls
-  (their official SDKs, loaded only when asked) in `aiProviders.ts`; the performers' links in `links.ts` (the checks are `@stufftr/plugin-links`'s
+  are `@stufftr/ai`'s providers (their official SDKs, loaded only when asked), given the gig's
+  prompt in `aiProviders.ts`; the performers' links in `links.ts` (the checks are `@stufftr/plugin-links`'s
   `keepKnownLinks` and `checkSuggestedLinks`); the browse filter and cities in `filter.ts`; sharing in
   `share.ts`; the draft's preview and duplicates in `draft.ts`; hash routes in `routes.ts`.
 - `pages/`: a component per page, and the add flow's parts (`SuggestedLinks`, `DraftReview`).

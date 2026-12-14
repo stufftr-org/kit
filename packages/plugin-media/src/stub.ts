@@ -5,5 +5,11 @@
  */
 
 import { registerField } from '@stufftr/plugins/fields';
+import { mediaConsent } from './consent';
 
-registerField({ id: 'media', type: 'string', load: () => import('./web') });
+registerField({
+  id: 'media',
+  type: 'string',
+  consent: mediaConsent,
+  load: () => import('./web'),
+});

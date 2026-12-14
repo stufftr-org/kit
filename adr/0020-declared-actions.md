@@ -20,10 +20,12 @@ moves it to actions (ADR-0009). The manifest key, consent and the AI package wer
   both. `input` holds fixed values, checked against the action's `input` contract; `output`
   (`{ events: [{ kind, requiredTags }] }`) may only narrow the action's own. A manifest naming an
   action the app hasn't registered shows it as unavailable, not as an error.
-- **Short forms** (Accepted): `attachTo` on a field is the short form of an `extract` action
-  (`trigger: "input"`, `input: { from, to }`), expanded when the manifest loads, like `mapTo` for
-  publishing. Venue pages are the `create-venue-page` action with input `{ field, default,
-  required }`; `createPage`/`requirePage` leave the venue field's input.
+- **`mapTo` and `attachTo` stay field data** (#557, corrected on #598 2026-12-14): nothing is
+  expanded into `actions` when the manifest loads. Publishing reads `mapTo` (its output contract
+  is derived from it); the attached field's extraction (its plugin's `input` field actions) reads
+  `attachTo`. `extends` merges them by field id; `attachTo: null` clears an inherited one. Venue
+  pages are the `create-venue-page` action with input `{ field, default, required }`;
+  `createPage`/`requirePage` leave the venue field's input.
 - **Field actions** (new): an action registered with `field: "<plugin id>"` works for every field
   of that plugin, without a declaration: extraction (`input`), lookups (`resolve`), completion,
   paste and drop on the text field the plugin's field is attached to, its toolbar buttons
@@ -31,15 +33,27 @@ moves it to actions (ADR-0009). The manifest key, consent and the AI package wer
   new page, saving to the picked lists). They replace the field plugins' behaviour hooks, which
   leave `FieldPlugin`. What depends on the post's meaning rather than one field's value is
   declared in the manifest (the venue page).
-- **Publishing is an action**: its input is the fields' values, its output the events; `mapTo` is
-  its short form. Its output contract (kinds and required tags, from `mapTo` and the publish
-  formats) and every other action's are checked **before signing**: an event outside the
-  contract is never signed.
-- **Consent** (Accepted): an action with side effects declares `needs: { consent: ["sign-events"
-  | "third-party" | "paid"], keys }`. Actions that sign extra events are offered at every publish
-  (their summary next to the publish button); the last choice is remembered per manifest address
-  and action id on the device (`stufftr:consent`) as the next default. Paid calls and data sent to
-  a third party are explained once, the first time.
+- **Publishing is an action**: its input is the fields' values, its output the events. Its output
+  contract (kinds and required tags, from `mapTo` and the publish formats; replies to notes as
+  NIP-22 comments, kind 1111) and every other action's are checked **before signing**, a declared
+  action's against both its registered contract and the declaration's narrowing: an event outside
+  them is never signed.
+- **Kinds in normal mode** (#598, 2026-12-14): `mapTo` and `publishFormats` may only name an
+  allowlist (`1`, `1111`, `20–22`, `1063`, `9802`, `30000–39999` without the NIP-51 sets
+  `30000–30007`, `30015`, `30030`, without `37375` and `39000–39009`), and no `d` tag of kind
+  30078. New kinds fail closed. Advanced mode lifts both; registered actions keep their own
+  contracts; the signer is the last check.
+- **Consent** (Accepted; tickboxes per #598 2026-12-14): an action with side effects declares
+  `needs: { consent: ["sign-events" | "third-party" | "paid"], keys }`. Tickboxes next to the
+  publish button cover actions that sign extra events and the manifest's settings that send data
+  elsewhere or lower privacy (field plugins' `consent` settings: upload servers, search relays,
+  keeping a photo's location); those that send data before Publish are also shown at their field
+  before first use. Choices are remembered on the device (`stufftr:consent`) per manifest address
+  plus a hash of those settings, the last one the next default. The app decides which manifests
+  it trusts; for others the settings start unticked, whatever the manifest says, and unticked the
+  field works without them (the user's own servers and relays, the location stripped) or is off.
+  Manifest relays never get an automatic NIP-42 AUTH. Kinds aren't part of consent. Paid calls and
+  data sent to a third party are explained once, the first time.
 - **AI fill** (Accepted): `@stufftr/ai`: the main entry has the provider interface, the provider
   registry and the fill logic; one subpath per provider (`@stufftr/ai/claude`,
   `@stufftr/ai/gemini`) that registers itself when imported; `/web` the button and dialog,
@@ -48,6 +62,7 @@ moves it to actions (ADR-0009). The manifest key, consent and the AI package wer
 
 ## Consequences
 - Every composer (posts, wiki pages, chat messages) runs the same runner from
-  `@stufftr/plugins/run`; apps with their own UI use it without the elements.
+  `@stufftr/plugins/publish` and the same choices from `@stufftr/plugins/consent`; apps with their
+  own UI use them without the elements.
 - Manifests that set `createPage`/`requirePage` declare `create-venue-page` instead (format 2 isn't
   published yet in the wild, so no reader for the old keys).

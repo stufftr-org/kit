@@ -50,6 +50,10 @@
       "types": "./dist/web/choiceList.d.ts",
       "import": "./dist/web/choiceList.js"
     },
+    "./web/tick-list": {
+      "types": "./dist/web/tickList.d.ts",
+      "import": "./dist/web/tickList.js"
+    },
     "./tokens.css": "./dist/tokens.css",
     "./ui.css": "./dist/ui.css"
   },

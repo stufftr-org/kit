@@ -127,10 +127,8 @@ describe('publishing actions (#598)', () => {
 
   it('narrows to the declared output', async () => {
     const narrowed = manifest();
-    (narrowed.actions ?? [])[0] = {
-      ...(narrowed.actions?.[0] as never),
-      output: { events: [{ kind: 30818, requiredTags: ['d', 'title'] }] },
-    };
+    const [declared] = narrowed.actions ?? [];
+    if (declared) declared.output = { events: [{ kind: 30818, requiredTags: ['d', 'title'] }] };
     await expect(
       runBeforePublish(narrowed, { tasting_at: venue }, { pubkey: 'pk', publish })
     ).rejects.toThrow('without title');

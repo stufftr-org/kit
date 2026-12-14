@@ -10,11 +10,13 @@ the field plugin hooks: [PLUGINS.md](../../PLUGINS.md).
 | --- | --- |
 | `/fields` | `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`, `onFieldsChange`, `fieldsTaking(type)` |
 | `/views` | `registerView({ id, target, tagName?, render? })`, `viewForKind`, `viewForLink`, `viewForSection`, `viewForMessage`; `View`, `ViewTarget` |
-| `/actions` | `registerAction({ id, place?, trigger?, … })`, `getAction`, `loadAction`, `actionsAt(place)`, `actionsFor(place, manifest)`; `Action`, `ActionPlace`, `ActionTrigger` |
+| `/actions` | `registerAction({ id, place?, trigger?, field?, … })`, `getAction`, `loadAction`, `actionsAt(place)`, `actionsFor(place, manifest)`, `fieldActions(pluginId, { trigger } \| { place })`; `Action` and its typed variants (`ExtractAction`, `PublishStepAction`, `ResolveAction`, `CompletionAction`, `TextEventAction`, `ToolbarAction`) |
+| `/attached` | `prepareFormData(manifest, formData)`: runs the fields' extraction (`input` field actions, `attachTo`); `attachedActions(manifest, textFieldId, when)` |
 | `/components` | `registerComponent`, `getComponent`, `loadComponent`, `listComponents`; `Component` |
 | `/registerAll` | `registerAll(plugins)`: plugins as data (`{ sort, id, … }`); `addSort(sort, register)` for a package's own sort; `SortedPlugin` |
 | `/types` | `FieldPlugin`, `PostField`, `FieldAction`, `JsonSchema` and the other field plugin types |
-| `/publish` | `runBeforePublish`, `runAfterPublish`, `runPublishHooks`: the fields' publish hooks |
+| `/publish` | The publish runner (#598): `publishSteps`, `runBeforePublish`, `runAfterPublish`, `publishSummaries`, `stepEnabled`, `contractPublish` (events checked against output contracts before signing) |
+| `/consent` | What the user agreed to: `setConsentPolicy`, `dataSettings`, `settingChoices`, `withConsent`, `consentTicks`, `consentChoices`, `pickConsent`, `setConsentMessages`, `rememberChoice` (see PLUGINS.md, Consent settings) |
 | `/formJson` | `formJsonSchema(manifest)`, `parseFormJson(manifest, input)`: a post's form data as JSON |
 | `/activity` | `startActivity(label, options)` and the list `<str-activity>` shows |
 | `/signIn` | `requestSignIn(reason)`, `onSignInNeeded(listener)` |

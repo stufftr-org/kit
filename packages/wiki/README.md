@@ -402,9 +402,10 @@ A form for creating or editing a wiki entity. Pre-fills from the resolved event 
 | `messages`                     | `Partial<WikiComposerMessages>` | Override user-facing text, e.g. translations (property only)  |
 | `manifest-ref` / `manifestRef` | `string`                        | The published manifest's address; pages link it with an `a` tag (they always carry its label) |
 
-Publishing goes to `relays` plus the author's own relays (NIP-65). Plugins' publish summaries (e.g. the
-venue field's "Also create/update the venue's wiki page") show next to the publish button, and their
-`beforePublish` hooks run before the event is signed, as in `<str-post-composer>`. For a new entity the composer
+Publishing goes to `relays` plus the author's own relays (NIP-65). The publish actions' summaries (e.g. the
+venue's "Also create/update the venue's wiki page") and the consent tickboxes of settings that send
+data elsewhere show next to the publish button, as in `<str-post-composer>`, and `beforePublish`
+actions run before the event is signed. For a new entity the composer
 checks that the slug is free. When it isn't, it picks the first distinguishing detail whose slug is
 free (fields' plugin `qualifiers` first, e.g. a profile's handle, then other fields' values such as a
 genre), until the user edits the detail themselves. While the signer has
@@ -415,7 +416,7 @@ shows next to the button (`SIGNING_EVENT` from `@stufftr/signer`; text: `waiting
 
 | Event                     | `detail`             | Description                                        |
 | ------------------------- | -------------------- | -------------------------------------------------- |
-| `str-wiki-submit`       | `{ event, dTag, formData, manifest }` | Unsigned event ready (when `autoPublish` is false); plugin publish hooks haven't run: call `runBeforePublish` and add its tags, and `runAfterPublish` once it's published |
+| `str-wiki-submit`       | `{ event, dTag, formData, manifest }` | Unsigned event ready (when `autoPublish` is false); the publish actions haven't run: call `runBeforePublish` and add its tags, and `runAfterPublish` once it's published |
 | `str-wiki-published`    | `{ event, results, dTag }` | Event signed and published, and plugins' after-publish steps ran (one that failed is shown, the page stays published); `event` is the unsigned event, `results` `{ signedEvent, publishResults }` |
 | `str-wiki-error`        | `{ error }`          | Error during sign/publish                          |
 | `str-wiki-field-change` | `{ fieldId, value }` | A field value changed                              |

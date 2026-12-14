@@ -502,14 +502,17 @@ uses it.
 
 **Publishing a submitted post yourself** (composer without `auto-publish`)
 
-- `runPublishHooks(manifest, formData, pubkey)`: like `runBeforePublish`, plus the form data with each
-  field's linked wiki page, to build the post again before signing (a role's mention line needs it)
-- `runBeforePublish(manifest, formData, pubkey)`: runs plugin publish hooks (e.g. the venue's wiki
-  page), returns tags for the post
+- `runBeforePublish(manifest, formData, { pubkey, publish, choices? })`: runs the publish actions
+  (e.g. the venue's wiki page; `publish` signs and publishes their events, each checked against the
+  action's output contract first), returns `{ tags, formData }`: tags for the post, and the form
+  data with each field's linked wiki page, to build the post again before signing
 - `withTags(bundle, tags)`: adds them to every event of the submitted bundle
+- `setConsentPolicy({ trusts(manifest, ref) })`: which manifests the app trusts; their settings that
+  send data elsewhere (upload servers, search relays) start ticked. Default: none (a general app)
+- `setConsentMessages({ [settingId]: { label?, withheld?, disabled? } })`: the consent tickboxes' text
 - `runAfterPublish(manifest, formData, { pubkey, events })`: once the post is published, runs plugins'
   after-publish steps (e.g. the list field saving the venue to lists) with the form data
-  `runPublishHooks` returned; returns the errors of those that failed
+  `runBeforePublish` returned; returns the errors of those that failed
 - `extractPrefillFromEvent(event, manifest)`: an event's values as form data, to edit it in a
   composer (`prefill`, with the event's `dTag`)
 - `rawEventData(event, relays?)`: what a post's "⋯" menu (`<str-post-menu>`) copies and shows:

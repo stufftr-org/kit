@@ -18,7 +18,8 @@
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import { FORMAT_DEFS_ID } from './formatDefs';
-import { type ActionContract, actionIssues, attachAction } from './manifestActions';
+import { ADVANCED_CODES, kindIssues } from './kindPolicy';
+import { type ActionContract, actionIssues } from './manifestActions';
 import { MANIFEST_SCHEMA } from './manifestSchema';
 import { checkRule } from './rules';
 import { type SchemaIssue, validateValue } from './schemaValidation';
@@ -27,7 +28,6 @@ import {
   type FieldInput,
   type FieldType,
   MANIFEST_FORMAT,
-  type ManifestAction,
   type ManifestRule,
   type NostrPostManifest,
   type PostField,
@@ -42,7 +42,8 @@ export interface ManifestIssue {
    * What: `format` (not format 2), `schema` (a key fails the format's schema, `keyword`),
    * `duplicate-id`, `rule` (an operator outside the subset), `type-and-schema`,
    * `plugin-type` (the plugin doesn't take the field's type), `plugin-input`, `part` (a package's key),
-   * `action-trigger`, `action-input`, `action-output`, `action-unavailable` (`manifestActions`)
+   * `action-trigger`, `action-input`, `action-output`, `action-unavailable` (`manifestActions`),
+   * `kind-restricted`, `d-restricted` (`kindPolicy`: lifted in advanced mode)
    */
   code: string;
   /** Where, as a JSON pointer into the manifest (`/fields/2/mapTo`) */
@@ -242,16 +243,6 @@ function partIssues(raw: Record<string, unknown>): ManifestIssue[] {
   );
 }
 
-/** The declared actions plus the `extract` actions of fields' `attachTo` (a declared id wins) */
-function withAttachActions(declared: ManifestAction[], fields: PostField[]): ManifestAction[] {
-  const ids = new Set(declared.map((a) => a.id));
-  const expanded = fields.flatMap((field) => {
-    const action = attachAction(field);
-    return action && !ids.has(action.id) ? [action] : [];
-  });
-  return [...declared, ...expanded];
-}
-
 // Cache: a manifest object is loaded once
 const loaded = new WeakMap<object, LoadedManifest>();
 
@@ -278,12 +269,11 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
     (field.rules ?? []).map((rule) => ({ ...rule, field: field.id }))
   );
   const rules = [...(written.rules ?? []), ...fieldRules];
-  const actions = withAttachActions(written.actions ?? [], fields);
+  const actions = written.actions ?? [];
   const manifest: NostrPostManifest = {
     ...written,
     fields,
     ...(rules.length > 0 ? { rules } : {}),
-    ...(actions.length > 0 ? { actions } : {}),
   };
   issues.push(
     ...duplicates(
@@ -299,6 +289,7 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
       '/actions'
     ),
     ...actionIssues(manifest, options.action),
+    ...kindIssues(manifest),
     ...duplicates(
       (manifest.view?.sections ?? []).map((s) => s.id),
       '/view/sections'
@@ -322,6 +313,19 @@ export const loadIssues = (manifest: NostrPostManifest): readonly ManifestIssue[
   issuesOf.get(manifest) ?? [];
 
 /**
+ * A copy of a loaded manifest (e.g. with settings the user hasn't agreed to withheld) keeps the
+ * issues found in the original, so a composer still refuses what the original couldn't publish
+ */
+export function derivedManifest(
+  original: NostrPostManifest,
+  copy: NostrPostManifest
+): NostrPostManifest {
+  const issues = issuesOf.get(original);
+  if (issues && copy !== original) issuesOf.set(copy, issues);
+  return copy;
+}
+
+/**
  * Whether a composer may publish with a manifest: none of the issues `loadManifest` found changes
  * the events (`fatal`, `event`). A viewer shows it anyway, leniently.
  */
@@ -330,10 +334,12 @@ export const composable = (manifest: NostrPostManifest): boolean =>
 
 const REGISTRY_CODES = new Set(['plugin-type', 'plugin-input', 'action-input', 'action-output']);
 
-/** What a composer checks against the app's registries */
+/** What a composer checks against the app's registries, and the app's mode */
 export interface ComposeRegistries {
   plugin?: (id: string) => LoaderPlugin | undefined;
   action?: (id: string) => ActionContract | undefined;
+  /** Advanced mode: any kind, and a custom `d` on kind 30078 (`kindPolicy`, #598) */
+  advanced?: boolean;
 }
 
 /**
@@ -345,22 +351,32 @@ export const composeIssues = (
   manifest: NostrPostManifest,
   registries?: ComposeRegistries | ((id: string) => LoaderPlugin | undefined)
 ): ManifestIssue[] => {
-  const { plugin, action } =
+  const { plugin, action, advanced } =
     typeof registries === 'function'
-      ? { plugin: registries, action: undefined }
+      ? { plugin: registries, action: undefined, advanced: false }
       : (registries ?? {});
   const checked = plugin !== undefined || action !== undefined;
   return [
-    ...loadIssues(manifest).filter((issue) => !checked || !REGISTRY_CODES.has(issue.code)),
+    ...loadIssues(manifest).filter(
+      (issue) => (!checked || !REGISTRY_CODES.has(issue.code)) && !ADVANCED_CODES.has(issue.code)
+    ),
+    // Also for a manifest written in code, which the loader never saw
+    ...kindIssues(manifest),
     ...(plugin ? pluginIssues(manifest, plugin) : []),
     ...(action ? actionIssues(manifest, action).filter((i) => REGISTRY_CODES.has(i.code)) : []),
-  ].filter((issue) => issue.severity === 'fatal' || issue.severity === 'event');
+  ]
+    .filter((issue) => issue.severity === 'fatal' || issue.severity === 'event')
+    .filter((issue) => !advanced || !ADVANCED_CODES.has(issue.code));
 };
 
 /** Whether a composer may publish with it: loaded, and nothing wrong that changes the events */
-export const canCompose = (result: LoadedManifest): boolean =>
+export const canCompose = (result: LoadedManifest, options: { advanced?: boolean } = {}): boolean =>
   result.manifest !== undefined &&
-  !result.issues.some((issue) => issue.severity === 'fatal' || issue.severity === 'event');
+  !result.issues.some(
+    (issue) =>
+      (issue.severity === 'fatal' || issue.severity === 'event') &&
+      !(options.advanced && ADVANCED_CODES.has(issue.code))
+  );
 
 /** Parses JSON text (a NIP-78 event's content) and loads it */
 export function loadManifestJson(text: string, options?: LoadOptions): LoadedManifest {

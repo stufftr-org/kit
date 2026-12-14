@@ -1,29 +1,16 @@
 /**
  * @stufftr/plugins/attached - Field actions on the text a field is attached to (#598)
  *
- * A field attached to a text field (`attachTo`, the short form of an `extract` action) works
- * there through its plugin's field actions: `prepareFormData` runs their extraction (hashtags,
+ * A field attached to a text field (its `attachTo`, data on the field, #557) works there through
+ * its plugin's field actions: `prepareFormData` runs their extraction (hashtags,
  * links, mentions from the text) before the post is built; a composer offers their completion,
  * paste, drop and toolbar buttons on the text field (`attachedActions`). Framework-free.
  */
 
-import { attachedTo, EXTRACT_ACTION, fieldsAttachedTo } from '@stufftr/manifest/manifestActions';
+import { attachedTo, fieldsAttachedTo } from '@stufftr/manifest/manifestActions';
 import type { ActionPlace, ActionTrigger, NostrPostManifest } from '@stufftr/manifest/types';
-import { type Action, type ExtractAction, fieldActions, registerAction } from './actions';
+import { type Action, type ExtractAction, fieldActions } from './actions';
 import type { PostField } from './types';
-
-// `attachTo` stands for this action; its work is done by the attached field's plugin
-registerAction({
-  id: EXTRACT_ACTION,
-  label: 'Read from text',
-  trigger: 'input',
-  input: {
-    type: 'object',
-    required: ['from', 'to'],
-    properties: { from: { type: 'string' }, to: { type: 'string' } },
-    additionalProperties: false,
-  },
-});
 
 /**
  * The form data with every field's extraction run (`trigger: 'input'` field actions), in field

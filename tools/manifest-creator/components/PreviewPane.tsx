@@ -1,9 +1,9 @@
 'use client';
 
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
-import { prepareFormData } from '@stufftr/manifest/enrichment';
 import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { prepareFormData } from '@stufftr/plugins/attached';
 import { getField } from '@stufftr/plugins/fields';
 import {
   NostrPostFeed,
@@ -158,7 +158,7 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
         return;
       }
 
-      const enrichedData = prepareFormData(manifest, data, (pluginId) => getField(pluginId));
+      const enrichedData = prepareFormData(manifest, data);
 
       const previewManifest: NostrPostManifest = {
         ...manifest,

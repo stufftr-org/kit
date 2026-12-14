@@ -195,6 +195,8 @@ export {
   waitForPublishBlockers,
 } from '@stufftr/plugins/activity';
 export { getComponent, loadComponent, registerComponent } from '@stufftr/plugins/components';
+// What the user agrees to: which manifests the app trusts, the settings' texts (#598)
+export { setConsentMessages, setConsentPolicy } from '@stufftr/plugins/consent';
 export {
   getField,
   listFields,
@@ -378,7 +380,6 @@ export {
   removeDraft,
   runAfterPublish,
   runBeforePublish,
-  runPublishHooks,
   type SuggestionMessages,
   saveDraft,
   setActivityMessages,

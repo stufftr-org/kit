@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { fieldActions } from '@stufftr/plugins/actions';
 import { getField } from '@stufftr/plugins/fields';
 import { describe, expect, it } from 'vitest';
 
@@ -8,7 +9,9 @@ describe('ensurePluginsForManifest', () => {
     await import('@stufftr/list');
     await import('@stufftr/list/stub');
     expect(getField('list')?.inputTagName).toBeUndefined();
-    expect(getField('list')?.afterPublish).toBeTypeOf('function');
+    expect(fieldActions('list', { trigger: 'afterPublish' }).map((a) => a.id)).toEqual([
+      'list-save',
+    ]);
 
     const { ensurePluginsForManifest } = await import('./pluginAutoLoad');
     await ensurePluginsForManifest({

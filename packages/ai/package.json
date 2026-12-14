@@ -1,0 +1,70 @@
+{
+  "name": "@stufftr/ai",
+  "version": "0.1.0",
+  "description": "AI fill for stufftr: fill a post's form from text (and an image) with an AI, with the user's own key",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./claude": {
+      "types": "./dist/claude.d.ts",
+      "import": "./dist/claude.js"
+    },
+    "./gemini": {
+      "types": "./dist/gemini.d.ts",
+      "import": "./dist/gemini.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./web": {
+      "types": "./dist/web.d.ts",
+      "import": "./dist/web.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir src",
+    "test:watch": "vitest --dir src",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "nostr",
+    "ai",
+    "claude",
+    "gemini",
+    "forms"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@stufftr/core": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugins": "workspace:*",
+    "@stufftr/ui": "workspace:*",
+    "lit": "^3.3.3"
+  },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": "1.10.0",
+    "@google/genai": "3.6.1"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": {
+      "optional": true
+    },
+    "@google/genai": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.10.0",
+    "@google/genai": "3.6.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

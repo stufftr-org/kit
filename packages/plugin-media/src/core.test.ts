@@ -6,7 +6,6 @@ import {
   isRetryableUpload,
   mediaActions,
   mediaFromText,
-  mediaPlugin,
   scaledSize,
 } from './core';
 

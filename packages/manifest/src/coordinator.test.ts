@@ -765,13 +765,13 @@ describe('coordinateEvents', () => {
     const manifest: NostrPostManifest = {
       id: 'replaceable-test',
       version: '1.0.0',
-      publishFormats: [{ id: 'default', label: 'Default', kinds: [30000], default: true }],
+      publishFormats: [{ id: 'default', label: 'Default', kinds: [30402], default: true }],
       fields: [
         {
           id: 'data',
           type: 'string',
           uiPlugin: 'text',
-          mapTo: [{ kind: 30000, target: 'content' }],
+          mapTo: [{ kind: 30402, target: 'content' }],
         },
       ],
     };

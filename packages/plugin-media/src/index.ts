@@ -71,3 +71,4 @@ export {
   VIDEO_KIND,
 } from './eventMedia';
 export { chooseLabel } from './mediaMessages';
+export { keepLocationConsent, mediaConsent, uploadServersConsent } from './consent';

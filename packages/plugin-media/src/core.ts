@@ -18,6 +18,7 @@ import {
   writesImeta,
 } from './mediaFiles';
 import { toArray } from './values';
+import { mediaConsent } from './consent';
 
 /** How many files a field takes: its schema's `maxItems`, default 10 */
 export const maxFiles = (field?: ValueField | null): number =>
@@ -205,6 +206,7 @@ export const mediaActions: [ExtractAction] = [
 export const mediaPlugin: FieldPlugin = {
   input: mediaInput,
   id: 'media',
+  consent: mediaConsent,
   type: 'string',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {

@@ -396,11 +396,13 @@ If your plugin auto-extracts data from another field (like hashtags from a conte
 }
 ```
 
-`attachTo` must reference an existing field ID in the same manifest. When set:
+`attachTo` must reference an existing field ID in the same manifest. It stays data on the field
+(nothing is expanded when the manifest loads; `null` in a child manifest clears the parent's). When
+set, the plugin's [field actions](#actions) work on the target field:
 
-- The plugin's `enrichFormData` reads from that field's value to auto-extract data
-- The plugin's toolbar button (from `getFieldActions`) appears in the target field's composer toolbar
-  (these hooks become actions with triggers and the place `field-toolbar` in #598)
+- `trigger: 'input'` (`ExtractAction`) reads the target's value to auto-extract data (`from`)
+- `trigger: 'completion'`, `'paste'`, `'drop'` work in the target's text
+- `place: 'field-toolbar'` (`ToolbarAction`) puts its buttons in the target's toolbar
 - The plugin's editor is shown inline under the target field when toggled
 
 The `media`, `hashtag`, and `reference` plugins all use `attachTo` for this behaviour.
@@ -464,7 +466,8 @@ goes for views, actions and components.
 
 ## Field plugin reference
 
-The hooks from `enrichFormData` to `handleTextareaDrop` are behaviour; they move to actions (#598).
+Behaviour (extraction, lookups, completion, paste, drop, toolbar buttons, publish steps) isn't a
+hook here: it's [field actions](#actions) the plugin registers (#598, ADR-0020).
 
 ```ts
 interface FieldPlugin {
@@ -493,21 +496,6 @@ interface FieldPlugin {
   // Schema of the field's value (null: leave the field out; without the hook it's left out),
   // strict like structured outputs (every property required, optional ones nullable, no others)
   jsonSchema?(field: PostField): Record<string, unknown> | null;
-  // Turns the JSON's value into the field's value when they differ (e.g. names into picked
-  // wiki entities); `suggestions`: what the user may do next, e.g. `{ label, action: 'create', prefill }`
-  // for a name without a page, `{ label, action: 'update', address, prefill }` for links a page lacks
-  parseJson?(
-    value: unknown,
-    field: PostField,
-  ): Promise<{ value?: unknown; suggestions?: FormJsonSuggestion[] }>;
-
-  // Pre-coordinate: auto-extract values from other fields (e.g. read content to extract #hashtags or URLs)
-  // Only runs for fields with `attachTo` pointing at a source field that has data
-  enrichFormData?(
-    formData: Record<string, unknown>,
-    field: PostField,
-  ): Record<string, unknown>;
-
   // Short texts that tell an entity apart from another with the same name (e.g. the embed field's
   // profile handles): a new wiki entity whose slug is taken tries them first as its qualifier
   qualifiers?(value: unknown, field: PostField): string[];
@@ -516,86 +504,38 @@ interface FieldPlugin {
   // A publish format with `select` is chosen by them (selectedFormatFor, @stufftr/posts)
   describeMedia?(value: unknown, field: PostField): { media: 'image' | 'video'; portrait?: boolean }[];
 
-  // Async, before the post's events are signed (fields with a value only). May publish
-  // events of its own (e.g. the venue's wiki entity); returned tags are added to every
-  // event of the post (e.g. an `a` tag). Throwing stops publishing and shows the error.
-  // Runs when a composer publishes itself (<str-post-composer> or <str-wiki-composer>
-  // with auto-publish); apps that publish on str-post-submit / str-wiki-submit call
-  // runBeforePublish (@stufftr/plugins/publish, also exported by @stufftr/web), or
-  // runPublishHooks, which also returns the form data with each field's linked wiki page
-  // (`wikiEntity`, from the hook's `a` tag) to build the post again before signing.
-  beforePublish?(
-    value: unknown,
-    field: PostField,
-    ctx: { pubkey: string },
-  ): Promise<[string, ...string[]][]>;
-
-  // Async, after the post was published (fields with a value only), e.g. the list field saving
-  // the post's venue to the user's lists. `formData` is what runPublishHooks returned (with the
-  // pages beforePublish hooks linked, as `wikiEntity`); `events` the published events (none for
-  // a hooks-only publish format, `kinds: []`). The post is out by then: throwing doesn't undo
-  // it, the composer shows the error. Apps publishing on str-post-submit / str-wiki-submit
-  // call runAfterPublish(manifest, formData, { pubkey, events }) (@stufftr/plugins/publish).
-  afterPublish?(
-    value: unknown,
-    field: PostField,
-    ctx: {
-      pubkey: string;
-      formData: Record<string, unknown>;
-      events: PublishedEvent[];
-      manifest: NostrPostManifest;
-    },
-  ): Promise<void>;
-
   // Web component tag names (set by /web entrypoint)
   inputTagName?: string; // e.g. 'str-stars-input'
   viewTagName?: string; // e.g. 'str-stars-view'
-  // Shown next to the publish button when the composer publishes itself, to show and confirm
-  // what beforePublish will do (e.g. 'str-venue-wiki-publish'). Same contract as the input.
-  publishSummaryTagName?: string;
 
-  // Web-only: toolbar action buttons rendered in the target field's toolbar when attachTo is set.
-  // FieldAction: { id, icon, label, onClick(ctx), setting?, runLabel?, onDropFiles?, dropLabel? }.
-  // onClick gets { field, targetField, formData, getFormData, onUpdateField }: read getFormData()
-  // when work finishes later (an upload), the user may have typed meanwhile. With a `setting`
-  // ({ label, options: [{ value, label, description? }], value, onChange, hint? }) the button
-  // opens a panel (<str-field-action-panel>): a drop zone (<str-drop-zone> of @stufftr/ui) whose
-  // button runs onClick (`runLabel`) and that takes files when `onDropFiles(files, ctx)` is given
-  // (`dropLabel`), and the choice (<str-choice-list>), each option with its description. E.g. the
-  // media plugin's Add media with its photo quality. `icon` names one of @stufftr/ui's icons
-  // (`image`) or is an emoji. The panel is `@stufftr/web/field-action-panel` (`.action`: icon,
-  // label, runLabel, setting, run, dropLabel, dropFiles); the chat input uses it for its files.
-  getFieldActions?(field: PostField): FieldAction[];
-
-  // Completions while typing in the text field this field is attached to (attachTo), e.g.
-  // @mentions: after `trigger` and 2+ characters (a name of up to three words) the composer
-  // shows what `search` finds (label, detail, image) and replaces the trigger and query with the
-  // picked `insert`. With `showAs` (e.g. `@Alice`) the field shows that name while its value
-  // keeps `insert` (`nostr:npub1…`); editing the name by hand leaves it as plain text. The list
-  // says "Searching…" and "Nothing found", and with the caret at a picked name a note says whom it
-  // names (text in ComposerMessages: completionSearching, completionNone, mentionOf). The
-  // finding/replacing is @stufftr/core/helpers/textCompletion (completionAt, applyCompletion,
-  // showMentions, unshowMentions, mentionName).
-  textareaCompletion?: {
-    trigger: string;
-    search(query: string, field: PostField): Promise<TextCompletion[]>; // { label, detail?, image?, insert, showAs? }
-  };
-
-  // Web-only: intercept clipboard paste on textarea fields (e.g. media plugin handles image paste)
-  handleTextareaPaste?(
-    e: ClipboardEvent,
-    field: PostField,
-    ctx: TextareaEventContext, // { formData, getFormData, onUpdateField, attachedField }
-  ): Promise<void>;
-
-  // Web-only: intercept drag-drop on textarea fields (e.g. media plugin handles file drop)
-  handleTextareaDrop?(
-    e: DragEvent,
-    field: PostField,
-    ctx: TextareaEventContext, // { formData, getFormData, onUpdateField, attachedField }
-  ): Promise<void>;
+  // Its static input settings that send data elsewhere or lower privacy (upload servers, search
+  // relays, keeping a photo's location): the user agrees to each first (see Consent below).
+  // Give them on the stub's registration too, so they're known before the field loads.
+  consent?: ConsentSetting[];
 }
 ```
+
+### Consent settings
+
+```ts
+interface ConsentSetting {
+  id: string; // 'upload-servers'; messages and remembered choices use it
+  uses(input: FieldInput): boolean; // the field's input has it (e.g. blossomServers set)
+  beforePublish: boolean; // sends data before Publish (picking a file, typing): asked at the field first
+  withheld(input: FieldInput): FieldInput | undefined; // the input while unticked; undefined: the field is off
+  values(input: FieldInput): unknown; // what the user agrees to (a changed value asks again)
+  messages: { label: string; withheld: string; disabled?: string }; // English defaults
+}
+```
+
+`@stufftr/plugins/consent` turns them into choices: `dataSettings(manifest)`,
+`settingChoices` (unticked for a manifest the app doesn't trust: `setConsentPolicy({ trusts })`),
+`withConsent(manifest, choices)` (the manifest with unticked settings withheld, and the fields that
+are off), `consentTicks` (the tickboxes, for `<str-tick-list>` of `@stufftr/ui`), `consentChoices`
+and `pickConsent` (every choice of a publish, steps included; remembered per manifest address and
+settings hash), `setConsentMessages` (translations by setting id). `<str-post-composer>` and
+`<str-wiki-composer>` show them next to Publish and at the field. The media plugin has
+`upload-servers` and `keep-location`, the profile plugin `search-relays`.
 
 ### Input Component Contract
 
@@ -657,7 +597,7 @@ them), and `wiki-entity-picker`. `reference` (derived from a text field) and `li
 own lists, not part of the post) have none on purpose. The picker asks
 for each entity by what tells it apart: the entity manifest's name field, link fields (written
 as `r` or `i` tags) and hashtag fields (`t`), e.g. a musician's name, profiles and genres; the
-hashtags prefill a new page and qualify its slug when the name is taken. `parseJson` looks their pages up by the
+hashtags prefill a new page and qualify its slug when the name is taken. Its `resolve` action looks their pages up by the
 links' `i` tags first, then by the name's d-tag (a page with that name but none of the same links
 is another entity). Entities without a page stay in the value unlinked (no `a` tag, their links
 still as `i` tags, so a page created later finds the post; in a plain-text kind a role line with
@@ -667,7 +607,7 @@ value it was): the picker's chip says so, and its preview has "It's them" (`conf
 "Not them" (`rejectMatch`: back to its name and links); the publish summary lists those not
 checked yet. Entities without a page: the picker
 shows them with "Create page", prefilled, and when the post is published creates their pages
-(its `beforePublish` hook, `createEntityPage`), which the post then links. That's always the
+(its `wiki-entity-page` field action, `beforePublish`, `createEntityPage`), which the post then links. That's always the
 user's choice: next to the publish button each one has a checkbox, ticked when it has links,
 unticked for a name alone. A page of its type published meanwhile with one of its links is linked
 instead, and a name another page has gets a qualifier (a handle, a genre); when none is free,
@@ -701,10 +641,42 @@ by its `target`. For each target the newest registration wins, so an app can rep
 
 ## Actions
 
-`registerAction({ id, place?, trigger?, label?, tagName?, matches?, … })` (`@stufftr/plugins/actions`):
-behaviour, offered at a **place** or run by a **trigger** (#598 gives triggers their runtime). It
-declares its contract (`input`, `output`, `settings`, JSON Schema). Places:
+`registerAction({ id, place?, trigger?, field?, label?, tagName?, input?, output?, needs?, matches?, run?, … })`
+(`@stufftr/plugins/actions`): behaviour, offered at a **place** or run by a **trigger**. It
+declares its contract (`input`: JSON Schema; `output`: `{ events: [{ kind, requiredTags }] }`) and
+what it needs the user to agree to (`needs.consent`: `sign-events`, `third-party`, `paid`). A
+manifest declares the actions it uses (`actions`, see [MANIFEST.md](./MANIFEST.md#actions)); a
+**field action** (`field: '<plugin id>'`) works for every field of that plugin without a
+declaration (`fieldActions(pluginId, { trigger } | { place })`).
 
+Triggers, each with its own context (typed variants in `@stufftr/plugins/actions`):
+
+- `input` (`ExtractAction`): `run({ field, formData, from? })` returns values to merge into the form
+  data, e.g. hashtags from the text the field is attached to (`from`). `prepareFormData(manifest,
+  formData)` of `@stufftr/plugins/attached` runs them before a post is built.
+- `beforePublish`, `afterPublish` (`PublishStepAction`): `run({ manifest, formData, pubkey, input,
+  field?, value?, enabled?, events?, publish })`, a step of publishing, e.g. the venue's page or
+  saving to lists. Before: returned `tags` go into every event of the post, a returned `value`
+  replaces the item (a linked page). It publishes through `publish`, which checks each event
+  against the action's registered output and the declaration's narrowing of it, both, **before**
+  signing: an event outside them is never signed. `tagName` is its summary next to the publish
+  button (`.field`, `.value`, `.input`, `.enabled` in; `str-value-changed`, `str-action-choice`
+  out). `@stufftr/plugins/publish` runs them: `publishSteps`, `runBeforePublish`,
+  `runAfterPublish`, `publishSummaries`, `contractPublish`. Composers that publish themselves run
+  them; apps that publish on `str-post-submit` / `str-wiki-submit` call `runBeforePublish` and
+  `runAfterPublish`.
+- `resolve` (`ResolveAction`): `run({ value, field })` turns a value read from JSON into the
+  field's value, with `suggestions` (see [form data as JSON](#a-posts-form-data-as-json)).
+- `completion` (`CompletionAction`): completions after `prefix` (e.g. `@` mentions) in the text the
+  field is attached to: `run({ query, field })` gives `{ label, detail?, image?, insert, showAs? }`.
+- `paste`, `drop` (`TextEventAction`): on the text the field is attached to, e.g. a pasted photo's upload.
+
+Places:
+
+- `field-toolbar` (`ToolbarAction`): `buttons(field)` in the toolbar of the text the field is
+  attached to. FieldAction: `{ id, icon, label, onClick(ctx), setting?, runLabel?, onDropFiles?,
+  dropLabel? }`; with a `setting` the button opens `<str-field-action-panel>` (a drop zone and a
+  choice, e.g. the media plugin's photo quality).
 - `event-header`: a control shown with events made with the manifests `matches` accepts, a custom
   element with `target` (the event's address, e.g. `30818:<pubkey>:<d-tag>`, or its id) and
   `manifest` properties. `<str-post-view>` (in its header), `<str-wiki-view>` (next to the title)
@@ -720,7 +692,9 @@ declares its contract (`input`, `output`, `settings`, JSON Schema). Places:
   `matches` accepts, a custom element with `manifest`, `query` and `relays` that dispatches
   `wiki-entity-created` (`entityCreatorFor(manifest)` of `@stufftr/wiki`). The venue plugin
   registers one for venue pages from OpenStreetMap.
-- `field-toolbar`, `composer-menu`: for the field hooks moving to actions (#598).
+- `composer-menu`: an item in the composer's menu.
+
+`actionsAt(place)` lists the actions at a place, without field actions.
 
 ## Components
 
@@ -735,9 +709,10 @@ wiki package: `resolveManifestRef(ref)` gives one from a registered id, a `30078
 manifest itself; `getManifest(ref)` a known one; `registerManifest(manifest)` registers one. The
 list field uses it for the lists of the venue it saves.
 
-Fields meet through the manifest and the publish hooks: the venue field's `beforePublish` links the
-venue's page, `runPublishHooks` puts it into the form data (`wikiEntity`), and the list field's
-`afterPublish` saves what its `saveField` holds. Neither plugin knows the other.
+Fields meet through the manifest and the publish steps: the declared `create-venue-page` action
+links the venue's page, `runBeforePublish` puts it into the form data (`wikiEntity`), and the list
+field's `list-save` field action (`afterPublish`) saves what its `saveField` holds. Neither plugin
+knows the other.
 
 ## Built-in field plugins
 
@@ -759,7 +734,7 @@ When a plugin reads a new key, add it there.
 | `@stufftr/plugin-hashtag`   | `hashtag`   | `string` | Hashtag array input; auto-extracts from target field when `attachTo` is set      |
 | `@stufftr/plugin-reference` | `reference` | `string` | URL/nostr reference list; auto-extracts from target field when `attachTo` is set |
 | `@stufftr/plugin-identifier` | `identifier` | `string` | External identifier (NIP-73 `i` tag), e.g. an ISBN, with an optional fixed prefix |
-| `@stufftr/list` | `list` | `string` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (`input.saveField`) or the post to, after publishing (`afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
+| `@stufftr/list` | `list` | `string` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (`input.saveField`) or the post to, after publishing (its `list-save` field action, `afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
 | `@stufftr/plugin-wiki-entity` | `wiki-entity-picker` | `ref` | Search, pick and create wiki entities (NIP-54); links the post with an `a` tag. Its text is overridable through the `messages` property (`WikiEntityPickerMessages`, defaults in `DEFAULT_WIKI_ENTITY_PICKER_MESSAGES`) |
 
 ## In chats

@@ -65,4 +65,31 @@ describe('relay connections', () => {
     expect(() => subscribe('https://example.com', [], handlers)).toThrow('Not a relay URL');
     expect(() => subscribe('not a url', [], handlers)).toThrow();
   });
+
+  it('never answer a relay’s AUTH challenge without a login (#598: no auto-sign on manifest relays)', async () => {
+    const sent: string[] = [];
+    class Relay {
+      onopen?: () => void;
+      onmessage?: (message: { data: string }) => void;
+      onerror?: () => void;
+      onclose?: () => void;
+      constructor(readonly url: string) {
+        setTimeout(() => this.onopen?.(), 0);
+      }
+      send(data: string) {
+        sent.push(data);
+        const [type, id] = JSON.parse(data) as [string, string];
+        if (type !== 'REQ') return;
+        setTimeout(() => {
+          this.onmessage?.({ data: JSON.stringify(['AUTH', 'challenge']) });
+          this.onmessage?.({ data: JSON.stringify(['CLOSED', id, 'auth-required: log in']) });
+        });
+      }
+      close() {}
+    }
+    vi.stubGlobal('WebSocket', Relay);
+    expect(await untilEnd('wss://manifest-search.example')).toBe('closed');
+    expect(sent.some((m) => m.startsWith('["AUTH"'))).toBe(false);
+    expect(me.sign).not.toHaveBeenCalled();
+  });
 });

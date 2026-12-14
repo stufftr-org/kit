@@ -5,6 +5,7 @@
  */
 
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
+import { kindIssues } from '@stufftr/manifest/kindPolicy';
 import { composeIssues } from '@stufftr/manifest/loader';
 import { fieldLabel, validateManifest } from '@stufftr/manifest/manifest';
 import { eventFits, publishOutput } from '@stufftr/manifest/manifestActions';
@@ -119,6 +120,8 @@ export const validateAndCoordinate = (
     rootEventId?: string;
     rootPubkey?: string;
     rootAddress?: string;
+    /** The app's advanced mode: any kind, a custom `d` on kind 30078 (#598) */
+    advanced?: boolean;
   }
 ):
   | { bundle: EventBundle; addressableDTag: string | undefined }
@@ -130,7 +133,11 @@ export const validateAndCoordinate = (
   }
 
   // A published manifest with issues that change the events is shown, not used to publish
-  const blocking = composeIssues(manifest, { plugin: getField, action: getAction });
+  const blocking = composeIssues(manifest, {
+    plugin: getField,
+    action: getAction,
+    advanced: opts.advanced === true,
+  });
   if (blocking.length > 0) {
     const where = blocking.map((issue) => `${issue.code} at ${issue.path || '/'}`).join(', ');
     return { validationError: { type: 'manifest', message: `Invalid manifest: ${where}` } };
@@ -257,10 +264,20 @@ export const linkToPrimary = (event: BundleEvent, primaryEventId: string): Bundl
 
 /**
  * Throws when an event of the bundle is outside what its manifest may publish (`publishOutput`:
- * the kinds of its formats and `mapTo`, addressable ones with a `d` tag): publishing is an action,
- * and no event outside its output contract is signed (#598)
+ * the kinds of its formats and `mapTo`, addressable ones with a `d` tag, replies to notes as
+ * comments): publishing is an action, and no event outside its output contract is signed (#598).
+ * In normal mode the manifest's kinds must also be allowed (`kindPolicy`); `advanced` lifts that.
  */
-export const checkPublishOutput = (bundle: EventBundle): void => {
+export const checkPublishOutput = (
+  bundle: EventBundle,
+  options: { advanced?: boolean } = {}
+): void => {
+  const restricted = options.advanced ? [] : kindIssues(bundle.manifest);
+  if (restricted[0]) {
+    throw new Error(
+      `The manifest may not publish this in normal mode (${restricted[0].code} at ${restricted[0].path})`
+    );
+  }
   const output = publishOutput(bundle.manifest);
   for (const event of bundle.events) {
     const fits = eventFits(event, output);
@@ -276,9 +293,10 @@ export const checkPublishOutput = (bundle: EventBundle): void => {
 
 export const signAndPublishBundle = async (
   bundle: EventBundle,
-  relays: string[] | undefined
+  relays: string[] | undefined,
+  options: { advanced?: boolean } = {}
 ): Promise<SignedEvent[]> => {
-  checkPublishOutput(bundle);
+  checkPublishOutput(bundle, options);
   const resolvedRelays = relays ?? (await getUserRelays());
   const signedEvents: SignedEvent[] = [];
   let primaryEventId: string | undefined;
@@ -347,6 +365,8 @@ export interface PublishWithHooksInput {
   isSigning: () => boolean;
   /** The author's choices for actions that sign events, by step id (`publishSummaries`) */
   choices?: Record<string, boolean>;
+  /** The app's advanced mode: the manifest may publish any kind (`kindPolicy`, #598) */
+  advanced?: boolean;
 }
 
 /** What publishWithHooks published, and the after-publish steps that failed */
@@ -382,7 +402,9 @@ export const publishWithHooks = async (
   const outcome = input.coordinate(before.formData);
   if ('validationError' in outcome) throw new Error('The post is invalid after publish hooks');
   input.onStep(m.stepPublish);
-  const events = await signAndPublishBundle(withTags(outcome.bundle, before.tags), input.relays);
+  const events = await signAndPublishBundle(withTags(outcome.bundle, before.tags), input.relays, {
+    advanced: input.advanced === true,
+  });
   input.onStep(m.stepAfterPublish);
   const afterPublishErrors = await runAfterPublish(input.manifest, before.formData, {
     ...steps,

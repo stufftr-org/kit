@@ -41,7 +41,6 @@ export {
   STANDARD_KIND1_POST_MANIFEST,
   runAfterPublish,
   runBeforePublish,
-  runPublishHooks,
 } from '@stufftr/web';
 
 // Publishing a submitted post yourself (the logic, from @stufftr/posts)

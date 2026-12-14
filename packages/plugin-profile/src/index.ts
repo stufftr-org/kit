@@ -37,3 +37,4 @@ export {
   searchProfiles,
   shortNpub,
 } from './search';
+export { profileConsent, searchRelaysConsent } from './consent';

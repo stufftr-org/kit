@@ -1,8 +1,9 @@
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
-import { prepareFormData } from '@stufftr/manifest/enrichment';
 import { validateManifest } from '@stufftr/manifest/manifest';
 import type { PostField } from '@stufftr/manifest/types';
-import { datePlugin } from '@stufftr/plugin-date';
+import { dateActions, datePlugin } from '@stufftr/plugin-date';
+import { registerAction } from '@stufftr/plugins/actions';
+import { prepareFormData } from '@stufftr/plugins/attached';
 import { describe, expect, it } from 'vitest';
 import { ARTICLE_MANIFEST } from './articleManifest';
 import { articleCard, articleFilter, isArticleAddress } from './articles';
@@ -14,10 +15,11 @@ const config = {
     field.uiPlugin === 'date' ? datePlugin.serializeValue?.(value, field) : undefined,
 };
 
+for (const action of dateActions) registerAction(action);
+
 const publish = (formData: Record<string, unknown>) => {
-  const prepared = prepareFormData(ARTICLE_MANIFEST, formData, (id) =>
-    id === 'date' ? datePlugin : undefined
-  );
+  // The date field's `input` action dates a new article (`defaultNow`)
+  const prepared = prepareFormData(ARTICLE_MANIFEST, formData);
   const result = coordinateEvents(ARTICLE_MANIFEST, prepared, config);
   if (!result.success) throw new Error(JSON.stringify(result.error));
   const [event] = result.data.events;

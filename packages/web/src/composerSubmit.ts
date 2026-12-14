@@ -1,38 +1,13 @@
 /**
- * <str-post-composer>'s submit area and plugins' publish summaries. The publishing itself is
+ * <str-post-composer>'s submit area (the consent next to it: composerConsent). The publishing itself is
  * `@stufftr/posts` (validateAndCoordinate, publishWithHooks, …).
  */
 
-import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { publishSummaries } from '@stufftr/plugins/publish';
 import type { PublishWithHooksResult } from '@stufftr/posts';
-import { html, type TemplateResult } from 'lit';
-import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
+import { html } from 'lit';
 import '@stufftr/local/web/spaces';
 import type { ComposerMessages } from './composerMessages';
 import { composerSpace, type SpaceComposer } from './composerSpace';
-
-// ---------------------------------------------------------------------------
-// Plugin beforePublish hooks
-// ---------------------------------------------------------------------------
-
-/**
- * Plugins' publish summaries (publishSummaryTagName), shown next to the publish
- * button: what their beforePublish hooks will publish, for the user to confirm.
- */
-export const renderPublishSummaries = (
-  manifest: NostrPostManifest,
-  formData: Record<string, unknown>,
-  onFieldChange: (fieldId: string, value: unknown) => void
-): TemplateResult[] =>
-  publishSummaries(manifest, formData).map(({ field, value, tagName }) => {
-    const tag = unsafeStatic(tagName);
-    return staticHtml`<${tag}
-      .value=${value}
-      .field=${field}
-      @str-value-changed=${(e: CustomEvent) => onFieldChange(field.id, e.detail.value)}
-    ></${tag}>`;
-  });
 
 /** What the composer says after publishing: success, and after-publish steps that failed */
 export const publishedNotice = (

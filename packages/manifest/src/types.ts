@@ -189,12 +189,13 @@ export interface PostField {
   /** Controls field visibility in the composer and viewer. */
   visibility?: FieldVisibility;
   /**
-   * The text field this field attaches to: the short form of an `extract` action (`trigger:
-   * "input"`, `input: { from, to }`, #598), expanded when the manifest loads. The field shows no
-   * input of its own; its plugin's field actions read the text (hashtags, links, mentions), offer
-   * completion, paste, drop and toolbar buttons there, and its value is mapped as usual.
+   * The text field this field attaches to (#557): data on the field, read by its plugin's
+   * extraction (`input` field actions, #598); nothing is expanded when the manifest loads. The
+   * field shows no input of its own; its plugin's field actions read the text (hashtags, links,
+   * mentions), offer completion, paste, drop and toolbar buttons there, and its value is mapped
+   * as usual. `null` in a child manifest clears the attachment it `extends`.
    */
-  attachTo?: string;
+  attachTo?: string | null;
 }
 
 /**

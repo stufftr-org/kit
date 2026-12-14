@@ -51,7 +51,5 @@ export interface ManifestAction {
   input?: Record<string, unknown>;
   /** Narrows the action's own `output` */
   output?: ActionOutput;
-  /** Set by the loader on an action expanded from a field's short form (`attachTo`) */
-  field?: string;
   metadata?: { label?: string; description?: string };
 }

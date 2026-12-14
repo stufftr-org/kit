@@ -33,9 +33,13 @@ export interface MenuComposer {
   manifestRef?: string;
 }
 
-/** What an item's element gets: the post, or a composer's post type (it opens drafts itself) */
-const itemProperties = (event?: SignedEvent, composer?: MenuComposer): object => {
+/**
+ * What an item's element gets: the post, or a composer's post type (it opens drafts itself); a
+ * `composer-menu` item the composer itself (e.g. AI fill sets its form)
+ */
+const itemProperties = (item: Action, event?: SignedEvent, composer?: MenuComposer): object => {
   if (!composer) return { event };
+  if (item.place === 'composer-menu') return { composer };
   const { manifest, manifestRef } = composer;
   const initial = manifestRef
     ? { 'manifest-ref': manifestRef }
@@ -148,6 +152,15 @@ export class NostrPostMenu extends StrElement {
     this._item = item;
   }
 
+  /** Packages' items: `event-menu`, and in a composer also `composer-menu` (`no-<id>` hides one) */
+  _items(): Action[] {
+    const items = [
+      ...actionsAt('event-menu'),
+      ...(this.composer ? actionsAt('composer-menu') : []),
+    ];
+    return items.filter((item) => !isWithin(this, `no-${item.id}`));
+  }
+
   _showRaw(): void {
     this._open = false;
     this._dialog?.showModal();
@@ -179,7 +192,7 @@ export class NostrPostMenu extends StrElement {
               copied: this._copied,
               onCopy: (target) => void this._copy(target),
               onRaw: () => this._showRaw(),
-              items: actionsAt('event-menu').filter((item) => !isWithin(this, `no-${item.id}`)),
+              items: this._items(),
               onItem: (item) => void this._showItem(item),
               counts: this._counts,
               onPublish: this._logged
@@ -222,8 +235,11 @@ export class NostrPostMenu extends StrElement {
         @outbox-edit=${() => {
           this._item = undefined;
         }}
+        @str-action-done=${() => {
+          this._item = undefined;
+        }}
       >
-        ${this._item ? renderItem(this._item, itemProperties(event, composer)) : nothing}
+        ${this._item ? renderItem(this._item, itemProperties(this._item, event, composer)) : nothing}
       </str-dialog>
       <str-dialog
         class="raw-dialog"

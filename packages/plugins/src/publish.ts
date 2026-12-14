@@ -10,7 +10,7 @@
  */
 
 import type { NostrTag } from '@stufftr/core/nostr/event';
-import { effectiveOutput, eventFits, manifestActions } from '@stufftr/manifest/manifestActions';
+import { eventFitsAll, outputContracts } from '@stufftr/manifest/manifestActions';
 import type { ActionOutput, ManifestAction, NostrPostManifest } from '@stufftr/manifest/types';
 import {
   type Action,
@@ -72,7 +72,7 @@ function step(
 
 /** The declared actions with this trigger; one naming a `field` runs when it has a value */
 function declaredSteps(manifest: NostrPostManifest, formData: Record<string, unknown>, t: Trigger) {
-  return manifestActions(manifest).flatMap((declared) => {
+  return (manifest.actions ?? []).flatMap((declared) => {
     const action = getAction(declared.action);
     if (declared.trigger !== t || !isStep(action, t)) return [];
     const fieldId = declared.input?.field;
@@ -110,12 +110,12 @@ export const stepEnabled = (s: PublishStep, choices: Record<string, boolean> = {
   s.required || (choices[s.id] ?? s.defaultOn);
 
 /**
- * `publish` behind an output contract: an event outside it is refused before it reaches
+ * `publish` behind output contracts: an event outside any of them is refused before it reaches
  * `publish` (and the signer); without a contract nothing may be published. `label` names the
  * action in the error.
  */
 export function contractPublish(
-  output: ActionOutput | undefined,
+  output: ActionOutput | readonly ActionOutput[] | undefined,
   label: string,
   publish: PublishEvent
 ): PublishEvent {
@@ -123,7 +123,7 @@ export function contractPublish(
     if (!output) {
       return Promise.reject(new Error(`${label} has no output contract: it may not publish`));
     }
-    const fits = eventFits(event, output);
+    const fits = eventFitsAll(event, 'events' in output ? [output] : output);
     if (!fits.success) {
       const { kind, missingTags } = fits.error;
       const why = missingTags.length
@@ -135,13 +135,12 @@ export function contractPublish(
   };
 }
 
-/** The step's `publish`: each event checked against its output contract, then the caller's */
+/**
+ * The step's `publish`: each event checked against the action's registered output contract and
+ * the declaration's narrowing of it, both (#598), then the caller's
+ */
 export const checkedPublish = (s: PublishStep, publish: PublishEvent): PublishEvent =>
-  contractPublish(
-    effectiveOutput(s.declared ?? { id: s.id, action: s.action.id }, s.action.output),
-    s.label,
-    publish
-  );
+  contractPublish(outputContracts(s.declared, s.action.output), s.label, publish);
 
 /** What publishing runs the steps with */
 export interface RunStepsOptions {

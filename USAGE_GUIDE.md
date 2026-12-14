@@ -284,6 +284,7 @@ Create and publish Nostr posts.
 - `drafts` - Offer "Save draft": the form goes to the outbox (`@stufftr/local`), unsigned, with its photos to upload later
 - `setComposerDefaults({ drafts?, schedule?, uploadLater? })` (`@stufftr/web`) turns these on for every composer the page creates, also those packages open themselves (a section's "Add" dialog); a composer's own attributes still decide for it
 - `upload-later` - Offer "Upload later, on wifi" in media fields: the post waits in the outbox until its photos are up
+- `advanced` - Advanced mode: the manifest may publish any kind and a custom `d` tag on kind 30078 (normal mode allows only the kinds in MANIFEST.md, Kinds in normal mode); the signer stays the last check
 - `schedule` - Offer "Publish at": the post is signed now and waits in the outbox until then (sent while the app is open, else when it opens; `ensureOutboxRunner()` at app start)
 - `draft-id` - The draft being edited (`openDraft(item)` gives it with `manifest`/`manifestRef`, `prefill` and `dTag`): saving replaces it, publishing removes it
 
@@ -308,15 +309,17 @@ Create and publish Nostr posts.
 - `str-post-form-change` - A field changed: `event.detail = { formData }`
 - `str-post-error` - Validation or publishing failed: `event.detail = { message: string }`
 
-**Plugin publish hooks:** with `auto-publish`, plugins can publish related events before the post and
-link them (e.g. the venue plugin creates the venue's wiki page and adds its `a` tag), and show what
-they'll do next to the publish button. An app that publishes `str-post-submit` itself runs the hooks
-with `runBeforePublish` and adds their tags with `withTags` (both from `@stufftr/web`):
+**Publish actions:** with `auto-publish`, actions can publish related events before the post and
+link them (e.g. the manifest's `create-venue-page` creates the venue's wiki page and adds its `a`
+tag), and show what they'll do next to the publish button, with the consent tickboxes (MANIFEST.md,
+Actions). An app that publishes `str-post-submit` itself runs them with `runBeforePublish` and adds
+their tags with `withTags` (both from `@stufftr/web`):
 
 ```js
 composer.addEventListener("str-post-submit", async (e) => {
   const { bundle, formData, manifest } = e.detail;
-  const tags = await runBeforePublish(manifest, formData, await getPublicKey());
+  const pubkey = await getPublicKey();
+  const { tags } = await runBeforePublish(manifest, formData, { pubkey, publish: publishEvent });
   const post = withTags(bundle, tags); // then sign and publish post.events
 });
 ```
@@ -1010,6 +1013,7 @@ React wrapper for the composer component.
   draftId?: string;                  // The draft being edited (openDraft)
   schedule?: boolean;                // "Publish at" (a timed post in the outbox)
   uploadLater?: boolean;             // "Upload later, on wifi" in media fields
+  advanced?: boolean;                // Advanced mode: any kind (see the `advanced` attribute)
   onQueued?: (item: OutboxItem) => void;     // Waits in the outbox (upload later, timed)
   onDraftSaved?: (item: OutboxItem) => void; // "Save draft" saved it
   onPublish?: (events: NostrEvent[]) => void;
