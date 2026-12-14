@@ -1,6 +1,6 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { describe, expect, it } from 'vitest';
-import { bundleSigningOrder, checkPublishOutput, linkToPrimary } from './publish';
+import { bundleSigningOrder, checkPublishOutput, linkToPrimary, withTags } from './publish';
 
 describe('a post published as several kinds', () => {
   const event = (kind: number) => ({ kind, created_at: 1, content: '', tags: [], pubkey: '' });
@@ -61,5 +61,21 @@ describe('the post checked before signing (#598)', () => {
     const ownD = { manifest: manifest(30078, 'd'), events: [event(30078, [['d', 'x']])] };
     expect(() => checkPublishOutput(ownD)).toThrow(/d-restricted/);
     expect(() => checkPublishOutput(ownD, { advanced: true })).not.toThrow();
+  });
+});
+
+describe('tags a publish hook adds (#24)', () => {
+  it("skip a bare a tag the role-marked one covers, so another field can't claim it", () => {
+    const addr = `30818:${'a'.repeat(64)}:u-flek-venue`;
+    const marked: [string, ...string[]] = ['a', addr, '', 'stufftr:tasting_at'];
+    const bundle = {
+      manifest: { id: 'm', version: '1', fields: [] },
+      events: [{ kind: 1, created_at: 1, content: '', pubkey: '', tags: [marked] }],
+    };
+    const out = withTags(bundle, [
+      ['a', addr],
+      ['t', 'beer'],
+    ]);
+    expect(out.events[0]?.tags).toEqual([marked, ['t', 'beer']]);
   });
 });

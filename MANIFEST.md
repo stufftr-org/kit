@@ -738,8 +738,12 @@ was bought. A `ref` field mapped to an `a` tag and to the content:
   shown again from its tags (where the post's other `a` tags, e.g. its venue's page, would read as
   its entities).
 - NIP-78 (JSON): the entity's address under the field's key, `{"tasting_at": "30818:…"}`.
-- Every entity is also a plain `a` tag; a reference field without a content mapping (the reviewed
-  beer) gets the `a` tags no role claims.
+- Every entity is also an `a` tag. On plain-text kinds a role's tag names the role in its fourth
+  slot, `["a", "30818:…", "", "stufftr:tasting_at"]` (the `stufftr:` prefix keeps it apart from
+  NIP-10 markers), and an entity in two roles gets a tag per role. Reading still goes by the lines'
+  labels; reading by the marker, so the labels can be translated, comes with
+  [#24](https://github.com/stufftr-org/kit/issues/24). A reference field without a content mapping
+  (the reviewed beer) gets the `a` tags no role claims, and writes plain ones.
 - A field's mappings on the kind being published all apply (here the `a` tag and the content).
 - Venues in a role use a `venue` field with `linkOnly: true` and `wikiEntity` instead of a picker:
   the author searches OpenStreetMap, the [venue hub](#venue-hub) creates or links the venue's page

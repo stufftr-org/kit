@@ -182,7 +182,10 @@ describe('role fields in posts', () => {
     if (!note.success) return;
     const event = note.data.events[0];
     expect(event?.content).toMatch(/^Great beer\.\nTasted at: nostr:naddr1\S+$/);
-    expect(event?.tags).toContainEqual(['a', venue]);
+    // The role in the a tag's fourth slot (#24), and no bare tag beside it
+    expect(event?.tags.filter((t) => t[0] === 'a')).toEqual([
+      ['a', venue, '', 'stufftr:tasting_at'],
+    ]);
 
     const appData = coordinateEvents(
       manifest,
@@ -196,6 +199,37 @@ describe('role fields in posts', () => {
       review: 'Great beer.',
       tasting_at: venue,
     });
+  });
+
+  it('marks one entity in two roles twice, and no a tag of a non-role field (#24)', () => {
+    const manifest: NostrPostManifest = {
+      id: 'm',
+      version: '1',
+      fields: [
+        tasted,
+        bought,
+        {
+          id: 'beer',
+          type: 'ref[]',
+          uiPlugin: 'wiki-entity-picker',
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
+        },
+      ],
+    };
+    const ref = { dTag: 'u-fleků-prague-venue', resolvedPubkey: pk };
+    const beer = { dTag: 'pliny-beer', resolvedPubkey: pk };
+    const result = coordinateEvents(manifest, {
+      tasting_at: [ref],
+      purchase_at: [ref],
+      beer: [beer],
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.events[0]?.tags.filter((t) => t[0] === 'a')).toEqual([
+      ['a', venue, '', 'stufftr:tasting_at'],
+      ['a', venue, '', 'stufftr:purchase_at'],
+      ['a', `30818:${pk}:pliny-beer`],
+    ]);
   });
 
   it('writes every address of a field of several entities in NIP-78 content (#651)', () => {

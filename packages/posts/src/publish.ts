@@ -4,6 +4,7 @@
  * page, saving to lists), and signing and sending the bundle within its output contract
  */
 
+import { dedupeTags } from '@stufftr/core/nostr/tags';
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { kindIssues } from '@stufftr/manifest/kindPolicy';
 import { composeIssues } from '@stufftr/manifest/loader';
@@ -209,17 +210,16 @@ export interface NostrPostSubmitDetail {
   manifest: NostrPostManifest;
 }
 
-/** Add tags to every event of a bundle */
 /** Tags added to every event of the bundle, skipping ones an event already has */
 export const withTags = (bundle: EventBundle, tags: [string, ...string[]][]): EventBundle => {
   if (tags.length === 0) return bundle;
-  const key = (t: string[]) => t.join('\u0000');
+  // A hook's bare `["a", addr]` beside the role-marked tag of the same address is dropped (#24)
   return {
     ...bundle,
-    events: bundle.events.map((event) => {
-      const existing = new Set(event.tags.map(key));
-      return { ...event, tags: [...event.tags, ...tags.filter((t) => !existing.has(key(t)))] };
-    }),
+    events: bundle.events.map((event) => ({
+      ...event,
+      tags: dedupeTags([...event.tags, ...tags]),
+    })),
   };
 };
 

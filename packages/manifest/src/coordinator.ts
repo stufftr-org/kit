@@ -12,6 +12,7 @@ import { extractGeohash, geohashPrefixTags } from '@stufftr/core/helpers/geohash
 import type { Result } from '@stufftr/core/helpers/result';
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
+import { dedupeTags } from '@stufftr/core/nostr/tags';
 import { withAlt } from './alt';
 import { validateManifest } from './manifest';
 import {
@@ -22,7 +23,7 @@ import {
   type ResolvedPostField,
 } from './manifestMappings';
 import { ruleErrors } from './manifestRules';
-import { manifestLabelTags } from './nip78';
+import { manifestLabelTags, NAMESPACE } from './nip78';
 import { setValueAtPath } from './objectPath';
 import { plainTextContent, refAddresses, structuredContentValue } from './postRoles';
 import type { EventBundle, FormData, NostrPostManifest, PostField, ValidationError } from './types';
@@ -174,6 +175,20 @@ const appendTagValue = (
   tags.push([tagName, stringValue, ...tagExtra]);
 };
 
+/**
+ * A role field's `a` tags (fields mapped to an `a` tag and to plain-text content) say their
+ * role in the fourth slot, `stufftr:<field id>` (#24), so a view reads the role from the tag
+ * whatever language the content's labels are in
+ */
+const markRoles = (tags: NostrTag[], from: number, roleId: string | undefined) => {
+  if (!roleId) return;
+  for (let i = from; i < tags.length; i++) {
+    const tag = tags[i];
+    if (tag?.[0] !== 'a' || tag[1] === undefined) continue;
+    tags[i] = ['a', tag[1], tag[2] ?? '', `${NAMESPACE}:${roleId}`, ...tag.slice(4)];
+  }
+};
+
 const appendGeohashTags = (
   tags: NostrTag[],
   value: unknown,
@@ -193,17 +208,24 @@ const appendTagMappings = (
   tagFields: ResolvedPostField[],
   formData: FormData,
   config: CoordinatorConfig,
-  tags: NostrTag[]
+  tags: NostrTag[],
+  roleIds: Set<string>
 ) => {
   for (const field of tagFields) {
     const value = formData[field.id];
     if (value === undefined || !field.target.tagName) continue;
+    const from = tags.length;
 
     // A list: a tag per value
     for (const item of Array.isArray(value) ? value : [value]) {
       if (field.target.tagName === 'g') appendGeohashTags(tags, item, config, field);
       else appendTagValue(tags, field.target.tagName, item, config, field);
     }
+    markRoles(
+      tags,
+      from,
+      field.target.tagName === 'a' && roleIds.has(field.id) ? field.id : undefined
+    );
   }
 };
 
@@ -228,20 +250,6 @@ const appendExtraTags = (
   }
 };
 
-const dedupeTags = (tags: NostrTag[]): NostrTag[] => {
-  const seen = new Set<string>();
-  const deduped: NostrTag[] = [];
-
-  for (const tag of tags) {
-    const key = JSON.stringify(tag);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    deduped.push(tag);
-  }
-
-  return deduped;
-};
-
 /**
  * Creates an unsigned Nostr event for a specific kind.
  */
@@ -260,7 +268,9 @@ const createEventForKind = (
 
   const content = buildContentForKind(kind, contentFields, formData);
 
-  appendTagMappings(tagFields, formData, config, tags);
+  // Role fields (isPostRoleField): mapped to an `a` tag and to plain-text content
+  const roleIds = new Set(isStructuredContentKind(kind) ? [] : contentFields.map((f) => f.id));
+  appendTagMappings(tagFields, formData, config, tags, roleIds);
   appendExtraTags(tagFields, formData, config.extraTagsFn, tags);
 
   if (config.manifestRef) {

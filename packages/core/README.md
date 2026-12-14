@@ -14,6 +14,7 @@ Every module is its own subpath (there is no root entry):
 | `event` | `NostrTag`, `UnsignedNostrEvent`, `DisplayableEvent` (NIP-01) |
 | `nip19` | `encodeNaddr`, `decodeNaddr`, `encodeNevent`, `encodeNpub`, `decodeProfile`, LNURL |
 | `nip33` | The newest addressable event per address |
+| `tags` | `dedupeTags`: a tag list without duplicates and without tags another one covers (`["a", addr]` beside `["a", addr, "", "stufftr:venue"]`); `isCoveredBy` |
 | `nip50` | Search (NIP-50) over any fetch function |
 | `nip73` | The `k` tag next to external content ids (`i` tags) |
 | `imeta` | Media metadata tags (NIP-92) |
