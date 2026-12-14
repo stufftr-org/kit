@@ -111,7 +111,8 @@ export const chatStyles = css`
     flex-direction: row-reverse;
     align-self: flex-end;
   }
-  .row.found .bubble {
+  .row.found .bubble,
+  .row.focused .bubble {
     outline: 3px solid var(--str-color-primary);
     outline-offset: 2px;
   }

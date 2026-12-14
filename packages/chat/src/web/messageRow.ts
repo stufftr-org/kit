@@ -20,6 +20,7 @@ export interface RowContext extends BodyContext {
   /** The conversation's entries by message id, for quotes */
   entries: ReadonlyMap<string, TimelineEntry>;
   pinnedIds?: ReadonlySet<string>;
+  focusedId?: string;
   on: {
     react: (message: ChatMessage, emoji: string, image?: string) => void;
     reply: (entry: TimelineEntry) => void;
@@ -161,7 +162,12 @@ export const messageRow = (entry: TimelineEntry, first: boolean, context: RowCon
   const own = message.pubkey === context.chat.pubkey;
   const isGroup = context.conversation.members.length !== 2;
   const name = nameOf(message.pubkey, context.chat.nicknames());
-  return html`<div class=${classMap({ row: true, own, first })} data-id=${message.id}>
+  const focused = context.focusedId === message.id;
+  return html`<div
+    class=${classMap({ row: true, own, first, focused })}
+    data-id=${message.id}
+    aria-selected=${focused ? 'true' : 'false'}
+  >
     ${
       own || !isGroup
         ? nothing

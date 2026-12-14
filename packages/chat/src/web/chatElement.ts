@@ -12,6 +12,7 @@ import type { MessageAction } from '../actions';
 import { guestChat, isGuest, pageChat } from '../browser/chats';
 import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
+import type { NavCommand } from '../keyboardNav';
 import { type OpenedConversation, openConversation, parsePeople } from '../openConversation';
 import { type ChatSettings, togglePinnedMessage } from '../settings';
 import type { TimelineEntry } from '../timeline';
@@ -35,7 +36,7 @@ import {
 import { createDraftSync, refreshOpenSettings } from './chatDraft';
 import { chatHeader, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
-import { buildRowContext } from './chatRowContext';
+import { buildRowContext, handleNavCommand } from './chatRowContext';
 import { chatInputView, loadForm } from './chatSend';
 import { chatStyles } from './chatStyles';
 import './inputElement';
@@ -86,6 +87,7 @@ export class NostrChat extends ChatElement {
   @state() _inviting = false;
   @state() _renaming?: { kind: 'chat' } | { kind: 'nickname'; pubkey: string };
   @state() _pinIndex = 0;
+  @state() _navId?: string;
   /** What an action shows in a dialog */
   @state() _panel?: { label: string; view: HTMLElement };
   _unwatch?: () => void;
@@ -176,6 +178,7 @@ export class NostrChat extends ChatElement {
     this._replyTo = undefined;
     this._editing = undefined;
     this._pinIndex = 0;
+    this._navId = undefined;
     this._notice = '';
     this._opened = opened;
     if (!chat || opened.type !== 'open') return;
@@ -254,6 +257,11 @@ export class NostrChat extends ChatElement {
     if (this._editing) this._text = '';
     this._editing = undefined;
     this._replyTo = undefined;
+    this._navId = undefined;
+  }
+
+  _onNav(command: NavCommand): void {
+    handleNavCommand(this, command);
   }
 
   /**

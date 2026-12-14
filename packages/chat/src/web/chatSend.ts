@@ -8,6 +8,7 @@ import { html } from 'lit';
 import { sendWithFiles } from '../browser/sendFile';
 import { sendFileLater, shouldWait } from '../browser/waitingFiles';
 import { type ChatForm, chatFormOf, parseChatForm, showsPlugin } from '../chatForm';
+import type { NavCommand } from '../keyboardNav';
 import { edit, textMessage } from '../messages';
 import { toPubkey } from '../openConversation';
 import { nameOf } from '../people';
@@ -94,9 +95,11 @@ export function chatInputView(
       .security=${`${transportName(conversation.transport, m)} · ${m.levels[level]}`}
       .securityHint=${m.levelHints[level]}
       ?uploading=${element._uploading}
+      ?navigating=${!!element._navId}
       ?files-button=${element.filesButton}
       .messages=${m}
       @chat-text=${(e: CustomEvent<string>) => element._setDraft(e.detail)}
+      @chat-nav=${(e: CustomEvent<NavCommand>) => element._onNav(e.detail)}
       @chat-send=${({
         detail,
       }: CustomEvent<{ draft?: MessageDraft; text?: string; files?: File[] }>) =>
