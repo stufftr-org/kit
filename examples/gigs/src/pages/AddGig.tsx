@@ -83,6 +83,7 @@ export function AddGig({ draftId }: { draftId?: string }) {
   const saved = useSavedDraft(draftId);
   const [text, setText] = useState('');
   const [poster, setPoster] = useState<File>();
+  const [usePosterAsPicture, setUsePosterAsPicture] = useState(true);
   const [provider, setProvider] = useState(() => aiProvider(store.get('gigs:ai-provider')));
   const [apiKey, setApiKey] = useState(() => store.get(provider.storeKey) ?? '');
   const [rememberKey, setRememberKey] = useState(() => Boolean(store.get(provider.storeKey)));
@@ -222,6 +223,16 @@ export function AddGig({ draftId }: { draftId?: string }) {
           Poster{' '}
           <input type="file" accept="image/*" onChange={(e) => setPoster(e.target.files?.[0])} />
         </label>
+        {poster && (
+          <label>
+            <input
+              type="checkbox"
+              checked={usePosterAsPicture}
+              onChange={(e) => setUsePosterAsPicture(e.target.checked)}
+            />{' '}
+            Use as the event's picture
+          </label>
+        )}
       </section>
       <section className="step str-card str-outlined">
         <h3>2. Read it with AI</h3>
@@ -354,7 +365,13 @@ export function AddGig({ draftId }: { draftId?: string }) {
             onContinue={(confirmed) => showDraft(next.answer, confirmed)}
           />
         )}
-        {next?.step === 'review' && <DraftReview key={next.id} draft={next.draft} />}
+        {next?.step === 'review' && (
+          <DraftReview
+            key={next.id}
+            draft={next.draft}
+            poster={usePosterAsPicture ? poster : undefined}
+          />
+        )}
         {saved && !next && <DraftReview key={saved.draftId} saved={saved} />}
       </div>
     </>
