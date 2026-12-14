@@ -12,7 +12,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { type AiFillMessages, DEFAULT_AI_FILL_MESSAGES } from '../aiFillMessages';
 import { aiFillStyles } from '../aiFillStyles';
 import { imageOfFile, rememberedKey, rememberKey } from '../browser';
-import { aiProvider, aiProviders, fillWithAi } from '../index';
+import { type AiProvider, aiProvider, aiProviders, fillWithAi } from '../index';
 
 /** The composer it fills (`<str-post-composer>` has this) */
 export interface FillableComposer {
@@ -104,6 +104,24 @@ export class StrAiFill extends StrElement {
     </label>`;
   }
 
+  /** "How do I get a key?", folded: the provider's steps and what the key is */
+  _renderKeyHelp(provider: AiProvider) {
+    const m = this._m;
+    return html`<details class="key-help">
+      <summary>${m.keyHelp}</summary>
+      ${
+        provider.keySteps?.length
+          ? html`<ol>
+              ${provider.keySteps.map((step) => html`<li>${step}</li>`)}
+            </ol>`
+          : html`<p>
+              <a href=${provider.keyUrl} target="_blank" rel="noreferrer">${provider.keyUrl}</a>
+            </p>`
+      }
+      <p>${m.keyHelpSafety(provider.name)}</p>
+    </details>`;
+  }
+
   override render() {
     const m = this._m;
     const provider = aiProvider(this._providerId);
@@ -127,6 +145,7 @@ export class StrAiFill extends StrElement {
           ${provider.note ?? ''}
         </span>
       </label>
+      ${this._renderKeyHelp(provider)}
       <label class="str-checkbox">
         <input
           type="checkbox"

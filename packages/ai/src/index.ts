@@ -17,6 +17,9 @@ import { declaredUses } from '@stufftr/manifest/manifestActions';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { formJsonSchema, type ParsedFormJson, parseFormJson } from '@stufftr/plugins/formJson';
 
+/** The dialog's text, for apps with their own UI too (its "How do I get a key?") */
+export { type AiFillMessages, DEFAULT_AI_FILL_MESSAGES } from './aiFillMessages';
+
 /** An image sent with the text (a poster), as base64 without its data-URL prefix */
 export interface AiImage {
   type: 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp';
@@ -44,6 +47,8 @@ export interface AiProvider {
   keyUrl: string;
   /** A note shown next to the key, e.g. about a free tier */
   note?: string;
+  /** How to get a key, step by step, shown in the dialog's "How do I get a key?" */
+  keySteps?: readonly string[];
   /** The answer's text (JSON) */
   ask: (request: AiRequest) => Promise<string>;
 }

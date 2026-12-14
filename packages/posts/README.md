@@ -91,6 +91,23 @@ With `@stufftr/local`; the outbox is passed in (in a browser `browserOutbox()` o
 | `draftForComposer(outbox, item)` | A draft's `manifest` or `manifestRef`, `prefill`, `dTag` and `draftId` for a composer; its photos deferred again. `missingFiles`: photos that are on another device (a draft synced from there); they're noted (`missingUploadsIn`), so the composer refuses to publish while the form still uses them |
 | `draftTitle(formData)` | A draft's name: the form's first text |
 
+## Advanced mode (`/browser`)
+
+In normal mode a manifest may only publish the allowed kinds, and no `d` tag of its own on kind
+30078 (`kindPolicy` of `@stufftr/manifest`, MANIFEST.md). Advanced mode lifts both. It is a setting
+of the device, so every composer on the site follows it (`<str-post-composer>` reads it when it
+publishes; its `advanced` property turns it on for one composer):
+
+```ts
+import { advancedMode, onAdvancedModeChange, setAdvancedMode } from '@stufftr/posts/browser';
+
+setAdvancedMode(true); // kept in localStorage (`stufftr:advanced-mode`)
+const stop = onAdvancedModeChange((on) => render(on)); // here and in other tabs
+```
+
+Pass it to publishing yourself with `publishWithHooks({ ..., advanced: advancedMode() })`. Without
+`localStorage` it is off.
+
 ## Post presets
 
 A composer's setup saved under a name, picked e.g. when something is shared into the app: its

@@ -275,7 +275,7 @@ export const checkPublishOutput = (
   const restricted = options.advanced ? [] : kindIssues(bundle.manifest);
   if (restricted[0]) {
     throw new Error(
-      `The manifest may not publish this in normal mode (${restricted[0].code} at ${restricted[0].path})`
+      `The manifest may not publish this in normal mode (${restricted[0].code} at ${restricted[0].path}). Turn on advanced mode to allow it.`
     );
   }
   const output = publishOutput(bundle.manifest);

@@ -279,6 +279,8 @@ export {
   validatePreset,
   withTags,
 } from '@stufftr/posts';
+// The device's advanced mode: manifests may publish any kind (#598)
+export { advancedMode, onAdvancedModeChange, setAdvancedMode } from '@stufftr/posts/browser';
 // Signing & relay utilities
 export {
   addReadSource,

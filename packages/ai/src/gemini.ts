@@ -99,6 +99,11 @@ export const geminiProvider: AiProvider = {
   name: 'Gemini',
   keyLabel: 'Your Gemini API key',
   keyUrl: 'https://aistudio.google.com/apikey',
+  keySteps: [
+    'Open Google AI Studio (the link above) and sign in with a Google account.',
+    'Choose "Create API key" (AI Studio may create a Google Cloud project for it) and copy the key.',
+    'Paste it here. The free tier needs no payment details.',
+  ],
   note: "Google AI Studio's free tier works here; on it Google may use what you send to improve its products.",
   ask: (request) => askGemini(request),
 };

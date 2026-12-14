@@ -3,6 +3,7 @@
 import { resolveManifest } from '@stufftr/manifest/manifest';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { useEffect, useRef, useState } from 'react';
+import { AdvancedModeToggle } from '../components/AdvancedModeToggle';
 import { ColorSchemeSwitch } from '../components/ColorSchemeSwitch';
 import { EmbedPanel } from '../components/EmbedPanel';
 import { ManifestEditor } from '../components/ManifestEditor';
@@ -144,6 +145,7 @@ export default function Home() {
           </div>
           <div className="header-actions">
             <TestModeToggle />
+            <AdvancedModeToggle />
             <ColorSchemeSwitch />
           </div>
         </div>

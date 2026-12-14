@@ -23,6 +23,7 @@ import {
   validateAndCoordinate,
   waitForUploads,
 } from '@stufftr/posts';
+import { advancedMode } from '@stufftr/posts/browser';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from './baseComponent';
@@ -121,7 +122,7 @@ export class NostrPostComposer extends NostrPostElement {
     outboxDefaults().uploadLater ?? false;
   /** The private space to publish to (its id; '': everyone). Default: the replied post's */
   @property() space?: string;
-  /** Advanced mode: the manifest may publish any kind, a custom `d` on 30078 (#598) */
+  /** Advanced mode for this composer; else the device's (`@stufftr/posts/browser`) */
   @property({ type: Boolean }) advanced = false;
   @state() private _sendAt?: number;
   @state() private _formData: Record<string, unknown> = {};
@@ -389,7 +390,7 @@ export class NostrPostComposer extends NostrPostElement {
     return validateAndCoordinate(manifest, formData as never, {
       pubkey,
       ...this._coordinateOptions,
-      advanced: this.advanced,
+      advanced: this.advanced || advancedMode(),
     });
   }
 
@@ -407,7 +408,7 @@ export class NostrPostComposer extends NostrPostElement {
       },
       isSigning: () => this._signing,
       choices: this._consent.choices,
-      advanced: this.advanced,
+      advanced: this.advanced || advancedMode(),
     });
   }
 

@@ -370,8 +370,10 @@ fail closed. Profiles, contacts, deletions, reactions, reposts, reports, zap req
 auth kinds are what registered actions make, under their own contracts (`@stufftr/list` saving to
 `10003`/`30003`), not form fields. A `mapTo` may not write the `d` tag of kind 30078 either: such
 posts get `stufftr:<manifest id>:<uuid>`, so a hidden field can't overwrite a published manifest or
-another app's data. An app's advanced mode (`advanced` on the composer) lifts both; the signer is
-the last check (`allowedKind`, `kindIssues` of `@stufftr/manifest/kindPolicy`).
+another app's data. Advanced mode lifts both: a setting of the device (`setAdvancedMode` of
+`@stufftr/posts/browser`; the manifest creator's "Advanced mode" switch) that every composer
+on the site follows, or `advanced` on one composer. The signer is the last check (`allowedKind`,
+`kindIssues` of `@stufftr/manifest/kindPolicy`).
 
 ### Consent
 

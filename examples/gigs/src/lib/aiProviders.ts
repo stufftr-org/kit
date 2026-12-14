@@ -33,6 +33,8 @@ export interface AiProvider {
   storeKey: string;
   /** A note shown next to the key, e.g. about a free tier */
   note?: string;
+  /** How to get a key, step by step */
+  keySteps?: readonly string[];
   ask: (options: AskOptions) => Promise<string>;
 }
 

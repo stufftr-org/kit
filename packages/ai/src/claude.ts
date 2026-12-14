@@ -54,6 +54,12 @@ export const claudeProvider: AiProvider = {
   name: 'Claude',
   keyLabel: 'Your Anthropic API key',
   keyUrl: 'https://console.anthropic.com/settings/keys',
+  keySteps: [
+    'Open the Anthropic Console (the link above) and sign up or sign in. It is separate from a Claude.ai subscription.',
+    'Under Billing, add credit: the API is paid per use.',
+    'Under API keys, choose "Create key", name it (e.g. "stufftr") and copy it: it is shown only once.',
+    'Paste it here.',
+  ],
   ask: (request) => askClaude(request),
 };
 

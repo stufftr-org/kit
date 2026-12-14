@@ -19,11 +19,14 @@ if (filled.success) composer.restart(filled.data.formData);
 ```
 
 - `registerAiProvider(provider)`, `aiProviders()`, `aiProvider(id?)` (the first registered by
-  default). `AiProvider`: `{ id, name, keyLabel, keyUrl, note?, ask(request) }`; `AiRequest`:
+  default). `AiProvider`: `{ id, name, keyLabel, keyUrl, note?, keySteps?, ask(request) }` (`keySteps`: how
+  to get a key, shown folded under the key field); `AiRequest`:
   `{ apiKey, prompt, schema, image?, onStatus? }`, the answer JSON valid against `schema`.
 - `fillPrompt(manifest, text, { exclude?, today?, instructions? })`, `fillSchema(manifest, exclude?)`
   (the form as JSON Schema, from the field plugins' `jsonSchema`), `readFill(manifest, answer,
   exclude?)` (the answer as form data, each field's `resolve` action applied), `fillWithAi`.
+- `DEFAULT_AI_FILL_MESSAGES`, `AiFillMessages`: the dialog's text (its "How do I get a key?"
+  included), also for apps with their own UI.
 - `AI_FILL_ACTION` (`ai-fill`), `AI_FILL_INPUT`: a manifest declares
   `{ id, action: "ai-fill", place: "composer-menu", input: { exclude: ["field-id"] } }` to keep
   fields out of it (`excludedFields`, `fillManifest`).
@@ -48,7 +51,8 @@ A provider with heavy dependencies gets a package of its own (`@stufftr/ai-routs
 
 ## `/web`
 
-`<str-ai-fill>`: the provider, the key (remembered on request), the text and an image; fills
+`<str-ai-fill>`: the provider, the key (remembered on request) with a folded "How do I get a key?"
+(the provider's `keySteps` and what the key is), the text and an image; fills
 `composer` (`restart(prefill)`), fires `str-ai-filled` (detail: the parsed form data) and
 `str-action-done`. Importing `/web` registers it as the `ai-fill` action at `composer-menu`, so
 `<str-post-composer>`'s "⋯" menu offers "Fill with AI". `messages` overrides its text

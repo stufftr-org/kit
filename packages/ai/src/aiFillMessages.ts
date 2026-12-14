@@ -4,6 +4,10 @@ export interface AiFillMessages {
   label: string;
   provider: string;
   remember: string;
+  /** The folded help under the key */
+  keyHelp: string;
+  /** In the help, after the provider's steps: what the key is and how to stay safe */
+  keyHelpSafety: (provider: string) => string;
   text: string;
   textHint: string;
   image: string;
@@ -19,6 +23,9 @@ export const DEFAULT_AI_FILL_MESSAGES: AiFillMessages = {
   label: 'Fill with AI',
   provider: 'AI',
   remember: 'Remember the key on this device',
+  keyHelp: 'How do I get a key?',
+  keyHelpSafety: (provider) =>
+    `The key is like a password to your ${provider} account: it is sent only to ${provider}, from this browser. Use it only in apps you trust, set a spending limit there, and delete the key there when you stop using it.`,
   text: 'Text to fill the form from',
   textHint: 'A post, an announcement, notes: the AI fills in what it says, for you to check',
   image: 'Image (optional)',
