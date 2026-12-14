@@ -145,6 +145,31 @@ const renderTagField = (
 
 type TagEntry = { fieldId: string; template: TemplateResult };
 
+/** Venue names already rendered by a `venue` field in this post (to avoid repeating `location` text) */
+const shownVenueNames = (
+  fieldMap: Map<string, PostField[]>,
+  grouped: Map<string, string[]>,
+  tags: string[][]
+): Set<string> => {
+  const names = new Set<string>();
+  for (const [tagName, values] of grouped) {
+    for (const field of fieldMap.get(tagName) ?? []) {
+      if (field.uiPlugin !== 'venue') continue;
+      const plugin = getField('venue');
+      if (!plugin) continue;
+      const resolved = resolveTagPluginValue(plugin, field, values, tags);
+      const items = Array.isArray(resolved) ? resolved : [resolved];
+      for (const item of items) {
+        if (typeof item === 'object' && item !== null && 'name' in item) {
+          const name = (item as { name?: unknown }).name;
+          if (typeof name === 'string' && name.trim()) names.add(name.trim().toLowerCase());
+        }
+      }
+    }
+  }
+  return names;
+};
+
 /** Each shown field's rendered values: a `title` apart, as the heading */
 const renderTagEntries = ({
   kind,
@@ -155,12 +180,19 @@ const renderTagEntries = ({
   author,
 }: TagPluginsInput): { titles: TemplateResult[]; entries: TagEntry[] } => {
   const fieldMap = tagFieldMap(manifest, kind);
+  const grouped = groupTagValues(tags, fieldMap, tokens);
+  const venueNames = shownVenueNames(fieldMap, grouped, tags);
   const entries: TagEntry[] = [];
   const titles: TemplateResult[] = [];
-  for (const [tagName, values] of groupTagValues(tags, fieldMap, tokens)) {
+  for (const [tagName, values] of grouped) {
     for (const field of fieldMap.get(tagName) ?? []) {
       if (field.visibility?.view === 'hidden' || excludeFields?.includes(field.id)) continue;
-      const rendered = renderTagField(field, tagName, values, tags, author);
+      const filtered =
+        tagName === 'location' && BUILT_IN_INPUTS.has(field.uiPlugin) && venueNames.size > 0
+          ? values.filter((v) => !venueNames.has(v.trim().toLowerCase()))
+          : values;
+      if (filtered.length === 0) continue;
+      const rendered = renderTagField(field, tagName, filtered, tags, author);
       if (!rendered) continue;
       if (tagName === 'title') titles.push(rendered);
       else entries.push({ fieldId: field.id, template: rendered });
