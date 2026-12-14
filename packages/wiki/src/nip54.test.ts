@@ -123,6 +123,30 @@ describe('manifestToWikiEvent', () => {
     expect(alt[0]?.[1]).toContain('Pliny the Elder');
   });
 
+  it('keeps an alt written by hand (a field mapped to the alt tag)', () => {
+    const withSummary = {
+      ...beerManifest,
+      fields: [
+        ...beerManifest.fields,
+        {
+          id: 'summary',
+          type: 'string' as const,
+          uiPlugin: 'text',
+          mapTo: [{ kind: 30818, target: 'tag' as const, tagName: 'alt' }],
+        },
+      ],
+    };
+    const event = manifestToWikiEvent(withSummary, {
+      ...beerFormData,
+      summary: 'A famous double IPA',
+    });
+    expect(event.tags.filter((t) => t[0] === 'alt')).toEqual([['alt', 'A famous double IPA']]);
+    const empty = manifestToWikiEvent(withSummary, { ...beerFormData, summary: '' });
+    const alt = empty.tags.filter((t) => t[0] === 'alt');
+    expect(alt).toHaveLength(1);
+    expect(alt[0]?.[1]).toContain('Pliny the Elder');
+  });
+
   it('emits title tag', () => {
     const event = manifestToWikiEvent(beerManifest, beerFormData);
     expect(event.tags.find((t) => t[0] === 'title')?.[1]).toBe('Pliny the Elder');

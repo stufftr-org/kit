@@ -540,8 +540,9 @@ alt: "Review of {venue}",
 publishFormats: [{ id: "app-data", label: "App data", kinds: [30078], alt: "Review of {venue}: {rating}/5" }],
 ```
 
-Kind 1 gets none (its content is the text), nor an event that already has an `alt` (a field mapped to
-it). Wiki pages built from a manifest (`manifestToWikiEvent`) get it the same way. Outside manifests:
+Kind 1 gets none (its content is the text), nor an event that already has an `alt`: to let the
+author write it by hand, map a field to the tag (`mapTo: [{ kind: 30818, target: "tag", tagName:
+"alt" }]`); an empty field falls back to the template or the generated text. Wiki pages built from a manifest (`manifestToWikiEvent`) get it the same way. Outside manifests:
 a published manifest's `alt` is `Form for posts (stufftr manifest): <name>. <description>`
 (`manifestAlt`), a site's (NIP-5A) `Website: <title>`. Encrypted events of private spaces and chats
 get none, so they show nothing of what they hold.
