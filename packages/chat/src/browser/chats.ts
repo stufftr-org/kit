@@ -4,14 +4,14 @@
  */
 
 import type { Result } from '@stufftr/local';
-import { addKeptData, indexedDbUsage, localStorageSettings } from '@stufftr/local/browser';
+import { addKeptData, indexedDbUsage } from '@stufftr/local/browser';
 import { getPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import { type Chat, createChat } from '../chat';
 import { nip17Transport } from '../transports/nip17';
 import { nip28Transport } from '../transports/nip28';
 import { nip29Transport } from '../transports/nip29';
 import type { ChatSigner, ChatTransport } from '../types';
-import { canSaveChat, followHistory, signOutHistory } from './history';
+import { canSaveChat, chatSettingsStore, followHistory, signOutHistory } from './history';
 import { indexedDbChatStore } from './indexedDbStore';
 import { browserChatSigner } from './signer';
 import { followConnection, removeWaitingFiles } from './waitingFiles';
@@ -103,7 +103,7 @@ export function accountChat(pubkey: string, signer: ChatSigner): Promise<Chat> {
         signer,
         transports: all,
         store: indexedDbChatStore(pubkey),
-        settings: localStorageSettings(),
+        settings: chatSettingsStore(),
         ready,
       });
       const unfollow = followConnection(chat);

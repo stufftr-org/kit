@@ -179,6 +179,7 @@ export interface ChatMessages {
   notNow: string;
   unread: (count: number) => string;
   markedUnread: string;
+  draft: (text: string) => string;
   notificationTitle: (name: string, account?: string) => string;
 }
 
@@ -375,5 +376,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   notNow: 'Not now',
   unread: (count) => `${count} unread`,
   markedUnread: 'Marked as unread',
+  draft: (text) => `Draft: ${text}`,
   notificationTitle: (name, account) => (account ? `${name} (to ${account})` : name),
 };

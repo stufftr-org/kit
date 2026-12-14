@@ -163,7 +163,7 @@ export class NostrChatList extends ChatElement {
 
   /** The draft, or the last message */
   _lastLine({ last, lastText, settings }: ConversationSummary): string {
-    if (settings.draft) return `✎ ${previewText(settings.draft)}`;
+    if (settings.draft) return this._m.draft(previewText(settings.draft));
     const isFile = last && !lastText && (this._chat?.attachments(last).length ?? 0) > 0;
     const text = isFile ? this._m.file : previewText(lastText);
     return last?.pubkey === this._chat?.pubkey && text ? `${this._m.you}: ${text}` : text;

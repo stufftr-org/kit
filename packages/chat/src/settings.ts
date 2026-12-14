@@ -18,6 +18,8 @@ export interface ChatSettings {
   pinned?: boolean;
   archived?: boolean;
   draft?: string;
+  /** When `draft` was last changed (ms), so newer edits or sends win across devices */
+  draftAt?: number;
   /** Messages the user sends here disappear this long after (s), where each message says it */
   disappearAfter?: number;
   /** The user chose a less secure transport here, knowing it */
@@ -49,7 +51,18 @@ export async function updateChatSettings(
   const before = await chatSettings(store, pubkey, conversation);
   // A read marker never goes back, whichever device wrote last
   const readAt = Math.max(before.readAt ?? 0, change.readAt ?? 0);
-  const kept = { ...before, ...change, readAt };
+  const kept: ChatSettings = { ...before, ...change, readAt };
+  // A draft uses last-write-wins: older synced drafts don't overwrite newer edits or clears
+  if ('draft' in change) {
+    const incomingAt = change.draftAt ?? Date.now();
+    if (before.draftAt !== undefined && incomingAt < before.draftAt) {
+      kept.draft = before.draft;
+      kept.draftAt = before.draftAt;
+    } else {
+      kept.draft = change.draft;
+      kept.draftAt = incomingAt;
+    }
+  }
   const clean = JSON.parse(JSON.stringify(kept)) as { [key: string]: SettingValue };
   await store.set(settingName(pubkey, conversation), clean);
   return kept;

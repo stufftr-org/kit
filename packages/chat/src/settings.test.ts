@@ -1,0 +1,68 @@
+import { memorySettings } from '@stufftr/local';
+import { describe, expect, it, vi } from 'vitest';
+import { createChat } from './chat';
+import { CHAT_PREFIX, chatSettings, chatSyncPart, updateChatSettings } from './settings';
+import { testAccount } from './testing';
+import { shouldApplySyncedDraft } from './web/chatDraft';
+
+describe('chat settings and draft sync (#641)', () => {
+  it('stamps draftAt and keeps the newer draft on last-write-wins', async () => {
+    const store = memorySettings();
+    const pubkey = 'a'.repeat(64);
+    await updateChatSettings(store, pubkey, 'c1', { draft: 'newer draft', draftAt: 2000 });
+    await updateChatSettings(store, pubkey, 'c1', { draft: 'stale draft', draftAt: 1000 });
+    expect(await chatSettings(store, pubkey, 'c1')).toMatchObject({
+      draft: 'newer draft',
+      draftAt: 2000,
+    });
+    // Clearing a draft with a newer timestamp wins
+    await updateChatSettings(store, pubkey, 'c1', { draft: '', draftAt: 3000 });
+    expect(await chatSettings(store, pubkey, 'c1')).toMatchObject({
+      draft: '',
+      draftAt: 3000,
+    });
+  });
+
+  it('chatSyncPart matches chat settings prefix', () => {
+    const part = chatSyncPart();
+    expect(part.settings?.(`${CHAT_PREFIX}${'a'.repeat(64)}:c1`)).toBe(true);
+    expect(part.settings?.('other:key')).toBe(false);
+  });
+
+  it('notifies another chat session when a shared SettingsStore updates a draft', async () => {
+    const sharedSettings = memorySettings();
+    const account = testAccount();
+    const a = await createChat({
+      signer: account.signer,
+      transports: [],
+      settings: sharedSettings,
+    });
+    const b = await createChat({
+      signer: account.signer,
+      transports: [],
+      settings: sharedSettings,
+    });
+
+    const listener = vi.fn();
+    b.subscribe(listener);
+
+    await a.configure('conv-1', { draft: 'hello from phone', draftAt: 5000 });
+    expect(listener).toHaveBeenCalled();
+    expect((await b.settings('conv-1')).draft).toBe('hello from phone');
+
+    a.stop();
+    b.stop();
+  });
+
+  it('does not overwrite local typing or editing with synced drafts', () => {
+    expect(
+      shouldApplySyncedDraft({ draft: '' }, { draft: 'from phone', draftAt: 10 }, false, false)
+    ).toBe(true);
+    expect(
+      shouldApplySyncedDraft({ draft: '' }, { draft: 'from phone', draftAt: 10 }, true, false)
+    ).toBe(false);
+    expect(
+      shouldApplySyncedDraft({ draft: '' }, { draft: 'from phone', draftAt: 10 }, false, true)
+    ).toBe(false);
+  });
+});

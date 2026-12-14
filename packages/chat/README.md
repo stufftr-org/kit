@@ -132,12 +132,14 @@ browser, that can be:
   starts with the messages sent from then on. Turning it off doesn't delete what members have.
 
 ```ts
-import { chatHistoryPart } from '@stufftr/chat';
+import { chatHistoryPart, chatSyncPart } from '@stufftr/chat';
 import { startChatHistory } from '@stufftr/chat/browser';
 import { DEFAULT_SYNC_PARTS } from '@stufftr/local';
 import { startEvolustrSync } from '@stufftr/local/evolustr';
 
-const sync = startEvolustrSync({ parts: { ...DEFAULT_SYNC_PARTS, chats: chatHistoryPart() } });
+const sync = startEvolustrSync({
+  parts: { ...DEFAULT_SYNC_PARTS, chats: chatHistoryPart(), chatSettings: chatSyncPart() },
+});
 startChatHistory({
   sync, // the user turns it on, in <str-post-sync>
   open: async () => (await import('@stufftr/local/evolu')).spaceRows(['wss://your-evolu-relay']),

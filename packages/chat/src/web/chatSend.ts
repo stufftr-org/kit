@@ -28,7 +28,7 @@ export async function sendFromInput(
 ): Promise<void> {
   const draft = text ? draftOf(element, text) : undefined;
   element._cancel();
-  element._setDraft('');
+  element._setDraft('', true);
   if (files.length === 0) {
     if (draft) await element._send(draft);
     return;

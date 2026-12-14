@@ -34,6 +34,7 @@ import type {
 import { ChatElement } from './chatBase';
 import { type ChatConfig, configProperties } from './chatConfig';
 import { actionDialog, inviteDialog, upgradeOffer } from './chatDialogs';
+import { createDraftSync, refreshOpenSettings } from './chatDraft';
 import { chatHeader, securityChoice, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
 import { loadForm, sendFromInput } from './chatSend';
@@ -88,6 +89,7 @@ export class NostrChat extends ChatElement {
   @state() _panel?: { label: string; view: HTMLElement };
   _unwatch?: () => void;
   _asked = '';
+  _draftSync = createDraftSync();
 
   get _open(): Conversation | undefined {
     const opened = this._opened;
@@ -120,6 +122,7 @@ export class NostrChat extends ChatElement {
   }
 
   override disconnectedCallback(): void {
+    this._draftSync.flush();
     super.disconnectedCallback();
     this._unwatch?.();
     this._asked = '';
@@ -165,6 +168,7 @@ export class NostrChat extends ChatElement {
 
   async _show(opened: OpenedConversation): Promise<void> {
     const chat = this._chat;
+    this._draftSync.flush();
     this._unwatch?.();
     this._unwatch = undefined;
     this._upgrade = undefined;
@@ -176,6 +180,7 @@ export class NostrChat extends ChatElement {
     const { id, members } = opened.conversation;
     this._unwatch = chat.watch(id);
     this._settings = await chat.settings(id);
+    this._draftSync.reset();
     this._text = this._settings.draft ?? '';
     void fetchProfiles([...members]).then(() => this.requestUpdate());
     this.dispatchEvent(new CustomEvent('chat-open', { detail: opened.conversation }));
@@ -201,6 +206,7 @@ export class NostrChat extends ChatElement {
       void fetchProfiles([message.pubkey]).then(() => this.requestUpdate());
       void this._read();
     }
+    refreshOpenSettings(this);
     this.requestUpdate();
   };
 
@@ -236,10 +242,10 @@ export class NostrChat extends ChatElement {
     this._report(await chat.send(id, draft));
   }
 
-  _setDraft(text: string): void {
+  _setDraft(text: string, immediate = false): void {
     this._text = text;
     const { _chat: chat, _open: open } = this;
-    if (chat && open && !this._editing) void chat.configure(open.id, { draft: text });
+    if (chat && open && !this._editing) this._draftSync.save(chat, open.id, text, immediate);
   }
 
   _cancel(): void {

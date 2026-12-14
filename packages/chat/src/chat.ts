@@ -261,8 +261,19 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   };
   // One after another: each change reads the settings first
   let configured: Promise<unknown> = Promise.resolve();
+  let writingSettings = 0;
+  const unsubSettings = settings.subscribe(() => {
+    if (writingSettings === 0) notify({});
+  });
   const configure = async (id: string, change: ChatSettings): Promise<void> => {
-    const changed = configured.then(() => updateChatSettings(settings, pubkey, id, change));
+    const changed = configured.then(async () => {
+      writingSettings += 1;
+      try {
+        return await updateChatSettings(settings, pubkey, id, change);
+      } finally {
+        writingSettings -= 1;
+      }
+    });
     configured = changed.catch(() => undefined);
     await changed;
     notify({ conversation: id });
@@ -284,6 +295,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
 
   const stop = (): void => {
     clearInterval(sweeping);
+    unsubSettings();
     for (const session of sessions.values()) session.stop();
     inbox.stop();
     listeners.clear();
