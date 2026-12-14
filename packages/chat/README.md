@@ -52,6 +52,20 @@ people, a chat is continued on its transport; asking for another one (`openConve
 **Public channels.** The user can hide a message or a person for themselves (`hide`, `mute`; NIP-28), in
 the message's menu.
 
+**The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or
+`chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or
+`mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of
+their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`)
+for them only. `nicknames()` and `setNickname(pubkey, name)` give people names only the user sees;
+`nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own. With
+`chatSyncPart()` they all sync between the user's devices; settings kept on the device before move over
+once. `createDraftSync()` saves the draft as the user types, and `shouldApplySyncedDraft` says when a
+draft from another device may replace the text box (not while they type).
+
+**Keyboard.** `stepMessage(entries, id, 'up' | 'down')` moves a highlight through the messages
+(`navigableEntries`); `actionForMessage(entry, context)` says whether Enter edits the message or replies.
+`toggleSelected` and `joinSelectedText` keep a selection of messages and their text, for copying.
+
 ## Typed messages, actions and views
 
 Messages can carry data other code reads. Clients that don't know the type show the text.
@@ -155,7 +169,7 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
 - `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`), so a reload or a link
   opens it, and Back goes to the list.
 - `forwardMessage(chat, message, to)`: sends it to another chat as the user's own, files included.
-  `saveFiles(chat, message)` saves its files on the device.
+  `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.
 - `pageChat()`: the chat of whoever is signed in on the page (NIP-07). `accountChat(pubkey, signer)`:
   another account's; `closeChat(pubkey)` stops it. Messages are kept in IndexedDB;
   `forgetChat(pubkey)` removes them, e.g. after signing out.
@@ -194,6 +208,9 @@ device, for the next sign-in.
   found by name; a pasted `npub` or hex key works too. "Note to self" starts a chat only the user reads.
 - `<str-chat>`: one chat. Fires `chat-open` and `chat-left`. Public ones can be read without
   signing in.
+- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name,
+  NIP-05, npub to copy, the chats with them and mute. Fires `chat-open-id` with a chat's id. A message's
+  author opens it.
 
 | Attribute | On | Values |
 | --- | --- | --- |
@@ -233,6 +250,9 @@ deleted as one, while the message keeps `nostr:npub1…`. "Formatting" in its + 
 with the same formats as a long text field (bold, italic, strikethrough, code, headings 1–3, quote,
 bulleted and numbered list, link, rule), also as Ctrl/⌘ B, I, Shift X, E and K.
 The message is sent as Markdown: other apps show the signs. The chat list's last line and notifications show it as plain text.
+
+In the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down,
+Enter edits the user's own message or replies to another, and Esc stops.
 
 The menus have Disappearing messages, Search messages, All media and Mark as unread for a chat, and Forward, Save file and Info
 (with the raw data) for a message. Forwarding to a chat that protects less asks first. A chat whose

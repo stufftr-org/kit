@@ -268,24 +268,36 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   // One after another: each change reads the settings first
   let configured: Promise<unknown> = Promise.resolve();
   let writingSettings = 0;
+  /** Settings changed (maybe on another device) while this one wrote: read once the write ends */
+  let changedMeanwhile = false;
   let knownNicknames: Record<string, string> = await nicknames(settings, pubkey);
-  const unsubSettings = settings.subscribe(() => {
-    if (writingSettings === 0) {
-      void nicknames(settings, pubkey).then((next) => {
-        knownNicknames = next;
-        notify({});
-      });
-    }
-  });
-  const configure = async (id: string, change: ChatSettings): Promise<void> => {
-    const changed = configured.then(async () => {
-      writingSettings += 1;
-      try {
-        return await updateChatSettings(settings, pubkey, id, change);
-      } finally {
-        writingSettings -= 1;
-      }
+  const settingsChanged = () => {
+    void nicknames(settings, pubkey).then((next) => {
+      knownNicknames = next;
+      notify({});
     });
+  };
+  const unsubSettings = settings.subscribe(() => {
+    if (writingSettings === 0) settingsChanged();
+    else changedMeanwhile = true;
+  });
+  /** Runs a write of this device's settings; a change heard meanwhile is read after it */
+  const writeSettings = async <T>(write: () => Promise<T>): Promise<T> => {
+    writingSettings += 1;
+    try {
+      return await write();
+    } finally {
+      writingSettings -= 1;
+      if (writingSettings === 0 && changedMeanwhile) {
+        changedMeanwhile = false;
+        settingsChanged();
+      }
+    }
+  };
+  const configure = async (id: string, change: ChatSettings): Promise<void> => {
+    const changed = configured.then(() =>
+      writeSettings(() => updateChatSettings(settings, pubkey, id, change))
+    );
     configured = changed.catch(() => undefined);
     await changed;
     notify({ conversation: id });
@@ -425,12 +437,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     configure,
     nicknames: () => knownNicknames,
     setNickname: async (target, name) => {
-      writingSettings += 1;
-      try {
-        knownNicknames = await setNickname(settings, pubkey, target, name);
-      } finally {
-        writingSettings -= 1;
-      }
+      knownNicknames = await writeSettings(() => setNickname(settings, pubkey, target, name));
       notify({});
     },
     locked: inbox.locked,

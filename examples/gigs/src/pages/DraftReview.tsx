@@ -144,8 +144,12 @@ export function DraftReview({
   useEffect(() => {
     section.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
+  // Each poster goes in once: checking the box again doesn't add a second copy
+  const added = useRef(new Set<File>());
   useEffect(() => {
-    if (poster && composer.current) void addFilesToComposer(composer.current, [poster]);
+    if (!poster || !composer.current || added.current.has(poster)) return;
+    added.current.add(poster);
+    void addFilesToComposer(composer.current, [poster]);
   }, [poster]);
   const onPublished = (e: CustomEvent) => {
     const event = (

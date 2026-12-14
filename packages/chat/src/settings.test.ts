@@ -18,21 +18,19 @@ import {
 import { testAccount } from './testing';
 
 describe('chat settings and draft sync (#641)', () => {
-  it('stamps draftAt and keeps the newer draft on last-write-wins', async () => {
+  it("stamps draftAt and keeps this device's edit, even when the stored one is later", async () => {
     const store = memorySettings();
     const pubkey = 'a'.repeat(64);
-    await updateChatSettings(store, pubkey, 'c1', { draft: 'newer draft', draftAt: 2000 });
-    await updateChatSettings(store, pubkey, 'c1', { draft: 'stale draft', draftAt: 1000 });
+    // Another device, its clock ahead, wrote the stored draft
+    await updateChatSettings(store, pubkey, 'c1', { draft: 'from phone', draftAt: 2000 });
+    await updateChatSettings(store, pubkey, 'c1', { draft: 'typed here', draftAt: 1000 });
     expect(await chatSettings(store, pubkey, 'c1')).toMatchObject({
-      draft: 'newer draft',
-      draftAt: 2000,
+      draft: 'typed here',
+      draftAt: 1000,
     });
-    // Clearing a draft with a newer timestamp wins
-    await updateChatSettings(store, pubkey, 'c1', { draft: '', draftAt: 3000 });
-    expect(await chatSettings(store, pubkey, 'c1')).toMatchObject({
-      draft: '',
-      draftAt: 3000,
-    });
+    // Sending clears it, whatever the stored time
+    await updateChatSettings(store, pubkey, 'c1', { draft: '', draftAt: 500 });
+    expect(await chatSettings(store, pubkey, 'c1')).toMatchObject({ draft: '', draftAt: 500 });
   });
 
   it('chatSyncPart matches chat settings prefix', () => {

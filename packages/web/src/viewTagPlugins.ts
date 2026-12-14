@@ -154,17 +154,24 @@ const extractVenueNames = (resolved: unknown): string[] => {
   });
 };
 
+/** Whether a field is shown in the view: not hidden there, not left out by the caller */
+const isShown = (field: PostField, excludeFields: readonly string[] | undefined): boolean =>
+  field.visibility?.view !== 'hidden' && !excludeFields?.includes(field.id);
+
 /** Venue names already rendered by a `venue` field in this post (to avoid repeating `location` text) */
 const shownVenueNames = (
   fieldMap: Map<string, PostField[]>,
   grouped: Map<string, string[]>,
-  tags: string[][]
+  tags: string[][],
+  excludeFields: readonly string[] | undefined
 ): Set<string> => {
   const plugin = getField('venue');
   if (!plugin) return new Set();
   const names = new Set<string>();
   for (const [tagName, values] of grouped) {
-    const venueFields = (fieldMap.get(tagName) ?? []).filter((f) => f.uiPlugin === 'venue');
+    const venueFields = (fieldMap.get(tagName) ?? []).filter(
+      (f) => f.uiPlugin === 'venue' && isShown(f, excludeFields)
+    );
     for (const field of venueFields) {
       for (const name of extractVenueNames(resolveTagPluginValue(plugin, field, values, tags))) {
         names.add(name);
@@ -195,12 +202,12 @@ const renderTagEntries = ({
 }: TagPluginsInput): { titles: TemplateResult[]; entries: TagEntry[] } => {
   const fieldMap = tagFieldMap(manifest, kind);
   const grouped = groupTagValues(tags, fieldMap, tokens);
-  const venueNames = shownVenueNames(fieldMap, grouped, tags);
+  const venueNames = shownVenueNames(fieldMap, grouped, tags, excludeFields);
   const entries: TagEntry[] = [];
   const titles: TemplateResult[] = [];
   for (const [tagName, values] of grouped) {
     for (const field of fieldMap.get(tagName) ?? []) {
-      if (field.visibility?.view === 'hidden' || excludeFields?.includes(field.id)) continue;
+      if (!isShown(field, excludeFields)) continue;
       const filtered = dedupLocationValues(field, tagName, values, venueNames);
       if (filtered.length === 0) continue;
       const rendered = renderTagField(field, tagName, filtered, tags, author);

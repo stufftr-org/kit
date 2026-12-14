@@ -22,7 +22,7 @@ export interface ChatSettings {
   /** Personal name for this chat, shown only to this user (synced across their devices) */
   title?: string;
   draft?: string;
-  /** When `draft` was last changed (ms), so newer edits or sends win across devices */
+  /** When `draft` was last changed here (ms), so another device sees that it changed */
   draftAt?: number;
   /** Message IDs deleted for this user only (synced across their devices) */
   hiddenMessages?: string[];
@@ -86,17 +86,9 @@ export async function updateChatSettings(
   if (change.muted === false && !('mutedUntil' in change)) kept.mutedUntil = undefined;
   if (change.muted === true && !('mutedUntil' in change)) kept.mutedUntil = undefined;
   if (change.mutedUntil !== undefined && !('muted' in change)) kept.muted = undefined;
-  // A draft uses last-write-wins: older synced drafts don't overwrite newer edits or clears
-  if ('draft' in change) {
-    const incomingAt = change.draftAt ?? Date.now();
-    if (before.draftAt !== undefined && incomingAt < before.draftAt) {
-      kept.draft = before.draft;
-      kept.draftAt = before.draftAt;
-    } else {
-      kept.draft = change.draft;
-      kept.draftAt = incomingAt;
-    }
-  }
+  // Every write here is this device's own edit: it wins. Devices' clocks differ, so a draft from
+  // another device is never compared by time (Evolu merges the synced row itself)
+  if ('draft' in change) kept.draftAt = change.draftAt ?? Date.now();
   const clean = JSON.parse(JSON.stringify(kept)) as { [key: string]: SettingValue };
   await store.set(settingName(pubkey, conversation), clean);
   return kept;

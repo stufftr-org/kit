@@ -11,7 +11,7 @@ import type { Nip07, Relays, Signer } from '@evolustr/core';
 import { DEFAULT_RELAYS, moveLegacyKeys } from '@stufftr/signer';
 import { deviceId, notifyOutboxChanged } from '../browser/device';
 import { indexedDbStorage } from '../browser/indexedDb';
-import { localStorageSettings } from '../browser/localSettings';
+import { localStorageSettings, moveLocalSettings } from '../browser/localSettings';
 import { setBrowserOutboxItems } from '../browser/runner';
 import { setRunningParts } from '../browser/running';
 import { type SettingsStore, type SyncsSetting, splitSettings } from '../settings';
@@ -197,6 +197,10 @@ const nostr = (): Nip07 | undefined => (globalThis as { nostr?: Nip07 }).nostr;
  * Starts sync: on from the start with `autoStart`, else off until the user turns it on; then as
  * the user left it, on every start. Call it at app start, before the outbox is first used.
  */
+/** Where this device keeps settings that don't sync, and those that do until sync is ready */
+const LOCAL_PREFIX = 'stufftr:setting:';
+const SYNCED_PREFIX = 'stufftr:synced-setting:';
+
 export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSync {
   const device = deviceId();
   const parts = options.parts ?? DEFAULT_SYNC_PARTS;
@@ -233,8 +237,11 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       // the outbox was used before sync started: its items stay local this page
     }
   }
-  const localSettings = localStorageSettings();
-  const settingsBridge = deferredSettings(localStorageSettings('stufftr:synced-setting:'));
+  const localSettings = localStorageSettings(LOCAL_PREFIX);
+  // Settings a part syncs that this device kept before (the app added the part): moved first,
+  // so they're found where the synced store reads them; switching parts later moves them (resync)
+  moveLocalSettings(LOCAL_PREFIX, SYNCED_PREFIX, syncsSetting);
+  const settingsBridge = deferredSettings(localStorageSettings(SYNCED_PREFIX));
   const combinedSettings = splitSettings(localSettings, settingsBridge.store, syncsSetting);
 
   let opened: Extract<Opened, { ok: true }> | undefined;
