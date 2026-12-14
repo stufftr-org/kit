@@ -37,6 +37,7 @@ export interface HeaderContext {
     configure: (change: ChatSettings) => void;
     rename: () => void;
     nickname?: (pubkey: string) => void;
+    person?: (pubkey: string) => void;
     invite: () => void;
     switchTo: (transport: TransportId) => void;
     show: (item: Action) => void;
@@ -104,11 +105,26 @@ export const chatHeader = (context: HeaderContext) => {
   const peer = others.length === 1 ? others[0] : undefined;
   return html`<div class="header" part="header">
     <slot name="back"></slot>
-    ${avatar(name, conversationPicture(conversation, pubkey))}
-    <div class="names">
-      <div class="name" part="title">${name}</div>
-      ${about ? html`<div class="about">${about}</div>` : nothing}
-    </div>
+    ${
+      peer && on.person
+        ? html`<button
+            type="button"
+            class="person-trigger"
+            aria-label=${m.personDetails}
+            @click=${() => on.person?.(peer)}
+          >
+            ${avatar(name, conversationPicture(conversation, pubkey))}
+            <div class="names">
+              <div class="name" part="title">${name}</div>
+              ${about ? html`<div class="about">${about}</div>` : nothing}
+            </div>
+          </button>`
+        : html`${avatar(name, conversationPicture(conversation, pubkey))}
+            <div class="names">
+              <div class="name" part="title">${name}</div>
+              ${about ? html`<div class="about">${about}</div>` : nothing}
+            </div>`
+    }
     <span class="str-badge ${LEVEL_TONE[level]}" part="badge" title=${m.levelHints[level]}
       >${level === 'public' ? nothing : html`<span aria-hidden="true">🔒 </span>`}<span class="level-text"
         >${m.levels[level]}</span

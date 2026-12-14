@@ -58,6 +58,7 @@ export function buildRowContext(
       select: (id) => {
         element._selected = toggleSelected(element._selected ?? new Set(), id);
       },
+      person: (pubkey) => showPersonDetails(element, chat, pubkey),
       shareAgain: (message) => {
         const again = reshare(message);
         if (again) void element._send(again);
@@ -149,4 +150,20 @@ export function selectionActions(
       element._selected = undefined;
     },
   };
+}
+
+/** Opens the person details dialog for `pubkey` (#576) */
+export function showPersonDetails(element: NostrChat, chat: Chat, pubkey: string): void {
+  void import('./personDetails').then(() => {
+    const view = document.createElement('str-chat-person');
+    view.addEventListener('chat-open-id', (e) => {
+      const id = (e as CustomEvent<string>).detail;
+      const target = chat.conversation(id);
+      if (target) void element._show({ type: 'open', conversation: target });
+    });
+    element._showPanel(
+      element._m.personDetails,
+      Object.assign(view, { chat, pubkey, messages: element._m })
+    );
+  });
 }

@@ -36,7 +36,12 @@ import {
 import { createDraftSync, refreshOpenSettings } from './chatDraft';
 import { chatHeader, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
-import { buildRowContext, handleNavCommand, selectionActions } from './chatRowContext';
+import {
+  buildRowContext,
+  handleNavCommand,
+  selectionActions,
+  showPersonDetails,
+} from './chatRowContext';
 import { chatInputView, loadForm } from './chatSend';
 import { chatStyles } from './chatStyles';
 import './inputElement';
@@ -437,6 +442,7 @@ export class NostrChat extends ChatElement {
         nickname: (pubkey) => {
           this._renaming = { kind: 'nickname', pubkey };
         },
+        person: (pubkey) => showPersonDetails(this, chat, pubkey),
         invite: () => {
           this._inviting = true;
         },

@@ -31,6 +31,7 @@ export interface RowContext extends BodyContext {
     hideForMe: (message: ChatMessage) => void;
     togglePin: (message: ChatMessage) => void;
     select?: (id: string) => void;
+    person?: (pubkey: string) => void;
     /** Sends the user's choice not to see the message, or its author */
     send: (draft: MessageDraft) => void;
     shareAgain: (message: ChatMessage) => void;
@@ -188,12 +189,33 @@ export const messageRow = (entry: TimelineEntry, first: boolean, context: RowCon
       own || !isGroup
         ? nothing
         : first
-          ? avatar(name, pictureOf(message.pubkey))
+          ? context.on.person
+            ? html`<button
+                type="button"
+                class="author-trigger"
+                aria-label=${name}
+                @click=${() => context.on.person?.(message.pubkey)}
+              >
+                ${avatar(name, pictureOf(message.pubkey))}
+              </button>`
+            : avatar(name, pictureOf(message.pubkey))
           : html`<span class="indent"></span>`
     }
     <div class="column">
       <div class="bubble" part="card">
-        ${first && !own && isGroup ? html`<div class="author">${name}</div>` : nothing}
+        ${
+          first && !own && isGroup
+            ? context.on.person
+              ? html`<button
+                  type="button"
+                  class="author author-trigger"
+                  @click=${() => context.on.person?.(message.pubkey)}
+                >
+                  ${name}
+                </button>`
+              : html`<div class="author">${name}</div>`
+            : nothing
+        }
         ${quote(message, context)} ${messageBody(entry, context)} ${status(entry, context)}
       </div>
       ${reactions(entry, context)}

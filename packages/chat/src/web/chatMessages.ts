@@ -87,6 +87,10 @@ export interface ChatMessages {
   link: string;
   copyLink: string;
   copyNpub: string;
+  copied: string;
+  personDetails: string;
+  openProfile: string;
+  chatsWithPerson: string;
   kind: string;
   shareAgain: string;
   sharedAgain: (name: string) => string;
@@ -292,6 +296,10 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   link: 'Link',
   copyLink: 'Copy link',
   copyNpub: 'Copy npub',
+  copied: 'Copied',
+  personDetails: 'Person details',
+  openProfile: 'Open profile',
+  chatsWithPerson: 'Chats',
   kind: 'Kind',
   shareAgain: 'Share again',
   sharedAgain: (name) => `First sent by ${name}`,

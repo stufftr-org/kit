@@ -26,6 +26,29 @@ export const selectionStyles = css`
     accent-color: var(--str-color-primary);
     cursor: pointer;
   }
+  .person-trigger {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: var(--str-space-3);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .author-trigger {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
 `;
 
 export function toggleSelected(selected: ReadonlySet<string>, id: string): Set<string> {
