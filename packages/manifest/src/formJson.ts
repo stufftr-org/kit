@@ -14,6 +14,7 @@
 import type { Result } from '@stufftr/core/helpers/result';
 import { getSelectablePublishFormats } from './manifestMappings';
 import type { FieldOption, NostrPostManifest, PostField } from './types';
+import { baseType, isListType } from './valueSchema';
 
 /** A JSON Schema (draft 2020-12 subset) */
 export type JsonSchema = { [key: string]: unknown };
@@ -40,16 +41,15 @@ const optionText = (option: FieldOption): string =>
 
 /** A field's value by its type alone */
 const typeSchema = (field: PostField): JsonSchema | null => {
-  const multiple = field.input?.multiple === true;
   const one = (schema: JsonSchema): JsonSchema =>
-    multiple ? { type: 'array', items: schema } : schema;
-  switch (field.type) {
+    isListType(field.type) ? { type: 'array', items: schema } : schema;
+  switch (baseType(field.type)) {
     case 'string':
       return one({ type: 'string' });
     case 'number':
       return one({ type: 'number' });
     case 'boolean':
-      return { type: 'boolean' };
+      return one({ type: 'boolean' });
     case 'enum':
       return field.input?.options?.length
         ? one({ enum: field.input?.options.map(optionValue) })

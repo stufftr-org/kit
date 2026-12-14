@@ -11,7 +11,7 @@
 
 import { interpolateTemplate, templateFieldIds, templateText } from './template';
 import type { EnumOption, FormData, NostrPostManifest, PostField } from './types';
-import { schemaNumber } from './valueSchema';
+import { baseType, schemaNumber } from './valueSchema';
 
 /** Longest text of one value */
 export const ALT_VALUE_MAX = 140;
@@ -31,7 +31,7 @@ const optionLabel = (field: PostField, value: string): string => {
 /** A date by its ISO date, a place or reference by its name */
 function objectText(field: PostField, value: object): string {
   const start = Reflect.get(value, 'start');
-  if (field.type === 'date' && typeof start === 'string') return start.slice(0, 10);
+  if (baseType(field.type) === 'date' && typeof start === 'string') return start.slice(0, 10);
   const name = Reflect.get(value, 'name');
   return typeof name === 'string' ? name : templateText(value);
 }
@@ -40,14 +40,15 @@ function objectText(field: PostField, value: object): string {
 function itemText(field: PostField, value: unknown): string {
   if (value === undefined || value === null || value === '') return '';
   if (field.uiPlugin === 'media') return '';
-  if (field.type === 'enum' && typeof value === 'string') return optionLabel(field, value);
-  if (field.type === 'number' && typeof value === 'number') {
+  if (baseType(field.type) === 'enum' && typeof value === 'string')
+    return optionLabel(field, value);
+  if (baseType(field.type) === 'number' && typeof value === 'number') {
     const max = schemaNumber(field, 'maximum');
     return max === undefined ? String(value) : `${value}/${max}`;
   }
   if (typeof value === 'object' && !Array.isArray(value)) return objectText(field, value);
   // A place without a name is a bare geohash
-  if (field.type === 'geo') return '';
+  if (baseType(field.type) === 'geo') return '';
   return templateText(value);
 }
 

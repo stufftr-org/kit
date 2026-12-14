@@ -5,6 +5,9 @@
  * itself (`registerManifestPart`). Unknown keys are allowed and kept. Part of the format spec (#560).
  */
 
+import { UNSAFE_PATH_PATTERN } from './objectPath';
+import { BASE_FIELD_TYPES } from './types';
+
 const target = {
   type: 'object',
   required: ['kind', 'target'],
@@ -12,7 +15,8 @@ const target = {
     kind: { type: 'integer', minimum: 0 },
     target: { enum: ['content', 'tag', 'table'] },
     tagName: { type: 'string', minLength: 1 },
-    path: { type: 'string', minLength: 1 },
+    // No `__proto__`, `constructor` or `prototype` segment (`objectPath`)
+    path: { type: 'string', minLength: 1, not: { pattern: UNSAFE_PATH_PATTERN } },
     tagExtra: { type: 'array', items: { type: 'string' } },
   },
 };
@@ -138,20 +142,10 @@ export const MANIFEST_SCHEMA = {
           },
         ],
         properties: {
-          id: { type: 'string', minLength: 1 },
-          type: {
-            enum: [
-              'string',
-              'number',
-              'boolean',
-              'enum',
-              'geo',
-              'ref',
-              'date',
-              'profile',
-              'object',
-            ],
-          },
+          // `constants` is how rules read the manifest's constants (`{ "var": "constants.x" }`)
+          id: { type: 'string', minLength: 1, not: { const: 'constants' } },
+          // One value, or a list of them (`string[]`)
+          type: { enum: [...BASE_FIELD_TYPES, ...BASE_FIELD_TYPES.map((t) => `${t}[]`)] },
           uiPlugin: { type: 'string', minLength: 1 },
           input: {
             type: 'object',
@@ -161,7 +155,6 @@ export const MANIFEST_SCHEMA = {
                 type: 'array',
                 items: { anyOf: [text, { type: 'object', required: ['value'] }] },
               },
-              multiple: { type: 'boolean' },
             },
           },
           mapTo: { type: 'array', minItems: 1, items: target },
@@ -177,7 +170,8 @@ export const MANIFEST_SCHEMA = {
             },
           },
           visibility: { type: 'object' },
-          attachTo: text,
+          // `null` in a child manifest clears the parent's (`extends`)
+          attachTo: { anyOf: [text, { type: 'null' }] },
           rules: { type: 'array', items: rule },
         },
       },
@@ -204,3 +198,29 @@ export const MANIFEST_SCHEMA = {
     metadata: { type: 'object' },
   },
 } as const;
+
+type Schema = Record<string, unknown>;
+
+/**
+ * The schema of a manifest that `extends` others, before they're merged in: each field only
+ * needs its `id`, the rest may come from the parent (`fields` too may be left out). The merged
+ * manifest is checked against `MANIFEST_SCHEMA` (#651).
+ */
+export function partialManifestSchema(): Schema {
+  const full = MANIFEST_SCHEMA as unknown as Schema;
+  const properties = full.properties as Schema;
+  const fields = properties.fields as Schema;
+  const { anyOf: _anyOf, ...field } = fields.items as Schema;
+  return {
+    ...full,
+    required: ['format', 'id', 'version', 'extends'],
+    properties: {
+      ...properties,
+      fields: { ...fields, items: { ...field, required: ['id'] } },
+      publishFormats: {
+        ...(properties.publishFormats as Schema),
+        items: { ...((properties.publishFormats as Schema).items as Schema), required: ['id'] },
+      },
+    },
+  };
+}

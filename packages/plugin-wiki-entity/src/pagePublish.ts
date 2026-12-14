@@ -34,7 +34,7 @@ export class StrWikiEntityPublish extends StrElement {
   `,
   ];
 
-  /** The picker's value: one entity, or a list (`input?.multiple`) */
+  /** The picker's value: its list of entities (a single one is read as one) */
   @property({ attribute: false }) value: WikiEntityData | WikiEntityData[] | null = null;
   @property({ attribute: false }) field: PostField | null = null;
   /** Overrides for the user-facing text */

@@ -7,17 +7,10 @@ export const wikiEntityInput: JsonSchema = {
   type: 'object',
   properties: {
     value: {
-      anyOf: [
-        {
-          type: 'object',
-        },
-        {
-          type: 'array',
-          items: {
-            type: 'object',
-          },
-        },
-      ],
+      type: 'array',
+      items: {
+        type: 'object',
+      },
     },
     entityManifest: {
       anyOf: [
@@ -40,9 +33,6 @@ export const wikiEntityInput: JsonSchema = {
       type: 'integer',
     },
     emitExtraTags: {
-      type: 'boolean',
-    },
-    multiple: {
       type: 'boolean',
     },
   },

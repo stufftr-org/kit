@@ -370,7 +370,7 @@ describe('validateManifest', () => {
         },
         {
           id: 'tags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
           attachTo: 'tags',
           mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
@@ -456,7 +456,8 @@ describe('validateManifest', () => {
         },
         {
           id: 'venue',
-          type: 'geo',
+          type: 'geo[]',
+          input: { value: { schema: { maxItems: 1 } } },
           uiPlugin: 'venue',
           mapTo: [{ kind: 30078, target: 'content', path: 'venue' }],
         },
@@ -510,13 +511,14 @@ describe('getFieldsByKind', () => {
       },
       {
         id: 'hashtags',
-        type: 'string',
+        type: 'string[]',
         uiPlugin: 'hashtag',
         mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
       },
       {
         id: 'venue',
-        type: 'geo',
+        type: 'geo[]',
+        input: { value: { schema: { maxItems: 1 } } },
         uiPlugin: 'venue',
         mapTo: [{ kind: 30078, target: 'content', path: 'venue' }],
       },
@@ -616,7 +618,8 @@ describe('getUsedKinds', () => {
         },
         {
           id: 'field3',
-          type: 'geo',
+          type: 'geo[]',
+          input: { value: { schema: { maxItems: 1 } } },
           uiPlugin: 'venue',
           mapTo: [{ kind: 30078, target: 'content' }],
         },
@@ -876,7 +879,7 @@ describe('resolveManifest', () => {
       fields: [
         {
           id: 'cuisine',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
           mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
@@ -987,7 +990,7 @@ describe('resolveManifest', () => {
       fields: [
         {
           id: 'cuisine',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
           mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },

@@ -9,7 +9,7 @@ import { mediaConsent } from './consent';
 
 registerField({
   id: 'media',
-  type: 'string',
+  type: 'string[]',
   consent: mediaConsent,
   load: () => import('./web'),
 });

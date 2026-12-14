@@ -7,8 +7,8 @@
  * manifests (#561) will join here.
  */
 
+import { onManifestPartsChange, resolveLoaded } from './loader';
 import { fetchManifestByATag } from './lookup';
-import { resolveManifest } from './manifest';
 import type { NostrPostManifest } from './types';
 
 /** Manifests by id, and by the `30078:` address they were fetched from */
@@ -22,6 +22,11 @@ const MAX_DEPTH = 10;
 /** Merged results, valid while the registry doesn't change (same object for re-renders) */
 let registryVersion = 0;
 const merged = new WeakMap<NostrPostManifest, { version: number; result?: NostrPostManifest }>();
+
+// A package registering its part of the format late: merge (and check) again (#651)
+onManifestPartsChange(() => {
+  registryVersion++;
+});
 
 const parentRefs = (manifest: NostrPostManifest): string[] =>
   manifest.extends === undefined ? [] : [manifest.extends].flat();
@@ -46,7 +51,7 @@ function withParents(manifest: NostrPostManifest): NostrPostManifest | undefined
 function mergeParents(manifest: NostrPostManifest, depth: number): NostrPostManifest | undefined {
   if (!manifest.extends) return manifest;
   const refs = parentRefs(manifest);
-  if (depth >= MAX_DEPTH) return { ...manifest, extends: undefined };
+  if (depth >= MAX_DEPTH) return resolveLoaded(manifest);
   const parents: NostrPostManifest[] = [];
   for (const ref of refs) {
     const parent = knownParent(ref);
@@ -56,9 +61,9 @@ function mergeParents(manifest: NostrPostManifest, depth: number): NostrPostMani
     if (resolved) parents.push(resolved);
   }
   const [first, ...rest] = parents;
-  if (!first) return { ...manifest, extends: undefined };
-  const base = rest.reduce((acc, cur) => resolveManifest(cur, acc), first);
-  return resolveManifest(manifest, base);
+  if (!first) return resolveLoaded(manifest);
+  const base = rest.reduce((acc, cur) => resolveLoaded(cur, acc), first);
+  return resolveLoaded(manifest, base);
 }
 
 /** Looks up the parents `withParents` is missing: registered ids first, then relays */

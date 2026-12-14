@@ -9,7 +9,7 @@ import { profileConsent } from './consent';
 
 registerField({
   id: 'profile',
-  type: 'profile',
+  type: 'profile[]',
   consent: profileConsent,
   load: () => import('./web'),
 });

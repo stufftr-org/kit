@@ -26,14 +26,15 @@ const manifest: NostrPostManifest = {
     },
     {
       id: 'tags',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       attachTo: 'content',
       mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
     },
     {
       id: 'location',
-      type: 'geo',
+      type: 'geo[]',
+      input: { value: { schema: { maxItems: 1 } } },
       uiPlugin: 'venue',
       mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
     },

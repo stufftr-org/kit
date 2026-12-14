@@ -37,9 +37,9 @@ const sync = (
 
 const field = {
   id: 'venue',
-  type: 'geo',
+  type: 'geo[]',
   uiPlugin: 'venue',
-  input: { wikiEntity: 'venue-entity-test' },
+  input: { value: { schema: { maxItems: 1 } }, wikiEntity: 'venue-entity-test' },
 } as never;
 
 const existing = (version: number, extra: string[][] = []) => ({
@@ -154,9 +154,12 @@ describe('syncVenueEntity', () => {
   it('accepts the entity manifest inline, without registering it', async () => {
     const tags = await sync(venue, {
       id: 'venue',
-      type: 'geo',
+      type: 'geo[]',
       uiPlugin: 'venue',
-      input: { wikiEntity: { ...venueManifest, id: 'inline-venue-entity' } },
+      input: {
+        value: { schema: { maxItems: 1 } },
+        wikiEntity: { ...venueManifest, id: 'inline-venue-entity' },
+      },
     } as never);
     expect(tags[0]?.[0]).toBe('a');
     expect(signedTags()).toContainEqual(['d', 'café-louvre-prague-venue']);
@@ -192,9 +195,9 @@ describe('syncVenueEntity', () => {
   ])('ignores the opt-out when the page is required (%s)', async (_, input, fieldInput) => {
     const required = {
       id: 'venue',
-      type: 'geo',
+      type: 'geo[]',
       uiPlugin: 'venue',
-      input: { wikiEntity: 'venue-entity-test', ...fieldInput },
+      input: { value: { schema: { maxItems: 1 } }, wikiEntity: 'venue-entity-test', ...fieldInput },
     } as never;
     const tags = await sync(venue, required, input, false);
     expect(tags[0]?.[0]).toBe('a');

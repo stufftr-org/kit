@@ -12,6 +12,7 @@ import { dereference, type Schema, validate } from '@cfworker/json-schema';
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import type { Result } from '@stufftr/core/helpers/result';
+import { refsAreSafe } from './schemaRefs';
 
 /** One way a value fails its schema */
 export interface SchemaIssue {
@@ -75,12 +76,54 @@ function limitAt(root: unknown, lookup: Record<string, unknown>, keywordLocation
   return node;
 }
 
-/** Checks a value against a schema; the issues, if it fails */
+// Cache: the registered documents by their `$id`s, until one is registered or removed
+let documentsById: Record<string, Schema | boolean> | undefined;
+documents.onChange(() => {
+  documentsById = undefined;
+});
+
+const documentLookup = (): Record<string, Schema | boolean> => {
+  if (!documentsById) {
+    const lookup: Record<string, Schema | boolean> = {};
+    for (const document of documents.list()) dereference(document.schema, lookup);
+    documentsById = lookup;
+  }
+  return documentsById;
+};
+
+// A schema that can't be used: a `$ref` cycle, a `$ref` to nothing, nesting too deep
+const unusable: Result<void, SchemaIssue[]> = {
+  success: false,
+  error: [{ keyword: '$ref', location: '' }],
+};
+
+/** Whether a schema can be validated with: its `$ref`s resolve without a cycle (`schemaRefs`) */
+export function schemaIsUsable(schema: JsonSchema): boolean {
+  try {
+    return refsAreSafe(schema, {
+      ...dereference(schema as Schema | boolean, {}),
+      ...documentLookup(),
+    });
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Checks a value against a schema; the issues, if it fails. A schema that can't be used fails
+ * every value with a `$ref` issue (`schemaRefs`), rather than throwing.
+ */
 export function validateValue(value: unknown, schema: JsonSchema): Result<void, SchemaIssue[]> {
-  const lookup: Record<string, Schema | boolean> = {};
-  for (const document of documents.list()) dereference(document.schema, lookup);
-  dereference(schema as Schema | boolean, lookup);
-  const result = validate(value, schema as Schema | boolean, '2020-12', lookup, false);
+  let result: ReturnType<typeof validate>;
+  let lookup: Record<string, Schema | boolean>;
+  try {
+    // The registered documents last: a schema's own `$id` can't replace one of them (#651)
+    lookup = { ...dereference(schema as Schema | boolean, {}), ...documentLookup() };
+    if (!refsAreSafe(schema, lookup)) return unusable;
+    result = validate(value, schema as Schema | boolean, '2020-12', lookup, false);
+  } catch {
+    return unusable;
+  }
   if (result.valid) return { success: true, data: undefined };
   const issues = result.errors
     .filter((unit) => !WRAPPERS.has(unit.keyword))
@@ -98,6 +141,7 @@ export function validateValue(value: unknown, schema: JsonSchema): Result<void, 
 /** Texts for schema issues, by keyword; `{limit}` is the keyword's value. Apps translate them */
 export const DEFAULT_SCHEMA_MESSAGES: Readonly<Record<string, string>> = {
   type: 'Must be of type {limit}',
+  $ref: "The field's schema can't be used",
   enum: 'Must be one of the allowed values',
   const: 'Must be {limit}',
   required: 'Required: {limit}',

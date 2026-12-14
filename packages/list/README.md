@@ -86,7 +86,7 @@ import { listField } from "@stufftr/list";
 
 listField({ saveField: "venue", label: "Save the venue to lists" });
 // {
-//   id: "venue_lists", type: "string", uiPlugin: "list",
+//   id: "venue_lists", type: "string[]", uiPlugin: "list",
 //   mapTo: [{ kind: 1, target: "tag", tagName: "lists" }], // nothing is added to the post
 //   input: { saveField: "venue" },
 //   metadata: { label: "Save the venue to lists" },

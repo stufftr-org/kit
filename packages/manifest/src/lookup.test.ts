@@ -456,4 +456,77 @@ describe('reading format 2 only (#651, ADR-0018)', () => {
     expect(stored?.eventId).toBe('new');
     expect(stored?.manifest.format).toBe(2);
   });
+
+  it('asks relays only for stufftr:<id>, also for an old nostr-post: link (#651)', async () => {
+    const manifest: NostrPostManifest = { id: 'm', version: '1', fields: [] };
+    fetchEventsMock.mockResolvedValue([buildSignedManifestEvent(manifest, 'pk', 'v2', 100)]);
+    const stored = await fetchManifestByATag('30078:pk:nostr-post:m', undefined, false);
+    expect(stored?.eventId).toBe('v2');
+    expect(fetchEventsMock).toHaveBeenCalledWith(
+      { kinds: [30078], authors: ['pk'], '#d': ['stufftr:m'] },
+      undefined
+    );
+    for (const [filter] of fetchEventsMock.mock.calls) {
+      expect((filter as { '#d': string[] })['#d']).not.toContain('nostr-post:m');
+    }
+  });
+
+  it.each([
+    ['newer', 200],
+    ['as old', 100],
+  ])(
+    'reads an old post’s nostr-post: link as the v2 event while the v1 one is %s (#652)',
+    async (_when, v1Time) => {
+      const manifest: NostrPostManifest = { id: 'm', version: '1', fields: [] };
+      const v2 = buildSignedManifestEvent(manifest, 'pk', 'v2', 100);
+      // The untouched format 1 event, still on relays for sites on the old bundle
+      const v1 = {
+        ...v2,
+        id: 'v1',
+        created_at: v1Time,
+        tags: [['d', 'nostr-post:m']],
+        content: JSON.stringify({ id: 'm', version: '1', fields: [] }),
+      };
+      fetchEventsMock.mockResolvedValue([v1, v2]);
+      const stored = await fetchManifestByATag('30078:pk:nostr-post:m');
+      expect(stored?.eventId).toBe('v2');
+      expect(stored?.dTag).toBe('stufftr:m');
+    }
+  );
+
+  it('tries the extending manifest’s author first for a bare parent id', async () => {
+    const parent = (author: string): NostrPostManifest => ({
+      id: 'base',
+      version: '1',
+      fields: [
+        { id: 'f', type: 'string', uiPlugin: 'text', mapTo: [{ kind: 1, target: 'content' }] },
+      ],
+      metadata: { name: `by ${author}` },
+    });
+    const child: NostrPostManifest = { id: 'child', version: '1', extends: 'base', fields: [] };
+    const events = [
+      buildSignedManifestEvent(child, 'me', 'child', 300),
+      buildSignedManifestEvent(parent('other'), 'other', 'other-base', 200),
+      buildSignedManifestEvent(parent('me'), 'me', 'my-base', 100),
+    ];
+    fetchEventsMock.mockImplementation(async (filter: { authors?: string[]; '#d'?: string[] }) =>
+      events.filter(
+        (e) =>
+          (!filter.authors || filter.authors.includes(e.pubkey)) &&
+          e.tags.some((t) => t[0] === 'd' && filter['#d']?.includes(t[1] ?? ''))
+      )
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stored = await fetchManifestByATag(buildManifestATag('me', 'child'));
+    expect(stored?.manifest.metadata?.name).toBe('by me');
+    expect(warn).not.toHaveBeenCalled();
+
+    // Not by the author: any author's, with a warning
+    clearManifestCache();
+    events.splice(2, 1);
+    const fallback = await fetchManifestByATag(buildManifestATag('me', 'child'));
+    expect(fallback?.manifest.metadata?.name).toBe('by other');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('bare id'));
+    warn.mockRestore();
+  });
 });

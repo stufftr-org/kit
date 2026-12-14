@@ -19,4 +19,16 @@ describe('wikiConfig as part of the format', () => {
       expect.objectContaining({ severity: 'event', code: 'part', keyword: 'required' }),
     ]);
   });
+
+  it('takes web links only (#651)', () => {
+    const link = (url: string) =>
+      loadManifest(manifest({ links: [{ id: 'x', label: 'X', url }] })).issues.map(
+        (i) => i.keyword
+      );
+    expect(link('https://example.com/{name}')).toEqual([]);
+    expect(link('http://example.com')).toEqual([]);
+    for (const url of ['javascript:alert(1)', 'data:text/html,x', '{site}', '//x']) {
+      expect(link(url)).toEqual(['pattern']);
+    }
+  });
 });

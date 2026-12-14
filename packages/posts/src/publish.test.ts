@@ -32,7 +32,7 @@ describe('the post checked before signing (#598)', () => {
       },
     ],
   });
-  const event = (kind: number, tags: string[][] = []) => ({
+  const event = (kind: number, tags: [string, ...string[]][] = []) => ({
     kind,
     created_at: 1,
     content: '',

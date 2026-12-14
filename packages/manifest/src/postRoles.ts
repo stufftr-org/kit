@@ -17,6 +17,7 @@ import { decodeNaddr, encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { fieldLabel } from './manifest';
 import { isStructuredContentKind } from './manifestMappings';
 import type { PostField } from './types';
+import { allowsSeveral, baseType, isListField } from './valueSchema';
 
 // ── Role fields ──────────────────────────────────────────────────────
 
@@ -177,7 +178,10 @@ export function plainTextContent(fields: PostField[], formData: Record<string, u
   const isEmptyList = (v: unknown): boolean => Array.isArray(v) && v.length === 0;
   const isRole = (field: PostField) => {
     const value = formData[field.id];
-    return field.type === 'ref' || (Array.isArray(value) ? value.some(isObject) : isObject(value));
+    return (
+      baseType(field.type) === 'ref' ||
+      (Array.isArray(value) ? value.some(isObject) : isObject(value))
+    );
   };
   const text = fields
     .filter((field) => !isRole(field))
@@ -188,11 +192,23 @@ export function plainTextContent(fields: PostField[], formData: Record<string, u
   return [...text, ...lines].join('\n');
 }
 
-/** A value in structured (JSON) content: a referenced entity is stored as its address */
-export const structuredContentValue = (field: PostField, value: unknown): unknown =>
-  field.type === 'ref' || field.input?.linkOnly === true
-    ? (refAddresses(value)[0] ?? value)
-    : value;
+/**
+ * A value in structured (JSON) content: a referenced entity is stored as its address. A list is
+ * stored as a list, except with `maxItems: 1`, as its one value (the shape of format 1); readers
+ * accept both (`listValue`).
+ */
+export function structuredContentValue(field: PostField, value: unknown): unknown {
+  const isRef = baseType(field.type) === 'ref' || field.input?.linkOnly === true;
+  const items = isRef ? refAddresses(value) : undefined;
+  const stored = items && items.length > 0 ? items : value;
+  if (!isListField(field) && !isRef) return stored;
+  if (allowsSeveral(field)) return stored;
+  return Array.isArray(stored) ? stored[0] : stored;
+}
+
+/** A list field's value from the items read (the first only with `maxItems: 1`), else the first */
+const fieldValue = (field: PostField, items: unknown[]): unknown =>
+  allowsSeveral(field) ? items : isListField(field) ? items.slice(0, 1) : items[0];
 
 /** A picked entity rebuilt from its address, as the wiki-entity picker stores it */
 const entityFromAddress = (address: string) => {
@@ -247,9 +263,9 @@ export function readPostRoles(
       ...names.map(entityFromName),
     ];
     if (entities.length === 0) continue;
-    values[field.id] = field.input?.multiple
+    values[field.id] = allowsSeveral(field)
       ? [...entities, ...otherLinks(event.tags, names)]
-      : entities[0];
+      : fieldValue(field, entities);
   }
   const claimed = new Set([...roles.values()].flat());
   const tags = event.tags.filter((t) => !(t[0] === 'a' && claimed.has(t[1] ?? '')));

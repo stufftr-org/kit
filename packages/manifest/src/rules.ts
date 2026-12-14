@@ -43,7 +43,9 @@ function valueAt(data: unknown, path: unknown, fallback: unknown): unknown {
   if (path === '' || path === null || path === undefined) return data;
   let value: unknown = data;
   for (const key of String(path).split('.')) {
-    if (value === null || value === undefined) return fallback;
+    // Own keys only: `constructor` or `toString` aren't values
+    if (value === null || value === undefined || !Object.hasOwn(Object(value), key))
+      return fallback;
     value = (value as Record<string, unknown>)[key];
     if (value === undefined) return fallback;
   }

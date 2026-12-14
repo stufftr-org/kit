@@ -6,4 +6,4 @@
 
 import { registerField } from '@stufftr/plugins/fields';
 
-registerField({ id: 'wiki-entity-picker', type: 'ref', load: () => import('./web') });
+registerField({ id: 'wiki-entity-picker', type: 'ref[]', load: () => import('./web') });

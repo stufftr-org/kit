@@ -20,9 +20,13 @@ import { createRegistry } from '@stufftr/core/helpers/registry';
 import { FORMAT_DEFS_ID } from './formatDefs';
 import { ADVANCED_CODES, kindIssues } from './kindPolicy';
 import { type ActionContract, actionIssues } from './manifestActions';
-import { MANIFEST_SCHEMA } from './manifestSchema';
+import { resolveManifest } from './manifestInheritance';
+import { bareRefIssues } from './manifestRefs';
+import { MANIFEST_SCHEMA, partialManifestSchema } from './manifestSchema';
 import { checkRule } from './rules';
-import { type SchemaIssue, validateValue } from './schemaValidation';
+import { ruleObjectIssues } from './ruleWarnings';
+import { type SchemaIssue, schemaIsUsable, validateValue } from './schemaValidation';
+import { structureIssues } from './structureIssues';
 import {
   type Aggregation,
   type FieldInput,
@@ -43,7 +47,10 @@ export interface ManifestIssue {
    * `duplicate-id`, `rule` (an operator outside the subset), `type-and-schema`,
    * `plugin-type` (the plugin doesn't take the field's type), `plugin-input`, `part` (a package's key),
    * `action-trigger`, `action-input`, `action-output`, `action-unavailable` (`manifestActions`),
-   * `kind-restricted`, `d-restricted` (`kindPolicy`: lifted in advanced mode)
+   * `kind-restricted`, `d-restricted` (`kindPolicy`: lifted in advanced mode),
+   * `bare-ref` (a reference to another manifest by bare id, not pinned to its author),
+   * `rule-object` (a rule compares an object-valued field as a whole, `ruleWarnings`),
+   * `schema-ref` (a field's schema has a `$ref` cycle or one to nothing, `schemaRefs`)
    */
   code: string;
   /** Where, as a JSON pointer into the manifest (`/fields/2/mapTo`) */
@@ -90,8 +97,25 @@ const parts = createRegistry<ManifestPart>();
 // The issues found in each manifest `loadManifest` returned
 const issuesOf = new WeakMap<NostrPostManifest, ManifestIssue[]>();
 
-/** Registers a package's keys (#557 item 6); returns the function that removes them */
+// Each manifest `loadManifest` returned as written, before expansion: what `extends` merges
+const writtenOf = new WeakMap<NostrPostManifest, NostrPostManifest>();
+
+// Cache: a manifest object is loaded once, until a package registers its part of the format
+let loaded = new WeakMap<object, LoadedManifest>();
+
+/**
+ * Registers a package's keys (#557 item 6); returns the function that removes them. Manifests
+ * loaded before are loaded again (a package registering late, e.g. loaded on demand, #651)
+ */
 export const registerManifestPart = (part: ManifestPart): (() => void) => parts.register(part);
+
+/** Calls `listener` when a package registers or removes its part (other caches clear then) */
+export const onManifestPartsChange = (listener: () => void): (() => void) =>
+  parts.onChange(listener);
+
+parts.onChange(() => {
+  loaded = new WeakMap();
+});
 
 /** Severity of a schema issue by where it is */
 const severityAt = (path: string): IssueSeverity => {
@@ -120,7 +144,10 @@ export function typeFromSchema(schema: unknown): FieldType {
   if (def === 'geo' || def === 'ref' || def === 'date' || def === 'profile') return def;
   if (Array.isArray(s.enum)) return 'enum';
   const type = Array.isArray(s.type) ? s.type[0] : s.type;
-  if (type === 'array') return typeFromSchema(s.items);
+  if (type === 'array') {
+    const item = typeFromSchema(s.items);
+    return (item.endsWith('[]') ? item : `${item}[]`) as FieldType;
+  }
   if (type === 'number' || type === 'integer') return 'number';
   if (type === 'boolean') return 'boolean';
   if (type === 'object') return 'object';
@@ -193,6 +220,9 @@ function expandField(field: PostField, i: number, options: LoadOptions, issues: 
   if (written.type !== undefined && given !== undefined && replacesShortForm(field)) {
     issues.push({ severity: 'warning', code: 'type-and-schema', path: `/fields/${i}` });
   }
+  if (given !== undefined && !schemaIsUsable(given)) {
+    issues.push({ severity: 'event', code: 'schema-ref', path: `/fields/${i}/input/value/schema` });
+  }
   const type = written.type ?? typeFromSchema(given);
   const plugin = options.plugin?.(field.uiPlugin);
   if (plugin) issues.push(...fieldPluginIssues({ ...field, type }, i, plugin));
@@ -243,8 +273,46 @@ function partIssues(raw: Record<string, unknown>): ManifestIssue[] {
   );
 }
 
-// Cache: a manifest object is loaded once
-const loaded = new WeakMap<object, LoadedManifest>();
+/** What's wrong with a manifest once its short forms are expanded */
+const builtIssues = (
+  manifest: NostrPostManifest,
+  record: Record<string, unknown>,
+  options: LoadOptions,
+  wellFormed: boolean
+): ManifestIssue[] => {
+  const rules = manifest.rules ?? [];
+  const presentation = (issue: ManifestIssue): ManifestIssue => ({
+    ...issue,
+    severity: 'presentation',
+  });
+  return [
+    ...duplicates(
+      manifest.fields.map((f) => f.id),
+      '/fields'
+    ),
+    ...duplicates(
+      rules.map((r) => r.id),
+      '/rules'
+    ),
+    ...duplicates(
+      (manifest.actions ?? []).map((a) => a.id),
+      '/actions'
+    ),
+    ...actionIssues(manifest, options.action),
+    ...kindIssues(manifest),
+    ...duplicates(
+      (manifest.view?.sections ?? []).map((s) => s.id),
+      '/view/sections'
+    ).map(presentation),
+    ...duplicates(aggregateNames(manifest), '/view/sections').map(presentation),
+    ...ruleIssues(rules, '/rules'),
+    ...ruleObjectIssues(manifest),
+    ...formulaIssues(manifest),
+    ...partIssues(record),
+    ...bareRefIssues(manifest),
+    ...(wellFormed ? structureIssues(manifest) : []),
+  ];
+};
 
 /** Reads a manifest as published: checked, its short forms expanded (see the module's doc) */
 export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedManifest {
@@ -258,6 +326,8 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
   if (record.format !== MANIFEST_FORMAT) {
     return { issues: [{ severity: 'fatal', code: 'format', path: '/format' }] };
   }
+  // A manifest that `extends` others is checked and expanded once they're merged in
+  if (record.extends !== undefined) return remember(raw, loadPartial(raw as NostrPostManifest));
   const checked = validateValue(raw, MANIFEST_SCHEMA);
   const issues = checked.success ? [] : schemaIssues(checked.error);
   if (!Array.isArray(record.fields) || typeof record.id !== 'string') {
@@ -269,43 +339,69 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
     (field.rules ?? []).map((rule) => ({ ...rule, field: field.id }))
   );
   const rules = [...(written.rules ?? []), ...fieldRules];
-  const actions = written.actions ?? [];
   const manifest: NostrPostManifest = {
     ...written,
     fields,
     ...(rules.length > 0 ? { rules } : {}),
   };
-  issues.push(
-    ...duplicates(
-      fields.map((f) => f.id),
-      '/fields'
-    ),
-    ...duplicates(
-      rules.map((r) => r.id),
-      '/rules'
-    ),
-    ...duplicates(
-      actions.map((a) => a.id),
-      '/actions'
-    ),
-    ...actionIssues(manifest, options.action),
-    ...kindIssues(manifest),
-    ...duplicates(
-      (manifest.view?.sections ?? []).map((s) => s.id),
-      '/view/sections'
-    ).map((issue) => ({ ...issue, severity: 'presentation' as const })),
-    ...duplicates(aggregateNames(manifest), '/view/sections').map((issue) => ({
-      ...issue,
-      severity: 'presentation' as const,
-    })),
-    ...ruleIssues(rules, '/rules'),
-    ...formulaIssues(manifest),
-    ...partIssues(record)
-  );
+  issues.push(...builtIssues(manifest, record, options, checked.success));
+  writtenOf.set(manifest, written);
   const result = { manifest, issues };
-  if (!checksRegistry) loaded.set(raw, result);
-  issuesOf.set(manifest, issues);
+  return checksRegistry ? track(result) : remember(raw, result);
+}
+
+const track = (result: LoadedManifest): LoadedManifest => {
+  if (result.manifest) issuesOf.set(result.manifest, result.issues);
   return result;
+};
+
+const remember = (raw: object, result: LoadedManifest): LoadedManifest => {
+  loaded.set(raw, result);
+  return track(result);
+};
+
+/**
+ * A manifest that `extends` others, as written: only what it has is checked (each field needs
+ * its `id`, the rest may come from a parent), nothing is expanded. `resolveLoaded` merges it onto
+ * its parents and loads the result (#651).
+ */
+function loadPartial(written: NostrPostManifest): LoadedManifest {
+  const checked = validateValue(written, partialManifestSchema());
+  const issues = [
+    ...(checked.success ? [] : schemaIssues(checked.error)),
+    ...partIssues(written as unknown as Record<string, unknown>),
+    ...bareRefIssues(written),
+  ];
+  writtenOf.set(written, written);
+  return { manifest: written, issues };
+}
+
+/** A manifest as written, without what the loader collected (its fields' rules) */
+function writtenForm(manifest: NostrPostManifest): NostrPostManifest {
+  const known = writtenOf.get(manifest);
+  if (known) return known;
+  const own = manifest.rules?.filter((rule) => rule.field === undefined);
+  const { rules: _rules, ...rest } = manifest;
+  return own?.length ? { ...rest, rules: own } : rest;
+}
+
+/**
+ * A child manifest merged onto its (resolved) parent, then checked and expanded as one manifest
+ * (#651): a child may override only a label, and the result's issues are the merged manifest's.
+ * Without `parent`, the child on its own (its parents weren't found). Also for manifests written
+ * in code.
+ */
+export function resolveLoaded(
+  child: NostrPostManifest,
+  parent?: NostrPostManifest,
+  options?: LoadOptions
+): NostrPostManifest {
+  const own = writtenForm(child);
+  const { extends: _extends, ...alone } = own;
+  const merged = parent ? resolveManifest(own, writtenForm(parent)) : alone;
+  // As JSON: merging leaves keys with no value, which JSON Schema can't check
+  const json = JSON.parse(JSON.stringify({ ...merged, format: MANIFEST_FORMAT })) as object;
+  return loadManifest(json, options).manifest ?? merged;
 }
 
 /** The issues `loadManifest` found in a manifest it returned; none for a manifest written in code */
@@ -362,6 +458,7 @@ export const composeIssues = (
     ),
     // Also for a manifest written in code, which the loader never saw
     ...kindIssues(manifest),
+    ...(issuesOf.has(manifest) ? [] : structureIssues(manifest)),
     ...(plugin ? pluginIssues(manifest, plugin) : []),
     ...(action ? actionIssues(manifest, action).filter((i) => REGISTRY_CODES.has(i.code)) : []),
   ]

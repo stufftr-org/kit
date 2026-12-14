@@ -255,9 +255,9 @@ export const BEER_REVIEW_MANIFEST: NostrPostManifest = {
   fields: [
     {
       id: "beer",
-      type: "ref",
+      type: "ref[]",
       uiPlugin: "wiki-entity-picker", // registered by @stufftr/plugin-wiki-entity
-      input: { entityManifest: "beer-entity-v1" },
+      input: { value: { schema: { maxItems: 1 } }, entityManifest: "beer-entity-v1" },
       required: true,
       mapTo: [{ kind: 1, target: "tag", tagName: "a" }],
       // The entity type: its manifest's 30078: address, a registered id, or the manifest itself
@@ -295,11 +295,11 @@ link to the page (`pageLinkValue(page)`).
 The page's header has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when
 `@stufftr/web` is loaded; `hide-menu` leaves it out.
 
-The picker's `metadata` keys (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`,
-`multiple`) are listed in [MANIFEST.md](../../MANIFEST.md#plugin-input); fields that reference entities in
+The picker's `input` keys (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`) are listed in [MANIFEST.md](../../MANIFEST.md#plugin-input); fields that reference entities in
 roles (e.g. a beer's breweries and where it was brewed) in
 [References with a role](../../MANIFEST.md#references-with-a-role). `pickedEntities(value)` lists the
-picked entities of a single or `multiple` field.
+picked entities of a field (`ref[]`, one with `maxItems: 1`, or a single one read back). `takesSeveral(field)` says whether it takes several, `pickerValue(field, entities)` shapes them as the
+field holds them (a list for `ref[]`).
 
 "+ Create" (also "Create page" on a picked entity without one) opens a wiki composer for the entity
 type, prefilled with the name. It doesn't publish: its "Add" picks the filled-in page as an entity

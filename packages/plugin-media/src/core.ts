@@ -207,7 +207,7 @@ export const mediaPlugin: FieldPlugin = {
   input: mediaInput,
   id: 'media',
   consent: mediaConsent,
-  type: 'string',
+  type: 'string[]',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     const urls = toArray(value);

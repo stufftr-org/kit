@@ -38,7 +38,7 @@ describe('extractMediaUrls', () => {
 describe('media-extract (field action)', () => {
   const field: PostField = {
     id: 'media',
-    type: 'string',
+    type: 'string[]',
     uiPlugin: 'media',
     mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
   };

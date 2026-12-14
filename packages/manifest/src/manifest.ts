@@ -307,6 +307,14 @@ const validatePublishFormats = (manifest: NostrPostManifest, errors: ValidationE
 const validateFieldIds = (fields: PostField[], errors: ValidationError[]): Set<string> => {
   const fieldIds = new Set<string>();
   for (const field of fields) {
+    // Rules read the manifest's constants as `constants` (`{ "var": "constants.max" }`)
+    if (field.id === 'constants') {
+      errors.push({
+        field: `fields.${field.id}`,
+        message: 'A field can\'t be called "constants": rules read the constants by that name',
+        code: 'RESERVED_FIELD_ID',
+      });
+    }
     if (fieldIds.has(field.id)) {
       errors.push({
         field: `fields.${field.id}`,

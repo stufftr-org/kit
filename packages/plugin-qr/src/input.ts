@@ -7,20 +7,10 @@ export const qrInput: JsonSchema = {
   type: 'object',
   properties: {
     value: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'array',
-          items: {
-            type: 'string',
-          },
-        },
-      ],
-    },
-    multiple: {
-      type: 'boolean',
+      type: 'array',
+      items: {
+        type: 'string',
+      },
     },
   },
 };

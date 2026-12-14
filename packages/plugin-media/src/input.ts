@@ -7,17 +7,10 @@ export const mediaInput: JsonSchema = {
   type: 'object',
   properties: {
     value: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'array',
-          items: {
-            type: 'string',
-          },
-        },
-      ],
+      type: 'array',
+      items: {
+        type: 'string',
+      },
     },
     accept: {
       type: 'array',

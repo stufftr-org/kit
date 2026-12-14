@@ -852,6 +852,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugin-qr':
         specifier: workspace:*
         version: link:../plugin-qr
@@ -899,6 +902,9 @@ importers:
 
   packages/plugin-qr:
     dependencies:
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins

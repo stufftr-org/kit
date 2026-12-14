@@ -8,6 +8,7 @@
  */
 
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { baseType } from '@stufftr/manifest/valueSchema';
 import { getField } from '@stufftr/plugins/fields';
 import { serializeForTable } from './infoboxTable';
 import { isRoleField } from './roleRefs';
@@ -21,7 +22,7 @@ const isTagOnly = (field: PostField): boolean => {
   return (
     targets.length > 0 &&
     targets.every((t) => t.target === 'tag' && t.tagName !== 'title' && t.tagName !== 'd') &&
-    field.type !== 'ref' &&
+    baseType(field.type) !== 'ref' &&
     !isRoleField(field)
   );
 };

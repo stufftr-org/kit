@@ -70,10 +70,10 @@ export interface PublishFormat {
 }
 
 /**
- * Supported field types for the manifest system.
- * Each type corresponds to a validation schema and UI plugin interface.
+ * The type of one value. `object` is a plugin's structured value, checked by the plugin's
+ * `validate`.
  */
-export type FieldType =
+export type BaseFieldType =
   | 'string'
   | 'number'
   | 'boolean'
@@ -82,8 +82,27 @@ export type FieldType =
   | 'ref'
   | 'date'
   | 'profile'
-  /** A plugin's structured value: an object or a list of them, checked by the plugin's `validate` */
   | 'object';
+
+/**
+ * A field's type: one value (`string`), or a list of them (`string[]`, #651), whose length the
+ * value schema limits (`maxItems`; `maxItems: 1` for a list plugin holding one). Each type
+ * expands to a value schema (`valueSchema`).
+ */
+export type FieldType = BaseFieldType | `${BaseFieldType}[]`;
+
+/** Every base type, in the order the format lists them */
+export const BASE_FIELD_TYPES: readonly BaseFieldType[] = [
+  'string',
+  'number',
+  'boolean',
+  'enum',
+  'geo',
+  'ref',
+  'date',
+  'profile',
+  'object',
+];
 
 /**
  * Controls whether a field is shown in the composer (edit) and/or the viewer.
@@ -123,12 +142,10 @@ export interface FieldMetadata {
  * Limits the schema holds (a rating's `maximum`) are read from it, not repeated here.
  */
 export interface FieldInput {
-  /** The value's contract; the short form `type` (and `options`, `multiple`) expand into it */
+  /** The value's contract; the short form `type` (and `options`) expand into it */
   value?: { schema?: JsonSchema };
   /** Allowed values of an `enum` field (the select's options); the schema's `enum` comes from them */
   options?: FieldOption[];
-  /** Several values (a list) instead of one; the schema becomes an array of them */
-  multiple?: boolean;
   [key: string]: unknown;
 }
 
@@ -374,7 +391,7 @@ export const STANDARD_KIND1_POST_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'media',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'media',
       input: {
         value: { schema: { maxItems: 4 } },
@@ -401,7 +418,7 @@ export const STANDARD_KIND1_POST_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'mentions',
-      type: 'profile',
+      type: 'profile[]',
       uiPlugin: 'profile',
       // Attaches to content field: typing @name suggests profiles and inserts nostr:npub…
       // (NIP-27); the people mentioned get p tags. The text shows them, so the view doesn't.
@@ -412,7 +429,7 @@ export const STANDARD_KIND1_POST_MANIFEST: NostrPostManifest = {
     },
     {
       id: 'tags',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       input: { expandable: true },
       // Attaches to content field: toolbar shows # icon, extracts #hashtags on submit.

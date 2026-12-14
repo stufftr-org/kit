@@ -45,7 +45,7 @@ type Plan =
 export class StrVenueWikiPublish extends StrElement {
   static override styles = [...strStyles, wikiPublishStyles];
 
-  /** One venue, or a list (`input?.multiple`): then one panel per venue */
+  /** The field's venues (`geo[]`; a single one is read as one): a panel per venue */
   @property({ attribute: false }) value: VenueData | VenueData[] | null = null;
   @property({ attribute: false }) field: PostField | null = null;
   /** The `create-venue-page` declaration's input (`required`, `default`) */

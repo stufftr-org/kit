@@ -141,7 +141,7 @@ export const profilePlugin: FieldPlugin = {
   input: profileInput,
   id: 'profile',
   consent: profileConsent,
-  type: 'profile',
+  type: 'profile[]',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     const items = Array.isArray(value) ? value : [value];

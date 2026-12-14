@@ -45,7 +45,7 @@ const manifest = (input: Record<string, unknown>): NostrPostManifest => ({
     { id: 'text', type: 'string', uiPlugin: 'text', mapTo: [{ kind: 1, target: 'content' }] },
     {
       id: 'photo',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'media',
       input,
       mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],

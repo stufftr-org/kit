@@ -11,6 +11,7 @@
  * (the map shows it). No DOM dependencies.
  */
 
+import { allowsSeveral, isListField } from '@stufftr/manifest/valueSchema';
 import type { PostField } from '@stufftr/plugins/types';
 import {
   type NominatimResult,
@@ -31,12 +32,12 @@ const DESCRIPTION: Record<string, string> = {
 
 const ADDRESS = 'Its street address, as the post gives it; null when it does not';
 
-/** A place as text, or several with `input?.multiple`; one exact place with its address */
+/** A place as text, or several when the field takes several; one exact place with its address */
 export const venueJsonSchema = (field: PostField): Record<string, unknown> => {
   const levels = venueLevels(field.input?.levels);
   const level = levels.includes('place') ? 'place' : (levels[0] ?? 'place');
   const place = { type: 'string', description: DESCRIPTION[level] };
-  if (field.input?.multiple === true) return { type: 'array', items: place };
+  if (allowsSeveral(field)) return { type: 'array', items: place };
   if (level !== 'place') return place;
   return {
     type: 'object',
@@ -225,7 +226,11 @@ export const parseVenueJson = async (
   value: unknown,
   field: PostField
 ): Promise<{ value?: unknown }> => {
-  if (!Array.isArray(value)) return { value: await findVenue(value, field) };
+  if (!Array.isArray(value)) {
+    const venue = await findVenue(value, field);
+    // A list field holds a list, also of one (#651)
+    return { value: venue && isListField(field) ? [venue] : venue };
+  }
   const venues: VenueData[] = [];
   for (const query of value) {
     const venue = await findVenue(query, field);

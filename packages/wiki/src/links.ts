@@ -54,7 +54,8 @@ export function linkFromTemplate(
     if (value === undefined) missing = true;
     return encode(value ?? '');
   });
-  return missing ? undefined : { url, provider: template.label };
+  // Web links only, also when a placeholder makes the start of the link (#651)
+  return missing || !/^https?:\/\//i.test(url) ? undefined : { url, provider: template.label };
 }
 
 /** Links the manifest's `wikiConfig.links` derive for an entity (its tags and parsed form data) */

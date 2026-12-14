@@ -224,7 +224,8 @@ describe('<wiki-entity-picker> unlinked entities', () => {
     const picker = document.createElement('wiki-entity-picker') as WikiEntityPicker;
     picker.field = {
       id: 'brewery',
-      input: { entityManifest: 'brewery-entity-test', multiple: true },
+      type: 'ref[]',
+      input: { entityManifest: 'brewery-entity-test' },
     };
     const unlinked = {
       dTag: '',
@@ -277,9 +278,9 @@ describe('<str-wiki-entity-view> page links', () => {
     };
     view.field = {
       id: 'brewery',
-      type: 'ref',
+      type: 'ref[]',
       uiPlugin: 'wiki-entity-picker',
-      input: { entityManifest: 'brewery-entity-test' },
+      input: { value: { schema: { maxItems: 1 } }, entityManifest: 'brewery-entity-test' },
       mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
     };
     view.value = [

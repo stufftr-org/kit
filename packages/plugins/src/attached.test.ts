@@ -17,14 +17,14 @@ const manifest: NostrPostManifest = {
     },
     {
       id: 'tags',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       attachTo: 'content',
       mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
     },
     {
       id: 'more',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
     },

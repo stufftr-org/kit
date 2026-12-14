@@ -7,7 +7,7 @@ const blossom = `https://b.example/${hash}.jpg`;
 
 const pictureField = {
   id: 'photos',
-  type: 'string' as const,
+  type: 'string[]' as const,
   uiPlugin: 'media',
   mapTo: [{ kind: 20, target: 'tag' as const, tagName: 'imeta' }],
 };

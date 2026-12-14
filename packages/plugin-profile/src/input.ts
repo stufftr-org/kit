@@ -7,39 +7,21 @@ export const profileInput: JsonSchema = {
   type: 'object',
   properties: {
     value: {
-      anyOf: [
-        {
-          type: 'object',
-          properties: {
-            pubkey: {
-              type: 'string',
-            },
-            relay: {
-              type: 'string',
-            },
-            role: {
-              type: 'string',
-            },
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          pubkey: {
+            type: 'string',
+          },
+          relay: {
+            type: 'string',
+          },
+          role: {
+            type: 'string',
           },
         },
-        {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              pubkey: {
-                type: 'string',
-              },
-              relay: {
-                type: 'string',
-              },
-              role: {
-                type: 'string',
-              },
-            },
-          },
-        },
-      ],
+      },
     },
     roles: {
       type: 'array',

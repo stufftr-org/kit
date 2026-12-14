@@ -88,6 +88,10 @@ Posts and wiki pages made with a manifest (`linkManifest` not `false`) say so in
 - **Address**, when the manifest is published: `["a", "30078:<pubkey>:stufftr:<id>"]`, the exact
   manifest (the composers' `manifestRef` / `manifest-ref`).
 
+A published manifest itself carries the type label `["L", "stufftr.type"], ["l", "manifest",
+"stufftr.type"]` (`manifestToEvent`), so apps list manifests on relays without reading other
+NIP-78 data (`MANIFEST_TYPE_FILTER`).
+
 Relays can combine the label with other tags: a related section of one manifest asks for
 `#a` (the entity) and `#l` (the manifest), so a busy venue's beer reviews don't come with every other
 post linking it. Posts from before labels existed (`a` tag only) don't show up in such a section.
@@ -106,7 +110,9 @@ A published manifest is read with `loadManifest` (`loadManifestJson` for an even
 (`MANIFEST_SCHEMA`) and the keys packages register (`registerManifestPart`: `wikiConfig` by
 `@stufftr/wiki`, `lists` and `listType` by `@stufftr/list`), fills in each field's `type` from its
 schema when only the schema is given, and collects the fields' own `rules` into `rules` (each with
-`field`). What it finds is a list of issues, each with a JSON pointer (`/fields/2/mapTo`) and a
+`field`). A manifest with `extends` is first checked as a part (no `fields` needed), then merged
+with its parents (`resolveLoaded`) and checked again as one manifest; registering a part late
+(`registerManifestPart` after a manifest loaded) clears the cached results. What it finds is a list of issues, each with a JSON pointer (`/fields/2/mapTo`) and a
 severity:
 
 | Severity       | Means                                                                 | Composer               | View                  |
@@ -115,6 +121,13 @@ severity:
 | `event`        | Something that changes the events: a field, `mapTo`, a rule, `publishFormats`, a duplicate id, a field whose plugin doesn't take its type (`plugin-type`) | won't publish with it  | shown                 |
 | `presentation` | Text, `view`, an option of a plugin (`plugin-input`), `lists`         | publishes              | shown                 |
 | `warning`      | Allowed but odd: a field with both `type` and a schema that replaces it | publishes            | shown                 |
+
+Other `event` issues: `structure` (a field or section that the merged manifest leaves incomplete)
+and `schema-ref` (a value schema whose `$ref` points nowhere or back to itself). Other warnings:
+`bare-ref` (`extends` or a manifest reference given as a bare id, which only resolves where an app
+registered it; publish with its `30078:` address) and `rule-object` (a rule comparing a field that
+holds an object or a list with `==`, `<` and the like: JSON Logic compares those by identity, so
+the rule never holds as meant).
 
 Kinds outside the [normal mode](#kinds-in-normal-mode) allowlist (`kind-restricted`) and a custom
 `d` tag on kind 30078 (`d-restricted`) are `event` issues that an app's advanced mode lifts.
@@ -149,7 +162,7 @@ translated.
 | `id`           | Unique within the manifest; the key in form data                                                                                                  |
 | `type`         | The short form of the value's schema, see [value schemas](#value-schemas). May be left out when `input.value.schema` says what the value is      |
 | `uiPlugin`     | Built-in inputs: `text`, `textarea`, `number` (`input.step`, limits from the schema's `minimum`/`maximum`), `select` (with `input.options`). Plugins: see [below](#plugin-input). The view shows a built-in input's tag as text: `title` as the heading, others as "label: value", web links clickable |
-| `input`        | `value.schema`: the value's contract; `options` of an `enum` field; `multiple`; every other key is a static option of the plugin, checked against its contract ([plugin input](#plugin-input)) |
+| `input`        | `value.schema`: the value's contract; `options` of an `enum` field; every other key is a static option of the plugin, checked against its contract ([plugin input](#plugin-input)) |
 | `mapTo`        | Where the value is stored: a list of places (one per kind, or several on one kind)                                                                |
 | `mapBehavior`  | With several `mapTo` entries: `first-active` (default) or `all-active` (write to every published kind)                                            |
 | `required`     | The post can't be published without a value                                                                                                       |
@@ -174,13 +187,20 @@ form `type` stands for a schema, so most fields need none:
 
 | `type`                           | Schema                                                                                   |
 | -------------------------------- | ---------------------------------------------------------------------------------------- |
-| `string`                         | a text, or a list of texts (plugins such as `media` and `hashtag` give lists)            |
+| `string`                         | `{ "type": "string" }`: one text                                                         |
 | `number`, `boolean`              | `{ "type": "number" }`, `{ "type": "boolean" }`                                          |
 | `enum`                           | `{ "enum": [...] }`, the values of `input.options`                                       |
-| `geo`, `ref`, `date`, `profile`  | `{ "$ref": "https://stufftr.org/format/2/defs#/$defs/<type>" }`: a geohash or place, an entity reference or address, a `{ start, end?, tzid? }`, people (`FORMAT_DEFS`) |
-| `object`                         | a plugin's object, or a list of them (`links` entries)                                   |
+| `geo`, `ref`, `date`, `profile`  | `{ "$ref": "https://stufftr.org/format/2/defs#/$defs/<type>" }`: a geohash or place, an entity reference or address, a `{ start, end?, tzid? }`, a person `{ pubkey, relay?, role? }` (`FORMAT_DEFS`) |
+| `object`                         | one plugin object (`links` entries)                                                      |
+| `<type>[]`                       | a list of them: `{ "type": "array", "items": <the type's schema> }`, e.g. `string[]`, `geo[]`, `ref[]`, `profile[]` |
 
-With `input.multiple: true` the schema is a list of such values. A given schema with `type`,
+Each type is one value; a list is its `<type>[]`, limited by the schema's `maxItems`. Plugins that
+take several values hold a list, also with `maxItems: 1` (one venue, one picked entity): `media`,
+`hashtag`, `list` (`string[]`), `profile` (`profile[]`), `qr`, `payment` (`string[]`), `venue`
+(`geo[]`), `wiki-entity-picker` (`ref[]`). A field whose type doesn't fit its plugin's is a load
+issue (`plugin-type`). In a NIP-78 post's JSON content a list with `maxItems: 1` is written as its
+one value (the shape of format 1), any other list as a list; readers take both, also when a
+manifest later raises `maxItems`. A given schema with `type`,
 `$ref`, `enum`, `const`, `anyOf`, `oneOf` or `allOf` replaces the short form; one without them
 refines it, e.g. `{ "maximum": 5 }` on a `number`, `{ "maxItems": 3 }` on a list. The value's limits
 are in the schema only: plugins read them from it (a stars field's `maximum` is its number of stars,
@@ -241,7 +261,7 @@ styles, mapped to `t` for posts and wiki entities; the beer entity extends it an
 ## Plugin input
 
 Each field plugin declares what it takes as a JSON Schema (its `input` contract, see
-[PLUGINS.md](./PLUGINS.md)); a field's `input` keys besides `value`, `options` and `multiple` are
+[PLUGINS.md](./PLUGINS.md)); a field's `input` keys besides `value` and `options` are
 checked against it when the manifest loads (`plugin-input`, a presentation issue). Limits are in the
 value's schema:
 
@@ -249,19 +269,19 @@ value's schema:
 | -------------------- | -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `stars`              | `number` | `minimum`, `maximum` (1–5) | `step`, `showNumber`                                                                                                                                                                                                         |
 | `markdown`           | `string` | `minLength`, `maxLength` | `defaultMode` (`'wysiwyg'` \| `'raw'`: the editor it starts in, formatted or Markdown), `minHeight`                                                                                                                         |
-| `hashtag`            | `string` | `maxItems` (20)          | `suggestions`, `autoExtract` (from the `attachTo` field, default `true`)                                                                                                                                                     |
-| `media`              | `string` | `maxItems` (10)          | `accept` (MIME types), `maxSize` (bytes, after shrinking), `blossomServers` (Blossom servers to upload to, after the user's own kind 10063 list), `userServers` (`false`: not the user's own servers), `uploadUrl` (NIP-96 endpoint tried last, default nostr.build), `imeta` (`true`: an `imeta` tag per file next to the mapped tag; a field mapped to the `imeta` tag, e.g. NIP-68 pictures, always writes them), `keepMetadata` (`true`: keep JPEG photos' metadata, such as where they were taken; removed by default, and shrinking drops it anyway), `alt` (`true`: a description input under each photo, written to its `imeta` tag), `allowUrl`, `allowUpload`, `urlAutoExtract`, `quality` (`low`, `mid`: default, `full`: how much photos are shrunk on the device before upload, until the user picks; their pick is remembered), `qualityChoice` (`false`: no choice, always `quality`), `uploadLater` (`false`: never offer "Upload later, on wifi" here, even in a composer with `upload-later`) |
+| `hashtag`            | `string[]` | `maxItems` (20)        | `suggestions`, `autoExtract` (from the `attachTo` field, default `true`)                                                                                                                                                     |
+| `media`              | `string[]` | `maxItems` (10)        | `accept` (MIME types), `maxSize` (bytes, after shrinking), `blossomServers` (Blossom servers to upload to, after the user's own kind 10063 list), `userServers` (`false`: not the user's own servers), `uploadUrl` (NIP-96 endpoint tried last, default nostr.build), `imeta` (`true`: an `imeta` tag per file next to the mapped tag; a field mapped to the `imeta` tag, e.g. NIP-68 pictures, always writes them), `keepMetadata` (`true`: keep JPEG photos' metadata, such as where they were taken; removed by default, and shrinking drops it anyway), `alt` (`true`: a description input under each photo, written to its `imeta` tag), `allowUrl`, `allowUpload`, `urlAutoExtract`, `quality` (`low`, `mid`: default, `full`: how much photos are shrunk on the device before upload, until the user picks; their pick is remembered), `qualityChoice` (`false`: no choice, always `quality`), `uploadLater` (`false`: never offer "Upload later, on wifi" here, even in a composer with `upload-later`) |
 | `reference`          | `string` |                          | `urlDedupeMode` (`'normalized'` \| `'exact'` \| `'origin-path'`)                                                                                                                                                             |
 | `identifier`         | `string` |                          | `prefix` (`i` tag namespace, e.g. NIP-73 `isbn`; others are [our own](./NOSTR_CONVENTIONS.md#external-ids-i-tags))                                                                                                          |
 | `geo`                | `geo`    |                          | `precision` (geohash length 4-9, default 6), `defaultZoom`, `allowSearch`                                                                                                                                                    |
 | `date`               | `date`   |                          | `precision` (`'day'` default \| `'time'`), on kinds other than NIP-52 calendar events; `defaultNow: true`: left empty, the value is the time of publishing (an article's `published_at`; an edit keeps the value it opened with), see [dates](#dates) |
 | `links`              | `string` / `object` |               | `multiple` (several links); `rules` (the field's own link rules: buttons, QR codes, links, and players from the app's allowed hosts, see [plugin-links](./packages/plugin-links/README.md#rules)); `layout: 'cards'` (each link a card); `showUrl: false` (players without their link under them; default: the app's `configureLinks`, else shown). A link shows as its rule says: a player (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp), a site's button, a QR code or a link. Values are links, or entries `{ url, label?, icon?, description? }` (`type: 'object'`, in a NIP-78 post's content) |
-| `qr`                 | `string` |                          | `multiple` (several codes). Each value (a `lightning:`, `bitcoin:` or `nostr:` URI, or an `https:` link) shows as a QR code made locally, with Copy and an Open link                                                         |
-| `payment`            | `string` |                          | `multiple` (several ways to pay); `amounts` (preset amounts in sats, default `[21, 100, 1000, 5000]`). A value is what a payment method recognises: a Lightning address, an LNURL or an npub (zaps or invoices), an on-chain Bitcoin address (a QR code, with an amount when set), or an app's method. The view zaps the event's author |
-| `profile`            | `profile` | `maxItems` (most people) | `roles` (role suggestions, e.g. `['host', 'speaker']`), `searchRelays` (NIP-50 relays to search profiles; default `DEFAULT_SEARCH_RELAYS`). The value: `{ pubkey, role?, relay? }[]`, written as `["p", pubkey, relay, role]`. With `attachTo` a text field: `@` mentions in it (`nostr:npub…`), the people mentioned get `p` tags |
-| `venue`              | `geo`    |                          | Like `geo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)); `multiple` (several venues, a list) |
-| `list`               | `string` |                          | `saveField`: the field whose wiki entity is saved (a `venue` field's page, a `wiki-entity-picker`'s entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [lists](#lists) |
-| `wiki-entity-picker` | `ref`    |                          | `entityManifest`: the entity type ([reference](#referencing-entity-manifests)), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags); `multiple` (pick several; the value is a list). In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post |
+| `qr`                 | `string[]` | `maxItems` (`1`: one code) | Each value (a `lightning:`, `bitcoin:` or `nostr:` URI, or an `https:` link) shows as a QR code made locally, with Copy and an Open link                                                         |
+| `payment`            | `string[]` | `maxItems` (`1`: one way to pay) | `amounts` (preset amounts in sats, default `[21, 100, 1000, 5000]`). A value is what a payment method recognises: a Lightning address, an LNURL or an npub (zaps or invoices), an on-chain Bitcoin address (a QR code, with an amount when set), or an app's method. The view zaps the event's author |
+| `profile`            | `profile[]` | `maxItems` (most people) | `roles` (role suggestions, e.g. `['host', 'speaker']`), `searchRelays` (NIP-50 relays to search profiles; default `DEFAULT_SEARCH_RELAYS`). The value: `{ pubkey, role?, relay? }[]`, written as `["p", pubkey, relay, role]`. With `attachTo` a text field: `@` mentions in it (`nostr:npub…`), the people mentioned get `p` tags |
+| `venue`              | `geo[]`  | `maxItems` (`1`: one venue) | Like `geo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)). Several venues (no `maxItems: 1`) are edited as a list |
+| `list`               | `string[]` |                        | `saveField`: the field whose wiki entity is saved (a `venue` field's page, a `wiki-entity-picker`'s entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [lists](#lists) |
+| `wiki-entity-picker` | `ref[]`  | `maxItems` (`1`: one entity) | `entityManifest`: the entity type ([reference](#referencing-entity-manifests)), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags). Without `maxItems: 1` it picks several. In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post |
 
 ## Rules
 
@@ -287,6 +307,10 @@ fields: [
 | `id`       | Unique among the manifest's rules (a field's rules too); `extends` merges by it         |
 | `check`    | JSON Logic; true (truthy) passes                                                        |
 | `metadata` | `message`: what the author sees when it fails                                           |
+
+A field's own `rules` don't run while that field is empty (no value, `''` or `[]`): whether a field
+is needed is its schema's say (`required`), so an optional price's "under the maximum" doesn't
+block a post without a price. `var` reads only a value's own keys (`hasOwn`), never inherited ones.
 | `field`    | Set by the loader on a field's own rules; not written                                   |
 
 Operators (`RULE_OPERATORS`, a subset of JSON Logic with its semantics, checked against its shared
@@ -400,10 +424,10 @@ manifest only saves:
 ```typescript
 publishFormats: [{ id: "save", label: "Save only", kinds: [], default: true }],
 fields: [
-  { id: "venue", type: "geo", uiPlugin: "venue", mapTo: [{ kind: 1, target: "tag", tagName: "g" }],
+  { id: "venue", type: "geo[]", uiPlugin: "venue", mapTo: [{ kind: 1, target: "tag", tagName: "g" }],
     input: { wikiEntity: "venue-entity-v1" } },
   // listField({ saveField: "venue", label: "Save to lists" }) from @stufftr/list
-  { id: "venue_lists", type: "string", uiPlugin: "list", mapTo: [{ kind: 1, target: "tag", tagName: "lists" }],
+  { id: "venue_lists", type: "string[]", uiPlugin: "list", mapTo: [{ kind: 1, target: "tag", tagName: "lists" }],
     input: { saveField: "venue" }, metadata: { label: "Save to lists" } },
 ]
 ```
@@ -626,7 +650,9 @@ shown. They aren't stored on the event, so a site changing its URLs needs only a
 | `url`   | `{i:<namespace>}`: the entity's `i` tag value without the prefix (`{i:osm}` → `node:123`); `{fieldId}`: a field's value; `{fieldId.key}`: a key of the option selected in an enum field (`{style.code}`). Values are URL-encoded |
 | `when`  | Optional: `{ field, equals }`, shown only when that field's value matches (case-insensitive)                                          |
 
-A link is left out when a placeholder has no value. The wiki view shows these next to the links
+A link is left out when a placeholder has no value, and when the filled-in URL doesn't start
+with `http://` or `https://` (the manifest schema asks the same of `url`), so a value can't turn
+a link into `javascript:`. The wiki view shows these next to the links
 from `i` tags (OpenStreetMap, Google Maps) and `r` URL tags.
 
 ### Lead
@@ -645,19 +671,19 @@ the content, the `title` or `d` tag, and references are left out (the infobox sh
 ### References with a role
 
 An entity can point to other entities in roles, e.g. a beer's breweries and the brewery it was
-brewed at. Give each role its own `ref` field (`wiki-entity-picker`, usually `multiple`) mapped to
+brewed at. Give each role its own `ref[]` field (`wiki-entity-picker`, usually several) mapped to
 an `a` tag and to the infobox:
 
 ```typescript
 {
   id: "brewed_at",
-  type: "ref",
+  type: "ref[]",
   uiPlugin: "wiki-entity-picker",
   mapTo: [
     { kind: 30818, target: "tag", tagName: "a" },
     { kind: 30818, target: "table" },
   ],
-  input: { entityManifest: "brewery-entity-v1", multiple: true },
+  input: { entityManifest: "brewery-entity-v1" },
   metadata: { label: "Brewed at" },
 }
 ```
@@ -675,7 +701,7 @@ an `a` tag and to the infobox:
   role rows claim, so a brewery's own location and its taprooms don't mix.
 - A picker on venue pages (an entity manifest with `sources.osm` fields) creates missing ones from
   OpenStreetMap: "+ Create" searches OSM and runs the [venue hub](#venue-hub).
-- Venues in a role can also be a `venue` field with `linkOnly`, `multiple` and `wikiEntity` mapped to an
+- Venues in a role can also be a `venue` field of several venues with `linkOnly` and `wikiEntity` mapped to an
   `a` tag and the infobox (the brewery's `taprooms`): the author searches OSM for each venue, the venue
   hub creates or links their pages when publishing, and the row lists them. The wiki composer builds
   the page again after its hooks, so the row names the linked pages.
@@ -688,7 +714,7 @@ was bought. A `ref` field mapped to an `a` tag and to the content:
 ```typescript
 {
   id: "tasting_at",
-  type: "ref",
+  type: "ref[]",
   uiPlugin: "wiki-entity-picker",
   mapTo: [
     { kind: 1, target: "tag", tagName: "a" },
@@ -696,7 +722,7 @@ was bought. A `ref` field mapped to an `a` tag and to the content:
     { kind: 30078, target: "tag", tagName: "a" },
     { kind: 30078, target: "content", path: "tasting_at" },
   ],
-  input: { entityManifest: "venue-entity-v1" },
+  input: { value: { schema: { maxItems: 1 } }, entityManifest: "venue-entity-v1" },
   metadata: { label: "Tasted at" },
 }
 ```
@@ -825,7 +851,8 @@ Format 1 manifests (no `format` key) are not read anymore; the repo's manifests 
 | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
 | no `format`                                           | `"format": 2`                                                                 |
 | `mapTo: { … }` or a list                              | `mapTo: [{ … }]`, always a list                                               |
-| plugin options in `metadata` (`multiple`, `wikiEntity`, `accept`, …) | in `input`; `metadata` keeps `label`, `description`, `placeholder`, `share` |
+| plugin options in `metadata` (`multiple`, `wikiEntity`, `accept`, …) | in `input`; `metadata` keeps `label`, `description`, `placeholder`, `share`; `multiple` is gone, see the list types below |
+| a list plugin's field typed as one value (`string` on `media`; `multiple` on `venue`, `qr`, `payment`, `wiki-entity-picker`) | `<type>[]`: `media`, `hashtag`, `list` `string[]`, `profile` `profile[]`, `qr`, `payment` `string[]`, `venue` `geo[]`, `wiki-entity-picker` `ref[]`; one value (no `multiple` before) gets `maxItems: 1` (`scripts/convertListFields.mjs`) |
 | limits in `metadata`: stars `min`/`max`, markdown `minLength`/`maxLength`, hashtag `maxTags`, media `maxFiles`, profile `max`, number `min`/`max` | in `input.value.schema`: `minimum`/`maximum`, `minLength`/`maxLength`, `maxItems` |
 | `options`                                             | `input.options`                                                               |
 | `defaultValue`                                        | `input.value.schema.default`                                                  |

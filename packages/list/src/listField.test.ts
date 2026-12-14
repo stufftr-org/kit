@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/signer', () => import('./testRelay.testHelpers').then((m) => m.signerMock));
 
-import { registerAction } from '@stufftr/plugins/actions';
+import { type PublishEvent, registerAction } from '@stufftr/plugins/actions';
 import { runAfterPublish } from '@stufftr/plugins/publish';
 import type { PostField } from '@stufftr/plugins/types';
 import { itemsToSave, listFieldPlugin, listSaveAction } from './listField';
@@ -12,8 +12,10 @@ import { relay, signerMock } from './testRelay.testHelpers';
 registerAction(listSaveAction);
 
 /** The composer's publish: signs and publishes, failing when no relay took it */
-const publish = async (event: never) => {
-  const { signedEvent, publishResults } = await signerMock.signAndPublish(event, ['wss://r']);
+const publish: PublishEvent = async (event) => {
+  const { signedEvent, publishResults } = await signerMock.signAndPublish(event as never, [
+    'wss://r',
+  ]);
   if (publishResults.success === 0) throw new Error('No relay accepted the event');
   return signedEvent;
 };
@@ -21,7 +23,7 @@ const publish = async (event: never) => {
 const field = (input: Record<string, unknown> = {}): PostField =>
   ({
     id: 'lists',
-    type: 'string',
+    type: 'string[]',
     uiPlugin: 'list',
     mapTo: [{ kind: 1, target: 'tag' }],
     input,
@@ -62,9 +64,10 @@ describe('list field', () => {
       fields: [
         {
           id: 'venue',
-          type: 'geo',
+          type: 'geo[]',
           uiPlugin: 'venue',
           input: {
+            value: { schema: { maxItems: 1 } },
             wikiEntity: {
               id: 'venue-e',
               version: '1',

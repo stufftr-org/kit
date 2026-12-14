@@ -7,17 +7,10 @@ export const paymentInput: JsonSchema = {
   type: 'object',
   properties: {
     value: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'array',
-          items: {
-            type: 'string',
-          },
-        },
-      ],
+      type: 'array',
+      items: {
+        type: 'string',
+      },
     },
     amounts: {
       type: 'array',
@@ -25,9 +18,6 @@ export const paymentInput: JsonSchema = {
         type: 'integer',
       },
       description: 'Preset amounts in sats',
-    },
-    multiple: {
-      type: 'boolean',
     },
   },
 };

@@ -7,7 +7,10 @@ export const venueInput: JsonSchema = {
   type: 'object',
   properties: {
     value: {
-      type: 'object',
+      type: 'array',
+      items: {
+        type: 'object',
+      },
     },
     precision: {
       type: 'integer',
@@ -30,9 +33,6 @@ export const venueInput: JsonSchema = {
       },
     },
     linkOnly: {
-      type: 'boolean',
-    },
-    multiple: {
       type: 'boolean',
     },
   },

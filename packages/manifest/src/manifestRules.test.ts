@@ -61,6 +61,14 @@ describe('manifest rules', () => {
     ]);
   });
 
+  it("skips a field's own rules while the field is empty, not the manifest's (#651)", () => {
+    for (const price of [undefined, null, '', []]) {
+      expect(ruleErrors(manifest, { start: 1, end: 2, price })).toEqual([]);
+    }
+    expect(ruleErrors(manifest, { start: 3, end: 2 }).map((e) => e.field)).toEqual(['']);
+    expect(ruleErrors(manifest, { start: 1, end: 2, price: 0 })).toEqual([]);
+  });
+
   it('fails a rule it cannot evaluate', () => {
     const broken = { ...manifest, rules: [{ id: 'x', check: { nope: [] } }] };
     expect(ruleErrors(broken, { price: 1 })).toContainEqual(

@@ -1,11 +1,11 @@
 import { fetchEvents } from '@stufftr/signer';
-import { resolveManifest } from './manifest';
+import { onManifestPartsChange, resolveLoaded } from './loader';
+import { isBareRef } from './manifestRefs';
 import type { StoredManifest } from './nip78';
 import {
   eventToManifest,
   MANIFEST_D_TAG_PREFIX,
   manifestATagOf,
-  manifestDTags,
   manifestFitsEvent,
   manifestLabelOf,
   NIP78_KIND,
@@ -21,6 +21,9 @@ import type { NostrPostManifest } from './types';
  */
 const manifestCache = new Map<string, StoredManifest>();
 const inflight = new Map<string, Promise<StoredManifest | undefined>>();
+
+// A package registering its part of the format late: manifests are loaded again (#651)
+onManifestPartsChange(() => manifestCache.clear());
 
 /** Normalize a manifest reference to a full a-tag. Bare IDs become `30078::<dTag>`. */
 const toATag = (ref: string): string =>
@@ -79,11 +82,17 @@ const storeNewestReadable = (
   return undefined;
 };
 
-/** The d-tags to look a manifest up by: both namespaces (#648), so older manifests are found */
+/**
+ * The d-tag to ask relays for: always `stufftr:<id>` (#651, ADR-0018). An old link naming
+ * `nostr-post:<id>` finds the converted manifest by the same author and id; the old event, kept
+ * in format 1 for old sites, is never asked for, as a format 2 reader can't use it.
+ */
 const dTagsOf = (dTag: string): string[] => {
   const id = parseManifestDTag(dTag);
-  return id === undefined ? [dTag] : manifestDTags(id);
+  return id === undefined ? [dTag] : [`${MANIFEST_D_TAG_PREFIX}${id}`];
 };
+
+/** Whether a reference is a bare id (no author), not a `30078:` address */
 
 async function doFetchManifest(
   aTag: string,
@@ -168,7 +177,7 @@ async function resolveChain(
       `[stufftr] Manifest inheritance stopped at "${canonicalATag}" ` +
         `(depth=${depth}, cycle=${visitedIds.has(canonicalATag)}).`
     );
-    return { ...stored, manifest: { ...stored.manifest, extends: undefined } };
+    return { ...stored, manifest: resolveLoaded(stored.manifest) };
   }
 
   const nextVisited = new Set(visitedIds).add(canonicalATag);
@@ -176,7 +185,9 @@ async function resolveChain(
 
   // Fetch all parents in parallel
   const parentStoreds = await Promise.all(
-    parentRefs.map((ref) => resolveChain(toATag(ref), relays, fallbackToD, nextVisited, depth + 1))
+    parentRefs.map((ref) =>
+      resolveParent(ref, stored.pubkey, relays, fallbackToD, nextVisited, depth + 1)
+    )
   );
 
   const foundParents = parentStoreds.filter((p): p is StoredManifest => p !== undefined);
@@ -186,7 +197,7 @@ async function resolveChain(
       `[stufftr] Could not fetch any parent manifests for "${stored.manifest.id}". ` +
         'Using child manifest without inheritance.'
     );
-    return { ...stored, manifest: { ...stored.manifest, extends: undefined } };
+    return { ...stored, manifest: resolveLoaded(stored.manifest) };
   }
 
   if (foundParents.length < parentRefs.length) {
@@ -201,18 +212,44 @@ async function resolveChain(
   for (const current of foundParents.slice(1)) {
     mergedParent = {
       ...mergedParent,
-      manifest: resolveManifest(current.manifest, mergedParent.manifest),
+      manifest: resolveLoaded(current.manifest, mergedParent.manifest),
     };
   }
 
   const resolved: StoredManifest = {
     ...stored,
-    manifest: resolveManifest(stored.manifest, mergedParent.manifest),
+    manifest: resolveLoaded(stored.manifest, mergedParent.manifest),
   };
   // Cache resolved result so repeated calls skip recomputation
   manifestCache.set(aTag, resolved);
   manifestCache.set(canonicalATag, resolved);
   return resolved;
+}
+
+/**
+ * A parent by reference. A bare id is tried at the child's author first, then any author's (with
+ * a warning: it may not be the parent the child was written for, #651)
+ */
+async function resolveParent(
+  ref: string,
+  childAuthor: string,
+  relays: string[] | undefined,
+  fallbackToD: boolean,
+  visited: ReadonlySet<string>,
+  depth: number
+): Promise<StoredManifest | undefined> {
+  if (!isBareRef(ref)) return resolveChain(ref, relays, fallbackToD, visited, depth);
+  const own = `${NIP78_KIND}:${childAuthor}:${MANIFEST_D_TAG_PREFIX}${ref}`;
+  const byAuthor = childAuthor ? await resolveChain(own, relays, false, visited, depth) : undefined;
+  if (byAuthor || !fallbackToD) return byAuthor;
+  const other = await resolveChain(toATag(ref), relays, true, visited, depth);
+  if (other) {
+    console.warn(
+      `[stufftr] Manifest "${ref}" is a bare id: found ${other.pubkey ? `by ${other.pubkey}` : ''}, ` +
+        "not by the extending manifest's author. Name it by its 30078: address to pin it."
+    );
+  }
+  return other;
 }
 
 /**

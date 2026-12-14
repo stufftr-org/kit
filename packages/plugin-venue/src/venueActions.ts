@@ -9,6 +9,7 @@
  *   OpenStreetMap (`venueJson.ts`).
  */
 
+import { listValue } from '@stufftr/manifest/valueSchema';
 import type { PublishStepAction, ResolveAction } from '@stufftr/plugins/actions';
 import type { VenueData } from './core';
 import { parseVenueJson } from './venueJson';
@@ -38,13 +39,21 @@ export const createVenuePageAction: PublishStepAction = {
   needs: { consent: ['sign-events'] },
   tagName: 'str-venue-wiki-publish',
   run: async ({ value, field, input, enabled, publish }) => {
-    if (!field?.input?.wikiEntity || !value || typeof value !== 'object') return undefined;
-    const venue = value as VenueData;
-    // Only an exact place gets a venue wiki page
-    if (venue.level && venue.level !== 'place') return undefined;
+    // The field's venues (a list, #651); only an exact place gets a venue wiki page
+    const places = listValue(value).filter(
+      (v): v is VenueData =>
+        !!v &&
+        typeof v === 'object' &&
+        (!(v as VenueData).level || (v as VenueData).level === 'place')
+    );
+    if (!field?.input?.wikiEntity || places.length === 0) return undefined;
     const { syncVenueEntity } = await import('./wikiSync');
     const sync = syncsVenuePage(field, input, enabled);
-    return { tags: await syncVenueEntity(venue, field, { sync, publish }) };
+    const tags = [];
+    // One by one: a page one venue creates is found by the next
+    for (const venue of places)
+      tags.push(...(await syncVenueEntity(venue, field, { sync, publish })));
+    return { tags };
   },
 };
 

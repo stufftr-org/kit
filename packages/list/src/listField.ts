@@ -118,7 +118,7 @@ export const listField = (options: {
   required?: boolean;
 }): PostField => ({
   id: options.id ?? `${options.saveField ?? 'post'}_lists`,
-  type: 'string',
+  type: 'string[]',
   uiPlugin: 'list',
   // Nothing goes into the post (serializeValue is ''); a mapping is required, though
   mapTo: [{ kind: 1, target: 'tag', tagName: 'lists' }],
@@ -130,7 +130,7 @@ export const listField = (options: {
 export const listFieldPlugin: FieldPlugin = {
   input: listInput,
   id: 'list',
-  type: 'string',
+  type: 'string[]',
   // The lists aren't part of the post
   serializeValue: () => '',
   formatValue: (value) =>

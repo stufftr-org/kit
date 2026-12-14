@@ -37,7 +37,7 @@ const MUSICIAN = {
     },
     {
       id: 'genres',
-      type: 'string',
+      type: 'string[]',
       uiPlugin: 'hashtag',
       mapTo: [{ kind: 30818, target: 'tag', tagName: 't' }],
     },
@@ -163,9 +163,9 @@ describe('resolveEntities', () => {
 describe('wikiEntityPickerPlugin', () => {
   const field = {
     id: 'performers',
-    type: 'ref' as const,
+    type: 'ref[]' as const,
     uiPlugin: 'wiki-entity-picker',
-    input: { entityManifest: MUSICIAN, multiple: true },
+    input: { entityManifest: MUSICIAN },
     mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
   };
 

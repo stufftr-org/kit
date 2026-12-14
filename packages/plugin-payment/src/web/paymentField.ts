@@ -5,9 +5,10 @@
  * (`input?.amounts`). A page showing the field passes whose it is (`.author`, hex; also
  * `.recipient`) and what is zapped (`.address`), so a Lightning address on it can be zapped. The
  * cards are a grid; with `grid-items` they become items of the parent's grid. The input edits the
- * values, one box each ("Add" with `input?.multiple`), saying what it recognised.
+ * values, one box each ("Add" while `maxItems` allows), saying what it recognised.
  */
 
+import { canAddItem } from '@stufftr/manifest/valueSchema';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -81,10 +82,6 @@ export class StrPaymentInput extends StrElement {
     return { ...DEFAULT_PAYMENT_MESSAGES, ...this.messages };
   }
 
-  get _multiple(): boolean {
-    return this.field?.input?.multiple === true;
-  }
-
   get _rows(): string[] {
     const items = (Array.isArray(this.value) ? this.value : [this.value]).filter(
       (v): v is string => typeof v === 'string'
@@ -100,7 +97,8 @@ export class StrPaymentInput extends StrElement {
       .map((r) => r.trim())
       .filter(Boolean)
       .map((r) => detectPayment(r)?.value ?? r);
-    const value = kept.length === 0 ? undefined : this._multiple ? kept : kept[0];
+    // A list, also of one (#651)
+    const value = kept.length === 0 ? undefined : kept;
     this.dispatchEvent(
       new CustomEvent('str-value-changed', { detail: { value }, bubbles: true, composed: true })
     );
@@ -153,7 +151,7 @@ export class StrPaymentInput extends StrElement {
         </div>`;
       })}
       ${
-        this._multiple && rows.every((row) => row.trim())
+        this.field && canAddItem(this.field, rows.length) && rows.every((row) => row.trim())
           ? html`<div>
               <button
                 type="button"

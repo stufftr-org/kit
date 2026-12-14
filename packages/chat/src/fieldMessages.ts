@@ -5,8 +5,8 @@
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { getField } from '@stufftr/plugins/fields';
-import type { FieldType, PostField } from '@stufftr/plugins/types';
-import type { ChatField } from './chatForm';
+import type { PostField } from '@stufftr/plugins/types';
+import { type ChatField, pluginType } from './chatForm';
 import { typedContent, typedMessage } from './messages';
 import type { MessageDraft, Rumor } from './types';
 
@@ -15,15 +15,10 @@ export const FIELD_MESSAGE = 'stufftr/field';
 
 const FIELD_ID = 'value';
 
-const typeOf = (plugin: string): FieldType => {
-  const type = getField(plugin)?.type;
-  return (Array.isArray(type) ? type[0] : type) ?? 'string';
-};
-
 const fieldOf = (plugin: string, label?: string, field?: ChatField): PostField => ({
   ...field,
   id: FIELD_ID,
-  type: field?.type ?? typeOf(plugin),
+  type: field?.type ?? pluginType(plugin),
   uiPlugin: plugin,
   mapTo: [{ kind: 1, target: 'tag', tagName: plugin }],
   metadata: { ...field?.metadata, ...(label ? { label } : {}) },

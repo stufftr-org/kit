@@ -76,7 +76,7 @@ export const hashtagActions: [ExtractAction] = [
 export const hashtagPlugin: FieldPlugin = {
   input: hashtagInput,
   id: 'hashtag',
-  type: 'string',
+  type: 'string[]',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     if (!Array.isArray(value)) {

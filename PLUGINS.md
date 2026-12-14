@@ -122,7 +122,7 @@ export interface MyPluginConfig {
 
 export const myPlugin: FieldPlugin = {
   id: "my-plugin", // Must match uiPlugin in manifests
-  type: "string", // or 'number', 'geo', 'boolean', 'enum', 'ref', 'date', or an array
+  type: "string", // or 'number', 'geo', …; a list of them ('string[]') for a plugin taking several; or an array of types
   // Its contract: the value and the options (a field's `input`) it reads
   input: {
     type: "object",
@@ -472,7 +472,7 @@ hook here: it's [field actions](#actions) the plugin registers (#598, ADR-0020).
 ```ts
 interface FieldPlugin {
   id: string; // Unique identifier, matches uiPlugin in manifests
-  type: FieldType | FieldType[]; // 'string' | 'number' | 'boolean' | 'enum' | 'geo' | 'ref' | 'date' | 'profile'
+  type: FieldType | FieldType[]; // 'string' | 'number' | … | 'object', or a list of one: 'string[]', 'geo[]', …
   input?: JsonSchema; // Its contract: { value, ...options } (see Contracts)
   load?: () => Promise<unknown>; // A stub's loader (its /web entry)
 
@@ -584,8 +584,8 @@ stubs; composers do it themselves, but a schema built before any composer is sho
 their fields out. `<str-wiki-view>` does too, so a page's Markdown text and hashtags show formatted.
 
 Fields get their schema from their plugin's `jsonSchema`; fields without a plugin (`text`,
-`textarea`, `number`, `select`) from their type (`string`, `number`, `boolean`, `enum`, an array
-with `input.multiple`). A plugin without `jsonSchema` is left out: its value's shape isn't
+`textarea`, `number`, `select`) from their type (`string`, `number`, `boolean`, `enum`, or a list
+of them, `string[]`). A plugin without `jsonSchema` is left out: its value's shape isn't
 known. With several user-selectable publish formats the schema adds `publishFormat`. The plugins
 that have it: `date` (`{ start, end, tzid }`), `hashtag`, `markdown`, `stars`, `identifier`,
 `embed` (profile links also as `i` tags), `media`, `venue` (a place as text, e.g. "JAM, Bangkok",
@@ -746,7 +746,9 @@ messages with `registerAction({ id, place: 'message-menu', … })`.
 
 ## Custom Field Types
 
-The `FieldType` union currently supports `'string' | 'number' | 'boolean' | 'enum' | 'geo' | 'ref' | 'date' | 'profile' | 'object'`. `'object'` is for a plugin's structured value (an object or a list of them, e.g. `plugin-links`' entries): core only checks that it is objects, the plugin's `validate` checks the rest.
+The `FieldType` union supports one value, `'string' | 'number' | 'boolean' | 'enum' | 'geo' | 'ref' | 'date' | 'profile' | 'object'`, and a list of each, `'string[]'`, `'geo[]'`, … (#651). `'object'` is for a plugin's structured value (e.g. `plugin-links`' entries): core only checks that it is an object, the plugin's `validate` checks the rest.
+
+A plugin that takes several values holds a list (`media`, `hashtag`, `list`, `profile`, `qr`, `payment`, `venue`, `wiki-entity-picker`), also when its field allows one (`maxItems: 1` in the value schema): its `type` is the list type, its input dispatches a list, and readers give it one. `allowsSeveral(field)`, `canAddItem(field, count)`, `isListField(field)` and `listValue(value)` of `@stufftr/manifest/valueSchema` say what the field takes and read a single value (an old post's) as the list of it. A field whose type doesn't fit its plugin's is a load issue (`plugin-type`).
 
 If your plugin needs a custom type that doesn't fit these, you have two options:
 

@@ -5,6 +5,7 @@ import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOption
 import { manifestLabelTags } from '@stufftr/manifest/nip78';
 import { interpolateTemplate } from '@stufftr/manifest/template';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
+import { baseType } from '@stufftr/manifest/valueSchema';
 import { getField } from '@stufftr/plugins/fields';
 import { escapeInline } from './djotText';
 import {
@@ -141,7 +142,7 @@ function addTagTarget(
   const serialize = (v: unknown): string => {
     if (plugin?.serializeValue) return plugin.serializeValue(v, field);
     // A referenced entity without its plugin loaded: its address
-    const [ref] = field.type === 'ref' ? entityRefs(v) : [];
+    const [ref] = baseType(field.type) === 'ref' ? entityRefs(v) : [];
     return ref ? buildWikiATag(ref.resolvedPubkey, ref.dTag) : serializeForTable(v);
   };
 
@@ -162,7 +163,7 @@ function addTagTarget(
  */
 function addTableTarget(parts: WikiEventParts, field: PostField, value: unknown): void {
   // References: one row of wikilinks (see roleRefs)
-  if (field.type === 'ref' || isRoleField(field)) {
+  if (baseType(field.type) === 'ref' || isRoleField(field)) {
     const row = roleRowText(value);
     if (row) parts.tableRows.push([field.id, row]);
     return;
@@ -171,7 +172,7 @@ function addTableTarget(parts: WikiEventParts, field: PostField, value: unknown)
   // Enum rows show the option's label; reading matches it back to the value.
   const text = (item: unknown): string =>
     escapeInline(
-      field.type === 'enum' && typeof item === 'string'
+      baseType(field.type) === 'enum' && typeof item === 'string'
         ? fieldOptionLabel(field, item)
         : serializeForTable(item)
     );

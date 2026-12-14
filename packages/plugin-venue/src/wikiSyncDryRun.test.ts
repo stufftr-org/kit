@@ -33,9 +33,9 @@ class EmptyRelay {
 const pubkey = 'a'.repeat(64);
 const field = {
   id: 'venue',
-  type: 'geo',
+  type: 'geo[]',
   uiPlugin: 'venue',
-  input: { wikiEntity: 'venue-entity-test' },
+  input: { value: { schema: { maxItems: 1 } }, wikiEntity: 'venue-entity-test' },
 } as never;
 
 /** As `create-venue-page` publishes: with the real signer */

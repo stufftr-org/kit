@@ -106,8 +106,9 @@ export class StrVenueView extends StrElement {
   `,
   ];
 
+  /** A venue, or the field's list of them (`geo[]`, #651): several show one view each */
   @property({ type: Object })
-  value: VenueData | string | null = null;
+  value: VenueData | VenueData[] | string | null = null;
 
   @property({ type: Object })
   field: PostField | null = null;
@@ -133,6 +134,8 @@ export class StrVenueView extends StrElement {
 
   override willUpdate(changed: Map<string, unknown>): void {
     if (!changed.has('value')) return;
+    // A list of one venue shows as that venue
+    if (Array.isArray(this.value) && this.value.length <= 1) this.value = this.value[0] ?? null;
     this._fromPage = undefined;
     this._foundPage = undefined;
     const value = this.value;
@@ -146,6 +149,14 @@ export class StrVenueView extends StrElement {
   render() {
     if (!this.value) {
       return html`<span>No location</span>`;
+    }
+
+    if (Array.isArray(this.value)) {
+      const one: PostField | null = this.field && { ...this.field, type: 'geo' };
+      return this.value.map(
+        (venue) =>
+          html`<str-venue-view .value=${venue} .field=${one} .messages=${this.messages}></str-venue-view>`
+      );
     }
 
     // Plain geohash string → delegate entirely to geo view

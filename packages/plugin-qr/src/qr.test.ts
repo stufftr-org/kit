@@ -5,7 +5,8 @@ import { isQrPayload, qrMatrix, qrScheme, qrSvg } from './qr';
 
 const field: PostField = {
   id: 'pay',
-  type: 'string',
+  type: 'string[]',
+  input: { value: { schema: { maxItems: 1 } } },
   uiPlugin: 'qr',
   mapTo: [{ kind: 1, target: 'tag', tagName: 'pay' }],
 };

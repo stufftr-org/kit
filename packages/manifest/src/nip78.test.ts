@@ -8,9 +8,9 @@ import {
   eventToManifest,
   eventUsesManifest,
   MANIFEST_D_TAG_PREFIX,
+  MANIFEST_TYPE_FILTER,
   manifestATagOf,
   manifestDeleteEvent,
-  manifestDTags,
   manifestFitsEvent,
   manifestLabelOf,
   manifestLabelTags,
@@ -177,6 +177,40 @@ describe('manifestToEvent', () => {
     expect(event.tags).toContainEqual(['d', 'stufftr:minimal']);
     expect(event.tags).toContainEqual(['t', 'stufftr']);
     expect(event.tags.find((t) => t[0] === 'name')).toBeUndefined();
+  });
+
+  const minimal: NostrPostManifest = {
+    id: 'minimal',
+    version: '1',
+    fields: [
+      {
+        id: 'content',
+        type: 'string',
+        uiPlugin: 'textarea',
+        mapTo: [{ kind: 1, target: 'content' }],
+      },
+    ],
+  };
+
+  it('carries the type label, not in its JSON (#651, #653)', () => {
+    const event = manifestToEvent(minimal);
+    expect(event.tags).toContainEqual(['L', 'stufftr.type']);
+    expect(event.tags).toContainEqual(['l', 'manifest', 'stufftr.type']);
+    // It doesn't clash with a post's label naming its manifest
+    expect(manifestLabelOf(event.tags)).toBeUndefined();
+    expect(event.content).not.toContain('stufftr.type');
+    // Relays list it by the type label
+    expect(MANIFEST_TYPE_FILTER).toEqual({
+      kinds: [30078],
+      '#L': ['stufftr.type'],
+      '#l': ['manifest'],
+    });
+  });
+
+  it('reads a manifest event without the type label', () => {
+    const event = manifestToEvent(minimal);
+    const bare = { ...event, tags: event.tags.filter((t) => t[0] !== 'L' && t[0] !== 'l') };
+    expect(eventToManifest({ ...bare, created_at: 1 })?.manifest.id).toBe('minimal');
   });
 
   it('should include created_at timestamp', () => {
@@ -355,7 +389,8 @@ describe('Round-trip event/manifest conversion', () => {
         },
         {
           id: 'venue',
-          type: 'geo',
+          type: 'geo[]',
+          input: { value: { schema: { maxItems: 1 } } },
           uiPlugin: 'venue',
           mapTo: [{ kind: 30078, target: 'content', path: 'venue' }],
         },
@@ -442,10 +477,6 @@ describe('the namespace from before the rename (#648)', () => {
       ['L', 'stufftr'],
       ['l', 'x', 'stufftr'],
     ]);
-  });
-
-  it('looks manifests up by both d-tags, the new one first', () => {
-    expect(manifestDTags('x')).toEqual(['stufftr:x', 'nostr-post:x']);
   });
 
   it('reads old d-tags, addresses and labels', () => {

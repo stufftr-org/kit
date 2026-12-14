@@ -10,6 +10,7 @@
 import { wikiEntityInput } from './input';
 import { getManifest } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { allowsSeveral, isListField, type ValueField } from '@stufftr/manifest/valueSchema';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import {
   type EntityTypeAffixes,
@@ -75,12 +76,26 @@ export interface WikiEntityPickerConfig {
    * Defaults to `true` (extra tags are emitted).
    */
   emitExtraTags?: boolean;
-  /** Pick several entities (the value is an array), e.g. the breweries of a collaboration beer */
-  multiple?: boolean;
 }
 
-const isMultiple = (field: PostField): boolean =>
-  (field.input as WikiEntityPickerConfig | undefined)?.multiple === true;
+/** What the picker needs of its field to know the shape of its value */
+type PickerField = { type?: unknown; input?: Record<string, unknown> } | null | undefined;
+/**
+ * Whether the picker takes several entities: a `ref[]` field without `maxItems: 1` (#651), e.g.
+ * the breweries of a collaboration beer
+ */
+export const takesSeveral = (field: PickerField): boolean =>
+  !!field && allowsSeveral(field as ValueField);
+/** Entities as the field holds them: a list for a `ref[]` field (also of one), else the first */
+export function pickerValue(
+  field: PickerField,
+  entities: WikiEntityData | WikiEntityData[] | undefined
+): WikiEntityData | WikiEntityData[] | undefined {
+  const list = pickedEntities(entities);
+  if (list.length === 0) return undefined;
+  if (takesSeveral(field)) return list;
+  return field && isListField(field as ValueField) ? list.slice(0, 1) : list[0];
+}
 
 /** A picked entity's value from its (resolved) wiki event */
 export const entityDataOf = (event: WikiEvent): WikiEntityData => {
@@ -223,7 +238,8 @@ function entityProblem(
 export const wikiEntityPickerPlugin: FieldPlugin = {
   input: wikiEntityInput,
   id: 'wiki-entity-picker',
-  type: 'ref',
+  // A list of entities (#651); `maxItems: 1` for one
+  type: 'ref[]',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     const empty =
@@ -242,7 +258,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
       return { success: true, data: undefined };
     }
 
-    if (typeof value !== 'object' || (Array.isArray(value) && !isMultiple(field))) {
+    if (typeof value !== 'object') {
       return {
         success: false,
         error: {
@@ -305,7 +321,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
     const ofType = suffix ? linked.filter((e) => e.dTag.endsWith(suffix)) : [];
     const entities = ofType.length > 0 ? ofType : linked;
     const ids = tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1] as string);
-    if (isMultiple(field)) {
+    if (takesSeveral(field)) {
       // The `i` tags can't be told apart by entity: kept on a nameless unlinked value, so editing
       // the event keeps the links of picked and unlinked entities alike (`withPageLinks` gives
       // picked entities theirs back)
@@ -321,7 +337,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
     if (config?.emitExtraTags !== false) {
       entity.externalIds = tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1]);
     }
-    return entity;
+    return pickerValue(field, entity);
   },
 
   /**
@@ -333,7 +349,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
     const item = manifest
       ? entityJsonSchema(manifest)
       : { type: 'string', description: 'A name, as written' };
-    return isMultiple(field) ? { type: 'array', items: item } : item;
+    return takesSeveral(field) ? { type: 'array', items: item } : item;
   },
 
   /**

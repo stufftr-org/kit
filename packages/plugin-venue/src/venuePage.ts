@@ -12,7 +12,7 @@ import {
   fetchEntityVersions,
   type WikiEvent,
 } from '@stufftr/wiki';
-import { type VenueData, venuePlugin } from './core';
+import { type VenueData, venueFromTags } from './core';
 
 /** A venue value that names its page but not its place yet */
 export const needsPage = (value: unknown): value is VenueData =>
@@ -24,7 +24,7 @@ export const needsPage = (value: unknown): value is VenueData =>
 
 /** The place a venue page describes, from its tags (title as the name) */
 export function venueFromPage(page: WikiEvent, field: PostField): VenueData | undefined {
-  const fromTags = venuePlugin.resolveFromTags?.(page.tags, field) as VenueData | null | undefined;
+  const fromTags = venueFromTags(page.tags, field);
   if (!fromTags) return undefined;
   const title = page.tags.find((t) => t[0] === 'title')?.[1];
   const dTag = page.tags.find((t) => t[0] === 'd')?.[1] ?? '';

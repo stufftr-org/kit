@@ -17,10 +17,12 @@ const venue = `30818:${pk}:u-fleků-prague-venue`;
 const fromNostrTools =
   'naddr1qvzqqqrcvgpzp242424242424242424242424242424242424242424242424242qq2h2ttxd3jkh3d094c8yct8w4jj6an9de6k2ze4hq3';
 
+// One entity: a list of at most one (#651)
 const roleField = (id: string, label: string): PostField => ({
   id,
-  type: 'ref',
+  type: 'ref[]',
   uiPlugin: 'wiki-entity-picker',
+  input: { value: { schema: { maxItems: 1 } } },
   mapTo: [
     { kind: 1, target: 'tag', tagName: 'a' },
     { kind: 1, target: 'content' },
@@ -70,7 +72,7 @@ describe('role fields in posts', () => {
         { kind: 31922, target: 'content' },
       ],
       metadata: { label: 'Performers' },
-      input: { multiple: true },
+      input: {},
     };
     const notProven = {
       dTag: '',
@@ -175,7 +177,7 @@ describe('role fields in posts', () => {
       publishFormats: [{ id: 'note', label: 'Note', kinds: [1], default: true }],
     };
     const ref = { dTag: 'u-fleků-prague-venue', resolvedPubkey: pk, externalIds: [] };
-    const note = coordinateEvents(manifest, { review: 'Great beer.', tasting_at: ref });
+    const note = coordinateEvents(manifest, { review: 'Great beer.', tasting_at: [ref] });
     expect(note.success).toBe(true);
     if (!note.success) return;
     const event = note.data.events[0];
@@ -184,14 +186,30 @@ describe('role fields in posts', () => {
 
     const appData = coordinateEvents(
       manifest,
-      { review: 'Great beer.', tasting_at: ref },
+      { review: 'Great beer.', tasting_at: [ref] },
       { activeKinds: [30078] }
     );
     expect(appData.success).toBe(true);
     if (!appData.success) return;
+    // With `maxItems: 1`, one address: the shape of format 1
     expect(JSON.parse(appData.data.events[0]?.content ?? '{}')).toEqual({
       review: 'Great beer.',
       tasting_at: venue,
+    });
+  });
+
+  it('writes every address of a field of several entities in NIP-78 content (#651)', () => {
+    const several: PostField = {
+      ...tasted,
+      input: {},
+      mapTo: [{ kind: 30078, target: 'content', path: 'tasting_at' }],
+    };
+    const manifest: NostrPostManifest = { id: 'm', version: '1', fields: [several] };
+    const shop = { dTag: 'shop-venue', resolvedPubkey: pk };
+    const ref = { dTag: 'u-fleků-prague-venue', resolvedPubkey: pk };
+    const result = coordinateEvents(manifest, { tasting_at: [ref, shop] });
+    expect(result.success && JSON.parse(result.data.events[0]?.content ?? '{}')).toEqual({
+      tasting_at: [venue, `30818:${pk}:shop-venue`],
     });
   });
 
@@ -210,20 +228,23 @@ describe('role fields in posts', () => {
       [tasted, bought]
     );
     expect(read.text).toBe('Great beer.');
-    expect(read.values.tasting_at).toMatchObject({
-      dTag: 'u-fleků-prague-venue',
-      resolvedPubkey: pk,
-      wikiEntity: { pubkey: pk, dTag: 'u-fleků-prague-venue' },
-    });
+    // A list field holds a list, also of one
+    expect(read.values.tasting_at).toMatchObject([
+      {
+        dTag: 'u-fleků-prague-venue',
+        resolvedPubkey: pk,
+        wikiEntity: { pubkey: pk, dTag: 'u-fleků-prague-venue' },
+      },
+    ]);
     expect(read.tags).toEqual([['a', beer]]);
   });
 
   it('a link-only venue field writes its page as a mention line, also when not a ref field', () => {
     const venueField: PostField = {
       id: 'tasting_at',
-      type: 'geo',
+      type: 'geo[]',
       uiPlugin: 'venue',
-      input: { linkOnly: true },
+      input: { value: { schema: { maxItems: 1 } }, linkOnly: true },
       mapTo: [
         { kind: 1, target: 'tag', tagName: 'a' },
         { kind: 1, target: 'content' },

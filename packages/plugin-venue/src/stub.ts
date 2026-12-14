@@ -6,4 +6,4 @@
 
 import { registerField } from '@stufftr/plugins/fields';
 
-registerField({ id: 'venue', type: 'geo', load: () => import('./web') });
+registerField({ id: 'venue', type: 'geo[]', load: () => import('./web') });

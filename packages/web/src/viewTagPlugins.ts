@@ -10,6 +10,7 @@ import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldLabel, viewFieldOrder } from '@stufftr/manifest/manifest';
 import { getFieldsByKind, getFieldTargets } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { isListField } from '@stufftr/manifest/valueSchema';
 import { getField } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -93,9 +94,8 @@ const resolveTagPluginValue = (
   const resolved = plugin.resolveFromTags?.(tags, field);
   if (resolved !== undefined) return resolved;
   if (field.uiPlugin === 'geo') return values.reduce((a, b) => (a.length >= b.length ? a : b));
-  if (values.length > 1 || field.uiPlugin === 'hashtag' || field.uiPlugin === 'media') {
-    return values;
-  }
+  // A list field holds a list, also of one (#651)
+  if (values.length > 1 || isListField(field)) return values;
   return deserializeTagValue(plugin, field, values[0] ?? '');
 };
 
@@ -132,7 +132,7 @@ const renderTagField = (
   if (!plugin) {
     // A field of one value shows its own, the first: later tags of the name are plugins' extra
     // tags (e.g. a venue's `location` after a gig's place text)
-    const own = field.input?.multiple === true ? values : values.slice(0, 1);
+    const own = isListField(field) ? values : values.slice(0, 1);
     return BUILT_IN_INPUTS.has(field.uiPlugin)
       ? renderPlainTagField(field, tagName, own)
       : undefined;

@@ -12,7 +12,10 @@
  * Convention:
  * - d tag: `stufftr:<manifest-id>` (e.g., "stufftr:restaurant-review-v1")
  * - content: JSON-serialized NostrPostManifest
- * - Additional tags: `t` tags for discoverability, `name` for display
+ * - Additional tags: `t` tags for discoverability, `name` for display, and the type label
+ *   `["L", "stufftr.type"], ["l", "manifest", "stufftr.type"]` (#653): relays list every stufftr
+ *   manifest by it (`MANIFEST_TYPE_FILTER`). It isn't part of the manifest's JSON, and readers
+ *   don't require it: older events and manifests from other code may lack it.
  *
  * Manifests and posts from before the rename use `nostr-post` instead of `stufftr` (d tag, `t`
  * tag, label namespace). New events get `stufftr`; reading accepts both (#648).
@@ -28,6 +31,22 @@ export const NIP78_KIND = 30078;
 
 /** The namespace new manifests and labels are written with */
 export const NAMESPACE = 'stufftr';
+
+/** NIP-32 namespace of the label saying what a stufftr event is (`manifest`; later `dashboard`) */
+export const TYPE_LABEL_NAMESPACE = 'stufftr.type';
+
+/** The type label's tags, e.g. for `manifest` */
+export const typeLabelTags = (type: string): [string, ...string[]][] => [
+  ['L', TYPE_LABEL_NAMESPACE],
+  ['l', type, TYPE_LABEL_NAMESPACE],
+];
+
+/** A relay filter's part listing stufftr manifests by their type label */
+export const MANIFEST_TYPE_FILTER = {
+  kinds: [NIP78_KIND],
+  '#L': [TYPE_LABEL_NAMESPACE],
+  '#l': ['manifest'],
+};
 
 /** The namespace from before the rename (#648): still read, never written */
 export const LEGACY_NAMESPACE = 'nostr-post';
@@ -83,13 +102,6 @@ export interface ManifestRef {
 export function buildManifestDTag(manifestId: string): string {
   return `${MANIFEST_D_TAG_PREFIX}${manifestId}`;
 }
-
-/**
- * The `d` tags a manifest may have been published with, the current one first: for relay
- * filters (`'#d': manifestDTags(id)`), so manifests from before the rename are found too.
- */
-export const manifestDTags = (manifestId: string): string[] =>
-  MANIFEST_D_TAG_PREFIXES.map((prefix) => `${prefix}${manifestId}`);
 
 /**
  * Parse a manifest ID from a `d` tag value.
@@ -172,8 +184,8 @@ export function manifestToEvent(manifest: NostrPostManifest, pubkey = ''): Unsig
     }
   }
 
-  // Always add the namespace's topic tag
-  tags.push(['t', NAMESPACE]);
+  // Always add the namespace's topic tag and the type label
+  tags.push(['t', NAMESPACE], ...typeLabelTags('manifest'));
 
   return {
     kind: NIP78_KIND,

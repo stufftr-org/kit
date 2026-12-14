@@ -7,17 +7,10 @@ export const listInput: JsonSchema = {
   type: 'object',
   properties: {
     value: {
-      anyOf: [
-        {
-          type: 'string',
-        },
-        {
-          type: 'array',
-          items: {
-            type: 'string',
-          },
-        },
-      ],
+      type: 'array',
+      items: {
+        type: 'string',
+      },
     },
     saveField: {
       type: 'string',

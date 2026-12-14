@@ -193,7 +193,8 @@ describe("a venue OpenStreetMap and Google don't have", () => {
   it("gets a page by default (manual creation), unless the declaration's default says no", () => {
     const field: PostField = {
       id: 'location',
-      type: 'geo',
+      type: 'geo[]',
+      input: { value: { schema: { maxItems: 1 } } },
       uiPlugin: 'venue',
       mapTo: [{ kind: 1, target: 'tag' }],
     };

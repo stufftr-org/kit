@@ -17,7 +17,8 @@ const beer = {
     { id: 'title', type: 'string', uiPlugin: 'text', mapTo: [{ kind: 30818, target: 'table' }] },
     {
       id: 'brewery',
-      type: 'ref',
+      type: 'ref[]',
+      input: { value: { schema: { maxItems: 1 } } },
       uiPlugin: 'wiki-entity-picker',
       mapTo: [{ kind: 30818, target: 'tag', tagName: 'a' }],
     },

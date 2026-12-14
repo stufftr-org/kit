@@ -23,9 +23,10 @@ import {
 } from './manifestMappings';
 import { ruleErrors } from './manifestRules';
 import { manifestLabelTags } from './nip78';
+import { setValueAtPath } from './objectPath';
 import { plainTextContent, refAddresses, structuredContentValue } from './postRoles';
 import type { EventBundle, FormData, NostrPostManifest, PostField, ValidationError } from './types';
-import { validateFieldValue } from './valueSchema';
+import { baseType, validateFieldValue } from './valueSchema';
 
 /**
  * Configuration for event coordination.
@@ -147,7 +148,7 @@ const buildContentForKind = (
     const value = formData[field.id];
     if (value === undefined) continue;
     const stored = structuredContentValue(field, value);
-    if (field.target.path) setNestedValue(contentObj, field.target.path, stored);
+    if (field.target.path) setValueAtPath(contentObj, field.target.path, stored);
     else contentObj[field.id] = stored;
   }
 
@@ -165,7 +166,7 @@ const appendTagValue = (
   // A referenced entity without its plugin loaded: its address
   const stringValue =
     custom ??
-    (field.type === 'ref' ? refAddresses(value)[0] : undefined) ??
+    (baseType(field.type) === 'ref' ? refAddresses(value)[0] : undefined) ??
     serializeTagValue(value);
   // Skip empty values — plugins can return '' from serializeValue to suppress emission
   if (!stringValue) return;
@@ -198,19 +199,11 @@ const appendTagMappings = (
     const value = formData[field.id];
     if (value === undefined || !field.target.tagName) continue;
 
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        appendTagValue(tags, field.target.tagName, item, config, field);
-      }
-      continue;
+    // A list: a tag per value
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (field.target.tagName === 'g') appendGeohashTags(tags, item, config, field);
+      else appendTagValue(tags, field.target.tagName, item, config, field);
     }
-
-    if (field.target.tagName === 'g') {
-      appendGeohashTags(tags, value, config, field);
-      continue;
-    }
-
-    appendTagValue(tags, field.target.tagName, value, config, field);
   }
 };
 
@@ -295,24 +288,6 @@ const serializeTagValue = (value: unknown): string => {
     return JSON.stringify(value);
   }
   return String(value);
-};
-
-/**
- * Sets a nested value in an object using dot notation path.
- */
-const setNestedValue = (obj: Record<string, unknown>, path: string, value: unknown): void => {
-  const parts = path.split('.');
-  let current = obj;
-
-  for (let i = 0; i < parts.length - 1; i++) {
-    const part = parts[i];
-    if (!(part in current)) {
-      current[part] = {};
-    }
-    current = current[part] as Record<string, unknown>;
-  }
-
-  current[parts[parts.length - 1]] = value;
 };
 
 /**

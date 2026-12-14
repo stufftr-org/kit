@@ -13,7 +13,9 @@ import {
   isStructuredContentKind,
   type ResolvedPostField,
 } from '@stufftr/manifest/manifestMappings';
+import { valueAtPath } from '@stufftr/manifest/objectPath';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { isListField } from '@stufftr/manifest/valueSchema';
 import { getField } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
 import { html } from 'lit';
@@ -23,18 +25,9 @@ import type { DisplayableEvent } from './view';
 
 type RegisteredPlugin = FieldPlugin;
 
-/**
- * Get a nested value from an object using dot notation (e.g. "ratings.wifi").
- */
-export const getNestedValue = (obj: Record<string, unknown>, path: string): unknown => {
-  const parts = path.split('.');
-  let current: unknown = obj;
-  for (const part of parts) {
-    if (current === null || current === undefined || typeof current !== 'object') return undefined;
-    current = (current as Record<string, unknown>)[part];
-  }
-  return current;
-};
+/** A nested value by dot notation (e.g. "ratings.wifi"), own keys only (`objectPath`) */
+export const getNestedValue = (obj: Record<string, unknown>, path: string): unknown =>
+  valueAtPath(obj, path);
 
 /** A value as text; enum values show their option's label */
 const displayValue = (field: PostField, value: unknown): string =>
@@ -148,9 +141,8 @@ const getLinkedTagGroupValue = (
     return group.map((tag) => tag[1]).reduce((a, b) => (a.length >= b.length ? a : b));
   }
 
-  if (group.length > 1 || field.uiPlugin === 'hashtag' || field.uiPlugin === 'media') {
-    return group.map((tag) => tag[1]);
-  }
+  // A list field holds a list, also of one (#651)
+  if (group.length > 1 || isListField(field)) return group.map((tag) => tag[1]);
 
   return undefined;
 };

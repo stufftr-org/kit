@@ -89,15 +89,14 @@ describe('formJsonSchema', () => {
     expect(properties.title).toBeDefined();
   });
 
-  it('makes multiple fields arrays', () => {
+  it('makes list fields arrays', () => {
     const schema = formJsonSchema({
       ...manifest,
       fields: [
         {
           id: 'title',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'text',
-          input: { multiple: true },
           mapTo: [{ kind: 1, target: 'content' }],
         },
       ],

@@ -11,9 +11,8 @@ const { needsPageLinks, splitEventLinks, withPageLinks } = await import('./event
 const alice = 'a'.repeat(64);
 const field = {
   id: 'performers',
-  type: 'ref' as const,
+  type: 'ref[]' as const,
   uiPlugin: 'wiki-entity-picker',
-  input: { multiple: true },
   mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
 };
 const page = (dTag: string, title: string, ids: string[], created_at = 1) => ({

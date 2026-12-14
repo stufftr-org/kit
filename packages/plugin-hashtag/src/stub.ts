@@ -6,4 +6,4 @@
 
 import { registerField } from '@stufftr/plugins/fields';
 
-registerField({ id: 'hashtag', type: 'string', load: () => import('./web') });
+registerField({ id: 'hashtag', type: 'string[]', load: () => import('./web') });

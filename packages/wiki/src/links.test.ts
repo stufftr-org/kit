@@ -66,3 +66,17 @@ describe('manifestLinks', () => {
     expect(linkFromTemplate(bjcp, [], {}, [style])).toBeUndefined();
   });
 });
+
+describe('derived links are web links (#651)', () => {
+  it('drops a link a placeholder turns into another scheme', () => {
+    const template = { id: 'x', label: 'X', url: '{site}' };
+    expect(linkFromTemplate(template, [], { site: 'javascript:alert(1)' })).toBeUndefined();
+    expect(linkFromTemplate(template, [], { site: 'data:text/html,x' })).toBeUndefined();
+    expect(
+      linkFromTemplate({ ...template, url: 'https://x.org/{site}' }, [], { site: 'a' })
+    ).toEqual({
+      url: 'https://x.org/a',
+      provider: 'X',
+    });
+  });
+});

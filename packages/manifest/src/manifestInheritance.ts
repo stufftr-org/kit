@@ -6,6 +6,9 @@
 
 import type { ManifestList, NostrPostManifest, PostField, PublishFormat } from './types';
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /** Parent items in order with child items of the same id merged in, then child-only items */
 const mergeById = <T extends { id: string }>(
   parentItems: readonly T[],
@@ -23,25 +26,43 @@ const mergeById = <T extends { id: string }>(
   ];
 };
 
-/** A child field over a parent field, with `metadata` and `input` shallow-merged */
-const mergeField = (parentField: PostField, childField: PostField): PostField => ({
-  ...parentField,
-  ...childField,
-  metadata:
-    parentField.metadata || childField.metadata
-      ? { ...parentField.metadata, ...childField.metadata }
-      : undefined,
-  input:
-    parentField.input || childField.input
-      ? { ...parentField.input, ...childField.input }
-      : undefined,
-});
+/** A field's `input` over its parent's: per key, with `value.schema` merged per keyword (#651) */
+const mergeInput = (parent: PostField['input'], child: PostField['input']): PostField['input'] => {
+  if (!parent || !child) return parent ?? child;
+  const schemas = [parent.value?.schema, child.value?.schema];
+  const [parentSchema, childSchema] = schemas;
+  const schema =
+    isPlainObject(parentSchema) && isPlainObject(childSchema)
+      ? { ...parentSchema, ...childSchema }
+      : (childSchema ?? parentSchema);
+  const value =
+    parent.value || child.value
+      ? { ...parent.value, ...child.value, ...(schema === undefined ? {} : { schema }) }
+      : undefined;
+  return { ...parent, ...child, ...(value ? { value } : {}) };
+};
+
+/**
+ * A child field over a parent field: `metadata` per key, `input` per key with the value's
+ * schema per keyword, so the child patches only what it names; `attachTo: null` clears the
+ * parent's attachment
+ */
+const mergeField = (parentField: PostField, childField: PostField): PostField => {
+  const merged: PostField = {
+    ...parentField,
+    ...childField,
+    metadata:
+      parentField.metadata || childField.metadata
+        ? { ...parentField.metadata, ...childField.metadata }
+        : undefined,
+    input: mergeInput(parentField.input, childField.input),
+  };
+  if (childField.attachTo === null) delete merged.attachTo;
+  return merged;
+};
 
 /** A config entry like a section, a rule or a derived link: merged by its `id` */
 type Identified = { id: string };
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isIdList = (value: unknown): value is Identified[] =>
   Array.isArray(value) &&
@@ -93,8 +114,9 @@ const mergeConfigKeys = (
  * Merge rules:
  * - Child `id` and `version` are always preserved.
  * - `fields`: parent fields form the base; child fields with matching `id` override
- *   (a field's `metadata` and `input` are shallow-merged so the child can patch individual
- *   keys without repeating the rest). Child-only fields are appended after parent fields.
+ *   (a field's `metadata` and `input` are merged per key, `input.value.schema` per keyword, so
+ *   the child can patch individual keys without repeating the rest; `attachTo: null` clears the
+ *   parent's). Child-only fields are appended after parent fields.
  * - `publishFormats` and `lists`: same override-then-append strategy as fields.
  * - `metadata`: shallow-merged (`{ ...parent.metadata, ...child.metadata }`).
  * - `linkManifest`: child's value takes priority; falls back to parent's.
@@ -112,7 +134,7 @@ export const resolveManifest = (
   child: NostrPostManifest,
   parent: NostrPostManifest
 ): NostrPostManifest => {
-  const mergedFields = mergeById(parent.fields, child.fields, mergeField);
+  const mergedFields = mergeById(parent.fields ?? [], child.fields ?? [], mergeField);
   const mergedFormats = mergeById<PublishFormat>(
     parent.publishFormats ?? [],
     child.publishFormats ?? [],

@@ -24,7 +24,7 @@ describe('the chat form', () => {
     const json = JSON.stringify({
       fields: [
         { id: 'content', type: 'string', uiPlugin: 'markdown' },
-        { id: 'photos', type: 'string', uiPlugin: 'media', input: { quality: 'low' } },
+        { id: 'photos', type: 'string[]', uiPlugin: 'media', input: { quality: 'low' } },
         { id: 'when', type: 'date', uiPlugin: 'date', metadata: { label: 'Meet at' } },
       ],
     });

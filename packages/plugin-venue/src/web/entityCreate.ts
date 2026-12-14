@@ -23,9 +23,9 @@ import './wikiPublish';
 /** A venue field whose wiki page is the given manifest's type */
 const venueField = (manifest: NostrPostManifest): PostField => ({
   id: 'venue',
-  type: 'geo',
+  type: 'geo[]',
   uiPlugin: 'venue',
-  input: { wikiEntity: manifest },
+  input: { value: { schema: { maxItems: 1 } }, wikiEntity: manifest },
   mapTo: [{ kind: 30818, target: 'tag', tagName: 'g' }],
 });
 

@@ -17,6 +17,8 @@ export {
   matchesEntityQuery,
   matchesEntityType,
   pickedEntities,
+  pickerValue,
+  takesSeveral,
   wikiEntityPickerPlugin,
   type WikiEntityData,
   type WikiEntityPickerConfig,

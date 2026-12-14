@@ -7,6 +7,7 @@
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { type AggregateValue, schemaRange } from '@stufftr/manifest/aggregate';
 import type { Aggregation, NostrPostManifest, PostSection } from '@stufftr/manifest/types';
+import { isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { viewForKind, viewForSection } from '@stufftr/plugins/views';
 import { type AlsoLinkOption, addressOf, postSnippet } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/signer';
@@ -78,7 +79,7 @@ export const addPrefill = (
   const fieldId = section.add?.field;
   if (!fieldId || linkValue === undefined) return {};
   const field = manifest.fields.find((f) => f.id === fieldId);
-  return { [fieldId]: field?.input?.multiple ? [linkValue] : linkValue };
+  return { [fieldId]: field && isListField(field) ? listValue(linkValue) : linkValue };
 };
 
 /** "Also show on": the pages "Add" can link too (`add.also`), as checkboxes */

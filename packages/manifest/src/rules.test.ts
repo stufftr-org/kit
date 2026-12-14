@@ -28,6 +28,30 @@ describe('rules', () => {
     ).toEqual({ success: true, data: 2 });
   });
 
+  it("read own values only, not the prototype's (#651)", () => {
+    for (const path of [
+      'constructor',
+      'toString',
+      'a.constructor',
+      'a.__proto__',
+      'a.hasOwnProperty',
+    ]) {
+      expect(evaluateRule({ var: [path, 'none'] }, { a: { b: 1 } })).toEqual({
+        success: true,
+        data: 'none',
+      });
+    }
+    expect(evaluateRule({ var: 'a.b' }, { a: { b: 1 } })).toEqual({ success: true, data: 1 });
+    expect(evaluateRule({ var: 'list.1' }, { list: ['x', 'y'] })).toEqual({
+      success: true,
+      data: 'y',
+    });
+    expect(evaluateRule({ var: 'list.length' }, { list: ['x', 'y'] })).toEqual({
+      success: true,
+      data: 2,
+    });
+  });
+
   it('refuse operators outside the subset, also nested, without evaluating', () => {
     const error = { code: 'unknown-operator', operator: 'map' };
     expect(evaluateRule({ map: [[1, 2], { var: '' }] })).toEqual({ success: false, error });

@@ -2,7 +2,9 @@
  * The wiki package's part of the manifest format (#651): `wikiConfig`, checked when a manifest
  * loads (`registerManifestPart`). Its templates make the page's title and d-tag, so a broken
  * `wikiConfig` keeps a composer from publishing. Derived links need an `id`: manifests extending
- * this one replace them by id.
+ * this one replace them by id. A link's `url` is a web link (`http://` or `https://`): a manifest
+ * from a relay can't make pages show `javascript:` or `data:` links (`linkFromTemplate` checks the
+ * filled-in link too).
  */
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
@@ -21,7 +23,7 @@ export const WIKI_CONFIG_SCHEMA: JsonSchema = {
         properties: {
           id: { type: 'string', minLength: 1 },
           label: { type: 'string' },
-          url: { type: 'string', minLength: 1 },
+          url: { type: 'string', pattern: '^https?://' },
           when: {
             type: 'object',
             required: ['field', 'equals'],

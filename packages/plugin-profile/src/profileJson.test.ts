@@ -13,7 +13,7 @@ const { parseProfileJson } = await import('./profileJson');
 
 const field = {
   id: 'participants',
-  type: 'profile',
+  type: 'profile[]',
   uiPlugin: 'profile',
   input: { roles: ['host', 'performer'] },
   mapTo: [{ kind: 31923, target: 'tag', tagName: 'p' }],

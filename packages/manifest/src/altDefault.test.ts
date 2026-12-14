@@ -16,7 +16,13 @@ const manifest: NostrPostManifest = {
   metadata: { name: 'Venue review' },
   view: { order: ['rating'] },
   fields: [
-    field({ id: 'place', type: 'geo', uiPlugin: 'venue', metadata: { label: 'Place' } }),
+    field({
+      id: 'place',
+      type: 'geo[]',
+      input: { value: { schema: { maxItems: 1 } } },
+      uiPlugin: 'venue',
+      metadata: { label: 'Place' },
+    }),
     field({ id: 'title', metadata: { label: 'Title' } }),
     field({ id: 'text', uiPlugin: 'markdown', metadata: { label: 'Text' } }),
     field({

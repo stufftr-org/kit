@@ -1632,10 +1632,12 @@ const event = await fetchManifestFromRelay();
 const recoveredManifest = eventToManifest(event);
 ```
 
-New manifests get the d-tag `stufftr:<id>`; `eventToManifest`, `parseManifestDTag` and
-`manifestLabelOf` also read manifests and labels from before the rename (`nostr-post:<id>`). To look
-a manifest up on relays, ask for both in one filter: `{ kinds: [30078], '#d': manifestDTags(id) }`
-(from `@stufftr/manifest/nip78`, with `NAMESPACE`, `LEGACY_NAMESPACE` and `NAMESPACES`).
+New manifests get the d-tag `stufftr:<id>`; `parseManifestATag`, `parseManifestDTag` and
+`manifestLabelOf` also read links and labels from before the rename (`nostr-post:<id>`), whose
+author and id find the converted manifest. To look a manifest up on relays, ask for
+`{ kinds: [30078], '#d': [buildManifestDTag(id)] }` only (`stufftr:<id>`, ADR-0018): the old events are
+format 1, which readers don't read (from `@stufftr/manifest/nip78`, with `NAMESPACE`,
+`LEGACY_NAMESPACE` and `NAMESPACES`).
 
 ---
 

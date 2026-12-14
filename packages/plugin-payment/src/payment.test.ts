@@ -17,7 +17,8 @@ const LEGACY = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
 
 const field: PostField = {
   id: 'pay',
-  type: 'string',
+  type: 'string[]',
+  input: { value: { schema: { maxItems: 1 } } },
   uiPlugin: 'payment',
   mapTo: [{ kind: 30078, target: 'content', path: 'pay' }],
 };

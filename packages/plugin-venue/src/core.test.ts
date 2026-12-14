@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type VenueData, venuePlugin } from './core';
+import { type VenueData, venueFromTags, venuePlugin } from './core';
 
 const resolve = (tags: string[][]) =>
   venuePlugin.resolveFromTags?.(tags, { id: 'venue' } as never) as VenueData;
@@ -85,12 +85,46 @@ describe('venuePlugin.resolveFromTags', () => {
   });
 });
 
+describe('a venue field holds a list (#651)', () => {
+  const field = (maxItems?: number) =>
+    ({
+      id: 'location',
+      type: 'geo[]',
+      uiPlugin: 'venue',
+      input: maxItems ? { value: { schema: { maxItems } } } : {},
+      mapTo: [{ kind: 31923, target: 'tag', tagName: 'g' }],
+    }) as never;
+  const tags = [
+    ['g', 'u2fkbx'],
+    ['location', 'U Fleků'],
+  ];
+
+  it('reads the venue of an event as a list of it', () => {
+    expect(venuePlugin.resolveFromTags?.(tags, field(1))).toMatchObject([{ name: 'U Fleků' }]);
+    expect(venuePlugin.resolveFromTags?.(tags, field())).toMatchObject([{ name: 'U Fleků' }]);
+    expect(venuePlugin.resolveFromTags?.([], field(1))).toBeNull();
+  });
+
+  it("writes each venue's tags, and takes a single venue as one", () => {
+    const one = { geohash: 'u2fkbx', lat: 50, lon: 14, name: 'U Fleků' };
+    const two = { geohash: 'w3gvsb', lat: 10, lon: 106, name: 'Blue Monkey' };
+    const names = (value: unknown) =>
+      (venuePlugin.extraTags?.(value, field()) ?? []).filter((t) => t[0] === 'location');
+    expect(names([one, two])).toEqual([
+      ['location', 'U Fleků'],
+      ['location', 'Blue Monkey'],
+    ]);
+    expect(names(one)).toEqual([['location', 'U Fleků']]);
+    expect(venuePlugin.validate?.([one], field(1))).toEqual({ success: true, data: undefined });
+  });
+});
+
 describe("a gig's venue page", () => {
   const field = {
     id: 'location',
-    type: 'geo',
+    type: 'geo[]',
     uiPlugin: 'venue',
-    input: { wikiEntity: 'not-loaded-venue-type' },
+    input: { value: { schema: { maxItems: 1 } }, wikiEntity: 'not-loaded-venue-type' },
     mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'g' }],
   };
   const performers = [
@@ -99,7 +133,7 @@ describe("a gig's venue page", () => {
   ];
 
   it("isn't a performer's page: a gig without a venue page has none", () => {
-    const venue = venuePlugin.resolveFromTags?.(
+    const venue = venueFromTags(
       [['g', 'w3gvsb'], ['location', 'Blue Monkey Bar Saigon'], ...performers],
       field as never
     ) as { wikiEntity?: unknown; name?: string };
@@ -108,7 +142,7 @@ describe("a gig's venue page", () => {
   });
 
   it('is the page of the venue type among the linked pages', () => {
-    const venue = venuePlugin.resolveFromTags?.(
+    const venue = venueFromTags(
       [['g', 'w3gvsb'], ['a', '30818:pk:blue-monkey-bar-saigon-thu-duc-venue'], ...performers],
       field as never
     ) as { wikiEntity?: unknown };

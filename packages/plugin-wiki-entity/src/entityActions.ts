@@ -10,12 +10,8 @@
 
 import { getManifest } from '@stufftr/manifest/registered';
 import type { PublishStepAction, ResolveAction } from '@stufftr/plugins/actions';
-import type { PostField } from '@stufftr/plugins/types';
-import type { WikiEntityPickerConfig } from './core';
+import { pickerValue, type WikiEntityPickerConfig } from './core';
 import { entityItems } from './entityJson';
-
-const isMultiple = (field: PostField): boolean =>
-  (field.input as WikiEntityPickerConfig | undefined)?.multiple === true;
 
 export const wikiEntityPageAction: PublishStepAction = {
   id: 'wiki-entity-page',
@@ -43,8 +39,7 @@ export const wikiEntityResolveAction: ResolveAction = {
     const manifest = getManifest(config.entityManifest);
     const { resolveEntities } = await import('./resolveEntities');
     const { entities, suggestions } = await resolveEntities(entityItems(value, manifest), config);
-    const picked = isMultiple(field) ? entities : entities[0];
-    return { value: entities.length ? picked : undefined, suggestions };
+    return { value: pickerValue(field, entities), suggestions };
   },
 };
 

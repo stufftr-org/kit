@@ -83,7 +83,7 @@ describe('hashtagPlugin.validate', () => {
 
   const field: PostField = {
     id: 'hashtags',
-    type: 'string',
+    type: 'string[]',
     uiPlugin: 'hashtag',
     mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
   };
@@ -177,7 +177,7 @@ describe('hashtagPlugin.deserializeValue', () => {
 
   const field: PostField = {
     id: 'hashtags',
-    type: 'string',
+    type: 'string[]',
     uiPlugin: 'hashtag',
     mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
   };
@@ -201,7 +201,7 @@ describe('hashtagPlugin.deserializeValue', () => {
 describe('hashtag-extract (field action)', () => {
   const field: PostField = {
     id: 'hashtags',
-    type: 'string',
+    type: 'string[]',
     uiPlugin: 'hashtag',
     mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
   };

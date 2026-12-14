@@ -15,6 +15,7 @@
 
 import { venueInput } from './input';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
+import { isListField, listValue } from '@stufftr/manifest/valueSchema';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { googleCidIdentifier } from './googleLink';
 import { venueJsonSchema } from './venueJson';
@@ -45,8 +46,6 @@ export interface VenuePluginConfig {
    * beer was tasted, so several venues in one post don't mix. Needs `wikiEntity`.
    */
   linkOnly?: boolean;
-  /** Several venues (the value is a list), e.g. a brewery's taprooms; usually with `linkOnly` */
-  multiple?: boolean;
 }
 
 const isLinkOnly = (field?: PostField): boolean => field?.input?.linkOnly === true;
@@ -292,14 +291,15 @@ const publishedLevel = (venue: VenueData, field: PostField): VenueLevel => {
 export const venuePlugin: FieldPlugin = {
   input: venueInput,
   id: 'venue',
-  type: 'geo',
+  // A list of venues (#651); `maxItems: 1` for one
+  type: 'geo[]',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     // An empty field is fine unless it's required
     const empty =
       value === undefined || value === null || (Array.isArray(value) && value.length === 0);
     if (empty && !field.required) return { success: true, data: undefined };
-    // `input?.multiple`: a list of venues, each checked
+    // A list of venues, each checked (a single one is read as one)
     if (Array.isArray(value)) {
       const invalid = value
         .map((v) => venuePlugin.validate?.(v, field))
@@ -376,98 +376,107 @@ export const venuePlugin: FieldPlugin = {
    * Produce extra tags beyond the primary "g" geohash tag.
    * Called by the coordinator during event creation.
    */
-  extraTags: (value: unknown, field: PostField): [string, ...string[]][] => {
-    if (!value || typeof value !== 'object' || isLinkOnly(field)) return [];
-    const venue = value as VenueData;
-    const tags: [string, ...string[]][] = [];
-
-    // OSM venue identity (our `osm:` namespace)
-    if (venue.osmType && venue.osmId) {
-      tags.push(['i', osmIdentifier(venue.osmType, venue.osmId)]);
-    }
-
-    // Google Places identity (our `gplace:` namespace)
-    if (venue.googlePlaceId) {
-      tags.push(['i', googlePlaceIdentifier(venue.googlePlaceId)]);
-    }
-    // A pasted Google Maps link: its CID (the link is worked out from it when shown)
-    if (venue.googleCid) tags.push(['i', googleCidIdentifier(venue.googleCid)]);
-
-    // Country (NIP-73 `iso3166:`, every level) and Wikidata identity (our `wikidata:` namespace)
-    if (venue.countryCode) tags.push(['i', `iso3166:${venue.countryCode}`]);
-    if (venue.wikidata) tags.push(['i', `wikidata:${venue.wikidata}`]);
-
-    // Shorter geohash prefixes, for area queries; the full one is the primary `g` tag
-    if (venue.level !== 'country') tags.push(...geohashTags(venue.geohash).slice(1));
-
-    // NIP-52: Human-readable location name
-    if (venue.name) {
-      tags.push(['location', venue.name]);
-    }
-
-    return tags;
-  },
+  extraTags: (value: unknown, field: PostField): [string, ...string[]][] =>
+    listValue(value).flatMap((venue) => venueTags(venue, field)),
 
   /**
-   * Reconstruct VenueData from all event tags (for view rendering).
+   * The venues from all event tags (for view rendering), as the field holds them: a list.
    * Reads "g", "i" (osm/gplace), and "location" tags.
    */
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: parser handles multiple interoperable tag formats
   resolveFromTags: (tags: string[][], field: PostField): unknown => {
-    // Find the most precise geohash (longest "g" tag value)
-    let geohash = '';
-    for (const tag of tags) {
-      if (tag[0] === 'g' && tag[1] && tag[1].length > geohash.length) {
-        geohash = tag[1];
-      }
-    }
-
-    // A country has no `g` tag: its identity is the iso3166/osm `i` tags
-    const hasIds = tags.some((t) => t[0] === 'i' && /^(osm|iso3166):/.test(t[1] ?? ''));
-    if (!geohash && !hasIds) return null;
-
-    const { lat, lon } = geohash ? decodeGeohash(geohash) : { lat: 0, lon: 0 };
-    const venue: VenueData = { geohash, lat, lon };
-
-    // Extract `i` tag identifiers
-    for (const tag of tags) {
-      if (tag[0] !== 'i' || !tag[1]) continue;
-
-      if (tag[1].startsWith('osm:')) {
-        // Format: "osm:node:12345" or "osm:way:12345" or "osm:relation:12345"
-        const parts = tag[1].split(':');
-        if (parts.length >= 3) {
-          venue.osmType = parts[1] as VenueData['osmType'];
-          venue.osmId = parts.slice(2).join(':');
-        }
-      } else if (tag[1].startsWith('gplace:')) {
-        venue.googlePlaceId = tag[1].slice('gplace:'.length);
-      } else if (tag[1].startsWith('gcid:')) {
-        venue.googleCid = tag[1].slice('gcid:'.length);
-      } else if (tag[1].startsWith('iso3166:')) {
-        venue.countryCode = tag[1].slice('iso3166:'.length);
-      } else if (tag[1].startsWith('wikidata:')) {
-        venue.wikidata = tag[1].slice('wikidata:'.length);
-      }
-    }
-
-    // Extract human-readable location: the last `location` tag, the venue's own (posts write
-    // their fields' tags first, then plugins' extra tags; e.g. a calendar event's free-text
-    // place comes before it)
-    const locationTag = [...tags].reverse().find((t) => t[0] === 'location' && t[1]);
-    if (locationTag) {
-      venue.name = locationTag[1];
-    }
-
-    // The venue's wiki entity (`a` tag "30818:<pubkey>:<d-tag>"): the last page of the venue page
-    // type, not a gig's performers' pages
-    const page = venuePageOf(tags, field);
-    if (page) venue.wikiEntity = page;
-
-    venue.level = publishedLevel(venue, field);
-    return venue;
+    const venue = venueFromTags(tags, field);
+    if (!venue) return null;
+    return isListField(field) ? [venue] : venue;
   },
 };
+
+/** One venue's tags besides its `g` (the coordinator writes that one) */
+function venueTags(value: unknown, field: PostField): [string, ...string[]][] {
+  if (!value || typeof value !== 'object' || isLinkOnly(field)) return [];
+  const venue = value as VenueData;
+  const tags: [string, ...string[]][] = [];
+
+  // OSM venue identity (our `osm:` namespace)
+  if (venue.osmType && venue.osmId) {
+    tags.push(['i', osmIdentifier(venue.osmType, venue.osmId)]);
+  }
+
+  // Google Places identity (our `gplace:` namespace)
+  if (venue.googlePlaceId) {
+    tags.push(['i', googlePlaceIdentifier(venue.googlePlaceId)]);
+  }
+  // A pasted Google Maps link: its CID (the link is worked out from it when shown)
+  if (venue.googleCid) tags.push(['i', googleCidIdentifier(venue.googleCid)]);
+
+  // Country (NIP-73 `iso3166:`, every level) and Wikidata identity (our `wikidata:` namespace)
+  if (venue.countryCode) tags.push(['i', `iso3166:${venue.countryCode}`]);
+  if (venue.wikidata) tags.push(['i', `wikidata:${venue.wikidata}`]);
+
+  // Shorter geohash prefixes, for area queries; the full one is the primary `g` tag
+  if (venue.level !== 'country') tags.push(...geohashTags(venue.geohash).slice(1));
+
+  // NIP-52: Human-readable location name
+  if (venue.name) {
+    tags.push(['location', venue.name]);
+  }
+  return tags;
+}
+/** One venue from all event tags: "g", "i" (osm/gplace) and "location"; null for none */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: parser handles multiple interoperable tag formats
+export function venueFromTags(tags: string[][], field: PostField): VenueData | null {
+  // Find the most precise geohash (longest "g" tag value)
+  let geohash = '';
+  for (const tag of tags) {
+    if (tag[0] === 'g' && tag[1] && tag[1].length > geohash.length) {
+      geohash = tag[1];
+    }
+  }
+
+  // A country has no `g` tag: its identity is the iso3166/osm `i` tags
+  const hasIds = tags.some((t) => t[0] === 'i' && /^(osm|iso3166):/.test(t[1] ?? ''));
+  if (!geohash && !hasIds) return null;
+
+  const { lat, lon } = geohash ? decodeGeohash(geohash) : { lat: 0, lon: 0 };
+  const venue: VenueData = { geohash, lat, lon };
+
+  // Extract `i` tag identifiers
+  for (const tag of tags) {
+    if (tag[0] !== 'i' || !tag[1]) continue;
+
+    if (tag[1].startsWith('osm:')) {
+      // Format: "osm:node:12345" or "osm:way:12345" or "osm:relation:12345"
+      const parts = tag[1].split(':');
+      if (parts.length >= 3) {
+        venue.osmType = parts[1] as VenueData['osmType'];
+        venue.osmId = parts.slice(2).join(':');
+      }
+    } else if (tag[1].startsWith('gplace:')) {
+      venue.googlePlaceId = tag[1].slice('gplace:'.length);
+    } else if (tag[1].startsWith('gcid:')) {
+      venue.googleCid = tag[1].slice('gcid:'.length);
+    } else if (tag[1].startsWith('iso3166:')) {
+      venue.countryCode = tag[1].slice('iso3166:'.length);
+    } else if (tag[1].startsWith('wikidata:')) {
+      venue.wikidata = tag[1].slice('wikidata:'.length);
+    }
+  }
+
+  // Extract human-readable location: the last `location` tag, the venue's own (posts write
+  // their fields' tags first, then plugins' extra tags; e.g. a calendar event's free-text
+  // place comes before it)
+  const locationTag = [...tags].reverse().find((t) => t[0] === 'location' && t[1]);
+  if (locationTag) {
+    venue.name = locationTag[1];
+  }
+
+  // The venue's wiki entity (`a` tag "30818:<pubkey>:<d-tag>"): the last page of the venue page
+  // type, not a gig's performers' pages
+  const page = venuePageOf(tags, field);
+  if (page) venue.wikiEntity = page;
+
+  venue.level = publishedLevel(venue, field);
+  return venue;
+}
 
 // Re-export geo utilities for convenience
 export { encodeGeohash, decodeGeohash } from '@stufftr/plugin-geo';

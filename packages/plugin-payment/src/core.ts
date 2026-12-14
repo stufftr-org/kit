@@ -1,12 +1,12 @@
 /**
  * @stufftr/plugin-payment - Core
  *
- * The `payment` field plugin: ways to pay, one or a list
- * (`input?.multiple`), each a value a payment method recognises: a Lightning address
+ * The `payment` field plugin: ways to pay, a list (`string[]`; `maxItems: 1` for one), each a value a payment method recognises: a Lightning address
  * (`alice@getalby.com`), an LNURL or an npub, an on-chain Bitcoin address, or what an app's
  * methods add. `input?.amounts`: the preset amounts in sats. No DOM dependencies.
  */
 
+import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import { paymentInput } from './input';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { detectPayment } from './methods';
@@ -32,7 +32,7 @@ export const paymentTexts = (value: unknown): string[] =>
 export const paymentPlugin: FieldPlugin = {
   input: paymentInput,
   id: 'payment',
-  type: 'string',
+  type: 'string[]',
 
   validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
     const items = Array.isArray(value) ? value : [value];
@@ -54,7 +54,8 @@ export const paymentPlugin: FieldPlugin = {
       type: 'string',
       description: 'A Lightning address (name@domain), an npub or a Bitcoin address',
     };
-    return field.input?.multiple === true ? { type: 'array', items: one } : one;
+    const max = schemaNumber(field, 'maxItems');
+    return { type: 'array', items: one, ...(max === undefined ? {} : { maxItems: max }) };
   },
 
   formatValue: (value: unknown): string => paymentTexts(value).join(', '),

@@ -13,9 +13,8 @@ const manifest = {
   fields: [
     {
       id: 'performers',
-      type: 'ref',
+      type: 'ref[]',
       uiPlugin: 'wiki-entity-picker',
-      input: { multiple: true },
       mapTo: [
         { kind: 31923, target: 'tag', tagName: 'a' },
         { kind: 31923, target: 'content' },

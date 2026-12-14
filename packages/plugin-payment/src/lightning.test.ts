@@ -31,7 +31,8 @@ const params: PayParams = {
 
 const field: PostField = {
   id: 'ln',
-  type: 'string',
+  type: 'string[]',
+  input: { value: { schema: { maxItems: 1 } } },
   uiPlugin: 'payment',
   mapTo: [{ kind: 1, target: 'tag', tagName: 'ln' }],
 };

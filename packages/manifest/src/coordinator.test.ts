@@ -77,12 +77,13 @@ describe('validateFormData', () => {
     expect(result.success).toBe(true);
   });
 
-  it('should accept string array for string type', () => {
-    const formData: FormData = {
-      content: ['string1', 'string2'],
+  it('takes one text for a string field, not a list (#651)', () => {
+    expect(validateFormData(manifest, { content: ['string1', 'string2'] }).success).toBe(false);
+    const list = {
+      ...manifest,
+      fields: manifest.fields.map((f) => ({ ...f, type: 'string[]' as const })),
     };
-    const result = validateFormData(manifest, formData);
-    expect(result.success).toBe(true);
+    expect(validateFormData(list, { content: ['string1', 'string2'] }).success).toBe(true);
   });
 
   it('should reject invalid string type', () => {
@@ -205,7 +206,8 @@ describe('validateFormData', () => {
         ...manifest.fields,
         {
           id: 'venue',
-          type: 'geo',
+          type: 'geo[]',
+          input: { value: { schema: { maxItems: 1 } } },
           uiPlugin: 'venue',
           mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
         },
@@ -213,7 +215,7 @@ describe('validateFormData', () => {
     };
     const formData: FormData = {
       content: 'Test',
-      venue: { geohash: 'u09tvw', name: 'Test Location' },
+      venue: [{ geohash: 'u09tvw', name: 'Test Location' }],
     };
     const result = validateFormData(geoManifest, formData);
     expect(result.success).toBe(true);
@@ -297,7 +299,7 @@ describe('coordinateEvents', () => {
         },
         {
           id: 'hashtags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
           mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },
@@ -326,7 +328,8 @@ describe('coordinateEvents', () => {
       fields: [
         {
           id: 'venue',
-          type: 'geo',
+          type: 'geo[]',
+          input: { value: { schema: { maxItems: 1 } } },
           uiPlugin: 'venue',
           mapTo: [{ kind: 30078, target: 'content', path: 'venue.location' }],
         },
@@ -340,7 +343,7 @@ describe('coordinateEvents', () => {
       ],
     };
     const formData: FormData = {
-      venue: 'u09tvw',
+      venue: ['u09tvw'],
       rating: 5,
     };
     const config: CoordinatorConfig = {
@@ -458,14 +461,15 @@ describe('coordinateEvents', () => {
       fields: [
         {
           id: 'venue',
-          type: 'geo',
+          type: 'geo[]',
+          input: { value: { schema: { maxItems: 1 } } },
           uiPlugin: 'venue',
           mapTo: [{ kind: 1, target: 'tag', tagName: 'g' }],
         },
       ],
     };
     const formData: FormData = {
-      venue: { geohash: 'u09tvw', name: 'Test Venue' },
+      venue: [{ geohash: 'u09tvw', name: 'Test Venue' }],
     };
 
     const result = coordinateEvents(manifest, formData);
@@ -499,7 +503,8 @@ describe('coordinateEvents', () => {
         },
         {
           id: 'venue',
-          type: 'geo',
+          type: 'geo[]',
+          input: { value: { schema: { maxItems: 1 } } },
           uiPlugin: 'venue',
           mapTo: [{ kind: 30078, target: 'content', path: 'venue' }],
         },
@@ -508,7 +513,7 @@ describe('coordinateEvents', () => {
     const formData: FormData = {
       review: 'Great place!',
       rating: 5,
-      venue: 'u09tvw',
+      venue: ['u09tvw'],
     };
 
     const result = coordinateEvents(manifest, formData);
@@ -733,7 +738,7 @@ describe('coordinateEvents', () => {
       fields: [
         {
           id: 'tags',
-          type: 'string',
+          type: 'string[]',
           uiPlugin: 'hashtag',
           mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
         },

@@ -105,7 +105,7 @@ Defines the elements below and registers the plugin with `<str-payment-input>` a
   - Parts: `card`, `button`, `input`.
 - `<str-payment-qr>`: a static method's card: its QR (the address under it, Copy, Open in wallet),
   and "Set an amount" for methods whose QR takes one. `.value`: a stored value.
-- `<str-payment-input>`: one box per value ("Add" with `input.multiple`). Each box says what it
+- `<str-payment-input>`: one box per value ("Add" while the value schema's `maxItems` allows). Each box says what it
   recognised ("₿ Bitcoin ✓") and is stored in its method's form.
 - Messages: `PaymentMessages` (defaults `DEFAULT_PAYMENT_MESSAGES`) includes Lightning's
   `LightningMessages`, and `methods` renames a method's name and line by id.

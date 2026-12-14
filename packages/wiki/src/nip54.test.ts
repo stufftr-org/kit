@@ -228,9 +228,8 @@ describe('references with a role', () => {
   });
   const refField = (id: string, label: string) => ({
     id,
-    type: 'ref' as const,
+    type: 'ref[]' as const,
     uiPlugin: 'wiki-entity-picker',
-    input: { multiple: true },
     mapTo: [
       { kind: WIKI_KIND, target: 'tag' as const, tagName: 'a' },
       { kind: WIKI_KIND, target: 'table' as const },
@@ -337,9 +336,8 @@ describe('a tags other fields skip', () => {
         },
         {
           id: 'taprooms',
-          type: 'ref',
+          type: 'ref[]',
           uiPlugin: 'wiki-entity-picker',
-          input: { multiple: true },
           mapTo: [
             { kind: WIKI_KIND, target: 'tag', tagName: 'a' },
             { kind: WIKI_KIND, target: 'table' },

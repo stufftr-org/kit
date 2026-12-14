@@ -2,7 +2,8 @@
  * @stufftr/manifest/formatDefs - The shared definitions of our types (#557 item 29)
  *
  * One JSON Schema document: a field `type` that isn't a JSON Schema type (`geo`, `ref`, `date`,
- * `profile`) expands to a `$ref` into it. It ships with the code and is registered locally: its
+ * `profile`) expands to a `$ref` into it; each is one value (a list type, `ref[]`, is an array of
+ * them). It ships with the code and is registered locally: its
  * `$id` is only a name, nothing is fetched. It is versioned with the format (`format: 2`) and part of
  * the format spec (#560), so other languages expand identically. Patterns check the shape only;
  * deeper checks (decoding an naddr) stay in the plugins. A plugin that brings a type registers its
@@ -38,23 +39,17 @@ export const FORMAT_DEFS = {
     address: { type: 'string', pattern: '^[0-9]+:[0-9a-f]{64}:' },
     /** A NIP-19 `naddr` */
     naddr: { type: 'string', pattern: '^naddr1[02-9ac-hj-np-z]+$' },
-    /** A reference: text naming it (an address), or picked entities, one or a list */
-    ref: {
-      anyOf: [
-        nonBlank,
-        { type: 'object' },
-        { type: 'array', minItems: 1, items: { anyOf: [nonBlank, { type: 'object' }] } },
-      ],
-    },
+    /** A reference: text naming it (an address), or a picked entity */
+    ref: { anyOf: [nonBlank, { type: 'object' }] },
     /** A date or a time: `{ start, end?, tzid? }` (the date plugin checks the dates) */
     date: {
       type: 'object',
       required: ['start'],
       properties: { start: nonBlank, end: { type: 'string' }, tzid: { type: 'string' } },
     },
-    /** People: `{ pubkey, relay?, role? }` with a hex pubkey, one or a list */
+    /** A person: `{ pubkey, relay?, role? }` with a hex pubkey (people: `profile[]`) */
     person,
-    profile: { anyOf: [person, { type: 'array', items: person }] },
+    profile: person,
   },
 } as const;
 

@@ -9,6 +9,7 @@ import { isCommentKind } from '@stufftr/core/nostr/comments';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { matchFieldOption } from './enumOptions';
 import { getFieldsByKind, isStructuredContentKind } from './manifestMappings';
+import { setValueAtPath } from './objectPath';
 import type { NostrPostManifest, PostField } from './types';
 
 export const UPDATE_COMMENT_PATTERN = /^update\s*:\s*([^:]+?)\s*:\s*([\s\S]+)$/i;
@@ -44,6 +45,13 @@ const parseBoolean = (rawValue: string): boolean | undefined => {
   return undefined;
 };
 
+/** Values given as one comma-separated text */
+const splitList = (rawValue: string): string[] =>
+  rawValue
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+
 const parseFieldValue = (
   field: PostField,
   rawValue: string,
@@ -58,39 +66,16 @@ const parseFieldValue = (
       return parseBoolean(rawValue);
     case 'enum':
       return matchFieldOption(field, rawValue)?.value;
-    case 'string': {
-      if (field.uiPlugin === 'hashtag' || field.uiPlugin === 'media' || existingTagCount > 1) {
-        return rawValue
-          .split(',')
-          .map((value) => value.trim())
-          .filter(Boolean);
-      }
-      return rawValue;
-    }
-    case 'geo':
-    case 'ref':
-    case 'date':
-    case 'profile':
-    case 'object':
+    case 'string[]':
+      return splitList(rawValue);
+    case 'string':
+      return existingTagCount > 1 ? splitList(rawValue) : rawValue;
+    default:
       return rawValue;
   }
 };
 
 const serializeTagValue = (value: string | number | boolean): string => String(value);
-
-const setNestedValue = (obj: Record<string, unknown>, path: string, value: unknown): void => {
-  const parts = path.split('.');
-  let current = obj;
-  for (let index = 0; index < parts.length - 1; index++) {
-    const part = parts[index];
-    const next = current[part];
-    if (!next || typeof next !== 'object' || Array.isArray(next)) {
-      current[part] = {};
-    }
-    current = current[part] as Record<string, unknown>;
-  }
-  current[parts[parts.length - 1]] = value;
-};
 
 const applyContentUpdate = (
   event: DisplayableEvent,
@@ -113,7 +98,7 @@ const applyContentUpdate = (
 
   const [only, ...more] = field.mapTo;
   if (only?.path && more.length === 0) {
-    setNestedValue(structuredContent, only.path, value);
+    setValueAtPath(structuredContent, only.path, value);
   } else {
     structuredContent[field.id] = value;
   }

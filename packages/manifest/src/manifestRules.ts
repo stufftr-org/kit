@@ -4,7 +4,9 @@
  * Each rule is a JSON Logic check (`rules`) over the form's values by field id and the
  * manifest's `constants`; publishing waits while one is false. A field's own `rules` count too,
  * also in a manifest written in code (the loader collects them into `rules`, marked with
- * `field`), and their errors are shown at that field.
+ * `field`), and their errors are shown at that field. A field's own rules check its value, so
+ * they skip an empty field (as its value schema does; `required` asks for a value). The
+ * manifest's top-level rules always run.
  */
 
 import { evaluateRule, truthy } from './rules';
@@ -22,6 +24,13 @@ export function manifestRules(manifest: NostrPostManifest): ManifestRule[] {
   return [...top, ...own];
 }
 
+/** No value: nothing, an empty text or an empty list */
+const isEmpty = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  value === '' ||
+  (Array.isArray(value) && value.length === 0);
+
 /**
  * The rules a post's values don't meet, as validation errors: at the rule's field (else
  * `field` is empty), with its `metadata.message`. A rule that can't be evaluated (an operator
@@ -30,6 +39,7 @@ export function manifestRules(manifest: NostrPostManifest): ManifestRule[] {
 export function ruleErrors(manifest: NostrPostManifest, formData: FormData): ValidationError[] {
   const data = { ...formData, constants: manifest.constants ?? {} };
   return manifestRules(manifest).flatMap((rule): ValidationError[] => {
+    if (rule.field !== undefined && isEmpty(formData[rule.field])) return [];
     const result = evaluateRule(rule.check, data);
     if (result.success && truthy(result.data)) return [];
     return [

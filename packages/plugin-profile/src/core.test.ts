@@ -19,7 +19,7 @@ const other = 'b'.repeat(64);
 
 const field: PostField = {
   id: 'participants',
-  type: 'profile',
+  type: 'profile[]',
   uiPlugin: 'profile',
   input: { value: { schema: { maxItems: 2 } }, roles: ['host', 'speaker'] },
   mapTo: [{ kind: 31923, target: 'tag', tagName: 'p' }],
@@ -89,7 +89,7 @@ describe('editing and checking people', () => {
 describe('mentions', () => {
   const mentions: PostField = {
     id: 'mentions',
-    type: 'profile',
+    type: 'profile[]',
     uiPlugin: 'profile',
     attachTo: 'content',
     mapTo: [{ kind: 1, target: 'tag', tagName: 'p' }],
