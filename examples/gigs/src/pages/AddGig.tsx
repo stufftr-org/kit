@@ -65,6 +65,70 @@ type Next =
   | { step: 'links'; answer: string; suggestions: SuggestedLink[] }
   | { step: 'review'; draft?: GigDraft; id: number };
 
+/** Poster file picker with thumbnail preview, filename, remove button, and picture toggle (#563, #565) */
+function PosterPicker({
+  poster,
+  useAsPicture,
+  onPick,
+  onUseAsPicture,
+}: {
+  poster?: File;
+  useAsPicture: boolean;
+  onPick: (file: File | undefined) => void;
+  onUseAsPicture: (use: boolean) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>();
+  useEffect(() => {
+    if (!poster) {
+      setPreviewUrl(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(poster);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [poster]);
+  return (
+    <div className="poster-picker">
+      <label>
+        Poster{' '}
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          onChange={(e) => onPick(e.target.files?.[0])}
+        />
+      </label>
+      {poster && (
+        <div className="poster-preview">
+          {previewUrl && <img src={previewUrl} alt={poster.name} />}
+          <div className="poster-meta">
+            <span>{poster.name}</span>
+            <label>
+              <input
+                type="checkbox"
+                checked={useAsPicture}
+                onChange={(e) => onUseAsPicture(e.target.checked)}
+              />{' '}
+              Use as the event's picture
+            </label>
+            <button
+              type="button"
+              className="str-button str-text str-small"
+              onClick={() => {
+                onPick(undefined);
+                if (inputRef.current) inputRef.current.value = '';
+              }}
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** A draft from the outbox, opened for the composer */
 const useSavedDraft = (draftId: string | undefined) => {
   const [saved, setSaved] = useState<OpenedDraft>();
@@ -219,20 +283,12 @@ export function AddGig({ draftId }: { draftId?: string }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <label>
-          Poster{' '}
-          <input type="file" accept="image/*" onChange={(e) => setPoster(e.target.files?.[0])} />
-        </label>
-        {poster && (
-          <label>
-            <input
-              type="checkbox"
-              checked={usePosterAsPicture}
-              onChange={(e) => setUsePosterAsPicture(e.target.checked)}
-            />{' '}
-            Use as the event's picture
-          </label>
-        )}
+        <PosterPicker
+          poster={poster}
+          useAsPicture={usePosterAsPicture}
+          onPick={setPoster}
+          onUseAsPicture={setUsePosterAsPicture}
+        />
       </section>
       <section className="step str-card str-outlined">
         <h3>2. Read it with AI</h3>

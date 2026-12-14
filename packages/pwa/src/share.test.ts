@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildWebManifest, shareTargetEntry, themeColorMeta } from './manifest';
 import { precachePlan, shellFiles } from './precache';
 import { isEmptyShare, parseSharedForm, sharedLinks, sharedText } from './share';
+import { clearShareActions, registerShareAction, shareActionsFor } from './shareActions';
 
 describe('web app manifest', () => {
   it('takes its colors from the tokens and adds a share target when asked', () => {
@@ -70,5 +71,37 @@ describe('app shell', () => {
       cacheName: 'stufftr-pwa:gigs:abc',
       urls: ['./', 'index.html'],
     });
+  });
+});
+
+describe('share actions (#563)', () => {
+  it('filters by accepts and puts the last-used action first', () => {
+    clearShareActions();
+    const stopA = registerShareAction({
+      id: 'gig',
+      label: 'Add a gig',
+      run: () => {},
+    });
+    const stopB = registerShareAction({
+      id: 'chat',
+      label: 'Send to chat',
+      accepts: (p) => p.files.length > 0 || Boolean(p.text),
+      run: () => {},
+    });
+    const stopC = registerShareAction({
+      id: 'image-only',
+      label: 'Image tool',
+      accepts: (p) => p.files.some((f) => f.type.startsWith('image/')),
+      run: () => {},
+    });
+
+    const textOnly = { text: 'hello', files: [] };
+    expect(shareActionsFor(textOnly).map((a) => a.id)).toEqual(['gig', 'chat']);
+    expect(shareActionsFor(textOnly, 'chat').map((a) => a.id)).toEqual(['chat', 'gig']);
+    expect(shareActionsFor({ files: [] })).toEqual([]);
+
+    stopA();
+    stopB();
+    stopC();
   });
 });

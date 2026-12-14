@@ -31,3 +31,9 @@ export {
   sharedLinks,
   sharedText,
 } from './share';
+export {
+  clearShareActions,
+  registerShareAction,
+  type ShareAction,
+  shareActionsFor,
+} from './shareActions';
