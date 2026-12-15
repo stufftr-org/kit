@@ -164,6 +164,9 @@ The plugins and their UI elements are also registered:
   codes or links by JSON rules, with a ⋯ menu
 - **Shared components** — `<str-dialog-button label="…">` (its children in a dialog),
   `<str-menu-button>` (a ⋯ menu of its children), from `@stufftr/ui`
+- **Layout and controls** — `<str-split>`, `<str-drawer>`, `<str-tabs>`, `<str-date-picker>`,
+  `<str-combo>` ([packages/ui](../ui/README.md#layout-and-controls)). The library behind them loads
+  from `ignite/` (or `split/chunks/`) next to the bundle when one is on the page
 - **Lists** — `@stufftr/list`: the `list` field, `<str-list-save target="30818:<pubkey>:<d-tag>">`
   (Save to the user's lists; also on events made with manifests that have `lists`) and
   `<str-list-view>` (the user's lists, or one list by `address`)
@@ -540,6 +543,9 @@ uses it.
   component (or `'*'`, every component), or replace all its styles
 - `installTokens(document?)`: put the `--str-*` tokens into a document (components do it when they
   connect)
+- `applyTheme(theme, target?)`, `parseTheme(value)`, `themeCss(theme, selector?)`, `designSystems`: a
+  [theme](../ui/README.md#themes) (design system, seed colors, font, roundness, …) on the page
+- `setLocale(tag)`, `getLocale()`: the language of dates and of the wrapped components' own texts
 - `tokensCss()`, `primitivesCss()`, `uiCss()`: the token and primitive stylesheets as text
 - `resolveTokens(mode, overrides?)`: every token as a plain value (for canvas or other UI libraries)
 - `strClass`, `strPart`: the primitives' class names and the components' part names
@@ -707,7 +713,8 @@ cd packages/cdn
 pnpm build            # outputs dist/stufftr.js + dist/stufftr.iife.js
 ```
 
-Serve the `dist/` folder from any static host. For sync, it must send `.wasm` files as
+Serve the whole `dist/` folder from any static host (`stufftr.js` loads parts of `<str-tabs>` and the
+like from `ignite/` beside it). For sync, it must send `.wasm` files as
 `application/wasm`, and CORS headers if pages on other sites use it. The GitHub Actions workflow (`.github/workflows/cdn.yml`) deploys automatically to GitHub Pages on every push to `main`.
 
 ## Local Pages Preview (Regression Check)

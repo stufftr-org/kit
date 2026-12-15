@@ -5,7 +5,9 @@ used by every component (`@stufftr/web`, the domain packages, the field plugins'
 entries) and by apps. Pages customize it on three levels: tokens, `::part()`, and full style
 overrides.
 
-No UI library dependency: the main entry has no dependencies at all, `/web` needs only Lit.
+The main entry has no dependencies at all, `/web` needs only Lit. The layout and control elements
+(`split`, `drawer`, `tabs`, `date-picker`, `combo`) wrap Ignite UI for Web Components (MIT;
+[ADR-0021](../../adr/0021-ignite-ui-wrapped.md)), which loads when one of them is on the page.
 
 | Entry | Contents |
 |---|---|
@@ -19,6 +21,12 @@ No UI library dependency: the main entry has no dependencies at all, `/web` need
 | `@stufftr/ui/web/menu-button` | `<str-menu-button>`: a ⋯ button that opens a menu of its children. |
 | `@stufftr/ui/web/account-switcher` | `<str-account-switcher>`: the active account, and a list to switch between them. |
 | `@stufftr/ui/web/snackbar` | `<str-snackbar>`: a transient status bar at the bottom of the screen with an optional action (e.g. Undo) and hover/focus-paused timeout. |
+| `@stufftr/ui/web/split` | `<str-split>`: two panes with a bar to resize them. |
+| `@stufftr/ui/web/drawer` | `<str-drawer>`: a navigation drawer, over the page or in it. |
+| `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels. |
+| `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
+| `@stufftr/ui/web/combo` | `<str-combo>`: one or more options, found by typing. |
+| `@stufftr/ui/web/theme` | `applyTheme(theme, target?)`: a [theme](#themes) on the page or a part of it. |
 | `@stufftr/ui/tokens.css` | The tokens, for any page. |
 | `@stufftr/ui/ui.css` | Tokens and primitives, for apps and plain HTML. |
 
@@ -85,6 +93,11 @@ ancestor, as before):
 - **Lines**: `outline`, `outline-variant`.
 - **Others**: `rating` (stars), `scrim`, `on-scrim` (text on images), `shadow`.
 
+Colors derive from five seeds, `--str-seed-primary`, `-secondary`, `-tertiary`, `-surface` and
+`-gray`: the palette (`--ig-<color>-50` … `-900`, the one Ignite UI uses) is computed from them and
+the roles from the palette. Setting a seed changes everything made of it; setting one role
+(`--str-color-primary`) still works and reaches the wrapped components too.
+
 ### Type, shape, spacing, motion
 
 | Input | Default | Derived |
@@ -98,6 +111,45 @@ ancestor, as before):
 Derived tokens are computed where they are declared: on `:root`, on `.dark`, and on any element
 with the class `str-theme`. To theme only a part of the page, set the inputs on a container with
 `class="str-theme"`.
+
+### Themes
+
+A theme is data: what a site or a community may set. It styles the primitives and the wrapped
+components alike.
+
+```ts
+import { applyTheme } from '@stufftr/ui/web/theme';
+
+const remove = applyTheme({
+  design: 'bootstrap', // material (default), fluent, bootstrap, indigo
+  scheme: 'auto', // light, dark; without it the app decides
+  seeds: { primary: '#c00', surface: '#fffbe8' },
+  darkSeeds: { primary: '#f88' }, // default: made from `seeds`
+  font: 'Courier Prime, monospace', // the page loads it
+  fontSize: 15,
+  roundness: 0, // 0 square, 0.5 as designed, 1 round
+  elevation: 0, // shadows: 0 flat, 1 as designed, up to 3
+  size: 'large', // small, medium, large
+  spacing: 1.2, // 0.5 to 2
+  parts: { 'str-post-view': { media: { filter: 'grayscale(1)' } } },
+});
+```
+
+`applyTheme(theme, element)` themes only that element and what's in it. Error, warning, success and
+info colors stay fixed. A theme may come from anyone: `parseTheme(value)` keeps only valid values
+(hex colors, font names, numbers in range, part styles that can't load files or move over the
+page), and `applyTheme` and `themeCss(theme, selector?)` (the same as CSS text, e.g. for a server)
+check it themselves.
+
+### Locale
+
+```ts
+import { setLocale } from '@stufftr/ui';
+setLocale('cs'); // undefined: follow the browser again
+```
+
+The date picker's dates and the wrapped components' built-in texts follow it. Our own texts stay in
+each component's `messages`.
 
 ### Tokens as data
 
@@ -389,3 +441,45 @@ html`<str-account-switcher .accounts=${[{ id, name, picture, unread: 2 }]} activ
   adding and removing out.
 - `accounts`: `{ id, name, picture?, detail?, unread? }`.
 - Parts: `button`, `card`, `avatar`, `badge`.
+
+### Layout and controls
+
+Ignite UI draws these; it loads when the first one is on a page. Until then, or if it can't load,
+they show their content plainly (the browser's own inputs for the last two).
+
+```ts
+html`<str-split start-size="30%" collapsible>
+    <nav slot="start">…</nav>
+    <main slot="end">…</main>
+  </str-split>
+  <str-tabs .tabs=${[{ id: 'posts', label: 'Posts', icon: 'list' }, { id: 'about', label: 'About' }]}>
+    <div slot="posts">…</div>
+    <div slot="about">…</div>
+  </str-tabs>
+  <str-drawer label="Menu" .items=${[{ id: 'home', label: 'Home', icon: 'place' }]}></str-drawer>
+  <str-date-picker label="Day" value="2026-12-15"></str-date-picker>
+  <str-combo label="Genre" single .options=${['Punk', 'Jazz']}></str-combo>`;
+```
+
+- **`<str-split>`** (`@stufftr/ui/web/split`): slots `start` and `end`; `orientation` (`horizontal`,
+  `vertical`), `start-size`, `end-size`, `start-min`, `end-min`, `start-max`, `end-max` (CSS lengths
+  or percentages), `fixed`, `collapsible`, `collapsed` (`start`, `end`). Fires `str-resize`
+  (`{ start, end }`, px) and `str-collapse` (`{ collapsed }`). The panes stay side by side on a narrow
+  screen (a page or a dashboard's `visible` shows something else there). Parts: `container`, `bar`, `start`, `end`. Messages (`SplitMessages`): `resize`.
+- **`<str-drawer>`** (`@stufftr/ui/web/drawer`): `position` (`start`, `end`, `top`, `bottom` slide over
+  the page; `inline` stands in it), `open`, `label` (its accessible name), `items`
+  (`{ id, label, icon?, disabled? }`) and `selected`, or any children; the `mini` slot shows while
+  it's closed. `show()`, `close()`, `toggle()`. Choosing an entry closes one that slides, unless
+  `keep-open`. Fires `str-select` (`{ selected }`) and `str-toggle` (`{ open }`). Parts: `container`,
+  `content`, `item`.
+- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): `tabs` (`{ id, label, icon?, disabled? }`), `selected`
+  (default the first), `align`; each panel is the child with the tab's id as `slot`. Fires
+  `str-select` (`{ selected }`). Parts: `header`, `tab`, `content`.
+- **`<str-date-picker>`** (`@stufftr/ui/web/date-picker`): `value`, `min`, `max` as `YYYY-MM-DD` (a day,
+  no time zone), `label`, `hint`, `error`, `required`, `disabled`, `dialog` (the calendar in a dialog).
+  Fires `str-change` (`{ value }`, `''` when cleared). Parts: `label`, `input`, `hint`, `error`, `menu`.
+  Messages: `DatePickerMessages`.
+- **`<str-combo>`** (`@stufftr/ui/web/combo`): `options` (texts or `{ value, label?, group? }`), `value`
+  (a list; with `single` one value, `''` for none), `label`, `placeholder`, `hint`, `error`,
+  `required`, `disabled`, `loading`. Fires `str-change` (`{ value }`). Parts: `label`, `input`, `hint`,
+  `error`, `menu`, `option`. Messages: `ComboMessages`.

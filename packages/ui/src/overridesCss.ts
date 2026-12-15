@@ -10,6 +10,9 @@ import { tokenName } from './tokens';
 
 /** The declarations of the overrides (`--str-…: value`), in a stable order */
 export const overrideDeclarations = (overrides: TokenOverrides): readonly string[] => [
+  ...Object.entries(overrides.seeds ?? {})
+    .filter(([, value]) => value)
+    .map(([name, value]) => `--str-seed-${name}: ${value}`),
   ...Object.entries(overrides.color ?? {})
     .filter(([, value]) => value)
     .map(([role, value]) => `${tokenName('color', role)}: ${value}`),

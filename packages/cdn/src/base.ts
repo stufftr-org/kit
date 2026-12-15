@@ -31,6 +31,12 @@ import '@stufftr/local/web/storage';
 // Shared components pages use directly: a button opening its content in a dialog, a ⋯ menu
 import '@stufftr/ui/web/dialog-button';
 import '@stufftr/ui/web/menu-button';
+// Layout and controls; the library behind them loads when one is on the page (#645)
+import '@stufftr/ui/web/combo';
+import '@stufftr/ui/web/date-picker';
+import '@stufftr/ui/web/drawer';
+import '@stufftr/ui/web/split';
+import '@stufftr/ui/web/tabs';
 
 // Where an event comes from (NIP-48 proxy tags): imported and bridged events
 export {
@@ -336,22 +342,29 @@ export {
   signEvent,
   sourcesFoundIn,
 } from '@stufftr/signer';
-// Design system (@stufftr/ui): tokens, primitives and style overrides
+// Design system (@stufftr/ui): tokens, primitives, themes, the app's locale and style overrides
 export {
   clearStyles,
+  designSystems,
+  getLocale,
   iconSvg,
   NP_ICON_VIEW_BOX,
+  parseTheme,
   primitivesCss,
   registerStyles,
   resolveTokens,
+  type StrTheme,
+  setLocale,
   strClass,
   strIcons,
   strPart,
+  themeCss,
   tokensCss,
   uiCss,
   unstyled,
 } from '@stufftr/ui';
 export { installTokens } from '@stufftr/ui/web';
+export { applyTheme } from '@stufftr/ui/web/theme';
 // Publishing a submitted post yourself (composer without auto-publish): plugin hooks
 // Composer text (submit button, steps, errors) for overriding via its `messages` property
 // Drafts and queued posts in the browser outbox (the composer's `drafts`, `schedule`,

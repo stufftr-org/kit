@@ -1,5 +1,6 @@
 import { build, context } from 'esbuild';
 import { buildEvoluWorkers, checkEvoluChunk, evoluWorkersPlugin } from './evoluWorkers.mjs';
+import { IGNITE_DIR, igniteExternalPlugin, ignitePieces, ignitePlugin } from './igniteChunks.mjs';
 
 const isWatch = process.argv.includes('--watch');
 
@@ -21,13 +22,31 @@ const shared = {
   },
 };
 
+/** dist/ignite/: what stufftr.js and stufftr.iife.js load when a wrapped component is used */
+const buildIgnite = async () =>
+  build({
+    ...shared,
+    entryPoints: Object.fromEntries(
+      (await ignitePieces()).map((name) => [name, `${IGNITE_DIR}/${name}.js`])
+    ),
+    format: 'esm',
+    splitting: true,
+    outdir: 'dist/ignite',
+    entryNames: '[name]',
+    chunkNames: 'chunks/[name]-[hash]',
+    minify: true,
+    plugins: [ignitePlugin],
+  });
+
 if (isWatch) {
   const ctx = await context({
     ...shared,
     format: 'esm',
     outfile: 'dist/stufftr.js',
     minify: false,
+    plugins: [igniteExternalPlugin],
   });
+  await buildIgnite();
   await ctx.watch();
   console.log('Watching for changes…');
 } else {
@@ -37,6 +56,7 @@ if (isWatch) {
     format: 'esm',
     outfile: 'dist/stufftr.js',
     minify: true,
+    plugins: [igniteExternalPlugin],
   });
 
   // IIFE — classic <script> tag (non-module)
@@ -46,7 +66,9 @@ if (isWatch) {
     globalName: 'Stufftr',
     outfile: 'dist/stufftr.iife.js',
     minify: true,
+    plugins: [igniteExternalPlugin],
   });
+  await buildIgnite();
 
   // Split ESM: one module per part, sharing their code (chunks); field plugins load on demand
   // (plugin autoload's dynamic imports become their own chunks). Sync (Evolu) is split only:
@@ -64,7 +86,7 @@ if (isWatch) {
     chunkNames: 'chunks/[name]-[hash]',
     minify: true,
     metafile: true,
-    plugins: [evoluWorkersPlugin],
+    plugins: [evoluWorkersPlugin, ignitePlugin],
   });
   await checkEvoluChunk(split.metafile, 'dist/split/chunks');
 

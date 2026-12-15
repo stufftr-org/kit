@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { primitivesCss } from './primitivesCss';
-import { mixColors, resolveTokens } from './resolveTokens';
-import { colorTokens } from './tokens';
+import { resolveTokens } from './resolveTokens';
+import { colorTokens, mixColors } from './roleColors';
 import { tokensCss } from './tokensCss';
 import { uiCss } from './uiCss';
 
@@ -13,8 +13,11 @@ describe('tokensCss', () => {
   });
 
   it('declares light values on :root and dark values on .dark', () => {
-    expect(text).toMatch(/:root \{[^}]*--str-color-primary: #4f46e5;/);
-    expect(text).toMatch(/\.dark \{[^}]*--str-color-primary: #c3c0ff;/);
+    expect(text).toMatch(/:root \{[^}]*--str-seed-primary: #4f46e5;/);
+    expect(text).toMatch(/\.dark \{[^}]*--str-seed-primary: #c3c0ff;/);
+    // From the palette the wrapped components use
+    expect(text).toContain('--ig-primary-500: var(--str-seed-primary);');
+    expect(text).toContain('--str-color-primary: var(--ig-primary-500);');
     expect(text).toMatch(/\.dark \{[^}]*color-scheme: dark;/);
   });
 

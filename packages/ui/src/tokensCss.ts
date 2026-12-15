@@ -10,17 +10,29 @@
  */
 
 import {
+  contrastCss,
+  contrastValue,
+  grayCss,
+  grayLightness,
+  paletteName,
+  seedNames,
+  seedTokens,
+  shadeCss,
+} from './palette';
+import {
   accentRoles,
   baseColorRoles,
   type ColorMode,
-  colorTokens,
+  type ColorSource,
+  colorSources,
   containerMix,
-  elevationTokens,
+  elevationCss,
   motionTokens,
   radiusScale,
   radiusSteps,
   shapeTokens,
   spaceScale,
+  statusColors,
   tokenName,
   tokenVar,
   typeScale,
@@ -31,21 +43,64 @@ import {
 /** Name of the cascade layer the tokens and primitives live in */
 export const tokenLayer = 'str.tokens';
 
-type Declarations = ReadonlyArray<readonly [string, string]>;
+export type Declarations = ReadonlyArray<readonly [string, string]>;
 
-const block = (selector: string, declarations: Declarations): string =>
+export const cssBlock = (selector: string, declarations: Declarations): string =>
   `${selector} {\n${declarations.map(([name, value]) => `  ${name}: ${value};`).join('\n')}\n}`;
 
-const colorDeclarations = (mode: ColorMode): Declarations => [
-  ...baseColorRoles.map((role) => [tokenName('color', role), colorTokens[mode][role]] as const),
+/** A role's value in the stylesheet: from the palette, so it follows the seeds */
+const sourceCss = (source: ColorSource): string => {
+  if ('seed' in source) {
+    return source.seed === 'tertiary'
+      ? 'var(--str-seed-tertiary)'
+      : `var(${paletteName(source.seed, '500')})`;
+  }
+  if ('on' in source) return contrastCss(`--str-color-${source.on}`);
+  if ('surface' in source) return shadeCss('surface', source.surface);
+  if ('neutral' in source) {
+    const gray = `var(${paletteName('gray', '900')})`;
+    return source.neutral === 100
+      ? gray
+      : `color-mix(in srgb, ${gray} ${source.neutral}%, var(${paletteName('surface', '500')}))`;
+  }
+  return 'status' in source
+    ? `var(${paletteName(statusColors[source.status], '500')})`
+    : source.value;
+};
+
+/** The theme's inputs per mode: which one it is, the seeds and the fixed status colors */
+export const seedDeclarations = (mode: ColorMode): Declarations => [
+  ['--str-mode', mode],
+  ...seedNames.map((name) => [`--str-seed-${name}`, seedTokens[mode][name]] as const),
+];
+
+/** The palette and the color roles, computed from the seeds where they are declared */
+export const colorDeclarations = (mode: ColorMode): Declarations => [
+  ['--str-contrast', contrastValue],
+  ...(['primary', 'secondary', 'surface', 'gray'] as const).map(
+    (name) => [paletteName(name, '500'), `var(--str-seed-${name})`] as const
+  ),
+  ...Object.keys(grayLightness[mode]).map(
+    (shade) => [paletteName('gray', shade), grayCss(mode, shade)] as const
+  ),
+  ...Object.values(colorSources[mode]).flatMap((source) =>
+    'status' in source
+      ? [[paletteName(statusColors[source.status], '500'), source.value] as const]
+      : []
+  ),
+  ...baseColorRoles.map(
+    (role) => [tokenName('color', role), sourceCss(colorSources[mode][role])] as const
+  ),
   ...(['1', '2', '3'] as const).map(
-    (level) => [tokenName('elevation', level), elevationTokens[mode][level]] as const
+    (level) => [tokenName('elevation', level), elevationCss(mode, level)] as const
   ),
   ['--str-mix-container', `${containerMix[mode].container}%`],
   ['--str-mix-on-container', `${containerMix[mode].onContainer}%`],
 ];
 
 const inputDeclarations: Declarations = [
+  [tokenName('radius', 'full'), '9999px'],
+  ['--str-design', 'material'],
   ...Object.entries(typeTokens).map(([name, value]) => [`--str-${name}`, value] as const),
   ...Object.entries(shapeTokens).map(([name, value]) => [`--str-${name}`, value] as const),
   ...Object.entries(motionTokens).map(
@@ -54,7 +109,7 @@ const inputDeclarations: Declarations = [
 ];
 
 /** Colors computed from the base colors: containers and the focus ring */
-const derivedColorDeclarations: Declarations = [
+export const derivedColorDeclarations: Declarations = [
   ...accentRoles.flatMap((role) => [
     [
       tokenName('color', `${role}-container`),
@@ -72,14 +127,13 @@ const derivedColorDeclarations: Declarations = [
 ];
 
 /** Sizes computed from the base size, radius and space */
-const derivedSizeDeclarations: Declarations = [
+export const derivedSizeDeclarations: Declarations = [
   ...typeSteps.map(
     (step) => [`--str-text-${step}`, `calc(var(--str-font-size) * ${typeScale[step]})`] as const
   ),
   ...radiusSteps.map(
     (step) => [tokenName('radius', step), `calc(var(--str-radius) * ${radiusScale[step]})`] as const
   ),
-  [tokenName('radius', 'full'), '9999px'],
   ...Object.entries(spaceScale).map(
     ([step, factor]) => [tokenName('space', step), `calc(var(--str-space) * ${factor})`] as const
   ),
@@ -88,18 +142,20 @@ const derivedSizeDeclarations: Declarations = [
 /** The token stylesheet (without the layer wrapper) */
 export const tokenRules = (): string =>
   [
-    block(':root', [
+    cssBlock(':root', [
+      ...seedDeclarations('light'),
       ...colorDeclarations('light'),
       ...inputDeclarations,
       ...derivedColorDeclarations,
       ...derivedSizeDeclarations,
     ]),
-    block('.dark', [
+    cssBlock('.dark', [
       ['color-scheme', 'dark'],
+      ...seedDeclarations('dark'),
       ...colorDeclarations('dark'),
       ...derivedColorDeclarations,
     ]),
-    block('.str-theme', [...derivedColorDeclarations, ...derivedSizeDeclarations]),
+    cssBlock('.str-theme', [...derivedColorDeclarations, ...derivedSizeDeclarations]),
   ].join('\n\n');
 
 /** The token stylesheet in its cascade layer, ready for a `<style>` element or a `.css` file */

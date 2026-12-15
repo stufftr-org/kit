@@ -30,3 +30,4 @@ One file per decision that is costly to reverse: what was decided, why, and what
 | [0018](0018-v2-manifests-under-new-namespace.md) | v2 manifests published under `stufftr:<id>`; v1 events stay as they are | Accepted |
 | [0019](0019-manifest-format-2-keys.md) | The keys of manifest format 2: `format`, `input`, `view`, rules, aggregations, parts | Accepted |
 | [0020](0020-declared-actions.md) | Declared actions and field actions: the `actions` key, short forms, consent, `@stufftr/ai` | Proposed |
+| [0021](0021-ignite-ui-wrapped.md) | Ignite UI for layout and controls, wrapped; our tokens share its palette | Accepted |
