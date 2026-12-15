@@ -145,7 +145,8 @@ manifests (`@stufftr/plugins/actions`), and the view of kinds 31922/31923 (`@stu
 | `event-zones`        | Timed events on the days and at the times of their own zone (`start_tzid`, else guessed from their place), e.g. a city's gigs in the city's time; the window's days stay in `time-zone` |
 | `calendar`           | One calendar (`31924:…`): its events by address, so also all-day events of clients that write no `D` tags; its maintainer's update comments apply |
 | `addresses`          | Given events by address (`31922:…`, `31923:…`), e.g. the ones the user is going to (`answersByAddress`); like `calendar`, also other clients' all-day events |
-| `kinds`, `authors`, `tagFilters` | Narrow the events, e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` |
+| `kinds`, `tagFilters` | Narrow the events, e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` |
+| `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](../../USAGE_GUIDE.md#authors-from-lists) |
 | `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled` | Passed to the feed |
 | `eventHref`          | `(address) => string`: rows link to the app's page of an event (e.g. `#/event/<naddr>`); without it a row's title opens the event under it |
 | `messages`           | `Partial<AgendaMessages>` (`DEFAULT_AGENDA_MESSAGES`) |

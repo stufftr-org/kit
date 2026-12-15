@@ -38,6 +38,7 @@ export {
 
 // Feeds: relay filters for posts and their interactions
 export {
+  asksForSomething,
   buildFeedFilters,
   buildFetchFilter,
   buildFetchFilters,

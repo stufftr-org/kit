@@ -63,6 +63,7 @@ const { events } = await publishWithHooks({
 
 | Export | Does |
 | --- | --- |
+| `asksForSomething(query)` | Whether a feed has any filter set |
 | `buildFeedFilters(query)`, `buildFetchFilter`, `buildFetchFilters`, `parseFilterTags`, `FeedQuery` | Relay filters for a feed (authors, kinds, tags, …) |
 | `manifestPostsFilter(manifest, filter?)` | The relay filter for the posts made with a manifest: its kinds and its label (`#l`: its id), so other events of those kinds stay out |
 | `interactionFilters(events, { comments, reactions })` | Relay filters for their comments and reactions, also of earlier versions (`#A`, `#a`) |

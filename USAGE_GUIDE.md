@@ -478,7 +478,9 @@ Display a feed of Nostr events. Filters go straight into the relay `REQ` (see
 **Attributes:**
 
 - `kinds` - JSON array of event kinds (e.g. `"[1, 30023]"`)
-- `authors` - JSON array of author pubkeys (hex)
+- `authors` - Whose posts: pubkeys (hex or `npub1…`), addresses of lists of people, or both, as a JSON
+  array or separated by commas, e.g. `authors="30000:<pubkey>:scene"` (see
+  [authors from lists](#authors-from-lists))
 - `ids`, `since`, `until`, `limit`, `search` - Standard filter fields
 - `filter-tags` - Tag filters as a string (e.g. `"#g:u09tvw"`); `tagFilters` takes an object
 - `manifest-ref` - Address of a published manifest to render posts with
@@ -487,6 +489,15 @@ Display a feed of Nostr events. Filters go straight into the relay `REQ` (see
 - `exclude-fields` - JSON array of field IDs to hide
 - `editable` - Edit button on the author's addressable posts
 - `hide-menu` - Posts without their "⋯" menu (see `<str-post-view>`); `menuMessages` overrides its text
+
+<a id="authors-from-lists"></a>
+**Authors from lists:** a follow set (NIP-51, kind 30000), a starter pack (39089) or a follow list
+(`3:<pubkey>:`) gives the people in its `p` tags, so an app's trusted publishers can be a list others
+maintain instead of hard-coded keys. Several lists are their union, and a list may name other lists
+with `a` tags (each moderator keeps their own). The newest versions count; the feed loads again when
+one adds or removes people. A list that isn't found or is empty shows no posts. Only public items are
+read. `<str-calendar-agenda>` takes the same; `resolvePeople(source)` of `@stufftr/signer` resolves one
+in code.
 
 **Properties:**
 

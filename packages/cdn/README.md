@@ -403,6 +403,7 @@ uses it.
   `publishSignedEvents(entries, { fallbackRelays?, ignoreDryRun? })` sends any signed events
   that way; `setPublishCapture(handler?)` hands every publish to `handler` instead of the relays
   (the outbox's capture)
+- `resolvePeople(source, { relays?, onChange? })`: the pubkeys of a people source: pubkeys, and addresses of lists of people (NIP-51), united
 - `fetchUserRelays(pubkeys, relays?)`: the NIP-65 relays of one or more users plus `relays`
   (default: `DEFAULT_RELAYS`); falls back to `relays` when no list is found
 - `getPublishRelays(pubkey, relays?)`: where to publish: the signer's write relays, the user's NIP-65 write relays and `relays` (default: `DEFAULT_RELAYS`)
@@ -814,7 +815,7 @@ pnpm dev
 
 ### Supported Filters
 
-- `authors: string[]`
+- `authors`: pubkeys, or addresses of lists of people (`30000:…`, NIP-51): [authors from lists](../../USAGE_GUIDE.md#authors-from-lists)
 - `kinds: number[]`
 - `ids: string[]`
 - `since: number` (unix timestamp)

@@ -1,0 +1,134 @@
+import type { Mock } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('./fetch', () => ({ DEFAULT_RELAYS: ['wss://default.example'], fetchEvents: vi.fn() }));
+vi.mock('./relays', () => ({
+  fetchUserRelays: vi.fn(async () => ['wss://default.example', 'wss://own.example']),
+}));
+
+import { fetchEvents } from './fetch';
+import type { FetchFilter, SignedEvent } from './index';
+import { needsResolving, parsePeople, resolvePeople } from './people';
+
+const pk = (c: string) => c.repeat(64);
+const address = (author: string, d: string) => `30000:${pk(author)}:${d}`;
+const list = (
+  author: string,
+  d: string,
+  tags: SignedEvent['tags'],
+  created_at = 1
+): SignedEvent => ({
+  id: `${author}${d}${created_at}`,
+  pubkey: pk(author),
+  sig: '',
+  kind: 30000,
+  created_at,
+  content: '',
+  tags: [['d', d], ...tags],
+});
+
+let stored: SignedEvent[] = [];
+let updates: ((events: SignedEvent[]) => void)[] = [];
+const mockFetch = fetchEvents as Mock;
+
+beforeEach(() => {
+  stored = [];
+  updates = [];
+  mockFetch.mockReset();
+  mockFetch.mockImplementation(
+    async (
+      filter: FetchFilter,
+      _relays: string[],
+      options: { onUpdate: (events: SignedEvent[]) => void }
+    ) => {
+      updates.push(options.onUpdate);
+      return stored.filter(
+        (e) => e.pubkey === filter.authors?.[0] && e.tags[0]?.[1] === filter['#d']?.[0]
+      );
+    }
+  );
+});
+
+describe('resolvePeople', () => {
+  it('unites pubkeys, lists, and the lists a list names', async () => {
+    stored = [
+      list('a', 'admins', [
+        ['a', address('b', 'mine')],
+        ['a', address('c', 'mine')],
+      ]),
+      list('b', 'mine', [
+        ['p', pk('1')],
+        ['p', pk('2')],
+      ]),
+      list('c', 'mine', [
+        ['p', pk('2')],
+        ['p', 'not-a-key'],
+      ]),
+    ];
+    const people = await resolvePeople([pk('9'), address('a', 'admins')]);
+    expect([...people].sort()).toEqual([pk('1'), pk('2'), pk('9')]);
+  });
+
+  it('ends with lists that name each other', async () => {
+    stored = [
+      list('a', 'x', [
+        ['p', pk('1')],
+        ['a', address('b', 'y')],
+      ]),
+      list('b', 'y', [
+        ['p', pk('2')],
+        ['a', address('a', 'x')],
+      ]),
+    ];
+    expect(await resolvePeople(address('a', 'x'))).toEqual([pk('1'), pk('2')]);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes the newest version, and gives no one for a list it can’t find', async () => {
+    stored = [list('a', 'x', [['p', pk('1')]], 1), list('a', 'x', [['p', pk('2')]], 2)];
+    expect(await resolvePeople(address('a', 'x'))).toEqual([pk('2')]);
+    expect(await resolvePeople(address('d', 'missing'))).toEqual([]);
+  });
+
+  it('reads from the list author’s relays unless given others', async () => {
+    await resolvePeople(address('a', 'x'));
+    expect(mockFetch.mock.calls[0]?.[1]).toContain('wss://own.example');
+    await resolvePeople(address('a', 'x'), { relays: ['wss://given.example'] });
+    expect(mockFetch.mock.calls[1]?.[1]).toEqual(['wss://given.example']);
+  });
+
+  it('tells of people a newer version adds, not of one that changes nothing', async () => {
+    stored = [list('a', 'x', [['p', pk('1')]], 1)];
+    const onChange = vi.fn();
+    await resolvePeople(address('a', 'x'), { onChange });
+    updates[0]?.([list('a', 'x', [['p', pk('1')]], 2)]);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(onChange).not.toHaveBeenCalled();
+    updates[0]?.([
+      list(
+        'a',
+        'x',
+        [
+          ['p', pk('1')],
+          ['p', pk('3')],
+        ],
+        3
+      ),
+    ]);
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith([pk('1'), pk('3')]));
+  });
+});
+
+describe('the authors attribute', () => {
+  it('takes JSON or a plain list', () => {
+    expect(parsePeople(`["${pk('a')}"]`)).toEqual([pk('a')]);
+    expect(parsePeople(`${address('a', 'x')}, ${pk('b')}`)).toEqual([address('a', 'x'), pk('b')]);
+    expect(parsePeople('[broken')).toEqual([]);
+    expect(parsePeople('')).toBeUndefined();
+  });
+
+  it('needs no lookup for pubkeys', () => {
+    expect(needsResolving([pk('a')])).toBe(false);
+    expect(needsResolving([pk('a'), address('a', 'x')])).toBe(true);
+  });
+});

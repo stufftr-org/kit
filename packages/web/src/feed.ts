@@ -7,6 +7,7 @@
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
+  asksForSomething,
   buildFeedFilters,
   buildInteractionLoadKey,
   buildReplyTarget,
@@ -21,7 +22,15 @@ import {
   publishReaction,
   type ReplyTarget,
 } from '@stufftr/posts';
-import { type FetchFilter, fetchEvents, type NostrProfile } from '@stufftr/signer';
+import {
+  type FetchFilter,
+  fetchEvents,
+  type NostrProfile,
+  needsResolving,
+  type PeopleSource,
+  parsePeople,
+  resolvePeople,
+} from '@stufftr/signer';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from './baseComponent';
@@ -57,8 +66,9 @@ export const FEED_LOAD_PROPERTIES = [
 export class NostrPostFeed extends NostrPostElement {
   static styles = [baseStyles, feedStyle];
 
-  @property({ type: Array })
-  authors?: string[];
+  /** Pubkeys, or addresses of lists of people (`30000:…`): their union (#326) */
+  @property({ converter: parsePeople })
+  authors?: PeopleSource;
 
   @property({ type: Array })
   kinds?: number[];
@@ -229,18 +239,7 @@ export class NostrPostFeed extends NostrPostElement {
   }
 
   private shouldLoad(): boolean {
-    // Only load if we have at least one meaningful filter set
-    return !!(
-      (this.authors && this.authors.length > 0) ||
-      (this.kinds && this.kinds.length > 0) ||
-      (this.ids && this.ids.length > 0) ||
-      this.since !== undefined ||
-      this.until !== undefined ||
-      (this.search && this.search.trim().length > 0) ||
-      (this.filterTags && this.filterTags.trim().length > 0) ||
-      (this.tagFilters && Object.keys(this.tagFilters).length > 0) ||
-      (this.filters && this.filters.length > 0)
-    );
+    return asksForSomething(this);
   }
 
   /** Relays to read from: explicit `relays`, else the authors' relays (see loadEvents) */
@@ -256,7 +255,6 @@ export class NostrPostFeed extends NostrPostElement {
     void this.loadInteractionsAndProfiles(events);
   }
 
-  /** Shows a load's events; the previous events (and their comments) stay until then */
   /**
    * Shows a load's events. Comments, reactions and profiles load once the load is `final`: not
    * again on every partial update, which with hundreds of events (an agenda) floods the relays
@@ -273,15 +271,30 @@ export class NostrPostFeed extends NostrPostElement {
     return true;
   }
 
+  /** The pubkeys `authors` stands for; loads again when one of its lists changes */
+  private async _people(load: number): Promise<string[] | undefined> {
+    const { authors, relays } = this;
+    if (!authors || !needsResolving(authors)) return authors as string[] | undefined;
+    const onChange = () => load === this._loadCount && void this.loadEvents();
+    return resolvePeople(authors, { relays, onChange });
+  }
+
   private async loadEvents() {
     const load = ++this._loadCount;
     this.isLoading = true;
 
     try {
+      const authors = await this._people(load);
+      if (load !== this._loadCount) return;
+      // Lists with no one in them: nobody's posts, not everybody's
+      if (this.authors?.length && !authors?.length) {
+        this._showEvents(load, []);
+        return;
+      }
       const filters = buildFeedFilters({
         filters: this.filters,
         ids: this.ids,
-        authors: this.authors,
+        authors,
         kinds: this.kinds,
         manifest: this.manifest,
         search: this.search,
@@ -304,7 +317,7 @@ export class NostrPostFeed extends NostrPostElement {
       };
       const { events, readRelays } = await fetchFeedEvents(filters, {
         relays: this.relays,
-        authors: this.authors,
+        authors,
         onUpdate,
       });
 

@@ -5,14 +5,14 @@
  */
 
 import '@stufftr/web'; // Register web components
-import type { FetchFilter } from '@stufftr/signer';
+import type { FetchFilter, PeopleSource } from '@stufftr/signer';
 import type { SignedEvent } from '@stufftr/web';
 import { forwardRef, useEffect, useRef } from 'react';
 
 // Extend HTMLElement for the web component
 interface NostrPostFeedElement extends HTMLElement {
   ids?: string[];
-  authors?: string[];
+  authors?: PeopleSource;
   kinds?: number[];
   since?: number;
   until?: number;
@@ -67,8 +67,8 @@ declare module 'react' {
 export interface NostrPostFeedProps {
   /** Filter by event ids */
   ids?: string[];
-  /** Filter by authors (pubkeys) */
-  authors?: string[];
+  /** Filter by authors: pubkeys, or addresses of lists of people (`30000:…`) */
+  authors?: PeopleSource;
   /** Filter by kinds */
   kinds?: number[];
   /** Fetch events created at or after this unix timestamp */
