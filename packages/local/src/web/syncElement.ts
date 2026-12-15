@@ -24,6 +24,7 @@ export class NostrPostSync extends StrElement {
 
   @state() _state: SyncState = { state: 'off' };
   @state() _phrase = '';
+  @state() _confirmStartNew = false;
   @state() _secrets: Array<{ name: string; label: string; synced: boolean }> = [];
   _unsubscribe?: () => void;
 
@@ -51,16 +52,18 @@ export class NostrPostSync extends StrElement {
     this._state = this.sync.state();
     this._unsubscribe = this.sync.subscribe((next) => {
       this._state = next;
+      this._confirmStartNew = false;
       void this._loadSecrets();
     });
     void this._loadSecrets();
   }
 
-  _button(label: string, onClick: () => unknown, primary = false) {
+  _button(label: string, onClick: () => unknown, tone: '' | 'primary' | 'danger' = '') {
+    const cls = tone === 'primary' ? 'str-filled' : tone === 'danger' ? 'str-danger' : '';
     return html`<button
       type="button"
-      class="str-button str-small ${primary ? 'str-filled' : ''}"
-      part=${primary ? 'button primary' : 'button'}
+      class="str-button str-small ${cls}"
+      part=${tone === 'primary' ? 'button primary' : 'button'}
       ?disabled=${!this.sync}
       @click=${onClick}
     >
@@ -141,10 +144,44 @@ export class NostrPostSync extends StrElement {
   }
 
   _choose(choice: VaultChoice): void {
+    if (choice === 'startNew' && !this._confirmStartNew) {
+      this._confirmStartNew = true;
+      return;
+    }
+    this._confirmStartNew = false;
     void this.sync?.resolveVaultChange(
       choice,
       choice === 'restorePhrase' ? this._phrase : undefined
     );
+  }
+
+  _renderVaultChanged(s: Extract<SyncState, { state: 'vaultChanged' }>) {
+    const m = this._m;
+    const heading =
+      s.relayLookup && (s.reason === 'unreachable' || s.reason === 'missing')
+        ? m.relaySummary(s.relayLookup)
+        : m.reasons[s.reason];
+    return html`<span class="str-message str-warning" part="hint">${heading}</span>
+      ${s.advice === 'useAnotherDevice' ? html`<span>${m.useAnotherDevice}</span>` : nothing}
+      ${s.options.includes('restorePhrase') ? this._phraseInput() : nothing}
+      ${
+        this._confirmStartNew
+          ? html`<span class="str-message str-warning" part="hint">${m.startNewWarning}</span>
+              <div class="str-toolbar" part="actions">
+                ${this._button(m.confirmStartNew, () => this._choose('startNew'), 'danger')}
+                ${this._button(m.cancel, () => {
+                  this._confirmStartNew = false;
+                })}
+              </div>`
+          : html`<div class="str-toolbar" part="actions">
+              ${this._button(
+                m.retry,
+                () => this.sync?.turnOn(),
+                s.reason === 'unreachable' ? 'primary' : ''
+              )}
+              ${s.options.map((choice) => this._button(m.choices[choice], () => this._choose(choice)))}
+            </div>`
+      }`;
   }
 
   /** "Connecting…", what it waits on, and after a while a way out */
@@ -167,7 +204,7 @@ export class NostrPostSync extends StrElement {
     const sync = this.sync;
     if (s.state === 'off') {
       return html`<span>${m.off}</span>
-        <div class="str-toolbar" part="actions">${this._button(m.turnOn, () => sync?.turnOn(), true)}</div>`;
+        <div class="str-toolbar" part="actions">${this._button(m.turnOn, () => sync?.turnOn(), 'primary')}</div>`;
     }
     if (s.state === 'connecting') return this._renderConnecting(s);
     if (s.state === 'signedOut') return html`<span class="note" part="hint">${m.signedOut}</span>`;
@@ -181,17 +218,10 @@ export class NostrPostSync extends StrElement {
       return html`<span>${m.actions[s.action]}</span>
         ${phrase ? this._phraseInput() : nothing}
         <div class="str-toolbar" part="actions">
-          ${this._button(m.unlock, () => sync?.unlock(phrase ? this._phrase : undefined), true)}
+          ${this._button(m.unlock, () => sync?.unlock(phrase ? this._phrase : undefined), 'primary')}
         </div>`;
     }
-    if (s.state === 'vaultChanged') {
-      return html`<span class="str-message str-warning" part="hint">${m.reasons[s.reason]}</span>
-        ${s.advice === 'useAnotherDevice' ? html`<span>${m.useAnotherDevice}</span>` : nothing}
-        ${s.options.includes('restorePhrase') ? this._phraseInput() : nothing}
-        <div class="str-toolbar" part="actions">
-          ${s.options.map((choice) => this._button(m.choices[choice], () => this._choose(choice)))}
-        </div>`;
-    }
+    if (s.state === 'vaultChanged') return this._renderVaultChanged(s);
     return html`<span class="str-message str-error" part="error">${s.message}</span>
       <div class="str-toolbar" part="actions">${this._button(m.retry, () => sync?.turnOn())}</div>`;
   }

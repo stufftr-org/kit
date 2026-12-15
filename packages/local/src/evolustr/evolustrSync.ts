@@ -8,7 +8,7 @@
 import type { createEvolu, EvoluSchema } from '@evolu/common';
 import type { ConnectResult, Evolustr, SecretCache, Status, UserAction } from '@evolustr/client';
 import type { Nip07, Relays, Signer } from '@evolustr/core';
-import { DEFAULT_RELAYS, moveLegacyKeys } from '@stufftr/signer';
+import { DEFAULT_RELAYS } from '@stufftr/signer';
 import { deviceId, notifyOutboxChanged } from '../browser/device';
 import { indexedDbStorage } from '../browser/indexedDb';
 import { localStorageSettings, moveLocalSettings } from '../browser/localSettings';
@@ -17,19 +17,21 @@ import { setRunningParts } from '../browser/running';
 import { type SettingsStore, type SyncsSetting, splitSettings } from '../settings';
 import type { OutboxItemStore } from '../storage';
 import { type SyncsItem, splitItemStore } from '../sync';
-import {
-  DEFAULT_SYNC_PARTS,
-  type PartChoices,
-  partList,
-  type SyncParts,
-  secretLabel,
-  syncRules,
-} from '../syncParts';
+import { DEFAULT_SYNC_PARTS, partList, type SyncParts, secretLabel, syncRules } from '../syncParts';
 import type { ConnectStep } from './connectSteps';
 import { deferredSettings } from './deferredSettings';
 import type { evoluItemStore, SyncEvolu } from './evoluStores';
 import type { Opened } from './open';
 import { type SignedIn, watchSignIn } from './signIn';
+import {
+  readChoices,
+  readLocalOnly,
+  remember,
+  remembered,
+  saveChoices,
+  saveLocalOnly,
+} from './syncPrefs';
+import { classifyVaultChange, connectWithRetry, type RelayLookup } from './vaultLookup';
 
 /** The user's choices when the vault on the relays changed */
 export type VaultChoice = Parameters<Evolustr['resolveVaultChange']>[0];
@@ -49,9 +51,10 @@ export type SyncState =
   | { state: 'needsUserAction'; action: UserAction }
   | {
       state: 'vaultChanged';
-      reason: 'replaced' | 'ambiguous' | 'missing';
+      reason: 'replaced' | 'ambiguous' | 'missing' | 'unreachable';
       options: readonly VaultChoice[];
       advice?: 'useAnotherDevice';
+      relayLookup?: RelayLookup;
     }
   | { state: 'error'; message: string };
 
@@ -84,6 +87,9 @@ export interface EvolustrSyncOptions {
   relays?: Relays;
   /** Where the database secret is kept on this device; default `webSecretCache()` */
   cache?: SecretCache;
+  /** Relay timeout (ms) and auto-retry delays (ms) on incomplete lookup (#677) */
+  timeoutMs?: number;
+  retryDelaysMs?: readonly number[];
   /**
    * More of Evolu's config, e.g. `transports` (the Evolu relays the database syncs through;
    * `[]` keeps it on this device)
@@ -124,8 +130,6 @@ export interface EvolustrSync {
   evolu: () => SyncEvolu | null;
 }
 
-const ON_KEY = 'stufftr:evolustr-sync';
-
 type Connecting = Extract<SyncState, { state: 'connecting' }>;
 const withStep = (state: Connecting, step: ConnectStep | undefined): Connecting => {
   const { step: _, ...rest } = state;
@@ -133,63 +137,6 @@ const withStep = (state: Connecting, step: ConnectStep | undefined): Connecting 
 };
 /** After this, "Connecting…" says the signer may be waiting for the user */
 const SLOW_CONNECT_MS = 20_000;
-const PARTS_KEY = 'stufftr:evolustr-sync:parts';
-const LOCAL_ONLY_KEY = 'stufftr:evolustr-sync:local-only';
-
-/** The user's choice on this device: on, off, or not made */
-const remembered = (): boolean | undefined => {
-  try {
-    moveLegacyKeys();
-    const value = localStorage.getItem(ON_KEY);
-    return value === null ? undefined : value === '1';
-  } catch {
-    return undefined;
-  }
-};
-
-const remember = (on: boolean): void => {
-  try {
-    localStorage.setItem(ON_KEY, on ? '1' : '0');
-  } catch {
-    // private mode: asked again next time
-  }
-};
-
-const readChoices = (): PartChoices => {
-  try {
-    moveLegacyKeys();
-    return JSON.parse(localStorage.getItem(PARTS_KEY) ?? '{}') as PartChoices;
-  } catch {
-    return {};
-  }
-};
-
-const saveChoices = (choices: PartChoices): void => {
-  try {
-    localStorage.setItem(PARTS_KEY, JSON.stringify(choices));
-  } catch {
-    // private mode: the choice holds for this page
-  }
-};
-
-/** Settings the user keeps on this device */
-const readLocalOnly = (): Set<string> => {
-  try {
-    moveLegacyKeys();
-    const names: unknown = JSON.parse(localStorage.getItem(LOCAL_ONLY_KEY) ?? '[]');
-    return new Set(Array.isArray(names) ? names.filter((n) => typeof n === 'string') : []);
-  } catch {
-    return new Set();
-  }
-};
-
-const saveLocalOnly = (names: ReadonlySet<string>): void => {
-  try {
-    localStorage.setItem(LOCAL_ONLY_KEY, JSON.stringify([...names]));
-  } catch {
-    // private mode: the choice holds for this page
-  }
-};
 
 const nostr = (): Nip07 | undefined => (globalThis as { nostr?: Nip07 }).nostr;
 
@@ -270,12 +217,8 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const handle = async (result: ConnectResult, put: Put): Promise<SyncState> => {
     if (result.state === 'ready') return becameReady(put);
     if (result.state === 'needsUserAction') return put(result);
-    return put({
-      state: 'vaultChanged',
-      reason: result.reason,
-      options: result.options,
-      ...(result.advice ? { advice: result.advice } : {}),
-    });
+    const hasPhrase = (await opened?.hasPhrase?.()) ?? false;
+    return put(classifyVaultChange(result, opened?.lastLookup?.(), hasPhrase));
   };
 
   const connect = async (): Promise<SyncState> => {
@@ -310,7 +253,13 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     const slow = setTimeout(() => {
       if (current.state === 'connecting' && !current.otherTab) set({ ...current, slow: true });
     }, SLOW_CONNECT_MS);
-    const result = await opened.client.connect().finally(() => clearTimeout(slow));
+    const active = opened;
+    const result = await connectWithRetry(
+      () => active.client.connect(),
+      () => active.lastLookup?.(),
+      () => run === generation,
+      options.retryDelaysMs
+    ).finally(() => clearTimeout(slow));
     if (run !== generation) return current;
     return result.ok
       ? handle(result.value, put)
