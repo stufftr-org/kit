@@ -8,6 +8,20 @@
 
 type Tag = readonly string[];
 
+/**
+ * Tag values by name as a relay filter's keys: `{ t: 'punk', g: ['u2fk'] }` → `{ '#t': ['punk'],
+ * '#g': ['u2fk'] }`; names without a value are left out
+ */
+export const tagFiltersOf = (tags: unknown): Record<`#${string}`, string[]> => {
+  if (typeof tags !== 'object' || tags === null) return {};
+  return Object.fromEntries(
+    Object.entries(tags).flatMap(([name, value]) => {
+      const values = [value].flat().filter((v): v is string => typeof v === 'string' && v !== '');
+      return values.length > 0 ? [[`#${name.replace(/^#/, '')}`, values] as const] : [];
+    })
+  );
+};
+
 /** True when `tag` says nothing `other` doesn't: same values, empty slots aside, and `other` is longer */
 export const isCoveredBy = (tag: Tag, other: Tag): boolean =>
   other.length > tag.length &&

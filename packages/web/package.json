@@ -27,6 +27,18 @@
     "./view": {
       "types": "./dist/view.d.ts",
       "import": "./dist/view.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
+    "./dashboard": {
+      "types": "./dist/dashboard.d.ts",
+      "import": "./dist/dashboard.js"
+    },
+    "./dashboard-composer": {
+      "types": "./dist/dashboardComposer.d.ts",
+      "import": "./dist/dashboardComposer.js"
     }
   },
   "scripts": {

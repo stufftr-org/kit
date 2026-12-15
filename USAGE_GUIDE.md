@@ -534,6 +534,31 @@ or edit it with `<str-post-composer .manifest d-tag="<d-tag>" auto-publish>`.
 `<str-dialog-button label="♥ Support">` (`@stufftr/ui`) puts it behind a button.
 `examples/support` has the whole page, with a `support-v1` manifest.
 
+#### `<str-dashboard>`
+
+A page of components as data ([MANIFEST.md](./MANIFEST.md#dashboards)), from
+`@stufftr/web/dashboard`. Import the components of the domains it may place too
+(`@stufftr/calendar/components`, …: [PLUGINS.md](./PLUGINS.md#components)); those of
+`@stufftr/web` are registered with it.
+
+- `address` (a published one, `30078:…` or `naddr1…`) or `.dashboard` (the object; JSON in the
+  attribute), `relays` (where dashboards are read), `.messages` (`DashboardMessages`)
+- `.state`: the shared values now; `str-dashboard-change` (detail `{ state }`) fires when they change
+- Parts: `container`, `message`
+
+#### `<str-dashboard-composer>`
+
+Writes a dashboard as raw JSON, from `@stufftr/web/dashboard-composer`: checked while typing, with a
+preview beside it (below it on a narrow screen). Text around the JSON is ignored, so an AI's answer
+can be pasted whole.
+
+- `.dashboard` or `address`: the one to start from; `relays`, `pubkey`, `auto-publish`, `.messages`
+  (`DashboardComposerMessages`)
+- `str-post-published` (the event) with `auto-publish`, else `str-post-submit`
+  (`{ event, dashboard }`); `str-post-form-change` (`{ dashboard, issues }`) on each change;
+  `str-post-error` (`{ message }`)
+- Parts: `container`, `input`, `error`, `button`, `primary`, `content`
+
 ### Advanced Composer Features
 
 #### Field-Level Controls

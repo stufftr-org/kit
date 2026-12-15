@@ -13,6 +13,8 @@ import { BOOKMARK_SET_KIND, BOOKMARKS_KIND } from './types';
 import './web/listInput';
 import './web/listSave';
 import './web/listView';
+// What a dashboard can place
+import './components';
 import { registerField } from '@stufftr/plugins/fields';
 import { registerView } from '@stufftr/plugins/views';
 import { registerAction } from '@stufftr/plugins/actions';

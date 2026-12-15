@@ -17,6 +17,7 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
+import { type Dashboard, isDashboard, loadDashboard } from './dashboard';
 import { ADVANCED_CODES, kindIssues } from './kindPolicy';
 import { expandField, pluginIssues } from './loaderFields';
 import { type ActionContract, actionIssues } from './manifestActions';
@@ -49,7 +50,7 @@ export interface ManifestIssue {
    * `rule-object` (a rule compares an object-valued field as a whole, `ruleWarnings`),
    * `schema-ref` (a field's schema has a `$ref` cycle or one to nothing, `schemaRefs`),
    * `schema-pattern` (a `pattern` too long, not compiling or backtracking badly, `schemaPatterns`;
-   * `detail`: the problem)
+   * `detail`: the problem); a dashboard's are in `dashboard`
    */
   code: string;
   /** Where, as a JSON pointer into the manifest (`/fields/2/mapTo`) */
@@ -64,6 +65,8 @@ export interface ManifestIssue {
 export interface LoadedManifest {
   /** The expanded manifest; undefined after a fatal issue */
   manifest?: NostrPostManifest;
+  /** Instead of a manifest, when it has a `root` and no `fields` (#458) */
+  dashboard?: Dashboard;
   issues: ManifestIssue[];
 }
 
@@ -255,6 +258,7 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
   if (record.format !== MANIFEST_FORMAT) {
     return { issues: [{ severity: 'fatal', code: 'format', path: '/format' }] };
   }
+  if (isDashboard(raw)) return remember(raw, loadDashboard(raw));
   // A manifest that `extends` others is checked and expanded once they're merged in
   if (record.extends !== undefined) return remember(raw, loadPartial(raw as NostrPostManifest));
   const checked = validateValue(raw, MANIFEST_SCHEMA);

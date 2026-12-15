@@ -5,7 +5,17 @@ import { IGNITE_DIR, igniteExternalPlugin, ignitePieces, ignitePlugin } from './
 const isWatch = process.argv.includes('--watch');
 
 /** The split build's parts (src/<name>.ts → dist/split/<name>.js); index.ts is their sum */
-const SPLIT_ENTRIES = ['base', 'plugins', 'wiki', 'calendar', 'article', 'list', 'pwa', 'sync'];
+const SPLIT_ENTRIES = [
+  'base',
+  'plugins',
+  'wiki',
+  'calendar',
+  'article',
+  'list',
+  'dashboard',
+  'pwa',
+  'sync',
+];
 
 /** Next to stufftr.js on a page, the elements both have are registered once */
 const DEFINE_ONCE = `(()=>{const r=globalThis.customElements;if(!r||r.strOnce)return;const d=r.define;r.define=function(n,c,o){if(!this.get(n))d.call(this,n,c,o)};r.strOnce=true})();`;

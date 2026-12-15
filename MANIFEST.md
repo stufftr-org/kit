@@ -28,6 +28,7 @@ Types: `NostrPostManifest`, `PostField`, `FieldInput` and `FieldMetadata` in
 - [Sections](#sections) and [aggregations](#aggregations)
 - [Alt text](#alt-text)
 - [Wiki entity manifests](#wiki-entity-manifests)
+- [Dashboards](#dashboards)
 - [Changes from format 1](#changes-from-format-1)
 
 ## Manifest
@@ -930,6 +931,99 @@ Bitcoin payments are OSM tags too, the data [BTC Map](https://btcmap.org) shows:
 A venue manifest can map them to infobox rows and link to BTC Map with
 `{ id: "btc-map", label: "BTC Map", url: "https://btcmap.org/merchant/{i:osm}", when: { field: "bitcoin", equals: "yes" } }`.
 The manifest creator's `venue-entity-v1` example does both.
+
+## Dashboards
+
+A page of components as data ([ADR-0016](./adr/0016-dashboards-as-component-trees.md),
+[ADR-0022](./adr/0022-dashboard-syntax.md)): a manifest with `root` instead of `fields`, shown by
+`<str-dashboard>` (`@stufftr/web/dashboard`).
+
+```json
+{
+  "format": 2,
+  "id": "punk-scene",
+  "version": "1.0.0",
+  "metadata": { "name": "Punk scene" },
+  "state": {
+    "genre": { "type": "string", "default": "punk" }
+  },
+  "root": {
+    "component": "str-split",
+    "input": { "startSize": "30%" },
+    "children": [
+      {
+        "component": "str-combo",
+        "slot": "start",
+        "input": {
+          "label": "Genre",
+          "single": true,
+          "options": ["punk", "ska"],
+          "value": { "$bind": "genre" }
+        },
+        "output": { "value": "genre" }
+      },
+      {
+        "component": "str-agenda",
+        "slot": "end",
+        "input": {
+          "authors": "30000:<pubkey>:venues",
+          "tags": { "t": { "$bind": "genre" } }
+        }
+      }
+    ]
+  }
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `format`, `id`, `version`, `metadata` | As in a manifest. One author's dashboard and manifest need different ids: both are stored under `stufftr:<id>` |
+| `state` | The values the components share, by key, each a JSON Schema; `default` is where it starts |
+| `root` | The outermost component |
+| `extends` | Addresses of dashboards this one builds on: their `state` and `metadata` by key, and their `root` unless it has its own |
+
+A component (`root`, and each of `children`):
+
+| Key | Meaning |
+| --- | --- |
+| `component` | Its registry id ([the built-in ones](./PLUGINS.md#components)), never an element tag |
+| `id` | A name of its own, once per dashboard |
+| `slot` | The slot of the parent's component: `start` and `end` of `str-split`, a tab's id in `str-tabs` |
+| `input` | Its inputs: fixed, or `{ "$bind": "<state key>" }`, also inside a value. One bound to a key without a value is left out |
+| `output` | The state key each output is written to. An empty value (a filter cleared) unsets the key; one outside the key's schema is ignored |
+| `visible` | A [rule](#rules)'s JSON Logic over `state.<key>`, `screen.width`, `screen.height` (the viewport, px) and `user.pubkey` (unset while nobody is signed in): shown while it holds |
+| `children` | The components inside it |
+
+Each component loads its own data; only filters and choices are shared through `state`. There are no
+values per screen size. Give two components a `visible` each instead:
+
+```json
+{ "component": "str-split", "visible": { ">=": [{ "var": "screen.width" }, 700] } }
+```
+
+`visible` is presentation only: anyone can read a published dashboard.
+
+A dashboard is given inline, or published as kind 30078 with the label `dashboard` in the namespace
+`stufftr.type` (`dashboardToEvent`, `eventToDashboard`, `fetchDashboard` and
+`DASHBOARD_TYPE_FILTER` in `@stufftr/manifest/dashboardEvents`). `loadDashboard(raw, { component })`
+(`@stufftr/manifest/dashboard`) checks it, against the components' contracts when `component`
+(`getComponent`) is given; `loadManifest` answers one as `dashboard`. Without `format`, `id` or a
+usable `root` (or `extends`), or with `fields` too, it is `fatal`. Everything else is a
+`presentation` issue, and the part it names may be left out:
+
+| Code | Means |
+| --- | --- |
+| `schema` | A key of the wrong shape |
+| `unknown-component`, `unknown-input`, `unknown-output`, `component-input` | Not registered on this page, or not in the component's contract. A bound value isn't checked against it |
+| `unknown-state`, `bind` | A key that `state` doesn't declare; a binding with other keys beside `$bind` |
+| `rule`, `rule-variable` | An unknown operator in `visible`, or a variable outside `state`, `screen` and `user` |
+| `duplicate-id`, `state-default` | An `id` used twice; a `default` outside its schema |
+| `schema-ref`, `schema-pattern` | As for [value schemas](#loading-and-issues) |
+| `too-large` | Over 300 components or 30 levels (over 200,000 characters of JSON is `fatal`) |
+| `extends-missing` | A dashboard it extends wasn't found |
+
+`@stufftr/manifest/dashboardState` has the state's logic for an app with its own renderer
+(`startState`, `boundInput`, `withValue`, `isVisible`, `propagated`).
 
 ## Changes from format 1
 

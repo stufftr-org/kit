@@ -1,6 +1,6 @@
 # ADR-0016: Dashboards are component trees
 
-- **Status:** Accepted (code not built yet; exact syntax open)
+- **Status:** Accepted; the syntax, and no values per breakpoint: [ADR-0022](0022-dashboard-syntax.md)
 - **Date:** 2026-12-11
 - **Issues:** #458, #557, #559, #645
 
