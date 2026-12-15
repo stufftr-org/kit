@@ -5,6 +5,7 @@
 
 import type { ConnectStep } from '../evolustr/connectSteps';
 import type { SyncState, VaultChoice } from '../evolustr/evolustrSync';
+import type { RelayLookup } from '../evolustr/vaultLookup';
 
 type NeedsAction = Extract<SyncState, { state: 'needsUserAction' }>['action'];
 type ChangeReason = Extract<SyncState, { state: 'vaultChanged' }>['reason'];
@@ -39,9 +40,15 @@ export interface SyncMessages {
   unlock: string;
   phraseLabel: string;
   reasons: Record<ChangeReason, string>;
+  /** Exact relay counts when a vault lookup returned nothing or timed out (#677) */
+  relaySummary: (lookup: RelayLookup) => string;
   /** Nothing on this device can restore it: use a device still signed in */
   useAnotherDevice: string;
   choices: Record<VaultChoice, string>;
+  /** Confirmation warning before replacing the vault with a new empty one */
+  startNewWarning: string;
+  confirmStartNew: string;
+  cancel: string;
   retry: string;
 }
 
@@ -93,7 +100,18 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
       "Your synced data's key on the relays was replaced by something this device doesn't trust.",
     ambiguous:
       "Your synced data's key on the relays changed, and this device can't verify the change.",
-    missing: "Your synced data's key wasn't found, or not every relay answered.",
+    missing: "Your synced data's key wasn't found on the relays.",
+    unreachable:
+      "Couldn't reach enough relays to check your synced data. Check your connection and try again.",
+  },
+  relaySummary: ({ total, answered, pending }) => {
+    if (answered.length === 0) {
+      return `No relay answered (0 of ${total}). Check your connection and try again.`;
+    }
+    if (pending.length > 0) {
+      return `${answered.length} of ${total} relays answered without your key; ${pending.length} didn't answer.`;
+    }
+    return `${answered.length} of ${total} relays answered; none has your synced data's key.`;
   },
   useAnotherDevice:
     'Open the app on a device that is still signed in: it restores the key. Then sign in here again.',
@@ -103,5 +121,9 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
     restorePhrase: 'Use recovery phrase',
     startNew: 'Start over (empty)',
   },
+  startNewWarning:
+    "Starting over creates a new empty sync vault. Any synced drafts, settings, or chat history still on another device won't be merged and could be lost.",
+  confirmStartNew: 'Yes, start over (empty)',
+  cancel: 'Cancel',
   retry: 'Try again',
 };
