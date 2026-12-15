@@ -15,7 +15,8 @@ import { type DesignSystem, designSystems } from '../../theme';
 import type { ColorMode } from '../../tokens';
 import { type IgnitePiece, loadIgnite } from './load';
 
-type Host = ReactiveControllerHost & HTMLElement;
+type Host = ReactiveControllerHost &
+  HTMLElement & { _adoptStyles: (sheets: readonly CSSStyleSheet[]) => void };
 
 /** An element's parent, through shadow roots and slots */
 const parentOf = (element: Element): Element | null =>
@@ -73,7 +74,7 @@ export function igniteScope(host: Host, piece: IgnitePiece): IgniteScope {
         if (!sheets || state.ready) return;
         state.ready = true;
         // The styles come with the library, so the wrapper itself stays small
-        host.shadowRoot?.adoptedStyleSheets.push(...sheets);
+        host._adoptStyles(sheets);
         host.requestUpdate();
       });
     },

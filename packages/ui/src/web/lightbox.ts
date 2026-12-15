@@ -85,8 +85,8 @@ export class StrLightbox extends StrElement {
 
   _renderSlide(slide: LightboxSlide) {
     return slide.media === 'video'
-      ? html`<video src=${slide.url} poster=${slide.poster ?? nothing} controls autoplay playsinline></video>`
-      : html`<img src=${slide.url} alt=${slide.alt ?? ''} referrerpolicy="no-referrer" />`;
+      ? html`<video part="media" src=${slide.url} poster=${slide.poster ?? nothing} controls autoplay playsinline></video>`
+      : html`<img part="media" src=${slide.url} alt=${slide.alt ?? ''} referrerpolicy="no-referrer" />`;
   }
 
   override render() {

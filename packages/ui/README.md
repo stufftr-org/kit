@@ -321,7 +321,7 @@ lightbox.open(1);
   template under the photo, e.g. who posted it).
 - `open(index)`, `close()`. Previous and next with buttons, arrow keys and swiping, wrapping
   around (`slideIndex(index, step, count)` in the main entry); "3 / 12"; full screen.
-- Parts: `dialog`, `button`.
+- Parts: `dialog`, `button`, `media`.
 - Messages (`LightboxMessages`): `label`, `previous`, `next`, `position(current, count)`,
   `fullScreen`, `close`.
 
@@ -461,7 +461,8 @@ html`<str-split start-size="30%" collapsible>
   <str-combo label="Genre" single .options=${['Punk', 'Jazz']}></str-combo>`;
 ```
 
-- **`<str-split>`** (`@stufftr/ui/web/split`): slots `start` and `end`; `orientation` (`horizontal`,
+- **`<str-split>`** (`@stufftr/ui/web/split`): slots `start` and `end` (several elements in one stand
+  below each other); `orientation` (`horizontal`,
   `vertical`), `start-size`, `end-size`, `start-min`, `end-min`, `start-max`, `end-max` (CSS lengths
   or percentages), `fixed`, `collapsible`, `collapsed` (`start`, `end`). Fires `str-resize`
   (`{ start, end }`, px) and `str-collapse` (`{ collapsed }`). The panes stay side by side on a narrow

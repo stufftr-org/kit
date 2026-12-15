@@ -64,6 +64,11 @@ export const igniteStyles: readonly CSSResult[] = [
       --ig-tabs-item-background: transparent;
       --ig-tabs-item-active-background: transparent;
     }
+    /* The chosen entry lies on the primary color itself: the text color that goes with it */
+    .ignite.bootstrap {
+      --ig-nav-drawer-item-active-text-color: var(--str-color-on-primary);
+      --ig-nav-drawer-item-active-icon-color: var(--str-color-on-primary);
+    }
     /* Material 3 (our reference) doesn't write buttons and tabs in capitals */
     .ignite.material {
       --ig-button-text-transform: none;

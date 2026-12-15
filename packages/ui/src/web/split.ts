@@ -37,6 +37,13 @@ export class StrSplit extends StrElement {
         box-sizing: border-box;
         user-select: text;
       }
+      /* Several things in a pane stand below each other */
+      igc-splitter::part(start-pane),
+      igc-splitter::part(end-pane),
+      .plain > div {
+        flex-direction: column;
+        gap: var(--str-space-4);
+      }
       /* As high as the panes, also where the page gives no height */
       igc-splitter[orientation='horizontal']::part(splitter-bar) {
         height: auto;

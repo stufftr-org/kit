@@ -86,6 +86,7 @@ const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateRes
       if (token.media === 'image') {
         return html`<a class="note-media" href=${token.url} target="_blank" rel="noopener noreferrer"
           ><img
+            part="media"
             src=${token.url}
             alt=""
             loading="lazy"
@@ -94,7 +95,7 @@ const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateRes
         /></a>`;
       }
       if (token.media === 'video') {
-        return html`<video class="note-media" src=${token.url} controls preload="metadata"></video>`;
+        return html`<video class="note-media" part="media" src=${token.url} controls preload="metadata"></video>`;
       }
       return renderLink(token.url);
     case 'hashtag':
