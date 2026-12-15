@@ -241,7 +241,10 @@ dependencies, installed by apps that sync). They load only when the user turns s
   after 20 s, the signer may be waiting for the user; `otherTab`: waiting while sync runs in another tab of the
   app that doesn't share its worker, from the CDN; it takes over when that closes), `ready` (with evolustr's `status`), `needsUserAction`
   (`confirmWeak`, `signerUnlock`, `passkey`, `recoveryPhrase`, `setupStrong`), `vaultChanged` (its
-  `reason` and the user's `options`) or `error` (its `message`; also when the database can't start
+  `reason`: `replaced`, `ambiguous`, `missing`, or `unreachable` when relays didn't all answer
+  even after automatic retries; `relayLookup` with per-relay counts; and the user's `options`,
+  omitting `restorePhrase` when no phrase was set and omitting `startNew` on relay failure) or
+  `error` (its `message`; also when the database can't start
   here, e.g. its SQLite file didn't load, instead of waiting at Unlock, and when sync couldn't start
   at all, e.g. its code didn't load, instead of waiting at Connecting; Retry turns it on again).
   `unlock` and `resolveVaultChange` show `connecting` (with its steps, and `slow`) while the signer
