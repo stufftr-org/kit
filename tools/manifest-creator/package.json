@@ -26,6 +26,7 @@
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-date": "workspace:*",
     "@stufftr/plugin-geo": "workspace:*",
+    "@stufftr/plugin-group": "workspace:*",
     "@stufftr/plugin-hashtag": "workspace:*",
     "@stufftr/plugin-identifier": "workspace:*",
     "@stufftr/plugin-links": "workspace:*",

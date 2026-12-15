@@ -16,6 +16,10 @@
       "types": "./dist/fieldActionPanel.d.ts",
       "import": "./dist/fieldActionPanel.js"
     },
+    "./fields": {
+      "types": "./dist/fieldsElement.d.ts",
+      "import": "./dist/fieldsElement.js"
+    },
     "./local-menu-item": {
       "types": "./dist/localMenuItem.d.ts",
       "import": "./dist/localMenuItem.js"

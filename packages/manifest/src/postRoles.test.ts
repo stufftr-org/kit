@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { coordinateEvents } from './coordinator';
 import {
   isPostRoleField,
-  isRefValue,
   parsePostRoles,
   plainTextContent,
   readPostRoles,
   roleLines,
 } from './postRoles';
+import { isRefValue } from './refValues';
 import type { NostrPostManifest, PostField } from './types';
 
 const pk = 'a'.repeat(64);

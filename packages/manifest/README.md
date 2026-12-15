@@ -36,6 +36,8 @@ Every module is its own subpath (there is no root entry):
 | `enumOptions` | Enum options: values, labels, matching |
 | `formJson` | A manifest's form data as JSON Schema, and back |
 | `postRoles` | References with a role in posts |
+| `groupFields`, `groupTable`, `groupCell`, `groupTags` | [Groups](../../MANIFEST.md#groups): a group's fields and rows, its table in plain text (written and read), one cell, its tags |
+| `visibility` | [Conditional fields](../../MANIFEST.md#conditional-fields): `visibleManifest(manifest, data)` answers the rules, `publishedFormData` leaves out what they hide |
 | `eventUpdates` | `update:<field>:<value>` comments applied to an event |
 | `nip78` | Manifests as NIP-78 events: d-tags, `a` tags, labels; the type label `["L", "stufftr.type"], ["l", "manifest", "stufftr.type"]` (`typeLabelTags`, `MANIFEST_TYPE_FILTER` to list manifests on relays); `manifestContent` (what's published: `format: 2`), `manifestAlt` (its `alt` tag) |
 | `lookup` | `fetchManifestByATag`, `fetchManifestsByATags`, `fetchManifestForEvent`, the manifest cache. Relays are asked for `stufftr:<id>` only; an old `nostr-post:<id>` link is read as that. A bare parent id is looked up by the extending manifest's author first |

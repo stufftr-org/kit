@@ -170,7 +170,7 @@ translated.
 | `mapBehavior`  | With several `mapTo` entries: `first-active` (default) or `all-active` (write to every published kind)                                            |
 | `required`     | The post can't be published without a value (empty: none, `null`, or `''` in a field that isn't a `string`; an empty optional field isn't checked against its schema)                                                                                                       |
 | `rules`        | The field's own [rules](#rules), shown at the field                                                                                               |
-| `visibility`   | `{ edit: 'visible' \| 'hidden' \| 'readonly', view: 'visible' \| 'hidden' }`                                                                      |
+| `visibility`   | `{ edit: 'visible' \| 'hidden' \| 'readonly', view: 'visible' \| 'hidden' }`, or a JSON Logic rule instead of a fixed value, see [conditional fields](#conditional-fields) |
 | `attachTo`     | Id of another field this one works on instead of showing its own input, e.g. hashtags extracted from the text field, with a button in its toolbar. Data on the field, read by its plugin's extraction (its `input` field actions); `null` in a manifest that `extends` another clears the parent's |
 | `metadata`     | Human text only, see [below](#field-metadata)                                                                                                     |
 
@@ -180,7 +180,7 @@ translated.
 | ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------- |
 | `'content'` | The event content. For NIP-78 (30078) posts a JSON object, at `path` if given | `path`: dot path, e.g. `"venue.address.city"`           |
 | `'tag'`     | A tag named `tagName`: relay-filterable                                       | e.g. `t`, `a`, `i`, `g`, `title`, `rating`. `tagExtra`: fixed elements after the value, e.g. `{ tagName: "proxy", tagExtra: ["web"] }` writes NIP-48's `["proxy", <url>, "web"]` |
-| `'table'`   | A row of the infobox table in a wiki entity's content (kind 30818 only)       | Written by `@stufftr/wiki`, not the core coordinator |
+| `'table'`   | A row of the infobox table in a wiki entity's content (kind 30818); a [group](#groups) as a table of its own, on every kind with plain text | Wiki pages are written by `@stufftr/wiki`, not the core coordinator |
 
 ## Value schemas
 
@@ -194,7 +194,7 @@ form `type` stands for a schema, so most fields need none:
 | `number`, `boolean`              | `{ "type": "number" }`, `{ "type": "boolean" }`                                          |
 | `enum`                           | `{ "enum": [...] }`, the values of `input.options`                                       |
 | `geo`, `ref`, `date`, `profile`  | `{ "$ref": "https://stufftr.org/format/2/defs#/$defs/<type>" }`: a geohash or place, an entity reference or address, a `{ start, end?, tzid? }`, a person `{ pubkey, relay?, role? }` (`FORMAT_DEFS`) |
-| `object`                         | one plugin object (`links` entries)                                                      |
+| `object`                         | one plugin object (`links` entries), or a [group](#groups)'s fields                      |
 | `<type>[]`                       | a list of them: `{ "type": "array", "items": <the type's schema> }`, e.g. `string[]`, `geo[]`, `ref[]`, `profile[]` |
 
 Each type is one value; a list is its `<type>[]`, limited by the schema's `maxItems`. Plugins that
@@ -284,8 +284,75 @@ value's schema:
 | `payment`            | `string[]` | `maxItems` (`1`: one way to pay) | `amounts` (preset amounts in sats, default `[21, 100, 1000, 5000]`). A value is what a payment method recognises: a Lightning address, an LNURL or an npub (zaps or invoices), an on-chain Bitcoin address (a QR code, with an amount when set), or an app's method. The view zaps the event's author |
 | `profile`            | `profile[]` | `maxItems` (most people) | `roles` (role suggestions, e.g. `['host', 'speaker']`), `searchRelays` (NIP-50 relays to search profiles; default `DEFAULT_SEARCH_RELAYS`). The value: `{ pubkey, role?, relay? }[]`, written as `["p", pubkey, relay, role]`. With `attachTo` a text field: `@` mentions in it (`nostr:npub…`), the people mentioned get `p` tags |
 | `venue`              | `geo[]`  | `maxItems` (`1`: one venue) | Like `geo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)). Several venues (no `maxItems: 1`) are edited as a list |
+| `group`              | `object` / `object[]` | `minItems`, `maxItems` (rows) | `fields`: the group's own fields, see [groups](#groups) |
 | `list`               | `string[]` |                        | `saveField`: the field whose wiki entity is saved (a `venue` field's page, a `wiki-entity-picker`'s entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [lists](#lists) |
 | `wiki-entity-picker` | `ref[]`  | `maxItems` (`1`: one entity) | `entityManifest`: the entity type ([reference](#referencing-entity-manifests)), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags). Without `maxItems: 1` it picks several. In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post, and the other pickers of the same `entityManifest` in the form offer them too (the same page, created once) |
+
+## Groups
+
+A field made of fields: `uiPlugin: "group"` (`@stufftr/plugin-group`), `type: "object"` for one, or
+`object[]` for a list of rows, e.g. a line-up. The fields are in `input.fields`, written like a
+manifest's; their `mapTo` is optional.
+
+```json
+{
+  "id": "lineup", "type": "object[]", "uiPlugin": "group",
+  "metadata": { "label": "Line-up" },
+  "mapTo": [{ "kind": 31923, "target": "table" }],
+  "input": {
+    "value": { "schema": { "maxItems": 20 } },
+    "fields": [
+      { "id": "band", "type": "ref", "uiPlugin": "wiki-entity-picker", "required": true,
+        "mapTo": [{ "kind": 31923, "target": "tag", "tagName": "a" }] },
+      { "id": "start", "type": "string", "uiPlugin": "text" }
+    ]
+  }
+}
+```
+
+Where it is stored, by the group's `mapTo`:
+
+| Kind                                        | `target`    | Written as                                                             |
+| ------------------------------------------- | ----------- | ---------------------------------------------------------------------- |
+| 30078, 30079 (JSON content)                 | `'content'` | The object or list as it is, at `path`                                 |
+| 1, 31922, 31923, … (plain text)             | `'table'`   | A table after the text, so any client shows it                         |
+| 30818 (wiki)                                | `'table'`   | A table after the infobox, entities as wikilinks (`[Name][d-tag]`)     |
+
+```
+| band | start |
+|---|---|
+| nostr:naddr1… | 20:00 |
+```
+
+The columns are the ids of the group's fields, so renaming a label doesn't lose data; two groups of
+one kind can't have the same columns. In the cells, options are their labels, people and pages
+`nostr:` references, dates ISO 8601, and line breaks become spaces.
+
+Relays don't search content: what must be found gets a tag as well, from the `mapTo` of the group's
+field, once per row. An `a` tag is marked with the group and field (`stufftr:lineup.band`; not on wiki
+pages), a person gets NIP-52's `p`, e.g. `"tagExtra": ["", "performer"]` for
+`["p", <pubkey>, "", "performer"]`. A group's field can't have a place in the content of its own.
+
+Rules, `required` and value schemas work in every row (messages name the row: `Band (2)`). The
+publish actions of plugins don't run for a group's fields: a page created with "+ Create" in a row
+isn't published with the post. Update comments leave groups out.
+
+## Conditional fields
+
+`visibility.edit` and `visibility.view` take a JSON Logic rule (the operators of [rules](#rules))
+instead of a fixed value: true shows the field, false hides it.
+
+```json
+{ "id": "price", "type": "number", "uiPlugin": "number",
+  "visibility": { "edit": { "==": [{ "var": "paid" }, true] } },
+  "mapTo": [{ "kind": 1, "target": "tag", "tagName": "price" }] }
+```
+
+`var` reads the post's values by field id and `constants`; in a group, the row's values first, then
+the post's. A field its `edit` rule hides has no value: it isn't required, isn't published and its
+plugin does nothing, and rules that read it find it empty. What was typed comes back when the field
+shows again. A `view` rule only changes what is shown: the value is still in the event for anyone to
+read.
 
 ## Rules
 

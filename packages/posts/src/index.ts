@@ -127,6 +127,7 @@ export {
 export {
   appliedUpdates,
   extractPrefillFromEvent,
+  manifestForEvents,
   formatPrefillAsUpdateComment,
 } from './updates';
 export { publishUpdateComment, type UpdateCommentInput } from './updatePublish';

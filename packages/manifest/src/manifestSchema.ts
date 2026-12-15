@@ -6,7 +6,7 @@
  */
 
 import { CUSTOM_PLACE_PATTERN, PLACES } from './actionTypes';
-import { UNSAFE_PATH_PATTERN } from './objectPath';
+import { UNSAFE_PATH_PATTERN, UNSAFE_SEGMENTS } from './objectPath';
 import { BASE_FIELD_TYPES } from './types';
 
 const target = {
@@ -86,6 +86,90 @@ const action = {
   },
 };
 
+/** How deep groups may hold groups */
+const GROUP_DEPTH = 3;
+
+/** A field's keys; a group's own fields (`input.fields`) are checked as fields too */
+const fieldKeys = (depth = GROUP_DEPTH): Record<string, unknown> => ({
+  type: 'object',
+  // `type`, or the value's schema (`input.value.schema`)
+  anyOf: [
+    { required: ['type'] },
+    {
+      required: ['input'],
+      properties: {
+        input: {
+          required: ['value'],
+          properties: { value: { required: ['schema'] } },
+        },
+      },
+    },
+  ],
+  properties: {
+    // `constants` is how rules read the manifest's constants (`{ "var": "constants.x" }`)
+    id: { type: 'string', minLength: 1, not: { enum: ['constants', ...UNSAFE_SEGMENTS] } },
+    // One value, or a list of them (`string[]`)
+    type: { enum: [...BASE_FIELD_TYPES, ...BASE_FIELD_TYPES.map((t) => `${t}[]`)] },
+    uiPlugin: { type: 'string', minLength: 1 },
+    input: {
+      type: 'object',
+      properties: {
+        value: { type: 'object', properties: { schema: { type: ['object', 'boolean'] } } },
+        options: {
+          type: 'array',
+          items: { anyOf: [text, { type: 'object', required: ['value'] }] },
+        },
+      },
+    },
+    mapTo: { type: 'array', minItems: 1, items: target },
+    mapBehavior: { enum: ['first-active', 'all-active'] },
+    required: { type: 'boolean' },
+    metadata: {
+      type: 'object',
+      properties: {
+        label: text,
+        placeholder: text,
+        description: text,
+        share: { enum: ['text', 'url'] },
+      },
+    },
+    // Each a fixed value, or a JSON Logic rule (#558)
+    visibility: {
+      type: 'object',
+      properties: {
+        edit: { anyOf: [{ enum: ['visible', 'hidden', 'readonly'] }, { type: 'object' }] },
+        view: { anyOf: [{ enum: ['visible', 'hidden'] }, { type: 'object' }] },
+      },
+    },
+    // `null` in a child manifest clears the parent's (`extends`)
+    attachTo: { anyOf: [text, { type: 'null' }] },
+    rules: { type: 'array', items: rule },
+  },
+  // A group (#558): an object, or a list of them, made of the fields in its `input`
+  ...(depth > 0
+    ? {
+        if: { properties: { uiPlugin: { const: 'group' } }, required: ['uiPlugin'] },
+        // biome-ignore lint/suspicious/noThenProperty: a JSON Schema keyword
+        then: {
+          required: ['input'],
+          properties: {
+            type: { enum: ['object', 'object[]'] },
+            input: {
+              required: ['fields'],
+              properties: {
+                fields: {
+                  type: 'array',
+                  minItems: 1,
+                  items: { ...fieldKeys(depth - 1), required: ['id', 'uiPlugin'] },
+                },
+              },
+            },
+          },
+        },
+      }
+    : {}),
+});
+
 export const MANIFEST_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
@@ -118,56 +202,7 @@ export const MANIFEST_SCHEMA = {
     },
     fields: {
       type: 'array',
-      items: {
-        type: 'object',
-        required: ['id', 'uiPlugin', 'mapTo'],
-        // `type`, or the value's schema (`input.value.schema`)
-        anyOf: [
-          { required: ['type'] },
-          {
-            required: ['input'],
-            properties: {
-              input: {
-                required: ['value'],
-                properties: { value: { required: ['schema'] } },
-              },
-            },
-          },
-        ],
-        properties: {
-          // `constants` is how rules read the manifest's constants (`{ "var": "constants.x" }`)
-          id: { type: 'string', minLength: 1, not: { const: 'constants' } },
-          // One value, or a list of them (`string[]`)
-          type: { enum: [...BASE_FIELD_TYPES, ...BASE_FIELD_TYPES.map((t) => `${t}[]`)] },
-          uiPlugin: { type: 'string', minLength: 1 },
-          input: {
-            type: 'object',
-            properties: {
-              value: { type: 'object', properties: { schema: { type: ['object', 'boolean'] } } },
-              options: {
-                type: 'array',
-                items: { anyOf: [text, { type: 'object', required: ['value'] }] },
-              },
-            },
-          },
-          mapTo: { type: 'array', minItems: 1, items: target },
-          mapBehavior: { enum: ['first-active', 'all-active'] },
-          required: { type: 'boolean' },
-          metadata: {
-            type: 'object',
-            properties: {
-              label: text,
-              placeholder: text,
-              description: text,
-              share: { enum: ['text', 'url'] },
-            },
-          },
-          visibility: { type: 'object' },
-          // `null` in a child manifest clears the parent's (`extends`)
-          attachTo: { anyOf: [text, { type: 'null' }] },
-          rules: { type: 'array', items: rule },
-        },
-      },
+      items: { ...fieldKeys(), required: ['id', 'uiPlugin', 'mapTo'] },
     },
     view: {
       type: 'object',

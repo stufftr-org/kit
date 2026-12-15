@@ -18,7 +18,12 @@ import {
   suggestedUpdates,
 } from '@stufftr/manifest/eventUpdates';
 import { type NostrPostManifest, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
-import { authorDisplayName, fetchLinkedEvents, truncatePubkey } from '@stufftr/posts';
+import {
+  authorDisplayName,
+  fetchLinkedEvents,
+  manifestForEvents,
+  truncatePubkey,
+} from '@stufftr/posts';
 import type { NostrProfile } from '@stufftr/signer';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -357,10 +362,11 @@ export class NostrPostView extends NostrPostElement {
     );
     const { kind, created_at, pubkey } = event;
     // Role lines (`Tasted at: nostr:naddr1…`) show as rows, not in the text
-    const roles = postRoleView(event, this.effectiveManifest);
+    const manifest = manifestForEvents(this.effectiveManifest, [event, ...this.allLinkedEvents]);
+    const roles = postRoleView(event, manifest);
     const { text: content, rows: roleRows, tags } = roles;
     const showTechnicalMeta = Boolean(this.showKind || this.showTags);
-    const manifestRenderedData = renderManifestEventData(event, this.effectiveManifest);
+    const manifestRenderedData = renderManifestEventData(event, manifest);
     const shouldUseManifestRendering =
       hasStructuredContentMappings(event, this.effectiveManifest) && Boolean(manifestRenderedData);
     const tokens = tokenizeNoteContent(content, tags);
@@ -403,7 +409,7 @@ export class NostrPostView extends NostrPostElement {
               ? manifestRenderedData
               : renderTagPlugins({
                   kind,
-                  manifest: this.effectiveManifest,
+                  manifest,
                   tags,
                   tokens,
                   excludeFields: [...(this.excludeFields ?? []), ...roles.fields],
@@ -422,7 +428,7 @@ export class NostrPostView extends NostrPostElement {
         </div>
         ${this.manifest ? nothing : renderManifestNote(this._manifestSource, { ...DEFAULT_RAW_DATA_MESSAGES, ...this.messages })}
 
-        ${renderLinkedEvents(this.allLinkedEvents, this.effectiveManifest)}
+        ${renderLinkedEvents(this.allLinkedEvents, manifest)}
         ${renderUpdateComments(
           this.interactionEvents,
           eventEditors(this.event, this.trustedEditors)

@@ -26,6 +26,7 @@ import '@stufftr/plugin-media/web';
 import '@stufftr/plugin-reference/web';
 import '@stufftr/plugin-markdown/web';
 import '@stufftr/plugin-hashtag/web';
+import '@stufftr/plugin-group/web';
 
 // ── The parts, each listing its exports (the split build's entries) ─────────
 // The bundle is their sum, so it re-exports them whole instead of listing every name twice

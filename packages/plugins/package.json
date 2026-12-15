@@ -16,6 +16,10 @@
       "types": "./dist/publish.d.ts",
       "import": "./dist/publish.js"
     },
+    "./cells": {
+      "types": "./dist/cells.d.ts",
+      "import": "./dist/cells.js"
+    },
     "./consent": {
       "types": "./dist/consent.d.ts",
       "import": "./dist/consent.js"

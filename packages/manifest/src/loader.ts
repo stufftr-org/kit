@@ -17,27 +17,23 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
-import { FORMAT_DEFS_ID } from './formatDefs';
 import { ADVANCED_CODES, kindIssues } from './kindPolicy';
+import { expandField, pluginIssues } from './loaderFields';
 import { type ActionContract, actionIssues } from './manifestActions';
 import { resolveManifest } from './manifestInheritance';
 import { bareRefIssues } from './manifestRefs';
 import { MANIFEST_SCHEMA, partialManifestSchema } from './manifestSchema';
 import { checkRule } from './rules';
 import { ruleObjectIssues } from './ruleWarnings';
-import { unsafePatterns } from './schemaPatterns';
-import { type SchemaIssue, schemaIsUsable, validateValue } from './schemaValidation';
+import { type SchemaIssue, validateValue } from './schemaValidation';
 import { structureIssues } from './structureIssues';
 import {
   type Aggregation,
-  type FieldInput,
   type FieldType,
   MANIFEST_FORMAT,
   type ManifestRule,
   type NostrPostManifest,
-  type PostField,
 } from './types';
-import { replacesShortForm } from './valueSchema';
 
 export type IssueSeverity = 'fatal' | 'event' | 'presentation' | 'warning';
 
@@ -123,7 +119,10 @@ parts.onChange(() => {
 /** Severity of a schema issue by where it is */
 const severityAt = (path: string): IssueSeverity => {
   if (/^\/(id|version|fields)?$/.test(path) || /^\/fields\/\d+$/.test(path)) return 'event';
-  if (/^\/fields\/\d+\/(metadata|visibility)/.test(path)) return 'presentation';
+  // A group's fields (`input/fields/1/…`) like the manifest's
+  if (/^(\/fields\/\d+(\/input(?=\/fields))?)+\/(metadata|visibility)/.test(path)) {
+    return 'presentation';
+  }
   if (/^\/fields\//.test(path)) return 'event';
   if (/^\/(rules|publishFormats|extends|constants)/.test(path)) return 'event';
   return 'presentation';
@@ -137,25 +136,6 @@ const schemaIssues = (issues: SchemaIssue[], prefix = ''): ManifestIssue[] =>
     keyword: issue.keyword,
     ...(issue.limit === undefined ? {} : { limit: issue.limit }),
   }));
-
-/** The short form a schema stands for (`type`), for a field written with only its schema */
-export function typeFromSchema(schema: unknown): FieldType {
-  if (typeof schema !== 'object' || schema === null) return 'string';
-  const s = schema as Record<string, unknown>;
-  const ref = typeof s.$ref === 'string' ? s.$ref : '';
-  const def = ref.startsWith(`${FORMAT_DEFS_ID}#/$defs/`) ? ref.split('/').pop() : undefined;
-  if (def === 'geo' || def === 'ref' || def === 'date' || def === 'profile') return def;
-  if (Array.isArray(s.enum)) return 'enum';
-  const type = Array.isArray(s.type) ? s.type[0] : s.type;
-  if (type === 'array') {
-    const item = typeFromSchema(s.items);
-    return (item.endsWith('[]') ? item : `${item}[]`) as FieldType;
-  }
-  if (type === 'number' || type === 'integer') return 'number';
-  if (type === 'boolean') return 'boolean';
-  if (type === 'object') return 'object';
-  return 'string';
-}
 
 const duplicates = (ids: readonly string[], path: string): ManifestIssue[] =>
   ids
@@ -176,64 +156,6 @@ function ruleIssues(rules: readonly ManifestRule[], path: string): ManifestIssue
           },
         ];
   });
-}
-
-/** The field's static input against its plugin's contract (the value's schema is the field's own) */
-function inputIssues(input: FieldInput, contract: JsonSchema, i: number): ManifestIssue[] {
-  const { value: _value, ...staticInput } = input;
-  const checked = validateValue(staticInput, contract);
-  if (checked.success) return [];
-  return checked.error
-    .filter((e) => e.location !== '/value')
-    .map((issue) => ({
-      severity: 'presentation' as const,
-      code: 'plugin-input',
-      path: `/fields/${i}/input${issue.location}`,
-      keyword: issue.keyword,
-      ...(issue.limit === undefined ? {} : { limit: issue.limit }),
-    }));
-}
-
-/** A field against its plugin: the plugin takes its type, its input fits the plugin's contract */
-function fieldPluginIssues(field: PostField, i: number, plugin: LoaderPlugin): ManifestIssue[] {
-  const issues: ManifestIssue[] = [];
-  if (![plugin.type].flat().includes(field.type)) {
-    issues.push({ severity: 'event', code: 'plugin-type', path: `/fields/${i}/uiPlugin` });
-  }
-  if (plugin.input && field.input) issues.push(...inputIssues(field.input, plugin.input, i));
-  return issues;
-}
-
-/**
- * A manifest's fields against the field plugins registered now (`getField` of
- * `@stufftr/plugins`), also for a manifest written in code: `plugin-type`, `plugin-input`
- */
-export const pluginIssues = (
-  manifest: NostrPostManifest,
-  plugin: (id: string) => LoaderPlugin | undefined
-): ManifestIssue[] =>
-  manifest.fields.flatMap((field, i) => {
-    const found = plugin(field.uiPlugin);
-    return found ? fieldPluginIssues(field, i, found) : [];
-  });
-
-function expandField(field: PostField, i: number, options: LoadOptions, issues: ManifestIssue[]) {
-  const given = field.input?.value?.schema;
-  const written = field as Partial<PostField>;
-  if (written.type !== undefined && given !== undefined && replacesShortForm(field)) {
-    issues.push({ severity: 'warning', code: 'type-and-schema', path: `/fields/${i}` });
-  }
-  if (given !== undefined && !schemaIsUsable(given)) {
-    issues.push({ severity: 'event', code: 'schema-ref', path: `/fields/${i}/input/value/schema` });
-  }
-  for (const { path, problem } of unsafePatterns(given)) {
-    const at = `/fields/${i}/input/value/schema${path}`;
-    issues.push({ severity: 'event', code: 'schema-pattern', path: at, detail: problem });
-  }
-  const type = written.type ?? typeFromSchema(given);
-  const plugin = options.plugin?.(field.uiPlugin);
-  if (plugin) issues.push(...fieldPluginIssues({ ...field, type }, i, plugin));
-  return type === written.type ? field : { ...field, type };
 }
 
 function aggregateNames(manifest: NostrPostManifest): string[] {
@@ -341,7 +263,9 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
     return { issues: [...issues, { severity: 'fatal', code: 'format', path: '/fields' }] };
   }
   const written = raw as NostrPostManifest;
-  const fields = written.fields.map((field, i) => expandField(field, i, options, issues));
+  const fields = written.fields.map((field, i) =>
+    expandField(field, `/fields/${i}`, options, issues)
+  );
   const fieldRules = fields.flatMap((field) =>
     (field.rules ?? []).map((rule) => ({ ...rule, field: field.id }))
   );

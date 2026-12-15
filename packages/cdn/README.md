@@ -148,6 +148,7 @@ release pinned at `ui/<version>/ui.css` with its SHA-256 sums and SRI hashes:
 The plugins and their UI elements are also registered:
 
 - **Stars** — `@stufftr/plugin-stars`
+- **Group** — `@stufftr/plugin-group`: a field made of fields, once or as rows
 - **Geo** — `@stufftr/plugin-geo`
 - **Date** — `@stufftr/plugin-date`: dates and times, NIP-52 date tags
 - **Calendar** — `@stufftr/calendar`: `<str-calendar-agenda>`, `<str-calendar-event>`, RSVP,

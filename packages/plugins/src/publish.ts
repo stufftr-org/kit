@@ -12,6 +12,7 @@
 import type { NostrTag } from '@stufftr/core/nostr/event';
 import { eventFitsAll, outputContracts } from '@stufftr/manifest/manifestActions';
 import type { ActionOutput, ManifestAction, NostrPostManifest } from '@stufftr/manifest/types';
+import { publishedFormData } from '@stufftr/manifest/visibility';
 import {
   type Action,
   fieldActions,
@@ -100,10 +101,14 @@ export const publishSteps = (
   manifest: NostrPostManifest,
   formData: Record<string, unknown>,
   trigger: Trigger
-): PublishStep[] => [
-  ...declaredSteps(manifest, formData, trigger),
-  ...fieldSteps(manifest, formData, trigger),
-];
+): PublishStep[] => {
+  // A field hidden by its visibility rule has no value: nothing runs for it (#558)
+  const published = publishedFormData(manifest, formData);
+  return [
+    ...declaredSteps(manifest, published, trigger),
+    ...fieldSteps(manifest, published, trigger),
+  ];
+};
 
 /** Whether a step runs its side effects: required, else the user's choice, else its default */
 export const stepEnabled = (s: PublishStep, choices: Record<string, boolean> = {}): boolean =>

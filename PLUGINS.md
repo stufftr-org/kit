@@ -515,6 +515,14 @@ interface FieldPlugin {
 }
 ```
 
+### In a group's table
+
+A [group](./MANIFEST.md#groups) in plain text writes each value as `serializeValue` does for a tag and
+reads it with `deserializeValue`; without them, objects are JSON. A plugin whose values should be
+readable there needs both. `pluginCells` (`@stufftr/plugins/cells`) passes them to
+`@stufftr/manifest/groupTable`. Consent settings of a group's fields are asked at the group;
+publish actions don't run in groups.
+
 ### Consent settings
 
 ```ts
@@ -729,6 +737,7 @@ When a plugin reads a new key, add it there.
 | Package                        | ID          | Type     | Description                                                                      |
 | ------------------------------ | ----------- | -------- | -------------------------------------------------------------------------------- |
 | `@stufftr/plugin-stars`     | `stars`     | `number` | Interactive star rating (its number of stars: the schema's `maximum`)                    |
+| `@stufftr/plugin-group`     | `group`     | `object`, `object[]` | A field made of fields ([groups](./MANIFEST.md#groups)): a form per row with Add, Move and Remove, a table in views, each cell by its field's own plugin |
 | `@stufftr/plugin-geo`       | `geo`       | `geo`    | Map location picker using Leaflet/OpenStreetMap (NIP-52 geohash), "Use my location" on the map; a place picked from the search comes with its name (`str-value-changed` `detail.label`); `.messages` (`DEFAULT_GEO_MESSAGES`) |
 | `@stufftr/plugin-date`      | `date`      | `date`   | Date or date and time with time zone; on NIP-52 calendar events (31922/31923) also `end`, `start_tzid`/`end_tzid` and `D` day tags (the events themselves: `@stufftr/calendar`). Text overridable through `messages` (`DateMessages`, `DEFAULT_DATE_MESSAGES`) |
 | `@stufftr/plugin-qr`        | `qr`        | `string[]` | QR codes of payment and share URIs (`lightning:`, `bitcoin:`, `nostr:`, `https:`), made locally (`qrSvg`), with Copy and an Open link |

@@ -65,6 +65,7 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
     import('@stufftr/plugin-media/web');
     import('@stufftr/plugin-reference/web');
     import('@stufftr/plugin-markdown/web');
+    import('@stufftr/plugin-group/web');
     import('@stufftr/plugin-hashtag/web');
     import('@stufftr/plugin-venue/web');
     // RSVP, Add to calendar and .ics on calendar events

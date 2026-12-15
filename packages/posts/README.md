@@ -137,6 +137,7 @@ preset when they sync.
 
 | Export | Does |
 | --- | --- |
+| `manifestForEvents(manifest, events)` | The manifest with its visibility rules answered for a post's values, to show it |
 | `extractPrefillFromEvent(event, manifest)` | An event's values as form data, to edit it in a composer |
 | `formatPrefillAsUpdateComment(manifest, kind, values, original)` | The update comment for the changed values |
 | `publishUpdateComment({ event, manifest, values, original })` | Publishes it; a `Result` with the comment, or nothing when no value changed |

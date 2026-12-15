@@ -1,6 +1,7 @@
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import { inputFields } from '@stufftr/manifest/manifestActions';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { visibleManifest } from '@stufftr/manifest/visibility';
 import { getField } from '@stufftr/plugins/fields';
 import { SIGNING_EVENT, type SigningDetail } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -389,7 +390,7 @@ export class NostrWikiComposer extends StrElement {
         ${this._renderDisambiguation()}
 
         <div class="wiki-fields">
-          ${inputFields(consent.manifest).map(
+          ${inputFields(visibleManifest(consent.manifest, this._formData)).map(
             (f) =>
               html`${consent.atField(f.id)}${consent.off(f.id) ? nothing : this._renderField(f)}`
           )}

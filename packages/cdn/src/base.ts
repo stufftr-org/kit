@@ -12,6 +12,7 @@ import '@stufftr/web';
 import '@stufftr/list/stub';
 import '@stufftr/plugin-date/stub';
 import '@stufftr/plugin-geo/stub';
+import '@stufftr/plugin-group/stub';
 import '@stufftr/plugin-hashtag/stub';
 import '@stufftr/plugin-identifier/stub';
 import '@stufftr/plugin-links/stub';

@@ -13,12 +13,13 @@ import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import type { Result } from '@stufftr/core/helpers/result';
 import { optionValue } from './enumOptions';
 import { formatDef } from './formatDefs';
-import { type SchemaMessages, schemaIssueText } from './schemaMessages';
-import { validateValue } from './schemaValidation';
+import { groupFields, isGroupField, rowLabel } from './groupFields';
+import { DEFAULT_SCHEMA_MESSAGES, type SchemaMessages, schemaIssueText } from './schemaMessages';
+import { type SchemaIssue, validateValue } from './schemaValidation';
 import type { BaseFieldType, FieldType, PostField, ValidationError } from './types';
 
 /** What a field's value schema is made of: its short form `type` and its `input` */
-export type ValueField = Pick<PostField, 'type' | 'input'>;
+export type ValueField = Pick<PostField, 'type' | 'input'> & Partial<Pick<PostField, 'uiPlugin'>>;
 
 type SchemaObject = { readonly [keyword: string]: unknown };
 
@@ -41,6 +42,20 @@ export const isListType = (type: FieldType | undefined): boolean => !!type?.ends
 export const baseType = (type: FieldType): BaseFieldType =>
   (isListType(type) ? type.slice(0, -2) : type) as BaseFieldType;
 
+/** One row of a group: its fields' values by id (#558) */
+const groupSchema = (field: ValueField): SchemaObject => {
+  const fields = groupFields(field);
+  const required = fields.filter((sub) => sub.required && !hasRule(sub)).map((sub) => sub.id);
+  return {
+    type: 'object',
+    properties: Object.fromEntries(fields.map((sub) => [sub.id, valueSchema(sub)])),
+    ...(required.length ? { required } : {}),
+  };
+};
+
+/** A field a rule may hide is required only while it's shown (`groupRequiredErrors`) */
+const hasRule = (field: PostField): boolean => typeof field.visibility?.edit === 'object';
+
 /** The schema of one value of the field's short form */
 function oneValue(field: ValueField): SchemaObject {
   const base = field.type === undefined ? undefined : baseType(field.type);
@@ -57,7 +72,7 @@ function oneValue(field: ValueField): SchemaObject {
     case 'profile':
       return formatDef(base);
     case 'object':
-      return { type: 'object' };
+      return isGroupField(field) ? groupSchema(field) : { type: 'object' };
     default:
       return { type: 'string' };
   }
@@ -123,6 +138,22 @@ export const listValue = (value: unknown): unknown[] =>
 /** The field's default value (`default` of its schema), prefilled in composers */
 export const fieldDefault = (field: ValueField): unknown => schemaKeyword(field, 'default');
 
+/** An issue in words; in a group with the field it's in and its row: `Start (2): Must be …` */
+function issueText(field: PostField, issue: SchemaIssue, messages?: SchemaMessages): string {
+  const text = schemaIssueText(issue, messages);
+  if (!isGroupField(field)) return text;
+  const path = issue.location.split('/').slice(1);
+  const row = isListField(field) ? Number(path.shift() ?? Number.NaN) : Number.NaN;
+  const [missing] = issue.keyword === 'required' ? [issue.limit].flat() : [];
+  const sub = groupFields(field).find((f) => f.id === (path[0] ?? missing));
+  if (!sub) return text;
+  const label = rowLabel(sub.metadata?.label || sub.id, Number.isNaN(row) ? undefined : row);
+  const inner = { ...issue, location: `/${path.slice(1).join('/')}` };
+  return missing === undefined || path.length > 0
+    ? `${label}: ${issueText(sub, inner, messages)}`
+    : `${label}: ${(messages ?? DEFAULT_SCHEMA_MESSAGES).requiredValue ?? 'Required'}`;
+}
+
 /** Checks a value against the field's contract; the first issue in words, if it fails */
 export function validateFieldValue(
   field: PostField,
@@ -140,7 +171,7 @@ export function validateFieldValue(
     success: false,
     error: {
       field: field.id,
-      message: issue ? schemaIssueText(issue, messages) : 'Invalid value',
+      message: issue ? issueText(field, issue, messages) : 'Invalid value',
       code: 'INVALID_VALUE',
     },
   };

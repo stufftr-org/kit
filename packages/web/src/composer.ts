@@ -419,7 +419,7 @@ export class NostrPostComposer extends NostrPostElement {
 
   render() {
     const consent = this._consent;
-    const manifest = consent.manifest;
+    const manifest = consent.shown;
     const selectableFormats = getSelectablePublishFormats(manifest);
 
     const ctx: Omit<FieldRenderContext, 'attachedByTarget'> = {

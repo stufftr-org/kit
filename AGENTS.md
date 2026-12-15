@@ -128,7 +128,8 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 - `@stufftr/embed`: components as snippets and pages. On top of everything: it may depend on `web`
   and the domains, and nothing but apps and `cdn` depends on it.
 - `@stufftr/plugin-*`: field plugins, one `uiPlugin` field type each (main entry: the field's logic;
-  `/web`: its input and view).
+  `/web`: its input and view). `plugin-group` renders its rows with `web`'s `<str-post-fields>`, so
+  its `/web` depends on `web`.
 - `@stufftr/<domain>` (`wiki`, `calendar`, `list`): a NIP or domain of its own: its kinds, reading
   and publishing, event actions, and its own elements. Domains plug into `web` through
   `@stufftr/plugins` (`registerView`, `registerAction`, `registerField`) and `@stufftr/manifest/registered` (entity manifests), and may
