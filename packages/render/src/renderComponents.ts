@@ -71,7 +71,6 @@ registerComponent({
       postType,
       address: { type: 'string', description: 'One post by its address, shown in view mode' },
       thread: flag,
-      hideSections: flag,
       relays: texts,
       // The post's contract (#691): names of the envelope's rules, or rules written here
       rules: { type: 'array', items: { anyOf: [text, rule] } },
@@ -87,7 +86,7 @@ registerComponent({
       // A template (#698): `{ "pattern": "${name} at ${venue}", "mode": "text" }`
       alt: TEMPLATE_SCHEMA,
     },
-    { bindable: ['postType', 'address', 'thread', 'hideSections', 'relays'] }
+    { bindable: ['postType', 'address', 'thread', 'relays'] }
   ),
 });
 

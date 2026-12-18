@@ -6,7 +6,6 @@
  * - <str-calendar-agenda>: events of a date window or a month, by day
  * - <str-calendar-event>: one event by address, also the kind view of 31922/31923: a post
  *   linking an event shows it
- * - the `agenda` view of page sections (`sections` of a manifest)
  * - event actions on events made with calendar manifests: RSVP (<str-rsvp>), Add to calendar
  *   (<str-calendar-save>), `.ics` (<str-ics-download>)
  */
@@ -22,7 +21,6 @@ import './web/calendarEvent';
 import './web/rsvpButtons';
 import './web/calendarSave';
 import './web/icsDownload';
-import './web/sectionAgenda';
 // What a dashboard can place
 import './components';
 import { registerView } from '@stufftr/plugins/views';
@@ -32,12 +30,6 @@ registerView({
   id: 'str-calendar-event',
   target: { kinds: [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND] },
   tagName: 'str-calendar-event',
-});
-// A page section's `agenda` view (`sections` of a manifest), e.g. an artist's gigs
-registerView({
-  id: 'str-calendar-section-agenda',
-  target: { section: 'agenda' },
-  tagName: 'str-calendar-section-agenda',
 });
 registerAction({
   id: 'str-rsvp',
@@ -68,5 +60,4 @@ export { DEFAULT_CALENDAR_SAVE_MESSAGES } from './web/calendarMessages';
 export { StrIcsDownload } from './web/icsDownload';
 export { DEFAULT_ICS_MESSAGES, type IcsMessages } from './web/icsMessages';
 export { StrRsvp } from './web/rsvpButtons';
-export { NostrCalendarSectionAgenda } from './web/sectionAgenda';
 export { DEFAULT_RSVP_MESSAGES, type RsvpMessages } from './web/rsvpMessages';

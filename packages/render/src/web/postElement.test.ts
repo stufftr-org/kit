@@ -3,7 +3,9 @@ import type { Spec } from '@json-render/core';
 import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
 import { gigManifest, reviewManifest } from '@stufftr/manifest/formatExamples';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it, vi } from 'vitest';
+import { registerManifestAt } from '../byAddress';
 import type { RenderComponent } from '../components';
 import type { PublishOutcome, PublishRequest } from '../post';
 import './postElement';
@@ -211,5 +213,59 @@ describe('<str-post-form> in <str-render>', () => {
     await postOf(el).updateComplete;
     expect(postOf(el).mode).toBe('view');
     expect(postOf(el).shadowRoot?.querySelector('button')).toBeNull();
+  });
+});
+
+describe('<str-post-form> with an address: an entity page (#698)', () => {
+  const pk = 'b'.repeat(64);
+  const version = (created_at: number, rating: number): SignedEvent => ({
+    id: String(created_at).padStart(64, '0'),
+    pubkey: pk,
+    sig: 's',
+    kind: 30078,
+    created_at,
+    content: JSON.stringify({ rating }),
+    tags: [
+      ['d', 'review-1'],
+      ['l', 'venue-review-page', 'stufftr'],
+    ],
+  });
+
+  const page = async (props: Partial<StrPostForm>) => {
+    const el = document.createElement('str-post-form');
+    Object.assign(el, { mode: 'view', ...props });
+    document.body.append(el);
+    for (let i = 0; i < 4; i++) {
+      await settle();
+      await el.updateComplete;
+    }
+    return el;
+  };
+
+  it("draws its post type with the newest version's values and the page as /host/event", async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    // The post type the event names (its label), the post's versions as the app has them
+    const el = await page({ events: [version(1, 2), version(2, 5)] });
+    const render = el.shadowRoot?.querySelector('str-render') as StrRender;
+    expect(render.state).toEqual({ post: { rating: 5 } });
+    expect(render.host).toEqual({
+      mode: 'view',
+      event: {
+        address: `30078:${pk}:review-1`,
+        id: version(2, 5).id,
+        links: [`30078:${pk}:review-1`],
+      },
+    });
+    expect(render.spec?.root).toBe('post');
+    // Its lists' "Add" goes through the page's <str-compose-linked>
+    expect(render.closest('str-compose-linked')).not.toBeNull();
+    unregister();
+  });
+
+  it('says so when the post is not found', async () => {
+    const el = await page({ events: [] });
+    expect(el.shadowRoot?.querySelector('[part="error"]')?.textContent).toContain(
+      'This post couldn’t be loaded.'
+    );
   });
 });

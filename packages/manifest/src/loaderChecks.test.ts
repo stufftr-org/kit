@@ -90,15 +90,11 @@ describe('references by bare id (#651)', () => {
   const address = '30078:abc:stufftr:venue';
 
   it('warns at each reference that is not pinned to an author', () => {
-    const raw = {
-      ...JSON.parse(JSON.stringify(parent)),
-      view: { sections: [{ id: 'reviews', add: { manifest: 'review' } }] },
-    };
+    const raw = JSON.parse(JSON.stringify(parent));
     raw.fields[0].input = { wikiEntity: 'venue', entityManifest: address };
     const warnings = loaded(raw).issues.filter((i) => i.code === 'bare-ref');
     expect(warnings.map((i) => [i.severity, i.path, i.detail])).toEqual([
       ['warning', '/fields/0/input/wikiEntity', 'venue'],
-      ['warning', '/view/sections/0/add/manifest', 'review'],
     ]);
   });
 

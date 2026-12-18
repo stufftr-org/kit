@@ -38,29 +38,41 @@ npm install @stufftr/core
 
 ```typescript
 import { coordinateEvents } from "@stufftr/manifest/coordinator";
-import { validateManifest } from "@stufftr/manifest/manifest";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { Envelope } from "@stufftr/manifest/envelope";
+import { loadEnvelope } from "@stufftr/manifest/envelopeLoader";
 
-// 1. Define your manifest
-const manifest: NostrPostManifest = {
+// 1. Define your manifest: an envelope around a json-render spec (MANIFEST.md)
+const envelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "my-app-v1",
   version: "1.0.0",
-  publishFormats: [{ id: "note", label: "Note", kinds: [1], default: true }],
-  fields: [
+  metadata: { name: "My app's post" },
+  body: [
     {
-      id: "content",
-      type: "string",
-      uiPlugin: "textarea",
-      mapTo: [{ kind: 1, target: "content" }],
-      required: true,
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "note", label: "Note", kinds: [1], default: true }] },
+            children: ["content"],
+          },
+          content: {
+            type: "StrTextarea",
+            props: { type: "string", mapTo: [{ kind: 1, target: "content" }], required: true },
+            children: [],
+          },
+        },
+      },
     },
   ],
 };
 
-// 2. Validate manifest
-const validation = validateManifest(manifest);
-if (!validation.success) {
-  throw new Error(validation.error);
+// 2. Load it: the post headless code reads, and the issues found
+const { post: manifest, issues } = loadEnvelope(envelope);
+if (!manifest || issues.some((i) => i.severity === "fatal" || i.severity === "event")) {
+  throw new Error(issues.map((i) => `${i.code} ${i.path}`).join("; "));
 }
 
 // 3. Create events from form data
@@ -87,7 +99,7 @@ Creates unsigned Nostr events based on manifest and form data.
 
 **Parameters:**
 
-- `manifest: NostrPostManifest` - Your manifest definition
+- `manifest: NostrPostManifest` - The post of your manifest (`loadEnvelope(envelope).post`, or `builtInPost(envelope)`)
 - `formData: Record<string, unknown>` - Form data matching manifest fields
 - `options: { pubkey: string, createdAt: number }` - Event metadata
 
@@ -105,7 +117,7 @@ Creates unsigned Nostr events based on manifest and form data.
 
 #### `validateManifest(manifest)`
 
-Validates a manifest structure.
+Validates a loaded post's structure (`loadEnvelope` runs it, with the envelope's own checks).
 
 **Parameters:**
 
@@ -285,7 +297,7 @@ Create and publish Nostr posts.
 - `hide-header` - Leave out the manifest's name and description above the form (e.g. a reply box)
 - `reply-to-event-id`, `reply-to-pubkey`, `root-event-id`, `root-pubkey`, `root-address` (an addressable root: the reply is a NIP-22 comment, kind 1111), `show-reply-target`, `editable-reply-target` - Replies
 - `drafts` - Offer "Save draft": the form goes to the outbox (`@stufftr/local`), unsigned, with its photos to upload later
-- `setComposerDefaults({ drafts?, schedule?, uploadLater? })` (`@stufftr/web`) turns these on for every composer the page creates, also those packages open themselves (a section's "Add" dialog); a composer's own attributes still decide for it
+- `setComposerDefaults({ drafts?, schedule?, uploadLater? })` (`@stufftr/web`) turns these on for every composer the page creates, also those packages open themselves (a list's "Add" dialog, `composeLinked`); a composer's own attributes still decide for it
 - `upload-later` - Offer "Upload later, on wifi" in media fields: the post waits in the outbox until its photos are up
 - `advanced` - Advanced mode: the manifest may publish any kind and a custom `d` tag on kind 30078 (normal mode allows only the kinds in MANIFEST.md, Kinds in normal mode); the signer stays the last check
 - `schedule` - Offer "Publish at": the post is signed now and waits in the outbox until then (sent while the app is open, else when it opens; `ensureOutboxRunner()` at app start)
@@ -332,6 +344,7 @@ composer.addEventListener("str-post-submit", async (e) => {
 
 <script type="module">
   import '@stufftr/web';
+  import { builtInPost } from '@stufftr/manifest/envelopeLoader';
 
   const composer = document.getElementById('composer');
 
@@ -339,15 +352,14 @@ composer.addEventListener("str-post-submit", async (e) => {
     console.log('Published:', e.detail);
   });
 
-  // Set manifest programmatically
-  composer.manifest = {
+  // Set manifest programmatically: the post of an envelope
+  composer.manifest = builtInPost({
+    $schema: "stufftr:manifest@0.1.0",
     id: "custom-v1",
     version: "1.0.0",
-    publishFormats: [
-      { id: "default", label: "Default", kinds: [1], default: true },
-    ],
-    fields: [...]
-  };
+    metadata: { name: "Custom post" },
+    body: [{ format: "json-render@0.24", spec: { root: "post", elements: { post: { type: "StrPost", props: {}, children: [...] }, ... } } }],
+  });
 </script>
 ```
 
@@ -373,10 +385,10 @@ Display a single Nostr event with automatic field rendering based on manifest.
 
 **Field Visibility**
 
-The view component respects `visibility.view` settings from the manifest:
+A field's element is shown unless its `visible` condition says otherwise ([MANIFEST.md](./MANIFEST.md#showing-and-hiding)):
 
-- `visibility.view = "visible"` (default) — Field is shown to viewers
-- `visibility.view = "hidden"` — Field is hidden from viewers (e.g., author draft notes)
+- no `visible` (default) — Field is shown to viewers
+- `"visible": { "$state": "/host/mode", "neq": "view" }` — Field is shown while composing, not to viewers (e.g., author draft notes)
 
 **Inline Editing**
 
@@ -419,7 +431,9 @@ viewer.interactionEvents = updateCommentReplies; // kind-1 events from same pubk
 ```html
 <str-post-view id="viewer" editable show-tags="true"></str-post-view>
 
-<script>
+<script type="module">
+  import { builtInPost } from "https://stufftr-org.github.io/kit/stufftr.js";
+
   const viewer = document.getElementById("viewer");
 
   // Optional: intercept the edit request instead of using the built-in composer
@@ -428,22 +442,32 @@ viewer.interactionEvents = updateCommentReplies; // kind-1 events from same pubk
     console.log("Edit requested for", e.detail.event);
   });
 
-  viewer.manifest = {
+  viewer.manifest = builtInPost({
+    $schema: "stufftr:manifest@0.1.0",
     id: "review-v1",
     version: "1.0.0",
-    publishFormats: [
-      { id: "default", label: "Default", kinds: [1], default: true },
-    ],
-    fields: [
+    metadata: { name: "Review" },
+    body: [
       {
-        id: "review",
-        type: "string",
-        uiPlugin: "textarea",
-        mapTo: [{ kind: 1, target: "content" }],
-        visibility: { view: "visible" },
+        format: "json-render@0.24",
+        spec: {
+          root: "post",
+          elements: {
+            post: {
+              type: "StrPost",
+              props: { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] },
+              children: ["review"],
+            },
+            review: {
+              type: "StrTextarea",
+              props: { type: "string", mapTo: [{ kind: 1, target: "content" }] },
+              children: [],
+            },
+          },
+        },
       },
     ],
-  };
+  });
 
   viewer.event = {
     id: "...",
@@ -530,12 +554,12 @@ On a page, `StrFeed` and `StrAgenda` show the bar, and the host app locks them w
 
 #### A support page (a manifest, no special component)
 
-A page of ways to support a person or project is a post like any other: one addressable event of theirs (e.g. kind 30078 with a fixed d-tag) made with a manifest whose fields are plugins:
-- a Markdown intro;
-- `payment`: Lightning zaps and invoices, on-chain Bitcoin;
-- `links`: tip pages as their own buttons.
+A page of ways to support a person or project is a post like any other: one addressable event of theirs (e.g. kind 30078 with a fixed d-tag) made with a manifest whose fields are components:
+- `StrMarkdown`: an intro;
+- `StrPayment`: Lightning zaps and invoices, on-chain Bitcoin;
+- `StrLinks`: tip pages as their own buttons.
 
-`view.layout: 'cards'` shows the ways to pay as one grid of cards; a payment view zaps the event's author.
+A payment view zaps the event's author.
 Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, and create or edit it with `<str-post-composer .manifest d-tag="<d-tag>" auto-publish>`.
 `<str-dialog-button label="♥ Support">` (`@stufftr/ui`) puts it behind a button.
 `examples/support` has the whole page, with a `support-v1` manifest.
@@ -564,44 +588,30 @@ Text around the JSON is ignored, so an AI's answer can be pasted whole.
 
 Control field visibility at two levels:
 
-1. **Manifest-level** (permanent): Define in your manifest via `visibility` property
+1. **Manifest-level** (permanent): an element's `visible` condition in your manifest
 2. **Component-level** (runtime): Control at the component via HTML attributes or JavaScript properties
 
 ##### Approach 1: Manifest-Level Visibility (Recommended)
 
-Define permanent field visibility rules in your manifest:
+Show and hide fields in your manifest with `visible` ([MANIFEST.md](./MANIFEST.md#showing-and-hiding)); an element without it is always shown:
 
 ```typescript
-const manifest: NostrPostManifest = {
-  id: "venue-review-v1",
-  fields: [
-    {
-      id: "review",
-      type: "string",
-      visibility: {
-        edit: "visible", // Author can edit
-        view: "visible", // Viewers can see
-      },
-    },
-    {
-      id: "geohash", // Derived from OSM, don't ask user
-      type: "geo",
-      visibility: {
-        edit: "hidden", // Hide from form
-        view: "hidden", // Don't repeat in view
-      },
-    },
-    {
-      id: "author_id", // Pre-filled, can't change
-      type: "string",
-      visibility: {
-        edit: "readonly", // Visible but read-only
-        view: "visible",
-      },
-    },
-  ],
+const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
+
+// Elements of the envelope's spec
+const elements = {
+  review: field("StrTextarea", { label: "Review", type: "string", mapTo: [{ kind: 1, target: "content" }] }),
+  // Derived from OSM, don't ask user, don't repeat in view
+  geohash: { ...field("StrGeo", { type: "geo", mapTo: [{ kind: 1, target: "tag", tagName: "g" }] }), visible: false },
+  // Shown while composing, not in the view
+  notes: {
+    ...field("StrTextarea", { label: "Notes", type: "string", mapTo: [{ kind: 1, target: "tag", tagName: "notes" }] }),
+    visible: { $state: "/host/mode", neq: "view" },
+  },
 };
 ```
+
+`visible` only shows and hides; a field that is shown but can't be changed is the composer's `readonlyFields` (below).
 
 ##### Approach 2: Component-Level Control (Runtime Override)
 
@@ -673,9 +683,9 @@ export function ReviewForm() {
 
 | Scenario            | Use                                                         | Reason                                       |
 | ------------------- | ----------------------------------------------------------- | -------------------------------------------- |
-| Draft-only fields   | Manifest `visibility.view = "hidden"`                       | Permanent business rule                      |
-| Admin/system fields | Manifest `visibility.edit = "readonly"`                     | Always read-only                             |
-| OSM-derived data    | Manifest `visibility.edit = "hidden"` + Component `prefill` | User doesn't enter; filled programmatically  |
+| Draft-only fields   | Manifest `visible: { "$state": "/host/mode", "neq": "view" }` | Permanent business rule                    |
+| Admin/system fields | Component `readonlyFields` + `prefill`                      | Shown, not editable                          |
+| OSM-derived data    | Manifest `visible: false` + Component `prefill`             | User doesn't enter; filled programmatically  |
 | Conditional display | Component `excludeFields`/`readonly-fields`                 | Runtime decision (user role, context)        |
 | Default values      | The value schema's `default` in manifest                   | Static defaults                              |
 | Dynamic pre-fill    | Component `prefill`                                         | Data from context (OSM, previous post, etc.) |
@@ -685,28 +695,25 @@ export function ReviewForm() {
 Define default field values in the manifest itself, as the `default` of the field's value schema:
 
 ```typescript
-const manifest: NostrPostManifest = {
-  id: "post-v1",
-  version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [1], default: true },
-  ],
-  fields: [
-    {
-      id: "title",
-      type: "string",
-      uiPlugin: "textarea",
-      input: { value: { schema: { default: "Untitled Post" } } }, // ← Sets default
-      mapTo: [{ kind: 1, target: "content" }],
-    },
-    {
-      id: "rating",
-      type: "number",
-      uiPlugin: "stars",
-      input: { value: { schema: { minimum: 1, maximum: 5, default: 3 } } },
-      mapTo: [{ kind: 1, target: "rating-tag" }], // ← Pre-selected rating
-    },
-  ],
+const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
+
+// Elements of the envelope's spec
+const elements = {
+  post: {
+    type: "StrPost",
+    props: { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] },
+    children: ["title", "rating"],
+  },
+  title: field("StrTextarea", {
+    type: "string",
+    schema: { default: "Untitled Post" }, // ← Sets default
+    mapTo: [{ kind: 1, target: "content" }],
+  }),
+  rating: field("StrStars", {
+    type: "number",
+    schema: { minimum: 1, maximum: 5, default: 3 }, // ← Pre-selected rating
+    mapTo: [{ kind: 1, target: "tag", tagName: "rating" }],
+  }),
 };
 ```
 
@@ -715,38 +722,24 @@ const manifest: NostrPostManifest = {
 Control field visibility in edit and view modes:
 
 ```typescript
-const manifest: NostrPostManifest = {
-  id: "article-v1",
-  version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [30023], default: true },
-  ],
-  fields: [
-    {
-      id: "title",
-      type: "string",
-      visibility: {
-        edit: "visible", // Show in editor
-        view: "visible", // Show in viewer
-      },
-    },
-    {
-      id: "draft-notes",
-      type: "string",
-      visibility: {
-        edit: "visible", // Show in editor
-        view: "hidden", // Hide from viewers
-      },
-    },
-    {
-      id: "author-name",
-      type: "string",
-      visibility: {
-        edit: "readonly", // Visible but not editable
-        view: "visible",
-      },
-    },
-  ],
+const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
+
+// Elements of the envelope's spec
+const elements = {
+  post: {
+    type: "StrPost",
+    props: { publishFormats: [{ id: "default", label: "Default", kinds: [30023], default: true }] },
+    children: ["title", "draft-notes", "author-name"],
+  },
+  // Shown in editor and viewer
+  title: field("StrText", { type: "string", mapTo: [{ kind: 30023, target: "tag", tagName: "title" }] }),
+  // Shown in editor, hidden from viewers
+  "draft-notes": {
+    ...field("StrTextarea", { type: "string", mapTo: [{ kind: 30023, target: "tag", tagName: "notes" }] }),
+    visible: { $state: "/host/mode", neq: "view" },
+  },
+  // Shown; not editable with the composer's readonlyFields={["author-name"]}
+  "author-name": field("StrText", { type: "string", mapTo: [{ kind: 30023, target: "content", path: "author" }] }),
 };
 ```
 
@@ -1103,7 +1096,7 @@ Display a single Nostr event.
 
 - Automatically fetches manifest from NIP-78 if not provided
 - Auto-detects and renders linked events
-- Applies field-level visibility controls
+- Applies the fields' `visible` conditions
 - Uses plugin-specific view components
 
 **Example:**
@@ -1204,24 +1197,34 @@ import {
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
 
-const manifest: NostrPostManifest = {
+const manifest = builtInPost({
+  $schema: "stufftr:manifest@0.1.0",
   id: "blog-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [1], default: true },
-  ],
-  fields: [
+  metadata: { name: "Blog post" },
+  body: [
     {
-      id: "content",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 1, target: "content" }],
-      required: true,
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] },
+            children: ["content"],
+          },
+          content: {
+            type: "StrMarkdown",
+            props: { type: "string", mapTo: [{ kind: 1, target: "content" }], required: true },
+            children: [],
+          },
+        },
+      },
     },
   ],
-};
+});
 
 export default function App() {
   const { pubkey, login, logout, isLoading } = useNostrAuth();
@@ -1316,6 +1319,8 @@ const starsPlugin = getField("stars");
 
 ### Available Plugins
 
+Each plugin is a field component: a manifest uses it as an element type (`StrStars` for `stars`), with the plugin's options as props ([MANIFEST.md](./MANIFEST.md#component-props)).
+
 #### **stars** - Star Rating Input
 
 Rate items on a scale (1-5, customizable).
@@ -1323,13 +1328,14 @@ Rate items on a scale (1-5, customizable).
 **Field Configuration:**
 
 ```typescript
-{
-  id: "rating",
-  type: "number",
-  uiPlugin: "stars",
-  input: { value: { schema: { maximum: 5 } } },
-  mapTo: [{ kind: 1, target: "rating-tag" }],
-  // Default: 5
+rating: {
+  type: "StrStars",
+  props: {
+    type: "number",
+    schema: { minimum: 1, maximum: 5 }, // its number of stars: the maximum
+    mapTo: [{ kind: 1, target: "tag", tagName: "rating" }],
+  },
+  children: [],
 }
 ```
 
@@ -1344,13 +1350,14 @@ Select location via map or geohash string (NIP-52 compatible).
 **Field Configuration:**
 
 ```typescript
-{
-  id: "location",
-  type: "string",
-  uiPlugin: "geo",
-  input: { precision: 6 },
-  mapTo: [{ kind: 1, target: "geohash-tag" }],
-  // Geohash length (4-8)
+location: {
+  type: "StrGeo",
+  props: {
+    type: "geo",
+    precision: 6, // Geohash length (4-9)
+    mapTo: [{ kind: 1, target: "tag", tagName: "g" }],
+  },
+  children: [],
 }
 ```
 
@@ -1373,14 +1380,15 @@ Select location via map or geohash string (NIP-52 compatible).
 **Example:**
 
 ```typescript
-{
-  id: "venue",
-  type: "string",
-  uiPlugin: "geo",
-  input: { value: { schema: { default: "u09tvw" } },
-precision: 7 },
-  mapTo: [{ kind: 30023, target: "geohash-tag" }],
-  // Pre-set location
+venue: {
+  type: "StrGeo",
+  props: {
+    type: "geo",
+    schema: { default: "u09tvw" }, // Pre-set location
+    precision: 7,
+    mapTo: [{ kind: 30023, target: "tag", tagName: "g" }],
+  },
+  children: [],
 }
 ```
 
@@ -1391,12 +1399,15 @@ Search and select venues (wraps geo, adds OSM integration).
 **Field Configuration:**
 
 ```typescript
-{
-  id: "venue",
-  type: "geo[]",
-  uiPlugin: "venue",
-  input: { value: { schema: { maxItems: 1 } }, precision: 8 },
-  mapTo: [{ kind: 30023, target: "venue" }],
+venue: {
+  type: "StrVenue",
+  props: {
+    type: "geo[]",
+    schema: { maxItems: 1 },
+    precision: 8,
+    mapTo: [{ kind: 30023, target: "tag", tagName: "g" }],
+  },
+  children: [],
 }
 ```
 
@@ -1416,12 +1427,14 @@ Search and select venues (wraps geo, adds OSM integration).
 **Example:**
 
 ```typescript
-{
-  id: "restaurant",
-  type: "geo[]",
-  uiPlugin: "venue",
-  input: { value: { schema: { maxItems: 1, default: [{ geohash: "u09tvw" }] } } },
-  mapTo: [{ kind: 30023, target: "venue" }],
+restaurant: {
+  type: "StrVenue",
+  props: {
+    type: "geo[]",
+    schema: { maxItems: 1, default: [{ geohash: "u09tvw" }] },
+    mapTo: [{ kind: 30023, target: "tag", tagName: "g" }],
+  },
+  children: [],
 }
 ```
 
@@ -1432,13 +1445,15 @@ Upload and manage image and video files with array support.
 **Field Configuration:**
 
 ```typescript
-{
-  id: "photos",
-  type: "string[]",
-  uiPlugin: "media",
-  input: { value: { schema: { maxItems: 10 } },
-acceptedTypes: ["image/*", "video/*"] },
-  mapTo: [{ kind: 1, target: "image-tags" }],
+photos: {
+  type: "StrMedia",
+  props: {
+    type: "string[]",
+    schema: { maxItems: 10 },
+    accept: ["image/*", "video/*"],
+    mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
+  },
+  children: [],
 }
 ```
 
@@ -1461,12 +1476,10 @@ acceptedTypes: ["image/*", "video/*"] },
 **Example:**
 
 ```typescript
-{
-  id: "gallery",
-  type: "string[]",
-  uiPlugin: "media",
-  input: { value: { schema: { maxItems: 20 } } },
-  mapTo: [{ kind: 30023, target: "image-tags" }],
+gallery: {
+  type: "StrMedia",
+  props: { type: "string[]", schema: { maxItems: 20 }, mapTo: [{ kind: 30023, target: "tag", tagName: "r" }] },
+  children: [],
 }
 ```
 
@@ -1477,13 +1490,15 @@ Rich text editor with live preview and HTML rendering.
 **Field Configuration:**
 
 ```typescript
-{
-  id: "content",
-  type: "string",
-  uiPlugin: "markdown",
-  input: { value: { schema: { maxLength: 50000 } },
-wysiwyg: true },
-  mapTo: [{ kind: 30023, target: "content" }],
+content: {
+  type: "StrMarkdown",
+  props: {
+    type: "string",
+    schema: { maxLength: 50000 },
+    defaultMode: "wysiwyg",
+    mapTo: [{ kind: 30023, target: "content" }],
+  },
+  children: [],
 }
 ```
 
@@ -1500,12 +1515,14 @@ wysiwyg: true },
 **Example:**
 
 ```typescript
-{
-  id: "article",
-  type: "string",
-  uiPlugin: "markdown",
-  input: { value: { schema: { default: "# Untitled Article\n\n" } } },
-  mapTo: [{ kind: 30023, target: "content" }],
+article: {
+  type: "StrMarkdown",
+  props: {
+    type: "string",
+    schema: { default: "# Untitled Article\n\n" },
+    mapTo: [{ kind: 30023, target: "content" }],
+  },
+  children: [],
 }
 ```
 
@@ -1516,11 +1533,10 @@ Add and manage hashtags with array support.
 **Field Configuration:**
 
 ```typescript
-{
-  id: "tags",
-  type: "string[]",
-  uiPlugin: "hashtag",
-  mapTo: [{ kind: 1, target: "hashtag-tags" }]
+tags: {
+  type: "StrHashtag",
+  props: { type: "string[]", mapTo: [{ kind: 1, target: "tag", tagName: "t" }] },
+  children: [],
 }
 ```
 
@@ -1537,12 +1553,14 @@ Add and manage hashtags with array support.
 **Example:**
 
 ```typescript
-{
-  id: "topics",
-  type: "string[]",
-  uiPlugin: "hashtag",
-  input: { value: { schema: { default: ["nostr", "bitcoin"] } } },
-  mapTo: [{ kind: 1, target: "hashtag-tags" }],
+topics: {
+  type: "StrHashtag",
+  props: {
+    type: "string[]",
+    schema: { default: ["nostr", "bitcoin"] },
+    mapTo: [{ kind: 1, target: "tag", tagName: "t" }],
+  },
+  children: [],
 }
 ```
 
@@ -1647,20 +1665,18 @@ export const venue = {
 Store and retrieve manifests:
 
 ```typescript
-import { manifestToEvent, eventToManifest } from "@stufftr/manifest/nip78";
+import { envelopeToEvent, eventToEnvelope } from "@stufftr/manifest/envelopeNostr";
+import { loadEnvelope } from "@stufftr/manifest/envelopeLoader";
 
-// Create manifest event (Kind 30078)
-const manifestEvent = manifestToEvent(manifest, {
-  pubkey: "your-pubkey",
-  createdAt: Math.floor(Date.now() / 1000),
-  dTag: "post-manifest-v1",
-});
+// Create manifest event (Kind 30078, d tag "stufftr:<id>")
+const manifestEvent = envelopeToEvent(envelope, "your-pubkey");
 
 // Sign and publish to relay...
 
 // Later, fetch and parse manifest
 const event = await fetchManifestFromRelay();
-const recoveredManifest = eventToManifest(event);
+const recovered = eventToEnvelope(event); // the envelope, unchecked
+const { post, issues } = loadEnvelope(recovered); // checked; `resolveEnvelope` also fetches its `extends`
 ```
 
 New manifests get the d-tag `stufftr:<id>`; `parseManifestATag`, `parseManifestDTag` and `manifestLabelOf` also read links and labels from before the rename (`nostr-post:<id>`), whose author and id find the converted manifest.
@@ -1712,36 +1728,40 @@ function DraftComposer({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { SpecElement } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
 
-const articleManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+
+const articleManifest = builtInPost({
+  $schema: "stufftr:manifest@0.1.0",
   id: "article-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [30023, 30078], default: true },
-  ], // Article + Manifest
-  fields: [
+  metadata: { name: "Article" },
+  body: [
     {
-      id: "title",
-      type: "string",
-      uiPlugin: "textarea",
-      mapTo: [{ kind: 30023, target: "title" }],
-      required: true,
-    },
-    {
-      id: "content",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 30023, target: "content" }],
-      required: true,
-    },
-    {
-      id: "summary",
-      type: "string",
-      mapTo: [{ kind: 30023, target: "summary" }],
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            // The article; manifestRef below links it to the published manifest
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [30023], default: true }] },
+            children: ["title", "content", "summary"],
+          },
+          title: field("StrTextarea", {
+            type: "string",
+            mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
+            required: true,
+          }),
+          content: field("StrMarkdown", { type: "string", mapTo: [{ kind: 30023, target: "content" }], required: true }),
+          summary: field("StrText", { type: "string", mapTo: [{ kind: 30023, target: "tag", tagName: "summary" }] }),
+        },
+      },
     },
   ],
-};
+});
 
 export function ArticlePublisher({ pubkey }: { pubkey: string }) {
   return (
@@ -1765,51 +1785,44 @@ export function ArticlePublisher({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { NostrPostComposer, NostrPostView } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { SpecElement } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
 
-const manifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+
+const manifest = builtInPost({
+  $schema: "stufftr:manifest@0.1.0",
   id: "review-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [1], default: true },
-  ],
-  fields: [
+  metadata: { name: "Review" },
+  body: [
     {
-      id: "subject",
-      type: "string",
-      visibility: {
-        edit: "visible",
-        view: "visible",
-      },
-    },
-    {
-      id: "rating",
-      type: "number",
-      uiPlugin: "stars",
-      input: { value: { schema: { minimum: 1, maximum: 5 } } },
-      visibility: {
-        edit: "visible",
-        view: "visible",
-      },
-    },
-    {
-      id: "private-notes",
-      type: "string",
-      visibility: {
-        edit: "visible",
-        view: "hidden", // ← Only visible to author
-      },
-    },
-    {
-      id: "reviewer-name",
-      type: "string",
-      visibility: {
-        edit: "readonly", // ← Show but don't edit
-        view: "visible",
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] },
+            children: ["subject", "rating", "private-notes", "reviewer-name"],
+          },
+          subject: field("StrText", { type: "string", mapTo: [{ kind: 1, target: "content" }] }),
+          rating: field("StrStars", {
+            type: "number",
+            schema: { minimum: 1, maximum: 5 },
+            mapTo: [{ kind: 1, target: "tag", tagName: "rating" }],
+          }),
+          "private-notes": {
+            ...field("StrTextarea", { type: "string", mapTo: [{ kind: 1, target: "tag", tagName: "notes" }] }),
+            visible: { $state: "/host/mode", neq: "view" }, // ← Only while composing
+          },
+          // ← Shown but not edited: readonlyFields below
+          "reviewer-name": field("StrText", { type: "string", mapTo: [{ kind: 1, target: "tag", tagName: "reviewer" }] }),
+        },
       },
     },
   ],
-};
+});
 
 export function ReviewPublisher({ pubkey }: { pubkey: string }) {
   return (
@@ -1827,44 +1840,48 @@ export function ReviewPublisher({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import { NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { SpecElement } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
 
-const eventManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+
+const eventManifest = builtInPost({
+  $schema: "stufftr:manifest@0.1.0",
   id: "event-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [1], default: true },
+  metadata: { name: "Event" },
+  body: [
+    {
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] },
+            children: ["event-name", "venue", "photos", "topics"],
+          },
+          "event-name": field("StrText", { type: "string", mapTo: [{ kind: 1, target: "content" }], required: true }),
+          venue: field("StrVenue", {
+            type: "geo[]",
+            schema: { maxItems: 1 },
+            mapTo: [{ kind: 1, target: "tag", tagName: "g" }],
+          }),
+          photos: field("StrMedia", {
+            type: "string[]",
+            schema: { maxItems: 10 },
+            mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
+          }),
+          topics: field("StrHashtag", {
+            type: "string[]",
+            schema: { default: ["event"] },
+            mapTo: [{ kind: 1, target: "tag", tagName: "t" }],
+          }),
+        },
+      },
+    },
   ],
-  fields: [
-    {
-      id: "event-name",
-      type: "string",
-      mapTo: [{ kind: 1, target: "content" }],
-      required: true,
-    },
-    {
-      id: "venue",
-      type: "geo[]",
-      uiPlugin: "venue",
-      input: { value: { schema: { maxItems: 1 } } },
-      mapTo: [{ kind: 1, target: "venue" }],
-    },
-    {
-      id: "photos",
-      type: "string[]",
-      uiPlugin: "media",
-      input: { value: { schema: { maxItems: 10 } } },
-      mapTo: [{ kind: 1, target: "image-tags" }],
-    },
-    {
-      id: "topics",
-      type: "string[]",
-      uiPlugin: "hashtag",
-      input: { value: { schema: { default: ["event"] } } },
-      mapTo: [{ kind: 1, target: "hashtag-tags" }],
-    },
-  ],
-};
+});
 
 export function EventPublisher({ pubkey }: { pubkey: string }) {
   return (
@@ -1927,32 +1944,29 @@ async function publishWithValidation(
 1. **Always validate manifests** before using them in production
 
    ```typescript
-   const validation = validateManifest(manifest);
-   if (!validation.success) throw new Error(validation.error);
+   const { post, issues } = loadEnvelope(envelope);
+   if (!post || issues.some((i) => i.severity === "fatal" || i.severity === "event")) throw new Error("Invalid manifest");
    ```
 
 2. **Use TypeScript** for better type safety and autocomplete
 
    ```typescript
+   import type { Envelope } from "@stufftr/manifest/envelope";
    import type { NostrPostManifest, PostField } from "@stufftr/manifest/types";
    ```
 
 3. **Define default values in manifests** rather than component props
 
    ```typescript
-   const field: PostField = {
-     // ← Preferred over prefill component prop
-     input: { value: { schema: { default: "Initial value" } } },
-   };
+   // A field element's props; ← preferred over prefill component prop
+   props: { type: "string", schema: { default: "Initial value" } }
    ```
 
 4. **Leverage field visibility** for sensitive or administrative fields
 
    ```typescript
-   visibility: {
-     edit: "visible",   // Author can edit
-     view: "hidden"     // Hidden from viewers
-   }
+   // On the field's element: shown while composing, hidden from viewers
+   visible: { $state: "/host/mode", neq: "view" }
    ```
 
 5. **Use plugin hooks** (extraTags, resolveFromTags) for complex field transformations
@@ -1982,10 +1996,10 @@ async function publishWithValidation(
 
    ```typescript
    // ✅ Correct
-   { type: "string[]", uiPlugin: "media" }
+   { type: "StrMedia", props: { type: "string[]" } }
 
-   // ❌ Wrong
-   { type: "array", uiPlugin: "textarea" }
+   // ❌ Wrong: a load issue (plugin-type)
+   { type: "StrTextarea", props: { type: "string[]" } }
    ```
 
 9. **Exclude sensitive fields from public view**
@@ -2058,18 +2072,18 @@ Check your manifest structure for required fields and valid types.
 **Solution:**
 
 ```typescript
-import { validateManifest } from "@stufftr/manifest/manifest";
+import { loadEnvelope } from "@stufftr/manifest/envelopeLoader";
 
-const validation = validateManifest(manifest);
-if (!validation.success) {
-  console.error("Validation error:", validation.error);
-  console.error("Full manifest:", manifest);
+const { post, issues } = loadEnvelope(envelope);
+if (!post || issues.length > 0) {
+  // Each issue: severity, code, and a JSON pointer into the envelope
+  console.error("Issues:", issues.map((i) => `${i.severity} ${i.code} at ${i.path}`));
 
   // Common issues:
-  // 1. Missing required fields (id, version, fields)
-  // 2. Field without mapTo
-  // 3. Invalid plugin name
-  // 4. Array type with non-array plugin
+  // 1. Missing $schema, id, version or body (fatal)
+  // 2. A field without mapTo (structure)
+  // 3. An element type no component is registered for (presentation)
+  // 4. A list type with a component that takes one value (plugin-type)
 }
 ```
 
@@ -2154,17 +2168,17 @@ Ensure readonly field values are set via `prefill` not `onChange`.
 
 ### "Field value not showing in view"
 
-Check field visibility settings and manifest linkage.
+Check the fields' `visible` conditions and manifest linkage.
 
 **Solution:**
 
 ```typescript
-// 1. Check visibility settings
-const field: PostField = {
-  visibility: {
-    edit: "visible",
-    view: "visible"    // Must be "visible" to show
-  }
+// 1. Check the field element's `visible`: none, or a condition true in view mode
+const element = {
+  type: "StrText",
+  props: { type: "string", mapTo: [/* … */] },
+  children: [],
+  // no `visible`, or e.g. { $state: "/host/mode", eq: "view" }
 };
 
 // 2. If using NIP-78 manifest, ensure it was properly saved

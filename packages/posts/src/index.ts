@@ -117,15 +117,8 @@ export {
 // The publish format chosen by the files picked (`select` of a format)
 export { selectedFormatFor } from './formatSelect';
 
-// Linking a post to the pages a page or event links (a section's `add.also`)
-export {
-  type AlsoLink,
-  type AlsoLinkOption,
-  alsoLinkOptions,
-  alsoLinkTags,
-  loadPageNames,
-  loadAlsoLinks,
-} from './alsoLinks';
+// The names of the pages a new post can link (`composeLinked`, #698)
+export { loadPageNames } from './pageNames';
 
 // Editing a post with update comments
 export {
@@ -144,20 +137,7 @@ export {
   referenceFilters,
   targetFilters,
 } from './references';
-export {
-  fetchSection,
-  matchesSection,
-  newestItems,
-  postSnippet,
-  SECTION_READ_LIMIT,
-  type SectionTarget,
-  sectionFilters,
-  sectionReadLimit,
-  sectionAggregates,
-  sectionRows,
-  sectionTarget,
-  hostEventOf,
-} from './sections';
+export { type HostLinks, hostEventOf, hostLinks, newestItems } from './hostEvent';
 
 // Posts that wait in an outbox (@stufftr/local): queued, signed later, drafts
 export {

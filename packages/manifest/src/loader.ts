@@ -26,7 +26,7 @@ import { checkRule } from './rules';
 import { ruleObjectIssues } from './ruleWarnings';
 import { type SchemaIssue, validateValue } from './schemaValidation';
 import { structureIssues } from './structureIssues';
-import type { Aggregation, FieldType, ManifestRule, NostrPostManifest } from './types';
+import type { FieldType, ManifestRule, NostrPostManifest } from './types';
 
 export type IssueSeverity = 'fatal' | 'event' | 'presentation' | 'warning';
 
@@ -148,31 +148,6 @@ function ruleIssues(rules: readonly ManifestRule[], path: string): ManifestIssue
   });
 }
 
-function aggregateNames(manifest: NostrPostManifest): string[] {
-  return (manifest.view?.sections ?? []).flatMap((section) =>
-    (section.aggregate ?? []).map((a: Aggregation) => a.as)
-  );
-}
-
-function formulaIssues(manifest: NostrPostManifest): ManifestIssue[] {
-  return (manifest.view?.sections ?? []).flatMap((section, s) =>
-    (section.aggregate ?? []).flatMap((a, i) => {
-      if (!('formula' in a)) return [];
-      const checked = checkRule(a.formula);
-      return checked.success
-        ? []
-        : [
-            {
-              severity: 'presentation' as const,
-              code: 'rule',
-              path: `/view/sections/${s}/aggregate/${i}/formula`,
-              detail: checked.error.operator,
-            },
-          ];
-    })
-  );
-}
-
 function partIssues(raw: Record<string, unknown>): ManifestIssue[] {
   return parts.list().flatMap((part) =>
     Object.entries(part.keys).flatMap(([key, schema]) => {
@@ -200,10 +175,6 @@ const builtIssues = (
   wellFormed: boolean
 ): ManifestIssue[] => {
   const rules = manifest.rules ?? [];
-  const presentation = (issue: ManifestIssue): ManifestIssue => ({
-    ...issue,
-    severity: 'presentation',
-  });
   return [
     ...duplicates(
       manifest.fields.map((f) => f.id),
@@ -219,14 +190,8 @@ const builtIssues = (
     ),
     ...actionIssues(manifest, options.action),
     ...kindIssues(manifest),
-    ...duplicates(
-      (manifest.view?.sections ?? []).map((s) => s.id),
-      '/view/sections'
-    ).map(presentation),
-    ...duplicates(aggregateNames(manifest), '/view/sections').map(presentation),
     ...ruleIssues(rules, '/rules'),
     ...ruleObjectIssues(manifest),
-    ...formulaIssues(manifest),
     ...partIssues(record),
     ...bareRefIssues(manifest),
     ...(wellFormed ? structureIssues(manifest) : []),

@@ -1,6 +1,6 @@
 /**
  * @stufftr/manifest/listFilters - The relay tag filters of a list of posts (`StrFeed`,
- * `StrAgenda`, `StrAggregate`, #696): format 2's `view.sections` keys as props.
+ * `StrAgenda`, `StrAggregate`, #696): which posts it lists, as props.
  *
  * - `postType`: a post type's manifest address (`30078:<pubkey>:stufftr:<id>`): its posts carry
  *   the manifest's label (`["l", "<id>", "stufftr"]`), so relays filter by `#l`;

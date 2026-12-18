@@ -1,7 +1,7 @@
 /**
  * @stufftr/cdn - base: the components and logic every page needs
  *
- * <str-post-composer>, <str-post-view>, <str-post-feed>, <str-post-sections>, the outbox
+ * <str-post-composer>, <str-post-view>, <str-post-feed>, <str-post-address>, the outbox
  * and the design system, for kind-1 notes and NIP-78 manifest posts. Field plugins load when a
  * manifest uses one (their own files in the split build). Re-exports core, signer, posts, web,
  * ui and outbox for programmatic use.
@@ -185,7 +185,6 @@ export {
   STANDARD_KIND1_POST_ENVELOPE,
   STANDARD_KIND1_POST_MANIFEST,
 } from '@stufftr/manifest/standardPost';
-export type { PostSection } from '@stufftr/manifest/types';
 export { deploySite } from '@stufftr/nsite';
 // Plugins: fields, views, actions, components, registered by id (later wins), loaded on demand
 export {
@@ -223,21 +222,17 @@ export { formJsonSchema, parseFormJson } from '@stufftr/plugins/formJson';
 export { addSort, registerAll } from '@stufftr/plugins/registerAll';
 // Asking the app to sign the user in (uploads, publishing)
 export { onSignInNeeded, requestSignIn, type SignInReason } from '@stufftr/plugins/signIn';
-// How a page section shows (`view`): register your own element under a name
+// How events of a kind, and links, show: register your own element
 export {
   registerView,
   type View,
   viewForKind,
   viewForLink,
-  viewForSection,
 } from '@stufftr/plugins/views';
 // Publishing and reading posts without the components (@stufftr/posts)
 // Post presets (#427): a manifest, values and settings the user picks; kept as settings (on the
 // device, or synced with split/sync.js and presetSyncPart)
 export {
-  // "Add" linking the pages the page or event links (`add.also`)
-  alsoLinkOptions,
-  alsoLinkTags,
   appliedUpdates,
   buildFeedFilters,
   buildReactionEvent,
@@ -254,20 +249,20 @@ export {
   type FeedThread,
   fetchFeedEvents,
   fetchReferences,
-  // A page's sections (`sections` of a manifest): which posts, matched and counted
-  fetchSection,
   formatPrefillAsUpdateComment,
   getDefaultRelays,
   getUserRelays,
+  // An entity page's `/host/event`, and what posts linking it link (#698)
+  hostEventOf,
+  hostLinks,
   interactionFilters,
-  loadAlsoLinks,
-  matchesSection,
+  loadPageNames,
   type NostrPostSubmitDetail,
+  newestItems,
   newPreset,
   type PostPreset,
   type PresetStore,
   type PublishMessages,
-  postSnippet,
   presetFormData,
   presetFromForm,
   presetSyncPart,
@@ -278,12 +273,7 @@ export {
   type ReplyTarget,
   rawEventData,
   referenceFilters,
-  type SectionTarget,
   saveDraftItem,
-  sectionAggregates,
-  sectionFilters,
-  sectionRows,
-  sectionTarget,
   // The publish format chosen by the files picked (a format's `select`)
   selectedFormatFor,
   settingsPresetStore,

@@ -375,7 +375,13 @@ export const GIG_ENVELOPE: Envelope = {
                 action: 'composeLinked',
                 params: {
                   manifest: 'event-media-v1',
-                  field: 'event',
+                  // One photo for the gig's, the venue's and the artists' galleries: the venue's
+                  // page offered ticked, the performers' pages unticked (a crowd shot isn't of a band)
+                  links: [
+                    { from: 'page', to: 'event' },
+                    { from: 'location', checked: true },
+                    { from: 'performers' },
+                  ],
                 },
               },
             },

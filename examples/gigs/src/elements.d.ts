@@ -10,6 +10,7 @@ import type {} from '@stufftr/local/web/relay-health';
 import type {} from '@stufftr/local/web/storage';
 import type {} from '@stufftr/local/web/sync';
 import type {} from '@stufftr/pwa/web';
+import type {} from '@stufftr/render/web';
 import type { HTMLAttributes, Ref } from 'react';
 
 type ElementProps<E extends HTMLElement> = Partial<Omit<E, keyof HTMLElement>> &
@@ -24,6 +25,7 @@ type Tags =
   | 'str-post-composer'
   | 'str-post-feed'
   | 'str-post-install'
+  | 'str-post-form'
   | 'str-post-offline'
   | 'str-post-outbox'
   | 'str-post-relay-health'

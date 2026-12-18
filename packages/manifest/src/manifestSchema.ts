@@ -27,28 +27,6 @@ const rule = {
   },
 };
 
-const aggregation = {
-  type: 'object',
-  required: ['as'],
-  properties: {
-    as: { type: 'string', minLength: 1 },
-    op: { enum: ['count', 'sum', 'mean', 'median', 'min', 'max', 'distinct'] },
-    field: { type: 'string', minLength: 1 },
-    fields: {
-      type: 'array',
-      items: {
-        type: 'object',
-        required: ['manifest', 'field'],
-        properties: { manifest: text, field: text, weight: { type: 'number' } },
-      },
-    },
-    normalize: { type: 'boolean' },
-    groupBy: text,
-    formula: true,
-  },
-  oneOf: [{ required: ['op'] }, { required: ['formula'] }],
-};
-
 const eventContract = {
   type: 'object',
   required: ['kind'],
@@ -199,18 +177,6 @@ export const MANIFEST_SCHEMA = {
       properties: {
         layout: { enum: ['list', 'cards'] },
         order: { type: 'array', items: text },
-        sections: {
-          type: 'array',
-          items: {
-            type: 'object',
-            required: ['id', 'label'],
-            properties: {
-              id: { type: 'string', minLength: 1 },
-              label: text,
-              aggregate: { type: 'array', items: aggregation },
-            },
-          },
-        },
       },
     },
     metadata: { type: 'object' },

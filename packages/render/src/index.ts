@@ -83,6 +83,14 @@ export {
 } from './composeLinked';
 export { POST_CONTRACT_PROPS } from './renderComponents';
 export { addressParts, fetchManifestAt, loadManifestAt, registerManifestAt } from './byAddress';
+// A post shown by its address, an entity page (#698)
+export {
+  loadPostAt,
+  newestVersion,
+  type PostView,
+  postTypeRefOf,
+  postView,
+} from './postAt';
 export {
   type AggregateOutcome,
   type AggregateSource,

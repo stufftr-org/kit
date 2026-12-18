@@ -18,7 +18,6 @@ registerComponent({
   input: strictInput({
     address: { type: 'string', description: '30818:<pubkey>:<d-tag>' },
     entityId: { type: 'string', description: "The page's d-tag, by any author" },
-    hideSections: { type: 'boolean' },
     relays: { type: 'array', items: { type: 'string' } },
   }),
 });

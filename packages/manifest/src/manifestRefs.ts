@@ -1,6 +1,6 @@
 /**
  * References from a post to other manifests: a field's `input.wikiEntity` and
- * `input.entityManifest`, a section's `add.manifest` (#651).
+ * `input.entityManifest` (#651).
  *
  * A reference is a published manifest's `30078:<pubkey>:stufftr:<id>` address (pinned to its
  * author) or a bare id. A bare id stays allowed: lookups try the referencing manifest's author
@@ -34,10 +34,6 @@ export function manifestRefs(manifest: NostrPostManifest): ManifestRef[] {
     const input = (field as { input?: Record<string, unknown> } | undefined)?.input;
     add(input?.wikiEntity, `/fields/${i}/input/wikiEntity`);
     add(input?.entityManifest, `/fields/${i}/input/entityManifest`);
-  });
-  asList(manifest.view?.sections).forEach((section, i) => {
-    const sectionAdd = (section as { add?: { manifest?: unknown } } | undefined)?.add;
-    add(sectionAdd?.manifest, `/view/sections/${i}/add/manifest`);
   });
   return refs;
 }

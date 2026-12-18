@@ -9,7 +9,7 @@ Framework-free; no DOM. How to write a plugin, the sorts and the field plugin ho
 | --- | --- |
 | `/cells` | `pluginCells`: the field plugins' texts in a [group](../../MANIFEST.md#groups)'s table |
 | `/fields` | `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`, `onFieldsChange`, `fieldsTaking(type)` |
-| `/views` | `registerView({ id, target, tagName?, render? })`, `viewForKind`, `viewForLink`, `viewForSection`, `viewForMessage`; `View`, `ViewTarget` |
+| `/views` | `registerView({ id, target, tagName?, render? })`, `viewForKind`, `viewForLink`, `viewForMessage`; `View`, `ViewTarget` |
 | `/actions` | `registerAction({ id, place?, trigger?, field?, … })`, `getAction`, `loadAction`, `actionsAt(place)`, `actionsFor(place, manifest)`, `listActions`, `onActionsChange`, `fieldActions(pluginId, { trigger } \| { place })`; `Action` and its typed variants (`ExtractAction`, `PublishStepAction`, `ResolveAction`, `CompletionAction`, `TextEventAction`, `ToolbarAction`) |
 | `/attached` | `prepareFormData(manifest, formData)`: runs the fields' extraction (`input` field actions, `attachTo`); `attachedActions(manifest, textFieldId, when)` |
 | `/components` | `registerComponent`, `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange`, `strictInput` (a strict input contract with `x-bindable` marks); `Component` |

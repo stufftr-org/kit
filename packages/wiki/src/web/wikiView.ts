@@ -1,15 +1,13 @@
 import { type EventManifest, fetchManifestForEvent } from '@stufftr/manifest/lookup';
-import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
+import { manifestATagOf } from '@stufftr/manifest/nip78';
 import { getManifest } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { visibleManifest } from '@stufftr/manifest/visibility';
 import { actionsFor } from '@stufftr/plugins/actions';
 import { loadFieldsFor } from '@stufftr/plugins/fields';
 import { fetchEvents } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { ifDefined } from 'lit/directives/if-defined.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { entityLinks } from '../externalIds';
 import { fetchEntityVersions } from '../fetch';
@@ -25,7 +23,6 @@ import type { WikiEvent, WikiResolverFunction } from '../resolver';
 import { countContributors, defaultResolver, selectNewestEntity } from '../resolver';
 import { renderFieldValue } from './wikiFieldValue';
 import { DEFAULT_WIKI_VIEW_MESSAGES, type WikiViewMessages } from './wikiViewMessages';
-import { renderWikiSections } from './wikiViewSections';
 import { viewStyles } from './wikiViewStyles';
 
 /** Resolving the newest version needs every relay's versions, not the first answer */
@@ -60,10 +57,6 @@ export class NostrWikiView extends StrElement {
   /** Overrides for the view's user-facing text (e.g. translations) */
   @property({ attribute: false })
   messages?: Partial<WikiViewMessages>;
-
-  /** Don't show the sections the manifest defines (`sections`: reviews, photos, gigs…) */
-  @property({ type: Boolean, attribute: 'hide-sections' })
-  hideSections = false;
 
   /** Leaves out the "⋯" menu */
   @property({ type: Boolean, attribute: 'hide-menu' })
@@ -322,19 +315,6 @@ export class NostrWikiView extends StrElement {
 
     const { _manifest: manifest, _formData: data, _allEvents } = this;
 
-    const infoFields = visibleManifest(manifest, data)
-      .fields.filter((f) => f.visibility?.view !== 'hidden' && !f.attachTo)
-      .filter((f) => {
-        const targets = f.mapTo;
-        return targets.some((t) => {
-          if (t.kind !== WIKI_KIND) return false;
-          if (t.target === 'table') return true;
-          if (t.target === 'tag') return t.tagName !== 'd' && t.tagName !== 'title';
-          return false;
-        });
-      })
-      .filter((f) => data[f.id] !== undefined);
-
     const titleField = manifest.fields.find((f) => {
       const targets = f.mapTo;
       return targets.some(
@@ -359,25 +339,7 @@ export class NostrWikiView extends StrElement {
           ${this._renderMenu(this._winningEvent)}
         </header>
 
-        ${
-          infoFields.length > 0
-            ? html`
-          <dl class="wiki-infobox">
-            ${infoFields.map((f) => {
-              const value = data[f.id];
-              const label = fieldLabel(f);
-              const rendered = renderFieldValue(f, value);
-              return html`
-                <div class="wiki-field">
-                  <dt title=${ifDefined(fieldDescription(f))}>${label}</dt>
-                  <dd>${rendered}</dd>
-                </div>
-              `;
-            })}
-          </dl>
-        `
-            : nothing
-        }
+        ${this._renderPost()}
 
         ${this._renderProseField()}
 
@@ -390,20 +352,31 @@ export class NostrWikiView extends StrElement {
               </p>`
             : nothing
         }
-        ${
-          this.hideSections
-            ? nothing
-            : renderWikiSections({
-                sections: this._manifest.view?.sections,
-                page: this._winningEvent,
-                versions: this._allEvents,
-                relays: this.relays,
-              })
-        }
         ${this._renderAllData(this._winningEvent)}
         ${this.event ? nothing : this._renderVersionList()}
       </div>
     `;
+  }
+
+  /**
+   * The page's post type drawn with its values (#698): its fields with their views and its lists
+   * (posts linking the page, with "Add"), by `<str-post-form>` of `@stufftr/render/web`, which the
+   * app loads (the wiki doesn't depend on it). Not for the standard type: its only field is the
+   * article text
+   */
+  private _renderPost() {
+    const manifest = this._manifest;
+    if (manifest === STANDARD_WIKI_MANIFEST || !this._winningEvent) return nothing;
+    const address = this._found?.source === 'address' && manifestATagOf(this._winningEvent.tags);
+    return html`<str-post-form
+      part="post"
+      .mode=${'view'}
+      .postType=${(!this.manifest && address) || manifest.id}
+      .events=${this._allEvents}
+      .shown=${this._winningEvent}
+      .values=${this._formData}
+      .relays=${this.relays}
+    ></str-post-form>`;
   }
 
   private _renderVersionList() {

@@ -21,10 +21,8 @@ class EmptyRelay {
   close() {}
 }
 
-const text = (el: Element) => el.shadowRoot?.textContent?.replace(/\s+/g, ' ') ?? '';
-
 describe('<str-wiki-view> without a manifest', () => {
-  it('formats a page with the manifest its label names (registered by the app)', async () => {
+  it('draws a page with the post type its label names (registered by the app)', async () => {
     vi.stubGlobal('WebSocket', EmptyRelay);
     registerManifest({
       id: 'cafe-entity-test',
@@ -57,7 +55,21 @@ describe('<str-wiki-view> without a manifest', () => {
       ],
     };
     document.body.appendChild(view);
-    await vi.waitFor(() => expect(text(view)).toContain('Coffee beans'), { timeout: 5000 });
+    // The post type is drawn by <str-post-form> (`@stufftr/render/web`, loaded by the app, #698):
+    // the wiki gives it the type's id and the page's values read with it
+    await vi.waitFor(
+      () => {
+        const post = view.shadowRoot?.querySelector('str-post-form') as unknown as {
+          postType?: string;
+          values?: Record<string, unknown>;
+          shown?: { id: string };
+        } | null;
+        expect(post?.postType).toBe('cafe-entity-test');
+        expect(post?.values).toMatchObject({ beans: 'Ethiopia' });
+        expect(post?.shown?.id).toBe('e1');
+      },
+      { timeout: 5000 }
+    );
     vi.unstubAllGlobals();
   });
 });

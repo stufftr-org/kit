@@ -216,10 +216,13 @@ The element of `StrPost`.
 `<str-render>` places the post's children inside it; it adds:
 
 - in compose and edit mode, the Publish button (Save changes in edit mode), which fires `str-post-submit`, and how publishing went;
-- in view mode with an `address` and nothing inside, the post at that address (`<str-post-address>` of `@stufftr/web/address-view`);
+- in view mode with an `address` (or the post's versions as `.events`) and nothing inside, the post at that address, an entity page (#698): its post type's body (`postType`, else the one the event names: its manifest's `a` tag, else its manifest label) drawn with the post's values in its scope (`/post/…`) and the page as `/host/event` (`hostEventOf`), so its fields show their views and its lists the posts linking the page, inside a `<str-compose-linked>` for their "Add".
+  With `thread`, the event's card follows (`<str-post-address>` of `@stufftr/web/address-view`, without the fields shown above): its author, menu, comments and reactions; `editable` adds its Edit button.
+  The same post type can show in several places of a page, each with its own state;
 - with `postType`, that post type's body, loaded with `loadManifestAt` and drawn in its own `<str-render>`.
 
-Properties: `mode`, `postType`, `address`, `thread`, `hideSections`, `relays`, the post's contract (`rules`, `output`, …, read by the loader and publishing), `messages` (`DEFAULT_POST_MESSAGES`).
+Properties: `mode`, `postType`, `address`, `events`, `thread`, `editable`, `relays`, the post's contract (`rules`, `output`, …, read by the loader and publishing), `messages` (`DEFAULT_POST_MESSAGES`).
+`loadPostAt(address, relays)`, `postView(events, post)` (its values and `/host/event`), `newestVersion(events)` and `postTypeRefOf(event)` are that part without the element (main entry).
 Parts: `container`, `button`, `primary`, `message`, `error`.
 
 ### `<str-dashboard>`

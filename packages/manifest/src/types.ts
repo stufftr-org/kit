@@ -21,7 +21,7 @@ export type {
   KnownPlace,
   ManifestAction,
 } from './actionTypes';
-export type { AggregateOp, Aggregation, ManifestView, PostSection } from './viewTypes';
+export type { AggregateOp, Aggregation, ManifestView } from './viewTypes';
 
 /**
  * Defines where and how a field's data is stored in the Nostr event ecosystem.

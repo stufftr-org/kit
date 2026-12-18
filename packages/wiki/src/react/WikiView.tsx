@@ -18,7 +18,6 @@ declare module 'react' {
       > & {
         'entity-id'?: string;
         'entity-i-id'?: string;
-        'hide-sections'?: boolean;
       };
     }
   }
@@ -30,8 +29,6 @@ export interface WikiViewProps {
   manifest?: NostrPostManifest;
   resolver?: WikiResolverFunction;
   relays?: string[];
-  /** Don't show the manifest's sections (`sections`: reviews, photos, gigs…) */
-  hideSections?: boolean;
   className?: string;
 }
 
@@ -41,7 +38,6 @@ export function WikiView({
   manifest,
   resolver,
   relays,
-  hideSections,
   className,
 }: WikiViewProps) {
   const ref = useRef<NostrWikiViewElement>(null);
@@ -55,12 +51,6 @@ export function WikiView({
   }, [manifest, resolver, relays]);
 
   return (
-    <str-wiki-view
-      ref={ref}
-      className={className}
-      entity-id={entityId}
-      entity-i-id={entityIId}
-      hide-sections={hideSections || undefined}
-    />
+    <str-wiki-view ref={ref} className={className} entity-id={entityId} entity-i-id={entityIId} />
   );
 }

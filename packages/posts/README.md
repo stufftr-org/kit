@@ -60,6 +60,8 @@ const { events } = await publishWithHooks({
 | --- | --- |
 | `asksForSomething(query)` | Whether a feed has any filter set |
 | `buildFeedFilters(query)`, `buildFetchFilter`, `buildFetchFilters`, `parseFilterTags`, `FeedQuery` | Relay filters for a feed (authors, kinds, tags, …; `linkFilters`: one filter per kind of link, from `listLinkFilters`) |
+| `hostLinks(events)` | What posts linking events link: `{ addresses, ids, links }` (every version's address, the ids of those without one, `i` values) |
+| `newestItems(events)` | The newest version of each post: per address, and per d-tag for wiki pages; newest first |
 | `hostEventOf(events)` | An entity page's `/host/event` for lists drawn on it: `{ address, id, links }` of the viewed event's versions (its addresses, ids and `i` values) |
 | `loadPageNames(links, { relays?, onNames? })` | Pages' names by address (or event id), from their titles without the type in brackets; names from the d-tags at once (`onNames`) until the pages arrive (the pages "Add" offers, #698) |
 | `manifestPostsFilter(manifest, filter?)` | The relay filter for the posts made with a manifest: its kinds and its label (`#l`: its id), so other events of those kinds stay out |

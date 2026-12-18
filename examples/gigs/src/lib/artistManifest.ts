@@ -128,7 +128,7 @@ export const ARTIST_ENVELOPE: Envelope = {
                 action: 'composeLinked',
                 params: {
                   manifest: 'gigs-gig-v1',
-                  field: 'performers',
+                  links: [{ from: 'page', to: 'performers' }],
                 },
               },
             },
@@ -156,7 +156,7 @@ export const ARTIST_ENVELOPE: Envelope = {
                 action: 'composeLinked',
                 params: {
                   manifest: 'event-media-v1',
-                  field: 'event',
+                  links: [{ from: 'page', to: 'event' }],
                 },
               },
             },

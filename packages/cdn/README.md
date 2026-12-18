@@ -202,7 +202,7 @@ The bundle re-exports utilities for advanced usage:
 The bundle registers every built-in field as a stub: a field's input and view load when a manifest uses it.
 
 - `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`: field plugins (a stub with `load`, or the whole plugin; a later registration wins)
-- `registerView({ id, target, tagName })`, `viewForKind`, `viewForLink`, `viewForSection`: how events of a kind, links or a page section's items show
+- `registerView({ id, target, tagName })`, `viewForKind`, `viewForLink`: how events of a kind and links show
 - `registerAction({ id, place, tagName, matches?, … })`, `getAction`, `loadAction`, `actionsAt(place)`, `actionsFor(place, manifest)`: controls and menu items (`event-header`, `event-menu`, `message-menu`, `entity-create`, …)
 - `registerComponent`, `getComponent`, `loadComponent`: components by registry id
 - `registerAll(plugins)`, `addSort(sort, register)`: plugins as data (`{ sort, id, … }`)
@@ -250,7 +250,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `ARTICLE_ENVELOPE`, the article manifest, and `ARTICLE_MANIFEST`, its post as headless code reads it: a long-form article (kind 30023): title, summary, image, Markdown text, topics, `published_at` (the first publishing, kept by edits)
 - `<str-article address>`: one article by address, formatted (also how a post linking one shows it); `thread` for its comments and reactions
 - `articleFilter({ authors?, topics?, limit? })`, `articleCard(event)`, `isArticleAddress`, `ARTICLE_KIND`
-- `<str-post-address address .manifest>` (web): any addressable event by address, shown with a manifest; `thread`, `editable`, `hide-sections`
+- `<str-post-address address .manifest>` (web): any addressable event by address, shown with a manifest; `thread`, `editable`, `exclude-fields`
 
 **Calendars** (NIP-52, see [calendar](../calendar/README.md))
 
@@ -399,11 +399,10 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `manifestToWikiEvent`, `wikiEventToManifestData`, `unmappedTableRows`, `buildWikiATag`, `extractExternalIds`, `externalIdLink`, `entityLinks`, `manifestLinks`, `normalizeDTag`
 - `defaultResolver`, `collectEntityATags`, `fetchEntityVersions`, `checkEntityDTag`
 - `registerManifest`, `getManifest`, `resolveManifestRef`: entity manifests by id, inline, or by a published manifest's `30078:` address
-- `pageLinkValue(page)`: a field value linking a wiki page (for a section's "Add"); the posts linking a page come from `fetchSection` with `sectionTarget(versions)`
-- Sections (`view.sections` of a manifest, MANIFEST.md): `fetchSection(section, target)`, `sectionFilters`, `matchesSection`, `sectionAggregates(section, events, manifest)`, `sectionRows`, `sectionTarget(events)`, `postSnippet(event)`; `<str-post-sections .sections .target>` shows them (wiki pages and calendar events' pages do; `hide-sections` hides them); `registerView({ id, target: { section: view }, tagName })` adds a view.
-  With `.manifest` (the page's or event's own), "Add" offers the pages its fields link (`add.also`) as "Also show on" checkboxes: `loadAlsoLinks(section, manifest, address)`, `alsoLinkOptions`, `alsoLinkTags(addresses)` (the composer's `extraTags`)
+- `pageLinkValue(page)`: a field value linking a wiki page; the posts linking a page are those linking one of `hostLinks(versions)`, and `hostEventOf(versions)` is the page as an entity page's `/host/event` (#698)
+- `loadPageNames(links)`: pages' names from their titles (the pages "Add" offers, `composeLinked`); `newestItems(events)`: the newest version of each post
 - `selectedFormatFor(manifest, formData)`: the publish format the files picked choose (a format's `select`, the plugins' `describeMedia`); the composer switches to it until the author picks one
-- `eventMedia(event)`, `mediaOfEvents(events)`: the photos and videos of posts, wherever their kind keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the posts referencing addresses or event ids (comments included); `<str-media-gallery>` shows their media (a section's `gallery` view); a photo opens in `<str-lightbox>` (see the design system)
+- `eventMedia(event)`, `mediaOfEvents(events)`: the photos and videos of posts, wherever their kind keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the posts referencing addresses or event ids (comments included); `<str-media-gallery>` shows their media (`StrGallery`); a photo opens in `<str-lightbox>` (see the design system)
 - `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
 - Pages of components (`dashboard`, #696): `<str-dashboard>`, `<str-dashboard-composer>`, `<str-render>`; `envelopeToEvent`, `eventToEnvelope`, `isPostType`, `loadForRender`, `loadManifestAt`, `fetchManifestAt`, `registerManifestAt`, and the components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see [PLUGINS.md](../../PLUGINS.md#components)); texts `DEFAULT_DASHBOARD_MESSAGES`, `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`
 - `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`); `deploySite(files, options)` (see `@stufftr/nsite`)

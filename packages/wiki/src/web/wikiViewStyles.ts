@@ -38,47 +38,8 @@ export const viewStyles = css`
     flex: 1 1 10rem;
   }
 
-  /* ── Infobox table ── */
-  dl.wiki-infobox {
-    display: grid;
-    /* minmax(0, …): a wide value (a player, a map) can't widen the page */
-    grid-template-columns: minmax(80px, auto) minmax(0, 1fr);
-    margin: 0;
-    padding: 0;
-    border-bottom: 1px solid var(--str-color-outline-variant);
-  }
-  .wiki-field { display: contents; }
-
-  .wiki-field dt,
-  .wiki-field dd {
-    padding: 0.45rem 1rem;
-    border-bottom: 1px solid var(--str-color-outline-variant);
-    margin: 0;
-  }
-  .wiki-field:last-child dt,
-  .wiki-field:last-child dd { border-bottom: none; }
-
-  .wiki-field dt[title] { cursor: help; text-decoration: underline dotted; }
-
-  .wiki-field dt {
-    font-size: var(--str-text-xs);
-    font-weight: 600;
-    color: var(--str-color-on-surface-variant);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: var(--str-color-surface-container-low);
-    display: flex;
-    align-items: center;
-  }
-  .wiki-field dd {
-    color: var(--str-color-on-surface);
-    font-size: var(--str-text-md);
-    display: flex;
-    align-items: center;
-    min-width: 0;
-  }
-  /* A plugin's view (players, a map, a list) takes the row's width */
-  .wiki-field dd > * { flex: 1; min-width: 0; }
+  /* ── The post's fields and lists (#698): the same side padding as the text ── */
+  str-post-form { display: block; padding: 0.5rem 1.25rem; }
 
   /* ── Prose ── */
   .wiki-prose {
@@ -91,9 +52,6 @@ export const viewStyles = css`
   }
   /* A plugin's view (e.g. formatted Markdown) lays out its own text */
   .wiki-prose > * { white-space: normal; }
-
-  /* ── Sections (reviews, photos…): the same side padding as the text ── */
-  str-post-sections { padding: 0 1.25rem 0.75rem; }
 
   /* ── Contributors ── */
   details.wiki-contributors { border-top: 1px solid var(--str-color-outline-variant); }

@@ -8,6 +8,7 @@ import '@stufftr/ui/ui.css';
 import './gigs.css';
 import '@stufftr/web';
 import '@stufftr/calendar/web';
+import '@stufftr/render/web';
 import '@stufftr/embed/web';
 import '@stufftr/wiki/web';
 import '@stufftr/plugin-wiki-entity/web';

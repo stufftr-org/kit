@@ -5,8 +5,8 @@ There are four sorts:
 
 | Sort | What it is | Register | Find |
 | --- | --- | --- | --- |
-| **field** | A field type: its value, tags and JSON, its input and view (`uiPlugin` in a manifest) | `registerField` (`/fields`) | `getField(id)`, `loadField(id)`, `loadFieldsFor(manifest)` |
-| **view** | How something shows: events of kinds, links, a page section's items, typed chat messages | `registerView` (`/views`) | `viewForKind`, `viewForLink`, `viewForSection`, `viewForMessage` |
+| **field** | A field type: its value, tags and JSON, its input and view (a field element's type in a manifest: `StrStars` for `stars`) | `registerField` (`/fields`) | `getField(id)`, `loadField(id)`, `loadFieldsFor(manifest)` |
+| **view** | How something shows: events of kinds, links, typed chat messages | `registerView` (`/views`) | `viewForKind`, `viewForLink`, `viewForMessage` |
 | **action** | Behaviour, chosen by the user at a **place** or run by a **trigger** (ADR-0009) | `registerAction` (`/actions`) | `getAction(id)`, `actionsAt(place)`, `actionsFor(place, manifest)` |
 | **component** | An element a dashboard places by registry id (ADR-0010) | `registerComponent` (`/components`) | `getComponent(id)`, `loadComponent(id)` |
 
@@ -49,7 +49,7 @@ import { registerField } from "@stufftr/plugins/fields";
 registerField({ id: "my-plugin", type: "string", load: () => import("./web") });
 ```
 
-The composer, view and sections load the fields a manifest uses (`loadFieldsFor(manifest)`) before they show it; a field without a stub (and not registered otherwise) stays as plain text.
+The composer, view and lists load the fields a manifest uses (`loadFieldsFor(manifest)`) before they show it; a field without a stub (and not registered otherwise) stays as plain text.
 Who registers which stubs:
 
 - `@stufftr/web` those of the standard kind-1 manifest's fields (`media`, `reference`, `profile`, `hashtag`), so notes work without more;
@@ -61,6 +61,7 @@ Who registers which stubs:
 
 Each plugin declares what it takes and gives as JSON Schema (#559): a field its `input`, an object whose `value` is the values it accepts and whose other properties are its static input (options such as a star field's `showNumber`); an action its `input`, `output` and `settings`; a component its `input` (attributes) and `output`.
 The built-in fields declare theirs in their `src/input.ts`.
+In a manifest, a field's options are its element's props, checked against its plugin's contract: `@stufftr/render` builds the catalog of components from the contracts, and the value's schema is the field's `schema` prop ([component props](./MANIFEST.md#component-props)).
 
 ## Creating a field plugin
 
@@ -111,9 +112,9 @@ export interface MyPluginConfig {
 }
 
 export const myPlugin: FieldPlugin = {
-  id: "my-plugin", // Must match uiPlugin in manifests
+  id: "my-plugin", // Manifests use it as the element type StrMyPlugin
   type: "string", // or 'number', 'geo', …; a list of them ('string[]') for a plugin taking several; or an array of types
-  // Its contract: the value and the options (a field's `input`) it reads
+  // Its contract: the value and the options (the field element's props) it reads
   input: {
     type: "object",
     properties: { value: { type: "string" }, minHeight: { type: "integer" } },
@@ -345,18 +346,13 @@ Import `/web` instead to load it at start.
 import "@stufftr/plugin-my-plugin/stub";
 ```
 
-Then reference it in your manifest:
+Then use it in your manifest, as a field element of type `StrMyPlugin` among the `StrPost`'s children:
 
 ```json
-{
-  "fields": [
-    {
-      "id": "myField",
-      "type": "string",
-      "uiPlugin": "my-plugin",
-      "mapTo": [{ "kind": 1, "target": "tag", "tagName": "my-tag" }]
-    }
-  ]
+"myField": {
+  "type": "StrMyPlugin",
+  "props": { "label": "My field", "type": "string", "minHeight": 120, "mapTo": [{ "kind": 1, "target": "tag", "tagName": "my-tag" }] },
+  "children": []
 }
 ```
 
@@ -365,22 +361,15 @@ Then reference it in your manifest:
 If your plugin auto-extracts data from another field (like hashtags from a content field), set `attachTo` on the field to specify the source:
 
 ```json
-{
-  "fields": [
-    {
-      "id": "content",
-      "type": "string",
-      "uiPlugin": "textarea",
-      "mapTo": [{ "kind": 1, "target": "content" }]
-    },
-    {
-      "id": "tags",
-      "type": "string",
-      "uiPlugin": "hashtag",
-      "attachTo": "content",
-      "mapTo": [{ "kind": 1, "target": "tag", "tagName": "t" }]
-    }
-  ]
+"content": {
+  "type": "StrTextarea",
+  "props": { "type": "string", "mapTo": [{ "kind": 1, "target": "content" }] },
+  "children": []
+},
+"tags": {
+  "type": "StrHashtag",
+  "props": { "type": "string[]", "attachTo": "content", "mapTo": [{ "kind": 1, "target": "tag", "tagName": "t" }] },
+  "children": []
 }
 ```
 
@@ -446,7 +435,7 @@ Behaviour (extraction, lookups, completion, paste, drop, toolbar buttons, publis
 
 ```ts
 interface FieldPlugin {
-  id: string; // Unique identifier, matches uiPlugin in manifests
+  id: string; // Unique identifier: a manifest's element type without `Str` (`StrStars` → `stars`)
   type: FieldType | FieldType[]; // 'string' | 'number' | … | 'object', or a list of one: 'string[]', 'geo[]', …
   input?: JsonSchema; // Its contract: { value, ...options } (see Contracts)
   load?: () => Promise<unknown>; // A stub's loader (its /web entry)
@@ -518,7 +507,7 @@ The media plugin has `upload-servers` and `keep-location`, the profile plugin `s
 | Property    | Type                | Description                                                               |
 | ----------- | ------------------- | ------------------------------------------------------------------------- |
 | `.value`    | `unknown`           | Current field value                                                       |
-| `.field`    | `PostField`         | Full field definition from manifest (its `input` and `metadata`)          |
+| `.field`    | `PostField`         | The field as the loaded post has it: its element's props (`input`, the schema as `input.value.schema`) and texts (`metadata`) |
 | `.manifest` | `NostrPostManifest` | The whole manifest, for inputs that use other fields (e.g. `saveField`)   |
 | `.formData` | `Record<string, unknown>` | The form's values, for inputs that use other fields' values (the entity picker offers pages filled in in another picker of the type) |
 | `.pubkey`   | `string`            | The author, when the composer knows it (its `pubkey`), so inputs needing the user's data don't ask the signer |
@@ -584,8 +573,6 @@ For each target the newest registration wins, so an app can replace a package's.
   The wiki registers `<str-wiki-view>` for 30818, the list plugin `<str-list-view>` for 10003/30003.
 - `{ link: (url) => boolean }`: an element for links in a post's text shown richer than a link, a custom element with a `url` property (`viewForLink(url)`).
   The links plugin registers `<str-embed>` for links with a player (YouTube, Spotify, SoundCloud…), so a comment's YouTube link shows its player.
-- `{ section }`: how a page section with that `view` shows its items (`view.sections` of a manifest, see [MANIFEST.md](./MANIFEST.md#sections)), a custom element with `items` (the section's events, newest first), `section` and `relays` properties (`viewForSection(view)`).
-  The media plugin registers `<str-media-gallery>` as `gallery`, the calendar `<str-calendar-section-agenda>` as `agenda`; `<str-post-sections>` shows `list` itself.
 - `{ message }`: a chat's view of typed messages of that type, with `render(context)` making the element (`viewForMessage(type)`, see [In chats](#in-chats)).
 
 ## Actions
@@ -709,8 +696,8 @@ Neither plugin knows the other.
 
 ## Built-in field plugins
 
-Each plugin's `input` keys are listed in [MANIFEST.md](./MANIFEST.md#plugin-input).
-When a plugin reads a new key, add it there.
+Each component's props are listed in [MANIFEST.md](./MANIFEST.md#component-props).
+When a plugin reads a new prop, add it there.
 
 | Package                        | ID          | Type     | Description                                                                      |
 | ------------------------------ | ----------- | -------- | -------------------------------------------------------------------------------- |
@@ -728,7 +715,7 @@ When a plugin reads a new key, add it there.
 | `@stufftr/plugin-hashtag`   | `hashtag`   | `string[]` | Hashtag array input; auto-extracts from target field when `attachTo` is set      |
 | `@stufftr/plugin-reference` | `reference` | `string[]` | URL/nostr reference list: an `https://` URL or a NIP-21 URI (`nostr:npub1…`, `nevent1…`, `naddr1…`, `note1…`) per item, written as `r`, `p`, `q` and `a` tags; auto-extracts from target field when `attachTo` is set (`referencesFromText`); a value stored as JSON before list types is read as a list (`referenceList`) |
 | `@stufftr/plugin-identifier` | `identifier` | `string` | External identifier (NIP-73 `i` tag), e.g. an ISBN, with an optional fixed prefix |
-| `@stufftr/list` | `list` | `string[]` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (`input.saveField`) or the post to, after publishing (its `list-save` field action, `afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
+| `@stufftr/list` | `list` | `string[]` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (the `saveField` prop) or the post to, after publishing (its `list-save` field action, `afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
 | `@stufftr/plugin-wiki-entity` | `entity` | `ref[]` | Search, pick and create wiki entities (NIP-54) in `<str-entity>`; links the post with an `a` tag. Its text is overridable through the `messages` property (`WikiEntityPickerMessages`, defaults in `DEFAULT_WIKI_ENTITY_PICKER_MESSAGES`) |
 
 ## In chats
@@ -747,7 +734,7 @@ A field whose type doesn't fit its plugin's is a load issue (`plugin-type`).
 
 If your plugin needs a custom type that doesn't fit these, you have two options:
 
-1. **Use an existing type with a custom plugin** — e.g. store color as `string` with `uiPlugin: 'color-picker'`.
+1. **Use an existing type with a custom plugin** — e.g. store color as `string` in a field of type `StrColorPicker` (the plugin `color-picker`).
    The plugin handles input/view rendering, and the string value is stored in a Nostr tag as-is.
 
 2. **Use `serializeValue`/`deserializeValue`** — For complex structures, use `type: 'string'` in the manifest but have your plugin serialize to/from a structured format (JSON, comma-separated, etc.).

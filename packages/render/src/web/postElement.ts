@@ -5,7 +5,12 @@
  *
  * - in compose and edit mode, the Publish button (`str-post-submit`, which `<str-render>` turns
  *   into the post's `submit`: `publish` unless `on.submit` says otherwise) and how publishing goes;
- * - in view mode with an `address` and nothing inside, the post at that address;
+ * - in view mode with an `address` (or the app's `.events`) and nothing inside, the post at that
+ *   address (#698): its post type's body (`postType`, else the one the event names) drawn with the
+ *   post's values and the page as `/host/event`, so its fields show their views and its lists the
+ *   posts linking it; inside a `<str-compose-linked>` for their "Add". With `thread`, the event's
+ *   own card follows (`<str-post-address>`: its author, menu, comments and reactions, not its
+ *   fields again);
  * - with `postType`, that post type's body, loaded and drawn in its own `<str-render>`.
  */
 
@@ -13,11 +18,14 @@ import type { Spec } from '@json-render/core';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { loadManifestAt } from '../byAddress';
 import type { RenderMode } from '../components';
+import { loadPostAt, newestVersion, type PostView, postTypeRefOf, postView } from '../postAt';
+import './composeLinked';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { postStyles } from './postStyles';
 import { POST_STATUS_EVENT, type PostStatusDetail } from './renderPost';
@@ -35,8 +43,16 @@ export class StrPostForm extends StrElement {
   @property() postType?: string;
   /** In view mode, the post at this address (when nothing is placed inside) */
   @property() address?: string;
+  /** In view mode, the post's versions as the app has them (instead of loading `address`) */
+  @property({ attribute: false }) events?: SignedEvent[];
+  /** The version shown (default the newest), e.g. the one a wiki's resolver picked */
+  @property({ attribute: false }) shown?: SignedEvent;
+  /** Its values, when the app reads its kind itself (default read with the post type) */
+  @property({ attribute: false }) values?: Record<string, unknown>;
+  /** In view mode, after the post: its card with comments and reactions */
   @property({ type: Boolean }) thread = false;
-  @property({ type: Boolean }) hideSections = false;
+  /** With `thread`: an Edit button on its card */
+  @property({ type: Boolean }) editable = false;
   @property({ type: Array }) relays?: string[];
   // The post's contract: read by the loader and publishing, not by the element
   @property({ attribute: false }) rules?: unknown[];
@@ -55,6 +71,14 @@ export class StrPostForm extends StrElement {
   @state() _type?: { spec: Spec; post?: NostrPostManifest; output?: ActionOutput };
   @state() _typeError?: string;
   _loadedType?: string;
+  /** The post shown by address: its type's body and its values */
+  @state() _page?: {
+    spec: Spec;
+    post?: NostrPostManifest;
+    output?: ActionOutput;
+    view: PostView;
+  } | null;
+  _pageLoads = 0;
 
   get _m(): PostMessages {
     return { ...DEFAULT_POST_MESSAGES, ...this.messages };
@@ -74,7 +98,21 @@ export class StrPostForm extends StrElement {
     if (event.target === this) this._status = (event as CustomEvent<PostStatusDetail>).detail;
   };
 
+  /** In view mode with an address or versions and nothing placed inside: the post's page */
+  get _isPage(): boolean {
+    return this.mode === 'view' && !!(this.address || this.events) && this.children.length === 0;
+  }
+
   override willUpdate(changed: Map<string, unknown>): void {
+    if (
+      this._isPage &&
+      ['address', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>
+        changed.has(name)
+      )
+    ) {
+      void this._loadPage();
+      return;
+    }
     if (changed.has('postType') && this.postType && this.postType !== this._loadedType) {
       this._loadedType = this.postType;
       this._type = undefined;
@@ -94,26 +132,66 @@ export class StrPostForm extends StrElement {
     }
   }
 
+  /** Loads the post (unless given) and its post type, then its view */
+  async _loadPage(): Promise<void> {
+    const load = ++this._pageLoads;
+    this._page = undefined;
+    const events = this.events ?? (await loadPostAt(this.address ?? '', this.relays));
+    const newest = this.shown ?? newestVersion(events);
+    const ref = this.postType ?? (newest && postTypeRefOf(newest));
+    const loaded = ref ? await loadManifestAt(ref, this.relays).catch(() => undefined) : undefined;
+    if (load !== this._pageLoads) return;
+    const view =
+      loaded?.post && postView(events, loaded.post, { shown: newest, values: this.values });
+    this._page =
+      loaded?.spec && view
+        ? { spec: loaded.spec, post: loaded.post, output: loaded.output, view }
+        : null;
+  }
+
   _submit(): void {
     this.dispatchEvent(new CustomEvent(POST_SUBMIT_EVENT));
   }
 
   override render() {
+    if (this._isPage) return this._pagePart();
     if (this.postType) return this._typePart();
-    const own = this.children.length > 0;
-    if (this.mode === 'view' && this.address && !own) {
-      void import('@stufftr/web/address-view');
-      return html`<str-post-address
-        .address=${this.address}
-        .relays=${this.relays}
-        ?thread=${this.thread}
-        ?hide-sections=${this.hideSections}
-      ></str-post-address>`;
-    }
     return html`<div class="post" part="container">
       <slot></slot>
       ${this.mode === 'view' ? nothing : this._publishPart()}
     </div>`;
+  }
+
+  _pagePart() {
+    const page = this._page;
+    if (page === null)
+      return html`<p class="str-message str-error" part="error">${this._m.postNotLoaded}</p>`;
+    if (!page) return html`<p class="str-hint">${this._m.loading}</p>`;
+    return html`<str-compose-linked .relays=${this.relays}>
+        <str-render
+          .spec=${page.spec}
+          .post=${page.post}
+          .output=${page.output}
+          .host=${{ mode: 'view', event: page.view.event }}
+          .state=${{ post: page.view.values }}
+        ></str-render>
+      </str-compose-linked>
+      ${this.thread ? this._threadPart(page.post) : nothing}`;
+  }
+
+  /** The event's card after its page: author, menu, comments, reactions; its fields shown above */
+  _threadPart(post: NostrPostManifest | undefined) {
+    const address = this.address ?? this._page?.view.event.address;
+    if (!address) return nothing;
+    void import('@stufftr/web/address-view');
+    return html`<str-post-address
+      thread
+      .address=${address}
+      .relays=${this.relays}
+      .manifest=${post}
+      .excludeFields=${post?.fields.map((field) => field.id) ?? []}
+      ?editable=${this.editable}
+    ></str-post-address>`;
   }
 
   _typePart() {

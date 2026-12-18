@@ -9,6 +9,8 @@
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { eventToEnvelope } from '@stufftr/manifest/envelopeNostr';
+import { registeredEnvelope } from '@stufftr/manifest/envelopeRegistry';
+import { fetchParentEnvelope } from '@stufftr/manifest/lookup';
 import { fetchEvents } from '@stufftr/signer';
 import { type LoadedRender, loadForRender } from './load';
 
@@ -41,15 +43,20 @@ export function addressParts(
   return { kind: Number(kind), pubkey, d };
 }
 
-/** A manifest by address: the app's, else the newest version on relays (its content, parsed) */
+/**
+ * A manifest by address: the app's (here or in `@stufftr/manifest/registered`), else the newest
+ * version on relays (its content, parsed). A bare id is the app's, else any author's (#698)
+ */
 export async function fetchManifestAt(
   address: string,
   relays?: string[]
 ): Promise<Envelope | undefined> {
   const key = plainAddress(address);
   if (registered.has(key)) return registered.get(key) as Envelope;
+  const known = registeredEnvelope(key);
+  if (known) return known;
   const parts = addressParts(key);
-  if (!parts) return undefined;
+  if (!parts) return fetchParentEnvelope(key, relays).catch(() => undefined);
   const events = await fetchEvents(
     [{ kinds: [parts.kind], authors: [parts.pubkey], '#d': [parts.d] }],
     relays

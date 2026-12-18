@@ -13,6 +13,8 @@ export interface PostMessages {
   loading: string;
   /** A post type couldn't be loaded, or can't be shown */
   typeNotLoaded: string;
+  /** A post shown by its address couldn't be found, or its post type couldn't be loaded */
+  postNotLoaded: string;
 }
 
 export const DEFAULT_POST_MESSAGES: PostMessages = {
@@ -22,4 +24,5 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   published: 'Published.',
   loading: 'Loading…',
   typeNotLoaded: 'This post type couldn’t be loaded.',
+  postNotLoaded: 'This post couldn’t be loaded.',
 };

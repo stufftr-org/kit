@@ -1,0 +1,64 @@
+/**
+ * The viewed post as an entity page gives it to the lists drawn on it (`/host/event` of
+ * `@stufftr/render`, #698): what posts linking it link. Also the newest version of each listed
+ * post. Framework-free.
+ */
+
+import type { SignedEvent } from '@stufftr/signer';
+import { addressOf } from './threads';
+
+const WIKI_KIND = 30818;
+
+/** What posts linking events (e.g. a wiki page's versions) link: addresses or ids, and `i` links */
+export interface HostLinks {
+  addresses: string[];
+  ids: string[];
+  links: string[];
+}
+
+/** The links of events: their addresses (every version), the ids of those without, `i` links */
+export const hostLinks = (events: readonly SignedEvent[]): HostLinks => ({
+  addresses: [...new Set(events.flatMap((e) => addressOf(e) ?? []))],
+  ids: events.filter((e) => !addressOf(e)).map((e) => e.id),
+  links: [
+    ...new Set(
+      events.flatMap((e) => e.tags.filter((t) => t[0] === 'i' && t[1]).map((t) => t[1] as string))
+    ),
+  ],
+});
+
+/**
+ * The viewed post as a page's host gives it (`/host/event`): its address and id (the newest
+ * version's), and `links`, what posts linking it link (`hostLinks`)
+ */
+export function hostEventOf(events: readonly SignedEvent[]): {
+  address?: string;
+  id?: string;
+  links: string[];
+} {
+  const newest = [...events].sort((a, b) => b.created_at - a.created_at)[0];
+  const target = hostLinks(events);
+  const address = newest ? addressOf(newest) : undefined;
+  return {
+    ...(address ? { address } : {}),
+    ...(newest ? { id: newest.id } : {}),
+    links: [...target.addresses, ...target.ids, ...target.links],
+  };
+}
+
+const dTagOf = (event: SignedEvent): string | undefined =>
+  event.tags.find((t) => t[0] === 'd')?.[1];
+
+/**
+ * The newest version of each item: per address, and per d-tag for wiki pages (every author's
+ * version of a page is the same entity); newest first
+ */
+export const newestItems = (events: readonly SignedEvent[]): SignedEvent[] => {
+  const byKey = new Map<string, SignedEvent>();
+  for (const event of events) {
+    const key = event.kind === WIKI_KIND ? `wiki:${dTagOf(event)}` : (addressOf(event) ?? event.id);
+    const known = byKey.get(key);
+    if (!known || event.created_at > known.created_at) byKey.set(key, event);
+  }
+  return [...byKey.values()].sort((a, b) => b.created_at - a.created_at);
+};

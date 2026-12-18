@@ -62,18 +62,6 @@ describe('loadManifest', () => {
     ]);
   });
 
-  it('finds duplicate ids, also aggregation names across sections', () => {
-    const view = {
-      sections: [
-        { id: 'a', label: 'A', aggregate: [{ op: 'count', as: 'n' }] },
-        { id: 'b', label: 'B', aggregate: [{ op: 'count', as: 'n' }] },
-      ],
-    };
-    expect(loadManifest(review({ view })).issues).toEqual([
-      { severity: 'presentation', code: 'duplicate-id', path: '/view/sections', detail: 'n' },
-    ]);
-  });
-
   it("checks a plugin's type and static input against its contract", () => {
     const plugin = () => ({
       type: 'number' as const,

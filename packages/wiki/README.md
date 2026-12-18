@@ -299,8 +299,9 @@ export const BEER_REVIEW_ENVELOPE: Envelope = {
 
 ---
 
-`<str-wiki-view>` shows its manifest's `view.sections` (see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, unless it has `hide-sections` (React: `hideSections`).
-They are `<str-post-sections>` from `@stufftr/web`, which the app loads (the CDN bundle does; the wiki package can't depend on web), over every version of the page, with the page for `self` sections, the wiki's roles (`role`), and "Add" filling the field with a link to the page (`pageLinkValue(page)`).
+`<str-wiki-view>` draws the page's post type with its values (#698): `<str-post-form mode="view">` from `@stufftr/render/web`, which the app loads (the CDN bundle does; the wiki package doesn't depend on render), with the page's versions as `/host/event`.
+So its fields show with their view elements, and its lists (see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, list the posts linking the page, with "Add" (`composeLinked`) linking it.
+The standard wiki type has no post view: its only field is the article text.
 
 The page's header has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when `@stufftr/web` is loaded; `hide-menu` leaves it out.
 
@@ -349,12 +350,12 @@ const reviews = await fetchEvents({ "#a": aTags });
 
 ### `<str-wiki-view>`
 
-Displays a resolved wiki entity as a read-only infobox and its article, with:
-- each infobox field shown as on posts: by its plugin's view element (`viewTagName`: links as players, a venue with its map, stars, hashtags), else the plugin's `formatValue`, else as text;
+Displays a resolved wiki entity and its article, with:
+- its post type's fields and lists, drawn by `<str-post-form mode="view">` (`@stufftr/render/web`, loaded by the app) with the winning version's values: each field by its view element (links as players, a venue with its map, stars, hashtags);
 - a Links row: external IDs (OpenStreetMap, Google Maps, …), `r` URL tags and the manifest's [derived links](../../MANIFEST.md#derived-links);
 - the attribution line from a `source` tag;
 - contributors and all versions;
-- a collapsed "All data" section: infobox rows the manifest doesn't know, all tags and the source;
+- a collapsed "All data" section: table rows the manifest doesn't know, all tags and the source;
 - next to the title, plugins' controls for the manifest (actions at `event-header`), e.g. Save to lists for manifests with [`lists`](../../MANIFEST.md#saving-to-lists) (`@stufftr/list/web`).
 
 | Attribute / Property        | Type                        | Description                                                   |

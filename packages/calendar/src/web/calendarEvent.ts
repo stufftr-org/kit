@@ -5,9 +5,9 @@
  * <str-post-address> with the calendar manifest, which loads the newest version and shows it
  * (title, date, place, participants, RSVP, Add to calendar, .ics). The calendar's kind view: a post linking an event
  * (`nostr:naddr…`) shows it like this. With `thread`, an event's own page: its comments,
- * reactions and update comments too (a <str-post-feed> of the one event), and the
- * manifest's `sections` (`<str-post-sections>`), e.g. the photos and videos of the event and
- * of everything referencing it, comments included.
+ * reactions and update comments too (a <str-post-feed> of the one event). An event's page
+ * with lists (its photos, its performers' other gigs) is a `StrPost` with its `address`
+ * (`<str-post-form>` of `@stufftr/render/web`, #698).
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -42,8 +42,6 @@ export class NostrCalendarEvent extends StrElement {
    * update comment (applied for the event's editors)
    */
   @property({ type: Boolean }) editable = false;
-  /** Without the manifest's `sections` on the event's page (`thread`) */
-  @property({ type: Boolean, attribute: 'hide-sections' }) hideSections = false;
 
   override render() {
     if (!isCalendarEventAddress(this.address)) return nothing;
@@ -54,7 +52,6 @@ export class NostrCalendarEvent extends StrElement {
       .manifest=${this.manifest}
       .thread=${this.thread}
       .editable=${this.editable}
-      .hideSections=${this.hideSections}
     ></str-post-address>`;
   }
 }

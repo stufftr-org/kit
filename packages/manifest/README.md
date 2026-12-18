@@ -9,7 +9,7 @@ Every module is its own subpath (there is no root entry):
 
 | Module | What |
 |---|---|
-| `types` | `NostrPostManifest`, `PostField`, `FieldInput`, `NostrTarget`, `EventBundle`, … (and the view types of `viewTypes`: `ManifestView`, `PostSection`, `Aggregation`) |
+| `types` | `NostrPostManifest`, `PostField`, `FieldInput`, `NostrTarget`, `EventBundle`, … (and the view types of `viewTypes`: `ManifestView`, `Aggregation`) |
 | `manifest` | `validateManifest`, parsing, field labels |
 | `manifestMappings` | Which fields go to which kinds and targets |
 | `coordinator` | `coordinateEvents`: a manifest and form data → unsigned events |
