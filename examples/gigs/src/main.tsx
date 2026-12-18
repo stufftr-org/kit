@@ -9,6 +9,8 @@ import './gigs.css';
 import '@stufftr/web';
 import '@stufftr/calendar/web';
 import '@stufftr/render/web';
+// What the post types' bodies place besides fields: lists, buttons, layout
+import '@stufftr/web/components';
 import '@stufftr/embed/web';
 import '@stufftr/wiki/web';
 import '@stufftr/plugin-wiki-entity/web';

@@ -110,7 +110,7 @@ export class StrFieldFrame extends StrElement {
     const view = this.mode === 'view';
     const description = fieldDescription(field);
     return html`<div class="str-field">
-      <label class="str-label ${field.required ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}</label>
+      <label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}</label>
       ${description && !view ? html`<span class="str-hint" part="hint">${description}</span>` : nothing}
       ${view ? this._view(field) : this._input(field)}
       ${this.error ? html`<span class="str-message str-error" part="error" role="alert">${this.error}</span>` : nothing}
