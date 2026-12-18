@@ -55,6 +55,7 @@
     "lit": "^3.3.3"
   },
   "devDependencies": {
+    "@stufftr/render": "workspace:*",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

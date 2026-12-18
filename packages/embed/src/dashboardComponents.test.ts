@@ -2,6 +2,7 @@
 import '@stufftr/article/components';
 import '@stufftr/calendar/components';
 import '@stufftr/list/components';
+import '@stufftr/render/components';
 import '@stufftr/web/components';
 import '@stufftr/wiki/components';
 import { getComponent, listComponents, loadComponent } from '@stufftr/plugins/components';
@@ -14,8 +15,6 @@ const keysOf = (schema: unknown): string[] =>
 
 /** Inputs in a contract (#693) that its element takes in a later sub-issue of #691 */
 const PENDING: Readonly<Record<string, readonly string[]>> = {
-  // TODO(#695): StrPost composes and publishes a post type, with its contract
-  'str-post': ['postType', 'rules', 'output', 'publishFormats', 'actions', 'linkManifest'],
   // TODO(#696): lists of a post type
   'str-agenda': ['postType'],
   'str-feed': ['postType'],

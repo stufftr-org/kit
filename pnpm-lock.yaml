@@ -583,6 +583,9 @@ importers:
         specifier: ^3.3.3
         version: 3.3.3
     devDependencies:
+      '@stufftr/render':
+        specifier: workspace:*
+        version: link:../render
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1182,9 +1185,18 @@ importers:
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
+      '@stufftr/posts':
+        specifier: workspace:*
+        version: link:../posts
+      '@stufftr/signer':
+        specifier: workspace:*
+        version: link:../signer
       '@stufftr/ui':
         specifier: workspace:*
         version: link:../ui
+      '@stufftr/web':
+        specifier: workspace:*
+        version: link:../web
       lit:
         specifier: ^3.3.3
         version: 3.3.3
@@ -1210,9 +1222,6 @@ importers:
       '@stufftr/plugin-wiki-entity':
         specifier: workspace:*
         version: link:../plugin-wiki-entity
-      '@stufftr/web':
-        specifier: workspace:*
-        version: link:../web
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

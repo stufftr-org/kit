@@ -62,6 +62,25 @@ describe('the examples of #691', () => {
     expect(loaded.fields).toEqual([]);
   });
 
+  it('takes rules written in the post', () => {
+    const manifest = review();
+    (elements(manifest).post?.props as Record<string, unknown>).rules = [
+      'lowRatingNeedsText',
+      { id: 'notTooLow', check: { '>=': [{ var: 'rating' }, 1] }, message: 'At least one' },
+    ];
+    const loaded = loadEnvelope(manifest);
+    expect(serious(loaded.issues)).toEqual([]);
+    expect(loaded.post?.rules?.map((r) => r.id)).toEqual(['lowRatingNeedsText', 'notTooLow']);
+  });
+
+  it('reads templates in json-render’s syntax as the coordinator’s', () => {
+    const manifest = review();
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: json-render's template syntax, as data
+    const template = 'Review of ${venue}: ${rating}/5';
+    (elements(manifest).post?.props as Record<string, unknown>).alt = template;
+    expect(loadEnvelope(manifest).post?.alt).toBe('Review of {venue}: {rating}/5');
+  });
+
   it('loads from JSON text', () => {
     expect(loadEnvelopeJson(JSON.stringify(reviewManifest)).fields).toHaveLength(3);
     expect(loadEnvelopeJson('{').issues[0]).toMatchObject({ severity: 'fatal', code: 'format' });

@@ -11,6 +11,7 @@ import { type BuiltCatalog, buildCatalog } from './catalog';
 import { loadForRender } from './load';
 import '@stufftr/web/components';
 import '@stufftr/calendar/components';
+import './postComponent';
 
 let built: BuiltCatalog;
 beforeAll(() => {

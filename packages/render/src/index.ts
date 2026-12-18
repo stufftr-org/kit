@@ -53,3 +53,15 @@ export {
 export { hasExpression, loadSpecTypes, type SpecIssue, specIssues, specTypes } from './validate';
 export { type LoadedRender, loadForRender, RENDER_FORMATS, type RenderLoadOptions } from './load';
 export { CHECK_TYPES, conditionIssues, conditionPaths, inPost } from './specChecks';
+export {
+  outputRefusal,
+  type PublishOutcome,
+  type PublishRefusal,
+  type PublishRequest,
+  publishPost,
+  postValues,
+  ruleCheck,
+  valuesFromEvents,
+} from './post';
+export { POST_CONTRACT_PROPS } from './postComponent';
+export { addressParts, fetchPostType, loadPostType, registerPostType } from './postType';

@@ -104,6 +104,20 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
 
 It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spec` to render.
 
+## Posts (`StrPost`)
+
+A `StrPost` (registry id `str-post`, registered by `@stufftr/render/components`) is a post's scope: its field children hold the post's values at `/post/<id>`.
+Headless code (publishing, AI filling, drafts) reads the post as the loader gives it, `loaded.post` (a `NostrPostManifest`): the one field list and the rules at their fields.
+The post's `rules` name the envelope's rules, or are rules written whole.
+
+- `postValues(state)`: a post scope's values, unset fields (`null`) left out.
+- `valuesFromEvents(post, events)`: the values read back from the events published with them, for view and edit mode (`null` where an event has none).
+- `ruleCheck(post)`: the `rule` check (`{ "type": "rule", "args": { "name": "<rule id>" } }`); it holds when the post's rule holds for its values (a field without a value passes; its own checks say whether it's needed).
+- `publishPost(request)`: publishes a post's values: signs in, checks the values and builds the events (`validateAndCoordinate` of `@stufftr/posts`), refuses events the post's `output` doesn't allow (`outputRefusal`), then publishes them with the post's actions.
+  It returns the events, or `{ refused: { errors, message? } }` with errors by field id.
+  `PublishRequest` takes the post, its values, `output`, and what the app knows: `format`, `dTag` (an edited post), `manifestRef`, `relays`, `choices`, `advanced`, `messages`, `onStep`, `isSigning`.
+- `loadPostType(address, relays?)`: a post type by its manifest's address (`30078:<pubkey>:stufftr:<id>`), the newest version on relays, loaded with `loadForRender` once per address; `registerPostType(address, manifest)` makes one known without relays (an app's own, a demo's); `fetchPostType` and `addressParts` are its parts.
+
 ## `/web`: `<str-render>`
 
 ```js
@@ -123,6 +137,12 @@ document.body.append(el);
   `publish` and registered actions run only from `press` and `submit`.
   An action with `confirm` asks first, in a `<str-dialog>`.
 - A field with `checks` and a bound `value` is registered for `validateForm`; its errors are passed to its element.
+  In a post, a `rule` check gets the post's values, and the rule's `message` where the check has none.
+- **Posts publish.** A `StrPost`'s `submit` runs `publish` unless its `on.submit` says otherwise.
+  The default `publish` checks the post's fields, then gives its values to `publisher` (default `publishPost`) with `publishing`; for the root post it passes `post` and `output` too.
+  What publishing refused is shown at the fields; the post element hears how it went (`str-post-status`, `{ state: 'publishing' | 'published' | 'refused', message? }`), and `str-post-published` (the events) bubbles from it after.
+  An app's own `handlers.publish` replaces the default.
+- The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
 - A component registered as a stub is loaded before its first element is drawn.
 - Shown as errors in the element:
   - an element type without a component;
@@ -130,7 +150,20 @@ document.body.append(el);
   - an action that failed or was refused;
   - a loop of state changes that was stopped.
 
-Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `registryLookup`, the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`).
+Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `registryLookup`, the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`), `post` and `output` (from `loadForRender`), `publishing` (`PublishSettings`: `PublishRequest` without the post, its values and `output`), `publisher` (default `publishPost`).
 `runtime` is the root scope's `createRuntime` result; `scopeRuntime(key)` is a post's or dashboard's.
 Event: `str-state-change` with `{ changes, state, scope }` after a scope's state changed (`scope`: the tree key of a post or dashboard, `''` for the root).
 Parts: `container`, `error`, `button`, `primary`.
+
+### `<str-post-form>`
+
+The element of `StrPost`.
+`<str-render>` places the post's children inside it; it adds:
+
+- in compose and edit mode, the Publish button (Save changes in edit mode), which fires `str-post-submit`, and how publishing went;
+- in view mode with an `address` and nothing inside, the post at that address (`<str-post-address>` of `@stufftr/web/address-view`);
+- with `postType`, that post type's body, loaded with `loadPostType` and drawn in its own `<str-render>`.
+
+Properties: `mode`, `postType`, `address`, `thread`, `hideSections`, `relays`, the post's contract (`rules`, `output`, …, read by the loader and publishing), `messages` (`DEFAULT_POST_MESSAGES`).
+Parts: `container`, `button`, `primary`, `message`, `error`.
+

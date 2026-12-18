@@ -11,6 +11,10 @@
     "./web": {
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
+    },
+    "./components": {
+      "types": "./dist/postComponent.d.ts",
+      "import": "./dist/postComponent.js"
     }
   },
   "scripts": {
@@ -34,7 +38,10 @@
     "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugins": "workspace:*",
+    "@stufftr/posts": "workspace:*",
+    "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
+    "@stufftr/web": "workspace:*",
     "lit": "^3.3.3",
     "zod": "4.6.7"
   },
@@ -45,7 +52,6 @@
     "@stufftr/plugin-stars": "workspace:*",
     "@stufftr/plugin-venue": "workspace:*",
     "@stufftr/plugin-wiki-entity": "workspace:*",
-    "@stufftr/web": "workspace:*",
     "typescript": "^7.0.2"
   }
 }

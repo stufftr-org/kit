@@ -11,6 +11,7 @@ import { listFields, onFieldsChange } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
 import { type BuiltCatalog, buildCatalog, type CatalogEntry, type CatalogSource } from './catalog';
 import type { ComponentLookup, PropertyContext, RenderComponent } from './components';
+import './postComponent';
 
 /** What's registered now */
 export const registeredContracts = (): CatalogSource => ({
@@ -101,7 +102,7 @@ const fieldComponent = (field: FieldPlugin, entry: CatalogEntry): RenderComponen
   // Field elements take `.value` and `.field`, and `.error` (#559)
   properties: (props, ctx) => ({
     value: props.value,
-    field: postFieldOf(field, props, ctx),
+    field: ctx.field ?? postFieldOf(field, props, ctx),
     ...(ctx.errors?.[0] === undefined ? {} : { error: ctx.errors[0] }),
   }),
 });
@@ -114,12 +115,11 @@ const viewComponent = (component: Component, entry: CatalogEntry): RenderCompone
   slots: entry.slots,
   events: component.events ?? {},
   ...(component.scope ? { scope: component.scope } : {}),
-  ...(component.properties
-    ? {
-        properties: (props: Readonly<Record<string, unknown>>) =>
-          component.properties?.(props) ?? {},
-      }
-    : {}),
+  // A post or dashboard element also takes the mode it's drawn in (compose, edit, view)
+  properties: (props: Readonly<Record<string, unknown>>, ctx: PropertyContext) => ({
+    ...(component.properties?.(props) ?? props),
+    ...(component.scope ? { mode: ctx.mode } : {}),
+  }),
 });
 
 /** The renderer's component of each type, from the registries and the catalog */

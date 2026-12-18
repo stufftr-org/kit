@@ -15,6 +15,10 @@ export interface RenderMessages {
   /** The buttons of an action's confirmation, when the spec names none */
   confirm: string;
   cancel: string;
+  /** Publishing waits: a field's value isn't right */
+  checkFields: string;
+  /** A post with no post type to publish (its fields weren't loaded) */
+  noPost: string;
 }
 
 export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
@@ -24,4 +28,6 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   loopStopped: 'Some values stopped updating: parts of the page kept changing each other.',
   confirm: 'OK',
   cancel: 'Cancel',
+  checkFields: 'Check the marked fields.',
+  noPost: 'This post can’t be published here: its post type isn’t loaded.',
 };

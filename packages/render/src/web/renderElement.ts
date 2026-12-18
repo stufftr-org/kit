@@ -9,16 +9,14 @@
  * Every `StrPost` and `StrDashboard` (a component with `scope`) has its own state; inside a
  * post, a field is bound by its id to `/post/<id>`. The host's context is read-only at `/host`
  * (`host` property). Actions other than the built-in ones run only from a press or a submit.
+ *
+ * A `StrPost`'s `submit` publishes it unless its `on.submit` says otherwise (#695): the root
+ * post's fields are the loader's field list (`post`), and publishing goes through `publisher`.
  */
 
-import type {
-  ActionBinding,
-  ActionHandler,
-  ComputedFunction,
-  Spec,
-  ValidationCheck,
-  ValidationFunction,
-} from '@json-render/core';
+import type { ActionHandler, ComputedFunction, Spec, ValidationFunction } from '@json-render/core';
+import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -29,6 +27,7 @@ import {
   type RenderComponent,
   type RenderMode,
 } from '../components';
+import { publishPost, ruleCheck } from '../post';
 import { fieldPath, type Placed, type ResolvedElement, resolveElement } from '../resolve';
 import {
   type Confirmation,
@@ -39,8 +38,19 @@ import {
   type StateChange,
 } from '../runtime';
 import { MAX_SPEC_DEPTH, postFieldIds, postState } from '../scopes';
+import { placeNodes, sameValue, setAttribute } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart } from './renderParts';
+import {
+  eventBindings,
+  fieldChecks,
+  fieldErrors,
+  loadedField,
+  type Publisher,
+  type PublishRun,
+  type PublishSettings,
+  runPublish,
+} from './renderPost';
 import { renderStyles } from './renderStyles';
 import '@stufftr/ui/web/dialog';
 
@@ -77,14 +87,6 @@ export interface StateChangeDetail {
   scope: string;
 }
 
-const sameValue = (a: unknown, b: unknown): boolean =>
-  a === b || (typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b));
-
-function setAttribute(element: Element, name: string, value: unknown): void {
-  if (value === undefined || value === null || value === false) element.removeAttribute(name);
-  else element.setAttribute(name, value === true ? '' : String(value));
-}
-
 @customElement('str-render')
 export class StrRender extends StrElement {
   static override styles = [...strStyles, renderStyles];
@@ -104,6 +106,14 @@ export class StrRender extends StrElement {
   /** Check functions for `checks` beside json-render's (`rule`, …) */
   @property({ attribute: false }) checks?: Record<string, ValidationFunction>;
   @property({ attribute: false }) messages: Partial<RenderMessages> = {};
+  /** The root post as headless code reads it (`loadForRender`'s `post`): its fields and rules */
+  @property({ attribute: false }) post?: NostrPostManifest;
+  /** What publishing the root post may produce (`loadForRender`'s `output`) */
+  @property({ attribute: false }) output?: ActionOutput;
+  /** How posts publish: relays, the manifest's address, an edited post's `d` tag, … */
+  @property({ attribute: false }) publishing: PublishSettings = {};
+  /** Publishes a post's values (default `publishPost`) */
+  @property({ attribute: false }) publisher: Publisher = publishPost;
 
   @state() _issues: string[] = [];
   @state() _confirming?: { confirmation: Confirmation; answer: (yes: boolean) => void };
@@ -120,6 +130,8 @@ export class StrRender extends StrElement {
   _loopReported = false;
   /** Actions that failed since the spec was set */
   _failures: string[] = [];
+  /** Field errors publishing reported, per post scope */
+  _postErrors = new WeakMap<RenderRuntime, Readonly<Record<string, string>>>();
 
   get _m(): RenderMessages {
     return { ...DEFAULT_RENDER_MESSAGES, ...this.messages };
@@ -146,7 +158,9 @@ export class StrRender extends StrElement {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    const restart = ['spec', 'handlers', 'checks', 'functions'].some((name) => changed.has(name));
+    const restart = ['spec', 'handlers', 'checks', 'functions', 'post'].some((name) =>
+      changed.has(name)
+    );
     if (restart || !this._runtime) {
       this._start();
       return;
@@ -171,22 +185,52 @@ export class StrRender extends StrElement {
     this._elements.clear();
     this._failures = [];
     this._loopReported = false;
-    this._runtime = this._createRuntime(this.state);
+    this._runtime = this._createRuntime(this.state, () => `/${this.spec?.root ?? ''}`, this.post);
     this._listen(this._runtime, '');
   }
 
-  _createRuntime(stateModel?: Record<string, unknown>): RenderRuntime {
-    return createRuntime(this.spec, {
+  /** A scope's runtime; a post's `publish` publishes the post of the element at `elementKey` */
+  _createRuntime(
+    stateModel?: Record<string, unknown>,
+    elementKey?: () => string,
+    post?: NostrPostManifest
+  ): RenderRuntime {
+    const holder: { runtime?: RenderRuntime } = {};
+    const publish: ActionHandler = () =>
+      holder.runtime ? runPublish(this._publishRun(holder.runtime, post, elementKey)) : undefined;
+    const checks = { ...(post ? { rule: ruleCheck(post) } : {}), ...this.checks };
+    holder.runtime = createRuntime(this.spec, {
       ...(stateModel ? { state: stateModel } : {}),
       host: this.host ?? {},
-      handlers: this.handlers ?? {},
+      handlers: { publish, ...this.handlers },
       ...(this.functions ? { functions: this.functions } : {}),
-      ...(this.checks ? { checks: this.checks } : {}),
+      checks,
       confirm: (confirmation) =>
         new Promise<boolean>((answer) => {
           this._confirming = { confirmation, answer };
         }),
     });
+    return holder.runtime;
+  }
+
+  _publishRun(
+    runtime: RenderRuntime,
+    post?: NostrPostManifest,
+    elementKey?: () => string
+  ): PublishRun {
+    return {
+      runtime,
+      post,
+      output: post === this.post ? this.output : undefined,
+      settings: this.publishing,
+      publisher: this.publisher,
+      element: elementKey ? this._elements.get(elementKey()) : undefined,
+      messages: this._m,
+      showErrors: (errors) => {
+        this._postErrors.set(runtime, errors);
+        this.requestUpdate();
+      },
+    };
   }
 
   _listen(runtime: RenderRuntime, scope: string): void {
@@ -257,13 +301,8 @@ export class StrRender extends StrElement {
       walk.issues.push(this._m.tooDeep(placed.id));
       return undefined;
     }
-    const type = walk.spec.elements[placed.id]?.type;
-    if (type === undefined) return undefined;
-    const component = this._lookup(type);
-    if (!component) {
-      walk.issues.push(this._m.unknownType(type));
-      return undefined;
-    }
+    const component = this._componentOf(walk, placed.id);
+    if (!component) return undefined;
     const { runtime } = walk;
     const field = walk.post && component.field === true;
     const resolved = resolveElement(
@@ -292,11 +331,27 @@ export class StrRender extends StrElement {
     };
     this._drawn.set(element, drawn);
     this._listenTo(element, drawn);
-    this._setProperties(element, drawn, resolved);
+    // The root post's fields are the loader's (a group's with its rows)
+    const root = field && runtime === this._runtime;
+    this._setProperties(
+      element,
+      drawn,
+      resolved,
+      root ? loadedField(this.post, placed.id) : undefined
+    );
     // A field's children are its own (a group draws its rows)
     const inner = component.field ? undefined : this._inner(walk, component, placed, key);
     this._place(element, inner ? this._children(inner, resolved, key) : []);
     return element;
+  }
+
+  /** The component of an element's type; an unknown type is an issue */
+  _componentOf(walk: Walk, id: string): RenderComponent | undefined {
+    const type = walk.spec.elements[id]?.type;
+    if (type === undefined) return undefined;
+    const component = this._lookup(type);
+    if (!component) walk.issues.push(this._m.unknownType(type));
+    return component;
   }
 
   /** The walk inside an element: in a new state scope when it is a post or a dashboard */
@@ -308,7 +363,7 @@ export class StrRender extends StrElement {
     const isRoot = walk.ancestors.length === 0;
     let runtime = isRoot ? walk.runtime : this._scopes.get(key);
     if (!runtime) {
-      runtime = this._createRuntime(component.scope === 'post' ? postState(fields) : {});
+      runtime = this._createRuntime(component.scope === 'post' ? postState(fields) : {}, () => key);
       this._scopes.set(key, runtime);
       this._listen(runtime, key);
     }
@@ -357,19 +412,23 @@ export class StrRender extends StrElement {
   }
 
   /** Sets the element's properties and attributes that changed; registers a field's checks */
-  _setProperties(element: Element, drawn: Drawn, resolved: ResolvedElement): void {
+  _setProperties(
+    element: Element,
+    drawn: Drawn,
+    resolved: ResolvedElement,
+    field?: PostField
+  ): void {
     const { runtime, component } = drawn;
     const valuePath = resolved.bindings.value;
-    const checks = (resolved.element.props as Record<string, unknown> | undefined)?.checks;
-    if (valuePath !== undefined && Array.isArray(checks) && checks.length > 0) {
-      runtime.registerField(valuePath, { checks: checks as ValidationCheck[] });
-    }
-    const errors = valuePath === undefined ? undefined : runtime.results()[valuePath]?.errors;
+    const checks = fieldChecks(valuePath, resolved.element.props, this.post);
+    if (valuePath !== undefined && checks) runtime.registerField(valuePath, { checks });
+    const errors = fieldErrors(runtime, valuePath, this._postErrors.get(runtime)?.[resolved.id]);
     const properties = elementProperties(component, resolved.props, {
       id: resolved.id,
       mode: this._mode,
       state: runtime.state(),
-      ...(errors && errors.length > 0 ? { errors } : {}),
+      ...(errors.length > 0 ? { errors } : {}),
+      ...(field ? { field } : {}),
     });
     const attributes = new Set(component.attributes ?? []);
     for (const [name, value] of Object.entries(properties)) {
@@ -382,15 +441,7 @@ export class StrRender extends StrElement {
 
   /** Puts `nodes` in `parent` in order, removing the elements drawn there before and not now */
   _place(parent: Element, nodes: Element[]): void {
-    const wanted = new Set(nodes);
-    for (const child of [...parent.children]) {
-      if (this._drawn.has(child) && !wanted.has(child)) child.remove();
-    }
-    let before: ChildNode | null = parent.firstChild;
-    for (const node of nodes) {
-      if (node === before) before = node.nextSibling;
-      else parent.insertBefore(node, before);
-    }
+    placeNodes(parent, nodes, (child) => this._drawn.has(child));
   }
 
   /** Listens once for each DOM event the component's events and outputs come with */
@@ -410,14 +461,8 @@ export class StrRender extends StrElement {
     for (const [name, eventType] of Object.entries(drawn.component.events)) {
       if (eventType !== type) continue;
       const path = drawn.bindings[name];
-      if (path !== undefined) {
-        if (!runtime.set(path, outputValue(drawn.component, name, event)) && !this._loopReported) {
-          this._loopReported = !path.startsWith('/host');
-          this.requestUpdate();
-        }
-        runtime.validate(path);
-      }
-      for (const binding of [drawn.on[name] ?? []].flat() as ActionBinding[]) {
+      if (path !== undefined) this._write(runtime, path, outputValue(drawn.component, name, event));
+      for (const binding of eventBindings(drawn.component, drawn.on, name)) {
         void runtime.execute(binding, drawn.scope, name).catch((error: unknown) => {
           const message = error instanceof Error ? error.message : String(error);
           this._failures = [...this._failures, this._m.actionFailed(binding.action, message)];
@@ -425,6 +470,15 @@ export class StrRender extends StrElement {
         });
       }
     }
+  }
+
+  /** Writes a bound value back and checks it; a refused write (a loop) is reported once */
+  _write(runtime: RenderRuntime, path: string, value: unknown): void {
+    if (!runtime.set(path, value) && !this._loopReported) {
+      this._loopReported = !path.startsWith('/host');
+      this.requestUpdate();
+    }
+    runtime.validate(path);
   }
 }
 

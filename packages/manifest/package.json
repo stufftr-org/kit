@@ -7,30 +7,6 @@
     "./*": {
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"
-    },
-    "./envelope": {
-      "types": "./dist/envelope.d.ts",
-      "import": "./dist/envelope.js"
-    },
-    "./envelopeMerge": {
-      "types": "./dist/envelopeMerge.d.ts",
-      "import": "./dist/envelopeMerge.js"
-    },
-    "./envelopeFields": {
-      "types": "./dist/envelopeFields.d.ts",
-      "import": "./dist/envelopeFields.js"
-    },
-    "./envelopeLoader": {
-      "types": "./dist/envelopeLoader.d.ts",
-      "import": "./dist/envelopeLoader.js"
-    },
-    "./fieldProps": {
-      "types": "./dist/fieldProps.d.ts",
-      "import": "./dist/fieldProps.js"
-    },
-    "./formatExamples": {
-      "types": "./dist/formatExamples.d.ts",
-      "import": "./dist/formatExamples.js"
     }
   },
   "scripts": {

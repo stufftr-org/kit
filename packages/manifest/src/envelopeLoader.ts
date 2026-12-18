@@ -19,6 +19,7 @@ import {
   type BodyEntry,
   ENVELOPE_JSON_SCHEMA,
   type Envelope,
+  type EnvelopeRule,
   isEnvelope,
   MAX_SPEC_DEPTH,
   MAX_SPEC_ELEMENTS,
@@ -170,13 +171,35 @@ function ruleNameIssues(envelope: Envelope, spec: Spec, base: string): ManifestI
   });
 }
 
+/**
+ * Templates in the post's props are written in json-render's syntax (`"${name} (Beer)"`, #690);
+ * the coordinator and the wiki read `@stufftr/manifest/template`'s (`{name}`)
+ */
+export function specTemplates(value: unknown): unknown {
+  if (typeof value === 'string') return value.replace(/\$\{([^}]+)\}/g, '{$1}');
+  if (Array.isArray(value)) return value.map(specTemplates);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, inner]) => [key, specTemplates(inner)])
+  );
+}
+
 /** The post as headless code reads it, from the body's root `StrPost` */
 function postOf(envelope: Envelope, spec: Spec, fields: PostField[]): NostrPostManifest {
   const props = spec.elements[spec.root]?.props ?? {};
   const own = Object.fromEntries(
-    POST_PROPS.filter((key) => props[key] !== undefined).map((key) => [key, props[key]])
+    POST_PROPS.filter((key) => props[key] !== undefined).map((key) => [
+      key,
+      specTemplates(props[key]),
+    ])
   );
-  const rules = postRules(envelope, fields, spec);
+  // The post's `rules` name the envelope's, or are written there whole
+  const inline = (Array.isArray(props.rules) ? props.rules : []).filter(
+    (rule): rule is EnvelopeRule => typeof rule === 'object' && rule !== null
+  );
+  const all =
+    inline.length > 0 ? { ...envelope, rules: [...(envelope.rules ?? []), ...inline] } : envelope;
+  const rules = postRules(all, fields, spec);
   return {
     id: envelope.id,
     version: envelope.version,

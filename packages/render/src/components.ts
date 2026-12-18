@@ -4,6 +4,7 @@
  * events and outputs. The catalog (#693) builds these from the registered components and fields;
  * tests and apps may give their own.
  */
+import type { PostField } from '@stufftr/manifest/types';
 
 /** The page's mode: a post's form, the form of a post being edited, or a post shown */
 export type RenderMode = 'compose' | 'edit' | 'view';
@@ -46,8 +47,10 @@ export interface PropertyContext {
   mode: RenderMode;
   /** The state now (read only) */
   state: Readonly<Record<string, unknown>>;
-  /** Its value's failed checks (`checks`), once checked */
+  /** Its value's failed checks (`checks`), once checked, and what publishing refused */
   errors?: readonly string[];
+  /** A field of the post being drawn: its entry in the loader's field list (#695) */
+  field?: PostField;
 }
 
 /** Finds the component of an element type */

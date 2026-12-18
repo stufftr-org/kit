@@ -666,7 +666,8 @@ registerComponent({
 
 | Registered by | Ids |
 | --- | --- |
-| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-tab`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-post`, `str-aggregate`, `str-composer` |
+| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-tab`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-aggregate`, `str-composer` |
+| `@stufftr/render/components` | `str-post` (`StrPost`, element `<str-post-form>`) |
 | `@stufftr/web/built-in-fields` | The built-in inputs as fields: `text`, `number`, `select` (`options` `[{ value, label }]`), `checkbox` (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`); `BUILT_IN_FIELDS` |
 | `@stufftr/calendar/components` | `str-agenda`, `str-event` |
 | `@stufftr/article/components` | `str-article` |
@@ -683,7 +684,7 @@ registerComponent({
 | `str-combo` | `options` (texts, or `{ value, label?, group? }`), `value`, `single`, `label`, `placeholder`, `hint`, `disabled` | `value` |
 | `str-date-picker` | `value`, `min`, `max` (`YYYY-MM-DD`), `dialog`, `label`, `placeholder`, `hint`, `disabled` | `value` |
 | `str-feed` | `postType`, `authors`, `kinds`, `ids`, `tags`, `search`, `since`, `until`, `limit`, `manifest` (address), `commentsEnabled`, `reactionsEnabled`, `relays` | |
-| `str-post` | A post's scope: `postType`, `rules`, `output`, `publishFormats`, `actions`, `linkManifest`, its fields as children; or one post by `address`, with `thread`, `hideSections`, `relays` | |
+| `str-post` | A post's scope: its fields as children, and its contract: `rules` (names of the envelope's, or rules written whole), `output`, `publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`, `constants`, `alt`; `postType` (a manifest's address: that post type's body); in view mode one post by `address`, with `thread`, `hideSections`, `relays`; event `submit` (runs `publish` unless `on.submit` says otherwise) | |
 | `str-aggregate` | `postType`, `authors`, `kinds`, `tags`, `maxEvents`, `hideEmpty`, `aggregate`, `relays` | `result` |
 | `str-composer` | `manifest` (address), `prefill`, `hideHeader`, `relays`; it publishes itself | |
 | `str-agenda` | `postType`, `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays` | `from`, `view` |

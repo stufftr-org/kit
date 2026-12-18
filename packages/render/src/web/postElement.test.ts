@@ -1,0 +1,201 @@
+// @vitest-environment happy-dom
+import type { Spec } from '@json-render/core';
+import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
+import { gigManifest, reviewManifest } from '@stufftr/manifest/formatExamples';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { describe, expect, it, vi } from 'vitest';
+import type { RenderComponent } from '../components';
+import type { PublishOutcome, PublishRequest } from '../post';
+import './postElement';
+import type { StrPostForm } from './postElement';
+import './renderElement';
+import type { StrRender } from './renderElement';
+import { POST_PUBLISHED_EVENT } from './renderPost';
+
+/** A test field: `.value`, `.field`, `.errors`, `str-value-changed` with `{ value }` */
+class PostTestField extends HTMLElement {
+  value: unknown;
+  field?: { id: string; input?: { fields?: unknown[] } };
+  errors?: readonly string[];
+  type(value: unknown): void {
+    this.value = value;
+    this.dispatchEvent(new CustomEvent('str-value-changed', { detail: { value } }));
+  }
+}
+customElements.define('post-test-field', PostTestField);
+
+const field = (type: string): RenderComponent => ({
+  type,
+  tagName: () => 'post-test-field',
+  props: ['label', 'value', 'checks', 'schema', 'mapTo', 'required', 'options'],
+  slots: [],
+  field: true,
+  events: { value: 'str-value-changed', change: 'str-value-changed' },
+  properties: (props, ctx) => ({
+    value: props.value,
+    ...(ctx.field ? { field: ctx.field } : {}),
+    ...(ctx.errors ? { errors: ctx.errors } : {}),
+  }),
+});
+const components: Record<string, RenderComponent> = {
+  StrPost: {
+    type: 'StrPost',
+    tagName: () => 'str-post-form',
+    props: ['rules', 'output', 'postType', 'address'],
+    slots: ['default'],
+    scope: 'post',
+    events: { submit: 'str-post-submit' },
+    properties: (props, ctx) => ({ ...props, mode: ctx.mode }),
+  },
+  ...Object.fromEntries(
+    [
+      'StrVenue',
+      'StrStars',
+      'StrMarkdown',
+      'StrText',
+      'StrEntity',
+      'StrNumber',
+      'StrSelect',
+      'StrGroup',
+    ].map((t) => [t, field(t)])
+  ),
+};
+
+const loaded = (manifest: unknown) => {
+  const result = loadEnvelope(JSON.parse(JSON.stringify(manifest)));
+  return {
+    spec: result.envelope?.body[0]?.spec as unknown as Spec,
+    post: result.post as NostrPostManifest,
+    output: result.output,
+  };
+};
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+async function draw(
+  manifest: unknown,
+  publisher: (request: PublishRequest) => Promise<PublishOutcome>,
+  mode = 'compose'
+) {
+  const { spec, post, output } = loaded(manifest);
+  const el = document.createElement('str-render');
+  el.components = (type) => components[type];
+  el.spec = spec;
+  el.post = post;
+  if (output) el.output = output;
+  el.publisher = publisher;
+  el.host = { mode: mode as 'compose' };
+  document.body.append(el);
+  await el.updateComplete;
+  await settle();
+  await el.updateComplete;
+  return el;
+}
+
+const fieldOf = (el: StrRender, id: string) => {
+  const fields = [...(el.shadowRoot?.querySelectorAll('post-test-field') ?? [])] as PostTestField[];
+  return fields.find((f) => f.field?.id === id);
+};
+const postOf = (el: StrRender) => el.shadowRoot?.querySelector('str-post-form') as StrPostForm;
+const press = async (el: StrRender) => {
+  const post = postOf(el);
+  await post.updateComplete;
+  const button = post.shadowRoot?.querySelector('button');
+  if (!button) throw new Error('no Publish button');
+  button.click();
+  await settle();
+  await el.updateComplete;
+  await post.updateComplete;
+};
+
+describe('<str-post-form> in <str-render>', () => {
+  it('gives fields the loader’s field list and publishes their values on submit', async () => {
+    const publisher = vi.fn(
+      async (_request: PublishRequest): Promise<PublishOutcome> => ({
+        events: [],
+        afterPublishErrors: [],
+      })
+    );
+    const el = await draw(reviewManifest, publisher);
+    expect(fieldOf(el, 'rating')?.field).toMatchObject({
+      id: 'rating',
+      uiPlugin: 'stars',
+      type: 'number',
+    });
+    const published = vi.fn();
+    el.addEventListener(POST_PUBLISHED_EVENT, published);
+
+    fieldOf(el, 'venue')?.type(['30818:x:garage']);
+    fieldOf(el, 'rating')?.type(4);
+    await el.updateComplete;
+    await press(el);
+
+    expect(publisher).toHaveBeenCalledTimes(1);
+    const request = publisher.mock.calls[0]?.[0];
+    expect(request?.values).toEqual({ venue: ['30818:x:garage'], rating: 4 });
+    expect(request?.post.id).toBe('venue-review');
+    expect(request?.output).toEqual({ events: [{ kind: 30078, requiredTags: ['d', 'a'] }] });
+    expect(published).toHaveBeenCalledTimes(1);
+    expect(postOf(el).shadowRoot?.textContent).toContain('Published.');
+  });
+
+  it('checks a rule at its field before publishing', async () => {
+    const publisher = vi.fn(
+      async (): Promise<PublishOutcome> => ({ events: [], afterPublishErrors: [] })
+    );
+    const el = await draw(reviewManifest, publisher);
+    fieldOf(el, 'rating')?.type(1);
+    fieldOf(el, 'text')?.type('meh');
+    await el.updateComplete;
+    // A low rating with text: the rule holds
+    await press(el);
+    expect(publisher).toHaveBeenCalledTimes(1);
+    expect(fieldOf(el, 'text')?.errors).toBeUndefined();
+  });
+
+  it('shows a rule that doesn’t hold at its field, with the rule’s message, and doesn’t publish', async () => {
+    const manifest = JSON.parse(JSON.stringify(reviewManifest));
+    manifest.rules[0].check = { '>': [{ var: 'rating' }, 2] };
+    const publisher = vi.fn(
+      async (): Promise<PublishOutcome> => ({ events: [], afterPublishErrors: [] })
+    );
+    const el = await draw(manifest, publisher);
+    fieldOf(el, 'rating')?.type(1);
+    fieldOf(el, 'text')?.type('meh');
+    await el.updateComplete;
+    await press(el);
+    expect(publisher).not.toHaveBeenCalled();
+    expect(fieldOf(el, 'text')?.errors).toEqual(['Say why, for a low rating']);
+  });
+
+  it('shows what publishing refused at the fields', async () => {
+    const publisher = vi.fn(
+      async (): Promise<PublishOutcome> => ({
+        refused: { errors: { rating: 'Pick 1 to 5' }, message: 'Not yet' },
+      })
+    );
+    const el = await draw(reviewManifest, publisher);
+    await press(el);
+    await el.updateComplete;
+    expect(fieldOf(el, 'rating')?.errors).toEqual(['Pick 1 to 5']);
+    expect(postOf(el).shadowRoot?.textContent).toContain('Not yet');
+  });
+
+  it('gives a group its rows from the field list', async () => {
+    const el = await draw(gigManifest, async () => ({ events: [], afterPublishErrors: [] }));
+    expect(fieldOf(el, 'lineup')?.field?.input?.fields).toHaveLength(2);
+    // A group draws its rows itself: its children aren't drawn by the renderer
+    expect(fieldOf(el, 'band')).toBeUndefined();
+  });
+
+  it('has no Publish button in view mode', async () => {
+    const el = await draw(
+      reviewManifest,
+      async () => ({ events: [], afterPublishErrors: [] }),
+      'view'
+    );
+    await postOf(el).updateComplete;
+    expect(postOf(el).mode).toBe('view');
+    expect(postOf(el).shadowRoot?.querySelector('button')).toBeNull();
+  });
+});

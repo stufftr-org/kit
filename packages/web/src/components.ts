@@ -175,36 +175,6 @@ registerComponent({
   }),
 });
 
-const eventContract = object({ kind: { type: 'integer', minimum: 0 }, requiredTags: texts }, [
-  'kind',
-]);
-const rule = object({ id: text, check: {}, message: text }, ['id', 'check']);
-
-registerComponent({
-  id: 'str-post',
-  tagName: 'str-post-address',
-  load: () => import('./addressView'),
-  scope: 'post',
-  // Its fields inside it, and on entity pages lists of what links to it (#695)
-  slots: ['default'],
-  input: strictInput(
-    {
-      postType,
-      address: text,
-      thread: flag,
-      hideSections: flag,
-      relays: texts,
-      // The post's contract (#691): plain values, never bound
-      rules: { type: 'array', items: { anyOf: [text, rule] } },
-      output: object({ events: { type: 'array', items: eventContract } }, ['events']),
-      publishFormats: { type: 'array', items: { type: 'object' } },
-      actions: { type: 'array', items: { type: 'object' } },
-      linkManifest: flag,
-    },
-    { bindable: ['postType', 'address', 'thread', 'hideSections', 'relays'] }
-  ),
-});
-
 const aggregation = {
   type: 'object',
   required: ['as'],
