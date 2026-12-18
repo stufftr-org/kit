@@ -5,7 +5,8 @@
  * - a contract prop bound to state (`mapTo: { "$state": … }`): only props marked `x-bindable`
  *   may be bound;
  * - an event a component doesn't have (json-render accepts any on a component without events);
- * - an action's params (json-render doesn't check them).
+ * - an action's params (json-render doesn't check them);
+ * - `visible` conditions and `checks` types (`specChecks`).
  *
  * Issues are reported, not thrown, with a severity as the loader's (ADR-0019): `event` when the
  * post's events would change (a field's contract), `presentation` otherwise (it is drawn without
@@ -18,10 +19,14 @@ import { CONTRACT_PROPS, isBindable } from '@stufftr/manifest/fieldProps';
 import { z } from 'zod';
 import type { BuiltCatalog } from './catalog';
 import { BUILT_IN_ACTIONS } from './schema';
+import { conditionIssues } from './specChecks';
 
 export interface SpecIssue {
   severity: 'event' | 'presentation';
-  /** `catalog` (json-render's catalog), `structure` (`validateSpec`'s code in `detail`), `bound`, `event`, `params` */
+  /**
+   * `catalog` (json-render's catalog), `structure` (`validateSpec`'s code in `detail`), `bound`,
+   * `event`, `params`, `visible`, `visible-path`, `check-type`
+   */
   code: string;
   /** JSON Pointer into the spec, e.g. `/elements/rating/props/mapTo` */
   path: string;
@@ -157,11 +162,19 @@ function elementIssues(
   return issues;
 }
 
-/** Every issue of a spec against the catalog; none: it validates */
-export function specIssues(spec: Spec, built: BuiltCatalog): SpecIssue[] {
+/**
+ * Every issue of a spec against the catalog; none: it validates. `checks`: the app's own check
+ * functions beside json-render's and `rule`
+ */
+export function specIssues(
+  spec: Spec,
+  built: BuiltCatalog,
+  options: { checks?: readonly string[] } = {}
+): SpecIssue[] {
   return [
     ...catalogIssues(spec, built),
     ...structureIssues(spec),
+    ...conditionIssues(spec, options.checks),
     ...Object.entries(spec.elements ?? {}).flatMap(([id, element]) =>
       elementIssues(id, element, built)
     ),

@@ -51,3 +51,5 @@ export {
   postState,
 } from './scopes';
 export { hasExpression, loadSpecTypes, type SpecIssue, specIssues, specTypes } from './validate';
+export { type LoadedRender, loadForRender, RENDER_FORMATS, type RenderLoadOptions } from './load';
+export { CHECK_TYPES, conditionIssues, conditionPaths, inPost } from './specChecks';

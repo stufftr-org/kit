@@ -1,0 +1,281 @@
+import { describe, expect, it } from 'vitest';
+import type { Envelope } from './envelope';
+import { MAX_SPEC_ELEMENTS, pickBody } from './envelope';
+import { loadEnvelope, loadEnvelopeJson, resolveEnvelope } from './envelopeLoader';
+import { mergeEnvelopes } from './envelopeMerge';
+import { gigManifest, reviewManifest, sceneManifest } from './formatExamples';
+
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const review = () => copy(reviewManifest) as unknown as Envelope;
+const gig = () => copy(gigManifest) as unknown as Envelope;
+const serious = (issues: readonly { severity: string }[]) =>
+  issues.filter((issue) => issue.severity === 'fatal' || issue.severity === 'event');
+const codes = (issues: readonly { code: string; path: string }[]) =>
+  issues.map((i) => `${i.code} ${i.path}`);
+const elements = (envelope: Envelope) => envelope.body[0]?.spec.elements ?? {};
+
+describe('the examples of #691', () => {
+  it('loads the review: one field list, the rules at their fields', () => {
+    const loaded = loadEnvelope(review());
+    expect(serious(loaded.issues)).toEqual([]);
+    expect(loaded.fields.map((f) => [f.id, f.type, f.uiPlugin])).toEqual([
+      ['venue', 'string[]', 'venue'],
+      ['rating', 'number', 'stars'],
+      ['text', 'string', 'markdown'],
+    ]);
+    expect(loaded.fields[1]).toMatchObject({
+      required: true,
+      metadata: { label: 'Rating' },
+      input: { value: { schema: { type: 'number', minimum: 1, maximum: 5 } } },
+      mapTo: [{ kind: 30078, target: 'content', path: 'rating' }],
+    });
+    expect(loaded.post?.rules).toEqual([
+      expect.objectContaining({
+        id: 'lowRatingNeedsText',
+        field: 'text',
+        metadata: { message: 'Say why, for a low rating' },
+      }),
+    ]);
+    expect(loaded.output).toEqual({ events: [{ kind: 30078, requiredTags: ['d', 'a'] }] });
+  });
+
+  it('loads the gig: the envelope’s contract spread into its element, a group’s fields inside it', () => {
+    const loaded = loadEnvelope(gig());
+    expect(JSON.stringify(serious(loaded.issues))).toEqual('[]');
+    expect(loaded.envelope?.body[0]?.spec.elements.price?.props).toMatchObject({
+      label: 'Price',
+      type: 'number',
+      mapTo: [{ kind: 31923, target: 'tag', tagName: 'price' }],
+    });
+    expect(loaded.fields.map((f) => f.id)).toEqual(['lineup', 'price', 'currency']);
+    expect(loaded.fields[0]?.input?.fields?.map((f) => [f.id, f.uiPlugin])).toEqual([
+      ['band', 'entity'],
+      ['time', 'text'],
+    ]);
+    expect(loaded.fields[2]?.input?.options).toHaveLength(3);
+  });
+
+  it('loads the scene as a dashboard: no post, no fields', () => {
+    const loaded = loadEnvelope(copy(sceneManifest));
+    expect(serious(loaded.issues)).toEqual([]);
+    expect(loaded.post).toBeUndefined();
+    expect(loaded.fields).toEqual([]);
+  });
+
+  it('loads from JSON text', () => {
+    expect(loadEnvelopeJson(JSON.stringify(reviewManifest)).fields).toHaveLength(3);
+    expect(loadEnvelopeJson('{').issues[0]).toMatchObject({ severity: 'fatal', code: 'format' });
+  });
+});
+
+describe('picking a body', () => {
+  const entry = (format: string) => ({
+    format,
+    spec: { root: 'a', elements: { a: { type: 'X' } } },
+  });
+  const body = [entry('other@1'), entry('json-render@0.23'), entry('json-render@0.24')];
+
+  it('takes the app’s most preferred format, its preferred version first', () => {
+    expect(pickBody(body, [{ name: 'json-render', versions: ['0.24', '0.23'] }])?.index).toBe(2);
+    expect(pickBody(body, [{ name: 'json-render', versions: ['0.25', '0.23'] }])?.index).toBe(1);
+    expect(
+      pickBody(body, [
+        { name: 'nope', versions: ['1'] },
+        { name: 'other', versions: ['1'] },
+      ])?.index
+    ).toBe(0);
+  });
+
+  it('is fatal when none fits', () => {
+    const loaded = loadEnvelope(review(), {
+      formats: [{ name: 'json-render', versions: ['0.30'] }],
+    });
+    expect(loaded.issues).toContainEqual(
+      expect.objectContaining({ severity: 'fatal', code: 'body-format' })
+    );
+  });
+});
+
+describe('must-fail manifests', () => {
+  it('rejects what isn’t an envelope', () => {
+    expect(loadEnvelope({ format: 2, id: 'x', fields: [] }).issues[0]).toMatchObject({
+      code: 'format',
+    });
+    const noVersion = review() as Partial<Envelope>;
+    delete noVersion.version;
+    expect(loadEnvelope(noVersion).issues[0]).toMatchObject({ severity: 'fatal', code: 'schema' });
+  });
+
+  it('rejects a rule name nothing defines', () => {
+    const manifest = review();
+    (elements(manifest).post?.props as Record<string, unknown>).rules = ['nope'];
+    expect(codes(loadEnvelope(manifest).issues)).toContain(
+      'rule-unknown /body/0/spec/elements/post/props/rules'
+    );
+  });
+
+  it('rejects a contract written inline and in fields', () => {
+    const manifest = gig();
+    (elements(manifest).price?.props as Record<string, unknown>).mapTo = [];
+    expect(codes(loadEnvelope(manifest).issues)).toContain(
+      'contract-twice /body/0/spec/elements/price/props/mapTo'
+    );
+  });
+
+  it('rejects inline contracts with more than one body', () => {
+    const manifest = review();
+    manifest.body.push({
+      ...copy(manifest.body[0] as Envelope['body'][number]),
+      format: 'json-render@0.23',
+    });
+    expect(codes(loadEnvelope(manifest).issues)).toContain(
+      'contract-inline /body/0/spec/elements/rating/props'
+    );
+  });
+
+  it('reports a fields entry with no element', () => {
+    const manifest = gig();
+    manifest.fields?.push({ id: 'ghost', type: 'string' });
+    expect(codes(loadEnvelope(manifest).issues)).toContain('field-unused /fields/1');
+  });
+
+  it('reports a contract’s problems at the element', () => {
+    const manifest = review();
+    const props = elements(manifest).text?.props as Record<string, unknown>;
+    props.schema = { type: 'string', pattern: '(a+)+$' };
+    props.mapTo = [{ kind: 'note', target: 'content' }];
+    const issues = loadEnvelope(manifest).issues;
+    expect(codes(issues)).toContain(
+      'schema-pattern /body/0/spec/elements/text/props/schema/pattern'
+    );
+    expect(
+      issues.some(
+        (i) => i.severity === 'event' && i.path.startsWith('/body/0/spec/elements/text/props/mapTo')
+      )
+    ).toBe(true);
+  });
+
+  it('rejects a spec over the limits', () => {
+    const manifest = review();
+    const many = elements(manifest);
+    for (let i = 0; i <= MAX_SPEC_ELEMENTS; i++) many[`e${i}`] = { type: 'StrText' };
+    expect(loadEnvelope(manifest).issues).toContainEqual(
+      expect.objectContaining({ severity: 'fatal', code: 'too-large' })
+    );
+    expect(loadEnvelopeJson(' '.repeat(200_001)).issues[0]).toMatchObject({ code: 'too-large' });
+  });
+
+  it('rejects a spec nested too deep', () => {
+    const manifest = review();
+    const all = elements(manifest);
+    for (let i = 0; i < 40; i++) all[`d${i}`] = { type: 'StrTabs', children: [`d${i + 1}`] };
+    all.post?.children?.push('d0');
+    expect(loadEnvelope(manifest).issues).toContainEqual(
+      expect.objectContaining({ code: 'too-deep' })
+    );
+  });
+});
+
+describe('extends', () => {
+  const child = (over: Record<string, unknown>) =>
+    ({ id: 'my-review', version: '1.0.0', extends: 'venue-review', ...over }) as Partial<Envelope>;
+
+  it('merges elements per key, props per key, and "..." keeps the parent’s children', () => {
+    const { envelope, issues } = mergeEnvelopes(
+      [review()],
+      child({
+        body: [
+          {
+            format: 'json-render@0.24',
+            spec: {
+              elements: {
+                rating: { props: { label: 'Stars' } },
+                note: { type: 'StrText', props: { label: 'Note', mapTo: [] } },
+                post: { children: ['...', 'note'] },
+              },
+            },
+          },
+        ],
+      })
+    );
+    expect(issues).toEqual([]);
+    const merged = envelope.body[0]?.spec.elements ?? {};
+    expect(merged.rating?.props).toMatchObject({ label: 'Stars', required: true });
+    expect(merged.post?.children).toEqual(['venue', 'rating', 'text', 'note']);
+    expect(envelope.id).toBe('my-review');
+    expect(envelope.extends).toBeUndefined();
+  });
+
+  it('removes with null, from children too, and replaces other arrays', () => {
+    const { envelope } = mergeEnvelopes(
+      [review()],
+      child({
+        rules: [{ id: 'lowRatingNeedsText', check: { '!!': { var: 'rating' } } }],
+        body: [
+          {
+            format: 'json-render@0.24',
+            spec: { elements: { venue: null, rating: { props: { mapTo: null } } } },
+          },
+        ],
+      })
+    );
+    const merged = envelope.body[0]?.spec.elements ?? {};
+    expect(merged.venue).toBeUndefined();
+    expect(merged.post?.children).toEqual(['rating', 'text']);
+    expect(merged.rating?.props?.mapTo).toBeUndefined();
+    expect(envelope.rules).toEqual([
+      expect.objectContaining({
+        check: { '!!': { var: 'rating' } },
+        message: 'Say why, for a low rating',
+      }),
+    ]);
+  });
+
+  it('reports a removed element that is still named', () => {
+    const { issues } = mergeEnvelopes(
+      [review()],
+      child({ body: [{ format: 'json-render@0.24', spec: { elements: { rating: null } } }] })
+    );
+    expect(issues).toContainEqual({
+      code: 'removed-in-use',
+      path: '/rules/0/check',
+      detail: 'rating',
+    });
+  });
+
+  it('loads a child with its resolved parents', async () => {
+    const parents: Record<string, unknown> = { 'venue-review': review() };
+    const written = child({
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: { elements: { rating: { props: { label: 'Stars' } } } },
+        },
+      ],
+    });
+    const loaded = await resolveEnvelope(
+      written,
+      async (ref) => parents[ref] as Envelope | undefined
+    );
+    expect(serious(loaded.issues)).toEqual([]);
+    expect(loaded.post?.id).toBe('my-review');
+    expect(loaded.fields[1]?.metadata?.label).toBe('Stars');
+  });
+
+  it('stops at a cycle and reports a missing parent', async () => {
+    const a = { ...child({}), id: 'a', extends: 'b' };
+    const b = { ...review(), id: 'b', extends: 'a' };
+    const found: Record<string, unknown> = { a, b };
+    const cycle = await resolveEnvelope(
+      a,
+      async (ref) => found[ref] as Envelope,
+      {},
+      new Set(['a'])
+    );
+    expect(cycle.issues).toContainEqual(
+      expect.objectContaining({ severity: 'fatal', code: 'extends-cycle' })
+    );
+    const missing = await resolveEnvelope(child({}), async () => undefined);
+    expect(codes(missing.issues)).toContain('parent-missing /extends');
+  });
+});

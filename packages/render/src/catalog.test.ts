@@ -1,4 +1,6 @@
 import type { Spec } from '@json-render/core';
+import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
+import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/manifest/formatExamples';
 import { groupPlugin } from '@stufftr/plugin-group';
 import { markdownPlugin } from '@stufftr/plugin-markdown';
 import { starsPlugin } from '@stufftr/plugin-stars';
@@ -8,25 +10,15 @@ import { listComponents } from '@stufftr/plugins/components';
 import { BUILT_IN_FIELDS } from '@stufftr/web/built-in-fields';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { type BuiltCatalog, buildCatalog } from './catalog';
-import { gigManifest, reviewManifest, sceneManifest } from './examples.fixture';
 import { specIssues } from './validate';
 import '@stufftr/web/components';
 import '@stufftr/calendar/components';
 
-type Manifest = {
-  fields?: Array<{ id: string } & Record<string, unknown>>;
-  body: Array<{ spec: unknown }>;
-};
+type Manifest = Parameters<typeof loadEnvelope>[0];
 
-/** The spec with the envelope's field contracts spread into their elements (the loader does it, #694) */
-function specOf(manifest: Manifest): Spec {
-  const spec = structuredClone(manifest.body[0]?.spec) as Spec;
-  for (const { id, ...contract } of manifest.fields ?? []) {
-    const element = spec.elements[id];
-    if (element) element.props = { ...contract, ...element.props };
-  }
-  return spec;
-}
+/** The spec with the envelope's field contracts spread into their elements, as the loader gives it */
+const specOf = (manifest: Manifest): Spec =>
+  loadEnvelope(JSON.parse(JSON.stringify(manifest))).envelope?.body[0]?.spec as unknown as Spec;
 
 let built: BuiltCatalog;
 
@@ -72,7 +64,7 @@ describe('the catalog', () => {
     ['gig', gigManifest],
     ['scene', sceneManifest],
   ])('validates the %s example of #691', (_name, manifest) => {
-    expect(issuesOf(specOf(manifest as Manifest))).toEqual([]);
+    expect(issuesOf(specOf(manifest))).toEqual([]);
   });
 
   it('gives AI a prompt that describes the components', () => {
@@ -83,8 +75,8 @@ describe('the catalog', () => {
 });
 
 describe('must-fail specs', () => {
-  const review = () => specOf(reviewManifest as Manifest);
-  const gig = () => specOf(gigManifest as Manifest);
+  const review = () => specOf(reviewManifest);
+  const gig = () => specOf(gigManifest);
   const props = (spec: Spec, id: string) => spec.elements[id]?.props as Record<string, unknown>;
 
   it('rejects an undeclared prop', () => {

@@ -1,13 +1,10 @@
 # @stufftr/ui
 
-The visual language of stufftr: Material 3 style design tokens and shared UI primitives,
-used by every component (`@stufftr/web`, the domain packages, the field plugins' `/web`
-entries) and by apps. Pages customize it on three levels: tokens, `::part()`, and full style
-overrides.
+The visual language of stufftr: Material 3 style design tokens and shared UI primitives, used by every component (`@stufftr/web`, the domain packages, the field plugins' `/web` entries) and by apps.
+Pages customize it on three levels: tokens, `::part()`, and full style overrides.
 
-The main entry has no dependencies at all, `/web` needs only Lit. The layout and control elements
-(`split`, `drawer`, `tabs`, `date-picker`, `combo`) wrap Ignite UI for Web Components (MIT;
-[ADR-0021](../../adr/0021-ignite-ui-wrapped.md)), which loads when one of them is on the page.
+The main entry has no dependencies at all, `/web` needs only Lit.
+The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `combo`) wrap Ignite UI for Web Components (MIT; [ADR-0021](../../adr/0021-ignite-ui-wrapped.md)), which loads when one of them is on the page.
 
 | Entry | Contents |
 |---|---|
@@ -31,15 +28,12 @@ The main entry has no dependencies at all, `/web` needs only Lit. The layout and
 | `@stufftr/ui/tokens.css` | The tokens, for any page. |
 | `@stufftr/ui/ui.css` | Tokens and primitives, for apps and plain HTML. |
 
-Other UI targets (a React entry, React Native, another UI library) can build on the main entry:
-the tokens are data (`resolveTokens`), not only CSS.
+Other UI targets (a React entry, React Native, another UI library) can build on the main entry: the tokens are data (`resolveTokens`), not only CSS.
 
 ### Pinned stylesheets
 
-The Pages site serves the latest `ui.css` and `tokens.css` at its root
-(`https://stufftr-org.github.io/kit/ui.css`), and each release at `/ui/<version>/` with
-`SHA256SUMS` (for `sha256sum -c`) and `integrity.json` (the SRI hashes for `<link integrity>`). A
-release never changes, so a page or another repo can pin it:
+The Pages site serves the latest `ui.css` and `tokens.css` at its root (`https://stufftr-org.github.io/kit/ui.css`), and each release at `/ui/<version>/` with `SHA256SUMS` (for `sha256sum -c`) and `integrity.json` (the SRI hashes for `<link integrity>`).
+A release never changes, so a page or another repo can pin it:
 
 ```html
 <link
@@ -56,16 +50,15 @@ curl -fsSLO https://stufftr-org.github.io/kit/ui/0.2.0/tokens.css
 curl -fsSL https://stufftr-org.github.io/kit/ui/0.2.0/SHA256SUMS | sha256sum -c
 ```
 
-Releases: 0.2.0 and later use the `str-` classes, `--str-*` tokens and the `str` cascade layer (ADR-0017); 0.1.0 is the
-last with the old `np-` names. The releases are committed in `packages/ui/releases/<version>/`. To release changed styles, bump
-the version in `packages/ui/package.json` and run `pnpm ui:release` (it refuses to change a
-released version); `pnpm test` checks every release against its sums.
+Releases: 0.2.0 and later use the `str-` classes, `--str-*` tokens and the `str` cascade layer (ADR-0017); 0.1.0 is the last with the old `np-` names.
+The releases are committed in `packages/ui/releases/<version>/`.
+To release changed styles, bump the version in `packages/ui/package.json` and run `pnpm ui:release` (it refuses to change a released version); `pnpm test` checks every release against its sums.
 
 ## Tokens
 
-All tokens are CSS custom properties named `--str-*`. They sit in the cascade layer `str.tokens`,
-so a page's own (unlayered) CSS always wins, wherever it is loaded. The components install them
-into the document when they connect; apps may load `tokens.css` or `ui.css` themselves.
+All tokens are CSS custom properties named `--str-*`.
+They sit in the cascade layer `str.tokens`, so a page's own (unlayered) CSS always wins, wherever it is loaded.
+The components install them into the document when they connect; apps may load `tokens.css` or `ui.css` themselves.
 
 ```css
 /* Brand: a few tokens restyle every component */
@@ -83,21 +76,16 @@ into the document when they connect; apps may load `tokens.css` or `ui.css` them
 
 ### Color roles
 
-`--str-color-<role>`, light values on `:root`, dark values under `.dark` (a `dark` class on any
-ancestor, as before):
+`--str-color-<role>`, light values on `:root`, dark values under `.dark` (a `dark` class on any ancestor, as before):
 
-- **Accents**: `primary`, `secondary`, `tertiary`, `error`, `success`, `warning`, `info`, each
-  with `on-<accent>` (text on it). `<accent>-container` and `on-<accent>-container` are derived
-  from the accent (`color-mix`), so setting `--str-color-primary` also changes its container.
-- **Surfaces**: `surface`, `surface-container-lowest`, `-low`, `surface-container`, `-high`,
-  `-highest`, `on-surface`, `on-surface-variant`, `inverse-surface`, `inverse-on-surface`.
+- **Accents**: `primary`, `secondary`, `tertiary`, `error`, `success`, `warning`, `info`, each with `on-<accent>` (text on it).
+  `<accent>-container` and `on-<accent>-container` are derived from the accent (`color-mix`), so setting `--str-color-primary` also changes its container.
+- **Surfaces**: `surface`, `surface-container-lowest`, `-low`, `surface-container`, `-high`, `-highest`, `on-surface`, `on-surface-variant`, `inverse-surface`, `inverse-on-surface`.
 - **Lines**: `outline`, `outline-variant`.
 - **Others**: `rating` (stars), `scrim`, `on-scrim` (text on images), `shadow`.
 
-Colors derive from five seeds, `--str-seed-primary`, `-secondary`, `-tertiary`, `-surface` and
-`-gray`: the palette (`--ig-<color>-50` … `-900`, the one Ignite UI uses) is computed from them and
-the roles from the palette. Setting a seed changes everything made of it; setting one role
-(`--str-color-primary`) still works and reaches the wrapped components too.
+Colors derive from five seeds, `--str-seed-primary`, `-secondary`, `-tertiary`, `-surface` and `-gray`: the palette (`--ig-<color>-50` … `-900`, the one Ignite UI uses) is computed from them and the roles from the palette.
+Setting a seed changes everything made of it; setting one role (`--str-color-primary`) still works and reaches the wrapped components too.
 
 ### Type, shape, spacing, motion
 
@@ -109,14 +97,13 @@ the roles from the palette. Setting a seed changes everything made of it; settin
 | `--str-space` | `4px` | `--str-space-1` … `-6`, `-8` (multiples) |
 | | | `--str-elevation-1`, `-2`, `-3`, `--str-focus-ring`, `--str-motion-duration`, `--str-motion-easing` |
 
-Derived tokens are computed where they are declared: on `:root`, on `.dark`, and on any element
-with the class `str-theme`. To theme only a part of the page, set the inputs on a container with
-`class="str-theme"`.
+Derived tokens are computed where they are declared: on `:root`, on `.dark`, and on any element with the class `str-theme`.
+To theme only a part of the page, set the inputs on a container with `class="str-theme"`.
 
 ### Themes
 
-A theme is data: what a site or a community may set. It styles the primitives and the wrapped
-components alike.
+A theme is data: what a site or a community may set.
+It styles the primitives and the wrapped components alike.
 
 ```ts
 import { applyTheme } from '@stufftr/ui/web/theme';
@@ -136,11 +123,9 @@ const remove = applyTheme({
 });
 ```
 
-`applyTheme(theme, element)` themes only that element and what's in it. Error, warning, success and
-info colors stay fixed. A theme may come from anyone: `parseTheme(value)` keeps only valid values
-(hex colors, font names, numbers in range, part styles that can't load files or move over the
-page), and `applyTheme` and `themeCss(theme, selector?)` (the same as CSS text, e.g. for a server)
-check it themselves.
+`applyTheme(theme, element)` themes only that element and what's in it.
+Error, warning, success and info colors stay fixed.
+A theme may come from anyone: `parseTheme(value)` keeps only valid values (hex colors, font names, numbers in range, part styles that can't load files or move over the page), and `applyTheme` and `themeCss(theme, selector?)` (the same as CSS text, e.g. for a server) check it themselves.
 
 ### Locale
 
@@ -149,8 +134,8 @@ import { setLocale } from '@stufftr/ui';
 setLocale('cs'); // undefined: follow the browser again
 ```
 
-The date picker's dates and the wrapped components' built-in texts follow it. Our own texts stay in
-each component's `messages`.
+The date picker's dates and the wrapped components' built-in texts follow it.
+Our own texts stay in each component's `messages`.
 
 ### Tokens as data
 
@@ -165,13 +150,12 @@ overridesCss({ color: { primary: '#0b57d0' }, radius: 12 });
 // ':root {\n  --str-color-primary: #0b57d0;\n  --str-radius: 12px;\n}\n'
 ```
 
-`colorTokens`, `typeScale`, `radiusScale`, `spaceScale`, `elevationTokens` and `motionTokens`
-are the raw data; `tokensCss()` and `uiCss()` the generated stylesheets.
+`colorTokens`, `typeScale`, `radiusScale`, `spaceScale`, `elevationTokens` and `motionTokens` are the raw data; `tokensCss()` and `uiCss()` the generated stylesheets.
 
 ## Primitives
 
-The shared building blocks, styled only through `str-` classes (never bare elements), in the
-cascade layer `str.primitives`. Modifiers are extra classes.
+The shared building blocks, styled only through `str-` classes (never bare elements), in the cascade layer `str.primitives`.
+Modifiers are extra classes.
 
 | Primitive | Classes |
 |---|---|
@@ -186,16 +170,10 @@ cascade layer `str.primitives`. Modifiers are extra classes.
 
 The class names are also data: `strClass` and `strModifier`.
 
-**Icons.** `strIcons` (main entry) are SVG paths of [Material Symbols](https://fonts.google.com/icons)
-(Outlined, weight 400, Apache 2.0) on their grid (`NP_ICON_VIEW_BOX`, `0 -960 960 960`), drawn in
-`currentColor`: `add`,
-`send`, `close`, `bold`, `italic`, `strike`, `code`, `heading`, `quote`, `list`, `numbered`, `link`,
-`rule`, `image`, `file`, `upload`, `camera`, `more`, `format`, `location`, `date`, `star`, `place`, `tag`,
-`payment`. `pnpm icons` writes them from the
-`@material-symbols/svg-400` package: a new icon is a name added in `scripts/icons.mjs`. `iconSvg(name)` gives the markup, `icon(name)`
-of `/web` a Lit template (`iconOrText(value)`: the icon if `value` names one, else the text, e.g. an emoji); both have the class `str-icon` (1.25em, follows the font size) and are
-hidden from screen readers, so the button around one needs a name (`aria-label`). A filled round
-button: `str-icon-button str-filled`.
+**Icons.** `strIcons` (main entry) are SVG paths of [Material Symbols](https://fonts.google.com/icons) (Outlined, weight 400, Apache 2.0) on their grid (`NP_ICON_VIEW_BOX`, `0 -960 960 960`), drawn in `currentColor`: `add`, `send`, `close`, `bold`, `italic`, `strike`, `code`, `heading`, `quote`, `list`, `numbered`, `link`, `rule`, `image`, `file`, `upload`, `camera`, `more`, `format`, `location`, `date`, `star`, `place`, `tag`, `payment`.
+`pnpm icons` writes them from the `@material-symbols/svg-400` package: a new icon is a name added in `scripts/icons.mjs`.
+`iconSvg(name)` gives the markup, `icon(name)` of `/web` a Lit template (`iconOrText(value)`: the icon if `value` names one, else the text, e.g. an emoji); both have the class `str-icon` (1.25em, follows the font size) and are hidden from screen readers, so the button around one needs a name (`aria-label`).
+A filled round button: `str-icon-button str-filled`.
 
 ```html
 <link rel="stylesheet" href="https://unpkg.com/@stufftr/ui/dist/ui.css" />
@@ -205,12 +183,9 @@ button: `str-icon-button str-filled`.
 
 ## Parts
 
-Components expose their key elements as parts with the same names everywhere, so one
-`::part()` rule styles them all (`strPart`):
+Components expose their key elements as parts with the same names everywhere, so one `::part()` rule styles them all (`strPart`):
 
-`container`, `card`, `header`, `title`, `content`, `footer`, `actions`, `button`, `primary` (the
-main action, next to `button`), `input`, `label`, `hint`, `error`, `chip`, `badge`, `dialog`,
-`menu`, `avatar`, `media`.
+`container`, `card`, `header`, `title`, `content`, `footer`, `actions`, `button`, `primary` (the main action, next to `button`), `input`, `label`, `hint`, `error`, `chip`, `badge`, `dialog`, `menu`, `avatar`, `media`.
 
 ```css
 str-post-view::part(card) {
@@ -221,13 +196,12 @@ str-post-composer::part(primary) {
 }
 ```
 
-A component inside another forwards the parts (`exportparts=${strExportParts}`), so a rule on
-`str-calendar-event` reaches the post view inside it.
+A component inside another forwards the parts (`exportparts=${strExportParts}`), so a rule on `str-calendar-event` reaches the post view inside it.
 
 ## Style overrides
 
-The "go crazy" level: add CSS to a component, or replace all its styles, by tag name or `'*'`
-for every component. It also applies to components already on the page.
+The "go crazy" level: add CSS to a component, or replace all its styles, by tag name or `'*'` for every component.
+It also applies to components already on the page.
 
 ```ts
 import { clearStyles, registerStyles, unstyled } from '@stufftr/ui';
@@ -252,11 +226,11 @@ import { followColorScheme } from '@stufftr/ui/web';
 const stop = followColorScheme(parseColorScheme(localStorage.getItem('theme'))); // 'system' follows the OS
 ```
 
-`followColorScheme(scheme, target = document.documentElement)` puts the `dark` class on the target
-and, for `'system'`, keeps following `prefers-color-scheme`. `isDarkScheme` is the pure decision.
+`followColorScheme(scheme, target = document.documentElement)` puts the `dark` class on the target and, for `'system'`, keeps following `prefers-color-scheme`.
+`isDarkScheme` is the pure decision.
 
-With nostr-shard-signer on the page, its sign-in widget follows the scheme too. If its script loads
-after `followColorScheme` ran, call `setSignerColorScheme(scheme)` once it has loaded.
+With nostr-shard-signer on the page, its sign-in widget follows the scheme too.
+If its script loads after `followColorScheme` ran, call `setSignerColorScheme(scheme)` once it has loaded.
 
 ## `/web`: building a component
 
@@ -280,14 +254,12 @@ export class MyFieldInput extends StrElement {
 
 - `strStyles`: host defaults (font, color, box sizing) and the primitives, first in `styles`.
 - `StrElement`: a `LitElement` that installs the tokens and applies `registerStyles` overrides.
-- `installTokens(document)`: put the tokens into a document early (components do it when they
-  connect).
+- `installTokens(document)`: put the tokens into a document early (components do it when they connect).
 
 ## Shared components
 
-Generic Lit components that more than one place needs (see AGENTS.md). Each takes plain data,
-has its text in a messages object with English defaults (`messages` property) and its own
-subpath, so importing `/web` doesn't load them.
+Generic Lit components that more than one place needs (see AGENTS.md).
+Each takes plain data, has its text in a messages object with English defaults (`messages` property) and its own subpath, so importing `/web` doesn't load them.
 
 ### `<str-dialog>` (`@stufftr/ui/web/dialog`)
 
@@ -300,11 +272,11 @@ html`<str-dialog heading="Raw data" .messages=${{ close: 'Zavřít' }} @close=${
 ```
 
 - `heading`: the title; the children are its content.
-- Opens with the `open` property or attribute (render it with `open` to show it while it's in
-  the template) or `showModal()`; closes on Close, Escape and `close()`. `backdrop-close` also
-  closes it on a click outside (a press that began inside, e.g. selecting text, doesn't count).
+- Opens with the `open` property or attribute (render it with `open` to show it while it's in the template) or `showModal()`; closes on Close, Escape and `close()`.
+  `backdrop-close` also closes it on a click outside (a press that began inside, e.g. selecting text, doesn't count).
 - Fires `close` when it closes.
-- Parts: `dialog`, `header`, `button`. Size it with `str-dialog::part(dialog) { width: … }`.
+- Parts: `dialog`, `header`, `button`.
+  Size it with `str-dialog::part(dialog) { width: … }`.
 - Messages (`DialogMessages`): `close`.
 
 ### `<str-lightbox>` (`@stufftr/ui/web/lightbox`)
@@ -318,13 +290,11 @@ html`<str-lightbox .slides=${slides}></str-lightbox>`;
 lightbox.open(1);
 ```
 
-- `.slides`: `{ url, media: 'image' | 'video', alt?, poster?, caption? }` (`caption`: text or a
-  template under the photo, e.g. who posted it).
-- `open(index)`, `close()`. Previous and next with buttons, arrow keys and swiping, wrapping
-  around (`slideIndex(index, step, count)` in the main entry); "3 / 12"; full screen.
+- `.slides`: `{ url, media: 'image' | 'video', alt?, poster?, caption? }` (`caption`: text or a template under the photo, e.g. who posted it).
+- `open(index)`, `close()`.
+  Previous and next with buttons, arrow keys and swiping, wrapping around (`slideIndex(index, step, count)` in the main entry); "3 / 12"; full screen.
 - Parts: `dialog`, `button`, `media`.
-- Messages (`LightboxMessages`): `label`, `previous`, `next`, `position(current, count)`,
-  `fullScreen`, `close`.
+- Messages (`LightboxMessages`): `label`, `previous`, `next`, `position(current, count)`, `fullScreen`, `close`.
 
 ### `<str-copy>` (`@stufftr/ui/web/copy`)
 
@@ -335,8 +305,8 @@ html`<str-copy .text=${address}></str-copy>`;
 ```
 
 - `text`: what it copies; `label`: the button's text instead of "Copy".
-- Says "Copied" (or "Couldn't copy" when the browser refuses) for a moment; fires `str-copied` with
-  `{ ok }`. `copyText(text)` copies without the button (`Promise<boolean>`).
+- Says "Copied" (or "Couldn't copy" when the browser refuses) for a moment; fires `str-copied` with `{ ok }`.
+  `copyText(text)` copies without the button (`Promise<boolean>`).
 - Part: `button`.
 - Messages (`CopyMessages`): `copy`, `copied`, `failed`.
 
@@ -357,9 +327,9 @@ In templates of your own, use `<button class="str-button str-filled">`.
 </str-dialog-button>
 ```
 
-- `label`: the button's text; `heading`: the dialog's title (default: the label); `variant`: the
-  button's look (`tonal` default, `filled`, `outlined`, `text`).
-- The children are its content. They are in the page from the start, hidden while it's closed.
+- `label`: the button's text; `heading`: the dialog's title (default: the label); `variant`: the button's look (`tonal` default, `filled`, `outlined`, `text`).
+- The children are its content.
+  They are in the page from the start, hidden while it's closed.
 - `open()`, `close()`; fires `str-open` and `close`.
 - Parts: `button`, `dialog`, `header`.
 
@@ -372,13 +342,10 @@ html`<str-menu-button>
 </str-menu-button>`;
 ```
 
-- A ⋯ button; its children (`str-menu-item` buttons or links, styled where they are written) are
-  the menu.
-- It opens under the button, placed against the window, so a card or scrolling box around it
-  doesn't cut it off.
+- A ⋯ button; its children (`str-menu-item` buttons or links, styled where they are written) are the menu.
+- It opens under the button, placed against the window, so a card or scrolling box around it doesn't cut it off.
 - It closes on a choice, a click elsewhere, Escape, scrolling and resizing.
-- `label`: the button's accessible name (default "More"); `icon`: its character (default ⋯), or an
-  element in the `icon` slot (`<span slot="icon">${icon('add')}</span>`).
+- `label`: the button's accessible name (default "More"); `icon`: its character (default ⋯), or an element in the `icon` slot (`<span slot="icon">${icon('add')}</span>`).
 - Parts: `button`, `menu`.
 - Messages (`MenuButtonMessages`): `more`.
 
@@ -389,10 +356,11 @@ html`<str-drop-zone label="Choose photos or videos" hint="or drop them here" acc
   multiple @files=${(e) => upload(e.detail)}></str-drop-zone>`;
 ```
 
-- Where files are chosen or dropped: a Choose button (`label`) and a `hint` in a dashed area that
-  takes dropped files. It opens the browser's file picker (`accept`, `multiple`) and fires `files`
-  (detail: the files). `pick="none"`: the button fires `choose`, for a caller with its own picker.
-- `disabled`. Its text comes from the caller (`label`, `hint`): it knows what the files are for.
+- Where files are chosen or dropped: a Choose button (`label`) and a `hint` in a dashed area that takes dropped files.
+  It opens the browser's file picker (`accept`, `multiple`) and fires `files` (detail: the files).
+  `pick="none"`: the button fires `choose`, for a caller with its own picker.
+- `disabled`.
+  Its text comes from the caller (`label`, `hint`): it knows what the files are for.
 - Parts: `button`.
 
 ### `<str-choice-list>` (`@stufftr/ui/web/choice-list`)
@@ -402,8 +370,8 @@ html`<str-choice-list label="Photo quality" .options=${options} value="standard"
   hint="Photos are shrunk on your device" @change=${(e) => pick(e.detail)}></str-choice-list>`;
 ```
 
-- One of a few options, each with what it means: `options` (`{ value, label, description? }`),
-  `value`, `label` over them, `hint` under them, `disabled`. Fires `change` (detail: the value).
+- One of a few options, each with what it means: `options` (`{ value, label, description? }`), `value`, `label` over them, `hint` under them, `disabled`.
+  Fires `change` (detail: the value).
 
 ### `<str-tick-list>` (`@stufftr/ui/web/tick-list`)
 
@@ -413,8 +381,8 @@ html`<str-tick-list .items=${[{ id: 'servers', label: 'Upload to their servers',
   @change=${(e) => tick(e.detail.id, e.detail.checked)}></str-tick-list>`;
 ```
 
-- A few things to agree to, each a tickbox with what it means: `items` (`{ id, label,
-  description?, checked, disabled? }`), `label` over them. Fires `change` (detail: `{ id, checked }`).
+- A few things to agree to, each a tickbox with what it means: `items` (`{ id, label, description?, checked, disabled? }`), `label` over them.
+  Fires `change` (detail: `{ id, checked }`).
   Composers use it for consent next to Publish and at a field (`@stufftr/plugins/consent`).
 - Parts: `card`, `input`.
 
@@ -433,8 +401,7 @@ html`<str-snackbar
 ></str-snackbar>`;
 ```
 
-- `open`, `message`, `action` (optional button label), `duration` (ms, default `7000`; `0` disables
-  auto-dismiss), `undo-shortcut` (`⌘Z` / `Ctrl+Z` while open triggers `action` outside text inputs).
+- `open`, `message`, `action` (optional button label), `duration` (ms, default `7000`; `0` disables auto-dismiss), `undo-shortcut` (`⌘Z` / `Ctrl+Z` while open triggers `action` outside text inputs).
 - `role="status"` (`aria-live="polite"`); pauses the timer while hovered or focused.
 - Fires `action` when triggered and `dismiss` (`{ reason: 'timeout' }`) when the timer ends.
 - Parts: `container`, `button`.
@@ -447,15 +414,15 @@ html`<str-account-switcher .accounts=${[{ id, name, picture, unread: 2 }]} activ
 ```
 
 - The active account's picture; a click lists the accounts, with what is unread in each.
-- Fires `account-select` and `account-remove` (`detail`: the id) and `account-add`. `no-edit` leaves
-  adding and removing out.
+- Fires `account-select` and `account-remove` (`detail`: the id) and `account-add`.
+  `no-edit` leaves adding and removing out.
 - `accounts`: `{ id, name, picture?, detail?, unread? }`.
 - Parts: `button`, `card`, `avatar`, `badge`.
 
 ### Layout and controls
 
-Ignite UI draws these; it loads when the first one is on a page. Until then, or if it can't load,
-they show their content plainly (the browser's own inputs for the last two).
+Ignite UI draws these; it loads when the first one is on a page.
+Until then, or if it can't load, they show their content plainly (the browser's own inputs for the last two).
 
 ```ts
 html`<str-split start-size="30%" collapsible>
@@ -471,26 +438,24 @@ html`<str-split start-size="30%" collapsible>
   <str-combo label="Genre" single .options=${['Punk', 'Jazz']}></str-combo>`;
 ```
 
-- **`<str-split>`** (`@stufftr/ui/web/split`): slots `start` and `end` (several elements in one stand
-  below each other); `orientation` (`horizontal`,
-  `vertical`), `start-size`, `end-size`, `start-min`, `end-min`, `start-max`, `end-max` (CSS lengths
-  or percentages), `fixed`, `collapsible`, `collapsed` (`start`, `end`). Fires `str-resize`
-  (`{ start, end }`, px) and `str-collapse` (`{ collapsed }`). The panes stay side by side on a narrow
-  screen (a page or a dashboard's `visible` shows something else there). Parts: `container`, `bar`, `start`, `end`. Messages (`SplitMessages`): `resize`.
-- **`<str-drawer>`** (`@stufftr/ui/web/drawer`): `position` (`start`, `end`, `top`, `bottom` slide over
-  the page; `inline` stands in it), `open`, `label` (its accessible name), `items`
-  (`{ id, label, icon?, disabled? }`) and `selected`, or any children; the `mini` slot shows while
-  it's closed. `show()`, `close()`, `toggle()`. Choosing an entry closes one that slides, unless
-  `keep-open`. Fires `str-select` (`{ selected }`) and `str-toggle` (`{ open }`). Parts: `container`,
-  `content`, `item`.
-- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): `tabs` (`{ id, label, icon?, disabled? }`), `selected`
-  (default the first), `align`; each panel is the child with the tab's id as `slot`. Fires
-  `str-select` (`{ selected }`). Parts: `header`, `tab`, `content`.
-- **`<str-date-picker>`** (`@stufftr/ui/web/date-picker`): `value`, `min`, `max` as `YYYY-MM-DD` (a day,
-  no time zone), `label`, `hint`, `error`, `required`, `disabled`, `dialog` (the calendar in a dialog).
-  Fires `str-change` (`{ value }`, `''` when cleared). Parts: `label`, `input`, `hint`, `error`, `menu`.
+- **`<str-split>`** (`@stufftr/ui/web/split`): slots `start` and `end` (several elements in one stand below each other); `orientation` (`horizontal`, `vertical`), `start-size`, `end-size`, `start-min`, `end-min`, `start-max`, `end-max` (CSS lengths or percentages), `fixed`, `collapsible`, `collapsed` (`start`, `end`).
+  Fires `str-resize` (`{ start, end }`, px) and `str-collapse` (`{ collapsed }`).
+  The panes stay side by side on a narrow screen (a page or a dashboard's `visible` shows something else there).
+  Parts: `container`, `bar`, `start`, `end`.
+  Messages (`SplitMessages`): `resize`.
+- **`<str-drawer>`** (`@stufftr/ui/web/drawer`): `position` (`start`, `end`, `top`, `bottom` slide over the page; `inline` stands in it), `open`, `label` (its accessible name), `items` (`{ id, label, icon?, disabled? }`) and `selected`, or any children; the `mini` slot shows while it's closed.
+  `show()`, `close()`, `toggle()`.
+  Choosing an entry closes one that slides, unless `keep-open`.
+  Fires `str-select` (`{ selected }`) and `str-toggle` (`{ open }`).
+  Parts: `container`, `content`, `item`.
+- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): `tabs` (`{ id, label, icon?, disabled? }`), `selected` (default the first), `align`; each panel is the child with the tab's id as `slot`.
+  Fires `str-select` (`{ selected }`).
+  Parts: `header`, `tab`, `content`.
+- **`<str-date-picker>`** (`@stufftr/ui/web/date-picker`): `value`, `min`, `max` as `YYYY-MM-DD` (a day, no time zone), `label`, `hint`, `error`, `required`, `disabled`, `dialog` (the calendar in a dialog).
+  Fires `str-change` (`{ value }`, `''` when cleared).
+  Parts: `label`, `input`, `hint`, `error`, `menu`.
   Messages: `DatePickerMessages`.
-- **`<str-combo>`** (`@stufftr/ui/web/combo`): `options` (texts or `{ value, label?, group? }`), `value`
-  (a list; with `single` one value, `''` for none), `label`, `placeholder`, `hint`, `error`,
-  `required`, `disabled`, `loading`. Fires `str-change` (`{ value }`). Parts: `label`, `input`, `hint`,
-  `error`, `menu`, `option`. Messages: `ComboMessages`.
+- **`<str-combo>`** (`@stufftr/ui/web/combo`): `options` (texts or `{ value, label?, group? }`), `value` (a list; with `single` one value, `''` for none), `label`, `placeholder`, `hint`, `error`, `required`, `disabled`, `loading`.
+  Fires `str-change` (`{ value }`).
+  Parts: `label`, `input`, `hint`, `error`, `menu`, `option`.
+  Messages: `ComboMessages`.

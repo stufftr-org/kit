@@ -1,10 +1,9 @@
 # @stufftr/manifest
 
-Everything about stufftr's manifests: the format, `extends` merging, mapping fields to events,
-validation, storing manifests on Nostr (NIP-78) and finding a post's manifest. Framework-free: no
-Lit, React or DOM, so any app (or a server) builds its own UI on it. It builds on
-[`@stufftr/core`](../core/README.md) and uses `@stufftr/signer` to fetch from relays. The format
-itself is described in [MANIFEST.md](../../MANIFEST.md).
+Everything about stufftr's manifests: the format, `extends` merging, mapping fields to events, validation, storing manifests on Nostr (NIP-78) and finding a post's manifest.
+Framework-free: no Lit, React or DOM, so any app (or a server) builds its own UI on it.
+It builds on [`@stufftr/core`](../core/README.md) and uses `@stufftr/signer` to fetch from relays.
+The format itself is described in [MANIFEST.md](../../MANIFEST.md).
 
 Every module is its own subpath (there is no root entry):
 
@@ -16,6 +15,11 @@ Every module is its own subpath (there is no root entry):
 | `manifestMappings` | Which fields go to which kinds and targets |
 | `coordinator` | `coordinateEvents`: a manifest and form data → unsigned events |
 | `enrichment` | `prepareFormData`: the field plugins' enrichments before coordinating |
+| `envelope` | A manifest as published since #691: `Envelope` (`$schema`, `id`, `version`, `metadata`, `extends`, `fields`, `rules`, `body`), `BodyEntry` (`{ format, spec }`), `ENVELOPE_JSON_SCHEMA`, `PARTIAL_ENVELOPE_JSON_SCHEMA` (a child's), `isEnvelope`; `pickBody(body, formats)` (the app's most preferred format, its renderer's preferred version first), `bodyFormat`; the limits `MAX_SPEC_TEXT`, `MAX_SPEC_ELEMENTS`, `MAX_SPEC_DEPTH` |
+| `envelopeMerge` | `extends` for envelopes: `mergeEnvelope(parent, child)`, `mergeEnvelopes(parents, child)`: objects per key, `null` removes, `body` by `format`, `fields` and `rules` by `id`, `"..."` keeps the parent's ids in `children` and slots, conditions (`check`, `visible`) replace whole; a removed element still named is a `removed-in-use` issue. `ruleVars` |
+| `envelopeFields` | The one field list: `spreadFields(envelope)` (the `fields` entries into their elements' props; `contract-twice`, `contract-inline`, `field-unused`), `fieldList(spec, postId?)` (a post's field elements as `PostField`s, a group's rows in `input.fields`), `postField`, `pluginId` (`StrStars` → `stars`), `isFieldElement`, `postRules`, `checkRuleNames`, `POST_TYPE` |
+| `envelopeLoader` | `loadEnvelope(raw, { formats, parents, plugin, action })`, `loadEnvelopeJson`, `resolveEnvelope(raw, resolve)` (parents found and merged, cycles stopped): the merged envelope, the picked `body`, and for a post type (root `StrPost`) its `post` and `fields` as headless code reads them, checked as every post is (schemas, patterns, plugins, rules, kinds, actions), and `output`; issues point into the envelope (`/body/0/spec/elements/rating/props/schema`). `parentRefs` |
+| `formatExamples` | #691's examples as envelopes: `reviewManifest`, `gigManifest`, `sceneManifest` |
 | `loader` | `loadManifest`, `loadManifestJson`: a published manifest (format 2) checked and expanded, with its issues (the structure checks of `validateManifest` included). A manifest with `extends` is checked as a part (`partialManifestSchema`) and expanded once merged: `resolveLoaded(child, parent)`. `composable`, `composeIssues`, `loadIssues`; `pluginIssues` (in `loaderFields`); `registerManifestPart` for a package's keys (a late one clears the caches, `onManifestPartsChange`); `MANIFEST_SCHEMA` (in `manifestSchema`) |
 | `valueSchema` | A field's value schema from its short form (`valueSchema`, `shortFormSchema`), `schemaNumber`, `fieldDefault`, `validateFieldValue`; list types (`string[]`): `isListType`, `baseType`, `isListField`, `allowsSeveral`, `canAddItem`, `listValue` |
 | `schemaValidation` | `validateValue(value, schema)` (JSON Schema, `@cfworker/json-schema`; a schema with a `$ref` cycle or an unsafe `pattern` fails every value instead of throwing or freezing), `schemaIsUsable`, `registerSchemaDocument` |

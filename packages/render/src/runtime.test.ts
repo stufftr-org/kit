@@ -1,10 +1,11 @@
 import type { Spec } from '@json-render/core';
+import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/manifest/formatExamples';
 import { describe, expect, it, vi } from 'vitest';
 import type { RenderComponent } from './components';
-import { gigManifest, reviewManifest, sceneManifest, twoPostsSpec } from './examples.fixture';
 import { fieldPath, resolveElement } from './resolve';
 import { ACTION_REFUSED, createRuntime, MAX_PROPAGATION } from './runtime';
 import { postFieldIds, postState } from './scopes';
+import { twoPostsSpec } from './twoPosts.fixture';
 
 const specOf = (manifest: { body: Array<{ spec: unknown }> }): Spec =>
   manifest.body[0]?.spec as Spec;

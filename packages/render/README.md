@@ -8,11 +8,9 @@ json-render and Zod are dependencies of this package only: `core`, `manifest`, p
 
 ## State
 
-- **Scopes.**
-  Every `StrPost` and every `StrDashboard` (a component with `scope`) has its own state, so two posts on one page (a feed's items, two forms side by side) don't share values.
+- **Scopes.** Every `StrPost` and every `StrDashboard` (a component with `scope`) has its own state, so two posts on one page (a feed's items, two forms side by side) don't share values.
   When the spec's root is a `StrPost`, the spec's state is the post's.
-- **Fields are bound by id.**
-  Inside a post, a field (a component with `field`) is bound to `/post/<id>`, where `<id>` is its element id, with no `value` binding.
+- **Fields are bound by id.** Inside a post, a field (a component with `field`) is bound to `/post/<id>`, where `<id>` is its element id, with no `value` binding.
   A post starts with each of its fields at `null`, so "is set" is `{ "$state": "/post/x", "neq": null }` (a bare `$state` would hide a `0`).
   A field's own children are its own: a group draws its rows and its Add and Remove itself.
   Outside a post (a dashboard's filter), a field is bound like any component, with `$bindState`.
@@ -32,8 +30,7 @@ No UI framework; usable by any renderer.
 - `renderSchema`: the spec and catalog shapes (`defineSchema`).
   It is json-render's React schema with one change: **`children` may be left out** on an element without children (json-render's own `UIElement` type and `validateSpec` already treat it as optional; its React schema requires `[]`).
   A spec that writes `"children": []` everywhere still validates.
-- `RENDER_FORMAT` (`json-render`) and `RENDER_VERSIONS` (`['0.24']`): the body format and the versions this renderer reads, most preferred first.
-  json-render changes things in minor versions, so a body is read only in a listed version.
+- `RENDER_FORMAT` (`json-render`) and `RENDER_VERSIONS` (`['0.24']`): the body format and the versions this renderer reads, most preferred first. json-render changes things in minor versions, so a body is read only in a listed version.
 - `BUILT_IN_ACTIONS`: `setState`, `pushState`, `removeState`, `validateForm`, which every spec may use without a catalog entry.
 - `createRuntime(spec, { state, host, handlers, functions, checks, confirm, now })`: the renderer's state and actions, for one scope.
   - `state` is merged over the spec's own `state`.
@@ -92,8 +89,20 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
   - `params`: an action's params that don't fit its contract (json-render doesn't check them); params with an expression are checked when they run.
 
   The severity is `event` for a field's contract prop (the post's events would change) and `presentation` otherwise.
+- Beside the catalog, `specIssues` checks `visible` (json-render's strict shape; JSON Pointers that parse; inside a post only `/post/…` and `/host/…`: `visible`, `visible-path`) and each check's `type` (json-render's functions, `rule`, and the app's own: `check-type`), with `conditionIssues` and `CHECK_TYPES` of `specChecks`.
 - `registryLookup`: the renderer's components from the catalog: a field's element is its plugin's `inputTagName` (`viewTagName` in view mode) with `.value`, `.field` (a `PostField` built from its props, `postFieldOf`) and `.error`; a component's is its `tagName`.
   `/web` sets it as `<str-render>`'s default.
+
+## Loading a manifest
+
+`loadForRender(raw, { resolve?, catalog?, checks?, plugin?, action? })` loads a manifest for rendering in the order #690 settled:
+
+1. the envelope is read and its `extends` merged, with `resolve` finding the parents (`resolveEnvelope` of `@stufftr/manifest/envelopeLoader`);
+2. the `fields` entries are spread into their elements, and the body in this renderer's format is picked (`RENDER_FORMATS`: `json-render` in `RENDER_VERSIONS`);
+3. the stubs of the types its spec uses are loaded, so their contracts are in the catalog;
+4. the spec is checked (`specIssues`), its issues added to the loader's with pointers into the envelope.
+
+It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spec` to render.
 
 ## `/web`: `<str-render>`
 

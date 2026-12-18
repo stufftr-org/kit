@@ -1,0 +1,106 @@
+import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/manifest/formatExamples';
+import { groupPlugin } from '@stufftr/plugin-group';
+import { markdownPlugin } from '@stufftr/plugin-markdown';
+import { starsPlugin } from '@stufftr/plugin-stars';
+import { venuePlugin } from '@stufftr/plugin-venue';
+import { wikiEntityPickerPlugin } from '@stufftr/plugin-wiki-entity';
+import { listComponents } from '@stufftr/plugins/components';
+import { BUILT_IN_FIELDS } from '@stufftr/web/built-in-fields';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { type BuiltCatalog, buildCatalog } from './catalog';
+import { loadForRender } from './load';
+import '@stufftr/web/components';
+import '@stufftr/calendar/components';
+
+let built: BuiltCatalog;
+beforeAll(() => {
+  built = buildCatalog({
+    components: listComponents(),
+    fields: [
+      ...BUILT_IN_FIELDS,
+      starsPlugin,
+      venuePlugin,
+      markdownPlugin,
+      wikiEntityPickerPlugin,
+      groupPlugin,
+    ],
+    actions: [],
+  });
+});
+
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const load = (raw: unknown) => loadForRender(raw, { catalog: () => built });
+const serious = (issues: readonly { severity: string; code: string; path: string }[]) =>
+  issues
+    .filter((i) => i.severity === 'fatal' || i.severity === 'event')
+    .map((i) => `${i.code} ${i.path}`);
+type Elements = Record<string, { props: Record<string, unknown>; visible?: unknown }>;
+const elementsOf = (manifest: { body: Array<{ spec: { elements: object } }> }) =>
+  manifest.body[0]?.spec.elements as Elements;
+
+describe('loading for rendering', () => {
+  it.each([
+    ['review', reviewManifest],
+    ['gig', gigManifest],
+    ['scene', sceneManifest],
+  ])('loads and validates the %s example of #691', async (_name, manifest) => {
+    const loaded = await load(copy(manifest));
+    expect(loaded.issues).toEqual([]);
+    expect(loaded.spec?.root).toBeDefined();
+  });
+
+  it('checks the spec with the envelope’s contracts spread in', async () => {
+    const manifest = copy(gigManifest);
+    manifest.fields[0] = { ...manifest.fields[0], schema: 'many' } as never;
+    expect(serious((await load(manifest)).issues)).toContain('schema /fields/0/schema');
+  });
+
+  it('reports a spec’s issues with pointers into the envelope', async () => {
+    const manifest = copy(reviewManifest);
+    (elementsOf(manifest).venue as { props: Record<string, unknown> }).props.color = 'red';
+    const issues = (await load(manifest)).issues;
+    expect(issues).toContainEqual(
+      expect.objectContaining({ code: 'catalog', path: '/body/0/spec/elements/venue/props' })
+    );
+  });
+
+  it('rejects a visible condition with an unknown operator or a path outside the post', async () => {
+    const manifest = copy(reviewManifest);
+    const elements = elementsOf(manifest);
+    (elements.text as { visible?: unknown }).visible = { $state: '/post/text', like: 'x' };
+    (elements.rating as { visible?: unknown }).visible = { $state: '/genre' };
+    (elements.venue as { visible?: unknown }).visible = { $state: 'post/venue' };
+    const codes = (await load(manifest)).issues.map((i) => `${i.code} ${i.path}`);
+    expect(codes).toContain('visible /body/0/spec/elements/text/visible');
+    expect(codes).toContain('visible-path /body/0/spec/elements/rating/visible');
+    expect(codes).toContain('visible-path /body/0/spec/elements/venue/visible');
+  });
+
+  it('rejects a check the renderer hasn’t got, and accepts the app’s own', async () => {
+    const manifest = copy(reviewManifest);
+    (elementsOf(manifest).text as { props: Record<string, unknown> }).props.checks = [
+      { type: 'isPrime', message: 'x' },
+    ];
+    expect(serious((await load(manifest)).issues)).toContain(
+      'check-type /body/0/spec/elements/text/props/checks/0/type'
+    );
+    const own = await loadForRender(manifest, { catalog: () => built, checks: ['isPrime'] });
+    expect(own.issues).toEqual([]);
+  });
+
+  it('loads the stubs of the types a spec uses before checking it', async () => {
+    let loaded = 0;
+    const lazy = buildCatalog({
+      components: listComponents(),
+      fields: [{ id: 'later', type: 'string', load: async () => void loaded++ }],
+      actions: [],
+    });
+    const manifest = copy(reviewManifest) as { body: Array<{ spec: { elements: Elements } }> };
+    (manifest.body[0]?.spec.elements as Record<string, unknown>).venue = {
+      type: 'StrLater',
+      props: {},
+    };
+    await loadForRender(manifest, { catalog: () => lazy });
+    expect(loaded).toBe(1);
+  });
+});

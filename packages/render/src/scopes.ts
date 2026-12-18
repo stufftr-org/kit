@@ -5,12 +5,11 @@
  */
 
 import type { Spec } from '@json-render/core';
+import { MAX_SPEC_DEPTH } from '@stufftr/manifest/envelope';
 import type { ComponentLookup } from './components';
 
-/** Limits for specs from anyone, as #684's dashboards had them */
-export const MAX_SPEC_TEXT = 200_000;
-export const MAX_SPEC_ELEMENTS = 300;
-export const MAX_SPEC_DEPTH = 30;
+// The limits for specs from anyone are the loader's (`@stufftr/manifest/envelope`)
+export { MAX_SPEC_DEPTH, MAX_SPEC_ELEMENTS, MAX_SPEC_TEXT } from '@stufftr/manifest/envelope';
 
 /**
  * The ids of a post's fields: the field elements inside `id`, not inside another scope or

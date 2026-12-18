@@ -1,8 +1,7 @@
 # @stufftr/plugins
 
-The plugin interface: fields, views, actions and components, registered by id, loaded on demand,
-with their contracts as JSON Schema. Framework-free; no DOM. How to write a plugin, the sorts and
-the field plugin hooks: [PLUGINS.md](../../PLUGINS.md).
+The plugin interface: fields, views, actions and components, registered by id, loaded on demand, with their contracts as JSON Schema.
+Framework-free; no DOM. How to write a plugin, the sorts and the field plugin hooks: [PLUGINS.md](../../PLUGINS.md).
 
 ## Entry points
 
@@ -23,8 +22,8 @@ the field plugin hooks: [PLUGINS.md](../../PLUGINS.md).
 | `/signIn` | `requestSignIn(reason)`, `onSignInNeeded(listener)` |
 | `/panelPosition` | Where a field's panel opens |
 
-Every register function returns the function that removes the registration; a later registration
-with the same id wins until it's removed. Built on `createRegistry` of `@stufftr/core/helpers/registry`.
+Every register function returns the function that removes the registration; a later registration with the same id wins until it's removed.
+Built on `createRegistry` of `@stufftr/core/helpers/registry`.
 
 ## License
 

@@ -1,0 +1,332 @@
+/**
+ * @stufftr/manifest/envelopeLoader - Loading a manifest (#694): envelope → `extends` merged →
+ * `fields` spread into their elements → the body to render picked → the post's field list and
+ * its checks. Issues are reported with the loader's severities (ADR-0019), never thrown.
+ *
+ * The renderer checks the picked body's spec against its catalog after this
+ * (`@stufftr/render`: the types' stubs loaded first, then `specIssues`); this module has no
+ * json-render or Zod.
+ *
+ * A body whose root is a `StrPost` is a post type: `post` is the post as headless code reads it,
+ * the one field list (`fields`) with the envelope's rules and the post element's props
+ * (`publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`,
+ * `constants`, `alt`); `output` narrows what publishing produces. Its fields are checked as every post's are: value schemas (`$ref`s,
+ * `pattern`s), plugin types and inputs, rules, kinds, declared actions.
+ */
+
+import type { ActionOutput } from './actionTypes';
+import {
+  type BodyEntry,
+  ENVELOPE_JSON_SCHEMA,
+  type Envelope,
+  isEnvelope,
+  MAX_SPEC_DEPTH,
+  MAX_SPEC_ELEMENTS,
+  MAX_SPEC_TEXT,
+  PARTIAL_ENVELOPE_JSON_SCHEMA,
+  pickBody,
+  type ReadableFormat,
+  type Spec,
+} from './envelope';
+import {
+  checkRuleNames,
+  fieldList,
+  POST_TYPE,
+  placedIds,
+  postRules,
+  spreadFields,
+} from './envelopeFields';
+import { mergeEnvelopes } from './envelopeMerge';
+import { type LoadOptions, loadManifest, type ManifestIssue } from './loader';
+import { validateValue } from './schemaValidation';
+import { MANIFEST_FORMAT, type NostrPostManifest, type PostField } from './types';
+
+export interface EnvelopeOptions extends LoadOptions {
+  /** The formats the app renders, most preferred first; default: the first body */
+  formats?: readonly ReadableFormat[];
+  /** The envelopes `extends` names, resolved and merged over their own parents, in its order */
+  parents?: readonly Envelope[];
+}
+
+export interface LoadedEnvelope {
+  /** The envelope merged with its parents, as written: what a child's `extends` merges onto */
+  merged?: Envelope;
+  /** The merged envelope with `fields` spread into the bodies; undefined after a fatal issue */
+  envelope?: Envelope;
+  /** The body to render, and its index in `envelope.body` */
+  body?: { entry: BodyEntry; index: number };
+  /** The post type of the body (its root is a `StrPost`), as headless code reads it */
+  post?: NostrPostManifest;
+  /** What publishing the post may produce, narrowed by the post element's `output` (#598) */
+  output?: ActionOutput;
+  /** The post's fields (`post.fields`); empty for a dashboard */
+  fields: readonly PostField[];
+  issues: ManifestIssue[];
+}
+
+/** Keys of the post element's props headless code reads, as a post's */
+const POST_PROPS = [
+  'publishFormats',
+  'actions',
+  'linkManifest',
+  'lists',
+  'listType',
+  'wikiConfig',
+  'constants',
+  'alt',
+] as const;
+
+const fatal = (code: string, path = '', detail?: string): LoadedEnvelope => ({
+  fields: [],
+  issues: [{ severity: 'fatal', code, path, ...(detail ? { detail } : {}) }],
+});
+
+function shapeIssues(raw: unknown, partial: boolean): ManifestIssue[] {
+  const checked = validateValue(raw, partial ? PARTIAL_ENVELOPE_JSON_SCHEMA : ENVELOPE_JSON_SCHEMA);
+  if (checked.success) return [];
+  return checked.error.map((issue) => ({
+    severity: 'fatal',
+    code: 'schema',
+    path: issue.location,
+    keyword: issue.keyword,
+    ...(issue.limit === undefined ? {} : { limit: issue.limit }),
+  }));
+}
+
+/** The limits: elements per spec, depth below the root */
+function limitIssues(spec: Spec, at: string): ManifestIssue[] {
+  if (Object.keys(spec.elements).length > MAX_SPEC_ELEMENTS) {
+    return [
+      { severity: 'fatal', code: 'too-large', path: `${at}/elements`, limit: MAX_SPEC_ELEMENTS },
+    ];
+  }
+  let deepest = 0;
+  const seen = new Set<string>();
+  const walk = (id: string, depth: number) => {
+    const element = spec.elements[id];
+    if (!element || seen.has(id) || depth > MAX_SPEC_DEPTH) return;
+    seen.add(id);
+    deepest = Math.max(deepest, depth);
+    for (const child of placedIds(element)) walk(child, depth + 1);
+  };
+  walk(spec.root, 0);
+  return deepest >= MAX_SPEC_DEPTH
+    ? [{ severity: 'fatal', code: 'too-deep', path: `${at}/root`, limit: MAX_SPEC_DEPTH }]
+    : [];
+}
+
+/** A format 2 pointer (`/fields/1/input/value/schema/maxLength`) as one into the body */
+function bodyPath(path: string, places: ReadonlyMap<string, string>): string {
+  const field = /^(\/fields\/\d+(?:\/input\/fields\/\d+)*)(.*)$/.exec(path);
+  const element = field ? places.get(field[1] ?? '') : undefined;
+  if (!field || !element) return path;
+  const rest = field[2] ?? '';
+  if (rest === '/uiPlugin') return `${element}/type`;
+  const prop = rest.replace(/^\/input\/value\/schema/, '/schema').replace(/^\/input\//, '/');
+  return `${element}/props${prop}`;
+}
+
+/** Each field's format 2 pointer → its element's pointer */
+function fieldPlaces(
+  fields: readonly Pick<PostField, 'id' | 'input'>[],
+  base: string,
+  at = '/fields'
+): Map<string, string> {
+  const places = new Map<string, string>();
+  fields.forEach((field, i) => {
+    places.set(`${at}/${i}`, `${base}/${field.id}`);
+    for (const [key, value] of fieldPlaces(
+      field.input?.fields ?? [],
+      base,
+      `${at}/${i}/input/fields`
+    )) {
+      places.set(key, value);
+    }
+  });
+  return places;
+}
+
+/** Rule names the post and its fields' `checks` name that the envelope doesn't have */
+function ruleNameIssues(envelope: Envelope, spec: Spec, base: string): ManifestIssue[] {
+  const known = new Set((envelope.rules ?? []).map((rule) => rule.id));
+  return Object.entries(spec.elements).flatMap(([id, element]) => {
+    const props = element.props ?? {};
+    const named = [
+      ...checkRuleNames(props).map((name) => ({ name, key: 'checks' })),
+      ...(element.type === POST_TYPE && Array.isArray(props.rules)
+        ? props.rules
+            .filter((r): r is string => typeof r === 'string')
+            .map((name) => ({ name, key: 'rules' }))
+        : []),
+    ];
+    return named
+      .filter(({ name }) => !known.has(name))
+      .map(({ name, key }) => ({
+        severity: 'event' as const,
+        code: 'rule-unknown',
+        path: `${base}/${id}/props/${key}`,
+        detail: name,
+      }));
+  });
+}
+
+/** The post as headless code reads it, from the body's root `StrPost` */
+function postOf(envelope: Envelope, spec: Spec, fields: PostField[]): NostrPostManifest {
+  const props = spec.elements[spec.root]?.props ?? {};
+  const own = Object.fromEntries(
+    POST_PROPS.filter((key) => props[key] !== undefined).map((key) => [key, props[key]])
+  );
+  const rules = postRules(envelope, fields, spec);
+  return {
+    id: envelope.id,
+    version: envelope.version,
+    ...(envelope.metadata ? { metadata: envelope.metadata } : {}),
+    ...own,
+    fields,
+    ...(rules.length > 0 ? { rules } : {}),
+  } as NostrPostManifest;
+}
+
+/**
+ * The post checked as every post is, with pointers into the body; its fields with their `type`
+ * filled in from their schema
+ */
+function checkedPost(
+  post: NostrPostManifest,
+  base: string,
+  options: LoadOptions
+): { post: NostrPostManifest; issues: ManifestIssue[] } {
+  // As JSON: what's published is checked, not what code left undefined
+  const json = JSON.parse(JSON.stringify({ ...post, format: MANIFEST_FORMAT })) as object;
+  const places = fieldPlaces(post.fields, base);
+  const loaded = loadManifest(json, options);
+  const { format: _format, ...checked } = loaded.manifest ?? post;
+  const issues = loaded.issues.map((issue) => ({ ...issue, path: bodyPath(issue.path, places) }));
+  return { post: checked, issues };
+}
+
+/** The written envelope merged over its parents, checked whole; issues of the merge */
+function mergedEnvelope(
+  written: Envelope,
+  options: EnvelopeOptions
+): { envelope?: Envelope; issues: ManifestIssue[] } {
+  if (written.extends === undefined) return { envelope: written, issues: [] };
+  const parents = options.parents ?? [];
+  const merged = mergeEnvelopes(parents, written);
+  const issues: ManifestIssue[] = merged.issues.map((issue) => ({
+    severity: 'event' as const,
+    ...issue,
+  }));
+  if (parents.length === 0)
+    issues.push({ severity: 'event', code: 'parent-missing', path: '/extends' });
+  const whole = shapeIssues(merged.envelope, false);
+  return whole.length > 0
+    ? { issues: [...issues, ...whole] }
+    : { envelope: merged.envelope, issues };
+}
+
+/** The post of a body whose root is a `StrPost`: its fields, checked */
+function postResult(
+  envelope: Envelope,
+  spec: Spec,
+  base: string,
+  options: LoadOptions
+): Pick<LoadedEnvelope, 'post' | 'fields' | 'output'> & { issues: ManifestIssue[] } {
+  const fields = fieldList(spec).map((placed) => placed.field);
+  const checked = checkedPost(postOf(envelope, spec, fields), base, options);
+  // A `type` the loader derived (a group's rows) isn't written beside the schema
+  const derived = (path: string) =>
+    spec.elements[path.split('/')[5] ?? '']?.props?.type === undefined;
+  const issues = checked.issues.filter((i) => i.code !== 'type-and-schema' || !derived(i.path));
+  const output = spec.elements[spec.root]?.props?.output as ActionOutput | undefined;
+  return { post: checked.post, fields: checked.post.fields, ...(output ? { output } : {}), issues };
+}
+
+/** A manifest (an envelope, parsed) loaded: merged, spread, picked, checked */
+export function loadEnvelope(raw: unknown, options: EnvelopeOptions = {}): LoadedEnvelope {
+  const child = typeof raw === 'object' && raw !== null && 'extends' in raw;
+  if (!isEnvelope(raw) && !child) return fatal('format');
+  const shape = shapeIssues(raw, child);
+  if (shape.length > 0) return { fields: [], issues: shape };
+
+  const { envelope: merged, issues } = mergedEnvelope(raw as Envelope, options);
+  if (!merged) return { fields: [], issues };
+  const spread = spreadFields(merged);
+  const envelope = spread.envelope;
+  issues.push(...spread.issues);
+  envelope.body.forEach((entry, b) => {
+    issues.push(...limitIssues(entry.spec, `/body/${b}/spec`));
+  });
+  if (issues.some((issue) => issue.severity === 'fatal')) return { merged, fields: [], issues };
+
+  const body = options.formats
+    ? pickBody(envelope.body, options.formats)
+    : { entry: envelope.body[0] as BodyEntry, index: 0 };
+  if (!body) {
+    issues.push({ severity: 'fatal', code: 'body-format', path: '/body' });
+    return { merged, envelope, fields: [], issues };
+  }
+  const { spec } = body.entry;
+  const base = `/body/${body.index}/spec/elements`;
+  issues.push(...ruleNameIssues(envelope, spec, base));
+  if (spec.elements[spec.root]?.type !== POST_TYPE)
+    return { merged, envelope, body, fields: [], issues };
+  const { issues: postIssues, ...post } = postResult(envelope, spec, base, options);
+  return { merged, envelope, body, ...post, issues: [...issues, ...postIssues] };
+}
+
+/** Parses JSON text (a NIP-78 event's content) and loads it; too long a text isn't parsed */
+export function loadEnvelopeJson(text: string, options?: EnvelopeOptions): LoadedEnvelope {
+  if (text.length > MAX_SPEC_TEXT) return fatal('too-large', '', String(MAX_SPEC_TEXT));
+  try {
+    return loadEnvelope(JSON.parse(text), options);
+  } catch {
+    return fatal('format');
+  }
+}
+
+/** The parents `extends` names (local ids or `30078:` addresses), for the caller to resolve */
+export const parentRefs = (raw: unknown): string[] => {
+  const named = (raw as Partial<Envelope> | null)?.extends;
+  return named === undefined ? [] : [named].flat();
+};
+
+/**
+ * Loads a manifest with its parents: `resolve` finds each (a registered one, or fetched from
+ * relays), whose own parents are resolved the same way; a cycle stops with an issue
+ */
+export async function resolveEnvelope(
+  raw: unknown,
+  resolve: (ref: string) => Promise<Envelope | undefined>,
+  options: Omit<EnvelopeOptions, 'parents'> = {},
+  seen: ReadonlySet<string> = new Set()
+): Promise<LoadedEnvelope> {
+  const refs = parentRefs(raw);
+  const parents: Envelope[] = [];
+  const issues: ManifestIssue[] = [];
+  for (const ref of refs) {
+    if (seen.has(ref)) {
+      issues.push({ severity: 'fatal', code: 'extends-cycle', path: '/extends', detail: ref });
+      continue;
+    }
+    const found = await resolve(ref);
+    if (!found) {
+      issues.push({ severity: 'event', code: 'parent-missing', path: '/extends', detail: ref });
+      continue;
+    }
+    const parent = await resolveEnvelope(
+      found,
+      resolve,
+      { ...options, formats: undefined },
+      new Set([...seen, ref])
+    );
+    if (parent.merged) parents.push(parent.merged);
+    issues.push(...parent.issues.filter((issue) => issue.severity === 'fatal'));
+  }
+  if (issues.some((issue) => issue.severity === 'fatal')) return { fields: [], issues };
+  const loaded = loadEnvelope(raw, { ...options, parents });
+  // A missing parent is named above; the loader's own `parent-missing` would repeat it
+  const own =
+    parents.length === 0 ? loaded.issues.filter((i) => i.code !== 'parent-missing') : loaded.issues;
+  return { ...loaded, issues: [...issues, ...own] };
+}

@@ -33,7 +33,9 @@ NIP-54 collaborative wiki entities (`kind:30818`) for the stufftr toolkit.
 | Content format | JSON in content             | **Djot** prose + structured table |
 | Discovery      | `#d` filter                 | `#d`, `#t`, `#i` (external IDs)   |
 
-A wiki entity is a collaborative document where **many pubkeys each publish their own version** of a `kind:30818` event with the same `d-tag` slug. Clients run a _resolver_ to pick the canonical version. A review or rating then cites the entity via `["a", "30818:<pubkey>:<dTag>"]` tags.
+A wiki entity is a collaborative document where **many pubkeys each publish their own version** of a `kind:30818` event with the same `d-tag` slug.
+Clients run a _resolver_ to pick the canonical version.
+A review or rating then cites the entity via `["a", "30818:<pubkey>:<dTag>"]` tags.
 
 ---
 
@@ -116,7 +118,8 @@ npm install @stufftr/wiki
 
 ## Entity manifest
 
-Define the shape of your entity. Each field's `mapTo.target` determines where its data lives:
+Define the shape of your entity.
+Each field's `mapTo.target` determines where its data lives:
 
 | `target`    | Where data is stored                                | Use for                                               |
 | ----------- | --------------------------------------------------- | ----------------------------------------------------- |
@@ -183,31 +186,21 @@ export const BEER_MANIFEST: NostrPostManifest = {
 
 ### Templates, derived links and other manifest keys
 
-`wikiConfig` scopes slugs with title/d-tag templates (`"{name}-(beer)"` → `bitcoin-beer`, so a beer
-doesn't collide with the article about Bitcoin), declares links derived from the entity's data, and
-a lead (`lead`: tag-only fields as `Label: value` lines before the infobox, for clients that show
-only the text).
-All manifest keys, including the picker's and the venue field's, are documented in
-[MANIFEST.md](../../MANIFEST.md#wiki-entity-manifests). Functions for them: `entityDTagFor`, `entityTitleFor`,
-`checkEntityDTag`, `checkEntitySlug` (a taken slug's first free qualifier among candidates),
-`distinguishingSuggestions` (other fields' values, with fields' own qualifiers first, e.g. a profile
-handle from the plugins' `qualifiers` hook), `entityTypeAffixes`, `manifestLinks`.
+`wikiConfig` scopes slugs with title/d-tag templates (`"{name}-(beer)"` → `bitcoin-beer`, so a beer doesn't collide with the article about Bitcoin), declares links derived from the entity's data, and a lead (`lead`: tag-only fields as `Label: value` lines before the infobox, for clients that show only the text).
+All manifest keys, including the picker's and the venue field's, are documented in [MANIFEST.md](../../MANIFEST.md#wiki-entity-manifests).
+Functions for them: `entityDTagFor`, `entityTitleFor`, `checkEntityDTag`, `checkEntitySlug` (a taken slug's first free qualifier among candidates), `distinguishingSuggestions` (other fields' values, with fields' own qualifiers first, e.g. a profile handle from the plugins' `qualifiers` hook), `entityTypeAffixes`, `manifestLinks`.
 
-`wikiConfig` is this package's part of the manifest format: importing `@stufftr/wiki` registers its
-JSON Schema (`WIKI_CONFIG_SCHEMA`) with `registerManifestPart`, so `loadManifest` checks it; each
-derived link needs an `id`. The template functions (`interpolateTemplate`, `templateText`,
-`templateFieldIds`) are `@stufftr/manifest/template`'s, exported here too.
+`wikiConfig` is this package's part of the manifest format: importing `@stufftr/wiki` registers its JSON Schema (`WIKI_CONFIG_SCHEMA`) with `registerManifestPart`, so `loadManifest` checks it; each derived link needs an `id`.
+The template functions (`interpolateTemplate`, `templateText`, `templateFieldIds`) are `@stufftr/manifest/template`'s, exported here too.
 
 ### Unknown and newer fields
 
-Readers may have an older manifest than the writer. `wikiEventToManifestData` reads the fields the
-manifest knows; `addToFormData(formData, additions)` adds values to them (new list items, empty
-fields), as the composer's `additions` does. `unmappedTableRows(event, manifest)` returns the infobox rows it doesn't, and
-`<str-wiki-view>` shows them under "All data". Nothing is lost.
+Readers may have an older manifest than the writer.
+`wikiEventToManifestData` reads the fields the manifest knows; `addToFormData(formData, additions)` adds values to them (new list items, empty fields), as the composer's `additions` does.
+`unmappedTableRows(event, manifest)` returns the infobox rows it doesn't, and `<str-wiki-view>` shows them under "All data".
+Nothing is lost.
 
-`<str-wiki-view>` shows the page's text with its field's plugin (Markdown formatted), loading the
-manifest's plugins where the app has `@stufftr/web` (`loadPluginsFor`); its "Links" row leaves out
-links a field shows already (e.g. "Listen" with its players).
+`<str-wiki-view>` shows the page's text with its field's plugin (Markdown formatted), loading the manifest's plugins where the app has `@stufftr/web` (`loadPluginsFor`); its "Links" row leaves out links a field shows already (e.g. "Listen" with its players).
 
 ### Generated Nostr event
 
@@ -224,10 +217,8 @@ links a field shows already (e.g. "Listen" with its players).
 }
 ```
 
-A [group](../../MANIFEST.md#groups) (`uiPlugin: "group"`, target `table`) is a table of its own after
-the infobox: a column per field of the group, entities as wikilinks, and a tag per row for the fields
-that map to one. Fields shown by a [rule](../../MANIFEST.md#conditional-fields) are written and
-required only while it holds.
+A [group](../../MANIFEST.md#groups) (`uiPlugin: "group"`, target `table`) is a table of its own after the infobox: a column per field of the group, entities as wikilinks, and a tag per row for the fields that map to one.
+Fields shown by a [rule](../../MANIFEST.md#conditional-fields) are written and required only while it holds.
 
 The table's separator row has no inner spaces (`|---|---|`): Djot reads `| --- |` as a data row.
 Tables written that way by older versions are still read correctly.
@@ -236,20 +227,17 @@ Tables written that way by older versions are still read correctly.
 
 ## Entity manifest references and the venue hub
 
-Pickers and venue fields refer to an entity manifest by a published `30078:` address, an inline
-object or a registered id: `resolveManifestRef(ref)` (`@stufftr/manifest/registered`) fetches and remembers it,
-`getManifest(ref)` returns a known one, `registerManifest(manifest)` registers one.
-An entity manifest's `extends` parents are merged in: registered ids first, else fetched from relays
-(`getManifest` returns undefined until `resolveManifestRef` has looked them up).
-`@stufftr/plugin-venue` uses a wiki entity as the hub for a venue's data, filled from
-OpenStreetMap when a review is published. See [MANIFEST.md](../../MANIFEST.md#referencing-entity-manifests) and
-[the venue hub](../../MANIFEST.md#venue-hub).
+Pickers and venue fields refer to an entity manifest by a published `30078:` address, an inline object or a registered id: `resolveManifestRef(ref)` (`@stufftr/manifest/registered`) fetches and remembers it, `getManifest(ref)` returns a known one, `registerManifest(manifest)` registers one.
+An entity manifest's `extends` parents are merged in: registered ids first, else fetched from relays (`getManifest` returns undefined until `resolveManifestRef` has looked them up).
+`@stufftr/plugin-venue` uses a wiki entity as the hub for a venue's data, filled from OpenStreetMap when a review is published.
+See [MANIFEST.md](../../MANIFEST.md#referencing-entity-manifests) and [the venue hub](../../MANIFEST.md#venue-hub).
 
 ---
 
 ## Review manifest
 
-Reviews cite the wiki entity using the `entity` field plugin. The picker emits an `["a", "30818:<pubkey>:<dTag>"]` tag and copies all `i` (external ID) tags from the entity for cross-platform discovery.
+Reviews cite the wiki entity using the `entity` field plugin.
+The picker emits an `["a", "30818:<pubkey>:<dTag>"]` tag and copies all `i` (external ID) tags from the entity for cross-platform discovery.
 
 ```typescript
 import type { NostrPostManifest } from "@stufftr/manifest/types";
@@ -290,50 +278,31 @@ export const BEER_REVIEW_MANIFEST: NostrPostManifest = {
 
 ---
 
-`<str-wiki-view>` shows its manifest's `view.sections` (see [MANIFEST.md](../../MANIFEST.md#sections)),
-e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, unless it has
-`hide-sections` (React: `hideSections`). They are `<str-post-sections>` from `@stufftr/web`, which
-the app loads (the CDN bundle does; the wiki package can't depend on web), over every version of the
-page, with the page for `self` sections, the wiki's roles (`role`), and "Add" filling the field with a
-link to the page (`pageLinkValue(page)`).
+`<str-wiki-view>` shows its manifest's `view.sections` (see [MANIFEST.md](../../MANIFEST.md#sections)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, unless it has `hide-sections` (React: `hideSections`).
+They are `<str-post-sections>` from `@stufftr/web`, which the app loads (the CDN bundle does; the wiki package can't depend on web), over every version of the page, with the page for `self` sections, the wiki's roles (`role`), and "Add" filling the field with a link to the page (`pageLinkValue(page)`).
 
-The page's header has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when
-`@stufftr/web` is loaded; `hide-menu` leaves it out.
+The page's header has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when `@stufftr/web` is loaded; `hide-menu` leaves it out.
 
-The picker's `input` keys (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`) are listed in [MANIFEST.md](../../MANIFEST.md#plugin-input); fields that reference entities in
-roles (e.g. a beer's breweries and where it was brewed) in
-[References with a role](../../MANIFEST.md#references-with-a-role). `pickedEntities(value)` lists the
-picked entities of a field (`ref[]`, one with `maxItems: 1`, or a single one read back). `takesSeveral(field)` says whether it takes several, `pickerValue(field, entities)` shapes them as the
-field holds them (a list for `ref[]`).
+The picker's `input` keys (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`) are listed in [MANIFEST.md](../../MANIFEST.md#plugin-input); fields that reference entities in roles (e.g. a beer's breweries and where it was brewed) in [References with a role](../../MANIFEST.md#references-with-a-role).
+`pickedEntities(value)` lists the picked entities of a field (`ref[]`, one with `maxItems: 1`, or a single one read back).
+`takesSeveral(field)` says whether it takes several, `pickerValue(field, entities)` shapes them as the field holds them (a list for `ref[]`).
 
-"+ Create" (also "Create page" on a picked entity without one) opens a wiki composer for the entity
-type, prefilled with the name. It doesn't publish: its "Add" picks the filled-in page as an entity
-without a page yet, and the page is published together with the post (a checkbox next to the
-publish button, like the [venue hub](../../MANIFEST.md#venue-hub)'s), one more event to sign.
-When the post then fails (a relay, the signer), publishing again links the pages already made
-instead of making them again: those made in this browser session, and after a reload the user's own
-page with the entity's name and links at its slug.
-That's unless a plugin registered its own form
-for that type as an action at the place `entity-create` (`registerAction({ id, place:
-'entity-create', tagName, matches })`, `@stufftr/plugins/actions`): a custom element with `manifest`,
-`query` and `relays` properties that dispatches `wiki-entity-created` with `{ dTag, pubkey,
-displayName }` once the entity exists. `@stufftr/plugin-venue/web` registers one for venue pages
-(entity manifests with `sources.osm` fields): search OpenStreetMap, then create or link the page. Without `entityManifest` the picker searches all wiki
-articles and can't create entities.
+"+ Create" (also "Create page" on a picked entity without one) opens a wiki composer for the entity type, prefilled with the name.
+It doesn't publish: its "Add" picks the filled-in page as an entity without a page yet, and the page is published together with the post (a checkbox next to the publish button, like the [venue hub](../../MANIFEST.md#venue-hub)'s), one more event to sign.
+When the post then fails (a relay, the signer), publishing again links the pages already made instead of making them again: those made in this browser session, and after a reload the user's own page with the entity's name and links at its slug.
+That's unless a plugin registered its own form for that type as an action at the place `entity-create` (`registerAction({ id, place: 'entity-create', tagName, matches })`, `@stufftr/plugins/actions`): a custom element with `manifest`, `query` and `relays` properties that dispatches `wiki-entity-created` with `{ dTag, pubkey, displayName }` once the entity exists.
+`@stufftr/plugin-venue/web` registers one for venue pages (entity manifests with `sources.osm` fields): search OpenStreetMap, then create or link the page.
+Without `entityManifest` the picker searches all wiki articles and can't create entities.
 
-Plugins add controls to pages: an action at `event-header` (`registerAction({ id, place:
-'event-header', tagName, matches })` of `@stufftr/plugins/actions`, re-exported here) names a custom
-element with `target` (the shown version's address, `30818:<pubkey>:<d-tag>`) and `manifest`
-properties, which `<str-wiki-view>` shows next to the title for the manifests `matches` accepts
-(`actionsFor('event-header', manifest)` lists them). Entity manifests resolve with
-`@stufftr/manifest/registered`, so plugins don't depend on this package, see
-[PLUGINS.md](../../PLUGINS.md#actions).
+Plugins add controls to pages: an action at `event-header` (`registerAction({ id, place: 'event-header', tagName, matches })` of `@stufftr/plugins/actions`, re-exported here) names a custom element with `target` (the shown version's address, `30818:<pubkey>:<d-tag>`) and `manifest` properties, which `<str-wiki-view>` shows next to the title for the manifests `matches` accepts (`actionsFor('event-header', manifest)` lists them).
+Entity manifests resolve with `@stufftr/manifest/registered`, so plugins don't depend on this package, see [PLUGINS.md](../../PLUGINS.md#actions).
 
 ---
 
 ## Two-hop review queries
 
-Because **many pubkeys** can each publish a `kind:30818` for the same slug, a review might cite any of their `a` tags. Use `collectEntityATags` to aggregate all canonical `a` values before querying:
+Because **many pubkeys** can each publish a `kind:30818` for the same slug, a review might cite any of their `a` tags.
+Use `collectEntityATags` to aggregate all canonical `a` values before querying:
 
 ```typescript
 import { fetchEvents } from "@stufftr/signer";
@@ -360,15 +329,12 @@ const reviews = await fetchEvents({ "#a": aTags });
 ### `<str-wiki-view>`
 
 Displays a resolved wiki entity as a read-only infobox and its article, with:
-- each infobox field shown as on posts: by its plugin's view element (`viewTagName`: links as players,
-  a venue with its map, stars, hashtags), else the plugin's `formatValue`, else as text;
-- a Links row: external IDs (OpenStreetMap, Google Maps, …), `r` URL tags and the manifest's
-  [derived links](../../MANIFEST.md#derived-links);
+- each infobox field shown as on posts: by its plugin's view element (`viewTagName`: links as players, a venue with its map, stars, hashtags), else the plugin's `formatValue`, else as text;
+- a Links row: external IDs (OpenStreetMap, Google Maps, …), `r` URL tags and the manifest's [derived links](../../MANIFEST.md#derived-links);
 - the attribution line from a `source` tag;
 - contributors and all versions;
 - a collapsed "All data" section: infobox rows the manifest doesn't know, all tags and the source;
-- next to the title, plugins' controls for the manifest (actions at `event-header`), e.g. Save to lists for
-  manifests with [`lists`](../../MANIFEST.md#lists) (`@stufftr/list/web`).
+- next to the title, plugins' controls for the manifest (actions at `event-header`), e.g. Save to lists for manifests with [`lists`](../../MANIFEST.md#lists) (`@stufftr/list/web`).
 
 | Attribute / Property        | Type                        | Description                                                   |
 | --------------------------- | --------------------------- | ------------------------------------------------------------- |
@@ -380,8 +346,7 @@ Displays a resolved wiki entity as a read-only infobox and its article, with:
 | `resolver`                  | `WikiResolverFunction`      | Custom resolver (property only)                               |
 | `messages`                  | `Partial<WikiViewMessages>` | Override user-facing text, e.g. translations (property only)  |
 
-The English defaults are exported from `@stufftr/wiki/web` as `DEFAULT_WIKI_VIEW_MESSAGES` and
-`DEFAULT_WIKI_COMPOSER_MESSAGES` (types `WikiViewMessages`, `WikiComposerMessages`).
+The English defaults are exported from `@stufftr/wiki/web` as `DEFAULT_WIKI_VIEW_MESSAGES` and `DEFAULT_WIKI_COMPOSER_MESSAGES` (types `WikiViewMessages`, `WikiComposerMessages`).
 
 **Slots:**
 
@@ -393,7 +358,8 @@ The English defaults are exported from `@stufftr/wiki/web` as `DEFAULT_WIKI_VIEW
 
 ### `<str-wiki-composer>`
 
-A form for creating or editing a wiki entity. Pre-fills from the resolved event when `entityId` is set.
+A form for creating or editing a wiki entity.
+Pre-fills from the resolved event when `entityId` is set.
 
 | Attribute / Property           | Type                | Description                               |
 | ------------------------------ | ------------------- | ----------------------------------------- |
@@ -407,15 +373,11 @@ A form for creating or editing a wiki entity. Pre-fills from the resolved event 
 | `messages`                     | `Partial<WikiComposerMessages>` | Override user-facing text, e.g. translations (property only)  |
 | `manifest-ref` / `manifestRef` | `string`                        | The published manifest's address; pages link it with an `a` tag (they always carry its label) |
 
-Publishing goes to `relays` plus the author's own relays (NIP-65). The publish actions' summaries (e.g. the
-venue's "Also create/update the venue's wiki page") and the consent tickboxes of settings that send
-data elsewhere show next to the publish button, as in `<str-post-composer>`, and `beforePublish`
-actions run before the event is signed. For a new entity the composer
-checks that the slug is free. When it isn't, it picks the first distinguishing detail whose slug is
-free (fields' plugin `qualifiers` first, e.g. a profile's handle, then other fields' values such as a
-genre), until the user edits the detail themselves. While the signer has
-a pending request (e.g. an approval in a remote signer like Amber), "Waiting for your signer to approve…"
-shows next to the button (`SIGNING_EVENT` from `@stufftr/signer`; text: `waitingForSigner`).
+Publishing goes to `relays` plus the author's own relays (NIP-65).
+The publish actions' summaries (e.g. the venue's "Also create/update the venue's wiki page") and the consent tickboxes of settings that send data elsewhere show next to the publish button, as in `<str-post-composer>`, and `beforePublish` actions run before the event is signed.
+For a new entity the composer checks that the slug is free.
+When it isn't, it picks the first distinguishing detail whose slug is free (fields' plugin `qualifiers` first, e.g. a profile's handle, then other fields' values such as a genre), until the user edits the detail themselves.
+While the signer has a pending request (e.g. an approval in a remote signer like Amber), "Waiting for your signer to approve…" shows next to the button (`SIGNING_EVENT` from `@stufftr/signer`; text: `waitingForSigner`).
 
 **Events emitted:**
 
@@ -473,7 +435,9 @@ interface WikiEventConfig {
 
 ### `wikiEventToManifestData(event, manifest)`
 
-Parses a `kind:30818` event back into a plain object keyed by field IDs. Each field is read from its canonical location — `target: 'tag'` fields from the event tags, `target: 'table'` fields from the Djot table in `content`, `target: 'content'` fields from prose. Also returns `__dTag` for building `a` tags.
+Parses a `kind:30818` event back into a plain object keyed by field IDs.
+Each field is read from its canonical location — `target: 'tag'` fields from the event tags, `target: 'table'` fields from the Djot table in `content`, `target: 'content'` fields from prose.
+Also returns `__dTag` for building `a` tags.
 
 ```typescript
 function wikiEventToManifestData(
@@ -484,8 +448,7 @@ function wikiEventToManifestData(
 
 ### `unmappedTableRows(event, manifest)`
 
-Infobox rows whose key is neither a field id nor a label of the manifest's `table` fields, as
-`[key, value]` pairs.
+Infobox rows whose key is neither a field id nor a label of the manifest's `table` fields, as `[key, value]` pairs.
 
 ```typescript
 function unmappedTableRows(event: WikiEvent, manifest: NostrPostManifest): Array<[string, string]>;
@@ -517,7 +480,8 @@ function normalizeDTag(input: string): string;
 
 ### `defaultResolver(events)`
 
-Returns the newest non-deferred event. Falls back to all events if all are deferred.
+Returns the newest non-deferred event.
+Falls back to all events if all are deferred.
 
 ```typescript
 const defaultResolver: WikiResolverFunction;
@@ -554,7 +518,9 @@ Each field maps to exactly **one** storage location — no dual-write:
 | `'table'`      | Djot pipe table row in `content`        | Djot table in `content` |
 | `'content'`    | Prose text after the table in `content` | Prose in `content`      |
 
-The Djot table makes structured (`table`) fields readable in any wiki client that doesn't know about your manifest. Relay-filterable fields (`t`, `i`, `title`, `a`) use `'tag'` so they can be queried via relay filters. Apps that write via `manifestToWikiEvent` are losslessly round-trippable via `wikiEventToManifestData`.
+The Djot table makes structured (`table`) fields readable in any wiki client that doesn't know about your manifest.
+Relay-filterable fields (`t`, `i`, `title`, `a`) use `'tag'` so they can be queried via relay filters.
+Apps that write via `manifestToWikiEvent` are losslessly round-trippable via `wikiEventToManifestData`.
 
 ### d-tag normalisation
 
@@ -562,7 +528,8 @@ The Djot table makes structured (`table`) fields readable in any wiki client tha
 
 ### Resolver and `defer` / `fork`
 
-Events with a `["a", "...", "", "defer"]` or `["e", "...", "", "defer"]` marker signal that the author defers to another version. `defaultResolver` excludes these unless all events are deferred (in which case it falls back to all of them, newest first).
+Events with a `["a", "...", "", "defer"]` or `["e", "...", "", "defer"]` marker signal that the author defers to another version.
+`defaultResolver` excludes these unless all events are deferred (in which case it falls back to all of them, newest first).
 
 ---
 

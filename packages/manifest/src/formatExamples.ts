@@ -1,5 +1,7 @@
 /**
- * The examples of #691 as manifests (envelope and json-render body), for tests, as corrected on
+ * @stufftr/manifest/formatExamples - The examples of #691 as manifests (envelope and json-render
+ * body): a post type, one with a group and a contract in the envelope's `fields`, and a
+ * dashboard. For tests, docs and as examples for AI (a catalog's prompt). As corrected on
  * 2026-12-18: `metadata` in the envelope, fields bound by id (no `value` binding), `/host`,
  * `options` as `{ value, label }`, `StrTab` children, a contract in the envelope's `fields`
  * (applied to the element with the same id by the loader, #694). `<pubkey>` stands for an
@@ -227,16 +229,4 @@ export const sceneManifest = {
       },
     },
   ],
-};
-
-/** A dashboard with two posts side by side: each has its own `/post` */
-export const twoPostsSpec = {
-  root: 'page',
-  elements: {
-    page: { type: 'StrSplit', props: {}, slots: { start: ['first'], end: ['second'] } },
-    first: { type: 'StrPost', props: {}, children: ['title'] },
-    second: { type: 'StrPost', props: {}, children: ['title'] },
-    title: { type: 'StrText', props: { label: 'Title' } },
-  },
-  state: {},
 };
