@@ -59,19 +59,43 @@ async function open(manifest: Envelope, parent?: Envelope) {
     await el.updateComplete;
   };
   const spec = () => (changes.at(-1) ?? manifest).body[0]?.spec;
-  return { el, root, changes, pick, type, press, spec };
+  /** Sets a prop through its field in the generated props form */
+  const set = async (label: string, value: unknown) => {
+    const form = root.querySelector('str-render.props-form') as
+      | (HTMLElement & { updateComplete: Promise<unknown> })
+      | null;
+    if (!form) throw new Error('No props form');
+    await form.updateComplete;
+    const all = [...(form.shadowRoot?.querySelectorAll('*') ?? []), ...form.querySelectorAll('*')];
+    const field = all.find(
+      (e) => (e as { field?: { metadata?: { label?: string } } }).field?.metadata?.label === label
+    );
+    if (!field)
+      throw new Error(
+        `No ${label} field ${all
+          .map((e) => `${e.tagName}:${JSON.stringify((e as { field?: unknown }).field)}`)
+          .join(' | ')
+          .slice(0, 1200)}`
+      );
+    field.dispatchEvent(new CustomEvent('str-value-changed', { detail: { value } }));
+    await el.updateComplete;
+  };
+  return { el, root, changes, pick, type, press, spec, set };
 }
 
 afterEach(() => document.body.replaceChildren());
 
 describe('<str-spec-editor> (#697)', () => {
   it('edits a prop through its contract’s control', async () => {
-    const { pick, type, spec } = await open(page);
+    const { root, pick, set, spec } = await open(page);
     await pick('feed');
-    await type('#prop-limit', '20');
+    await set('limit', 20);
     expect(spec()?.elements.feed?.props).toEqual({ limit: 20 });
-    await type('#prop-limit', '');
+    // The form stays while it's typed into
+    const form = root.querySelector('str-render.props-form');
+    await set('limit', null);
     expect(spec()?.elements.feed?.props).toEqual({});
+    expect(root.querySelector('str-render.props-form')).toBe(form);
   });
 
   it('keeps JSON that doesn’t parse as a draft, and sets visible', async () => {
@@ -109,10 +133,10 @@ describe('<str-spec-editor> (#697)', () => {
       extends: '30078:pk:stufftr:scene',
       body: [],
     } as unknown as Envelope;
-    const { root, pick, type, changes } = await open(child, page);
+    const { root, pick, set, changes } = await open(child, page);
     expect(root.textContent).toContain('inherited');
     await pick('topic');
-    await type('#prop-label', 'Genre');
+    await set('label', 'Genre');
     expect(changes.at(-1)).toEqual({
       id: 'my-scene',
       version: '1.0.0',

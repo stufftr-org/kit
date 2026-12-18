@@ -88,10 +88,13 @@ export function postFieldOf(
   } as PostField;
 }
 
+/** The element every field is drawn in (`<str-field-frame>` of `/web`): label, hint, error */
+export const FIELD_FRAME = 'str-field-frame';
+
 const fieldComponent = (field: FieldPlugin, entry: CatalogEntry): RenderComponent => ({
   type: entry.type,
-  tagName: (mode) =>
-    mode === 'view' ? (field.viewTagName ?? field.inputTagName) : field.inputTagName,
+  // The frame draws the plugin's element in it, or a native input for a built-in field
+  tagName: () => FIELD_FRAME,
   ...(field.load ? { load: field.load } : {}),
   props: Object.keys(entry.props.properties),
   slots: entry.slots,
@@ -99,9 +102,10 @@ const fieldComponent = (field: FieldPlugin, entry: CatalogEntry): RenderComponen
   events: { value: 'str-value-changed', change: 'str-value-changed' },
   outputValue: (_output, event) =>
     ((event as CustomEvent).detail as { value?: unknown } | null)?.value,
-  // Field elements take `.value` and `.field`, and `.error` (#559)
+  // The frame takes `.value`, `.field`, `.error` (#559) and `.mode`
   properties: (props, ctx) => ({
     value: props.value,
+    mode: ctx.mode,
     field: ctx.field ?? postFieldOf(field, props, ctx),
     ...(ctx.errors?.[0] === undefined ? {} : { error: ctx.errors[0] }),
   }),

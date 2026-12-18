@@ -14,8 +14,9 @@ import type { ManifestIssue } from '@stufftr/manifest/loader';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { BuiltCatalog } from '../catalog';
+import type { BuiltCatalog, CatalogEntry } from '../catalog';
 import { type ControlKind, parseControl } from '../propControls';
+import { formProps, type PropProblem, type PropsForm, propsForm } from '../propsForm';
 import { registeredCatalog } from '../registry';
 import { RENDER_FORMAT } from '../schema';
 import { issuesByElement } from '../specContracts';
@@ -36,7 +37,9 @@ import {
   type InheritWarning,
   inheritWarnings,
   ownChanges,
+  sameValue,
 } from '../specInherit';
+import './renderElement';
 import { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './specEditorMessages';
 import { movedIndex, renderForm, renderTree } from './specEditorParts';
 import { specEditorStyles } from './specEditorStyles';
@@ -67,6 +70,15 @@ export class StrSpecEditor extends StrElement {
   @state() _addType = '';
   @state() _addSlot = '';
   @state() _addId = '';
+  @state() _formProblems: readonly PropProblem[] = [];
+  /** The picked element's props form, kept while it's typed into (rebuilt on other edits) */
+  _propsForm?: {
+    key: string;
+    form: PropsForm;
+    state: Record<string, unknown>;
+    host: Record<string, unknown>;
+  };
+  _formVersion = 0;
 
   get _m(): SpecEditorMessages {
     return { ...DEFAULT_SPEC_EDITOR_MESSAGES, ...this.messages };
@@ -84,7 +96,8 @@ export class StrSpecEditor extends StrElement {
   }
 
   /** Writes an edit: the envelope with the new spec, as the child's changes with a parent */
-  _apply(result: EditResult, select?: string): void {
+  _apply(result: EditResult, select?: string, fromForm = false): void {
+    if (!fromForm) this._formVersion += 1;
     if (!result.success) {
       this._error = this._m.editError[result.error.code](result.error.id);
       return;
@@ -132,6 +145,37 @@ export class StrSpecEditor extends StrElement {
     const id = this._selected;
     const parsed = this._parsed(name, kind, text, checked);
     if (spec && id && parsed) this._apply(setProp(spec, id, name, parsed.value));
+  }
+
+  /** The props form's post changed: its props are written, those that changed */
+  _formChange(post: Record<string, unknown>): void {
+    const spec = this._spec;
+    const id = this._selected;
+    const form = this._propsForm?.form;
+    if (!spec || !id || !form) return;
+    const read = formProps(form, post);
+    this._formProblems = read.success ? [] : read.error;
+    if (!read.success) return;
+    const props = spec.elements[id]?.props ?? {};
+    let result: EditResult = { success: true, data: spec };
+    for (const [name, value] of Object.entries(read.data)) {
+      if (result.success && !sameValue(props[name], value))
+        result = setProp(result.data, id, name, value);
+    }
+    if (!result.success || result.data !== spec) this._apply(result, undefined, true);
+  }
+
+  /** The picked element's props form, from its contract */
+  _formOf(spec: Spec, id: string, entry: CatalogEntry | undefined) {
+    const element = spec.elements[id];
+    if (!entry || !element) return undefined;
+    const key = `${id}|${element.type}|${this._formVersion}`;
+    if (this._propsForm?.key !== key) {
+      const form = propsForm(entry.props.properties, element.props ?? {});
+      this._propsForm = { key, form, state: { post: form.values }, host: { mode: 'compose' } };
+      this._formProblems = [];
+    }
+    return this._propsForm;
   }
 
   /** `visible`, `repeat`, `on`: their drafts are under `$<key>` */
@@ -233,7 +277,11 @@ export class StrSpecEditor extends StrElement {
     const m = this._m;
     if (!selected) return html`<p class="str-hint">${m.noElement}</p>`;
     const entry = this.catalog().entries.get(spec.elements[selected]?.type ?? '');
+    const form = this._formOf(spec, selected, entry);
     return renderForm({
+      ...(form ? { form } : {}),
+      formChange: (post) => this._formChange(post),
+      formProblems: this._formProblems,
       spec,
       id: selected,
       ...(entry ? { entry } : {}),

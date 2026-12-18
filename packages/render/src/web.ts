@@ -4,18 +4,15 @@
  */
 
 import { registryLookup } from './registry';
-import { setDefaultLookup } from './web/renderElement';
+import { setDefaultLookup } from './web/lookup';
 
 // <str-render> draws the registered components unless given its own `components`
 setDefaultLookup(registryLookup);
 
 export { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './web/renderMessages';
-export {
-  defaultLookup,
-  type StateChangeDetail,
-  StrRender,
-  setDefaultLookup,
-} from './web/renderElement';
+export { defaultLookup, setDefaultLookup } from './web/lookup';
+export { type StateChangeDetail, StrRender } from './web/renderElement';
+export { StrFieldFrame } from './web/fieldFrame';
 export { POST_SUBMIT_EVENT, StrPostForm } from './web/postElement';
 export { DEFAULT_POST_MESSAGES, type PostMessages } from './web/postMessages';
 export {

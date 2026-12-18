@@ -7,7 +7,8 @@ import '../renderComponents';
 import { registryLookup } from '../registry';
 import './dashboardElement';
 import type { StrDashboard } from './dashboardElement';
-import { type StrRender, setDefaultLookup } from './renderElement';
+import { setDefaultLookup } from './lookup';
+import type { StrRender } from './renderElement';
 
 /** Stands in for every element: keeps the properties it was given */
 class Placed extends HTMLElement {

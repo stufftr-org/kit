@@ -55,6 +55,10 @@
     "./address-view": {
       "types": "./dist/addressView.d.ts",
       "import": "./dist/addressView.js"
+    },
+    "./composer-enum": {
+      "types": "./dist/composerEnum.d.ts",
+      "import": "./dist/composerEnum.js"
     }
   },
   "scripts": {

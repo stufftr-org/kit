@@ -52,6 +52,8 @@ import {
 } from './renderPost';
 import { renderStyles } from './renderStyles';
 import '@stufftr/ui/web/dialog';
+import './fieldFrame';
+import { defaultLookup } from './lookup';
 
 /** What a drawn element answers its events with: its spec element as last drawn */
 interface Drawn {
@@ -481,16 +483,6 @@ export class StrRender extends StrElement {
     runtime.validate(path);
   }
 }
-
-let fallbackLookup: ComponentLookup = () => undefined;
-
-/** The component lookup `<str-render>` uses without its `components` property */
-export const defaultLookup = (): ComponentLookup => fallbackLookup;
-
-/** Sets the default component lookup (the catalog sets the registered components') */
-export const setDefaultLookup = (lookup: ComponentLookup): void => {
-  fallbackLookup = lookup;
-};
 
 declare global {
   interface HTMLElementTagNameMap {

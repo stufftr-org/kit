@@ -4,7 +4,10 @@ import type { Spec } from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { CatalogEntry } from '../catalog';
+import type { ComponentLookup, RenderComponent } from '../components';
 import { type ControlKind, controlKind, controlText } from '../propControls';
+import type { PropProblem, PropsForm } from '../propsForm';
+import { registryLookup } from '../registry';
 import { ELEMENT_KEYS, type ElementKey, placeOf } from '../specEdit';
 import type { ElementOrigin } from '../specInherit';
 import type { SpecEditorMessages } from './specEditorMessages';
@@ -89,6 +92,50 @@ export interface FormContext {
   issueText: (issue: ManifestIssue) => string;
   setProp: (name: string, kind: ControlKind, text: string, checked?: boolean) => void;
   setKey: (key: ElementKey, text: string) => void;
+  /** The props that have fields, as a generated post (`propsForm`), drawn by `<str-render>` */
+  form?: { form: PropsForm; state: Record<string, unknown>; host: Record<string, unknown> };
+  /** What the form's post holds now */
+  formChange: (post: Record<string, unknown>) => void;
+  /** Columns of the form whose JSON doesn't parse */
+  formProblems: readonly PropProblem[];
+}
+
+/** The props form's post: a container opening the post's state scope, with no Publish */
+const FORM_POST: RenderComponent = {
+  type: 'StrPost',
+  tagName: () => 'div',
+  props: [],
+  slots: ['default'],
+  scope: 'post',
+  events: {},
+};
+
+const formLookup =
+  (lookup: ComponentLookup): ComponentLookup =>
+  (type) =>
+    type === 'StrPost' ? FORM_POST : lookup(type);
+
+function formPart(ctx: FormContext): TemplateResult | typeof nothing {
+  const drawn = ctx.form;
+  if (!drawn || drawn.form.nodes.length === 0) return nothing;
+  const change = (e: Event) => {
+    const { state, scope } = (e as CustomEvent<{ state: Record<string, unknown>; scope: string }>)
+      .detail;
+    if (scope === '') ctx.formChange((state.post ?? {}) as Record<string, unknown>);
+  };
+  return html`<str-render
+      class="props-form"
+      .spec=${drawn.form.spec}
+      .post=${drawn.form.post}
+      .state=${drawn.state}
+      .host=${drawn.host}
+      .components=${formLookup(registryLookup)}
+      @str-state-change=${change}
+    ></str-render>
+    ${ctx.formProblems.map(
+      (p) =>
+        html`<p class="str-message str-error" role="alert">${p.name}: ${ctx.m.badJson(p.problem)}</p>`
+    )}`;
 }
 
 function control(ctx: FormContext, name: string, schema: Record<string, unknown>): TemplateResult {
@@ -144,8 +191,10 @@ export function renderForm(ctx: FormContext): TemplateResult {
   const element = ctx.spec.elements[ctx.id];
   if (!element) return html`<p class="str-hint">${ctx.m.noElement}</p>`;
   const properties = ctx.entry?.props.properties ?? {};
-  // Props written that the contract doesn't name are shown too, as JSON
-  const names = [...new Set([...Object.keys(properties), ...Object.keys(element.props ?? {})])];
+  // Props without a field (bound to state, no plain type, not in the contract) are JSON
+  const names = ctx.form
+    ? ctx.form.form.json
+    : [...new Set([...Object.keys(properties), ...Object.keys(element.props ?? {})])];
   return html`<div class="props">
     <h3 class="str-label">${ctx.m.element(ctx.id, element.type)}</h3>
     ${
@@ -153,6 +202,7 @@ export function renderForm(ctx: FormContext): TemplateResult {
         ? html`<ul class="str-message str-warning" part="error">${ctx.issues.map((issue) => html`<li>${ctx.issueText(issue)}</li>`)}</ul>`
         : nothing
     }
+    ${formPart(ctx)}
     ${names.map((name) => control(ctx, name, (properties[name] ?? {}) as Record<string, unknown>))}
     <span class="str-hint">${ctx.m.keysHint}</span>
     ${ELEMENT_KEYS.map((key) => keyControl(ctx, key))}

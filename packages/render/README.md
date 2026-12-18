@@ -153,7 +153,14 @@ Contracts and issues (`specContracts`):
 - A composer writes a field's contract inline; `addBody(envelope, entry)` adds a second body and moves every contract to `fields` under its element's id (`contractsToFields`), as #690 settled.
 - `issuesByElement(envelope, issues, body)`: the loader's issues by the element they are about (a `fields` entry's at its element), and the rest.
 
-`controlKind(schema, value)`, `controlText`, `parseControl` (`propControls`): the control a prop gets from its contract (a choice for an `enum`, a text, number or checkbox, JSON for the rest and for a value bound to state; without a contract, from the value's own type), and what was typed read back.
+An element's props as a post type (`propsForm`), so a composer edits them with the field plugins posts use rather than a form engine of its own:
+
+- `propsForm(properties, props)` makes each prop of a catalog contract a field of a generated `StrPost` (root `PROPS_FORM_ROOT`): a string a `StrText`, a number a `StrNumber`, an enum a `StrSelect` with `{ value, label }` options (a list of them for an array of an enum), a boolean a `StrCheckbox`, an object with properties a `StrGroup`, an array of such objects a repeating `StrGroup` (a field's `mapTo`, a select's `options`).
+  It returns the `spec`, the `post` to draw it with (the loader's field list), the starting `values` (`/post/<id>`), the `nodes` (generated element ids `p1`, `p2`, … back to prop names) and `json`, the props left to a JSON control: a value bound to state, a schema without a plain type, a value its field can't hold.
+  Inside a group, a column without a field is a `StrText` holding JSON.
+- `formProps(form, post)` reads the props back from the post's state, each by name (`undefined`: removed), or the columns whose JSON doesn't parse.
+
+`controlKind(schema, value)`, `controlText`, `parseControl` (`propControls`): the JSON control of a prop the form leaves out (and of every prop of a type without a contract), and what was typed read back.
 
 ## `/web`: `<str-render>`
 
@@ -181,6 +188,8 @@ document.body.append(el);
   The default `publish` checks the post's fields, then gives its values to `publisher` (default `publishPost`) with `publishing`; for the root post it passes `post` and `output` too.
   What publishing refused is shown at the fields; the post element hears how it went (`str-post-status`, `{ state: 'publishing' | 'published' | 'refused', message? }`), and `str-post-published` (the events) bubbles from it after.
   An app's own `handlers.publish` replaces the default.
+- Every field is drawn in a `<str-field-frame>`: its label, description and error around the field plugin's input (compose, edit) or view, or a native input for a built-in field (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`; a list of an enum as checkboxes).
+  It takes `.field`, `.value`, `.error` and `.mode`, and fires the field's `str-value-changed`; parts `label`, `hint`, `input`, `error`.
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
 - A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode.
 - A component registered as a stub is loaded before its first element is drawn.
@@ -233,7 +242,7 @@ Parts: `container`, `input`, `error`, `button`, `primary`, `content`.
 
 ### `<str-spec-editor>`
 
-A manifest's body edited element by element (#697), from `@stufftr/render/web`: the elements as a tree (pick one; Move up, Move down, Remove), a form to add an element of a registered type to the picked one (in a slot of its, with an id: by default `freeId`), and the picked element's props as a form from its catalog contract (`controlKind`), with `visible`, `repeat` and `on` as JSON. A value that doesn't parse stays in its control with the parser's message and changes nothing.
+A manifest's body edited element by element (#697), from `@stufftr/render/web`: the elements as a tree (pick one; Move up, Move down, Remove), a form to add an element of a registered type to the picked one (in a slot of its, with an id: by default `freeId`), and the picked element's props as a form from its catalog contract: a `<str-render>` of `propsForm`'s post, drawn with the field plugins, kept while it's typed into; the props it leaves out, and `visible`, `repeat` and `on`, as JSON. A value that doesn't parse stays in its control with the parser's message and changes nothing.
 Issues are shown at their element (a count in the tree, the list in its form), the others below the tree.
 
 Properties: `manifest` (as written), `parent` (the merged parents of its `extends`: elements are marked inherited, changed or added, and what's written is `ownChanges`), `issues` (from `loadForRender`), `issueText`, `catalog` (default the registered one), `messages` (`DEFAULT_SPEC_EDITOR_MESSAGES`).

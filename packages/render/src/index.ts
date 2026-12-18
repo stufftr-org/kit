@@ -109,3 +109,12 @@ export {
 } from './specInherit';
 export { addBody, contractsToFields, issuesByElement } from './specContracts';
 export { type ControlKind, controlKind, controlText, parseControl } from './propControls';
+export {
+  formProps,
+  PROPS_FORM_ROOT,
+  type PropNode,
+  type PropNodeKind,
+  type PropProblem,
+  type PropsForm,
+  propsForm,
+} from './propsForm';

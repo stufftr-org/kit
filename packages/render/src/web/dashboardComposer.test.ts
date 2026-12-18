@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+
 import { afterEach, describe, expect, it } from 'vitest';
+import { typeProp } from './propsForm.testHelpers';
 import '../renderComponents';
 import '@stufftr/web/components';
 import './dashboardComposer';
@@ -79,10 +81,7 @@ describe('<str-dashboard-composer> element by element (#697)', () => {
       .find((b) => b.textContent?.startsWith('feed'))
       ?.click();
     await editor.updateComplete;
-    const limit = inner.querySelector<HTMLInputElement>('#prop-limit');
-    if (!limit) throw new Error('No limit control');
-    limit.value = '25';
-    limit.dispatchEvent(new Event('change'));
+    await typeProp(editor, 'limit', '25');
     await el.checked;
     await el.updateComplete;
     // The JSON follows the editor
@@ -131,10 +130,7 @@ describe('<str-dashboard-composer> with a post type (#697)', () => {
       .find((b) => b.textContent?.startsWith('rating'))
       ?.click();
     await editor.updateComplete;
-    const label = inner.querySelector<HTMLInputElement>('#prop-label');
-    if (!label) throw new Error('No label control');
-    label.value = 'Score';
-    label.dispatchEvent(new Event('change'));
+    await typeProp(editor, 'label', 'Score');
     await el.checked;
     const written = JSON.parse(el._text);
     expect(written.body[0].spec.elements.rating.props.label).toBe('Score');
