@@ -8,7 +8,7 @@
 import type { createEvolu, EvoluSchema } from '@evolu/common';
 import type { ConnectResult, Evolustr, SecretCache, Status, UserAction } from '@evolustr/client';
 import type { Nip07, Relays, Signer } from '@evolustr/core';
-import { DEFAULT_RELAYS, moveLegacyKeys } from '@stufftr/signer';
+import { DEFAULT_RELAYS } from '@stufftr/signer';
 import { deviceId, notifyOutboxChanged } from '../browser/device';
 import { indexedDbStorage } from '../browser/indexedDb';
 import { localStorageSettings, moveLocalSettings } from '../browser/localSettings';
@@ -17,19 +17,20 @@ import { setRunningParts } from '../browser/running';
 import { type SettingsStore, type SyncsSetting, splitSettings } from '../settings';
 import type { OutboxItemStore } from '../storage';
 import { type SyncsItem, splitItemStore } from '../sync';
-import {
-  DEFAULT_SYNC_PARTS,
-  type PartChoices,
-  partList,
-  type SyncParts,
-  secretLabel,
-  syncRules,
-} from '../syncParts';
+import { DEFAULT_SYNC_PARTS, partList, type SyncParts, secretLabel, syncRules } from '../syncParts';
 import type { ConnectStep } from './connectSteps';
 import { deferredSettings } from './deferredSettings';
 import type { evoluItemStore, SyncEvolu } from './evoluStores';
 import type { Opened } from './open';
 import { type SignedIn, watchSignIn } from './signIn';
+import {
+  readChoices,
+  readLocalOnly,
+  remember,
+  remembered,
+  saveChoices,
+  saveLocalOnly,
+} from './syncPrefs';
 import { type VaultChange, vaultChange } from './vaultLookup';
 
 /** The user's choices when the vault on the relays changed */
@@ -121,8 +122,6 @@ export interface EvolustrSync {
   evolu: () => SyncEvolu | null;
 }
 
-const ON_KEY = 'stufftr:evolustr-sync';
-
 type Connecting = Extract<SyncState, { state: 'connecting' }>;
 const withStep = (state: Connecting, step: ConnectStep | undefined): Connecting => {
   const { step: _, ...rest } = state;
@@ -130,63 +129,6 @@ const withStep = (state: Connecting, step: ConnectStep | undefined): Connecting 
 };
 /** After this, "Connecting…" says the signer may be waiting for the user */
 const SLOW_CONNECT_MS = 20_000;
-const PARTS_KEY = 'stufftr:evolustr-sync:parts';
-const LOCAL_ONLY_KEY = 'stufftr:evolustr-sync:local-only';
-
-/** The user's choice on this device: on, off, or not made */
-const remembered = (): boolean | undefined => {
-  try {
-    moveLegacyKeys();
-    const value = localStorage.getItem(ON_KEY);
-    return value === null ? undefined : value === '1';
-  } catch {
-    return undefined;
-  }
-};
-
-const remember = (on: boolean): void => {
-  try {
-    localStorage.setItem(ON_KEY, on ? '1' : '0');
-  } catch {
-    // private mode: asked again next time
-  }
-};
-
-const readChoices = (): PartChoices => {
-  try {
-    moveLegacyKeys();
-    return JSON.parse(localStorage.getItem(PARTS_KEY) ?? '{}') as PartChoices;
-  } catch {
-    return {};
-  }
-};
-
-const saveChoices = (choices: PartChoices): void => {
-  try {
-    localStorage.setItem(PARTS_KEY, JSON.stringify(choices));
-  } catch {
-    // private mode: the choice holds for this page
-  }
-};
-
-/** Settings the user keeps on this device */
-const readLocalOnly = (): Set<string> => {
-  try {
-    moveLegacyKeys();
-    const names: unknown = JSON.parse(localStorage.getItem(LOCAL_ONLY_KEY) ?? '[]');
-    return new Set(Array.isArray(names) ? names.filter((n) => typeof n === 'string') : []);
-  } catch {
-    return new Set();
-  }
-};
-
-const saveLocalOnly = (names: ReadonlySet<string>): void => {
-  try {
-    localStorage.setItem(LOCAL_ONLY_KEY, JSON.stringify([...names]));
-  } catch {
-    // private mode: the choice holds for this page
-  }
-};
 
 const nostr = (): Nip07 | undefined => (globalThis as { nostr?: Nip07 }).nostr;
 
@@ -242,6 +184,13 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const combinedSettings = splitSettings(localSettings, settingsBridge.store, syncsSetting);
 
   let opened: Extract<Opened, { ok: true }> | undefined;
+  let stopOpened = () => {};
+  const resetOpened = () => {
+    stopOpened();
+    stopOpened = () => {};
+    opened = undefined;
+    client = null;
+  };
   const syncEvolu = (): SyncEvolu | null => opened?.evolu() ?? null;
 
   /** Each connect's number: a late answer to an older one (another user, signed out) is dropped */
@@ -283,19 +232,26 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       if (!next.ok) return put({ state: 'error', message: next.message });
       opened = next;
       client = next.client;
-      next.onOtherTab((otherTab) => {
-        if (current.state === 'connecting') set({ ...current, otherTab });
-      });
-      next.onStep((step) => {
-        if (current.state === 'connecting') set(withStep(current, step));
-      });
-      // The database couldn't start (e.g. its SQLite file didn't load): said, instead of
-      // waiting at Unlock; once syncing, an error may pass, and Evolu retries
-      next.onFailure((message) => {
-        if (current.state !== 'ready' && current.state !== 'off') {
-          set({ state: 'error', message: `The synced data couldn't open here: ${message}` });
-        }
-      });
+      const stops = [
+        next.onOtherTab((otherTab) => {
+          if (current.state === 'connecting') set({ ...current, otherTab });
+        }),
+        next.onStep((step) => {
+          if (current.state === 'connecting') set(withStep(current, step));
+        }),
+        // The database couldn't start (e.g. its SQLite file didn't load): drop the failed worker
+        // so Try again starts a fresh one instead of looping at Unlock
+        next.onFailure((message) => {
+          if (opened === next && current.state !== 'ready' && current.state !== 'off') {
+            generation++;
+            resetOpened();
+            set({ state: 'error', message: `The synced data couldn't open here: ${message}` });
+          }
+        }),
+      ];
+      stopOpened = () => {
+        for (const stop of stops) stop?.();
+      };
     }
     put({ state: 'connecting' });
     // A signer that doesn't answer leaves connect waiting: said after a while, with a way out
@@ -339,9 +295,10 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   };
 
   const settle = async (
-    result: { ok: true } | { ok: false; error: { message: string } }
+    result: { ok: true } | { ok: false; error: { message: string } },
+    put: Put = set
   ): Promise<SyncState> =>
-    result.ok ? becameReady() : set({ state: 'error', message: result.error.message });
+    result.ok ? becameReady(put) : put({ state: 'error', message: result.error.message });
 
   /**
    * An answer of the user's (unlock, a choice) that may wait for the signer or a passkey: shown as
@@ -351,14 +308,18 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const answer = async (
     run: () => Promise<{ ok: true } | { ok: false; error: { message: string } }>
   ): Promise<SyncState> => {
-    set({ state: 'connecting' });
+    const attempt = ++generation;
+    const put: Put = (next) => (attempt === generation ? set(next) : current);
+    put({ state: 'connecting' });
     const slow = setTimeout(() => {
-      if (current.state === 'connecting' && !current.otherTab) set({ ...current, slow: true });
+      if (attempt === generation && current.state === 'connecting' && !current.otherTab) {
+        set({ ...current, slow: true });
+      }
     }, SLOW_CONNECT_MS);
     try {
-      return await settle(await run());
+      return await settle(await run(), put);
     } catch (error) {
-      return set({
+      return put({
         state: 'error',
         message: error instanceof Error ? error.message : String(error),
       });
@@ -475,7 +436,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       }
       synced = undefined;
       await client?.logout({ deleteLocalData });
-      client = null;
+      resetOpened();
       notifyOutboxChanged();
       set({ state: 'off' });
     },
