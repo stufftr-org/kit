@@ -1,0 +1,257 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "beer-entity-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Beer Entity (NIP-54 wiki)",
+    "description": "Collaborative wiki entity for a beer — kind:30818. Multiple pubkeys can contribute."
+  },
+  "extends": "beer-style-bjcp-2021",
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "lists": [
+                {
+                  "id": "want-to-try",
+                  "label": "Want to try"
+                },
+                {
+                  "id": "liked",
+                  "label": "Liked"
+                },
+                {
+                  "id": "favourites",
+                  "label": "Favourites",
+                  "dTag": "stufftr:favourites"
+                }
+              ],
+              "listType": "beer",
+              "wikiConfig": {
+                "titleTemplate": "${title} (Beer)",
+                "dTagTemplate": "${title}-(beer)",
+                "links": [
+                  {
+                    "id": "bjcp",
+                    "label": "BJCP",
+                    "url": "https://www.bjcp.org/style/2021/${style.category}/${style.code}/"
+                  }
+                ]
+              }
+            },
+            "children": [
+              "...",
+              "title",
+              "breweries",
+              "brewed_at",
+              "abv",
+              "ibu",
+              "external_ids",
+              "description",
+              "reviews",
+              "reviews-numbers",
+              "reviews-add",
+              "photos"
+            ]
+          },
+          "title": {
+            "type": "StrText",
+            "props": {
+              "label": "Beer Name",
+              "placeholder": "e.g. Pliny the Elder",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
+          "breweries": {
+            "type": "StrEntity",
+            "props": {
+              "label": "Breweries",
+              "description": "The breweries whose beer it is: one, or several for a collaboration. Pick their wiki pages or create them",
+              "type": "ref[]",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "entityManifest": "brewery-entity-v1",
+              "emitExtraTags": false
+            },
+            "children": []
+          },
+          "brewed_at": {
+            "type": "StrEntity",
+            "props": {
+              "label": "Brewed at",
+              "description": "Where it was brewed, when that isn't one of its breweries (contract brewing, flying breweries)",
+              "type": "ref[]",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "entityManifest": "brewery-entity-v1",
+              "emitExtraTags": false
+            },
+            "children": []
+          },
+          "abv": {
+            "type": "StrNumber",
+            "props": {
+              "label": "ABV %",
+              "placeholder": "8.0",
+              "description": "Alcohol by volume",
+              "type": "number",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "step": 0.1
+            },
+            "children": []
+          },
+          "ibu": {
+            "type": "StrNumber",
+            "props": {
+              "label": "IBU",
+              "placeholder": "100",
+              "description": "International Bitterness Units",
+              "type": "number",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
+          "external_ids": {
+            "type": "StrText",
+            "props": {
+              "label": "External IDs",
+              "placeholder": "untappd:beer:4892",
+              "description": "The beer on other sites, as namespace:id (e.g. untappd:beer:4892), so other apps can match it",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "i"
+                }
+              ]
+            },
+            "children": []
+          },
+          "description": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Description",
+              "placeholder": "Collaborative description of this beer…",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "reviews": {
+            "type": "StrFeed",
+            "props": {
+              "label": "Reviews",
+              "kinds": [1, 30078],
+              "manifests": ["beer-review-v1"],
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          },
+          "reviews-numbers": {
+            "type": "StrAggregate",
+            "props": {
+              "postType": "beer-review-v1",
+              "manifests": ["beer-review-v1"],
+              "kinds": [1, 30078],
+              "links": {
+                "$state": "/host/event/links"
+              },
+              "aggregate": [
+                {
+                  "op": "count",
+                  "as": "reviewsCount"
+                },
+                {
+                  "op": "mean",
+                  "field": "rating",
+                  "as": "reviewsMean"
+                }
+              ],
+              "hideEmpty": true
+            },
+            "children": []
+          },
+          "reviews-add": {
+            "type": "StrButton",
+            "props": {
+              "label": "Add",
+              "variant": "outlined"
+            },
+            "children": [],
+            "on": {
+              "press": {
+                "action": "composeLinked",
+                "params": {
+                  "manifest": "beer-review-v1",
+                  "field": "beer"
+                }
+              }
+            }
+          },
+          "photos": {
+            "type": "StrGallery",
+            "props": {
+              "label": "Photos",
+              "self": {
+                "$state": "/host/event/address"
+              },
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

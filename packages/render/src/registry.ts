@@ -10,7 +10,12 @@ import { type Component, listComponents, onComponentsChange } from '@stufftr/plu
 import { listFields, onFieldsChange } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
 import { type BuiltCatalog, buildCatalog, type CatalogEntry, type CatalogSource } from './catalog';
-import type { ComponentLookup, PropertyContext, RenderComponent } from './components';
+import {
+  type ComponentLookup,
+  type PropertyContext,
+  type RenderComponent,
+  typeName,
+} from './components';
 import './renderComponents';
 
 /** What's registered now */
@@ -146,3 +151,15 @@ export const registryLookup: ComponentLookup = (type) => {
   const component = listComponents().find((c) => c.id === entry.id);
   return component ? viewComponent(component, entry) : undefined;
 };
+
+/**
+ * The props a new element of `type` starts with in an editor (#697): a field plugin's element
+ * starts as a field, its value type and an empty `mapTo` for the author to fill (the loader names
+ * what's missing); other elements start empty
+ */
+export function newElementProps(type: string): Record<string, unknown> {
+  const field = listFields().find((plugin) => typeName(plugin.id) === type);
+  if (!field) return {};
+  const valueType = [field.type].flat()[0];
+  return { ...(valueType ? { type: valueType } : {}), mapTo: [] };
+}

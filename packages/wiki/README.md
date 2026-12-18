@@ -48,50 +48,58 @@ A review or rating then cites the entity via `["a", "30818:<pubkey>:<dTag>"]` ta
   src="https://stufftr-org.github.io/kit/stufftr.js"
 ></script>
 
-<!-- 2. Define your manifest -->
-<script>
-  const BEER_MANIFEST = {
+<!-- 2. Define your post type -->
+<script type="module">
+  import { builtInPost } from "https://stufftr-org.github.io/kit/stufftr.js";
+
+  const field = (type, props) => ({ type, props, children: [] });
+  const BEER_ENVELOPE = {
+    $schema: "stufftr:manifest@0.1.0",
     id: "beer-entity-v1",
     version: "1.0.0",
-    fields: [
+    metadata: { name: "Beer" },
+    body: [
       {
-        id: "title",
-        type: "string",
-        uiPlugin: "text",
-        required: true,
-        mapTo: [{ kind: 30818, target: "tag", tagName: "title" }],
-      },
-      {
-        id: "style",
-        type: "string",
-        uiPlugin: "text",
-        mapTo: [{ kind: 30818, target: "tag", tagName: "t" }],
-      },
-      {
-        id: "abv",
-        type: "number",
-        uiPlugin: "number",
-        mapTo: [{ kind: 30818, target: "table" }],
-      },
-      {
-        id: "description",
-        type: "string",
-        uiPlugin: "textarea",
-        mapTo: [{ kind: 30818, target: "content" }],
+        format: "json-render@0.24",
+        spec: {
+          root: "post",
+          elements: {
+            post: { type: "StrPost", props: {}, children: ["title", "style", "abv", "description"] },
+            title: field("StrText", {
+              label: "Name",
+              type: "string",
+              required: true,
+              mapTo: [{ kind: 30818, target: "tag", tagName: "title" }],
+            }),
+            style: field("StrText", {
+              label: "Style",
+              type: "string",
+              mapTo: [{ kind: 30818, target: "tag", tagName: "t" }],
+            }),
+            abv: field("StrNumber", {
+              label: "ABV %",
+              type: "number",
+              mapTo: [{ kind: 30818, target: "table" }],
+            }),
+            description: field("StrTextarea", {
+              label: "Description",
+              type: "string",
+              mapTo: [{ kind: 30818, target: "content" }],
+            }),
+          },
+        },
       },
     ],
   };
+  const BEER = builtInPost(BEER_ENVELOPE);
+  document.getElementById("view").manifest = BEER;
+  document.getElementById("composer").manifest = BEER;
 </script>
 
 <!-- 3. Drop in the elements -->
 <str-wiki-view id="view" entity-id="pliny-the-elder"></str-wiki-view>
 <!-- or by address, e.g. from a link: address="30818:<pubkey>:pliny-the-elder" (the entity, any author's version) -->
 <str-wiki-composer id="composer" auto-publish></str-wiki-composer>
-
-<script type="module">
-  document.getElementById("view").manifest = BEER_MANIFEST;
-  document.getElementById("composer").manifest = BEER_MANIFEST;
-</script>
 ```
 
 ---
@@ -129,59 +137,66 @@ Each field's `mapTo.target` determines where its data lives:
 
 Each field goes to exactly one location — no duplication.
 
-```typescript
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+Manifests are envelopes around a json-render spec ([MANIFEST.md](../../MANIFEST.md#the-envelope)); the views and composers take the post `loadEnvelope` or `builtInPost` gives:
 
-export const BEER_MANIFEST: NostrPostManifest = {
+```typescript
+import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+
+export const BEER_ENVELOPE: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "beer-entity-v1",
   version: "1.0.0",
-  fields: [
+  metadata: { name: "Beer" },
+  body: [
     {
-      id: "title",
-      type: "string",
-      uiPlugin: "text",
-      required: true,
-      mapTo: [{ kind: 30818, target: "tag", tagName: "title" }],
-      metadata: { label: "Beer Name" },
-    },
-    {
-      id: "style",
-      type: "enum",
-      uiPlugin: "select",
-      input: { options: ["IPA", "Double IPA", "Stout", "Lager"] },
-      mapTo: [{ kind: 30818, target: "tag", tagName: "t" }],
-      metadata: { label: "Style" },
-    },
-    {
-      id: "abv",
-      type: "number",
-      uiPlugin: "number",
-      mapTo: [{ kind: 30818, target: "table" }],
-      metadata: { label: "ABV %" },
-    },
-    {
-      id: "ibu",
-      type: "number",
-      uiPlugin: "number",
-      mapTo: [{ kind: 30818, target: "table" }],
-      metadata: { label: "IBU" },
-    },
-    {
-      id: "external_ids",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30818, target: "tag", tagName: "i" }],
-      metadata: { label: "External IDs", placeholder: "untappd:beer:4892" },
-    },
-    {
-      id: "description",
-      type: "string",
-      uiPlugin: "textarea",
-      mapTo: [{ kind: 30818, target: "content" }],
-      metadata: { label: "Description (Djot)" },
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: {},
+            children: ["title", "style", "abv", "ibu", "external_ids", "description"],
+          },
+          title: field("StrText", {
+            label: "Beer Name",
+            type: "string",
+            required: true,
+            mapTo: [{ kind: 30818, target: "tag", tagName: "title" }],
+          }),
+          style: field("StrSelect", {
+            label: "Style",
+            options: [
+              { value: "ipa", label: "IPA" },
+              { value: "double-ipa", label: "Double IPA" },
+              { value: "stout", label: "Stout" },
+              { value: "lager", label: "Lager" },
+            ],
+            mapTo: [{ kind: 30818, target: "tag", tagName: "t" }],
+          }),
+          abv: field("StrNumber", { label: "ABV %", type: "number", mapTo: [{ kind: 30818, target: "table" }] }),
+          ibu: field("StrNumber", { label: "IBU", type: "number", mapTo: [{ kind: 30818, target: "table" }] }),
+          external_ids: field("StrText", {
+            label: "External IDs",
+            placeholder: "untappd:beer:4892",
+            type: "string",
+            mapTo: [{ kind: 30818, target: "tag", tagName: "i" }],
+          }),
+          description: field("StrTextarea", {
+            label: "Description (Djot)",
+            type: "string",
+            mapTo: [{ kind: 30818, target: "content" }],
+          }),
+        },
+      },
     },
   ],
 };
+
+export const BEER_MANIFEST = builtInPost(BEER_ENVELOPE);
 ```
 
 ### Templates, derived links and other manifest keys
@@ -190,7 +205,7 @@ export const BEER_MANIFEST: NostrPostManifest = {
 All manifest keys, including the picker's and the venue field's, are documented in [MANIFEST.md](../../MANIFEST.md#wiki-entity-manifests).
 Functions for them: `entityDTagFor`, `entityTitleFor`, `checkEntityDTag`, `checkEntitySlug` (a taken slug's first free qualifier among candidates), `distinguishingSuggestions` (other fields' values, with fields' own qualifiers first, e.g. a profile handle from the plugins' `qualifiers` hook), `entityTypeAffixes`, `manifestLinks`.
 
-`wikiConfig` is this package's part of the manifest format: importing `@stufftr/wiki` registers its JSON Schema (`WIKI_CONFIG_SCHEMA`) with `registerManifestPart`, so `loadManifest` checks it; each derived link needs an `id`.
+`wikiConfig` is this package's part of the manifest format: importing `@stufftr/wiki` registers its JSON Schema (`WIKI_CONFIG_SCHEMA`) with `registerManifestPart`, so `loadEnvelope` checks it on `StrPost`; each derived link needs an `id`.
 The template functions (`interpolateTemplate`, `templateText`, `templateFieldIds`) are `@stufftr/manifest/template`'s, exported here too.
 
 ### Unknown and newer fields
@@ -217,8 +232,8 @@ Nothing is lost.
 }
 ```
 
-A [group](../../MANIFEST.md#groups) (`uiPlugin: "group"`, target `table`) is a table of its own after the infobox: a column per field of the group, entities as wikilinks, and a tag per row for the fields that map to one.
-Fields shown by a [rule](../../MANIFEST.md#conditional-fields) are written and required only while it holds.
+A [group](../../MANIFEST.md#groups) (`StrGroup`, target `table`) is a table of its own after the infobox: a column per field of the group, entities as wikilinks, and a tag per row for the fields that map to one.
+Fields shown by a [rule](../../MANIFEST.md#showing-and-hiding) are written and required only while it holds.
 
 The table's separator row has no inner spaces (`|---|---|`): Djot reads `| --- |` as a data row.
 Tables written that way by older versions are still read correctly.
@@ -236,41 +251,47 @@ See [MANIFEST.md](../../MANIFEST.md#referencing-entity-manifests) and [the venue
 
 ## Review manifest
 
-Reviews cite the wiki entity using the `entity` field plugin.
+Reviews cite the wiki entity with the `StrEntity` field (`@stufftr/plugin-wiki-entity`).
 The picker emits an `["a", "30818:<pubkey>:<dTag>"]` tag and copies all `i` (external ID) tags from the entity for cross-platform discovery.
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/manifest/types";
-
-export const BEER_REVIEW_MANIFEST: NostrPostManifest = {
+// Envelope and field() as in the entity manifest above
+export const BEER_REVIEW_ENVELOPE: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "beer-review-v1",
   version: "1.0.0",
-  fields: [
+  metadata: { name: "Beer review" },
+  body: [
     {
-      id: "beer",
-      type: "ref[]",
-      uiPlugin: "entity", // registered by @stufftr/plugin-wiki-entity
-      input: { value: { schema: { maxItems: 1 } }, entityManifest: "beer-entity-v1" },
-      required: true,
-      mapTo: [{ kind: 1, target: "tag", tagName: "a" }],
-      // The entity type: its manifest's 30078: address, a registered id, or the manifest itself
-      metadata: { label: "Beer" },
-    },
-    {
-      id: "rating",
-      type: "number",
-      uiPlugin: "stars",
-      input: { value: { schema: { maximum: 5 } } },
-      mapTo: [{ kind: 1, target: "tag", tagName: "rating" }],
-      metadata: { label: "Rating" },
-    },
-    {
-      id: "review_text",
-      type: "string",
-      uiPlugin: "textarea",
-      mapTo: [{ kind: 1, target: "content" }],
-      required: true,
-      metadata: { label: "Review" },
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: { type: "StrPost", props: {}, children: ["beer", "rating", "review_text"] },
+          // StrEntity is registered by @stufftr/plugin-wiki-entity; entityManifest is the entity type:
+          // its manifest's 30078: address, a registered id, or the manifest itself
+          beer: field("StrEntity", {
+            label: "Beer",
+            type: "ref[]",
+            schema: { maxItems: 1 },
+            entityManifest: "beer-entity-v1",
+            required: true,
+            mapTo: [{ kind: 1, target: "tag", tagName: "a" }],
+          }),
+          rating: field("StrStars", {
+            label: "Rating",
+            type: "number",
+            schema: { maximum: 5 },
+            mapTo: [{ kind: 1, target: "tag", tagName: "rating" }],
+          }),
+          review_text: field("StrTextarea", {
+            label: "Review",
+            type: "string",
+            required: true,
+            mapTo: [{ kind: 1, target: "content" }],
+          }),
+        },
+      },
     },
   ],
 };
@@ -278,12 +299,12 @@ export const BEER_REVIEW_MANIFEST: NostrPostManifest = {
 
 ---
 
-`<str-wiki-view>` shows its manifest's `view.sections` (see [MANIFEST.md](../../MANIFEST.md#sections)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, unless it has `hide-sections` (React: `hideSections`).
+`<str-wiki-view>` shows its manifest's `view.sections` (see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, unless it has `hide-sections` (React: `hideSections`).
 They are `<str-post-sections>` from `@stufftr/web`, which the app loads (the CDN bundle does; the wiki package can't depend on web), over every version of the page, with the page for `self` sections, the wiki's roles (`role`), and "Add" filling the field with a link to the page (`pageLinkValue(page)`).
 
 The page's header has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when `@stufftr/web` is loaded; `hide-menu` leaves it out.
 
-The picker's `input` keys (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`) are listed in [MANIFEST.md](../../MANIFEST.md#plugin-input); fields that reference entities in roles (e.g. a beer's breweries and where it was brewed) in [References with a role](../../MANIFEST.md#references-with-a-role).
+The picker's props (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`) are listed in [MANIFEST.md](../../MANIFEST.md#component-props); fields that reference entities in roles (e.g. a beer's breweries and where it was brewed) in [References with a role](../../MANIFEST.md#references-with-a-role).
 `pickedEntities(value)` lists the picked entities of a field (`ref[]`, one with `maxItems: 1`, or a single one read back).
 `takesSeveral(field)` says whether it takes several, `pickerValue(field, entities)` shapes them as the field holds them (a list for `ref[]`).
 
@@ -334,7 +355,7 @@ Displays a resolved wiki entity as a read-only infobox and its article, with:
 - the attribution line from a `source` tag;
 - contributors and all versions;
 - a collapsed "All data" section: infobox rows the manifest doesn't know, all tags and the source;
-- next to the title, plugins' controls for the manifest (actions at `event-header`), e.g. Save to lists for manifests with [`lists`](../../MANIFEST.md#lists) (`@stufftr/list/web`).
+- next to the title, plugins' controls for the manifest (actions at `event-header`), e.g. Save to lists for manifests with [`lists`](../../MANIFEST.md#saving-to-lists) (`@stufftr/list/web`).
 
 | Attribute / Property        | Type                        | Description                                                   |
 | --------------------------- | --------------------------- | ------------------------------------------------------------- |
@@ -389,6 +410,12 @@ While the signer has a pending request (e.g. an approval in a remote signer like
 | `str-wiki-field-change` | `{ fieldId, value }` | A field value changed                              |
 
 ---
+
+### `StrEntities` and `<str-entity-list>`
+
+`StrEntities` (registered by `@stufftr/wiki/components`) lists wiki pages of one type linking the viewed page, e.g. a brewery's beers: props `label`, `kind` (default 30818), `dTagSuffix` (pages of one type, by the end of their d-tag, e.g. `-beer`), `role` (only pages whose role row, this field id, links the viewed page), `links` (`{ "$state": "/host/event/links" }`), and the other lists' props (`authors`, `limit`, `lockFilters`, …).
+Its element is `<str-entity-list>` (`@stufftr/wiki/web`): a `<str-post-feed>` of `@stufftr/web`, which the app loads (the CDN bundle does), with the list's own rule as its `itemFilter`; the role prop is `roleField` there (an element's `role` is ARIA's).
+The rule is in the main entry: `entityListMatches(event, rule)`, `entityListFilters(source)`, `linkedPageTags(links)`.
 
 ## React wrappers
 
@@ -501,7 +528,8 @@ function collectEntityATags(events: WikiEvent[]): string[];
 ```typescript
 const WIKI_KIND = 30818;
 const DEFAULT_WIKI_RELAYS: string[]; // wikifreedia.xyz, nos.lol, relay.damus.io
-const STANDARD_WIKI_MANIFEST: NostrPostManifest; // article text only, for plain NIP-54 articles
+const STANDARD_WIKI_ENVELOPE: Envelope; // article text only, for plain NIP-54 articles
+const STANDARD_WIKI_MANIFEST: NostrPostManifest; // its post, as headless code reads it
 ```
 
 ---

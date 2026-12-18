@@ -49,7 +49,7 @@ import { type EntitySearchResult, searchEntities } from './search';
 import type { PostField } from '@stufftr/plugins/types';
 import { pickerStyles } from './webStyles';
 import { registerAction } from '@stufftr/plugins/actions';
-import { registerField, getField } from '@stufftr/plugins/fields';
+import { registerField } from '@stufftr/plugins/fields';
 import { wikiEntityActions } from './entityActions';
 
 @customElement('str-entity')
@@ -475,11 +475,12 @@ export class StrEntity extends StrElement {
   }
 }
 
-// Register the plugin and set its elements (the input, the view), and its field actions
-const tagNames = { inputTagName: 'str-entity', viewTagName: 'str-wiki-entity-view' };
-const entry = getField('entity');
-if (entry) Object.assign(entry, tagNames);
-else registerField({ ...wikiEntityPickerPlugin, ...tagNames });
+// Register the plugin (its contract included, over the stub) with its elements, and its field actions
+registerField({
+  ...wikiEntityPickerPlugin,
+  inputTagName: 'str-entity',
+  viewTagName: 'str-wiki-entity-view',
+});
 for (const action of wikiEntityActions) registerAction(action);
 
 declare global {

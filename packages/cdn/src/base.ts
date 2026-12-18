@@ -144,6 +144,15 @@ export {
   groupFieldOptions,
   matchFieldOption,
 } from '@stufftr/manifest/enumOptions';
+// Manifests as envelopes (#691): loading, merging, publishing
+export {
+  builtInPost,
+  type LoadedEnvelope,
+  loadEnvelope,
+  loadEnvelopeJson,
+  resolveEnvelope,
+} from '@stufftr/manifest/envelopeLoader';
+export { envelopeToEvent, eventToEnvelope, isPostType } from '@stufftr/manifest/envelopeNostr';
 export { findJsonObject, PUBLISH_FORMAT_KEY } from '@stufftr/manifest/formJson';
 export {
   composable,
@@ -175,10 +184,10 @@ export {
 export { manifestContent } from '@stufftr/manifest/nip78';
 export { evaluateRule } from '@stufftr/manifest/rules';
 export {
-  MANIFEST_FORMAT,
-  type PostSection,
+  STANDARD_KIND1_POST_ENVELOPE,
   STANDARD_KIND1_POST_MANIFEST,
-} from '@stufftr/manifest/types';
+} from '@stufftr/manifest/standardPost';
+export { MANIFEST_FORMAT, type PostSection } from '@stufftr/manifest/types';
 export { deploySite } from '@stufftr/nsite';
 // Plugins: fields, views, actions, components, registered by id (later wins), loaded on demand
 export {

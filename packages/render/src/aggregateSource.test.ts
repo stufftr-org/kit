@@ -4,7 +4,13 @@ import { reviewManifest } from '@stufftr/manifest/formatExamples';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
-import { aggregateFilter, aggregateOutcome, aggregateRows, maxEventsOf } from './aggregateSource';
+import {
+  aggregateFilter,
+  aggregateFilters,
+  aggregateOutcome,
+  aggregateRows,
+  maxEventsOf,
+} from './aggregateSource';
 
 const post = loadEnvelope(JSON.parse(JSON.stringify(reviewManifest))).post as NostrPostManifest;
 const author = 'a'.repeat(64);
@@ -45,6 +51,14 @@ describe('StrAggregate’s numbers (#696)', () => {
     expect(maxEventsOf({})).toBe(500);
     expect(maxEventsOf({ maxEvents: 99999 })).toBe(5000);
     expect(aggregateFilter({}, undefined)).toEqual({ limit: 500 });
+  });
+
+  it('asks once per kind of link: posts linking any of them (#698)', () => {
+    const page = `30818:${author}:the-garage`;
+    expect(aggregateFilters({ links: [page, 'osm:node/42'] }, undefined)).toEqual([
+      { limit: 500, '#a': [page] },
+      { limit: 500, '#i': ['osm:node/42'] },
+    ]);
   });
 
   it('reads values with the post type’s mapTo, the newest version of each post', () => {

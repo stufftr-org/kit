@@ -1,7 +1,8 @@
 /**
  * @stufftr/render - State scopes (#692): every `StrPost` and every `StrDashboard` has its own
  * state, so two posts on one page (a feed's items, two forms) don't share `/post/*`. A post's
- * scope starts with each of its fields at `/post/<id>`, `null` while unset.
+ * scope starts with each of its fields at `/post/<id>`: its schema's `default` while composing,
+ * else `null` while unset.
  */
 
 import type { Spec } from '@json-render/core';
@@ -41,7 +42,24 @@ export function postFieldIds(spec: Spec, id: string, lookup: ComponentLookup): s
   return found;
 }
 
-/** A post scope's starting state: every field `null` */
-export const postState = (fieldIds: readonly string[]): Record<string, unknown> => ({
-  post: Object.fromEntries(fieldIds.map((id) => [id, null])),
+/**
+ * A field's value before anything is typed: its schema's `default` while composing (format 2's
+ * `defaultValue`), else `null`; edit and view read the values from the events
+ */
+export function startValue(spec: Spec | undefined, id: string, compose: boolean): unknown {
+  const schema = spec?.elements[id]?.props?.schema;
+  const value =
+    compose && typeof schema === 'object' && schema !== null
+      ? (schema as { default?: unknown }).default
+      : undefined;
+  return value === undefined ? null : structuredClone(value);
+}
+
+/** A post scope's starting state: every field at its `startValue` */
+export const postState = (
+  fieldIds: readonly string[],
+  spec?: Spec,
+  compose = false
+): Record<string, unknown> => ({
+  post: Object.fromEntries(fieldIds.map((id) => [id, startValue(spec, id, compose)])),
 });

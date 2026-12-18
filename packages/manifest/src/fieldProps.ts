@@ -5,6 +5,12 @@
  * plus its plugin's own input (a star field's `showNumber`); the catalog of `@stufftr/render`
  * builds them from both.
  *
+ * Two more every field may take: `expandable` (presentation: an attached field shows as a toggle
+ * on the field it's attached to, not always open) and `sources` (data: where the value comes from
+ * when an entity page is made from another source, provider → source key, e.g.
+ * `{ "osm": "opening_hours" }`; the reverse of `mapTo`). Both reach the field list as `input` keys,
+ * where the composer and the venue plugin read them (#698).
+ *
  * Props a spec may bind to state (`$state`, `$bindState`, `$cond`, …) are marked `x-bindable`;
  * the contract props never are: they are plain values wherever they're written (#690).
  */
@@ -67,6 +73,12 @@ export const FIELD_PROPS: Readonly<Record<string, JsonSchema>> = {
   label: { ...text, [BINDABLE]: true },
   placeholder: { ...text, [BINDABLE]: true },
   description: { ...text, [BINDABLE]: true },
+  expandable: { type: 'boolean' },
+  sources: {
+    type: 'object',
+    additionalProperties: { type: 'string', minLength: 1 },
+    description: 'Where the value comes from, by provider: { "osm": "opening_hours" }',
+  },
   // Bound by id inside a post; outside one (a dashboard's filter), bound with `$bindState`
   value: { [BINDABLE]: true },
 };

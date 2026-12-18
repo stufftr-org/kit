@@ -1,16 +1,17 @@
 /**
  * @stufftr/web/built-in-fields - The composer's own inputs as fields with contracts (#693):
- * `text`, `number`, `select` and `checkbox` (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox` in
- * a manifest's body). The composer draws them as native inputs; they have no plugin package.
+ * `text`, `textarea`, `number`, `select` and `checkbox` (`StrText`, `StrTextarea`, `StrNumber`,
+ * `StrSelect`, `StrCheckbox` in a manifest's body). The composer draws them as native inputs; they have no plugin package.
  */
 
 import { registerField } from '@stufftr/plugins/fields';
 import type { FieldPlugin, JsonSchema } from '@stufftr/plugins/types';
 
+// More keys than these are kept, never published: templates read them (`{style.code}`, #698)
 const option = {
   type: 'object',
   required: ['value'],
-  additionalProperties: false,
+  additionalProperties: true,
   properties: {
     value: { type: 'string' },
     label: { type: 'string' },
@@ -29,6 +30,7 @@ const input = (properties: Record<string, JsonSchema>, required: string[] = []):
 /** The built-in inputs' fields (data only: the composer draws them) */
 export const BUILT_IN_FIELDS: readonly FieldPlugin[] = [
   { id: 'text', type: 'string', input: input({ value: { type: 'string' } }) },
+  { id: 'textarea', type: 'string', input: input({ value: { type: 'string' } }) },
   {
     id: 'number',
     type: 'number',

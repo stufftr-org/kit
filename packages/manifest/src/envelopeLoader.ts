@@ -353,3 +353,20 @@ export async function resolveEnvelope(
     parents.length === 0 ? loaded.issues.filter((i) => i.code !== 'parent-missing') : loaded.issues;
   return { ...loaded, issues: [...issues, ...own] };
 }
+
+/**
+ * The post of a post type written in code (a package's built-in one, e.g. the standard kind 1
+ * post): its envelope loaded with its parents. Throws when it doesn't load: a bug in that code
+ */
+export function builtInPost(
+  envelope: Envelope,
+  parents: readonly Envelope[] = []
+): NostrPostManifest {
+  const { post, issues } = loadEnvelope(envelope, { parents });
+  const fatal = issues.filter((issue) => issue.severity === 'fatal');
+  if (!post || fatal.length > 0) {
+    const found = fatal.map((issue) => `${issue.code} ${issue.path}`).join('; ');
+    throw new Error(`${envelope.id} doesn't load: ${found || 'not a post type'}`);
+  }
+  return post;
+}

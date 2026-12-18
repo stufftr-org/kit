@@ -126,6 +126,9 @@ importers:
       '@stufftr/pwa':
         specifier: workspace:*
         version: link:../../packages/pwa
+      '@stufftr/render':
+        specifier: workspace:*
+        version: link:../../packages/render
       '@stufftr/signer':
         specifier: workspace:*
         version: link:../../packages/signer
@@ -1445,6 +1448,9 @@ importers:
       '@stufftr/react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@stufftr/render':
+        specifier: workspace:*
+        version: link:../../packages/render
       '@stufftr/signer':
         specifier: workspace:*
         version: link:../../packages/signer

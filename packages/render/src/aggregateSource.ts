@@ -12,7 +12,12 @@ import {
   aggregate,
   manifestRanges,
 } from '@stufftr/manifest/aggregate';
-import { type ListSource, listTagFilters, matchesList } from '@stufftr/manifest/listFilters';
+import {
+  type ListSource,
+  listLinkFilters,
+  listTagFilters,
+  matchesList,
+} from '@stufftr/manifest/listFilters';
 import { manifestLabelOf } from '@stufftr/manifest/nip78';
 import type { Aggregation, NostrPostManifest } from '@stufftr/manifest/types';
 import { extractPrefillFromEvent, newestItems } from '@stufftr/posts';
@@ -47,7 +52,10 @@ export const maxEventsOf = (source: AggregateSource): number =>
     ? Math.min(Math.floor(source.maxEvents), 5000)
     : DEFAULT_MAX_EVENTS;
 
-/** The relay filter of an aggregate's posts, for the authors resolved (undefined: anyone) */
+/**
+ * The relay filter of an aggregate's posts, for the authors resolved (undefined: anyone), without
+ * its links: `aggregateFilters` asks once per link filter
+ */
 export function aggregateFilter(
   source: AggregateSource,
   authors: string[] | undefined
@@ -61,6 +69,16 @@ export function aggregateFilter(
     ...listTagFilters(source),
     limit: maxEventsOf(source),
   } as FetchFilter;
+}
+
+/** The relay filters of an aggregate's posts: one per link filter (posts linking any, #698) */
+export function aggregateFilters(
+  source: AggregateSource,
+  authors: string[] | undefined
+): FetchFilter[] {
+  const filter = aggregateFilter(source, authors);
+  const links = listLinkFilters(source);
+  return links.length > 0 ? links.map((link) => ({ ...filter, ...link }) as FetchFilter) : [filter];
 }
 
 /** The posts as rows of values (their newest versions, only the source's) */
@@ -110,7 +128,7 @@ export async function fetchAggregate(
       ? await resolvePeople(people, relayList ? { relays: relayList } : {})
       : undefined;
   if (authors?.length === 0) return aggregateOutcome(aggregations, [], post, false);
-  const events = await fetchEvents([aggregateFilter(source, authors)], relayList, {
+  const events = await fetchEvents(aggregateFilters(source, authors), relayList, {
     waitForAll: true,
   });
   const rows = aggregateRows(events, source, post);

@@ -59,7 +59,8 @@ const { events } = await publishWithHooks({
 | Export | Does |
 | --- | --- |
 | `asksForSomething(query)` | Whether a feed has any filter set |
-| `buildFeedFilters(query)`, `buildFetchFilter`, `buildFetchFilters`, `parseFilterTags`, `FeedQuery` | Relay filters for a feed (authors, kinds, tags, …) |
+| `buildFeedFilters(query)`, `buildFetchFilter`, `buildFetchFilters`, `parseFilterTags`, `FeedQuery` | Relay filters for a feed (authors, kinds, tags, …; `linkFilters`: one filter per kind of link, from `listLinkFilters`) |
+| `hostEventOf(events)` | An entity page's `/host/event` for lists drawn on it: `{ address, id, links }` of the viewed event's versions (its addresses, ids and `i` values) |
 | `manifestPostsFilter(manifest, filter?)` | The relay filter for the posts made with a manifest: its kinds and its label (`#l`: its id), so other events of those kinds stay out |
 | `interactionFilters(events, { comments, reactions })` | Relay filters for their comments and reactions, also of earlier versions (`#A`, `#a`) |
 | `fetchFeedEvents(filters, options)`, `MAX_AUTHOR_RELAY_LOOKUPS` | Loads events from the given relays, or the defaults and then the authors' NIP-65 relays |
@@ -118,7 +119,7 @@ Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_P
 | `newPreset(name, { manifest?, composer? })`, `duplicatePreset(preset, name)` | A preset with a new id (stable across devices) |
 | `validatePreset(value)` | A preset as kept or from another device, or why not (`Result`) |
 | `presetFromForm(name, formData, { manifest?, composer?, skip? })` | "Save as preset": the form's values as `prefill`, without the empty ones and those in `skip` (what was shared), with the other attributes in `composer` |
-| `sharedFormData(manifest, { text?, url? })` | Shared content as form values: in the fields marked `share: 'text'` / `'url'` ([MANIFEST.md](../../MANIFEST.md#field-metadata)); without one, the text (and the link) in `content` |
+| `sharedFormData(manifest, { text?, url? })` | Shared content as form values: in the fields marked `share: 'text'` / `'url'` ([MANIFEST.md](../../MANIFEST.md#fields)); without one, the text (and the link) in `content` |
 | `presetFormData(preset, shared?, edits?)` | A form's start: the preset's `prefill`, then the shared content, then the user's edits (empty ones don't override) |
 | `settingsPresetStore(settings)` | A `PresetStore`: `list`, `get`, `put`, `remove`, `last`/`setLast` (the one used last), `subscribe`. On `localStorageSettings()` they stay on the device; on `startEvolustrSync().settings` with `presetSyncPart(label?)` in its `parts` they sync |
 

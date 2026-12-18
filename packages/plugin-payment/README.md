@@ -1,12 +1,13 @@
 # @stufftr/plugin-payment
 
-Payments for stufftr: ways to pay as a **registry of payment methods**. Built in:
-- **Lightning**: a Lightning address (`alice@getalby.com`), an LNURL or an npub, paid as a NIP-57
-  zap or a plain invoice, with the browser's WebLN wallet or a QR code.
+Payments for stufftr: ways to pay as a **registry of payment methods**.
+Built in:
+- **Lightning**: a Lightning address (`alice@getalby.com`), an LNURL or an npub, paid as a NIP-57 zap or a plain invoice, with the browser's WebLN wallet or a QR code.
 - **On-chain Bitcoin**: an address, as a QR code, with an amount when the payer sets one.
 
-Apps add methods (`registerPaymentMethod`), e.g. Czech QR payments, SEPA EPC QR or Monero. Fields
-use it with `uiPlugin: 'payment'`. It works without the app registering anything.
+Apps add methods (`registerPaymentMethod`), e.g. Czech QR payments, SEPA EPC QR or Monero.
+Fields use it as a `StrPayment` element (`uiPlugin: 'payment'` in the post).
+It works without the app registering anything.
 
 ## Payment methods
 
@@ -22,12 +23,10 @@ A method (`PaymentMethod`):
 - `id`, a default `name`, `icon` and `description`;
 - `detect(text)`: recognises its own form, also without a scheme, and gives the stored form;
 - `display(value)`: what shows and copies, e.g. the bare address;
-- for static methods, `qr(value, amountSats?)`: the QR payload, with the amount when the method
-  takes one;
+- for static methods, `qr(value, amountSats?)`: the QR payload, with the amount when the method takes one;
 - `dynamic: true` for methods with their own flow (Lightning).
 
-`detectPayment` tries the methods in order (Lightning, Bitcoin, then the ones apps add, or first
-with `{ first: true }`), so `alice@getalby.com` in a payment field is a Lightning address.
+`detectPayment` tries the methods in order (Lightning, Bitcoin, then the ones apps add, or first with `{ first: true }`), so `alice@getalby.com` in a payment field is a Lightning address.
 
 | Export | Does |
 | --- | --- |
@@ -49,13 +48,10 @@ if (payee.success) {
 }
 ```
 
-A payment: find the payee's Lightning (an npub's profile: `lud16`, else `lud06`), the service's
-LNURL-pay parameters (LUD-06), then the invoice. It is a **zap** when the service allows Nostr
-(`allowsNostr`, `nostrPubkey`), the payee's pubkey is known (an npub, or the `owner` of the text,
-e.g. a support page's author) and the payer has a signer: the payer signs a zap request (kind 9734,
-not published; it goes to the service), and the service publishes a zap receipt (kind 9735) when the
-invoice is paid. Else a plain invoice, with the message as a LUD-12 comment. **Zaps are public**: a
-receipt names the payer, the payee, the amount and the message.
+A payment: find the payee's Lightning (an npub's profile: `lud16`, else `lud06`), the service's LNURL-pay parameters (LUD-06), then the invoice.
+It is a **zap** when the service allows Nostr (`allowsNostr`, `nostrPubkey`), the payee's pubkey is known (an npub, or the `owner` of the text, e.g. a support page's author) and the payer has a signer: the payer signs a zap request (kind 9734, not published; it goes to the service), and the service publishes a zap receipt (kind 9735) when the invoice is paid.
+Else a plain invoice, with the message as a LUD-12 comment.
+**Zaps are public**: a receipt names the payer, the payee, the amount and the message.
 
 | Export | Does |
 | --- | --- |
@@ -74,8 +70,7 @@ receipt names the payer, the payee, the amount and the message.
 | `hasWebln()`, `payWithWebln(invoice)` | The browser's WebLN wallet (e.g. Alby): pays and returns the preimage |
 | `defaultPayDeps()`, `PayDeps` | Requests (`fetch`), profiles, relays, signing (only with a NIP-07/NIP-46 signer) and receipts from `@stufftr/signer`; replace them for tests or other apps |
 
-Results are `Result` values; errors (`LightningError`) have a `code`: `invalid-target`,
-`no-lightning`, `network`, `service`, `amount`, `bad-response`.
+Results are `Result` values; errors (`LightningError`) have a `code`: `invalid-target`, `no-lightning`, `network`, `service`, `amount`, `bad-response`.
 
 ## `/web`
 
@@ -83,31 +78,22 @@ Results are `Result` values; errors (`LightningError`) have a `code`: `invalid-t
 import '@stufftr/plugin-payment/web';
 ```
 
-Defines the elements below and registers the plugin with `<str-payment-input>` and
-`<str-payment-view>`. The composer and view load it for manifests with `uiPlugin: 'payment'` once its stub is registered
-(`import '@stufftr/plugin-payment/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
+Defines the elements below and registers the plugin with `<str-payment-input>` and `<str-payment-view>`.
+The composer and view load it for manifests with a `StrPayment` field (`uiPlugin: 'payment'` in the post they load) once its stub is registered (`import '@stufftr/plugin-payment/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
 
 - `<str-payment-view>`: each value as a card of its method, with the field's preset amounts.
-  - A view passes the event's author (`.author`; also `.recipient`) and address (`.address`), so a
-    Lightning address on someone's page zaps them.
-  - The cards are a grid; with `grid-items` they become items of the parent's grid (a view's
-    `view.layout: 'cards'`).
+  - A view passes the event's author (`.author`; also `.recipient`) and address (`.address`), so a Lightning address on someone's page zaps them.
+  - The cards are a grid; with `grid-items` they become items of the parent's grid (a view's `view.layout: 'cards'`).
 - `<str-lightning>`: a Lightning card.
-  - It shows the payee's LNURL as a QR code right away (`payUri(url)`: `lightning:LNURL1…`; any
-    wallet pays it and asks for the amount; tap for full screen).
-  - "Pay or zap a set amount" offers preset amounts and another amount, a message, and "Send as a
-    zap" when possible.
-  - Then the invoice: paid with WebLN when the browser has a wallet, else a QR code with "Open in
-    wallet" (`@stufftr/plugin-qr`), and "Waiting for the payment…" until the zap receipt (or the
-    LUD-21 verify link) says it was paid.
-  - Properties: `target`, `recipient`, `address`, `amounts`, `private-context` (in a private
-    conversation: says the zap's receipt shows who paid whom), `messages`, `deps`.
+  - It shows the payee's LNURL as a QR code right away (`payUri(url)`: `lightning:LNURL1…`; any wallet pays it and asks for the amount; tap for full screen).
+  - "Pay or zap a set amount" offers preset amounts and another amount, a message, and "Send as a zap" when possible.
+  - Then the invoice: paid with WebLN when the browser has a wallet, else a QR code with "Open in wallet" (`@stufftr/plugin-qr`), and "Waiting for the payment…" until the zap receipt (or the LUD-21 verify link) says it was paid.
+  - Properties: `target`, `recipient`, `address`, `amounts`, `private-context` (in a private conversation: says the zap's receipt shows who paid whom), `messages`, `deps`.
   - Parts: `card`, `button`, `input`.
-- `<str-payment-qr>`: a static method's card: its QR (the address under it, Copy, Open in wallet),
-  and "Set an amount" for methods whose QR takes one. `.value`: a stored value.
-- `<str-payment-input>`: one box per value ("Add" while the value schema's `maxItems` allows). Each box says what it
-  recognised ("₿ Bitcoin ✓") and is stored in its method's form.
-- Messages: `PaymentMessages` (defaults `DEFAULT_PAYMENT_MESSAGES`) includes Lightning's
-  `LightningMessages`, and `methods` renames a method's name and line by id.
+- `<str-payment-qr>`: a static method's card: its QR (the address under it, Copy, Open in wallet), and "Set an amount" for methods whose QR takes one.
+  `.value`: a stored value.
+- `<str-payment-input>`: one box per value ("Add" while the value schema's `maxItems` allows).
+  Each box says what it recognised ("₿ Bitcoin ✓") and is stored in its method's form.
+- Messages: `PaymentMessages` (defaults `DEFAULT_PAYMENT_MESSAGES`) includes Lightning's `LightningMessages`, and `methods` renames a method's name and line by id.
 
 Paying from a wallet connected with NWC (Nostr Wallet Connect) is #445.

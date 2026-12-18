@@ -15,7 +15,7 @@ Using only the logic, you never import `/web`.
 - **Lists**: the user's bookmarks list (kind 10003, the one other clients show as "Bookmarks") and bookmark sets (kind 30003, named, as many as they like)
 - **Items**: `a` tags (addressable events, e.g. a wiki entity `30818:<pubkey>:<d-tag>`) and `e` tags (event ids)
 - **Wiki entities** are one item whichever author's version was saved: the list stores the address of the version the user saw (like reviews cite entities) and shows the entity by its d-tag, so it shows the current page, and saving another version of it doesn't add it twice
-- **Manifest lists**: a manifest names the lists for events made with it (`lists`, e.g. "Want to go" and "Visited" for venues, "Saved reviews" for reviews, see [MANIFEST.md](../../MANIFEST.md#lists)).
+- **Manifest lists**: a manifest names the lists for events made with it (`lists`, e.g. "Want to go" and "Visited" for venues, "Saved reviews" for reviews, see [MANIFEST.md](../../MANIFEST.md#saving-to-lists)).
   They come first, also before the user has them (saving to one creates it), and only such events get a Save button.
   Their d-tag is `stufftr:<listType>:<id>` (`stufftr:venue:visited`; `listType` defaults to the manifest id), or the list's own `dTag`
 - **Lists created by name** get the d-tag `stufftr:<slug of the name>` (`stufftr:liked`): the same name is the same list everywhere, and creating it again adds to it.
@@ -61,6 +61,18 @@ They take `{ relays?, listKind? }` and return a `Result` instead of throwing.
 - `deleteList(list, options)`: sets only (a calendar is a set too)
 
 ### The list field
+
+In a manifest it is a `StrList` element (see [MANIFEST.md](../../MANIFEST.md#saving-to-lists)):
+
+```json
+"venue_lists": {
+  "type": "StrList",
+  "props": { "label": "Save the venue to lists", "saveField": "venue", "mapTo": [{ "kind": 1, "target": "tag", "tagName": "lists" }] },
+  "children": []
+}
+```
+
+`listField(options)` gives the same field as a loaded post holds it, for code that builds posts:
 
 ```js
 import { listField } from "@stufftr/list";
@@ -150,7 +162,7 @@ interface BookmarkList {
 
 ## `@stufftr/list/web`: the web components
 
-The composer and view load it for manifests with `uiPlugin: 'list'` once its stub is registered (`import '@stufftr/list/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
+The composer and view load it for manifests with a `StrList` field (`uiPlugin: 'list'` in the post they load) once its stub is registered (`import '@stufftr/list/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
 
 ```html
 <script type="module">

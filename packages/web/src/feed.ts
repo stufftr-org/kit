@@ -16,7 +16,6 @@ import {
   displayNameForPubkey,
   fetchFeedEvents,
   fetchFeedInteractions,
-  publishReaction,
   type ReplyTarget,
 } from '@stufftr/posts';
 import {
@@ -33,11 +32,12 @@ import { baseStyles, NostrPostElement } from './baseComponent';
 import { renderEventActions } from './feedActions';
 import { handleCommentPublished as handleCommentPublishedDetail } from './feedComments';
 import { DEFAULT_FEED_MESSAGES, type FeedMessages } from './feedMessages';
+import { reactInFeed } from './feedReactions';
 import { feedStyle } from './feedStyle';
 import { type FeedLayout, type FeedThreadContext, renderFeedThread } from './feedThread';
 import type { ScopeChangeDetail } from './listFilters';
 import type { ListFiltersMessages } from './listFiltersMessages';
-import { effectiveScope, scopeBar, scopedEvents } from './listScopeBar';
+import { effectiveScope, listLabel, scopeBar, scopedEvents } from './listScopeBar';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 import './composer';
@@ -56,6 +56,7 @@ export const FEED_LOAD_PROPERTIES = [
   'manifest',
   'filterTags',
   'tagFilters',
+  'linkFilters',
   'filters',
   'commentsEnabled',
   'reactionsEnabled',
@@ -66,58 +67,41 @@ export class NostrPostFeed extends NostrPostElement {
   static styles = [baseStyles, feedStyle];
 
   /** Pubkeys, or addresses of lists of people (`30000:…`): their union (#326) */
-  @property({ converter: parsePeople })
-  authors?: PeopleSource;
+  @property({ converter: parsePeople }) authors?: PeopleSource;
 
-  @property({ type: Array })
-  kinds?: number[];
+  @property({ type: Array }) kinds?: number[];
 
-  @property({ type: Array })
-  ids?: string[];
+  @property({ type: Array }) ids?: string[];
 
-  @property({ type: Number })
-  since?: number;
+  @property({ type: Number }) since?: number;
 
-  @property({ type: Number })
-  until?: number;
+  @property({ type: Number }) until?: number;
 
-  @property({ type: String })
-  search?: string;
+  @property({ type: String }) search?: string;
 
-  @property({ type: Number })
-  limit?: number;
+  @property({ type: Number }) limit?: number;
 
   /** Relay URLs to read from. Default: the authors' NIP-65 relays (up to 10 authors) plus defaults */
-  @property({ type: Array })
-  relays?: string[];
+  @property({ type: Array }) relays?: string[];
 
-  @property({ type: Object })
-  manifest?: NostrPostManifest;
+  @property({ type: Object }) manifest?: NostrPostManifest;
 
-  @property({ type: String, attribute: 'manifest-ref' })
-  manifestRef?: string;
+  @property({ type: String, attribute: 'manifest-ref' }) manifestRef?: string;
 
-  @property({ type: Boolean, attribute: 'show-kind' })
-  showKind?: boolean;
+  @property({ type: Boolean, attribute: 'show-kind' }) showKind?: boolean;
 
   /** Show each post's collapsed "All data" section */
-  @property({ type: Boolean, attribute: 'show-tags' })
-  showTags?: boolean;
+  @property({ type: Boolean, attribute: 'show-tags' }) showTags?: boolean;
 
-  @property({ type: Boolean, attribute: 'comments-enabled' })
-  commentsEnabled?: boolean;
+  @property({ type: Boolean, attribute: 'comments-enabled' }) commentsEnabled?: boolean;
 
-  @property({ type: Boolean, attribute: 'reactions-enabled' })
-  reactionsEnabled?: boolean;
+  @property({ type: Boolean, attribute: 'reactions-enabled' }) reactionsEnabled?: boolean;
 
-  @property({ type: Object, attribute: false })
-  commentManifest?: NostrPostManifest;
+  @property({ type: Object, attribute: false }) commentManifest?: NostrPostManifest;
 
-  @property({ type: Array, attribute: false })
-  reactionOptions?: string[];
+  @property({ type: Array, attribute: false }) reactionOptions?: string[];
 
-  @property({ type: String, attribute: 'filter-tags' })
-  filterTags?: string;
+  @property({ type: String, attribute: 'filter-tags' }) filterTags?: string;
 
   @state() private events: SignedEvent[] = [];
 
@@ -145,9 +129,15 @@ export class NostrPostFeed extends NostrPostElement {
 
   @property({ type: Object })
   tagFilters?: Record<string, string[]>;
+  /** Alternatives, any of which a post matches: a list's links (`listLinkFilters`, #698) */
+  @property({ attribute: false }) linkFilters?: Record<string, string[]>[];
 
   /** Removable filters (#700): the bar, the manifest's lock and the host app's */
   @property({ type: Boolean, attribute: 'filter-bar' }) filterBar = false;
+  /** The list's heading */
+  @property() label?: string;
+  /** A rule of the list's own an event must pass too, e.g. a wiki entity list's role */
+  @property({ attribute: false }) itemFilter?: (event: SignedEvent) => boolean;
   @property({ attribute: false }) lockFilters?: unknown;
   @property({ attribute: false }) hostLockFilters?: unknown;
   @property({ attribute: false }) filterMessages?: Partial<ListFiltersMessages>;
@@ -247,17 +237,9 @@ export class NostrPostFeed extends NostrPostElement {
   }
 
   private shouldLoad(): boolean {
-    const { kinds, ids, filters, since, until, search, filterTags } = this;
-    return asksForSomething({
-      kinds,
-      ids,
-      filters,
-      since,
-      until,
-      search,
-      filterTags,
-      ...this._scope,
-    });
+    const { kinds, ids, filters, since, until, search, filterTags, linkFilters } = this;
+    const query = { kinds, ids, filters, since, until, search, filterTags, linkFilters };
+    return asksForSomething({ ...query, ...this._scope });
   }
 
   /** Relays to read from: explicit `relays`, else the authors' relays (see loadEvents) */
@@ -283,7 +265,8 @@ export class NostrPostFeed extends NostrPostElement {
       this.interactionEvents = [];
       this.interactionLoadKey = '';
     }
-    this.events = scopedEvents(this, events);
+    const shown = scopedEvents(this, events);
+    this.events = this.itemFilter ? shown.filter(this.itemFilter) : shown;
     this.isLoading = false;
     if (final) this.scheduleInteractionsAndProfiles(events);
     return true;
@@ -322,6 +305,7 @@ export class NostrPostFeed extends NostrPostElement {
         until: this.until,
         filterTags: this.filterTags,
         tagFilters: this._scope.tagFilters,
+        linkFilters: this.linkFilters,
       });
       // Partial updates at most every 300 ms: each one renders every event again
       let pending: SignedEvent[] | undefined;
@@ -373,31 +357,21 @@ export class NostrPostFeed extends NostrPostElement {
     this.statusTone = tone;
   }
 
-  private async publishReaction(event: SignedEvent, reaction: string) {
-    const reactionKey = `${event.id}:${reaction}`;
-    this.reactionPendingKey = reactionKey;
-    this.showStatus(`Publishing ${reaction} reaction...`);
-
-    try {
-      const result = await publishReaction({
-        event,
-        reaction,
-        relays: this.relays,
-        interactionEvents: this.interactionEvents,
-        profileMap: this.profileMap,
-      });
-
-      this.interactionEvents = result.interactionEvents;
-      this.profileMap = result.profileMap;
-      this.dispatchCustomEvent('str-post-interaction-published', result.signedEvent);
-      this.showStatus(`Published ${reaction} reaction.`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to publish reaction.';
-      this.showError(message);
-      this.showStatus(message, 'error');
-    } finally {
-      this.reactionPendingKey = undefined;
-    }
+  private publishReaction(event: SignedEvent, reaction: string) {
+    const { relays, interactionEvents, profileMap } = this;
+    return reactInFeed(
+      { event, reaction, relays, interactionEvents, profileMap },
+      {
+        pending: (key) => (this.reactionPendingKey = key),
+        status: (message, tone) => this.showStatus(message, tone),
+        error: (message) => this.showError(message),
+        published: (result) => {
+          this.interactionEvents = result.interactionEvents;
+          this.profileMap = result.profileMap;
+          this.dispatchCustomEvent('str-post-interaction-published', result.signedEvent);
+        },
+      }
+    );
   }
 
   private openReplyComposer(event: SignedEvent, rootEvent?: SignedEvent) {
@@ -481,7 +455,7 @@ export class NostrPostFeed extends NostrPostElement {
     const m = this._m;
     // A layout shows its own loading state, keeping the previous posts meanwhile
     if (this.isLoading && !this.layout) {
-      return html`${this._bar}<div class="feed"><div class="loading str-loading">${m.loading}</div></div>`;
+      return html`${listLabel(this.label)}${this._bar}<div class="feed"><div class="loading str-loading">${m.loading}</div></div>`;
     }
 
     const threads = buildThreads(this.events, this.interactionEvents);
@@ -493,7 +467,7 @@ export class NostrPostFeed extends NostrPostElement {
         : threads.map((thread) => renderFeedThread(thread, ctx));
 
     return html`
-      ${this._bar}
+      ${listLabel(this.label)}${this._bar}
       <div class="feed">
         ${
           this.statusMessage

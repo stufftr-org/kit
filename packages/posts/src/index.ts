@@ -155,6 +155,7 @@ export {
   sectionAggregates,
   sectionRows,
   sectionTarget,
+  hostEventOf,
 } from './sections';
 
 // Posts that wait in an outbox (@stufftr/local): queued, signed later, drafts

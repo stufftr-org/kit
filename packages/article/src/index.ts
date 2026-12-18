@@ -5,7 +5,7 @@
  * `@stufftr/article/web` adds the article view.
  */
 
-export { ARTICLE_KIND, ARTICLE_MANIFEST } from './articleManifest';
+export { ARTICLE_ENVELOPE, ARTICLE_KIND, ARTICLE_MANIFEST } from './articleManifest';
 export {
   type ArticleCard,
   type ArticleLike,

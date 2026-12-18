@@ -54,6 +54,7 @@ export {
   normalizeDTag,
   // A value linking a wiki page (a section's "Add")
   pageLinkValue,
+  STANDARD_WIKI_ENVELOPE,
   STANDARD_WIKI_MANIFEST,
   unmappedTableRows,
   WIKI_KIND,

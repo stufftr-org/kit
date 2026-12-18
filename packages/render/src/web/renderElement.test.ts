@@ -213,3 +213,24 @@ describe('<str-render>', () => {
     expect(issues(el).join(' ')).toContain('StrNothing');
   });
 });
+
+describe('<str-render>: a post’s start', () => {
+  const spec = {
+    root: 'post',
+    elements: {
+      post: { type: 'StrPost', props: {}, children: ['tags', 'title'] },
+      tags: { type: 'StrText', props: { schema: { default: ['test'] } }, children: [] },
+      title: { type: 'StrText', props: {}, children: [] },
+    },
+  } as unknown as Spec;
+
+  it('starts a field at its schema’s default while composing (format 2’s defaultValue)', async () => {
+    const el = await draw(spec);
+    expect(el.runtime?.store.get('/post')).toEqual({ tags: ['test'], title: null });
+  });
+
+  it('starts every field empty when viewing: the values come from the events', async () => {
+    const el = await draw(spec, { host: { mode: 'view' } });
+    expect(el.runtime?.store.get('/post')).toEqual({ tags: null, title: null });
+  });
+});

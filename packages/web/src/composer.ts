@@ -6,7 +6,8 @@
 
 import { missingUploadsIn } from '@stufftr/local';
 import { getActiveKinds, getSelectablePublishFormats } from '@stufftr/manifest/manifestMappings';
-import { type NostrPostManifest, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
+import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { pickConsent } from '@stufftr/plugins/consent';
 import {
   buildInitialFormData,

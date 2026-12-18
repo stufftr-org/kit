@@ -41,7 +41,13 @@ export {
   resolvePushed,
   type StateChange,
 } from './runtime';
-export { postFieldOf, registeredCatalog, registeredContracts, registryLookup } from './registry';
+export {
+  newElementProps,
+  postFieldOf,
+  registeredCatalog,
+  registeredContracts,
+  registryLookup,
+} from './registry';
 export { BUILT_IN_ACTIONS, RENDER_FORMAT, RENDER_VERSIONS, renderSchema } from './schema';
 export {
   MAX_SPEC_DEPTH,
@@ -69,12 +75,19 @@ export {
   ruleCheck,
   valuesFromEvents,
 } from './post';
+export {
+  COMPOSE_LINKED_EVENT,
+  type ComposeLinkedRequest,
+  composeLinkedPrefill,
+  composeLinkedRequest,
+} from './composeLinked';
 export { POST_CONTRACT_PROPS } from './renderComponents';
 export { addressParts, fetchManifestAt, loadManifestAt, registerManifestAt } from './byAddress';
 export {
   type AggregateOutcome,
   type AggregateSource,
   aggregateFilter,
+  aggregateFilters,
   aggregateOutcome,
   aggregateRows,
   DEFAULT_MAX_EVENTS,

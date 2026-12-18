@@ -67,7 +67,7 @@ export { extractPrefillFromEvent } from '@stufftr/posts';
 export { ensurePluginsForManifest } from './pluginAutoLoad';
 
 // Standard manifests
-export { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
+export { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 
 // Signer and relay utilities
 export {

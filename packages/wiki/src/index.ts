@@ -2,6 +2,12 @@ export { WIKI_CONFIG_SCHEMA } from './wikiPart';
 export { normalizeDTag } from './normalizeDTag';
 export { pageLinkValue } from './pageLink';
 export {
+  type EntityListRule,
+  entityListFilters,
+  entityListMatches,
+  linkedPageTags,
+} from './entityList';
+export {
   type CreatedEntity,
   entityCreatorFor,
 } from './creators';
@@ -45,6 +51,7 @@ export { addToFormData } from './formMerge';
 export {
   WIKI_KIND,
   DEFAULT_WIKI_RELAYS,
+  STANDARD_WIKI_ENVELOPE,
   STANDARD_WIKI_MANIFEST,
   manifestToWikiEvent,
   wikiEventToManifestData,

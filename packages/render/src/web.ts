@@ -23,6 +23,11 @@ export {
   type Publisher,
   type PublishSettings,
 } from './web/renderPost';
+export { composeLinkedHandler, StrComposeLinked } from './web/composeLinked';
+export {
+  type ComposeLinkedMessages,
+  DEFAULT_COMPOSE_LINKED_MESSAGES,
+} from './web/composeLinkedMessages';
 export { StrDashboard } from './web/dashboardElement';
 export {
   type DashboardComposerMessages,

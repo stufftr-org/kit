@@ -36,7 +36,7 @@ import {
   type RepeatScope,
   type StateChange,
 } from '../runtime';
-import { MAX_SPEC_DEPTH, postFieldIds, postState } from '../scopes';
+import { MAX_SPEC_DEPTH, postFieldIds, postState, startValue } from '../scopes';
 import { placeNodes, sameValue, setAttribute } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart } from './renderParts';
@@ -52,6 +52,7 @@ import {
 } from './renderPost';
 import { renderStyles } from './renderStyles';
 import '@stufftr/ui/web/dialog';
+import { composeLinkedHandler } from './composeLinked';
 import './fieldFrame';
 import { defaultLookup } from './lookup';
 
@@ -203,7 +204,11 @@ export class StrRender extends StrElement {
     holder.runtime = createRuntime(this.spec, {
       ...(stateModel ? { state: stateModel } : {}),
       host: this.host ?? {},
-      handlers: { publish, ...this.handlers },
+      handlers: {
+        publish,
+        composeLinked: composeLinkedHandler(this, () => this.host),
+        ...this.handlers,
+      },
       ...(this.functions ? { functions: this.functions } : {}),
       checks,
       confirm: (confirmation) =>
@@ -363,15 +368,18 @@ export class StrRender extends StrElement {
     const fields =
       component.scope === 'post' ? postFieldIds(walk.spec, placed.id, this._lookup) : [];
     const isRoot = walk.ancestors.length === 0;
+    const compose = this._mode === 'compose';
     let runtime = isRoot ? walk.runtime : this._scopes.get(key);
     if (!runtime) {
-      runtime = this._createRuntime(component.scope === 'post' ? postState(fields) : {}, () => key);
+      const start = component.scope === 'post' ? postState(fields, walk.spec, compose) : {};
+      runtime = this._createRuntime(start, () => key);
       this._scopes.set(key, runtime);
       this._listen(runtime, key);
     }
-    // The root's runtime is the post's scope: its fields start as `null` too
+    // The root's runtime is the post's scope: its fields start the same way
     for (const id of fields) {
-      if (runtime.store.get(fieldPath(id)) === undefined) runtime.store.set(fieldPath(id), null);
+      if (runtime.store.get(fieldPath(id)) === undefined)
+        runtime.store.set(fieldPath(id), startValue(walk.spec, id, compose));
     }
     return { ...walk, runtime, post: component.scope === 'post', ancestors };
   }

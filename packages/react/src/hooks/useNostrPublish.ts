@@ -5,11 +5,8 @@
  */
 
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
-import {
-  type FormData,
-  type NostrPostManifest,
-  STANDARD_KIND1_POST_MANIFEST,
-} from '@stufftr/manifest/types';
+import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
+import type { FormData, NostrPostManifest } from '@stufftr/manifest/types';
 import { useCallback, useState } from 'react';
 import { getPublicKey, type SignedEvent, signAndPublish } from '../signer';
 

@@ -27,6 +27,7 @@ describe('components for dashboards', () => {
         "str-dashboard",
         "str-date-picker",
         "str-drawer",
+        "str-entities",
         "str-event",
         "str-feed",
         "str-gallery",

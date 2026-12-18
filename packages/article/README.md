@@ -12,7 +12,7 @@ import { ARTICLE_MANIFEST, articleFilter, articleCard } from '@stufftr/article';
 
 | Export | Does |
 | --- | --- |
-| `ARTICLE_MANIFEST` | The article manifest (`article-v1`): `title`, `summary`, `image`, the Markdown text as the content, `t` topics, and `published_at`: the first publishing (the date field's `defaultNow`: empty means when you publish; an edit keeps the date it opened with). The d-tag is generated once and kept, so edits replace the article |
+| `ARTICLE_ENVELOPE`, `ARTICLE_MANIFEST` | The article manifest (`article-v1`), and its post as headless code reads it (`builtInPost`): `title`, `summary`, `image`, the Markdown text as the content, `t` topics, and `published_at`: the first publishing (the date field's `defaultNow`: empty means when you publish; an edit keeps the date it opened with). The d-tag is generated once and kept, so edits replace the article |
 | `ARTICLE_KIND` | 30023 |
 | `articleFilter({ authors?, topics?, limit? })` | Relay filter for articles by authors and/or topics (`#t`, lowercased); default limit 20 |
 | `articleCard(event)` | What a list shows of an article: `address`, `title`, `summary?`, `image?`, `publishedAt` (`published_at`, else the version's time), `topics` |

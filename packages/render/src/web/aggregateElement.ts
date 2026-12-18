@@ -45,6 +45,8 @@ const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 export class StrAggregate extends StrElement {
   static override styles = [...strStyles, aggregateStyles];
 
+  /** The numbers' heading */
+  @property() label?: string;
   @property() postType?: string;
   @property({ type: Array }) manifests?: string[];
   @property({ attribute: false }) links?: string | string[];
@@ -132,6 +134,7 @@ export class StrAggregate extends StrElement {
     if (!outcome) return html`<p class="str-hint" role="status">${m.loading}</p>`;
     if (this.hideEmpty && outcome.count === 0) return nothing;
     return html`<div part="container">
+      ${this.label ? html`<h3 class="str-title" part="title">${this.label}</h3>` : nothing}
       <dl>
         ${this.aggregate.map(
           (aggregation) => html`<dt>${m.label(aggregation.as)}</dt>

@@ -22,7 +22,7 @@ import {
 import { baseStyles, type FeedLayout, feedStyle } from '@stufftr/web';
 import type { ScopeChangeDetail } from '@stufftr/web/list-filters';
 import type { ListFiltersMessages } from '@stufftr/web/list-filters-messages';
-import { effectiveScope, scopeBar } from '@stufftr/web/list-scope-bar';
+import { effectiveScope, listLabel, scopeBar } from '@stufftr/web/list-scope-bar';
 import '@stufftr/web';
 import {
   isChanged,
@@ -54,6 +54,7 @@ const QUERY_PROPERTIES = [
   '_people',
   'addresses',
   'tagFilters',
+  'linkFilters',
 ];
 
 @customElement('str-calendar-agenda')
@@ -80,6 +81,10 @@ export class NostrCalendarAgenda extends StrElement {
   @property({ converter: parsePeople }) authors?: PeopleSource;
   /** e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` */
   @property({ type: Object }) tagFilters?: Record<string, string[]>;
+  /** Alternatives, any of which an event matches: a list's links (#698) */
+  @property({ attribute: false }) linkFilters?: Record<string, string[]>[];
+  /** The list's heading */
+  @property() label?: string;
   @property({ type: Array }) relays?: string[];
   /** Default CALENDAR_EVENT_MANIFEST */
   @property({ attribute: false }) manifest: NostrPostManifest = CALENDAR_EVENT_MANIFEST;
@@ -160,6 +165,7 @@ export class NostrCalendarAgenda extends StrElement {
       kinds: this.kinds,
       authors: this._people,
       tagFilters: tagFilters as Record<string, string[]> | undefined,
+      ...(this.linkFilters ? { linkFilters: this.linkFilters } : {}),
       calendarItems: calendar ? this._calendarItems : this.addresses,
     });
   }
@@ -228,6 +234,7 @@ export class NostrCalendarAgenda extends StrElement {
     const { calendar } = this._scope;
     const changed = (detail: ScopeChangeDetail) => this._scopeChanged(detail);
     return html`
+      ${listLabel(this.label)}
       ${scopeBar(this, this._ownScope, SCOPE_FILTERS, changed, this.filterMessages)}
       <nav class="agenda-nav str-toolbar" part="actions" aria-label=${m.navigation}>
         <button type="button" class="str-button str-small" part="button" @click=${() => this._move(this._shifted(-1))}>‹ ${m.previous}</button>

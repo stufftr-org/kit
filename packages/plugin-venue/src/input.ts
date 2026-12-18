@@ -36,5 +36,9 @@ export const venueInput: JsonSchema = {
     linkOnly: {
       type: 'boolean',
     },
+    wikiEntity: {
+      anyOf: [{ type: 'string' }, { type: 'object' }],
+      description: "The venue pages' manifest: a registered id, a 30078: address or the manifest",
+    },
   },
 };

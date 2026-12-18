@@ -1,19 +1,21 @@
 'use client';
 
-import { resolveManifest } from '@stufftr/manifest/manifest';
+import type { Envelope } from '@stufftr/manifest/envelope';
+import { resolveEnvelope } from '@stufftr/manifest/envelopeLoader';
+import type { ManifestIssue } from '@stufftr/manifest/loader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdvancedModeToggle } from '../components/AdvancedModeToggle';
 import { ColorSchemeSwitch } from '../components/ColorSchemeSwitch';
 import { EmbedPanel } from '../components/EmbedPanel';
-import { ManifestEditor } from '../components/ManifestEditor';
+import { ExamplePicker } from '../components/ExamplePicker';
+import { ManifestComposer } from '../components/ManifestComposer';
 import { ManifestNostrPanel } from '../components/ManifestNostrPanel';
 import { PreviewPane } from '../components/PreviewPane';
 import { TestModeLog, TestModeToggle } from '../components/TestModePanel';
 import { ThemePanel } from '../components/ThemePanel';
 import { WikiPreviewPanel } from '../components/WikiPreviewPanel';
-import { registerEntityManifests } from '../lib/entityManifests';
-import { EXAMPLE_MANIFESTS } from '../lib/examples';
+import { EXAMPLES, exampleByRef } from '../lib/examples';
 import '../lib/localParts';
 
 const styles = {
@@ -36,104 +38,63 @@ const styles = {
   },
 } as const;
 
-/** A wiki entity manifest: has wikiConfig, or maps only to kind 30818 */
+/** A wiki entity's post: has wikiConfig, or maps only to kind 30818 */
 function isWikiManifest(m: NostrPostManifest): boolean {
   if ('wikiConfig' in m) return true;
   const targets = m.fields.flatMap((f) => f.mapTo);
   return targets.length > 0 && targets.every((t) => t.kind === 30818);
 }
 
-async function fetchParentManifests(
-  refs: string[],
-  signal: AbortSignal
-): Promise<NostrPostManifest[]> {
-  // Example manifests are parents by their id (e.g. the BJCP style list); others come from relays
-  await registerEntityManifests();
-  const { getManifest } = await import('@stufftr/manifest/registered');
-  const { fetchManifestByATag } = await import('@stufftr/manifest/lookup');
-  if (signal.aborted) return [];
-  const results = await Promise.all(
-    refs.map(async (ref) => getManifest(ref) ?? (await fetchManifestByATag(ref))?.manifest)
-  );
-  if (signal.aborted) return [];
-  return results.filter((p): p is NostrPostManifest => p !== undefined);
+/** A parent of `extends`: an example (by id or address), else the manifest at that address */
+async function findParent(ref: string): Promise<Envelope | undefined> {
+  const example = exampleByRef(ref);
+  if (example) return example;
+  const { fetchManifestAt } = await import('@stufftr/render');
+  const found = await fetchManifestAt(ref).catch(() => undefined);
+  return (found as Envelope | undefined) ?? undefined;
 }
 
-function mergeWithParents(
-  manifest: NostrPostManifest,
-  parents: NostrPostManifest[]
-): NostrPostManifest {
-  if (parents.length === 0) return manifest;
-  const base = parents.slice(1).reduce((acc, cur) => resolveManifest(cur, acc), parents[0]);
-  return resolveManifest(manifest, base);
+/** The post a manifest describes (its parents merged), as the panels read it */
+function usePost(manifest: Envelope | undefined): {
+  post?: NostrPostManifest;
+  resolving: boolean;
+} {
+  const [state, setState] = useState<{ post?: NostrPostManifest; resolving: boolean }>({
+    resolving: false,
+  });
+  useEffect(() => {
+    if (!manifest) return;
+    let current = true;
+    setState((was) => ({ ...was, resolving: true }));
+    resolveEnvelope(manifest, findParent)
+      .then(({ post }) => {
+        if (current) setState((was) => ({ post: post ?? was.post, resolving: false }));
+      })
+      .catch(() => {
+        if (current) setState((was) => ({ ...was, resolving: false }));
+      });
+    return () => {
+      current = false;
+    };
+  }, [manifest]);
+  return state;
 }
 
 export default function Home() {
-  const [manifest, setManifest] = useState<NostrPostManifest>(EXAMPLE_MANIFESTS.simple);
-  const [fetchedParents, setFetchedParents] = useState<NostrPostManifest[]>([]);
-  const [resolvedManifest, setResolvedManifest] = useState<NostrPostManifest>(manifest);
-  const [isResolvingParents, setIsResolvingParents] = useState(false);
+  /** The manifest the editor opens: an example, a new one, or one from Nostr */
+  const [opened, setOpened] = useState<Envelope>(EXAMPLES.simple as Envelope);
+  /** The manifest as written in the editor, after its last check */
+  const [written, setWritten] = useState<Envelope | undefined>(opened);
+  const [issues, setIssues] = useState<readonly ManifestIssue[]>([]);
   /** The `a` tag reference to the currently active manifest on Nostr */
   const [manifestRef, setManifestRef] = useState<string | undefined>();
-  const resolveAbortRef = useRef<AbortController | null>(null);
+  const { post, resolving } = usePost(written);
 
-  // Stable string key for the extends refs — only changes when the actual parent
-  // references change, not on every unrelated manifest field edit.
-  const extendsKey = Array.isArray(manifest.extends)
-    ? manifest.extends.join('\n')
-    : (manifest.extends ?? '');
-
-  // Effect 1: fetch parents from relays only when the extends refs change.
-  useEffect(() => {
-    if (!extendsKey) {
-      resolveAbortRef.current?.abort();
-      resolveAbortRef.current = null;
-      setIsResolvingParents(false);
-      setFetchedParents([]);
-      return;
-    }
-
-    resolveAbortRef.current?.abort();
-    const controller = new AbortController();
-    resolveAbortRef.current = controller;
-    setIsResolvingParents(true);
-    setFetchedParents([]);
-
-    const refs = extendsKey
-      .split('\n')
-      .map((ref) => ref.trim())
-      .filter(Boolean);
-
-    if (refs.length === 0) {
-      resolveAbortRef.current = null;
-      setIsResolvingParents(false);
-      setFetchedParents([]);
-      return;
-    }
-
-    fetchParentManifests(refs, controller.signal)
-      .then((parents) => {
-        if (!controller.signal.aborted) {
-          setFetchedParents(parents);
-          setIsResolvingParents(false);
-        }
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          console.warn('[manifest-creator] Could not resolve parent manifests:', err);
-          setFetchedParents([]);
-          setIsResolvingParents(false);
-        }
-      });
-
-    return () => controller.abort();
-  }, [extendsKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Effect 2: recompute the resolved manifest locally whenever manifest fields or
-  // the already-fetched parents change — no relay calls here.
-  useEffect(() => {
-    setResolvedManifest(mergeWithParents(manifest, fetchedParents));
-  }, [manifest, fetchedParents]);
+  const open = (manifest: Envelope, ref?: string) => {
+    setOpened(structuredClone(manifest));
+    setWritten(manifest);
+    setManifestRef(ref);
+  };
 
   return (
     <>
@@ -154,29 +115,33 @@ export default function Home() {
 
       <div className="creator-container">
         <ThemePanel />
-        <EmbedPanel manifest={resolvedManifest} manifestRef={manifestRef} />
+        {post ? <EmbedPanel manifest={post} manifestRef={manifestRef} /> : null}
         <div className="creator-grid">
           <div>
-            <ManifestEditor
-              manifest={manifest}
-              resolvedManifest={resolvedManifest}
-              onChange={setManifest}
+            <ExamplePicker current={written?.id} onOpen={(manifest) => open(manifest)} />
+            <ManifestComposer
+              manifest={opened}
+              onChange={(manifest, found) => {
+                if (manifest) setWritten(manifest);
+                setIssues(found);
+              }}
+              onPublished={(event) => {
+                const d = event.tags.find((t) => t[0] === 'd')?.[1];
+                if (d) setManifestRef(`30078:${event.pubkey}:${d}`);
+              }}
             />
             <ManifestNostrPanel
-              manifest={manifest}
-              onChange={setManifest}
+              manifest={written}
+              blocked={issues.some((issue) => issue.severity === 'fatal')}
+              onOpen={open}
               onManifestRef={setManifestRef}
             />
           </div>
-          {isWikiManifest(resolvedManifest) ? (
-            <WikiPreviewPanel manifest={resolvedManifest} manifestRef={manifestRef} />
-          ) : (
-            <PreviewPane
-              manifest={resolvedManifest}
-              manifestRef={manifestRef}
-              isResolvingParents={isResolvingParents}
-            />
-          )}
+          {post && isWikiManifest(post) ? (
+            <WikiPreviewPanel manifest={post} manifestRef={manifestRef} />
+          ) : post ? (
+            <PreviewPane manifest={post} manifestRef={manifestRef} isResolvingParents={resolving} />
+          ) : null}
         </div>
       </div>
     </>

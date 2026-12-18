@@ -17,7 +17,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { BuiltCatalog, CatalogEntry } from '../catalog';
 import { type ControlKind, parseControl } from '../propControls';
 import { formProps, type PropProblem, type PropsForm, propsForm } from '../propsForm';
-import { registeredCatalog } from '../registry';
+import { newElementProps, registeredCatalog } from '../registry';
 import { RENDER_FORMAT } from '../schema';
 import { issuesByElement } from '../specContracts';
 import {
@@ -192,7 +192,8 @@ export class StrSpecEditor extends StrElement {
     if (!spec || !parent || !this._addType) return;
     const id = this._addId.trim() || freeId(spec, this._addType);
     const slot = this._addSlot && this._addSlot !== 'default' ? { slot: this._addSlot } : {};
-    this._apply(addElement(spec, id, this._addType, { parent, ...slot }), id);
+    const props = newElementProps(this._addType);
+    this._apply(addElement(spec, id, this._addType, { parent, ...slot }, props), id);
     if (this._error === undefined) this._addId = '';
   }
 
@@ -217,7 +218,8 @@ export class StrSpecEditor extends StrElement {
     const parent = catalog.entries.get(spec.elements[parentId]?.type ?? '');
     const slots = parent?.slots ?? [];
     if (slots.length === 0) return nothing;
-    const types = [...catalog.entries.keys()].sort();
+    // Types whose element loads later (a field plugin's stub) too: checking loads them
+    const types = [...new Set([...catalog.entries.keys(), ...catalog.stubs.keys()])].sort();
     const submit = (e: Event) => {
       e.preventDefault();
       this._addTo();

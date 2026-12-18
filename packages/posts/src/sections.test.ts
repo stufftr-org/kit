@@ -2,6 +2,7 @@ import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
 import {
+  hostEventOf,
   matchesSection,
   newestItems,
   postSnippet,
@@ -37,6 +38,16 @@ describe('sectionTarget', () => {
       addresses: [`30818:${pk}:x-brewery`],
       ids: [],
       links: ['https://x.example'],
+    });
+  });
+});
+
+describe('hostEventOf (#698)', () => {
+  it('is the page as its lists link it: its address, and its i links', () => {
+    expect(hostEventOf([page])).toEqual({
+      address: `30818:${pk}:x-brewery`,
+      id: page.id,
+      links: [`30818:${pk}:x-brewery`, 'https://x.example'],
     });
   });
 });

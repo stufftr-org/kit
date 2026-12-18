@@ -1,8 +1,8 @@
 /**
  * <str-field-frame>: one field of a post as `<str-render>` draws it (#695, #697): its label,
  * description and error around its input (compose, edit) or its view. A field plugin's element
- * (`inputTagName`, `viewTagName`) is drawn inside it; the built-in fields (`text`, `number`,
- * `select`, `checkbox`, which have no element) as native inputs. Takes `.field` (the loader's
+ * (`inputTagName`, `viewTagName`) is drawn inside it; the built-in fields (`text`, `textarea`,
+ * `number`, `select`, `checkbox`, which have no element) as native inputs. Takes `.field` (the loader's
  * `PostField`), `.value`, `.error` and `.mode`; fires `str-value-changed` (detail `{ value }`),
  * the plugin's own or its native input's. Parts: `label`, `hint`, `input`, `error`.
  */
@@ -47,6 +47,10 @@ export class StrFieldFrame extends StrElement {
       return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error}></${tag}>`;
     }
     const id = `input-${field.id}`;
+    if (field.uiPlugin === 'textarea')
+      return html`<textarea id=${id} class="str-input" part="input" .value=${live(shown(this.value))} @change=${(
+        e: Event
+      ) => this._changed((e.target as HTMLTextAreaElement).value)}></textarea>`;
     switch (field.type) {
       case 'number':
         return html`<input id=${id} class="str-input" part="input" type="number" .value=${live(shown(this.value))} @change=${(

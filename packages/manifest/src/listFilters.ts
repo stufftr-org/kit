@@ -5,7 +5,9 @@
  * - `postType`: a post type's manifest address (`30078:<pubkey>:stufftr:<id>`): its posts carry
  *   the manifest's label (`["l", "<id>", "stufftr"]`), so relays filter by `#l`;
  * - `manifests`: manifest ids, the same way (posts made with any of them);
- * - `links`: addresses or ids the posts link to (`#a`, an entity page's posts);
+ * - `links`: what the posts link to, any of them: addresses (`#a`), event ids (`#e`) or other
+ *   identifiers (NIP-73 `i` values, an entity page's links); one relay filter per kind of link
+ *   (`listLinkFilters`), so a post linking any of them is found;
  * - `tags`: tag values by tag name (`{ "t": "punk" }`).
  *
  * Relays may not filter by every tag: `matchesList` checks an event on the client too.
@@ -20,7 +22,7 @@ export interface ListSource {
   postType?: unknown;
   /** Manifest ids */
   manifests?: unknown;
-  /** Addresses or event ids */
+  /** Addresses, event ids or `i` values */
   links?: unknown;
   /** Tag values by tag name */
   tags?: unknown;
@@ -46,17 +48,37 @@ export const listManifests = (source: ListSource): string[] => [
   ]),
 ];
 
-/** The tag filters (`{ "#t": [...] }`) of a list's source; links are `#a` (addresses) or `#e` */
+/** The tag filters (`{ "#t": [...] }`) of a list's source, without its links (`listLinkFilters`) */
 export function listTagFilters(source: ListSource): Record<`#${string}`, string[]> {
   const filters: Record<`#${string}`, string[]> = { ...tagFiltersOf(source.tags) };
   const manifests = listManifests(source);
   if (manifests.length > 0) filters['#l'] = manifests;
-  const links = strings(source.links);
-  const addresses = links.filter((link) => link.includes(':'));
-  const ids = links.filter((link) => !link.includes(':'));
-  if (addresses.length > 0) filters['#a'] = [...(filters['#a'] ?? []), ...addresses];
-  if (ids.length > 0) filters['#e'] = [...(filters['#e'] ?? []), ...ids];
   return filters;
+}
+
+const ADDRESS = /^\d+:[0-9a-f]{64}:/;
+const EVENT_ID = /^[0-9a-f]{64}$/;
+
+/** The tag a link is written with: `a` (an address), `e` (an event id), else `i` (NIP-73) */
+export const linkTag = (link: string): 'a' | 'e' | 'i' =>
+  ADDRESS.test(link) ? 'a' : EVENT_ID.test(link) ? 'e' : 'i';
+
+/** Values in one relay filter at most */
+const LINK_BATCH = 50;
+
+/**
+ * The relay filters of a list's links, any of which a post may match: one per kind of link
+ * (`#a`, `#e`, `#i`), each with at most 50 values; none without links. A list asks for its
+ * posts once per filter, with its other filters in each
+ */
+export function listLinkFilters(source: ListSource): Record<`#${string}`, string[]>[] {
+  const links = [...new Set(strings(source.links))];
+  return (['a', 'e', 'i'] as const).flatMap((tag) => {
+    const values = links.filter((link) => linkTag(link) === tag);
+    return Array.from({ length: Math.ceil(values.length / LINK_BATCH) }, (_, i) => ({
+      [`#${tag}`]: values.slice(i * LINK_BATCH, (i + 1) * LINK_BATCH),
+    }));
+  });
 }
 
 /** Whether an event is one of a list's posts (relays may ignore a tag filter) */
@@ -71,6 +93,6 @@ export function matchesList(event: { tags: readonly string[][] }, source: ListSo
   const links = strings(source.links);
   return (
     links.length === 0 ||
-    event.tags.some((t) => (t[0] === 'a' || t[0] === 'e') && links.includes(t[1] ?? ''))
+    event.tags.some((t) => ['a', 'e', 'i'].includes(t[0] ?? '') && links.includes(t[1] ?? ''))
   );
 }

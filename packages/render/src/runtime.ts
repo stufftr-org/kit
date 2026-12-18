@@ -52,8 +52,11 @@ export interface HostState {
   user?: { pubkey: string };
   signedIn?: boolean;
   screen?: { width: number; height: number };
-  /** The post being viewed (entity pages filter their lists by it) */
-  event?: { address?: string; id?: string };
+  /**
+   * The post being viewed: entity pages filter their lists by it. `links`: its addresses (every
+   * version), ids and `i` values, what posts linking it link (`hostEventOf` of `@stufftr/posts`)
+   */
+  event?: { address?: string; id?: string; links?: string[] };
   [key: string]: unknown;
 }
 

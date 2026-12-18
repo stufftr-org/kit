@@ -14,6 +14,7 @@ export {
   agendaText,
   agendaWindowFor,
   answersByAddress,
+  CALENDAR_EVENT_ENVELOPE,
   CALENDAR_EVENT_MANIFEST,
   calendarEventFilters,
   eventDates,

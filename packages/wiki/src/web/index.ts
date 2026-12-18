@@ -11,6 +11,7 @@ import { registerView } from '@stufftr/plugins/views';
 registerView({ id: 'str-wiki-view', target: { kinds: [WIKI_KIND] }, tagName: 'str-wiki-view' });
 
 export { NostrWikiView } from './wikiView';
+export { StrEntityList } from './entityList';
 export { NostrWikiComposer } from './wikiComposer';
 export {
   DEFAULT_WIKI_COMPOSER_MESSAGES,

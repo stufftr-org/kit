@@ -3,6 +3,8 @@ import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { withAlt } from '@stufftr/manifest/alt';
 import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
+import { ENVELOPE_SCHEMA_ID, type Envelope } from '@stufftr/manifest/envelope';
+import { builtInPost } from '@stufftr/manifest/envelopeLoader';
 import { groupRows } from '@stufftr/manifest/groupFields';
 import { groupTable } from '@stufftr/manifest/groupTable';
 import { groupTagFields, withTagExtra } from '@stufftr/manifest/groupTags';
@@ -44,24 +46,34 @@ export const DEFAULT_WIKI_RELAYS = [
 ];
 
 /**
- * Generic wiki manifest: just the article text. Used to show any wiki entity
- * when its own manifest isn't known (the wiki counterpart of core's
- * STANDARD_KIND1_POST_MANIFEST); <str-wiki-view> falls back to it.
+ * Generic wiki post type: just the article text. Used to show any wiki entity when its own post
+ * type isn't known (the wiki counterpart of `STANDARD_KIND1_POST_ENVELOPE`); <str-wiki-view> falls
+ * back to it. `STANDARD_WIKI_MANIFEST` is its post, as headless code reads it.
  */
-export const STANDARD_WIKI_MANIFEST: NostrPostManifest = {
+export const STANDARD_WIKI_ENVELOPE: Envelope = {
+  $schema: ENVELOPE_SCHEMA_ID,
   id: 'standard-wiki-v1',
   version: '1.0.0',
-  // Plain articles: no manifest tags on them
-  linkManifest: false,
-  fields: [
+  body: [
     {
-      id: 'content',
-      type: 'string',
-      uiPlugin: 'markdown',
-      mapTo: [{ kind: WIKI_KIND, target: 'content' }],
+      format: 'json-render@0.24',
+      spec: {
+        root: 'post',
+        elements: {
+          // Plain articles: no manifest tags on them
+          post: { type: 'StrPost', props: { linkManifest: false }, children: ['content'] },
+          content: {
+            type: 'StrMarkdown',
+            props: { type: 'string', mapTo: [{ kind: WIKI_KIND, target: 'content' }] },
+            children: [],
+          },
+        },
+      },
     },
   ],
 };
+
+export const STANDARD_WIKI_MANIFEST: NostrPostManifest = builtInPost(STANDARD_WIKI_ENVELOPE);
 
 function getTag(tags: string[][], name: string): string | undefined {
   return tags.find((t) => t[0] === name)?.[1];

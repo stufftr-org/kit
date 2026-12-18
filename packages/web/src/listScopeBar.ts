@@ -59,3 +59,7 @@ export function scopeBar(
     @str-scope-change=${(e: CustomEvent<ScopeChangeDetail>) => changed(e.detail)}
   ></str-list-filters>`;
 }
+
+/** A list's heading (`label`, #698): nothing without one */
+export const listLabel = (label?: string): TemplateResult | typeof nothing =>
+  label ? html`<h3 class="str-title" part="title">${label}</h3>` : nothing;

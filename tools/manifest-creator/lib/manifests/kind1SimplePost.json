@@ -1,0 +1,134 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "kind1-simple-post",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Standard Kind 1 Post",
+    "description": "Standard kind 1 post/comment with text, media attachments, @mentions and hashtags.",
+    "tags": ["kind1", "standard", "comment", "reply"]
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "publishFormats": [
+                {
+                  "id": "kind1",
+                  "label": "Kind 1",
+                  "kinds": [1],
+                  "default": true,
+                  "userSelectable": true
+                }
+              ],
+              "linkManifest": false
+            },
+            "children": ["content", "media", "refs", "mentions", "tags"]
+          },
+          "content": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Post",
+              "placeholder": "Write something...",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "media": {
+            "type": "StrMedia",
+            "props": {
+              "label": "Media",
+              "type": "string[]",
+              "schema": {
+                "maxItems": 4
+              },
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "r"
+                }
+              ],
+              "attachTo": "content",
+              "accept": ["image/*", "video/*"],
+              "expandable": true
+            },
+            "children": []
+          },
+          "refs": {
+            "type": "StrReference",
+            "props": {
+              "label": "Links",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "r"
+                }
+              ],
+              "attachTo": "content",
+              "expandable": true
+            },
+            "children": [],
+            "visible": {
+              "$state": "/host/mode",
+              "neq": "view"
+            }
+          },
+          "mentions": {
+            "type": "StrProfile",
+            "props": {
+              "label": "Mentions",
+              "type": "profile[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "p"
+                }
+              ],
+              "attachTo": "content"
+            },
+            "children": [],
+            "visible": {
+              "$state": "/host/mode",
+              "neq": "view"
+            }
+          },
+          "tags": {
+            "type": "StrHashtag",
+            "props": {
+              "label": "Tags",
+              "type": "string[]",
+              "schema": {
+                "default": ["test", "stufftr"]
+              },
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "t"
+                }
+              ],
+              "attachTo": "content",
+              "expandable": true
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

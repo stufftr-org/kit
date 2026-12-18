@@ -31,3 +31,13 @@ describe('lists’ removable filters on a page (#700)', () => {
     ).toBeUndefined();
   });
 });
+
+describe('newElementProps (#697)', () => {
+  it('starts a field plugin’s element as a field, other elements empty', async () => {
+    const { registerField } = await import('@stufftr/plugins/fields');
+    const { newElementProps } = await import('./registry');
+    registerField({ id: 'flow-test', type: ['number', 'string'] } as never);
+    expect(newElementProps('StrFlowTest')).toEqual({ type: 'number', mapTo: [] });
+    expect(newElementProps('StrFeed')).toEqual({});
+  });
+});

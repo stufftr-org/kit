@@ -34,6 +34,7 @@
     "@stufftr/plugins": "workspace:*",
     "@stufftr/posts": "workspace:*",
     "@stufftr/pwa": "workspace:*",
+    "@stufftr/render": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "@stufftr/web": "workspace:*",

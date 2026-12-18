@@ -1,0 +1,230 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "cafe-review-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Cafe Review",
+    "description": "Multi-event cafe review: main review as Kind 1 (visible everywhere) + detailed aspect ratings in NIP-78 (wifi, laptop-friendly, coffee, food, vibe) for advanced discovery",
+    "tags": ["cafe", "review", "coworking"]
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {},
+            "children": [
+              "review",
+              "cafeName",
+              "overallRating",
+              "location",
+              "tags",
+              "wifiRating",
+              "laptopFriendly",
+              "coffeeQuality",
+              "foodQuality",
+              "vibeRating",
+              "noiseLevel"
+            ]
+          },
+          "review": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Review",
+              "placeholder": "Share your cafe experience...",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "cafeName": {
+            "type": "StrText",
+            "props": {
+              "label": "Cafe Name",
+              "placeholder": "Name of the cafe",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "venue"
+                }
+              ]
+            },
+            "children": []
+          },
+          "overallRating": {
+            "type": "StrStars",
+            "props": {
+              "label": "Overall Rating",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "rating"
+                }
+              ]
+            },
+            "children": []
+          },
+          "location": {
+            "type": "StrGeo",
+            "props": {
+              "label": "Location",
+              "type": "geo",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "g"
+                }
+              ],
+              "precision": 7
+            },
+            "children": []
+          },
+          "tags": {
+            "type": "StrHashtag",
+            "props": {
+              "label": "Tags",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "t"
+                }
+              ],
+              "attachTo": "review",
+              "suggestions": ["cafe", "coffee", "coworking", "wifi", "food"]
+            },
+            "children": []
+          },
+          "wifiRating": {
+            "type": "StrStars",
+            "props": {
+              "label": "WiFi Quality",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "ratings.wifi"
+                }
+              ]
+            },
+            "children": []
+          },
+          "laptopFriendly": {
+            "type": "StrStars",
+            "props": {
+              "label": "Laptop Friendly",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "ratings.laptopFriendly"
+                }
+              ]
+            },
+            "children": []
+          },
+          "coffeeQuality": {
+            "type": "StrStars",
+            "props": {
+              "label": "Coffee Quality",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "ratings.coffee"
+                }
+              ]
+            },
+            "children": []
+          },
+          "foodQuality": {
+            "type": "StrStars",
+            "props": {
+              "label": "Food Quality",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "ratings.food"
+                }
+              ]
+            },
+            "children": []
+          },
+          "vibeRating": {
+            "type": "StrStars",
+            "props": {
+              "label": "Vibe & Atmosphere",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "ratings.vibe"
+                }
+              ]
+            },
+            "children": []
+          },
+          "noiseLevel": {
+            "type": "StrStars",
+            "props": {
+              "label": "Quietness",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "ratings.quietness"
+                }
+              ]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

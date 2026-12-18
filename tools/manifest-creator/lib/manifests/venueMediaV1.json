@@ -1,0 +1,217 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "venue-media-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Venue photos and videos",
+    "description": "Photos (NIP-68, kind 20) or a video (NIP-71, kind 21 or 22) of a venue, shown in the venue page's gallery",
+    "tags": ["venue", "photo", "video", "nip68", "nip71"]
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "publishFormats": [
+                {
+                  "id": "picture",
+                  "label": "Photos",
+                  "description": "A photo post (NIP-68, kind 20), shown by Nostr photo apps",
+                  "kinds": [20],
+                  "default": true,
+                  "userSelectable": true
+                },
+                {
+                  "id": "video",
+                  "label": "Video",
+                  "description": "A video post (NIP-71, kind 21), shown by Nostr video apps",
+                  "kinds": [21],
+                  "userSelectable": true
+                },
+                {
+                  "id": "short-video",
+                  "label": "Short video",
+                  "description": "A short portrait video (NIP-71, kind 22), like a story or reel",
+                  "kinds": [22],
+                  "userSelectable": true
+                }
+              ],
+              "actions": [
+                {
+                  "id": "venue-page",
+                  "action": "create-venue-page",
+                  "trigger": "beforePublish",
+                  "input": {
+                    "field": "venue"
+                  }
+                }
+              ]
+            },
+            "children": ["photos", "video", "title", "caption", "venue", "tags"]
+          },
+          "photos": {
+            "type": "StrMedia",
+            "props": {
+              "label": "Photos",
+              "description": "Photos of the place, inside or out, its food or drinks, its menu",
+              "type": "string[]",
+              "schema": {
+                "maxItems": 10
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 20,
+                  "target": "tag",
+                  "tagName": "imeta"
+                }
+              ],
+              "accept": ["image/*"],
+              "alt": true,
+              "allowUrl": false
+            },
+            "children": []
+          },
+          "video": {
+            "type": "StrMedia",
+            "props": {
+              "label": "Video",
+              "type": "string[]",
+              "schema": {
+                "maxItems": 1
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 21,
+                  "target": "tag",
+                  "tagName": "imeta"
+                },
+                {
+                  "kind": 22,
+                  "target": "tag",
+                  "tagName": "imeta"
+                }
+              ],
+              "accept": ["video/*"],
+              "maxSize": 104857600,
+              "allowUrl": false
+            },
+            "children": []
+          },
+          "title": {
+            "type": "StrText",
+            "props": {
+              "label": "Title",
+              "placeholder": "e.g. The terrace at sunset",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 20,
+                  "target": "tag",
+                  "tagName": "title"
+                },
+                {
+                  "kind": 21,
+                  "target": "tag",
+                  "tagName": "title"
+                },
+                {
+                  "kind": 22,
+                  "target": "tag",
+                  "tagName": "title"
+                }
+              ]
+            },
+            "children": []
+          },
+          "caption": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Caption",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 20,
+                  "target": "content"
+                },
+                {
+                  "kind": 21,
+                  "target": "content"
+                },
+                {
+                  "kind": 22,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "venue": {
+            "type": "StrVenue",
+            "props": {
+              "label": "Venue",
+              "description": "Search OpenStreetMap for the place; its venue page is created or linked",
+              "type": "geo[]",
+              "schema": {
+                "maxItems": 1
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 20,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 21,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 22,
+                  "target": "tag",
+                  "tagName": "a"
+                }
+              ],
+              "providers": ["osm"],
+              "linkOnly": true,
+              "wikiEntity": "venue-entity-v1"
+            },
+            "children": []
+          },
+          "tags": {
+            "type": "StrHashtag",
+            "props": {
+              "label": "Tags",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 20,
+                  "target": "tag",
+                  "tagName": "t"
+                },
+                {
+                  "kind": 21,
+                  "target": "tag",
+                  "tagName": "t"
+                },
+                {
+                  "kind": 22,
+                  "target": "tag",
+                  "tagName": "t"
+                }
+              ],
+              "suggestions": ["food", "drinks", "interior", "menu", "outside"]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

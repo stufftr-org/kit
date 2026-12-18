@@ -11,7 +11,7 @@ json-render and Zod are dependencies of this package only: `core`, `manifest`, p
 - **Scopes.** Every `StrPost` and every `StrDashboard` (a component with `scope`) has its own state, so two posts on one page (a feed's items, two forms side by side) don't share values.
   When the spec's root is a `StrPost`, the spec's state is the post's.
 - **Fields are bound by id.** Inside a post, a field (a component with `field`) is bound to `/post/<id>`, where `<id>` is its element id, with no `value` binding.
-  A post starts with each of its fields at `null`, so "is set" is `{ "$state": "/post/x", "neq": null }` (a bare `$state` would hide a `0`).
+  A post starts with each of its fields at `null` (while composing, at its schema's `default` when it has one), so "is set" is `{ "$state": "/post/x", "neq": null }` (a bare `$state` would hide a `0`).
   A field's own children are its own: a group draws its rows and its Add and Remove itself.
   Outside a post (a dashboard's filter), a field is bound like any component, with `$bindState`.
 - **The host's context is read-only at `/host`:**
@@ -55,7 +55,7 @@ No UI framework; usable by any renderer.
   It gives `undefined` when the element is hidden or missing; otherwise its resolved `props`, its two-way `bindings` (prop → state path), and the elements placed in its `children` and named `slots`.
   With `field`, its `value` is bound to `/post/<id>` (`fieldPath(id)`).
   A `repeat` is expanded into one scope per item, and a `visible` condition over `$item` filters the items.
-- `postFieldIds(spec, id, lookup)`: the fields of the post `id` (not inside another post or a field); `postState(ids)`: a post scope's starting state, every field `null`.
+- `postFieldIds(spec, id, lookup)`: the fields of the post `id` (not inside another post or a field); `postState(ids, spec?, compose?)`: a post scope's starting state, every field at its `startValue(spec, id, compose)` (its schema's `default` while composing, else `null`).
 - `MAX_SPEC_TEXT` (200 000 characters), `MAX_SPEC_ELEMENTS` (300) and `MAX_SPEC_DEPTH` (30): the limits for specs from anyone, carried over from #684's dashboards.
   The renderer doesn't draw an element deeper than `MAX_SPEC_DEPTH`, or one placed inside itself.
 - `RenderComponent`, `ComponentLookup`: what the renderer needs of an element type:
@@ -82,6 +82,7 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
   - `stubs`: registered types whose contract comes when they load; `loadSpecTypes(spec, built)` loads those a spec uses, before it is checked.
   - `actions`: `publish` and the registered actions that aren't a field's, with their params' contract.
 - `registeredCatalog()`: the catalog of what's registered now (`registeredContracts()`), built again after a registration.
+- `newElementProps(type)`: the props a new element starts with in an editor: a field plugin's element its value type and an empty `mapTo`, others none.
 - `specIssues(spec, built)`: every problem of a spec, as `SpecIssue { severity, code, path, message, detail? }`.
   - `catalog`: json-render's catalog check (an unknown type, an undeclared prop, a wrong value, an unknown action).
   - `structure`: json-render's `validateSpec` (a missing child, `visible` in the wrong place, …; the code in `detail`).
@@ -130,6 +131,9 @@ A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([
   Reads go through `fetchEvents`, so an app's local cache (`readThrough` of `@stufftr/local`) serves what it has and keeps what is loaded.
   Without `authors` it counts anyone's posts; the community's authors or the reader's web of trust as the default comes with #571.
 - `aggregateFilter(source, authors)`, `aggregateRows(events, source, post)` (values read with the post type's `mapTo`, the newest version of each post), `aggregateOutcome(aggregations, rows, post, capped)` are its parts.
+
+"Add" beside a list on an entity page is the action `composeLinked` (`params: { manifest, field }`, #698): a post of another type whose `field` links the viewed post (`/host/event`).
+Without a UI: `composeLinkedRequest(params, host)` (the `ComposeLinkedRequest`: `manifest`, `field`, and `link`, the viewed post's address, else its id; a reason as a string when it can't run) and `composeLinkedPrefill(post, request)` (the field filled with the link, a list for a field taking several).
 
 ## Editing a manifest (#697)
 
@@ -188,6 +192,8 @@ document.body.append(el);
   The default `publish` checks the post's fields, then gives its values to `publisher` (default `publishPost`) with `publishing`; for the root post it passes `post` and `output` too.
   What publishing refused is shown at the fields; the post element hears how it went (`str-post-status`, `{ state: 'publishing' | 'published' | 'refused', message? }`), and `str-post-published` (the events) bubbles from it after.
   An app's own `handlers.publish` replaces the default.
+- **`composeLinked`** dispatches `str-compose-linked` (`COMPOSE_LINKED_EVENT`, bubbling and composed) with the `ComposeLinkedRequest`; without `/host/event` the action fails.
+  `<str-compose-linked>` around the element opens the composer; an app's own `handlers.composeLinked` replaces the default.
 - Every field is drawn in a `<str-field-frame>`: its label, description and error around the field plugin's input (compose, edit) or view, or a native input for a built-in field (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`; a list of an enum as checkboxes).
   It takes `.field`, `.value`, `.error` and `.mode`, and fires the field's `str-value-changed`; parts `label`, `hint`, `input`, `error`.
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
@@ -233,22 +239,32 @@ Text around the JSON (an AI's answer) is ignored.
 It opens on "Elements", the page in `<str-spec-editor>`; "JSON" is the text itself, and the two follow each other.
 The preview draws it as a new post's form, a post being edited, or shown ("New post", "Editing", "Viewing": the host's `mode`).
 With `extends`, its parents are loaded (`loadParents`): the editor marks what's inherited, and the JSON keeps only the changes.
+Parents come from `resolve`, the app's own manifests by reference (an id or an address, e.g. its examples), then from relays.
 A page `loadForRender` can't load (a `fatal` issue) can't be published; spec issues (`presentation`) are shown and don't block it.
 
-Properties: `manifest` or `src` (where it starts), `relays`, `pubkey`, `auto-publish`, `messages` (`DEFAULT_DASHBOARD_COMPOSER_MESSAGES`).
+Properties: `manifest` or `src` (where it starts), `resolve`, `relays`, `pubkey`, `auto-publish`, `messages` (`DEFAULT_DASHBOARD_COMPOSER_MESSAGES`).
 Events: `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`, the event from `envelopeToEvent`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`).
 `checked` is a promise of the current check.
 Parts: `container`, `input`, `error`, `button`, `primary`, `content`.
 
 ### `<str-spec-editor>`
 
-A manifest's body edited element by element (#697), from `@stufftr/render/web`: the elements as a tree (pick one; Move up, Move down, Remove), a form to add an element of a registered type to the picked one (in a slot of its, with an id: by default `freeId`), and the picked element's props as a form from its catalog contract: a `<str-render>` of `propsForm`'s post, drawn with the field plugins, kept while it's typed into; the props it leaves out, and `visible`, `repeat` and `on`, as JSON. A value that doesn't parse stays in its control with the parser's message and changes nothing.
+A manifest's body edited element by element (#697), from `@stufftr/render/web`: the elements as a tree (pick one; Move up, Move down, Remove), a form to add an element of a registered type (a field plugin's too while only its stub is loaded) to the picked one (in a slot of its, with an id: by default `freeId`; a field starts with `newElementProps`: its plugin's value type and an empty `mapTo` to fill), and the picked element's props as a form from its catalog contract: a `<str-render>` of `propsForm`'s post, drawn with the field plugins, kept while it's typed into; the props it leaves out, and `visible`, `repeat` and `on`, as JSON. A value that doesn't parse stays in its control with the parser's message and changes nothing.
 Issues are shown at their element (a count in the tree, the list in its form), the others below the tree.
 
 Properties: `manifest` (as written), `parent` (the merged parents of its `extends`: elements are marked inherited, changed or added, and what's written is `ownChanges`), `issues` (from `loadForRender`), `issueText`, `catalog` (default the registered one), `messages` (`DEFAULT_SPEC_EDITOR_MESSAGES`).
 It fires `str-spec-change` (`{ manifest }`, the envelope as written) after each change.
 The renderer's body is edited; other bodies are kept.
 Parts: `container`, `button`, `input`, `error`.
+
+### `<str-compose-linked>`
+
+Opens the composer of a `composeLinked` request in a dialog: put it around the `<str-render>` (or `<str-post-form>`) of an entity page.
+It looks the post type up by id or address (`resolveManifestRef`: registered, else relays) and opens `<str-post-composer>` with the field linking the viewed post (`composeLinkedPrefill`); publishing closes it, and a post queued in the outbox (its files upload later) says so.
+`open(request)` opens it for a request from elsewhere; `composeLinkedHandler(target, host)` is `<str-render>`'s handler, for an app that builds its own.
+
+Properties: `relays`, `messages` (`DEFAULT_COMPOSE_LINKED_MESSAGES`).
+Parts: `message`, `error`, and the dialog's `dialog`, `header`, `button`.
 
 ### `<str-aggregate>`
 

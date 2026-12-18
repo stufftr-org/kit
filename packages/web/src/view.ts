@@ -17,7 +17,8 @@ import {
   eventEditors,
   suggestedUpdates,
 } from '@stufftr/manifest/eventUpdates';
-import { type NostrPostManifest, STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
+import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   authorDisplayName,
   fetchLinkedEvents,

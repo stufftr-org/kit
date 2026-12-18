@@ -1,0 +1,139 @@
+/**
+ * @stufftr/render/web - `composeLinked` (#698) in the browser: `<str-render>`'s default handler
+ * dispatches `str-compose-linked` with what to compose; `<str-compose-linked>`, around the lists
+ * of an entity page, opens that post type's composer in a dialog, its field linking the page.
+ */
+
+import type { ActionHandler } from '@json-render/core';
+import { resolveManifestRef } from '@stufftr/manifest/registered';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/dialog';
+import '@stufftr/web/composer';
+import { html, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import {
+  COMPOSE_LINKED_EVENT,
+  type ComposeLinkedRequest,
+  composeLinkedPrefill,
+  composeLinkedRequest,
+} from '../composeLinked';
+import type { HostState } from '../runtime';
+import {
+  type ComposeLinkedMessages,
+  DEFAULT_COMPOSE_LINKED_MESSAGES,
+} from './composeLinkedMessages';
+
+/**
+ * `<str-render>`'s handler of `composeLinked`: dispatches `str-compose-linked` from `target` with
+ * the request; throws (an action failure) when the params or the viewed post are missing
+ */
+export const composeLinkedHandler =
+  (target: EventTarget, host: () => HostState | undefined): ActionHandler =>
+  (params) => {
+    const request = composeLinkedRequest(params, host());
+    if (typeof request === 'string') throw new Error(request);
+    target.dispatchEvent(
+      new CustomEvent<ComposeLinkedRequest>(COMPOSE_LINKED_EVENT, {
+        detail: request,
+        bubbles: true,
+        composed: true,
+      })
+    );
+  };
+
+@customElement('str-compose-linked')
+export class StrComposeLinked extends StrElement {
+  static override styles = [...strStyles];
+
+  /** Relays to look up a post type named by address, and to publish to */
+  @property({ attribute: false }) relays?: string[];
+  @property({ attribute: false }) messages: Partial<ComposeLinkedMessages> = {};
+
+  @state() _request?: ComposeLinkedRequest;
+  /** The post type once looked up; null when it wasn't found */
+  @state() _post?: NostrPostManifest | null;
+  @state() _queued = false;
+
+  get _m(): ComposeLinkedMessages {
+    return { ...DEFAULT_COMPOSE_LINKED_MESSAGES, ...this.messages };
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener(COMPOSE_LINKED_EVENT, this._onRequest);
+  }
+
+  override disconnectedCallback(): void {
+    this.removeEventListener(COMPOSE_LINKED_EVENT, this._onRequest);
+    super.disconnectedCallback();
+  }
+
+  /** Opens the composer for a request, as `<str-render>` dispatches it inside */
+  _onRequest = (event: Event): void => {
+    const request = (event as CustomEvent<ComposeLinkedRequest>).detail;
+    event.stopPropagation();
+    void this.open(request);
+  };
+
+  /** Opens the composer of `request.manifest` with `request.field` linking `request.link` */
+  async open(request: ComposeLinkedRequest): Promise<void> {
+    this._request = request;
+    this._post = undefined;
+    this._queued = false;
+    const post = await resolveManifestRef(request.manifest, this.relays).catch(() => undefined);
+    if (this._request === request) this._post = post ?? null;
+  }
+
+  _close(): void {
+    this._request = undefined;
+    this._post = undefined;
+  }
+
+  _renderBody() {
+    const m = this._m;
+    const request = this._request;
+    if (!request) return nothing;
+    if (this._post === undefined)
+      return html`<p class="str-message" part="message">${m.loading}</p>`;
+    if (this._post === null)
+      return html`<p class="str-message str-error" part="error">${m.notFound}</p>`;
+    return html`<str-post-composer
+      auto-publish
+      .manifest=${this._post}
+      .relays=${this.relays}
+      .prefill=${composeLinkedPrefill(this._post, request)}
+      @str-post-published=${() => this._close()}
+      @str-post-queued=${() => {
+        this._close();
+        this._queued = true;
+      }}
+    ></str-post-composer>`;
+  }
+
+  override render() {
+    const m = this._m;
+    const name = this._post?.metadata?.name ?? this._request?.manifest ?? '';
+    return html`<slot></slot>
+      ${
+        this._queued
+          ? html`<p class="str-message str-info" part="message" role="status">${m.queued}</p>`
+          : nothing
+      }
+      <str-dialog
+        exportparts="dialog, header, button"
+        ?open=${!!this._request}
+        heading=${m.heading(name)}
+        .messages=${{ close: m.close }}
+        @close=${() => this._close()}
+      >
+        ${this._renderBody()}
+      </str-dialog>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-compose-linked': StrComposeLinked;
+  }
+}

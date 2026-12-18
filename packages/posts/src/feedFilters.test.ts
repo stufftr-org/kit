@@ -1,4 +1,4 @@
-import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
+import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
 import { buildFeedFilters, interactionFilters, manifestPostsFilter } from './feedFilters';
@@ -24,6 +24,18 @@ describe('manifestPostsFilter', () => {
 describe('buildFeedFilters', () => {
   it('asks for notes by default', () => {
     expect(buildFeedFilters({})).toMatchObject({ kinds: [1], limit: 20 });
+  });
+
+  it('asks once per link filter: posts linking any of them (#698)', () => {
+    const filters = buildFeedFilters({
+      kinds: [1],
+      tagFilters: { '#t': ['punk'] },
+      linkFilters: [{ '#a': ['30818:pk:page'] }, { '#i': ['osm:node/42'] }],
+    });
+    expect(filters).toEqual([
+      { kinds: [1], limit: 20, '#t': ['punk'], '#a': ['30818:pk:page'] },
+      { kinds: [1], limit: 20, '#t': ['punk'], '#i': ['osm:node/42'] },
+    ]);
   });
 });
 

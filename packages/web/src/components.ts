@@ -5,7 +5,7 @@
  * (`@stufftr/calendar/components`, …).
  */
 
-import { type ListSource, listTagFilters } from '@stufftr/manifest/listFilters';
+import { type ListSource, listLinkFilters, listTagFilters } from '@stufftr/manifest/listFilters';
 import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import './builtInFields';
@@ -149,12 +149,14 @@ const authors = {
 };
 /** Manifest ids: posts made with any of them */
 const manifests = { ...texts, description: 'Manifest ids: posts made with any of them' };
-/** What the posts link to: addresses (`#a`) or event ids */
+/** What the posts link to, any of them: addresses (`#a`), event ids (`#e`) or `i` values (#698) */
 const links = {
   anyOf: [text, texts],
   description:
-    'Addresses or event ids the posts link to (an entity page: `{"$state": "/host/event/address"}`)',
+    'Addresses, event ids or i values (NIP-73) the posts link to, any of them (an entity page: `{"$state": "/host/event/links"}`)',
 };
+/** A list's heading */
+const label = { type: 'string', description: "The list's heading" };
 
 /**
  * A list's filters as the element takes them: `tagFilters`, and the post type's address as its
@@ -163,7 +165,7 @@ const links = {
 const listProperties = (source: ListSource): Record<string, unknown> => {
   const given = Object.values(source).some((value) => value !== undefined);
   return {
-    ...(given ? { tagFilters: listTagFilters(source) } : {}),
+    ...(given ? { tagFilters: listTagFilters(source), linkFilters: listLinkFilters(source) } : {}),
     ...(typeof source.postType === 'string' ? { manifestRef: source.postType } : {}),
   };
 };
@@ -204,6 +206,7 @@ registerComponent({
   tagName: 'str-post-feed',
   load: () => import('./feed'),
   input: strictInput({
+    label,
     postType,
     authors,
     kinds: { type: 'array', items: { type: 'integer' } },
@@ -231,6 +234,7 @@ registerComponent({
   tagName: 'str-post-gallery',
   load: () => import('./gallery'),
   input: strictInput({
+    label,
     postType,
     authors,
     kinds: { type: 'array', items: { type: 'integer' } },

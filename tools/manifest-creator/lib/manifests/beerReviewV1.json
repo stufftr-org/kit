@@ -1,0 +1,282 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "beer-review-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Beer Review",
+    "description": "Review a beer entity — links to the wiki entity via `a` tag and copies all `i` tags for cross-platform lookup."
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "publishFormats": [
+                {
+                  "id": "note",
+                  "label": "Note",
+                  "kinds": [1],
+                  "default": true
+                },
+                {
+                  "id": "app-data",
+                  "label": "App Data",
+                  "kinds": [30078]
+                }
+              ],
+              "actions": [
+                {
+                  "id": "tasting_at-page",
+                  "action": "create-venue-page",
+                  "trigger": "beforePublish",
+                  "input": {
+                    "field": "tasting_at",
+                    "default": false
+                  }
+                },
+                {
+                  "id": "purchase_at-page",
+                  "action": "create-venue-page",
+                  "trigger": "beforePublish",
+                  "input": {
+                    "field": "purchase_at",
+                    "default": false
+                  }
+                }
+              ]
+            },
+            "children": [
+              "beer",
+              "beer_lists",
+              "rating",
+              "review",
+              "tasting_at",
+              "purchase_at",
+              "tags",
+              "media"
+            ]
+          },
+          "beer": {
+            "type": "StrEntity",
+            "props": {
+              "label": "Beer",
+              "type": "ref[]",
+              "schema": {
+                "maxItems": 1
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 30078,
+                  "target": "tag",
+                  "tagName": "a"
+                }
+              ],
+              "entityManifest": "beer-entity-v1"
+            },
+            "children": []
+          },
+          "beer_lists": {
+            "type": "StrList",
+            "props": {
+              "label": "Save the beer to lists",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "lists"
+                }
+              ],
+              "saveField": "beer"
+            },
+            "children": []
+          },
+          "rating": {
+            "type": "StrStars",
+            "props": {
+              "label": "Rating",
+              "description": "Your overall impression",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "rating"
+                },
+                {
+                  "kind": 30078,
+                  "target": "tag",
+                  "tagName": "rating"
+                }
+              ],
+              "showNumber": true
+            },
+            "children": []
+          },
+          "review": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Review",
+              "placeholder": "Your tasting notes...",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "content"
+                },
+                {
+                  "kind": 30078,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "tasting_at": {
+            "type": "StrVenue",
+            "props": {
+              "label": "Tasted at",
+              "description": "Where you had it: search OpenStreetMap; its venue page is created or linked",
+              "type": "geo[]",
+              "schema": {
+                "maxItems": 1
+              },
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 1,
+                  "target": "content"
+                },
+                {
+                  "kind": 30078,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "tasting_at"
+                }
+              ],
+              "providers": ["osm"],
+              "linkOnly": true,
+              "wikiEntity": "venue-entity-v1"
+            },
+            "children": []
+          },
+          "purchase_at": {
+            "type": "StrVenue",
+            "props": {
+              "label": "Purchased at",
+              "description": "Where you bought it, if you did: search OpenStreetMap; its venue page is created or linked",
+              "type": "geo[]",
+              "schema": {
+                "maxItems": 1
+              },
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 1,
+                  "target": "content"
+                },
+                {
+                  "kind": 30078,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "purchase_at"
+                }
+              ],
+              "providers": ["osm"],
+              "linkOnly": true,
+              "wikiEntity": "venue-entity-v1"
+            },
+            "children": []
+          },
+          "tags": {
+            "type": "StrHashtag",
+            "props": {
+              "label": "Tags",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "t"
+                },
+                {
+                  "kind": 30078,
+                  "target": "tag",
+                  "tagName": "t"
+                }
+              ],
+              "attachTo": "review",
+              "suggestions": [
+                "hoppy",
+                "crisp",
+                "smooth",
+                "bitter",
+                "sweet",
+                "fruity",
+                "crafted",
+                "seasonal"
+              ]
+            },
+            "children": []
+          },
+          "media": {
+            "type": "StrMedia",
+            "props": {
+              "label": "Beer Photo",
+              "type": "string[]",
+              "schema": {
+                "maxItems": 2
+              },
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "r"
+                },
+                {
+                  "kind": 30078,
+                  "target": "tag",
+                  "tagName": "r"
+                }
+              ],
+              "attachTo": "review",
+              "accept": ["image/*"],
+              "expandable": true
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

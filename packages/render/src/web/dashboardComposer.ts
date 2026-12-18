@@ -5,7 +5,8 @@
  * address) starts from one. Publish signs and publishes it (`relays`, default the user's) and fires
  * `str-post-published` (detail: the event); without `auto-publish` it fires `str-post-submit`
  * (detail `{ event, manifest }`) for the app to publish. `str-post-form-change` (detail
- * `{ manifest, issues }`) follows every check. Parts: `container`, `input`, `error`, `button`,
+ * `{ manifest, issues }`) follows every check. `.resolve` gives the app's own manifests (parents
+ * by id, e.g. its examples) before relays. Parts: `container`, `input`, `error`, `button`,
  * `primary`, `content`.
  */
 
@@ -87,10 +88,15 @@ interface Checked {
 }
 
 /** The text's manifest and what's wrong with it; prose around the JSON is ignored */
-async function check(text: string, relays?: string[]): Promise<Checked> {
+async function check(
+  text: string,
+  relays?: string[],
+  known?: (ref: string) => Promise<Envelope | undefined>
+): Promise<Checked> {
   const found = findJsonObject(text);
   if (!found.success) return { issues: [], problem: found.error.message };
-  const resolve = (ref: string) => fetchManifestAt(ref, relays);
+  const resolve = async (ref: string) =>
+    (await known?.(ref)) ?? (await fetchManifestAt(ref, relays));
   const [loaded, parent] = await Promise.all([
     loadForRender(found.data, { resolve }),
     loadParents(found.data, resolve).catch(() => undefined),
@@ -114,6 +120,11 @@ export class StrDashboardComposer extends StrElement {
   @property() pubkey?: string;
   @property({ type: Array }) relays?: string[];
   @property({ attribute: false }) messages?: Partial<DashboardComposerMessages>;
+  /**
+   * The app's manifests by reference (an id or an address), before relays: parents of `extends`
+   * the app has itself, e.g. its examples
+   */
+  @property({ attribute: false }) resolve?: (ref: string) => Promise<Envelope | undefined>;
 
   @state() _text = textOf(EXAMPLE);
   @state() _checked: Checked = { issues: [] };
@@ -175,7 +186,7 @@ export class StrDashboardComposer extends StrElement {
   _check(): void {
     clearTimeout(this._timer);
     const run = ++this._checks;
-    this.checked = check(this._text, this.relays).then((checked) => {
+    this.checked = check(this._text, this.relays, this.resolve).then((checked) => {
       if (run !== this._checks) return;
       this._checked = checked;
       this._emit('str-post-form-change', { manifest: checked.manifest, issues: checked.issues });

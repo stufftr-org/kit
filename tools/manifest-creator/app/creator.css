@@ -140,3 +140,19 @@ input[type="checkbox"] {
     gap: var(--str-space-4);
   }
 }
+
+.example-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--str-space-3);
+  margin-bottom: var(--str-space-4);
+}
+
+.example-picker .str-field {
+  flex: 1 1 16rem;
+}
+
+.manifest-composer {
+  margin-bottom: var(--str-space-6);
+}

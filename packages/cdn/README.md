@@ -190,10 +190,11 @@ The bundle re-exports utilities for advanced usage:
 **Core**
 
 - `validateManifest`, `getFieldsByKind`, `getUsedKinds`, `findFieldById`, `getRequiredFields`
-- `fieldLabel(field)`, `fieldDescription(field)`: a field's label and description (see [MANIFEST.md](../../MANIFEST.md#field-metadata))
+- `fieldLabel(field)`, `fieldDescription(field)`: a field's label and description (see [MANIFEST.md](../../MANIFEST.md#fields))
 - `fieldOptionLabel(field, value)`, `groupFieldOptions(field)`, `matchFieldOption(field, text)`: an enum field's option labels and groups, and the option a stored text stands for (see [MANIFEST.md](../../MANIFEST.md#enum-options))
 - `coordinateEvents`, `validateFormData`
-- `loadManifest(raw)`, `loadManifestJson(text)`: a published manifest (format 2, `MANIFEST_FORMAT`) checked and expanded, with its issues; `composable(manifest)`: whether a composer may publish with it; `registerManifestPart(part)`; `manifestContent(manifest)`: what's published (see [MANIFEST.md](../../MANIFEST.md#loading-and-issues))
+- `loadEnvelope(raw, { parents })`, `loadEnvelopeJson(text)`: a manifest (an envelope) checked and merged over its parents, with its issues and, for a post type, its `post` as composers and views take it; `resolveEnvelope(raw, resolve)` looks the parents up first; `builtInPost(envelope)`: the post of one written in code; `envelopeToEvent(envelope)`, `eventToEnvelope(event)`, `isPostType(envelope)` (see [MANIFEST.md](../../MANIFEST.md#loading-and-issues))
+- `loadManifest(raw)`: a post (`NostrPostManifest`) checked, with its issues; `composable(manifest)`: whether a composer may publish with it; `registerManifestPart(part)`
 - `evaluateRule(rule, data)`: a [rule](../../MANIFEST.md#rules) (JSON Logic subset); `aggregate(aggregations, rows)`: [aggregations](../../MANIFEST.md#aggregations)
 
 **Plugins** (fields, views, actions, components by id; see [PLUGINS.md](../../PLUGINS.md))
@@ -246,14 +247,14 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `formatMarkdown({ text, start, end }, format)`: a text box's selection made bold, italic, … in Markdown (or not anymore); `shortcutFormat(keyEvent)` gives the format of Ctrl/⌘ B, I, E, K, Shift X
 - `MARKDOWN_FORMATS`, `MARKDOWN_FORMAT_INFO`, `DEFAULT_MARKDOWN_TOOLBAR_MESSAGES`: the formats, each one's icon, shortcut and group, and their names, for a toolbar of your own (`<str-markdown-toolbar>` is the elements' one)
 
-- `ARTICLE_MANIFEST`: a long-form article (kind 30023): title, summary, image, Markdown text, topics, `published_at` (the first publishing, kept by edits)
+- `ARTICLE_ENVELOPE`, the article manifest, and `ARTICLE_MANIFEST`, its post as headless code reads it: a long-form article (kind 30023): title, summary, image, Markdown text, topics, `published_at` (the first publishing, kept by edits)
 - `<str-article address>`: one article by address, formatted (also how a post linking one shows it); `thread` for its comments and reactions
 - `articleFilter({ authors?, topics?, limit? })`, `articleCard(event)`, `isArticleAddress`, `ARTICLE_KIND`
 - `<str-post-address address .manifest>` (web): any addressable event by address, shown with a manifest; `thread`, `editable`, `hide-sections`
 
 **Calendars** (NIP-52, see [calendar](../calendar/README.md))
 
-- `CALENDAR_EVENT_MANIFEST`: calendar event, all-day or timed by publish format
+- `CALENDAR_EVENT_ENVELOPE`: the calendar event manifest, all-day or timed by publish format; `CALENDAR_EVENT_MANIFEST`: its post, as headless code reads it
 - Agenda: `agendaFilters(query)` (an agenda's relay filters), `agendaFilter(window)`, `groupEventsByDay(events, window)`, `eventTiming(event)`, `eventDates(timing, tzid?)`, `eventTimeZone(event, window)` (with the window's `eventZones`, events in their own zone, or the one guessed from their place), `windowDates(window)`, `shiftWindow(window, steps)`, `AgendaWindow`
 - Months: `monthWindow(month)`, `monthGrid(month)`, `shiftMonth(month, steps)`, `formatMonth(month)`
 - RSVP (kind 31925): `fetchRsvps(addresses)`, `publishRsvp(address, status)`, `summarizeRsvps(events, address)`, `rsvpEvent(address, status, pubkey)`, `RsvpStatus`; `rsvpsByFilter(pubkey)`, `fetchRsvpsBy(pubkey)`, `answersByAddress(events)`: one person's answers by event address
@@ -346,7 +347,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `composerOptionsManifest(postType?)`: the composer's attributes as a manifest, read from the component itself (an attribute added later shows up by itself): a checkbox per yes/no one, a text input per text one, a list one per line, and with a post type a "Fixed" and "Hidden" checkbox per field of it; per-post ones stay out (`NOT_PRESET_OPTIONS`).
   Show it with `<str-post-fields>`; `composerOptionsFromForm(value)` and `composerOptionsToForm(options)` turn its values into a preset's `composer` and back.
   Labels: `COMPOSER_OPTION_LABELS`, else the attribute's name.
-  `STANDARD_KIND1_POST_MANIFEST`: the plain note's manifest
+  `STANDARD_KIND1_POST_ENVELOPE`: the plain note's manifest; `STANDARD_KIND1_POST_MANIFEST`: its post, as headless code reads it
 
 **Installable app** (`split/pwa.js`; [@stufftr/pwa](../pwa/README.md))
 
@@ -394,7 +395,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 
 **Wiki (NIP-54)**: see [packages/wiki](../wiki/README.md)
 
-- `WIKI_KIND`, `DEFAULT_WIKI_RELAYS`, `STANDARD_WIKI_MANIFEST`
+- `WIKI_KIND`, `DEFAULT_WIKI_RELAYS`, `STANDARD_WIKI_ENVELOPE` (the standard wiki post type) and `STANDARD_WIKI_MANIFEST` (its post)
 - `manifestToWikiEvent`, `wikiEventToManifestData`, `unmappedTableRows`, `buildWikiATag`, `extractExternalIds`, `externalIdLink`, `entityLinks`, `manifestLinks`, `normalizeDTag`
 - `defaultResolver`, `collectEntityATags`, `fetchEntityVersions`, `checkEntityDTag`
 - `registerManifest`, `getManifest`, `resolveManifestRef`: entity manifests by id, inline, or by a published manifest's `30078:` address

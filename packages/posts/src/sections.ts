@@ -44,6 +44,26 @@ export const sectionTarget = (events: readonly SignedEvent[]): SectionTarget => 
   ],
 });
 
+/**
+ * The viewed post as a page's host gives it (`/host/event` of `@stufftr/render`, #698): its
+ * address and id (the newest version's), and `links`, what posts linking it link: its addresses,
+ * ids and `i` links (`sectionTarget`)
+ */
+export function hostEventOf(events: readonly SignedEvent[]): {
+  address?: string;
+  id?: string;
+  links: string[];
+} {
+  const newest = [...events].sort((a, b) => b.created_at - a.created_at)[0];
+  const target = sectionTarget(events);
+  const address = newest ? addressOf(newest) : undefined;
+  return {
+    ...(address ? { address } : {}),
+    ...(newest ? { id: newest.id } : {}),
+    links: [...target.addresses, ...target.ids, ...target.links],
+  };
+}
+
 /** How many posts to ask relays for: more when the section filters or counts on the client */
 export const sectionReadLimit = (section: PostSection): number =>
   section.view === 'gallery' || section.aggregate?.length || section.dTagSuffix || section.role

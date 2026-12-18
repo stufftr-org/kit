@@ -12,6 +12,7 @@
  * state. `StrAggregate` (`str-aggregate`): numbers over the posts of a source.
  */
 
+import { registerAction } from '@stufftr/plugins/actions';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 
 const text = { type: 'string' };
@@ -123,9 +124,13 @@ registerComponent({
   viewOnly: true,
   input: strictInput(
     {
+      label: { ...text, description: "The numbers' heading" },
       postType,
       manifests: texts,
-      links: { anyOf: [text, texts] },
+      links: {
+        anyOf: [text, texts],
+        description: 'Addresses, event ids or i values the posts link to, any of them (#698)',
+      },
       authors: people,
       kinds: { type: 'array', items: { type: 'integer' } },
       tags,
@@ -138,9 +143,36 @@ registerComponent({
     },
     {
       required: ['aggregate'],
-      bindable: ['postType', 'manifests', 'links', 'authors', 'kinds', 'tags', 'relays', 'result'],
+      bindable: [
+        'label',
+        'postType',
+        'manifests',
+        'links',
+        'authors',
+        'kinds',
+        'tags',
+        'relays',
+        'result',
+      ],
     }
   ),
   output: object({ result: { type: 'object' } }),
   events: { result: 'str-aggregate-change' },
+});
+
+/**
+ * "Add" beside a list on an entity page (#698): a post of another type linking the viewed page,
+ * format 2's section `add`. `<str-render>` dispatches it as `str-compose-linked` with the page from
+ * `/host/event`; `<str-compose-linked>` opens that post type's composer with `field` linking it
+ */
+registerAction({
+  id: 'composeLinked',
+  label: 'Add',
+  input: object(
+    {
+      manifest: { ...text, description: "The post type: its manifest's id or address" },
+      field: { ...text, description: 'Its field that links the viewed page' },
+    },
+    ['manifest', 'field']
+  ),
 });

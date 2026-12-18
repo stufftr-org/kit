@@ -15,7 +15,7 @@ A domain package next to `@stufftr/wiki`: the date field itself is [`@stufftr/pl
 import { CALENDAR_EVENT_MANIFEST, agendaFilters, groupEventsByDay } from '@stufftr/calendar';
 ```
 
-`CALENDAR_EVENT_MANIFEST` is ready to use: `<str-post-composer .manifest=${CALENDAR_EVENT_MANIFEST}>`.
+`CALENDAR_EVENT_ENVELOPE` is the calendar event manifest, `CALENDAR_EVENT_MANIFEST` its post as headless code reads it (`builtInPost` of `@stufftr/manifest/envelopeLoader`), ready to use: `<str-post-composer .manifest=${CALENDAR_EVENT_MANIFEST}>`.
 All-day or timed is its publish format.
 Its fields use the `date`, `venue`, `profile`, `media` and `hashtag` plugins: import their stubs (`@stufftr/plugin-date/stub`, `@stufftr/plugin-venue/stub`; `@stufftr/web` registers `profile`, `media` and `hashtag`, the CDN bundle all of them) and the composer loads them.
 Its **Source** field marks an event imported from a page (NIP-48 `["proxy", <url>, "web"]`, plus the page as an `r` link, which relays can query); views show "Imported from <site>".
@@ -167,7 +167,7 @@ It is the kind view of 31922/31923, so a post linking an event (`nostr:naddr…`
 | `manifest`, `relays` | Default `CALENDAR_EVENT_MANIFEST` and the default relays |
 | `thread`             | The event's own page: also its comments, reactions and update comments (a `<str-post-feed>` of the one event) |
 | `editable`           | An Edit button: the author republishes the event, anyone else suggests the changes as an update comment (applied for the event's editors) |
-| `hide-sections`      | With `thread`, the manifest's `view.sections` show below the event, e.g. the photos and videos of the event and its comments (`<str-post-sections>`, see [MANIFEST.md](../../MANIFEST.md#sections)); a section's "Add" gets the event's address (`31922\|31923:<pubkey>:<d-tag>`) in its `field`; `hide-sections` hides them |
+| `hide-sections`      | With `thread`, the manifest's `view.sections` show below the event, e.g. the photos and videos of the event and its comments (`<str-post-sections>`, see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)); a section's "Add" gets the event's address (`31922\|31923:<pubkey>:<d-tag>`) in its `field`; `hide-sections` hides them |
 
 ### Section view `agenda`
 
