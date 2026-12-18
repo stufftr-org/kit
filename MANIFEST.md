@@ -859,9 +859,10 @@ It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were n
 - **The host's context** is read-only at `/host`: `mode`, `user` (`pubkey`), `signedIn`, `screen` (`width`, `height`), `event` (on an entity page, the post viewed).
   There are no values per screen size: give two elements a `visible` each, e.g. `{ "$state": "/host/screen/width", "gte": 700 }`.
   `visible` is presentation only: anyone can read a published page.
-- **Lists** (`StrFeed`, `StrAgenda`, `StrAggregate`) take the keys of format 2's `view.sections` as props, each bindable: `postType` (a manifest's address: posts carrying its label), `manifests` (manifest ids), `links` (addresses or ids the posts link to: on an entity page `{ "$state": "/host/event/address" }`), `authors` (pubkeys or lists of people), `kinds`, `tags`.
+- **Lists** (`StrFeed`, `StrGallery`, `StrAgenda`, `StrAggregate`) take the keys of format 2's `view.sections` as props, each bindable: `postType` (a manifest's address: posts carrying its label), `manifests` (manifest ids), `links` (addresses or ids the posts link to: on an entity page `{ "$state": "/host/event/address" }`), `authors` (pubkeys or lists of people), `kinds`, `tags`.
   They show posts and have no part in composing one: in compose mode they are drawn as nothing.
-- **Removable filters** (#700): the reader of a `StrFeed` or `StrAgenda` can remove and change the filters that scope it to a community (`authors`, the area `#g`, the topic `t`, `calendar`), to see beyond it, and reset them; never the structural ones (`links`, `postType`, `manifests`, `kinds`).
+- **`StrGallery`** is a `StrFeed` shown as its posts' photos and videos (format 2's `gallery` view); `self` (an address or id, e.g. `{ "$state": "/host/event/address" }`) puts that post's own media first, as a section's `self: true` did.
+- **Removable filters** (#700): the reader of a `StrFeed`, `StrGallery` or `StrAgenda` can remove and change the filters that scope it to a community (`authors`, the area `#g`, the topic `t`, `calendar`), to see beyond it, and reset them; never the structural ones (`links`, `postType`, `manifests`, `kinds`).
   The change stays in the list, not in the page's state.
   `"lockFilters": true` (or names, e.g. `["authors"]`) keeps them; the host app's lock (`/host/lockFilters`) wins over the manifest's.
 - **Tabs** are `StrTabs` with `StrTab` children (`label`, `icon`, `disabled`); each tab can have `visible` and be changed by `extends`; `selected` is the shown tab's element id.

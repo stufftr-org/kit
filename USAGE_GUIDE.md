@@ -498,6 +498,8 @@ A list that isn't found or is empty shows no posts.
 Only public items are read.
 `<str-calendar-agenda>` takes the same; `resolvePeople(source)` of `@stufftr/signer` resolves one in code.
 
+`<str-post-gallery>` (`@stufftr/web/gallery`) is the same feed shown as its posts' photos and videos (`<str-media-gallery>`; import `@stufftr/plugin-media/stub` or `/web` so it loads); `self` (an address or event id) puts that post's own media first.
+
 <a id="removable-filters"></a>
 **Removable filters (#700):** with `filter-bar`, a feed shows its scope as chips the reader can remove (×) and add to, to see beyond a community: `authors` (People), the area (`#g`) and the topic (`#t`); a list's structural filters (the post it's about, `#a`/`#e`, kinds) are never shown.
 The reader's change is the feed's own: its props stay as given, and "Reset to the community" goes back to them.

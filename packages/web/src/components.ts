@@ -178,6 +178,21 @@ export const lockFilters = {
     'Filters the reader may not remove or change: true for all, or names of authors, area, topic, calendar',
 };
 
+/** A feed's or gallery's element properties: format 2's section keys as relay filters, the bar */
+const feedProperties = ({
+  tags,
+  postType: type,
+  manifests: ids,
+  links: linked,
+  manifest: manifestRef,
+  ...input
+}: Record<string, unknown>): Record<string, unknown> => ({
+  ...input,
+  filterBar: true,
+  ...listProperties({ postType: type, manifests: ids, links: linked, tags }),
+  ...(manifestRef === undefined ? {} : { manifestRef }),
+});
+
 const tags = {
   type: 'object',
   additionalProperties: { anyOf: [text, texts] },
@@ -207,19 +222,37 @@ registerComponent({
     lockFilters,
   }),
   viewOnly: true,
-  properties: ({
+  properties: feedProperties,
+});
+
+// The same list as str-feed, shown as its posts' photos and videos (#696)
+registerComponent({
+  id: 'str-gallery',
+  tagName: 'str-post-gallery',
+  load: () => import('./gallery'),
+  input: strictInput({
+    postType,
+    authors,
+    kinds: { type: 'array', items: { type: 'integer' } },
+    ids: texts,
     tags,
-    postType: type,
-    manifests: ids,
-    links: linked,
-    manifest: manifestRef,
-    ...input
-  }) => ({
-    ...input,
-    filterBar: true,
-    ...listProperties({ postType: type, manifests: ids, links: linked, tags }),
-    ...(manifestRef === undefined ? {} : { manifestRef }),
+    search: text,
+    since: { type: 'integer' },
+    until: { type: 'integer' },
+    limit: { type: 'integer', minimum: 1, maximum: 500 },
+    manifests,
+    links,
+    manifest,
+    self: {
+      type: 'string',
+      description:
+        'An address or event id whose own media come first, e.g. the viewed post on an entity page (/host/event)',
+    },
+    relays: texts,
+    lockFilters,
   }),
+  viewOnly: true,
+  properties: feedProperties,
 });
 
 registerComponent({

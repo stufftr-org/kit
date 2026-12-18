@@ -12,6 +12,10 @@
       "types": "./dist/composer.d.ts",
       "import": "./dist/composer.js"
     },
+    "./gallery": {
+      "types": "./dist/gallery.d.ts",
+      "import": "./dist/gallery.js"
+    },
     "./list-filters": {
       "types": "./dist/listFilters.d.ts",
       "import": "./dist/listFilters.js"
