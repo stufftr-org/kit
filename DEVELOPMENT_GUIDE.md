@@ -2,7 +2,8 @@
 
 ## Project Overview
 
-**stufftr** is a Plugin + Manifest Architecture for creating and viewing complex Nostr content. It uses layered architecture where different packages handle specific concerns.
+**stufftr** is a Plugin + Manifest Architecture for creating and viewing complex Nostr content.
+It uses layered architecture where different packages handle specific concerns.
 
 **Tagline:** Manifest-Driven UI Engine for Structured Nostr Content  
 **Status:** All core packages complete ✅
@@ -54,12 +55,14 @@
 **Location:** `packages/manifest/`, `packages/core/`  
 **Status:** Complete - Production ready
 
-**Purpose:** Pure TypeScript event coordination (`manifest`), on a base without dependencies
-(`core`: Nostr events and NIP helpers under `/nostr/*`, plain helpers under `/helpers/*`; ADR-0011)
+**Purpose:** Pure TypeScript event coordination (`manifest`), on a base without dependencies (`core`: Nostr events and NIP helpers under `/nostr/*`, plain helpers under `/helpers/*`; ADR-0011)
 
 **Key Files (`packages/manifest/src`):**
 
-- `types.ts` - Type system (PostField, NostrTarget, FieldVisibility, etc.)
+- `envelope.ts` - The manifest format: the envelope around json-render specs (`Envelope`, its JSON Schema)
+- `envelopeLoader.ts` - Loading an envelope (`loadEnvelope`, `resolveEnvelope`, `builtInPost`): merging, issues, and the post headless code reads
+- `envelopeNostr.ts` - Envelopes as kind 30078 events (`envelopeToEvent`, `eventToEnvelope`)
+- `types.ts` - Type system of the loaded post (NostrPostManifest, PostField, NostrTarget, etc.)
 - `manifest.ts` - Manifest validation
 - `coordinator.ts` - Event coordination and field defaults
 - `lookup.ts` - Finding a manifest on relays and a post's manifest
@@ -71,7 +74,7 @@
 - ✅ Manifest validation
 - ✅ Form data validation with type checking
 - ✅ Default values (manifest-level defaults: the value schema's `default`)
-- ✅ Field visibility (hidden/visible/readonly in edit/view)
+- ✅ Showing and hiding fields (an element's `visible`, json-render conditions)
 - ✅ extraTagsFn hook for plugin tag emission
 - ✅ Geohash prefix tag expansion (NIP-52)
 - ✅ Hashtag auto-extraction from Kind 1 content
@@ -89,10 +92,7 @@
 - ✅ NIP-07 extension detection and fallback retry (up to 10x)
 - ✅ Event signing
 - ✅ Event publishing to relays
-- ✅ Event fetching from relays with filters: one shared connection per relay (applesauce-relay,
-  ADR-0015; publishing uses it too), a session cache
-  answering first (the relays still asked), the first answer then the rest (`waitForAll` with a settle
-  time; `complete` for reads a write builds on)
+- ✅ Event fetching from relays with filters: one shared connection per relay (applesauce-relay, ADR-0015; publishing uses it too), a session cache answering first (the relays still asked), the first answer then the rest (`waitForAll` with a settle time; `complete` for reads a write builds on)
 
 #### 3. **@stufftr/plugins** ✅ (Registry + Types)
 
@@ -125,7 +125,7 @@
 
 - ✅ Automatic plugin loading on tag names
 - ✅ Manifest-driven form generation
-- ✅ Field visibility enforcement
+- ✅ Showing and hiding fields (`visible`)
 - ✅ Readonly field rendering with view plugin
 - ✅ Dark mode support
 - ✅ Shadow DOM styling
@@ -381,104 +381,95 @@ pnpm typecheck
 
 ### 4. Continuous Integration and Dependency Updates
 
-- **CI** (`.github/workflows/ci.yml`): every pull request and every push to `main` runs
-  `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm build`, `pnpm typecheck`, `pnpm test` and
-  `pnpm test:e2e`. Run the same before pushing.
-- **GitHub Pages** (`.github/workflows/cdn.yml`): every push to `main` deploys `pnpm build:pages`
-  (`scripts/build-pages-preview.mjs`: the CDN bundle, every example and the manifest creator) to
-  stufftr-org.github.io/kit/, with `PAGES_BASE_PATH=/kit` for the Next.js apps. PR
-  previews (`pr-preview.yml`) deploy the same build at an nsite's root, so a new example added to
-  the script shows up in both.
-- **nsite** (`.github/workflows/nsite.yml`): every push to `main` also publishes that build as an
-  named nsite (`kit`, under the `NSITE_SEC` key) and gigs as its own (`gigs`). It and the
-  previews deploy through the reusable `nsite-deploy.yml`, which other repositories can call
-  (packages/cdn/README.md, "Deploying an nsite from another repository").
-- **Dependabot** (`.github/dependabot.yml`): weekly PRs for npm updates of the root and every
-  workspace (minor and patch updates grouped into one PR, a PR per major update), monthly for the
-  workflows' actions; labelled `dependencies`. CI checks each. Security alerts and security-fix PRs
-  are switched on in the repository settings (Code security).
+- **CI** (`.github/workflows/ci.yml`): every pull request and every push to `main` runs `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm build`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e`.
+  Run the same before pushing.
+- **GitHub Pages** (`.github/workflows/cdn.yml`): every push to `main` deploys `pnpm build:pages` (`scripts/build-pages-preview.mjs`: the CDN bundle, every example and the manifest creator) to stufftr-org.github.io/kit/, with `PAGES_BASE_PATH=/kit` for the Next.js apps.
+  PR previews (`pr-preview.yml`) deploy the same build at an nsite's root, so a new example added to the script shows up in both.
+- **nsite** (`.github/workflows/nsite.yml`): every push to `main` also publishes that build as an named nsite (`kit`, under the `NSITE_SEC` key) and gigs as its own (`gigs`).
+  It and the previews deploy through the reusable `nsite-deploy.yml`, which other repositories can call (packages/cdn/README.md, "Deploying an nsite from another repository").
+- **Dependabot** (`.github/dependabot.yml`): weekly PRs for npm updates of the root and every workspace (minor and patch updates grouped into one PR, a PR per major update), monthly for the workflows' actions; labelled `dependencies`.
+  CI checks each.
+  Security alerts and security-fix PRs are switched on in the repository settings (Code security).
 
 ## Manifest Examples
+
+Manifests are envelopes around a json-render spec ([MANIFEST.md](./MANIFEST.md#the-envelope)); these show the spec's elements, with `field` a helper for a field element:
+
+```typescript
+const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
+
+// Each envelope: { $schema: "stufftr:manifest@0.1.0", id, version, metadata,
+//   body: [{ format: "json-render@0.24", spec: { root: "post", elements } }] }
+```
 
 ### Example 1: Restaurant Review
 
 ```typescript
-const restaurantReviewManifest: NostrPostManifest = {
-  id: "restaurant-review-v1",
-  version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [1, 30078], default: true },
-  ],
-  fields: [
-    {
-      id: "reviewText",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 1, target: "content" }],
-      required: true,
-    },
-    {
-      id: "rating",
-      type: "number",
-      uiPlugin: "stars",
-      input: { value: { schema: { minimum: 1, maximum: 5 } } },
-      mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
-      required: true,
-    },
-    {
-      id: "venueName",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30078, target: "content", path: "venue.name" }],
-      required: true,
-    },
-    {
-      id: "location",
-      type: "geo",
-      uiPlugin: "map",
-      mapTo: [{ kind: 30078, target: "content", path: "venue.location" }],
-    },
-  ],
+const elements = {
+  post: {
+    type: "StrPost",
+    props: { publishFormats: [{ id: "default", label: "Default", kinds: [1, 30078], default: true }] },
+    children: ["reviewText", "rating", "venueName", "location"],
+  },
+  reviewText: field("StrMarkdown", {
+    label: "Review",
+    type: "string",
+    mapTo: [{ kind: 1, target: "content" }],
+    required: true,
+  }),
+  rating: field("StrStars", {
+    label: "Rating",
+    type: "number",
+    schema: { minimum: 1, maximum: 5 },
+    mapTo: [{ kind: 1, target: "tag", tagName: "rating" }],
+    required: true,
+  }),
+  venueName: field("StrText", {
+    label: "Venue",
+    type: "string",
+    mapTo: [{ kind: 30078, target: "content", path: "venue.name" }],
+    required: true,
+  }),
+  location: field("StrGeo", {
+    label: "Location",
+    type: "geo",
+    mapTo: [{ kind: 30078, target: "content", path: "venue.location" }],
+  }),
 };
 ```
 
 ### Example 2: Article with Media
 
 ```typescript
-const articleManifest: NostrPostManifest = {
-  id: "article-v1",
-  version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [30023, 1], default: true },
-  ],
-  fields: [
-    {
-      id: "title",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
-      required: true,
-    },
-    {
-      id: "content",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 30023, target: "content" }],
-      required: true,
-    },
-    {
-      id: "coverImage",
-      type: "string",
-      uiPlugin: "media",
-      mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
-    },
-    {
-      id: "socialText",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 1, target: "content" }],
-    },
-  ],
+const elements = {
+  post: {
+    type: "StrPost",
+    props: { publishFormats: [{ id: "default", label: "Default", kinds: [30023, 1], default: true }] },
+    children: ["title", "content", "coverImage", "socialText"],
+  },
+  title: field("StrText", {
+    label: "Title",
+    type: "string",
+    mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
+    required: true,
+  }),
+  content: field("StrMarkdown", {
+    label: "Text",
+    type: "string",
+    mapTo: [{ kind: 30023, target: "content" }],
+    required: true,
+  }),
+  coverImage: field("StrMedia", {
+    label: "Cover image",
+    type: "string[]",
+    schema: { maxItems: 1 },
+    mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
+  }),
+  socialText: field("StrText", {
+    label: "Note",
+    type: "string",
+    mapTo: [{ kind: 1, target: "content" }],
+  }),
 };
 ```
 
@@ -506,11 +497,11 @@ const articleManifest: NostrPostManifest = {
 
 ### Phase 1: Core Engine ✅ COMPLETE
 
-- [x] Type definitions (PostField, NostrTarget, FieldVisibility)
+- [x] Type definitions (Envelope, NostrPostManifest, PostField, NostrTarget)
 - [x] Manifest validation with comprehensive error messages
 - [x] EventCoordinator with multi-event splitting
 - [x] Default values at field level (the value schema's `default`)
-- [x] Field visibility (hidden/visible/readonly)
+- [x] Showing and hiding fields (`visible`), readonly fields (`readonlyFields`)
 - [x] Plugin hook support (extraTags, resolveFromTags)
 - [x] Geohash prefix tag expansion (NIP-52)
 - [x] Hashtag auto-extraction from content

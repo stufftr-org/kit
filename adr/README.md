@@ -1,11 +1,15 @@
 # Architecture decision records
 
-One file per decision that is costly to reverse: what was decided, why, and what follows from it. Small points stay in their issues.
+One file per decision that is costly to reverse: what was decided, why, and what follows from it.
+Small points stay in their issues.
 
 - **Issues are the list of work; ADRs hold decisions.** An issue links the ADR ("decided, see ADR-0010") instead of repeating it, so the decision text lives in one place.
-- **Status:** `Proposed` (written down, not agreed), `Accepted`, `Superseded by ADR-NNNN`, `Rejected`. An ADR may be accepted before its code exists; it says so under "Consequences".
-- **Changing a decision:** add a new ADR that supersedes the old one, and mark the old one `Superseded`. Don't rewrite history; fix typos and links freely.
-- **Format:** title, status, date, context, decision, consequences, links. Keep it short.
+- **Status:** `Proposed` (written down, not agreed), `Accepted`, `Superseded by ADR-NNNN`, `Rejected`.
+  An ADR may be accepted before its code exists; it says so under "Consequences".
+- **Changing a decision:** add a new ADR that supersedes the old one, and mark the old one `Superseded`.
+  Don't rewrite history; fix typos and links freely.
+- **Format:** title, status, date, context, decision, consequences, links.
+  Keep it short.
 - **Numbering:** next free number, never reused.
 
 | ADR | Decision | Status |
@@ -32,3 +36,4 @@ One file per decision that is costly to reverse: what was decided, why, and what
 | [0020](0020-declared-actions.md) | Declared actions and field actions: the `actions` key, short forms, consent, `@stufftr/ai` | Proposed |
 | [0021](0021-ignite-ui-wrapped.md) | Ignite UI for layout and controls, wrapped; our tokens share its palette | Accepted |
 | [0022](0022-dashboard-syntax.md) | The syntax of dashboards: `root`, `state`, `$bind`, `output`, `visible`; no values per screen size | Accepted |
+| [0023](0023-manifest-format-json-render.md) | Manifests as an envelope around json-render bodies: `StrPost`, field elements, `/host`, the catalog from our contracts, `@stufftr/render`; supersedes 0022's syntax and parts of 0019 | Proposed |

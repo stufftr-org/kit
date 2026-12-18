@@ -105,71 +105,84 @@ npm install @stufftr/react @stufftr/core @stufftr/manifest @stufftr/plugin-venue
 Create `lib/manifests.ts`:
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { Envelope } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { envelopeToEvent } from "@stufftr/manifest/envelopeNostr";
 
-export const venueReviewManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
+
+export const venueReviewEnvelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "venue-review-osm-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "article", label: "Article", kinds: [30023], default: true },
-  ], // Long-form for detailed reviews
-  fields: [
+  metadata: { name: "Venue review", description: "A review of a place from OpenStreetMap" },
+  body: [
     {
-      id: "venueName",
-      type: "string",
-      input: { value: { schema: { default: "Venue Review" } } },
-      mapTo: [{ kind: 30023, target: "title" }],
-      required: true,
-      visibility: { edit: "readonly", view: "visible" },
-    },
-    {
-      id: "venue",
-      type: "geo[]",
-      uiPlugin: "venue",
-      input: { value: { schema: { maxItems: 1 } }, precision: 8 }, // OSM search + location
-      mapTo: [{ kind: 30023, target: "venue" }],
-      required: true,
-    },
-    {
-      id: "rating",
-      type: "number",
-      uiPlugin: "stars",
-      input: { value: { schema: { maximum: 5, default: 3 } } },
-      mapTo: [{ kind: 30023, target: "rating" }],
-      required: true,
-    },
-    {
-      id: "reviewText",
-      type: "string",
-      uiPlugin: "markdown",
-      input: { value: { schema: { default: "# venue Review\n\nShare your experience..." } } },
-      mapTo: [{ kind: 30023, target: "content" }],
-      required: true,
-    },
-    {
-      id: "photos",
-      type: "string[]",
-      uiPlugin: "media",
-      input: { value: { schema: { maxItems: 10 } } },
-      mapTo: [{ kind: 30023, target: "image-tags" }],
-    },
-    {
-      id: "tags",
-      type: "string[]",
-      uiPlugin: "hashtag",
-      input: { value: { schema: { default: ["osm", "venue-review"] } } },
-      mapTo: [{ kind: 30023, target: "t-tags" }],
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            // Long-form for detailed reviews
+            props: { publishFormats: [{ id: "article", label: "Article", kinds: [30023], default: true }] },
+            children: ["venueName", "venue", "rating", "reviewText", "photos", "tags"],
+          },
+          venueName: field("StrText", {
+            label: "Title",
+            type: "string",
+            schema: { default: "Venue Review" },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
+            required: true,
+          }),
+          venue: field("StrVenue", {
+            label: "Venue",
+            type: "geo[]",
+            schema: { maxItems: 1 },
+            precision: 8, // OSM search + location
+            mapTo: [{ kind: 30023, target: "tag", tagName: "g" }],
+            required: true,
+          }),
+          rating: field("StrStars", {
+            label: "Rating",
+            type: "number",
+            schema: { minimum: 1, maximum: 5, default: 3 },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "rating" }],
+            required: true,
+          }),
+          reviewText: field("StrMarkdown", {
+            label: "Review",
+            type: "string",
+            schema: { default: "# Venue Review\n\nShare your experience..." },
+            mapTo: [{ kind: 30023, target: "content" }],
+            required: true,
+          }),
+          photos: field("StrMedia", {
+            label: "Photos",
+            type: "string[]",
+            schema: { maxItems: 10 },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
+          }),
+          tags: field("StrHashtag", {
+            label: "Tags",
+            type: "string[]",
+            schema: { default: ["osm", "venue-review"] },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "t" }],
+          }),
+        },
+      },
     },
   ],
 };
 
-// Public manifest event (shared definition)
-export const manifestInfoEvent = {
-  kind: 30078,
-  dTag: "venue-review-osm-v1",
-  content: JSON.stringify(venueReviewManifest),
-};
+// What the composer and view take: the post
+export const venueReviewManifest = builtInPost(venueReviewEnvelope);
+
+// Public manifest event (shared definition): kind 30078, d tag "stufftr:venue-review-osm-v1"
+export const manifestInfoEvent = envelopeToEvent(venueReviewEnvelope);
 ```
+
+The title is filled in by the app: give the composer `readonlyFields={["venueName"]}` so authors don't change it.
 
 ### Create Review Page
 
@@ -597,17 +610,25 @@ Example public manifest event:
 
 ```nostr
 kind: 30078
-dTag: venue-review-osm-v1
+d: stufftr:venue-review-osm-v1
 author: your-npub
 content: {
+  "$schema": "stufftr:manifest@0.1.0",
   "id": "venue-review-osm-v1",
   "version": "1.0.0",
-  "publishFormats": [{ "id": "article", "label": "Article", "kinds": [30023], "default": true }],
-  "fields": [
-    { "id": "venue", "uiPlugin": "venue", ... },
-    { "id": "rating", "uiPlugin": "stars", ... },
-    ...
-  ]
+  "metadata": { "name": "Venue review" },
+  "body": [{
+    "format": "json-render@0.24",
+    "spec": {
+      "root": "post",
+      "elements": {
+        "post": { "type": "StrPost", "props": { "publishFormats": [...] }, "children": ["venue", "rating", ...] },
+        "venue": { "type": "StrVenue", "props": { ... }, "children": [] },
+        "rating": { "type": "StrStars", "props": { ... }, "children": [] },
+        ...
+      }
+    }
+  }]
 }
 ```
 
