@@ -26,6 +26,7 @@ import { knownPublicKey } from '@stufftr/signer';
 import { type ConnectStep, stepTracker, trackedCapable, trackedSigner } from './connectSteps';
 import { evoluItemStore, evoluSettingsStore, type SyncEvolu } from './evoluStores';
 import { type LocalSyncSchema, localSyncSchema } from './schema';
+import { type VaultLookup, watchVaultLookups } from './vaultLookup';
 
 export { evoluItemStore, evoluSettingsStore };
 
@@ -59,6 +60,8 @@ export type Opened =
       onFailure: (listener: (message: string) => void) => () => void;
       /** Calls `listener` with the step connect waits on (a signer request, the relays, …) */
       onStep: (listener: (step: ConnectStep | undefined) => void) => () => void;
+      /** What the relays answered when connect last looked for the vault (#677) */
+      lastVaultLookup: () => VaultLookup | undefined;
     }
   | { ok: false; message: string };
 
@@ -155,10 +158,11 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
         })
       ),
   });
+  const lookups = watchVaultLookups(options.relays ?? poolRelays());
   const client = createEvolustr(
     {
       signer,
-      relays: options.relays ?? poolRelays(),
+      relays: lookups.relays,
       openDatabase: databases.open,
       cache: options.cache ?? webSecretCache(),
       passkeys: webauthnPasskeys({ rpName: options.passkeyName ?? location.hostname }),
@@ -188,5 +192,6 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
         if (error && error.type !== 'OtherBuildRunningError') listener(errorMessage(error));
       }),
     onStep: steps.subscribe,
+    lastVaultLookup: lookups.last,
   };
 }

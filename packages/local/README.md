@@ -241,7 +241,14 @@ dependencies, installed by apps that sync). They load only when the user turns s
   after 20 s, the signer may be waiting for the user; `otherTab`: waiting while sync runs in another tab of the
   app that doesn't share its worker, from the CDN; it takes over when that closes), `ready` (with evolustr's `status`), `needsUserAction`
   (`confirmWeak`, `signerUnlock`, `passkey`, `recoveryPhrase`, `setupStrong`), `vaultChanged` (its
-  `reason` and the user's `options`) or `error` (its `message`; also when the database can't start
+  `reason`, the user's `options`, `advice`, and `relays`: how many relays answered the lookup, of
+  how many; type `VaultChange`. evolustr reports "not found" and "not every relay answered" alike
+  as `missing`: sync tells them apart from the relays' answers (#677). `unreachable`: a relay
+  didn't answer and none that did had the vault, so it may be safe there: no choices, try again
+  (`turnOn()`); never start over or republish then. `missing`: every relay answered without it;
+  the recovery phrase isn't offered (it opens a vault the relays have: once the vault is found,
+  evolustr asks for it if needed), and with no copy on this device `advice` is
+  `useAnotherDevice`) or `error` (its `message`; also when the database can't start
   here, e.g. its SQLite file didn't load, instead of waiting at Unlock, and when sync couldn't start
   at all, e.g. its code didn't load, instead of waiting at Connecting; Retry turns it on again).
   `unlock` and `resolveVaultChange` show `connecting` (with its steps, and `slow`) while the signer
@@ -448,8 +455,10 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 - `<str-post-sync>` (`@stufftr/local/web/sync`): syncing drafts and settings between the
   user's devices. Give it `.sync` from `startEvolustrSync()`. It shows where sync is and asks what
   evolustr needs: "Turn sync on", the first-time confirmation on a device, Unlock (signer, passkey,
-  or the recovery phrase it asks for), the choices when the vault on the relays changed (restore
-  this device's copy, use the relays' version, recovery phrase, start over), "Turn sync off on this
+  or the recovery phrase it asks for), the choices when the vault on the relays changed or wasn't
+  found (how many relays answered; "Try again", first when a relay didn't answer; restore this
+  device's copy, use the relays' version, recovery phrase, start over: starting over only after a
+  warning of what it leaves behind is confirmed), "Turn sync off on this
   device", and, when the app has more than one part (or one is off), "What syncs" with a checkbox per
   part. Secret settings (API keys, passwords) are listed under "Keys and passwords" with what
   syncing them means (in strict mode only the user can read them; otherwise anything with their

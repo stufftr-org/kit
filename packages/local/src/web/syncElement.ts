@@ -25,6 +25,8 @@ export class NostrPostSync extends StrElement {
   @state() _state: SyncState = { state: 'off' };
   @state() _phrase = '';
   @state() _secrets: Array<{ name: string; label: string; synced: boolean }> = [];
+  /** "Start over" was pressed: its warning and confirmation show */
+  @state() _confirmStartNew = false;
   _unsubscribe?: () => void;
 
   get _m(): SyncMessages {
@@ -51,6 +53,7 @@ export class NostrPostSync extends StrElement {
     this._state = this.sync.state();
     this._unsubscribe = this.sync.subscribe((next) => {
       this._state = next;
+      this._confirmStartNew = false;
       void this._loadSecrets();
     });
     void this._loadSecrets();
@@ -141,6 +144,12 @@ export class NostrPostSync extends StrElement {
   }
 
   _choose(choice: VaultChoice): void {
+    // Starting over leaves the old data: said first, and confirmed (#677)
+    if (choice === 'startNew' && !this._confirmStartNew) {
+      this._confirmStartNew = true;
+      return;
+    }
+    this._confirmStartNew = false;
     void this.sync?.resolveVaultChange(
       choice,
       choice === 'restorePhrase' ? this._phrase : undefined
@@ -158,6 +167,34 @@ export class NostrPostSync extends StrElement {
     return html`<span class="note" part="hint">${m.slow}</span>${step}
       <div class="str-toolbar" part="actions">
         ${this._button(m.turnOff, () => this.sync?.turnOff())}
+      </div>`;
+  }
+
+  /**
+   * The vault changed, wasn't found, or the relays didn't answer: the reason, how many relays
+   * answered, and the choices; Try again when it wasn't found (first when a relay didn't answer), and
+   * starting over only after its warning is confirmed
+   */
+  _renderVaultChanged(s: Extract<SyncState, { state: 'vaultChanged' }>) {
+    const m = this._m;
+    const unreachable = s.reason === 'unreachable';
+    const notFound = unreachable || s.reason === 'missing';
+    if (this._confirmStartNew) {
+      return html`<span class="str-message str-warning" part="hint">${m.startNewWarning}</span>
+        <div class="str-toolbar" part="actions">
+          ${this._button(m.cancel, () => {
+            this._confirmStartNew = false;
+          })}
+          ${this._button(m.startNewConfirm, () => this._choose('startNew'), true)}
+        </div>`;
+    }
+    return html`<span class="str-message str-warning" part="hint">${m.reasons[s.reason]}</span>
+      ${s.relays ? html`<span part="hint">${m.relaysAnswered(s.relays.answered, s.relays.total)}</span>` : nothing}
+      ${s.advice === 'useAnotherDevice' ? html`<span>${m.useAnotherDevice}</span>` : nothing}
+      ${s.options.includes('restorePhrase') ? this._phraseInput() : nothing}
+      <div class="str-toolbar" part="actions">
+        ${notFound ? this._button(m.retry, () => this.sync?.turnOn(), unreachable) : nothing}
+        ${s.options.map((choice) => this._button(m.choices[choice], () => this._choose(choice)))}
       </div>`;
   }
 
@@ -184,14 +221,7 @@ export class NostrPostSync extends StrElement {
           ${this._button(m.unlock, () => sync?.unlock(phrase ? this._phrase : undefined), true)}
         </div>`;
     }
-    if (s.state === 'vaultChanged') {
-      return html`<span class="str-message str-warning" part="hint">${m.reasons[s.reason]}</span>
-        ${s.advice === 'useAnotherDevice' ? html`<span>${m.useAnotherDevice}</span>` : nothing}
-        ${s.options.includes('restorePhrase') ? this._phraseInput() : nothing}
-        <div class="str-toolbar" part="actions">
-          ${s.options.map((choice) => this._button(m.choices[choice], () => this._choose(choice)))}
-        </div>`;
-    }
+    if (s.state === 'vaultChanged') return this._renderVaultChanged(s);
     return html`<span class="str-message str-error" part="error">${s.message}</span>
       <div class="str-toolbar" part="actions">${this._button(m.retry, () => sync?.turnOn())}</div>`;
   }

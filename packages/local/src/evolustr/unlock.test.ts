@@ -4,26 +4,35 @@ import type { SyncState } from './evolustrSync';
 
 /** The client's answer to unlock, set per test */
 const client = vi.hoisted(() => ({
+  opens: 0,
+  fail: (_message: string) => {},
   unlock: (() => Promise.resolve({ ok: true })) as () => Promise<unknown>,
 }));
 
 vi.mock('./open', () => ({
-  openEvolustr: () => ({
-    ok: true,
-    client: {
-      connect: async () => ({
-        ok: true,
-        value: { state: 'needsUserAction', action: 'signerUnlock' },
-      }),
-      unlock: () => client.unlock(),
-      logout: async () => {},
-      status: () => null,
-    },
-    evolu: () => null,
-    onOtherTab: () => {},
-    onStep: () => {},
-    onFailure: () => {},
-  }),
+  openEvolustr: () => {
+    client.opens += 1;
+    return {
+      ok: true,
+      client: {
+        connect: async () => ({
+          ok: true,
+          value: { state: 'needsUserAction', action: 'signerUnlock' },
+        }),
+        unlock: () => client.unlock(),
+        logout: async () => {},
+        status: () => null,
+      },
+      evolu: () => null,
+      onOtherTab: () => () => {},
+      onStep: () => () => {},
+      onFailure: (listener: (message: string) => void) => {
+        client.fail = listener;
+        return () => {};
+      },
+      lastVaultLookup: () => undefined,
+    };
+  },
 }));
 
 const { startEvolustrSync } = await import('./evolustrSync');
@@ -55,5 +64,22 @@ describe('unlocking sync (#600)', () => {
     const { sync } = await waiting();
     await sync.unlock();
     expect(sync.state()).toEqual({ state: 'error', message: 'The popup was blocked' });
+  });
+
+  it('discards a failed Evolu worker on unlock failure so Try again opens a fresh one', async () => {
+    // Worker fails while unlock hangs waiting on SQLite wasm
+    client.unlock = () => new Promise(() => {});
+    const { sync } = await waiting();
+    const opensBefore = client.opens;
+    void sync.unlock();
+    client.fail('SQLite wasm: not at ... (502), nor at the fallback (Failed to fetch)');
+    expect(sync.state()).toEqual({
+      state: 'error',
+      message:
+        "The synced data couldn't open here: SQLite wasm: not at ... (502), nor at the fallback (Failed to fetch)",
+    });
+
+    await sync.turnOn();
+    expect(client.opens).toBe(opensBefore + 1);
   });
 });
