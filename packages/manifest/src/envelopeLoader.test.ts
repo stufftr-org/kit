@@ -4,6 +4,8 @@ import { MAX_SPEC_ELEMENTS, pickBody } from './envelope';
 import { loadEnvelope, loadEnvelopeJson, resolveEnvelope } from './envelopeLoader';
 import { mergeEnvelopes } from './envelopeMerge';
 import { gigManifest, reviewManifest, sceneManifest } from './formatExamples';
+import { ruleErrors } from './manifestRules';
+import type { NostrPostManifest } from './types';
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const review = () => copy(reviewManifest) as unknown as Envelope;
@@ -15,7 +17,7 @@ const codes = (issues: readonly { code: string; path: string }[]) =>
 const elements = (envelope: Envelope) => envelope.body[0]?.spec.elements ?? {};
 
 describe('the examples of #691', () => {
-  it('loads the review: one field list, the rules at their fields', () => {
+  it('loads the review: one field list, its rules post-wide', () => {
     const loaded = loadEnvelope(review());
     expect(serious(loaded.issues)).toEqual([]);
     expect(loaded.fields.map((f) => [f.id, f.type, f.uiPlugin])).toEqual([
@@ -30,11 +32,11 @@ describe('the examples of #691', () => {
       mapTo: [{ kind: 30078, target: 'content', path: 'rating' }],
     });
     expect(loaded.post?.rules).toEqual([
-      expect.objectContaining({
+      {
         id: 'lowRatingNeedsText',
-        field: 'text',
+        check: { or: [{ '>': [{ var: 'rating' }, 2] }, { '!!': { var: 'text' } }] },
         metadata: { message: 'Say why, for a low rating' },
-      }),
+      },
     ]);
     expect(loaded.output).toEqual({ events: [{ kind: 30078, requiredTags: ['d', 'a'] }] });
   });
@@ -60,6 +62,27 @@ describe('the examples of #691', () => {
     expect(serious(loaded.issues)).toEqual([]);
     expect(loaded.post).toBeUndefined();
     expect(loaded.fields).toEqual([]);
+  });
+
+  it('checks a rule once before publishing, whether no field or two fields name it', () => {
+    const named = (manifest: Envelope, ids: string[]) => {
+      for (const [id, element] of Object.entries(elements(manifest))) {
+        const props = element.props as Record<string, unknown>;
+        if (ids.includes(id))
+          props.checks = [{ type: 'rule', args: { name: 'lowRatingNeedsText' } }];
+        else if (id !== 'post') delete props.checks;
+      }
+      return loadEnvelope(manifest).post as NostrPostManifest;
+    };
+    const low = { venue: ['30818:x:y'], rating: 1 };
+    for (const post of [named(review(), []), named(review(), ['rating', 'text'])]) {
+      expect(post.rules?.map((r) => r.id)).toEqual(['lowRatingNeedsText']);
+      // Also when a field that shows it is empty
+      expect(ruleErrors(post, low)).toEqual([
+        { field: '', message: 'Say why, for a low rating', code: 'RULE' },
+      ]);
+      expect(ruleErrors(post, { ...low, text: 'Too loud' })).toEqual([]);
+    }
   });
 
   it('takes rules written in the post', () => {

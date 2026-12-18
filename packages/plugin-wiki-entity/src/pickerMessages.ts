@@ -1,5 +1,5 @@
 /**
- * User-facing text of <wiki-entity-picker>. Apps can override any of it with
+ * User-facing text of <str-entity>. Apps can override any of it with
  * the picker's `messages` property, e.g. from a translation library. Keep it
  * generic: the picker serves every entity type.
  */

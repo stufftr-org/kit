@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-/** Styles of <wiki-entity-picker> */
+/** Styles of <str-entity> */
 export const pickerStyles = css`
   :host {
     display: block;

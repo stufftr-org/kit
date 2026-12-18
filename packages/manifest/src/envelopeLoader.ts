@@ -199,7 +199,7 @@ function postOf(envelope: Envelope, spec: Spec, fields: PostField[]): NostrPostM
   );
   const all =
     inline.length > 0 ? { ...envelope, rules: [...(envelope.rules ?? []), ...inline] } : envelope;
-  const rules = postRules(all, fields, spec);
+  const rules = postRules(all);
   return {
     id: envelope.id,
     version: envelope.version,

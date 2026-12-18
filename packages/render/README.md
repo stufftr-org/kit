@@ -107,12 +107,12 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 ## Posts (`StrPost`)
 
 A `StrPost` (registry id `str-post`, registered by `@stufftr/render/components`) is a post's scope: its field children hold the post's values at `/post/<id>`.
-Headless code (publishing, AI filling, drafts) reads the post as the loader gives it, `loaded.post` (a `NostrPostManifest`): the one field list and the rules at their fields.
+Headless code (publishing, AI filling, drafts) reads the post as the loader gives it, `loaded.post` (a `NostrPostManifest`): the one field list and the rules, each post-wide (#694).
 The post's `rules` name the envelope's rules, or are rules written whole.
 
 - `postValues(state)`: a post scope's values, unset fields (`null`) left out.
 - `valuesFromEvents(post, events)`: the values read back from the events published with them, for view and edit mode (`null` where an event has none).
-- `ruleCheck(post)`: the `rule` check (`{ "type": "rule", "args": { "name": "<rule id>" } }`); it holds when the post's rule holds for its values (a field without a value passes; its own checks say whether it's needed).
+- `ruleCheck(post)`: the `rule` check (`{ "type": "rule", "args": { "name": "<rule id>" } }`); it holds when the post's rule holds for its values, also while the field is empty (the field only shows the rule).
 - `publishPost(request)`: publishes a post's values: signs in, checks the values and builds the events (`validateAndCoordinate` of `@stufftr/posts`), refuses events the post's `output` doesn't allow (`outputRefusal`), then publishes them with the post's actions.
   It returns the events, or `{ refused: { errors, message? } }` with errors by field id.
   `PublishRequest` takes the post, its values, `output`, and what the app knows: `format`, `dTag` (an edited post), `manifestRef`, `relays`, `choices`, `advanced`, `messages`, `onStep`, `isSigning`.
@@ -137,6 +137,8 @@ document.body.append(el);
   `publish` and registered actions run only from `press` and `submit`.
   An action with `confirm` asks first, in a `<str-dialog>`.
 - A field with `checks` and a bound `value` is registered for `validateForm`; its errors are passed to its element.
+- Props are checked against their component's contract when the spec is loaded (`specIssues`), not when they're drawn: a value a bound prop reads from state at runtime reaches the component as it is.
+  A field's value is checked against its `schema` when the post is published; other components must cope with a value of the wrong type (a list filter bound to state).
   In a post, a `rule` check gets the post's values, and the rule's `message` where the check has none.
 - **Posts publish.** A `StrPost`'s `submit` runs `publish` unless its `on.submit` says otherwise.
   The default `publish` checks the post's fields, then gives its values to `publisher` (default `publishPost`) with `publishing`; for the root post it passes `post` and `output` too.

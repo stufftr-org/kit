@@ -1,5 +1,5 @@
 /**
- * @stufftr/plugin-wiki-entity - A picked entity's chip in <wiki-entity-picker>
+ * @stufftr/plugin-wiki-entity - A picked entity's chip in <str-entity>
  *
  * A picked entity shows its name and slug; an unlinked one (no page yet, e.g. a performer read
  * from a post) shows its name with "Create page", which opens the create dialog with its name

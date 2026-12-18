@@ -213,24 +213,16 @@ export function fieldList(spec: Spec, postId: string = spec.root, base = ''): Pl
   );
 }
 
-/** The envelope's rules as a post's (`ManifestRule`), each at the field whose `checks` name it */
-export function postRules(
-  envelope: Envelope,
-  fields: readonly PostField[],
-  spec: Spec
-): ManifestRule[] {
-  const fieldOf = new Map<string, string>();
-  for (const field of fields) {
-    for (const name of checkRuleNames(spec.elements[field.id]?.props ?? {}))
-      fieldOf.set(name, field.id);
-  }
-  return (envelope.rules ?? []).map((rule) => {
-    const field = fieldOf.get(rule.id);
-    return {
-      id: rule.id,
-      check: rule.check,
-      ...(field ? { field } : {}),
-      ...(rule.message ? { metadata: { message: rule.message } } : {}),
-    };
-  });
+/**
+ * The envelope's rules as a post's (`ManifestRule`), each once and post-wide: checked before
+ * publishing whatever fields name it (#694). A rule is often an invariant across fields
+ * ("a low rating needs text"), so it runs also when the field that shows it is empty; a field's
+ * `checks` only say where the renderer shows it.
+ */
+export function postRules(envelope: Envelope): ManifestRule[] {
+  return (envelope.rules ?? []).map((rule) => ({
+    id: rule.id,
+    check: rule.check,
+    ...(rule.message ? { metadata: { message: rule.message } } : {}),
+  }));
 }

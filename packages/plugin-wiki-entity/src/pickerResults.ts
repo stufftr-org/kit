@@ -1,5 +1,5 @@
 /**
- * @stufftr/plugin-wiki-entity - The rows of <wiki-entity-picker>'s dropdown: a page found on the
+ * @stufftr/plugin-wiki-entity - The rows of <str-entity>'s dropdown: a page found on the
  * relays, and pages filled in in other fields of the same type, published with this post (#668)
  */
 

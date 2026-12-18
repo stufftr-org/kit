@@ -168,6 +168,18 @@ describe('<str-post-form> in <str-render>', () => {
     expect(fieldOf(el, 'text')?.errors).toEqual(['Say why, for a low rating']);
   });
 
+  it('shows a rule at its field while that field is empty', async () => {
+    const publisher = vi.fn(
+      async (): Promise<PublishOutcome> => ({ events: [], afterPublishErrors: [] })
+    );
+    const el = await draw(reviewManifest, publisher);
+    fieldOf(el, 'rating')?.type(1);
+    await el.updateComplete;
+    await press(el);
+    expect(publisher).not.toHaveBeenCalled();
+    expect(fieldOf(el, 'text')?.errors).toEqual(['Say why, for a low rating']);
+  });
+
   it('shows what publishing refused at the fields', async () => {
     const publisher = vi.fn(
       async (): Promise<PublishOutcome> => ({
@@ -175,6 +187,8 @@ describe('<str-post-form> in <str-render>', () => {
       })
     );
     const el = await draw(reviewManifest, publisher);
+    fieldOf(el, 'rating')?.type(4);
+    await el.updateComplete;
     await press(el);
     await el.updateComplete;
     expect(fieldOf(el, 'rating')?.errors).toEqual(['Pick 1 to 5']);

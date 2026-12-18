@@ -151,11 +151,12 @@ describe('the same events as format 2', () => {
     );
   });
 
-  it('checks the rules the same way', () => {
+  it('has the same rules, post-wide (#694: also when the field showing one is empty)', () => {
     const post = fromEnvelope(reviewManifest);
     const old = fromFormat2(review2);
-    expect(post?.rules?.map(({ id, field, check }) => ({ id, field, check }))).toEqual(
-      old?.rules?.map(({ id, field, check }) => ({ id, field, check }))
+    expect(post?.rules?.map(({ id, check }) => ({ id, check }))).toEqual(
+      old?.rules?.map(({ id, check }) => ({ id, check }))
     );
+    expect(post?.rules?.every((rule) => rule.field === undefined)).toBe(true);
   });
 });

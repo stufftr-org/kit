@@ -144,13 +144,15 @@ A manifest is an envelope around one or more bodies, each a spec in a format a r
 - A field's plugin is its type without `Str` (`StrStars` → `stars`).
   Without `type`, it comes from `schema`; `options` without a schema make an `enum`; a field with fields of its own (a group's rows) is `object[]` for an array schema.
 - `rules`: JSON Logic checks by id; a field names one in its `checks` (`{ "type": "rule", "args": { "name": "…" } }`) and a post in its `rules`.
+  Each rule is checked once, post-wide, before publishing, whether no field, one or several name it, and also while a field that shows it is empty: a rule is often an invariant across fields ("a low rating needs text").
+  A field's `checks` only say where its error is shown.
   A name nothing defines is an `event` issue (`rule-unknown`).
 - `extends` merges one way for everything: objects per key, `null` removes (an element, a prop), `body` entries by `format`, `fields` and `rules` by `id`, and a rule's `check` or an element's `visible` replace the parent's whole.
   In `children` and slots, `"..."` stands for the parent's ids; other arrays replace the parent's.
   A removed element is taken out of every `children` and slot; one still named elsewhere (the root, an `attachTo`, a `fields` entry, a rule's `var`) is an `event` issue (`removed-in-use`).
 - Limits for manifests from anyone: 200 000 characters of JSON, 300 elements per spec, 30 levels below the root (`too-large`, `too-deep`: fatal).
 
-`loadEnvelope` of `@stufftr/manifest/envelopeLoader` gives the merged envelope, the picked body and, when the body's root is a `StrPost`, the post as headless code reads it: its one field list (`fields`, each a `PostField`), the rules at their fields, and the post element's `publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`, `constants`, `alt` and `output`.
+`loadEnvelope` of `@stufftr/manifest/envelopeLoader` gives the merged envelope, the picked body and, when the body's root is a `StrPost`, the post as headless code reads it: its one field list (`fields`, each a `PostField`), the rules (post-wide, without `field`), and the post element's `publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`, `constants`, `alt` and `output`.
 The fields are checked as format 2's are (the issues above), with pointers into the body (`/body/0/spec/elements/rating/props/schema`).
 `loadForRender` of `@stufftr/render` then loads the types' stubs and checks the spec against the catalog.
 

@@ -34,7 +34,7 @@ vi.mock('@stufftr/signer', () => ({
 }));
 
 import './web';
-import type { WikiEntityPicker } from './web';
+import type { StrEntity } from './web';
 
 const breweryManifest = {
   id: 'brewery-entity-test',
@@ -53,7 +53,7 @@ const breweryManifest = {
 } as never;
 
 async function pickerWithQuery(query: string, metadata: Record<string, unknown>) {
-  const picker = document.createElement('wiki-entity-picker') as WikiEntityPicker;
+  const picker = document.createElement('str-entity') as StrEntity;
   picker.field = { id: 'brewery', input: metadata };
   document.body.appendChild(picker);
   await picker.updateComplete;
@@ -63,7 +63,7 @@ async function pickerWithQuery(query: string, metadata: Record<string, unknown>)
   return { picker, p };
 }
 
-describe('<wiki-entity-picker> create', () => {
+describe('<str-entity> create', () => {
   it('opens a prefilled composer whose page is picked, to publish with the post', async () => {
     registerManifest(breweryManifest);
     const { picker, p } = await pickerWithQuery('Moonshine', {
@@ -149,7 +149,7 @@ describe('<wiki-entity-picker> create', () => {
   });
 });
 
-describe('<wiki-entity-picker> search', () => {
+describe('<str-entity> search', () => {
   it('lists only entities of the picked type', async () => {
     registerManifest({
       id: 'beer-entity-test',
@@ -171,7 +171,7 @@ describe('<wiki-entity-picker> search', () => {
   });
 });
 
-describe('<wiki-entity-picker> result details and preview', () => {
+describe('<str-entity> result details and preview', () => {
   it('counts versions per entity and previews without selecting', async () => {
     const { picker, p } = await pickerWithQuery('bitcoin', { entityManifest: 'beer-entity-test' });
     await p._search();
@@ -219,10 +219,10 @@ describe('<wiki-entity-picker> result details and preview', () => {
   });
 });
 
-describe('<wiki-entity-picker> unlinked entities', () => {
+describe('<str-entity> unlinked entities', () => {
   it('shows them with "Create page"; the created page takes their place with their links', async () => {
     registerManifest(breweryManifest);
-    const picker = document.createElement('wiki-entity-picker') as WikiEntityPicker;
+    const picker = document.createElement('str-entity') as StrEntity;
     picker.field = {
       id: 'brewery',
       type: 'ref[]',

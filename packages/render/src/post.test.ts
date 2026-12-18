@@ -58,8 +58,8 @@ describe('the rule check', () => {
     expect(rule('x', { name: 'high', values: { rating: 1 } })).toBe(false);
   });
 
-  it('passes a field without a value, and an unknown rule', () => {
-    expect(rule('', { name: 'high', values: { rating: 1 } })).toBe(true);
+  it('checks also a field without a value (a rule is post-wide), and passes an unknown rule', () => {
+    expect(rule('', { name: 'high', values: { rating: 1 } })).toBe(false);
     expect(rule('x', { name: 'nope', values: {} })).toBe(true);
   });
 });

@@ -42,24 +42,18 @@ export function valuesFromEvents(
   return Object.fromEntries(post.fields.map((field) => [field.id, values[field.id] ?? null]));
 }
 
-const isEmpty = (value: unknown): boolean =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
-
 /**
  * The `rule` check of a post's fields (`{ "type": "rule", "args": { "name": "…" } }`): the post's
- * rule of that name holds for its values (`args.values`, which the renderer gives as `/post`). A
- * field without a value passes, as rules are only checked at fields that have one
+ * rule of that name holds for its values (`args.values`, which the renderer gives as `/post`).
+ * Also when the field is empty: a rule is post-wide, the field only shows it (#694)
  */
 export function ruleCheck(
   post: Pick<NostrPostManifest, 'rules' | 'constants'>
 ): ValidationFunction {
   const rules = new Map((post.rules ?? []).map((rule) => [rule.id, rule]));
-  return (value, args) => {
+  return (_value, args) => {
     const rule = rules.get(String(args?.name));
-    if (!rule || isEmpty(value)) return true;
+    if (!rule) return true;
     const values = (args?.values ?? {}) as Record<string, unknown>;
     const result = evaluateRule(rule.check, { ...values, constants: post.constants ?? {} });
     return result.success && truthy(result.data);

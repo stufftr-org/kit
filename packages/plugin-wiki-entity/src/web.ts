@@ -1,7 +1,7 @@
 /**
  * @stufftr/plugin-wiki-entity - Web Component
  *
- * <wiki-entity-picker> — search-as-you-type selector for NIP-54 wiki entities.
+ * <str-entity> — search-as-you-type selector for NIP-54 wiki entities.
  *
  * Flow:
  *   1. User types a query into the search box
@@ -52,8 +52,8 @@ import { registerAction } from '@stufftr/plugins/actions';
 import { registerField, getField } from '@stufftr/plugins/fields';
 import { wikiEntityActions } from './entityActions';
 
-@customElement('wiki-entity-picker')
-export class WikiEntityPicker extends StrElement {
+@customElement('str-entity')
+export class StrEntity extends StrElement {
   static override styles = [...strStyles, pickerStyles];
   /** The field's entities (`ref[]`; a single one is read as one, `pickerValue`) */
   @property({ attribute: false })
@@ -476,7 +476,7 @@ export class WikiEntityPicker extends StrElement {
 }
 
 // Register the plugin and set its elements (the input, the view), and its field actions
-const tagNames = { inputTagName: 'wiki-entity-picker', viewTagName: 'str-wiki-entity-view' };
+const tagNames = { inputTagName: 'str-entity', viewTagName: 'str-wiki-entity-view' };
 const entry = getField('entity');
 if (entry) Object.assign(entry, tagNames);
 else registerField({ ...wikiEntityPickerPlugin, ...tagNames });
@@ -484,6 +484,6 @@ for (const action of wikiEntityActions) registerAction(action);
 
 declare global {
   interface HTMLElementTagNameMap {
-    'wiki-entity-picker': WikiEntityPicker;
+    'str-entity': StrEntity;
   }
 }
