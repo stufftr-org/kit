@@ -106,6 +106,25 @@ export {
   type PendingDeleteBatch,
 } from './pendingDelete';
 export { conversationName, conversationPicture, nameOf, pictureOf, profileNameOf } from './people';
+export {
+  advanceReadMark,
+  countUnread,
+  createReadSync,
+  effectiveReadMark,
+  isMessageRead,
+  isReadMarkKey,
+  maxReadMark,
+  newestReadMark,
+  parseReadMark,
+  READ_MARK_MS,
+  type ReadMark,
+  type ReadMarkTarget,
+  type ReadSync,
+  readMark,
+  readMarkFromMessage,
+  readMarkKey,
+  sameReadMark,
+} from './readMark';
 export { followRelays, INBOX_RELAYS_KIND, inboxRelays, sendTo } from './relays';
 export { draftToRumor, makeRumor, parseRumor } from './rumor';
 export {

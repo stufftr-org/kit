@@ -6,6 +6,8 @@
 import { fail, memorySettings, ok, type Result, type SettingsStore } from '@stufftr/local';
 import { type Disappearing, expirationTags, isExpired } from './disappearing';
 import { createInbox, type InboxOptions } from './inbox';
+import { isShownMessage } from './messages';
+import { countUnread, createReadMarkTracker, type ReadMark } from './readMark';
 import { draftToRumor, now } from './rumor';
 import {
   chooseTransport,
@@ -106,6 +108,8 @@ export interface Chat {
   /** Messages disappear this long after they were sent (s); 0 turns it off */
   setDisappearing: (id: string, seconds: number) => Promise<Result<void>>;
   markRead: (id: string) => Promise<void>;
+  /** Private last-seen mark for this chat (synced across the user's devices, never shared) */
+  readUpTo: (id: string) => Promise<ReadMark | undefined>;
   settings: (id: string) => Promise<ChatSettings>;
   configure: (id: string, change: ChatSettings) => Promise<void>;
   /** Personal nicknames for contacts (pubkey -> name), synced with `chatSyncPart` */
@@ -209,6 +213,12 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     const sent = await at.session.send(at.conversation, rumor);
     const result: ChatMessage = { ...message, state: sent.success ? 'sent' : 'failed' };
     addMessage(result);
+    if (sent.success) {
+      const explicit = isShownMessage(result.kind)
+        ? { at: Math.min(result.created_at, now()), id: result.id }
+        : undefined;
+      await markRead(id, explicit);
+    }
     return sent.success ? ok(result) : sent;
   };
 
@@ -244,14 +254,14 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     const hidden = new Set(own.hiddenMessages ?? []);
     const entries = timeline(all, pubkey).filter((e) => !hidden.has(e.message.id));
     const last = entries.at(-1);
-    const isUnread = (m: ChatMessage) => m.pubkey !== pubkey && m.created_at > (own.readAt ?? 0);
+    const mark = await readMarks.get(conversation.id, own.readAt);
     return {
       conversation,
       level: transportOf(conversation.transport)?.level ?? 'public',
       settings: own,
       ...(last ? { last: last.message } : {}),
       lastText: last?.text ?? '',
-      unread: entries.filter((e) => isUnread(e.message)).length,
+      unread: countUnread(entries, pubkey, mark),
     };
   };
 
@@ -271,17 +281,6 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   /** Settings changed (maybe on another device) while this one wrote: read once the write ends */
   let changedMeanwhile = false;
   let knownNicknames: Record<string, string> = await nicknames(settings, pubkey);
-  const settingsChanged = () => {
-    void nicknames(settings, pubkey).then((next) => {
-      knownNicknames = next;
-      notify({});
-    });
-  };
-  const unsubSettings = settings.subscribe(() => {
-    if (writingSettings === 0) settingsChanged();
-    else changedMeanwhile = true;
-  });
-  /** Runs a write of this device's settings; a change heard meanwhile is read after it */
   const writeSettings = async <T>(write: () => Promise<T>): Promise<T> => {
     writingSettings += 1;
     try {
@@ -294,13 +293,33 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       }
     }
   };
+  const runSettings = async <T>(write: () => Promise<T>): Promise<T> => {
+    const next = configured.then(() => writeSettings(write));
+    configured = next.catch(() => undefined);
+    return next;
+  };
+  const readMarks = createReadMarkTracker({ store: settings, pubkey, now, write: runSettings });
+  const settingsChanged = () => {
+    void Promise.all([
+      nicknames(settings, pubkey).then((next) => {
+        knownNicknames = next;
+      }),
+      readMarks.reconcile(),
+    ]).then(() => notify({}));
+  };
+  const unsubSettings = settings.subscribe(() => {
+    if (writingSettings === 0) settingsChanged();
+    else changedMeanwhile = true;
+  });
   const configure = async (id: string, change: ChatSettings): Promise<void> => {
-    const changed = configured.then(() =>
-      writeSettings(() => updateChatSettings(settings, pubkey, id, change))
-    );
-    configured = changed.catch(() => undefined);
-    await changed;
+    await runSettings(() => updateChatSettings(settings, pubkey, id, change));
     notify({ conversation: id });
+  };
+  const markRead = async (id: string, explicit?: ReadMark): Promise<void> => {
+    const all = [...(messages.get(id)?.values() ?? [])];
+    const changed = await readMarks.mark(id, all, explicit);
+    if ((await chatSettings(settings, pubkey, id)).unread) await configure(id, { unread: false });
+    else if (changed) notify({ conversation: id });
   };
 
   /** Removes the messages whose time is up, here and in the store (hoisted: chats may change it first) */
@@ -426,13 +445,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const set = await at.session.setDisappearing?.(at.conversation, seconds);
       return set ?? fail("Messages here can't disappear");
     },
-    markRead: (id) => {
-      const newest = Math.max(
-        0,
-        ...[...(messages.get(id)?.values() ?? [])].map((m) => m.created_at)
-      );
-      return configure(id, { readAt: Math.min(newest, now()), unread: false });
-    },
+    markRead: (id) => markRead(id),
+    readUpTo: async (id) => readMarks.get(id, (await chatSettings(settings, pubkey, id)).readAt),
     settings: (id) => chatSettings(settings, pubkey, id),
     configure,
     nicknames: () => knownNicknames,
