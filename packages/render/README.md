@@ -1,0 +1,103 @@
+# @stufftr/render
+
+Renders stufftr's manifests and dashboards with stufftr's components.
+A manifest's body is a [json-render](https://github.com/vercel-labs/json-render) spec (#691): a flat map of elements by id, each with a component `type`, `props`, `children`, named `slots`, `visible`, `repeat` and `on`, plus the spec's `state`.
+State, prop expressions, visibility, repeat, actions and validation are json-render's own (`@json-render/core`, pinned to 0.24.0); this package adds what json-render has no Lit renderer for.
+
+json-render and Zod are dependencies of this package only: `core`, `manifest`, plugins and domains don't get them.
+
+## State
+
+- **Scopes.**
+  Every `StrPost` and every `StrDashboard` (a component with `scope`) has its own state, so two posts on one page (a feed's items, two forms side by side) don't share values.
+  When the spec's root is a `StrPost`, the spec's state is the post's.
+- **Fields are bound by id.**
+  Inside a post, a field (a component with `field`) is bound to `/post/<id>`, where `<id>` is its element id, with no `value` binding.
+  A post starts with each of its fields at `null`, so "is set" is `{ "$state": "/post/x", "neq": null }` (a bare `$state` would hide a `0`).
+  A field's own children are its own: a group draws its rows and its Add and Remove itself.
+  Outside a post (a dashboard's filter), a field is bound like any component, with `$bindState`.
+- **The host's context is read-only at `/host`:**
+  - `mode` (`compose`, `edit`, `view`);
+  - `user` (`pubkey`) and `signedIn`;
+  - `screen` (`width`, `height`);
+  - `event` (the viewed post's `address` and `id`).
+
+  Only the app sets it.
+  A spec's `setState`, `pushState`, `removeState` and `$bindState` can't write there, and a spec's own `state.host` is ignored.
+
+## Main entry: `@stufftr/render`
+
+No UI framework; usable by any renderer.
+
+- `renderSchema`: the spec and catalog shapes (`defineSchema`).
+  It is json-render's React schema with one change: **`children` may be left out** on an element without children (json-render's own `UIElement` type and `validateSpec` already treat it as optional; its React schema requires `[]`).
+  A spec that writes `"children": []` everywhere still validates.
+- `RENDER_FORMAT` (`json-render`) and `RENDER_VERSIONS` (`['0.24']`): the body format and the versions this renderer reads, most preferred first.
+  json-render changes things in minor versions, so a body is read only in a listed version.
+- `BUILT_IN_ACTIONS`: `setState`, `pushState`, `removeState`, `validateForm`, which every spec may use without a catalog entry.
+- `createRuntime(spec, { state, host, handlers, functions, checks, confirm, now })`: the renderer's state and actions, for one scope.
+  - `state` is merged over the spec's own `state`.
+  - `host` is the host's context, at `/host` (`HostState`, `HOST_PATH`).
+  - `handlers` are the catalog's actions by name (`publish` and registered actions).
+  - `functions` are for `$computed` props.
+  - `checks` are check functions beside json-render's, such as `rule`.
+  - `confirm` asks the user before an action with `confirm` runs.
+  - `now` is the clock for the loop guard.
+
+  It returns `{ store, state(), set(path, value), setHost(host), context(scope?), execute(binding, scope?, trigger?), registerField(path, config), validate(path), validateAll(), results(), subscribe(listener) }`.
+  - `set` is how the spec and components write.
+    It returns `false` when it refuses a write: a path under `/host` (`isHostPath`), or the change after more than `MAX_PROPAGATION` (100) changes in a row without a 50 ms pause.
+    That breaks loops of components answering each other's values, as #684's dashboards did.
+  - `setHost` is the app's.
+  - `execute` resolves the binding's params (in a repeat's scope too), runs the built-in actions itself, and the rest through their handler, with json-render's `onSuccess`/`onError` chains, at most 64 steps per press.
+    **Actions other than the built-in ones run only from a gesture**: `trigger` is the element's event, and only `submit` and `press` (`GESTURES`) may run `publish` or a registered action.
+    From another event (`change`, …) it rejects with an error named `ACTION_REFUSED`.
+    A call without `trigger` is the app's own.
+- `resolveElement(spec, id, ctx, scope?, { field })`: one element now.
+  It gives `undefined` when the element is hidden or missing; otherwise its resolved `props`, its two-way `bindings` (prop → state path), and the elements placed in its `children` and named `slots`.
+  With `field`, its `value` is bound to `/post/<id>` (`fieldPath(id)`).
+  A `repeat` is expanded into one scope per item, and a `visible` condition over `$item` filters the items.
+- `postFieldIds(spec, id, lookup)`: the fields of the post `id` (not inside another post or a field); `postState(ids)`: a post scope's starting state, every field `null`.
+- `MAX_SPEC_TEXT` (200 000 characters), `MAX_SPEC_ELEMENTS` (300) and `MAX_SPEC_DEPTH` (30): the limits for specs from anyone, carried over from #684's dashboards.
+  The renderer doesn't draw an element deeper than `MAX_SPEC_DEPTH`, or one placed inside itself.
+- `RenderComponent`, `ComponentLookup`: what the renderer needs of an element type:
+  - the tag that draws it per mode (`compose`, `edit`, `view`; none: nothing is drawn in that mode) and its `load`;
+  - the props it takes, and those set as `attributes` rather than properties;
+  - `field` (it holds a post value) and `scope` (`post` or `dashboard`);
+  - its slots, and the DOM event of each of its events and outputs.
+
+  Helpers:
+  - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element.
+  - `outputValue(component, output, event)` reads an output's value from its event (by default `detail[<output>]`).
+  - `typeName(id)` turns a registry id into a type (`str-date-picker` → `StrDatePicker`).
+
+## `/web`: `<str-render>`
+
+```js
+import '@stufftr/render/web';
+
+const el = document.createElement('str-render');
+el.spec = manifestBody; // a json-render spec
+el.host = { mode: 'compose', signedIn: true };
+el.handlers = { publish: async ({ values }) => { /* … */ } };
+document.body.append(el);
+```
+
+- Each element becomes the custom element of its type's component, with its resolved props set as properties, or as attributes where the component lists them.
+  Its `children` go inside it, and its named `slots` too, with the `slot` attribute.
+- A bound prop (a field's value in a post, or `$bindState`, `$bindItem`) is written back when the component's event for that prop comes (a field's `str-value-changed`), and the field is checked again.
+- `on` runs actions: the component declares which DOM event each of its events comes with (a button's `press` is `click`).
+  `publish` and registered actions run only from `press` and `submit`.
+  An action with `confirm` asks first, in a `<str-dialog>`.
+- A field with `checks` and a bound `value` is registered for `validateForm`; its errors are passed to its element.
+- A component registered as a stub is loaded before its first element is drawn.
+- Shown as errors in the element:
+  - an element type without a component;
+  - an element inside itself or nested too deep;
+  - an action that failed or was refused;
+  - a loop of state changes that was stopped.
+
+Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `defaultLookup()`, which the catalog sets to the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`).
+`runtime` is the root scope's `createRuntime` result; `scopeRuntime(key)` is a post's or dashboard's.
+Event: `str-state-change` with `{ changes, state, scope }` after a scope's state changed (`scope`: the tree key of a post or dashboard, `''` for the root).
+Parts: `container`, `error`, `button`, `primary`.

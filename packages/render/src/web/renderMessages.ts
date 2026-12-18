@@ -1,0 +1,27 @@
+/**
+ * User-facing text of <str-render>, with English defaults. Apps override any of it through its
+ * `messages` property (e.g. translations).
+ */
+
+export interface RenderMessages {
+  /** An element whose type no registered component has */
+  unknownType: (type: string) => string;
+  /** An action that failed, with its error */
+  actionFailed: (action: string, message: string) => string;
+  /** An element placed inside itself, or nested deeper than the limit */
+  tooDeep: (id: string) => string;
+  /** State changes stopped: components kept changing each other's values */
+  loopStopped: string;
+  /** The buttons of an action's confirmation, when the spec names none */
+  confirm: string;
+  cancel: string;
+}
+
+export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
+  unknownType: (type) => `“${type}” can’t be shown here: no component of that type is loaded.`,
+  actionFailed: (action, message) => `“${action}” didn’t work: ${message}`,
+  tooDeep: (id) => `“${id}” isn’t shown: it is inside itself, or nested too deep.`,
+  loopStopped: 'Some values stopped updating: parts of the page kept changing each other.',
+  confirm: 'OK',
+  cancel: 'Cancel',
+};

@@ -1,0 +1,445 @@
+/**
+ * @stufftr/render/web - <str-render>: draws a json-render spec with stufftr's components (#692).
+ * Each element becomes the custom element its type's component names, with its resolved props
+ * set as properties (or attributes, where the component says so); `children` and named `slots`
+ * are placed inside it (`slot` attribute); a bound prop is written back when the component's
+ * event for it comes; `on` runs actions. State, visibility, repeat and actions are json-render's
+ * (`@json-render/core`), through `createRuntime`.
+ *
+ * Every `StrPost` and `StrDashboard` (a component with `scope`) has its own state; inside a
+ * post, a field is bound by its id to `/post/<id>`. The host's context is read-only at `/host`
+ * (`host` property). Actions other than the built-in ones run only from a press or a submit.
+ */
+
+import type {
+  ActionBinding,
+  ActionHandler,
+  ComputedFunction,
+  Spec,
+  ValidationCheck,
+  ValidationFunction,
+} from '@json-render/core';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import { html, nothing } from 'lit';
+import { customElement, property, query, state } from 'lit/decorators.js';
+import {
+  type ComponentLookup,
+  elementProperties,
+  outputValue,
+  type RenderComponent,
+  type RenderMode,
+} from '../components';
+import { fieldPath, type Placed, type ResolvedElement, resolveElement } from '../resolve';
+import {
+  type Confirmation,
+  createRuntime,
+  type HostState,
+  type RenderRuntime,
+  type RepeatScope,
+  type StateChange,
+} from '../runtime';
+import { MAX_SPEC_DEPTH, postFieldIds, postState } from '../scopes';
+import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
+import { confirmPart, issuesPart } from './renderParts';
+import { renderStyles } from './renderStyles';
+import '@stufftr/ui/web/dialog';
+
+/** What a drawn element answers its events with: its spec element as last drawn */
+interface Drawn {
+  component: RenderComponent;
+  runtime: RenderRuntime;
+  on: Readonly<Record<string, unknown>>;
+  bindings: Readonly<Record<string, string>>;
+  scope?: RepeatScope;
+  listening: Set<string>;
+  /** Properties as last set, to set only what changed */
+  given: Map<string, unknown>;
+}
+
+/** One drawing pass, and where in the tree it is */
+interface Walk {
+  spec: Spec;
+  issues: string[];
+  /** Tree keys drawn in this pass */
+  seen: Set<string>;
+  /** The state scope the elements are in */
+  runtime: RenderRuntime;
+  /** Inside a post: fields are bound by id */
+  post: boolean;
+  /** Element ids from the root down to here */
+  ancestors: readonly string[];
+}
+
+/** The detail of `str-state-change`; `scope` is the tree key of a post or dashboard, '' the root */
+export interface StateChangeDetail {
+  changes: StateChange[];
+  state: Record<string, unknown>;
+  scope: string;
+}
+
+const sameValue = (a: unknown, b: unknown): boolean =>
+  a === b || (typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b));
+
+function setAttribute(element: Element, name: string, value: unknown): void {
+  if (value === undefined || value === null || value === false) element.removeAttribute(name);
+  else element.setAttribute(name, value === true ? '' : String(value));
+}
+
+@customElement('str-render')
+export class StrRender extends StrElement {
+  static override styles = [...strStyles, renderStyles];
+
+  /** The spec to draw (a manifest's body, picked and checked by the loader) */
+  @property({ attribute: false }) spec?: Spec;
+  /** State merged over the spec's own at the start */
+  @property({ attribute: false }) state?: Record<string, unknown>;
+  /** The host's context, read-only for the spec at `/host` (`mode`, `user`, `signedIn`, …) */
+  @property({ attribute: false }) host?: HostState;
+  /** The component of each element type (default: `defaultLookup()`) */
+  @property({ attribute: false }) components?: ComponentLookup;
+  /** Handlers of the catalog's actions by name */
+  @property({ attribute: false }) handlers?: Record<string, ActionHandler>;
+  /** Functions for `$computed` props */
+  @property({ attribute: false }) functions?: Record<string, ComputedFunction>;
+  /** Check functions for `checks` beside json-render's (`rule`, …) */
+  @property({ attribute: false }) checks?: Record<string, ValidationFunction>;
+  @property({ attribute: false }) messages: Partial<RenderMessages> = {};
+
+  @state() _issues: string[] = [];
+  @state() _confirming?: { confirmation: Confirmation; answer: (yes: boolean) => void };
+  @query('.body') _body?: HTMLElement;
+
+  _runtime?: RenderRuntime;
+  /** State scopes of posts and dashboards inside the spec, by tree key */
+  _scopes = new Map<string, RenderRuntime>();
+  _unsubscribes: Array<() => void> = [];
+  /** Drawn elements by their place in the tree */
+  _elements = new Map<string, Element>();
+  _drawn = new WeakMap<Element, Drawn>();
+  _loading = new Set<string>();
+  _loopReported = false;
+  /** Actions that failed since the spec was set */
+  _failures: string[] = [];
+
+  get _m(): RenderMessages {
+    return { ...DEFAULT_RENDER_MESSAGES, ...this.messages };
+  }
+
+  /** The root scope's runtime: its state store, actions and validation (created with the spec) */
+  get runtime(): RenderRuntime | undefined {
+    return this._runtime;
+  }
+
+  /** The runtime of the post or dashboard drawn at a tree key (as in `str-state-change`) */
+  scopeRuntime(key: string): RenderRuntime | undefined {
+    return key === '' ? this._runtime : this._scopes.get(key);
+  }
+
+  override disconnectedCallback(): void {
+    this._stop();
+    super.disconnectedCallback();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this._runtime && this._unsubscribes.length === 0) this._start();
+  }
+
+  override willUpdate(changed: Map<string, unknown>): void {
+    const restart = ['spec', 'handlers', 'checks', 'functions'].some((name) => changed.has(name));
+    if (restart || !this._runtime) {
+      this._start();
+      return;
+    }
+    if (changed.has('host')) {
+      for (const runtime of [this._runtime, ...this._scopes.values()])
+        runtime.setHost(this.host ?? {});
+    }
+    if (changed.has('state') && this.state) {
+      for (const [key, value] of Object.entries(this.state)) this._runtime.set(`/${key}`, value);
+    }
+  }
+
+  _stop(): void {
+    for (const unsubscribe of this._unsubscribes) unsubscribe();
+    this._unsubscribes = [];
+    this._scopes.clear();
+  }
+
+  _start(): void {
+    this._stop();
+    this._elements.clear();
+    this._failures = [];
+    this._loopReported = false;
+    this._runtime = this._createRuntime(this.state);
+    this._listen(this._runtime, '');
+  }
+
+  _createRuntime(stateModel?: Record<string, unknown>): RenderRuntime {
+    return createRuntime(this.spec, {
+      ...(stateModel ? { state: stateModel } : {}),
+      host: this.host ?? {},
+      handlers: this.handlers ?? {},
+      ...(this.functions ? { functions: this.functions } : {}),
+      ...(this.checks ? { checks: this.checks } : {}),
+      confirm: (confirmation) =>
+        new Promise<boolean>((answer) => {
+          this._confirming = { confirmation, answer };
+        }),
+    });
+  }
+
+  _listen(runtime: RenderRuntime, scope: string): void {
+    this._unsubscribes.push(
+      runtime.subscribe((changes) => {
+        this.requestUpdate();
+        this.dispatchEvent(
+          new CustomEvent<StateChangeDetail>('str-state-change', {
+            detail: { changes, state: runtime.state(), scope },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      })
+    );
+  }
+
+  get _mode(): RenderMode {
+    const mode = this.host?.mode;
+    return mode === 'edit' || mode === 'view' ? mode : 'compose';
+  }
+
+  get _lookup(): ComponentLookup {
+    return this.components ?? defaultLookup();
+  }
+
+  override render() {
+    const c = this._confirming;
+    return html`<div class="body" part="container"></div>
+      ${issuesPart(this._issues)}
+      ${c ? confirmPart(c.confirmation, this._m, (yes) => this._answer(yes)) : nothing}`;
+  }
+
+  _answer(yes: boolean): void {
+    const c = this._confirming;
+    this._confirming = undefined;
+    c?.answer(yes);
+  }
+
+  override updated(): void {
+    const body = this._body;
+    const spec = this.spec;
+    if (!body || !spec || !this._runtime) return;
+    const walk: Walk = {
+      spec,
+      issues: [],
+      seen: new Set(),
+      runtime: this._runtime,
+      post: false,
+      ancestors: [],
+    };
+    const root = this._node(walk, { id: spec.root, key: spec.root }, '');
+    this._place(body, root ? [root] : []);
+    for (const key of [...this._elements.keys()])
+      if (!walk.seen.has(key)) this._elements.delete(key);
+    for (const key of [...this._scopes.keys()]) if (!walk.seen.has(key)) this._scopes.delete(key);
+    const issues = [
+      ...walk.issues,
+      ...this._failures,
+      ...(this._loopReported ? [this._m.loopStopped] : []),
+    ];
+    if (issues.join('\n') !== this._issues.join('\n')) this._issues = issues;
+  }
+
+  /** The element drawn for `placed` under `parent` (a tree path), or none */
+  _node(walk: Walk, placed: Placed, parent: string): Element | undefined {
+    if (walk.ancestors.includes(placed.id) || walk.ancestors.length >= MAX_SPEC_DEPTH) {
+      walk.issues.push(this._m.tooDeep(placed.id));
+      return undefined;
+    }
+    const type = walk.spec.elements[placed.id]?.type;
+    if (type === undefined) return undefined;
+    const component = this._lookup(type);
+    if (!component) {
+      walk.issues.push(this._m.unknownType(type));
+      return undefined;
+    }
+    const { runtime } = walk;
+    const field = walk.post && component.field === true;
+    const resolved = resolveElement(
+      walk.spec,
+      placed.id,
+      runtime.context(placed.scope),
+      placed.scope,
+      {
+        field,
+      }
+    );
+    const tag = resolved && this._readyTag(component);
+    if (!resolved || !tag) return undefined;
+    const key = `${parent}/${placed.key}`;
+    walk.seen.add(key);
+    const element = this._elementAt(key, tag);
+    const before = this._drawn.get(element);
+    const drawn: Drawn = {
+      component,
+      runtime,
+      on: (resolved.element.on ?? {}) as Record<string, unknown>,
+      bindings: resolved.bindings,
+      ...(placed.scope ? { scope: placed.scope } : {}),
+      listening: before?.listening ?? new Set(),
+      given: before?.given ?? new Map(),
+    };
+    this._drawn.set(element, drawn);
+    this._listenTo(element, drawn);
+    this._setProperties(element, drawn, resolved);
+    // A field's children are its own (a group draws its rows)
+    const inner = component.field ? undefined : this._inner(walk, component, placed, key);
+    this._place(element, inner ? this._children(inner, resolved, key) : []);
+    return element;
+  }
+
+  /** The walk inside an element: in a new state scope when it is a post or a dashboard */
+  _inner(walk: Walk, component: RenderComponent, placed: Placed, key: string): Walk {
+    const ancestors = [...walk.ancestors, placed.id];
+    if (!component.scope) return { ...walk, ancestors };
+    const fields =
+      component.scope === 'post' ? postFieldIds(walk.spec, placed.id, this._lookup) : [];
+    const isRoot = walk.ancestors.length === 0;
+    let runtime = isRoot ? walk.runtime : this._scopes.get(key);
+    if (!runtime) {
+      runtime = this._createRuntime(component.scope === 'post' ? postState(fields) : {});
+      this._scopes.set(key, runtime);
+      this._listen(runtime, key);
+    }
+    // The root's runtime is the post's scope: its fields start as `null` too
+    for (const id of fields) {
+      if (runtime.store.get(fieldPath(id)) === undefined) runtime.store.set(fieldPath(id), null);
+    }
+    return { ...walk, runtime, post: component.scope === 'post', ancestors };
+  }
+
+  /** The elements drawn in an element's default slot and named slots */
+  _children(walk: Walk, resolved: ResolvedElement, key: string): Element[] {
+    return [
+      ...resolved.children.map((child) => ({ child, path: key, slot: '' })),
+      ...Object.entries(resolved.slots).flatMap(([slot, children]) =>
+        children.map((child) => ({ child, path: `${key}#${slot}`, slot }))
+      ),
+    ].flatMap(({ child, path, slot }) => {
+      const node = this._node(walk, child, path);
+      if (!node) return [];
+      if (slot) node.setAttribute('slot', slot);
+      else node.removeAttribute('slot');
+      return [node];
+    });
+  }
+
+  /** The component's tag in this mode once its code is loaded; starts loading it otherwise */
+  _readyTag(component: RenderComponent): string | undefined {
+    const tag = component.tagName(this._mode);
+    if (!tag || customElements.get(tag) || !component.load) return tag;
+    if (!this._loading.has(tag)) {
+      this._loading.add(tag);
+      const redraw = () => this.requestUpdate();
+      void component.load().then(redraw, redraw);
+    }
+    return undefined;
+  }
+
+  /** The element drawn at `key` before, or a new one when there was none or another tag */
+  _elementAt(key: string, tag: string): Element {
+    const element = this._elements.get(key);
+    if (element && element.localName === tag) return element;
+    const created = document.createElement(tag);
+    this._elements.set(key, created);
+    return created;
+  }
+
+  /** Sets the element's properties and attributes that changed; registers a field's checks */
+  _setProperties(element: Element, drawn: Drawn, resolved: ResolvedElement): void {
+    const { runtime, component } = drawn;
+    const valuePath = resolved.bindings.value;
+    const checks = (resolved.element.props as Record<string, unknown> | undefined)?.checks;
+    if (valuePath !== undefined && Array.isArray(checks) && checks.length > 0) {
+      runtime.registerField(valuePath, { checks: checks as ValidationCheck[] });
+    }
+    const errors = valuePath === undefined ? undefined : runtime.results()[valuePath]?.errors;
+    const properties = elementProperties(component, resolved.props, {
+      id: resolved.id,
+      mode: this._mode,
+      state: runtime.state(),
+      ...(errors && errors.length > 0 ? { errors } : {}),
+    });
+    const attributes = new Set(component.attributes ?? []);
+    for (const [name, value] of Object.entries(properties)) {
+      if (drawn.given.has(name) && sameValue(drawn.given.get(name), value)) continue;
+      drawn.given.set(name, value);
+      if (attributes.has(name)) setAttribute(element, name, value);
+      else Reflect.set(element, name, value);
+    }
+  }
+
+  /** Puts `nodes` in `parent` in order, removing the elements drawn there before and not now */
+  _place(parent: Element, nodes: Element[]): void {
+    const wanted = new Set(nodes);
+    for (const child of [...parent.children]) {
+      if (this._drawn.has(child) && !wanted.has(child)) child.remove();
+    }
+    let before: ChildNode | null = parent.firstChild;
+    for (const node of nodes) {
+      if (node === before) before = node.nextSibling;
+      else parent.insertBefore(node, before);
+    }
+  }
+
+  /** Listens once for each DOM event the component's events and outputs come with */
+  _listenTo(element: Element, drawn: Drawn): void {
+    for (const type of new Set(Object.values(drawn.component.events))) {
+      if (drawn.listening.has(type)) continue;
+      drawn.listening.add(type);
+      element.addEventListener(type, (event) => this._handle(element, type, event));
+    }
+  }
+
+  _handle(element: Element, type: string, event: Event): void {
+    const drawn = this._drawn.get(element);
+    // Not one that bubbled up from an element inside it
+    if (!drawn || event.target !== element) return;
+    const { runtime } = drawn;
+    for (const [name, eventType] of Object.entries(drawn.component.events)) {
+      if (eventType !== type) continue;
+      const path = drawn.bindings[name];
+      if (path !== undefined) {
+        if (!runtime.set(path, outputValue(drawn.component, name, event)) && !this._loopReported) {
+          this._loopReported = !path.startsWith('/host');
+          this.requestUpdate();
+        }
+        runtime.validate(path);
+      }
+      for (const binding of [drawn.on[name] ?? []].flat() as ActionBinding[]) {
+        void runtime.execute(binding, drawn.scope, name).catch((error: unknown) => {
+          const message = error instanceof Error ? error.message : String(error);
+          this._failures = [...this._failures, this._m.actionFailed(binding.action, message)];
+          this.requestUpdate();
+        });
+      }
+    }
+  }
+}
+
+let fallbackLookup: ComponentLookup = () => undefined;
+
+/** The component lookup `<str-render>` uses without its `components` property */
+export const defaultLookup = (): ComponentLookup => fallbackLookup;
+
+/** Sets the default component lookup (the catalog sets the registered components') */
+export const setDefaultLookup = (lookup: ComponentLookup): void => {
+  fallbackLookup = lookup;
+};
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-render': StrRender;
+  }
+}

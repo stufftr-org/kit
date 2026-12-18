@@ -1,0 +1,41 @@
+/**
+ * @stufftr/render - Renders stufftr's manifests and dashboards, json-render specs (#691), with
+ * stufftr's components. The main entry has no UI framework: the spec schema, the runtime (state,
+ * the host's read-only context, actions, validation), state scopes, resolving an element, and
+ * the components' description; `<str-render>` is in `/web`.
+ */
+
+export {
+  type ComponentLookup,
+  elementProperties,
+  outputValue,
+  type PropertyContext,
+  type RenderComponent,
+  type RenderMode,
+  typeName,
+} from './components';
+export { fieldPath, type Placed, type ResolvedElement, resolveElement } from './resolve';
+export {
+  ACTION_REFUSED,
+  type Confirmation,
+  createRuntime,
+  GESTURES,
+  HOST_PATH,
+  type HostState,
+  initialState,
+  isHostPath,
+  MAX_PROPAGATION,
+  type RenderRuntime,
+  type RepeatScope,
+  type RuntimeOptions,
+  resolvePushed,
+  type StateChange,
+} from './runtime';
+export { BUILT_IN_ACTIONS, RENDER_FORMAT, RENDER_VERSIONS, renderSchema } from './schema';
+export {
+  MAX_SPEC_DEPTH,
+  MAX_SPEC_ELEMENTS,
+  MAX_SPEC_TEXT,
+  postFieldIds,
+  postState,
+} from './scopes';

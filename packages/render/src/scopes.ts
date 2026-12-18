@@ -1,0 +1,48 @@
+/**
+ * @stufftr/render - State scopes (#692): every `StrPost` and every `StrDashboard` has its own
+ * state, so two posts on one page (a feed's items, two forms) don't share `/post/*`. A post's
+ * scope starts with each of its fields at `/post/<id>`, `null` while unset.
+ */
+
+import type { Spec } from '@json-render/core';
+import type { ComponentLookup } from './components';
+
+/** Limits for specs from anyone, as #684's dashboards had them */
+export const MAX_SPEC_TEXT = 200_000;
+export const MAX_SPEC_ELEMENTS = 300;
+export const MAX_SPEC_DEPTH = 30;
+
+/**
+ * The ids of a post's fields: the field elements inside `id`, not inside another scope or
+ * another field (a group's columns are its own)
+ */
+export function postFieldIds(spec: Spec, id: string, lookup: ComponentLookup): string[] {
+  const found: string[] = [];
+  const seen = new Set<string>([id]);
+  const visit = (elementId: string, depth: number): void => {
+    if (seen.has(elementId) || depth > MAX_SPEC_DEPTH) return;
+    seen.add(elementId);
+    const element = spec.elements[elementId];
+    if (!element) return;
+    const component = lookup(element.type);
+    if (component?.field) {
+      found.push(elementId);
+      return;
+    }
+    if (component?.scope) return;
+    for (const child of inside(elementId)) visit(child, depth + 1);
+  };
+  const inside = (elementId: string): string[] => {
+    const element = spec.elements[elementId];
+    return element
+      ? [...(element.children ?? []), ...Object.values(element.slots ?? {}).flat()]
+      : [];
+  };
+  for (const child of inside(id)) visit(child, 1);
+  return found;
+}
+
+/** A post scope's starting state: every field `null` */
+export const postState = (fieldIds: readonly string[]): Record<string, unknown> => ({
+  post: Object.fromEntries(fieldIds.map((id) => [id, null])),
+});
