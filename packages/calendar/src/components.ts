@@ -4,10 +4,20 @@
  */
 
 import { type ListSource, listTagFilters } from '@stufftr/manifest/listFilters';
+import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 
 const load = () => import('./web');
 const texts = { type: 'array', items: { type: 'string' } };
+/** Removable filters (#700): `true` locks all of them, or the names of those locked */
+const lockFilters = {
+  anyOf: [
+    { type: 'boolean' },
+    { type: 'array', items: { type: 'string', enum: [...SCOPE_FILTERS] }, uniqueItems: true },
+  ],
+  description:
+    'Filters the reader may not remove or change: true for all, or names of authors, area, topic, calendar',
+};
 
 registerComponent({
   id: 'str-agenda',
@@ -37,6 +47,7 @@ registerComponent({
     },
     calendar: { type: 'string', description: "One calendar's events: 31924:<pubkey>:<d-tag>" },
     relays: texts,
+    lockFilters,
   }),
   output: {
     type: 'object',
@@ -46,7 +57,7 @@ registerComponent({
   properties: ({ tags, postType, manifests, links, ...input }) => {
     const source: ListSource = { postType, manifests, links, tags };
     const given = Object.values(source).some((value) => value !== undefined);
-    return { ...input, ...(given ? { tagFilters: listTagFilters(source) } : {}) };
+    return { ...input, filterBar: true, ...(given ? { tagFilters: listTagFilters(source) } : {}) };
   },
   events: { from: 'str-calendar-agenda-change', view: 'str-calendar-agenda-change' },
 });

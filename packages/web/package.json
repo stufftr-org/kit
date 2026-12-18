@@ -12,6 +12,18 @@
       "types": "./dist/composer.d.ts",
       "import": "./dist/composer.js"
     },
+    "./list-filters": {
+      "types": "./dist/listFilters.d.ts",
+      "import": "./dist/listFilters.js"
+    },
+    "./list-filters-messages": {
+      "types": "./dist/listFiltersMessages.d.ts",
+      "import": "./dist/listFiltersMessages.js"
+    },
+    "./list-scope-bar": {
+      "types": "./dist/listScopeBar.d.ts",
+      "import": "./dist/listScopeBar.js"
+    },
     "./field-action-panel": {
       "types": "./dist/fieldActionPanel.d.ts",
       "import": "./dist/fieldActionPanel.js"

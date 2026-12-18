@@ -1,10 +1,7 @@
 # @stufftr/calendar
 
-NIP-52 calendars for stufftr: calendar events (all-day 31922, timed 31923) with their manifest,
-agenda and month views, RSVPs (31925), calendars (31924), duplicate checks and iCalendar import and
-export. A domain package next to `@stufftr/wiki`: the date field itself is
-[`@stufftr/plugin-date`](../plugin-date/README.md), calendars are lists of
-[`@stufftr/list`](../list/README.md) (`CALENDAR_LISTS`).
+NIP-52 calendars for stufftr: calendar events (all-day 31922, timed 31923) with their manifest, agenda and month views, RSVPs (31925), calendars (31924), duplicate checks and iCalendar import and export.
+A domain package next to `@stufftr/wiki`: the date field itself is [`@stufftr/plugin-date`](../plugin-date/README.md), calendars are lists of [`@stufftr/list`](../list/README.md) (`CALENDAR_LISTS`).
 
 | Entry                         | What                                                                |
 | ----------------------------- | ------------------------------------------------------------------- |
@@ -19,11 +16,10 @@ import { CALENDAR_EVENT_MANIFEST, agendaFilters, groupEventsByDay } from '@stuff
 ```
 
 `CALENDAR_EVENT_MANIFEST` is ready to use: `<str-post-composer .manifest=${CALENDAR_EVENT_MANIFEST}>`.
-All-day or timed is its publish format. Its fields use the `date`, `venue`, `profile`, `media` and
-`hashtag` plugins: import their stubs (`@stufftr/plugin-date/stub`, `@stufftr/plugin-venue/stub`; `@stufftr/web` registers `profile`, `media` and `hashtag`, the CDN bundle all of them) and the composer loads them. Its **Source** field marks an event imported
-from a page (NIP-48 `["proxy", <url>, "web"]`, plus the page as an `r` link, which relays can query);
-views show "Imported from <site>". How to build your own is in
-[MANIFEST.md](../../MANIFEST.md#dates).
+All-day or timed is its publish format.
+Its fields use the `date`, `venue`, `profile`, `media` and `hashtag` plugins: import their stubs (`@stufftr/plugin-date/stub`, `@stufftr/plugin-venue/stub`; `@stufftr/web` registers `profile`, `media` and `hashtag`, the CDN bundle all of them) and the composer loads them.
+Its **Source** field marks an event imported from a page (NIP-48 `["proxy", <url>, "web"]`, plus the page as an `r` link, which relays can query); views show "Imported from <site>".
+How to build your own is in [MANIFEST.md](../../MANIFEST.md#dates).
 
 ### Agenda
 
@@ -47,9 +43,8 @@ views show "Imported from <site>". How to build your own is in
 
 `agendaImage(summary, options)` in `/web` draws it as a PNG.
 
-A window is `{ from?, days?, tzid? }`: `days` days from `from` (`YYYY-MM-DD`, default today), in
-`tzid` (default the viewer's). `<str-calendar-agenda>` (`/web`) is built on these;
-a month grid can use the same functions with a month as the window.
+A window is `{ from?, days?, tzid? }`: `days` days from `from` (`YYYY-MM-DD`, default today), in `tzid` (default the viewer's).
+`<str-calendar-agenda>` (`/web`) is built on these; a month grid can use the same functions with a month as the window.
 
 ### Months
 
@@ -97,8 +92,8 @@ Ask relays for the candidates with `agendaFilter` for the draft's days, plus `#g
 
 ### Calendars (kind 31924)
 
-A calendar is a named list of calendar events (`a` tags), anyone's events. It is edited with
-`@stufftr/list`'s functions and `{ listKind: CALENDAR_LISTS }`; this package reads it:
+A calendar is a named list of calendar events (`a` tags), anyone's events.
+It is edited with `@stufftr/list`'s functions and `{ listKind: CALENDAR_LISTS }`; this package reads it:
 
 | Export                                    | Does                                                                    |
 | ----------------------------------------- | ----------------------------------------------------------------------- |
@@ -106,8 +101,8 @@ A calendar is a named list of calendar events (`a` tags), anyone's events. It is
 | `calendarEventFilters(addresses)`         | Relay filters for events by address, one per kind and author            |
 | `publishesCalendarEvents(manifest)`       | Whether a manifest publishes kind 31922 or 31923                        |
 
-Loading events by address finds all-day events of clients that write no `D` tags, which a day
-filter misses. `<str-calendar-agenda calendar="31924:…">` is built on these.
+Loading events by address finds all-day events of clients that write no `D` tags, which a day filter misses.
+`<str-calendar-agenda calendar="31924:…">` is built on these.
 
 
 ### What an agenda asks relays for
@@ -126,8 +121,7 @@ filter misses. `<str-calendar-agenda calendar="31924:…">` is built on these.
 import '@stufftr/calendar/web';
 ```
 
-Defines the elements and registers them: actions at `event-header` on events made with calendar
-manifests (`@stufftr/plugins/actions`), and the view of kinds 31922/31923 (`@stufftr/plugins/views`).
+Defines the elements and registers them: actions at `event-header` on events made with calendar manifests (`@stufftr/plugins/actions`), and the view of kinds 31922/31923 (`@stufftr/plugins/views`).
 
 ### `<str-calendar-agenda>`
 
@@ -150,24 +144,22 @@ manifests (`@stufftr/plugins/actions`), and the view of kinds 31922/31923 (`@stu
 | `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled` | Passed to the feed |
 | `eventHref`          | `(address) => string`: rows link to the app's page of an event (e.g. `#/event/<naddr>`); without it a row's title opens the event under it |
 | `messages`           | `Partial<AgendaMessages>` (`DEFAULT_AGENDA_MESSAGES`) |
+| `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](../../USAGE_GUIDE.md#removable-filters) (#700): the reader removes or changes `authors`, the area (`#g`), the topic (`#t`) or `calendar` (a calendar removed: events by day again), and resets them |
 
-Previous / Today / Next move the window (by months in month view) and fire
-`str-calendar-agenda-change` (`{ from, days, view }`). It is a `<str-post-feed>` with the agenda
-as its layout (`<str-calendar-days>`). Events show as compact rows (time, title, place, topics:
-`agendaItem`), so a month of hundreds of events stays light; one at a time opens in full under its row
-("Details", or its title without `eventHref`) with its comments, actions and venue map. While the next
-window loads, the shown days stay, dimmed.
+Previous / Today / Next move the window (by months in month view) and fire `str-calendar-agenda-change` (`{ from, days, view }`).
+It is a `<str-post-feed>` with the agenda as its layout (`<str-calendar-days>`).
+Events show as compact rows (time, title, place, topics: `agendaItem`), so a month of hundreds of events stays light; one at a time opens in full under its row ("Details", or its title without `eventHref`) with its comments, actions and venue map.
+While the next window loads, the shown days stay, dimmed.
 
 ### `agendaImage(summary, options)`
 
-An `agendaSummary` as a PNG (`Promise<Blob>`), e.g. for a story or a chat: `title`, the dates, the
-events by day (as many as fit; "+N more"), `footer` (e.g. the site's address), `dark`, `width` and
-`height` (default 1080×1350), `moreText`, `emptyText`. `drawAgendaImage` gives the canvas.
+An `agendaSummary` as a PNG (`Promise<Blob>`), e.g. for a story or a chat: `title`, the dates, the events by day (as many as fit; "+N more"), `footer` (e.g. the site's address), `dark`, `width` and `height` (default 1080×1350), `moreText`, `emptyText`.
+`drawAgendaImage` gives the canvas.
 
 ### `<str-calendar-event>`
 
-One event by `address`: loads its newest version and shows it with the calendar manifest. It is the
-kind view of 31922/31923, so a post linking an event (`nostr:naddr…`) shows it in place.
+One event by `address`: loads its newest version and shows it with the calendar manifest.
+It is the kind view of 31922/31923, so a post linking an event (`nostr:naddr…`) shows it in place.
 
 | Property / attribute | Description |
 | -------------------- | ----------- |
@@ -179,22 +171,15 @@ kind view of 31922/31923, so a post linking an event (`nostr:naddr…`) shows it
 
 ### Section view `agenda`
 
-`<str-calendar-section-agenda>` is the `agenda` view of page sections (`view.sections` of a manifest,
-`view: "agenda"`): the section's calendar events from today, e.g. an artist's or a venue's upcoming
-gigs.
+`<str-calendar-section-agenda>` is the `agenda` view of page sections (`view.sections` of a manifest, `view: "agenda"`): the section's calendar events from today, e.g. an artist's or a venue's upcoming gigs.
 
 ### Event actions
 
 On events made with manifests that publish calendar events (`publishesCalendarEvents`):
 
-- `<str-rsvp>`: Going / Maybe / Can't go with counts, and "Who" (once someone answered): the people of
-  each answer with avatars and names (plugin-profile's `<str-profile-view>`). Loading the counts needs
-  no signer. "Loading answers…" until they're loaded (the buttons disabled then, and while an answer
-  is saved); then the signed-in user's own answer is marked,
-  by the pubkey the app already knows (signer's `knownPublicKey()`: no signer prompt just to look;
-  apps with their own sign-in call `setKnownPublicKey`). `Partial<RsvpMessages>`
-  (`DEFAULT_RSVP_MESSAGES`).
-- `<str-calendar-save>`: Add to calendar: `@stufftr/list`'s `<str-list-save>` with the user's calendars and
-  calendar wording (`DEFAULT_CALENDAR_SAVE_MESSAGES` over `DEFAULT_LIST_MESSAGES`).
-- `<str-ics-download>`: `.ics`: loads the event and downloads it for calendar apps
-  (`DEFAULT_ICS_MESSAGES`).
+- `<str-rsvp>`: Going / Maybe / Can't go with counts, and "Who" (once someone answered): the people of each answer with avatars and names (plugin-profile's `<str-profile-view>`).
+  Loading the counts needs no signer.
+  "Loading answers…" until they're loaded (the buttons disabled then, and while an answer is saved); then the signed-in user's own answer is marked, by the pubkey the app already knows (signer's `knownPublicKey()`: no signer prompt just to look; apps with their own sign-in call `setKnownPublicKey`).
+  `Partial<RsvpMessages>` (`DEFAULT_RSVP_MESSAGES`).
+- `<str-calendar-save>`: Add to calendar: `@stufftr/list`'s `<str-list-save>` with the user's calendars and calendar wording (`DEFAULT_CALENDAR_SAVE_MESSAGES` over `DEFAULT_LIST_MESSAGES`).
+- `<str-ics-download>`: `.ics`: loads the event and downloads it for calendar apps (`DEFAULT_ICS_MESSAGES`).

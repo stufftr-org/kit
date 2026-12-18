@@ -684,12 +684,12 @@ registerComponent({
 | `str-drawer` | `items` (as `tabs`), `selected`, `open`, `position`, `label`, `keepOpen` | `selected`, `open` |
 | `str-combo` | `options` (texts, or `{ value, label?, group? }`), `value`, `single`, `label`, `placeholder`, `hint`, `disabled` | `value` |
 | `str-date-picker` | `value`, `min`, `max` (`YYYY-MM-DD`), `dialog`, `label`, `placeholder`, `hint`, `disabled` | `value` |
-| `str-feed` | `postType` (a manifest's address: posts with its label), `manifests` (manifest ids), `links` (addresses or ids the posts link to), `authors`, `kinds`, `ids`, `tags`, `search`, `since`, `until`, `limit`, `manifest` (address), `commentsEnabled`, `reactionsEnabled`, `relays`; view only | |
+| `str-feed` | `postType` (a manifest's address: posts with its label), `manifests` (manifest ids), `links` (addresses or ids the posts link to), `authors`, `kinds`, `ids`, `tags`, `search`, `since`, `until`, `limit`, `manifest` (address), `commentsEnabled`, `reactionsEnabled`, `relays`, `lockFilters`; view only; the reader can remove and change its filters ([#700](./USAGE_GUIDE.md#removable-filters)) | |
 | `str-post` | A post's scope: its fields as children, and its contract: `rules` (names of the envelope's, or rules written whole), `output`, `publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`, `constants`, `alt`; `postType` (a manifest's address: that post type's body); in view mode one post by `address`, with `thread`, `hideSections`, `relays`; event `submit` (runs `publish` unless `on.submit` says otherwise) | |
 | `str-aggregate` | `aggregate` (its numbers), `postType`, `manifests`, `links`, `authors`, `kinds`, `tags` (its own query for all of the source's posts), `maxEvents` (default 500; a count then shows as "500+"), `hideEmpty`, `relays`; view only | `result` (the numbers by `as`) |
 | `str-dashboard` | `src` (a page's address), `relays`: another page, with its own state | |
 | `str-composer` | `manifest` (address), `prefill`, `hideHeader`, `relays`; it publishes itself | |
-| `str-agenda` | `postType`, `manifests`, `links` (as `str-feed`), `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays`; view only | `from`, `view` |
+| `str-agenda` | `postType`, `manifests`, `links` (as `str-feed`), `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays`, `lockFilters`; view only; removable filters as `str-feed` | `from`, `view` |
 | `str-event`, `str-article` | `address`, `thread`, `relays` | |
 | `str-list-view` | `address`, `relays` | |
 | `str-wiki-page` | `address` or `entityId`, `hideSections`, `relays` | |

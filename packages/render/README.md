@@ -18,7 +18,8 @@ json-render and Zod are dependencies of this package only: `core`, `manifest`, p
   - `mode` (`compose`, `edit`, `view`);
   - `user` (`pubkey`) and `signedIn`;
   - `screen` (`width`, `height`);
-  - `event` (the viewed post's `address` and `id`).
+  - `event` (the viewed post's `address` and `id`);
+  - `lockFilters`: the host app's lock of lists' removable filters (#700), `true` or names; a component with a `lockFilters` input gets it as `hostLockFilters`, which wins over the manifest's.
 
   Only the app sets it.
   A spec's `setState`, `pushState`, `removeState` and `$bindState` can't write there, and a spec's own `state.host` is ignored.

@@ -861,6 +861,9 @@ It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were n
   `visible` is presentation only: anyone can read a published page.
 - **Lists** (`StrFeed`, `StrAgenda`, `StrAggregate`) take the keys of format 2's `view.sections` as props, each bindable: `postType` (a manifest's address: posts carrying its label), `manifests` (manifest ids), `links` (addresses or ids the posts link to: on an entity page `{ "$state": "/host/event/address" }`), `authors` (pubkeys or lists of people), `kinds`, `tags`.
   They show posts and have no part in composing one: in compose mode they are drawn as nothing.
+- **Removable filters** (#700): the reader of a `StrFeed` or `StrAgenda` can remove and change the filters that scope it to a community (`authors`, the area `#g`, the topic `t`, `calendar`), to see beyond it, and reset them; never the structural ones (`links`, `postType`, `manifests`, `kinds`).
+  The change stays in the list, not in the page's state.
+  `"lockFilters": true` (or names, e.g. `["authors"]`) keeps them; the host app's lock (`/host/lockFilters`) wins over the manifest's.
 - **Tabs** are `StrTabs` with `StrTab` children (`label`, `icon`, `disabled`); each tab can have `visible` and be changed by `extends`; `selected` is the shown tab's element id.
 - **`StrAggregate`** shows numbers over all posts of its source (`aggregate`: `count`, `mean`, … as [aggregations](#aggregations)): it queries relays itself, at most `maxEvents` (default 500, at most 5000; a count then shows as "500+"), and waits for a bound filter to stop changing before it loads again.
   `"result": { "$bindState": "/stats" }` writes its numbers to state, so any element can use them (`"visible": { "$state": "/stats/reviews", "gt": 0 }`); `hideEmpty` hides it when there's nothing to count.

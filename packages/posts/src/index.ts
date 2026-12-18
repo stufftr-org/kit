@@ -53,7 +53,9 @@ export {
 // Feeds: loading events from the right relays
 export {
   type FeedFetchOptions,
+  type FeedInteractionsOptions,
   fetchFeedEvents,
+  fetchFeedInteractions,
   MAX_AUTHOR_RELAY_LOOKUPS,
 } from './feedFetch';
 
@@ -194,3 +196,4 @@ export {
   type AdvancedModeMessages,
   DEFAULT_ADVANCED_MODE_MESSAGES,
 } from './advancedModeMessages';
+export { filterSpam, registerSpamFilter } from './spamFilter';

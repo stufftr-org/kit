@@ -9,9 +9,11 @@ import {
   type FetchFilter,
   fetchEvents,
   fetchUserRelays,
+  type NostrProfile,
   type SignedEvent,
 } from '@stufftr/signer';
-import { mergeUniqueEventsById } from './feedFilters';
+import { interactionFilters, mergeUniqueEventsById } from './feedFilters';
+import { loadProfilesForEvents } from './profiles';
 
 /** Above this many authors, the feed skips per-author relay list lookups */
 export const MAX_AUTHOR_RELAY_LOOKUPS = 10;
@@ -59,4 +61,43 @@ export async function fetchFeedEvents(
   ]);
   merge(fromDefaults);
   return { events: merge(fromAuthorRelays), readRelays };
+}
+
+export interface FeedInteractionsOptions {
+  comments?: boolean;
+  reactions?: boolean;
+  relays?: string[];
+  /** Comments and reactions loaded before: the new ones are merged in */
+  known: SignedEvent[];
+  /** Posts shown besides `events` (their authors' profiles load too) */
+  shown: SignedEvent[];
+  profiles: Record<string, NostrProfile>;
+}
+
+/**
+ * The comments and reactions of a feed's posts and the profiles of everyone in it; a part that
+ * fails keeps what was known
+ */
+export async function fetchFeedInteractions(
+  events: SignedEvent[],
+  options: FeedInteractionsOptions
+): Promise<{ interactionEvents: SignedEvent[]; profileMap: Record<string, NostrProfile> }> {
+  const { comments, reactions, relays, known, shown, profiles } = options;
+  let interactionEvents = known;
+  const filters = interactionFilters(events, { comments, reactions });
+  if (filters.length > 0) {
+    try {
+      const fetched = await fetchEvents(filters, relays, { waitForAll: true });
+      interactionEvents = mergeUniqueEventsById(known, fetched);
+    } catch (error) {
+      console.warn('Failed to load interaction events:', error);
+    }
+  }
+  try {
+    const loaded = await loadProfilesForEvents([...shown, ...interactionEvents], profiles, relays);
+    return { interactionEvents, profileMap: { ...profiles, ...loaded } };
+  } catch (error) {
+    console.warn('Failed to load profiles:', error);
+    return { interactionEvents, profileMap: profiles };
+  }
 }

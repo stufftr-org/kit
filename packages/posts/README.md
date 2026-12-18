@@ -1,13 +1,8 @@
 # @stufftr/posts
 
-Publishing and reading stufftr posts without a UI: what `<str-post-composer>`,
-`<str-post-view>` and `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on,
-for an app that brings its own UI. No Lit, no React, no DOM: a test checks every module.
+Publishing and reading stufftr posts without a UI: what `<str-post-composer>`, `<str-post-view>` and `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on, for an app that brings its own UI. No Lit, no React, no DOM: a test checks every module.
 
-It builds on `@stufftr/manifest` (manifests, update-comment rules), `@stufftr/core` (events,
-comment rules),
-`@stufftr/signer` (signing, relays) and `@stufftr/plugins` (the fields' plugins and their
-publish hooks).
+It builds on `@stufftr/manifest` (manifests, update-comment rules), `@stufftr/core` (events, comment rules), `@stufftr/signer` (signing, relays) and `@stufftr/plugins` (the fields' plugins and their publish hooks).
 
 ```typescript
 import {
@@ -68,6 +63,8 @@ const { events } = await publishWithHooks({
 | `manifestPostsFilter(manifest, filter?)` | The relay filter for the posts made with a manifest: its kinds and its label (`#l`: its id), so other events of those kinds stay out |
 | `interactionFilters(events, { comments, reactions })` | Relay filters for their comments and reactions, also of earlier versions (`#A`, `#a`) |
 | `fetchFeedEvents(filters, options)`, `MAX_AUTHOR_RELAY_LOOKUPS` | Loads events from the given relays, or the defaults and then the authors' NIP-65 relays |
+| `fetchFeedInteractions(events, options)` | The comments and reactions of a feed's posts and the profiles of everyone in it, merged with what was known (`known`, `profiles`) |
+| `filterSpam(events)`, `registerSpamFilter(filter)` | The spam filter of widened lists (#700): everything passes until one is registered (the web of trust of #571 will) |
 | `buildInteractionLoadKey`, `mergeUniqueEventsById` | When to reload interactions; merging by id |
 | `loadProfilesForEvents`, `authorDisplayName`, `displayNameForPubkey`, `truncatePubkey` | Author names |
 | `getUserRelays()`, `getDefaultRelays()` | The signed-in user's relays to publish to |
@@ -81,8 +78,7 @@ const { events } = await publishWithHooks({
 
 ## Posts that wait in an outbox
 
-With `@stufftr/local`; the outbox is passed in (in a browser `browserOutbox()` of
-`@stufftr/local/browser`, which `@stufftr/web`'s composer uses).
+With `@stufftr/local`; the outbox is passed in (in a browser `browserOutbox()` of `@stufftr/local/browser`, which `@stufftr/web`'s composer uses).
 
 | Function | What it does |
 | --- | --- |
@@ -94,10 +90,9 @@ With `@stufftr/local`; the outbox is passed in (in a browser `browserOutbox()` o
 
 ## Advanced mode (`/browser`)
 
-In normal mode a manifest may only publish the allowed kinds, and no `d` tag of its own on kind
-30078 (`kindPolicy` of `@stufftr/manifest`, MANIFEST.md). Advanced mode lifts both. It is a setting
-of the device, so every composer on the site follows it (`<str-post-composer>` reads it when it
-publishes; its `advanced` property turns it on for one composer):
+In normal mode a manifest may only publish the allowed kinds, and no `d` tag of its own on kind 30078 (`kindPolicy` of `@stufftr/manifest`, MANIFEST.md).
+Advanced mode lifts both.
+It is a setting of the device, so every composer on the site follows it (`<str-post-composer>` reads it when it publishes; its `advanced` property turns it on for one composer):
 
 ```ts
 import { advancedMode, onAdvancedModeChange, setAdvancedMode } from '@stufftr/posts/browser';
@@ -106,24 +101,17 @@ setAdvancedMode(true); // kept in localStorage (`stufftr:advanced-mode`)
 const stop = onAdvancedModeChange((on) => render(on)); // here and in other tabs
 ```
 
-Pass it to publishing yourself with `publishWithHooks({ ..., advanced: advancedMode() })`. Without
-`localStorage` it is off.
+Pass it to publishing yourself with `publishWithHooks({ ..., advanced: advancedMode() })`.
+Without `localStorage` it is off.
 
-A switch for it warns before turning it on: a manifest could then replace the profile, follow or
-relay list, or delete posts. `DEFAULT_ADVANCED_MODE_MESSAGES` (main entry, `AdvancedModeMessages`)
-has the switch's label, that warning, its buttons and the line shown while it is on.
+A switch for it warns before turning it on: a manifest could then replace the profile, follow or relay list, or delete posts.
+`DEFAULT_ADVANCED_MODE_MESSAGES` (main entry, `AdvancedModeMessages`) has the switch's label, that warning, its buttons and the line shown while it is on.
 
 ## Post presets
 
-A composer's setup saved under a name, picked e.g. when something is shared into the app: its
-post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published)
-and the composer's attributes (`composer`, by property name): `prefill` (the values filled in
-first: hashtags, links, a venue), `readonlyFields` and `excludeFields` (fixed and hidden fields),
-`relays`, `uploadLater`, `drafts`… Posts link the post type itself: a preset is never a manifest
-of its own. `@stufftr/web` applies one to a composer (`applyPreset`) and makes the form of a
-composer's options from its attributes (`composerOptionsManifest`). Kept in a `SettingsStore` of
-`@stufftr/local`, one setting per preset (`PRESET_PREFIX` + id), so the last write wins per
-preset when they sync.
+A composer's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published) and the composer's attributes (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` and `excludeFields` (fixed and hidden fields), `relays`, `uploadLater`, `drafts`… Posts link the post type itself: a preset is never a manifest of its own.
+`@stufftr/web` applies one to a composer (`applyPreset`) and makes the form of a composer's options from its attributes (`composerOptionsManifest`).
+Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_PREFIX` + id), so the last write wins per preset when they sync.
 
 | Function | What it does |
 | --- | --- |

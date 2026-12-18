@@ -6,6 +6,7 @@
  */
 
 import { type ListSource, listTagFilters } from '@stufftr/manifest/listFilters';
+import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import './builtInFields';
 
@@ -167,6 +168,16 @@ const listProperties = (source: ListSource): Record<string, unknown> => {
   };
 };
 
+/** Removable filters (#700): `true` locks all of them, or the names of those locked */
+export const lockFilters = {
+  anyOf: [
+    { type: 'boolean' },
+    { type: 'array', items: { type: 'string', enum: [...SCOPE_FILTERS] }, uniqueItems: true },
+  ],
+  description:
+    'Filters the reader may not remove or change: true for all, or names of authors, area, topic, calendar',
+};
+
 const tags = {
   type: 'object',
   additionalProperties: { anyOf: [text, texts] },
@@ -193,6 +204,7 @@ registerComponent({
     commentsEnabled: flag,
     reactionsEnabled: flag,
     relays: texts,
+    lockFilters,
   }),
   viewOnly: true,
   properties: ({
@@ -204,6 +216,7 @@ registerComponent({
     ...input
   }) => ({
     ...input,
+    filterBar: true,
     ...listProperties({ postType: type, manifests: ids, links: linked, tags }),
     ...(manifestRef === undefined ? {} : { manifestRef }),
   }),

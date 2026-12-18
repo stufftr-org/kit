@@ -1,9 +1,8 @@
 /**
- * @stufftr/web - <str-post-feed> Web Component
- *
- * Displays a list of Nostr events
+ * @stufftr/web - <str-post-feed>: a list of Nostr events, with removable filters (#700)
  */
 
+import type { ScopeOverride } from '@stufftr/manifest/listScope';
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
@@ -16,15 +15,12 @@ import {
   DEFAULT_REACTION_OPTIONS,
   displayNameForPubkey,
   fetchFeedEvents,
-  interactionFilters,
-  loadProfilesForEvents,
-  mergeUniqueEventsById,
+  fetchFeedInteractions,
   publishReaction,
   type ReplyTarget,
 } from '@stufftr/posts';
 import {
   type FetchFilter,
-  fetchEvents,
   type NostrProfile,
   needsResolving,
   type PeopleSource,
@@ -39,6 +35,9 @@ import { handleCommentPublished as handleCommentPublishedDetail } from './feedCo
 import { DEFAULT_FEED_MESSAGES, type FeedMessages } from './feedMessages';
 import { feedStyle } from './feedStyle';
 import { type FeedLayout, type FeedThreadContext, renderFeedThread } from './feedThread';
+import type { ScopeChangeDetail } from './listFilters';
+import type { ListFiltersMessages } from './listFiltersMessages';
+import { effectiveScope, scopeBar, scopedEvents } from './listScopeBar';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 import './composer';
@@ -120,32 +119,24 @@ export class NostrPostFeed extends NostrPostElement {
   @property({ type: String, attribute: 'filter-tags' })
   filterTags?: string;
 
-  @state()
-  private events: SignedEvent[] = [];
+  @state() private events: SignedEvent[] = [];
 
   /** Authors' NIP-65 relays plus defaults, used for reading when `relays` isn't set */
   private authorRelays?: string[];
 
-  @state()
-  private isLoading = false;
+  @state() private isLoading = false;
 
-  @state()
-  private interactionEvents: SignedEvent[] = [];
+  @state() private interactionEvents: SignedEvent[] = [];
 
-  @state()
-  private activeReplyTarget?: ReplyTarget;
+  @state() private activeReplyTarget?: ReplyTarget;
 
-  @state()
-  private reactionPendingKey?: string;
+  @state() private reactionPendingKey?: string;
 
-  @state()
-  private statusMessage?: string;
+  @state() private statusMessage?: string;
 
-  @state()
-  private statusTone: 'info' | 'error' = 'info';
+  @state() private statusTone: 'info' | 'error' = 'info';
 
-  @state()
-  private profileMap: Record<string, NostrProfile> = {};
+  @state() private profileMap: Record<string, NostrProfile> = {};
 
   private interactionLoadKey = '';
 
@@ -154,6 +145,23 @@ export class NostrPostFeed extends NostrPostElement {
 
   @property({ type: Object })
   tagFilters?: Record<string, string[]>;
+
+  /** Removable filters (#700): the bar, the manifest's lock and the host app's */
+  @property({ type: Boolean, attribute: 'filter-bar' }) filterBar = false;
+  @property({ attribute: false }) lockFilters?: unknown;
+  @property({ attribute: false }) hostLockFilters?: unknown;
+  @property({ attribute: false }) filterMessages?: Partial<ListFiltersMessages>;
+  @property({ type: Boolean, attribute: false }) spamFilter = false;
+  @state() _override?: ScopeOverride;
+  @state() _spamOff = false;
+
+  /** The scope the feed loads: `authors` and `tagFilters` with the reader's changes */
+  private get _scope(): { authors?: PeopleSource; tagFilters?: Record<string, string[]> } {
+    return effectiveScope(this, { authors: this.authors, tagFilters: this.tagFilters }) as {
+      authors?: PeopleSource;
+      tagFilters?: Record<string, string[]>;
+    };
+  }
 
   @property({ type: Array, attribute: 'exclude-fields' })
   excludeFields?: string[];
@@ -239,7 +247,17 @@ export class NostrPostFeed extends NostrPostElement {
   }
 
   private shouldLoad(): boolean {
-    return asksForSomething(this);
+    const { kinds, ids, filters, since, until, search, filterTags } = this;
+    return asksForSomething({
+      kinds,
+      ids,
+      filters,
+      since,
+      until,
+      search,
+      filterTags,
+      ...this._scope,
+    });
   }
 
   /** Relays to read from: explicit `relays`, else the authors' relays (see loadEvents) */
@@ -265,7 +283,7 @@ export class NostrPostFeed extends NostrPostElement {
       this.interactionEvents = [];
       this.interactionLoadKey = '';
     }
-    this.events = events;
+    this.events = scopedEvents(this, events);
     this.isLoading = false;
     if (final) this.scheduleInteractionsAndProfiles(events);
     return true;
@@ -273,7 +291,8 @@ export class NostrPostFeed extends NostrPostElement {
 
   /** The pubkeys `authors` stands for; loads again when one of its lists changes */
   private async _people(load: number): Promise<string[] | undefined> {
-    const { authors, relays } = this;
+    const { relays } = this;
+    const authors = this._scope.authors;
     if (!authors || !needsResolving(authors)) return authors as string[] | undefined;
     const onChange = () => load === this._loadCount && void this.loadEvents();
     return resolvePeople(authors, { relays, onChange });
@@ -287,7 +306,7 @@ export class NostrPostFeed extends NostrPostElement {
       const authors = await this._people(load);
       if (load !== this._loadCount) return;
       // Lists with no one in them: nobody's posts, not everybody's
-      if (this.authors?.length && !authors?.length) {
+      if (this._scope.authors?.length && !authors?.length) {
         this._showEvents(load, []);
         return;
       }
@@ -302,7 +321,7 @@ export class NostrPostFeed extends NostrPostElement {
         since: this.since,
         until: this.until,
         filterTags: this.filterTags,
-        tagFilters: this.tagFilters,
+        tagFilters: this._scope.tagFilters,
       });
       // Partial updates at most every 300 ms: each one renders every event again
       let pending: SignedEvent[] | undefined;
@@ -336,37 +355,17 @@ export class NostrPostFeed extends NostrPostElement {
     return displayNameForPubkey(this.profileMap, pubkey);
   }
 
-  private async loadInteractions(events: SignedEvent[]) {
-    const filters = interactionFilters(events, {
+  private async loadInteractionsAndProfiles(events: SignedEvent[]) {
+    const loaded = await fetchFeedInteractions(events, {
       comments: this.commentsEnabled,
       reactions: this.reactionsEnabled,
+      relays: this.readRelays,
+      known: this.interactionEvents,
+      shown: this.events,
+      profiles: this.profileMap,
     });
-    if (filters.length === 0) return;
-
-    try {
-      const fetched = await fetchEvents(filters, this.readRelays, { waitForAll: true });
-
-      this.interactionEvents = mergeUniqueEventsById(this.interactionEvents, fetched);
-    } catch (error) {
-      console.warn('Failed to load interaction events:', error);
-    }
-  }
-
-  private async loadInteractionsAndProfiles(events: SignedEvent[]) {
-    try {
-      await this.loadInteractions(events);
-
-      const loadedProfiles = await loadProfilesForEvents(
-        [...this.events, ...this.interactionEvents],
-        this.profileMap,
-        this.readRelays
-      );
-
-      // Merge progressively loaded profiles by pubkey.
-      this.profileMap = { ...this.profileMap, ...loadedProfiles };
-    } catch (err) {
-      console.warn('Failed to load interactions/profiles:', err);
-    }
+    this.interactionEvents = loaded.interactionEvents;
+    this.profileMap = { ...this.profileMap, ...loaded.profileMap };
   }
 
   private showStatus(message: string, tone: 'info' | 'error' = 'info') {
@@ -459,11 +458,30 @@ export class NostrPostFeed extends NostrPostElement {
     };
   }
 
+  /** The reader removed, changed or reset a filter (#700) */
+  private _scopeChanged({ override, spamOff }: ScopeChangeDetail) {
+    this._override = override;
+    this._spamOff = spamOff;
+    void this.loadEvents();
+  }
+
+  private get _bar() {
+    const scope = { authors: this.authors, tagFilters: this.tagFilters };
+    const filters = ['authors', 'area', 'topic'] as const;
+    return scopeBar(
+      this,
+      scope,
+      filters,
+      (detail) => this._scopeChanged(detail),
+      this.filterMessages
+    );
+  }
+
   render() {
     const m = this._m;
     // A layout shows its own loading state, keeping the previous posts meanwhile
     if (this.isLoading && !this.layout) {
-      return html`<div class="feed"><div class="loading str-loading">${m.loading}</div></div>`;
+      return html`${this._bar}<div class="feed"><div class="loading str-loading">${m.loading}</div></div>`;
     }
 
     const threads = buildThreads(this.events, this.interactionEvents);
@@ -475,6 +493,7 @@ export class NostrPostFeed extends NostrPostElement {
         : threads.map((thread) => renderFeedThread(thread, ctx));
 
     return html`
+      ${this._bar}
       <div class="feed">
         ${
           this.statusMessage

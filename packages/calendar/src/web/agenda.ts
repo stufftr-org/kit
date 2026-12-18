@@ -20,7 +20,16 @@ import {
   resolvePeople,
 } from '@stufftr/signer';
 import { baseStyles, type FeedLayout, feedStyle } from '@stufftr/web';
+import type { ScopeChangeDetail } from '@stufftr/web/list-filters';
+import type { ListFiltersMessages } from '@stufftr/web/list-filters-messages';
+import { effectiveScope, scopeBar } from '@stufftr/web/list-scope-bar';
 import '@stufftr/web';
+import {
+  isChanged,
+  type ListScope,
+  SCOPE_FILTERS,
+  type ScopeOverride,
+} from '@stufftr/manifest/listScope';
 import { strExportParts } from '@stufftr/ui';
 import { StrElement } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -83,6 +92,13 @@ export class NostrCalendarAgenda extends StrElement {
    * there. Without it a row's title opens the event under it
    */
   @property({ attribute: false }) eventHref?: (address: string) => string;
+  /** Removable filters (#700): the bar, the manifest's lock and the host app's */
+  @property({ type: Boolean, attribute: 'filter-bar' }) filterBar = false;
+  @property({ attribute: false }) lockFilters?: unknown;
+  @property({ attribute: false }) hostLockFilters?: unknown;
+  @property({ attribute: false }) filterMessages?: Partial<ListFiltersMessages>;
+  @state() _override?: ScopeOverride;
+  @state() _spamOff = false;
 
   /** The pubkeys of `authors`, once its lists are loaded */
   @state() _people?: string[];
@@ -99,19 +115,35 @@ export class NostrCalendarAgenda extends StrElement {
     return { ...DEFAULT_AGENDA_MESSAGES, ...this.messages };
   }
 
+  /** The props' scope, and the one loaded: with the reader's changes */
+  get _ownScope(): ListScope {
+    return { authors: this.authors, tagFilters: this.tagFilters, calendar: this.calendar };
+  }
+
+  get _scope(): ListScope {
+    return effectiveScope(this, this._ownScope);
+  }
+
   get _window(): AgendaWindow {
     const window = agendaWindowFor(this.from, this.days, this.timeZone, this.view);
     return this.eventZones ? { ...window, eventZones: true } : window;
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    if (changed.has('calendar')) {
+    const scoped = changed.has('_override');
+    const { calendar } = this._scope;
+    if (changed.has('calendar') || scoped) {
       this._calendarItems = undefined;
-      if (this.calendar) void this._loadCalendar(this.calendar);
+      if (calendar) void this._loadCalendar(calendar);
     }
-    if (changed.has('authors')) void this._loadPeople();
-    const queryChanged = changed.has('authors') || QUERY_PROPERTIES.some((key) => changed.has(key));
-    if (queryChanged || changed.has('_calendarItems') || changed.has('calendar')) {
+    if (changed.has('authors') || scoped) void this._loadPeople();
+    const queryChanged = scoped || QUERY_PROPERTIES.some((key) => changed.has(key));
+    if (
+      queryChanged ||
+      changed.has('authors') ||
+      changed.has('_calendarItems') ||
+      changed.has('calendar')
+    ) {
       // A new array only when the query changed: the feed reloads on a new `filters`
       this._filters = this._query();
     }
@@ -119,22 +151,24 @@ export class NostrCalendarAgenda extends StrElement {
 
   /** What to ask for: nothing yet while a calendar or a list of people loads, [] for no one */
   _query(): FetchFilter[] | undefined {
-    const byPeople = !this.calendar && !!this.authors?.length;
-    if (this.calendar ? !this._calendarItems : byPeople && !this._people) return undefined;
+    const { calendar, authors, tagFilters } = this._scope;
+    const byPeople = !calendar && !!authors?.length;
+    if (calendar ? !this._calendarItems : byPeople && !this._people) return undefined;
     if (byPeople && !this._people?.length) return [];
     return agendaFilters({
       window: this._window,
       kinds: this.kinds,
       authors: this._people,
-      tagFilters: this.tagFilters,
-      calendarItems: this.calendar ? this._calendarItems : this.addresses,
+      tagFilters: tagFilters as Record<string, string[]> | undefined,
+      calendarItems: calendar ? this._calendarItems : this.addresses,
     });
   }
 
   /** The lists' people; again when one of the lists changes */
   async _loadPeople(): Promise<void> {
     const load = ++this._peopleLoads;
-    const { authors, relays } = this;
+    const { relays } = this;
+    const { authors } = this._scope;
     const show = (people: string[] | undefined) => {
       if (load === this._peopleLoads) this._people = people;
     };
@@ -182,11 +216,19 @@ export class NostrCalendarAgenda extends StrElement {
     ></str-calendar-days>`;
   };
 
+  _scopeChanged({ override, spamOff }: ScopeChangeDetail): void {
+    this._override = override;
+    this._spamOff = spamOff;
+  }
+
   override render() {
     const m = this._m;
     const window = this._window;
     const filters = this._filters;
+    const { calendar } = this._scope;
+    const changed = (detail: ScopeChangeDetail) => this._scopeChanged(detail);
     return html`
+      ${scopeBar(this, this._ownScope, SCOPE_FILTERS, changed, this.filterMessages)}
       <nav class="agenda-nav str-toolbar" part="actions" aria-label=${m.navigation}>
         <button type="button" class="str-button str-small" part="button" @click=${() => this._move(this._shifted(-1))}>‹ ${m.previous}</button>
         <button type="button" class="str-button str-small" part="button" @click=${() => this._move(undefined)}>${m.today}</button>
@@ -207,7 +249,8 @@ export class NostrCalendarAgenda extends StrElement {
                 .relays=${this.relays}
                 .manifest=${this.manifest}
                 .layout=${this._layout}
-                .trustedEditors=${this.calendar ? [this.calendar.split(':')[1] ?? ''] : undefined}
+                .trustedEditors=${calendar ? [calendar.split(':')[1] ?? ''] : undefined}
+                .spamFilter=${isChanged(this._override) && !this._spamOff}
                 .editable=${this.editable}
                 .commentsEnabled=${this.commentsEnabled}
                 .reactionsEnabled=${this.reactionsEnabled}

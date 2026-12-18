@@ -107,6 +107,13 @@ const fieldComponent = (field: FieldPlugin, entry: CatalogEntry): RenderComponen
   }),
 });
 
+/** A list's lock from the host app (`/host/lockFilters`, #700), which wins over the manifest's */
+function hostLock(component: Component, ctx: PropertyContext): Record<string, unknown> {
+  const lock = (ctx.state.host as { lockFilters?: unknown } | undefined)?.lockFilters;
+  const schema = component.input as { properties?: Record<string, unknown> } | undefined;
+  return lock !== undefined && schema?.properties?.lockFilters ? { hostLockFilters: lock } : {};
+}
+
 const viewComponent = (component: Component, entry: CatalogEntry): RenderComponent => ({
   type: entry.type,
   tagName: () => component.tagName,
@@ -120,6 +127,7 @@ const viewComponent = (component: Component, entry: CatalogEntry): RenderCompone
   properties: (props: Readonly<Record<string, unknown>>, ctx: PropertyContext) => ({
     ...(component.properties?.(props, { id: ctx.id }) ?? props),
     ...(component.scope ? { mode: ctx.mode } : {}),
+    ...hostLock(component, ctx),
   }),
 });
 

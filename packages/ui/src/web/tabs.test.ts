@@ -1,5 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
+
+// happy-dom has no ElementInternals, which Ignite's tabs set their roles with
+if (!('attachInternals' in HTMLElement.prototype)) {
+  Object.defineProperty(HTMLElement.prototype, 'attachInternals', {
+    value: () => ({ states: new Set(), setFormValue() {}, setValidity() {} }),
+  });
+}
+
 import type { StrTab } from './tab';
 import './tabs';
 import type { StrTabs } from './tabs';
