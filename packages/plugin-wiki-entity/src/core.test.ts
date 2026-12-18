@@ -28,7 +28,7 @@ const makeField = (overrides: Partial<PostField> = {}): PostField =>
     id: 'beer',
     type: 'ref[]',
     input: { value: { schema: { maxItems: 1 } } },
-    uiPlugin: 'wiki-entity-picker',
+    uiPlugin: 'entity',
     mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
     required: false,
     ...overrides,

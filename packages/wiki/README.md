@@ -249,7 +249,7 @@ OpenStreetMap when a review is published. See [MANIFEST.md](../../MANIFEST.md#re
 
 ## Review manifest
 
-Reviews cite the wiki entity using the `wiki-entity-picker` plugin. The picker emits an `["a", "30818:<pubkey>:<dTag>"]` tag and copies all `i` (external ID) tags from the entity for cross-platform discovery.
+Reviews cite the wiki entity using the `entity` field plugin. The picker emits an `["a", "30818:<pubkey>:<dTag>"]` tag and copies all `i` (external ID) tags from the entity for cross-platform discovery.
 
 ```typescript
 import type { NostrPostManifest } from "@stufftr/manifest/types";
@@ -261,7 +261,7 @@ export const BEER_REVIEW_MANIFEST: NostrPostManifest = {
     {
       id: "beer",
       type: "ref[]",
-      uiPlugin: "wiki-entity-picker", // registered by @stufftr/plugin-wiki-entity
+      uiPlugin: "entity", // registered by @stufftr/plugin-wiki-entity
       input: { value: { schema: { maxItems: 1 } }, entityManifest: "beer-entity-v1" },
       required: true,
       mapTo: [{ kind: 1, target: "tag", tagName: "a" }],

@@ -19,7 +19,7 @@ const beer = {
       id: 'brewery',
       type: 'ref[]',
       input: { value: { schema: { maxItems: 1 } } },
-      uiPlugin: 'wiki-entity-picker',
+      uiPlugin: 'entity',
       mapTo: [{ kind: 30818, target: 'tag', tagName: 'a' }],
     },
     {

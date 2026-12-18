@@ -12,6 +12,9 @@ export const UNSAFE_SEGMENTS: readonly string[] = ['__proto__', 'constructor', '
 /** The same as a regular expression, for the manifest's schema */
 export const UNSAFE_PATH_PATTERN = `(^|\\.)(${UNSAFE_SEGMENTS.join('|')})(\\.|$)`;
 
+/** A path with none of the unsafe segments, as a pattern (for validators without `not`) */
+export const SAFE_PATH_PATTERN = `^(?!(?:.*\\.)?(?:${UNSAFE_SEGMENTS.join('|')})(?:\\.|$))`;
+
 /** Whether a path has none of the unsafe segments */
 export const isSafePath = (path: string): boolean =>
   !path.split('.').some((segment) => UNSAFE_SEGMENTS.includes(segment));

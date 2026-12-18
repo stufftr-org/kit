@@ -468,7 +468,7 @@ export class NostrWikiComposer extends StrElement {
     `;
   }
 
-  /** Plugin web component (stars, wiki-entity-picker, …). */
+  /** Plugin web component (stars, entity, …). */
   private _renderPluginControl(f: PostField, value: unknown, tagName: string) {
     const tag = unsafeStatic(tagName);
     return staticHtml`<${tag}

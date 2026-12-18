@@ -201,7 +201,7 @@ form `type` stands for a schema, so most fields need none:
 Each type is one value; a list is its `<type>[]`, limited by the schema's `maxItems`. Plugins that
 take several values hold a list, also with `maxItems: 1` (one venue, one picked entity): `media`,
 `hashtag`, `list` (`string[]`), `profile` (`profile[]`), `qr`, `payment` (`string[]`), `venue`
-(`geo[]`), `wiki-entity-picker` (`ref[]`), `reference` (`string[]`: a URL or NIP-21 URI each),
+(`geo[]`), `entity` (`ref[]`), `reference` (`string[]`: a URL or NIP-21 URI each),
 `links` (`string[]` links or `object[]` entries). A field whose type doesn't fit its plugin's is a load
 issue (`plugin-type`). In a NIP-78 post's JSON content a list with `maxItems: 1` is written as its
 one value (the shape of format 1), any other list as a list; readers take both, also when a
@@ -286,8 +286,8 @@ value's schema:
 | `profile`            | `profile[]` | `maxItems` (most people) | `roles` (role suggestions, e.g. `['host', 'speaker']`), `searchRelays` (NIP-50 relays to search profiles; default `DEFAULT_SEARCH_RELAYS`). The value: `{ pubkey, role?, relay? }[]`, written as `["p", pubkey, relay, role]`. With `attachTo` a text field: `@` mentions in it (`nostr:npub…`), the people mentioned get `p` tags |
 | `venue`              | `geo[]`  | `maxItems` (`1`: one venue) | Like `geo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)). Several venues (no `maxItems: 1`) are edited as a list |
 | `group`              | `object` / `object[]` | `minItems`, `maxItems` (rows) | `fields`: the group's own fields, see [groups](#groups) |
-| `list`               | `string[]` |                        | `saveField`: the field whose wiki entity is saved (a `venue` field's page, a `wiki-entity-picker`'s entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [lists](#lists) |
-| `wiki-entity-picker` | `ref[]`  | `maxItems` (`1`: one entity) | `entityManifest`: the entity type ([reference](#referencing-entity-manifests)), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags). Without `maxItems: 1` it picks several. In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post, and the other pickers of the same `entityManifest` in the form offer them too (the same page, created once) |
+| `list`               | `string[]` |                        | `saveField`: the field whose wiki entity is saved (a `venue` field's page, an `entity` field's entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [lists](#lists) |
+| `entity`             | `ref[]`  | `maxItems` (`1`: one entity) | `entityManifest`: the entity type ([reference](#referencing-entity-manifests)), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags). Without `maxItems: 1` it picks several. In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post, and the other pickers of the same `entityManifest` in the form offer them too (the same page, created once) |
 
 ## Groups
 
@@ -303,7 +303,7 @@ manifest's; their `mapTo` is optional.
   "input": {
     "value": { "schema": { "maxItems": 20 } },
     "fields": [
-      { "id": "band", "type": "ref", "uiPlugin": "wiki-entity-picker", "required": true,
+      { "id": "band", "type": "ref", "uiPlugin": "entity", "required": true,
         "mapTo": [{ "kind": 31923, "target": "tag", "tagName": "a" }] },
       { "id": "start", "type": "string", "uiPlugin": "text" }
     ]
@@ -757,14 +757,14 @@ the content, the `title` or `d` tag, and references are left out (the infobox sh
 ### References with a role
 
 An entity can point to other entities in roles, e.g. a beer's breweries and the brewery it was
-brewed at. Give each role its own `ref[]` field (`wiki-entity-picker`, usually several) mapped to
+brewed at. Give each role its own `ref[]` field (`entity`, usually several) mapped to
 an `a` tag and to the infobox:
 
 ```typescript
 {
   id: "brewed_at",
   type: "ref[]",
-  uiPlugin: "wiki-entity-picker",
+  uiPlugin: "entity",
   mapTo: [
     { kind: 30818, target: "tag", tagName: "a" },
     { kind: 30818, target: "table" },
@@ -801,7 +801,7 @@ was bought. A `ref` field mapped to an `a` tag and to the content:
 {
   id: "tasting_at",
   type: "ref[]",
-  uiPlugin: "wiki-entity-picker",
+  uiPlugin: "entity",
   mapTo: [
     { kind: 1, target: "tag", tagName: "a" },
     { kind: 1, target: "content" },
@@ -1035,7 +1035,7 @@ Format 1 manifests (no `format` key) are not read anymore; the repo's manifests 
 | no `format`                                           | `"format": 2`                                                                 |
 | `mapTo: { … }` or a list                              | `mapTo: [{ … }]`, always a list                                               |
 | plugin options in `metadata` (`multiple`, `wikiEntity`, `accept`, …) | in `input`; `metadata` keeps `label`, `description`, `placeholder`, `share`; `multiple` is gone, see the list types below |
-| a list plugin's field typed as one value (`string` on `media`; `multiple` on `venue`, `qr`, `payment`, `wiki-entity-picker`) | `<type>[]`: `media`, `hashtag`, `list` `string[]`, `profile` `profile[]`, `qr`, `payment` `string[]`, `venue` `geo[]`, `wiki-entity-picker` `ref[]`, `reference` `string[]`, `links` `string[]` or `object[]` (after its old type); one value (no `multiple` before) gets `maxItems: 1`. A `reference` value stored as JSON (`{ urls, p, q, a }`) is read as its list |
+| a list plugin's field typed as one value (`string` on `media`; `multiple` on `venue`, `qr`, `payment`, `entity`) | `<type>[]`: `media`, `hashtag`, `list` `string[]`, `profile` `profile[]`, `qr`, `payment` `string[]`, `venue` `geo[]`, `entity` `ref[]`, `reference` `string[]`, `links` `string[]` or `object[]` (after its old type); one value (no `multiple` before) gets `maxItems: 1`. A `reference` value stored as JSON (`{ urls, p, q, a }`) is read as its list |
 | limits in `metadata`: stars `min`/`max`, markdown `minLength`/`maxLength`, hashtag `maxTags`, media `maxFiles`, profile `max`, number `min`/`max` | in `input.value.schema`: `minimum`/`maximum`, `minLength`/`maxLength`, `maxItems` |
 | `options`                                             | `input.options`                                                               |
 | `defaultValue`                                        | `input.value.schema.default`                                                  |

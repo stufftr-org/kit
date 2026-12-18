@@ -31,7 +31,7 @@ const manifest: NostrPostManifest = {
           {
             id: 'person',
             type: 'ref',
-            uiPlugin: 'wiki-entity-picker',
+            uiPlugin: 'entity',
             mapTo: [{ kind: 30818, target: 'tag', tagName: 'a' }],
           },
           { id: 'plays', type: 'string', uiPlugin: 'text', mapTo: [] },

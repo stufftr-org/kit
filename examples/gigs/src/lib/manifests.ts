@@ -233,7 +233,7 @@ export const GIG_MANIFEST: NostrPostManifest = {
     {
       id: 'performers',
       type: 'ref[]',
-      uiPlugin: 'wiki-entity-picker',
+      uiPlugin: 'entity',
       input: { entityManifest: PERFORMER_MANIFEST },
       // The artists' pages as `a` tags (an artist's page can list its gigs) and as a
       // `Performers: nostr:naddr1…` line per page after the description, links in any client

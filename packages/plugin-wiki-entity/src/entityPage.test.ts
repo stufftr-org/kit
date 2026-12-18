@@ -46,7 +46,7 @@ const artist = {
 const field = {
   id: 'performers',
   type: 'ref[]' as const,
-  uiPlugin: 'wiki-entity-picker',
+  uiPlugin: 'entity',
   input: { entityManifest: artist, relays: ['wss://relay'] },
   mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
 };

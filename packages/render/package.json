@@ -39,6 +39,13 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@stufftr/calendar": "workspace:*",
+    "@stufftr/plugin-group": "workspace:*",
+    "@stufftr/plugin-markdown": "workspace:*",
+    "@stufftr/plugin-stars": "workspace:*",
+    "@stufftr/plugin-venue": "workspace:*",
+    "@stufftr/plugin-wiki-entity": "workspace:*",
+    "@stufftr/web": "workspace:*",
     "typescript": "^7.0.2"
   }
 }

@@ -8,9 +8,9 @@ interface PickerSettingsProps {
   onInputChange: (key: string, value: unknown) => void;
 }
 
-/** Settings of a wiki-entity-picker field; renders nothing for other plugins. */
+/** Settings of an entity field; renders nothing for other plugins. */
 export function PickerSettings({ field, onInputChange }: PickerSettingsProps) {
-  if (field.uiPlugin !== 'wiki-entity-picker') return null;
+  if (field.uiPlugin !== 'entity') return null;
   return (
     <div style={styles.formGroup}>
       <label style={{ ...styles.label, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

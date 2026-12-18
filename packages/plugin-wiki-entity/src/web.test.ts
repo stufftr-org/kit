@@ -280,7 +280,7 @@ describe('<str-wiki-entity-view> page links', () => {
     view.field = {
       id: 'brewery',
       type: 'ref[]',
-      uiPlugin: 'wiki-entity-picker',
+      uiPlugin: 'entity',
       input: { value: { schema: { maxItems: 1 } }, entityManifest: 'brewery-entity-test' },
       mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
     };

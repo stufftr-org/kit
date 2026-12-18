@@ -16,7 +16,7 @@ import { entityItems } from './entityJson';
 export const wikiEntityPageAction: PublishStepAction = {
   id: 'wiki-entity-page',
   label: 'Create the pages of new entities',
-  field: 'wiki-entity-picker',
+  field: 'entity',
   trigger: 'beforePublish',
   output: { events: [{ kind: 30818, requiredTags: ['d'] }] },
   needs: { consent: ['sign-events'] },
@@ -32,7 +32,7 @@ export const wikiEntityPageAction: PublishStepAction = {
 export const wikiEntityResolveAction: ResolveAction = {
   id: 'wiki-entity-resolve',
   label: 'Find pages by name',
-  field: 'wiki-entity-picker',
+  field: 'entity',
   trigger: 'resolve',
   run: async ({ value, field }) => {
     const config = (field.input as WikiEntityPickerConfig | undefined) ?? {};

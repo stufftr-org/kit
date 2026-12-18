@@ -5,6 +5,7 @@ import type { JsonSchema } from '@stufftr/plugins/types';
 /** A venue: a place, its name and links */
 export const venueInput: JsonSchema = {
   type: 'object',
+  additionalProperties: false,
   properties: {
     value: {
       type: 'array',

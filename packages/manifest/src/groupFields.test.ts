@@ -19,7 +19,7 @@ const lineup = (mapTo: PostField['mapTo']): PostField => ({
       {
         id: 'band',
         type: 'ref',
-        uiPlugin: 'wiki-entity-picker',
+        uiPlugin: 'entity',
         mapTo: [{ kind: 31923, target: 'tag', tagName: 'a' }],
       },
       {

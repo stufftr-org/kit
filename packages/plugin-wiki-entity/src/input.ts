@@ -5,6 +5,7 @@ import type { JsonSchema } from '@stufftr/plugins/types';
 /** Wiki pages (NIP-54 entities) picked by name */
 export const wikiEntityInput: JsonSchema = {
   type: 'object',
+  additionalProperties: false,
   properties: {
     value: {
       type: 'array',

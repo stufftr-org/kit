@@ -602,7 +602,7 @@ read back as the first place OpenStreetMap finds at the field's levels; one exac
 `{ name, address }`, so a venue OpenStreetMap lacks is placed at its street address under its own
 name, without an OSM id), `profile` (`{ name, role }`
 per person; a name becomes a person only when exactly one profile has it, as tagging notifies
-them), and `wiki-entity-picker`. `reference` (derived from a text field) and `list` (the user's
+them), and `entity`. `reference` (derived from a text field) and `list` (the user's
 own lists, not part of the post) have none on purpose. The picker asks
 for each entity by what tells it apart: the entity manifest's name field, link fields (written
 as `r` or `i` tags) and hashtag fields (`t`), e.g. a musician's name, profiles and genres; the
@@ -713,50 +713,63 @@ Places:
 
 ## Components
 
-`registerComponent({ id, input, output, tagName, properties?, events?, load? })`
-(`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by
-registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under
-the same id. Renaming an id or an input is a breaking change.
+`registerComponent({ id, input, output, tagName, properties?, events?, slots?, scope?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
+Renaming an id or an input is a breaking change.
+
+A spec names a component by its type: `Str` and the registry id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`; a field `stars` → `StrStars`, #693).
+The catalog of `@stufftr/render` is built from these contracts, so they are strict.
 
 ```ts
+import { registerComponent, strictInput } from '@stufftr/plugins/components';
+
 registerComponent({
   id: 'my-genres',
   tagName: 'my-genre-filter',
   load: () => import('./genreFilter'), // defines the element, when a dashboard first places it
-  input: { type: 'object', properties: { options: { type: 'array' }, value: { type: 'string' } } },
+  input: strictInput({ options: { type: 'array' }, value: { type: 'string' } }),
   output: { type: 'object', properties: { value: { type: 'string' } } },
   events: { value: 'my-genre-change' }, // the event's detail has `value`
 });
 ```
 
-- `input`: JSON Schema of an object. Each input is set as the element's property of that name, or
-  as what `properties(input)` returns. An input the schema doesn't name is never set, so name only
-  what is safe to take from anyone (no HTML, no handlers).
+- `input`: JSON Schema of an object, strict (`additionalProperties: false`): a prop the schema doesn't name is an error in a spec.
+  `strictInput(properties, { required?, bindable? })` makes one and marks the props a spec may bind to state with `x-bindable: true` (all, unless `bindable` lists them).
+  Each input is set as the element's property of that name, or as what `properties(input)` returns.
+  Name only what is safe to take from anyone (no HTML, no handlers).
 - `output` and `events`: the event an output comes with; its value is `event.detail[<output>]`.
-- A component takes an unset input back to what the element had. Let it load its own data.
+  An event without an output is a gesture a spec can handle in `on` (a button's `press`).
+- `slots`: where its children go (`default` for `children`, others by name, as `StrSplit`'s `start` and `end`).
+- `scope`: `post` or `dashboard` for a component with its own state (`StrPost`, `StrDashboard`).
+- A component takes an unset input back to what the element had.
+  Let it load its own data.
 - `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange(listener)` read the registry.
+- `listActions` and `onActionsChange` (`@stufftr/plugins/actions`) read the actions a spec may name.
 
 | Registered by | Ids |
 | --- | --- |
-| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-drawer`. Controls: `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-post` (one post by `address`), `str-composer` |
+| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-tab`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-post`, `str-aggregate`, `str-composer` |
+| `@stufftr/web/built-in-fields` | The built-in inputs as fields: `text`, `number`, `select` (`options` `[{ value, label }]`), `checkbox` (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`); `BUILT_IN_FIELDS` |
 | `@stufftr/calendar/components` | `str-agenda`, `str-event` |
 | `@stufftr/article/components` | `str-article` |
-| `@stufftr/list/components` | `str-list` |
+| `@stufftr/list/components` | `str-list-view` |
 | `@stufftr/wiki/components` | `str-wiki-page` |
 
 | Id | Inputs | Outputs |
 | --- | --- | --- |
 | `str-split` | `orientation`, `startSize`, `endSize`, `startMin`, `endMin`, `startMax`, `endMax`, `fixed`, `collapsible`, `collapsed`; slots `start`, `end` | `collapsed` |
-| `str-tabs` | `tabs` (`[{ id, label, icon?, disabled? }]`), `selected`, `align`; a slot per tab id | `selected` |
+| `str-tabs` | `tabs` (`[{ id, label, icon?, disabled? }]`, or `StrTab` children), `selected`, `align`; a slot per tab id | `selected` |
+| `str-tab` | `label`, `icon`, `disabled`; its children are the tab's content | |
+| `str-button` | `label`, `icon`, `variant` (`filled`, `outlined`, `text`), `disabled`; event `press` | |
 | `str-drawer` | `items` (as `tabs`), `selected`, `open`, `position`, `label`, `keepOpen` | `selected`, `open` |
 | `str-combo` | `options` (texts, or `{ value, label?, group? }`), `value`, `single`, `label`, `placeholder`, `hint`, `disabled` | `value` |
 | `str-date-picker` | `value`, `min`, `max` (`YYYY-MM-DD`), `dialog`, `label`, `placeholder`, `hint`, `disabled` | `value` |
-| `str-feed` | `authors`, `kinds`, `ids`, `tags`, `search`, `since`, `until`, `limit`, `manifest` (address), `commentsEnabled`, `reactionsEnabled`, `relays` | |
-| `str-post` | `address`, `thread`, `hideSections`, `relays` | |
+| `str-feed` | `postType`, `authors`, `kinds`, `ids`, `tags`, `search`, `since`, `until`, `limit`, `manifest` (address), `commentsEnabled`, `reactionsEnabled`, `relays` | |
+| `str-post` | A post's scope: `postType`, `rules`, `output`, `publishFormats`, `actions`, `linkManifest`, its fields as children; or one post by `address`, with `thread`, `hideSections`, `relays` | |
+| `str-aggregate` | `postType`, `authors`, `kinds`, `tags`, `maxEvents`, `hideEmpty`, `aggregate`, `relays` | `result` |
 | `str-composer` | `manifest` (address), `prefill`, `hideHeader`, `relays`; it publishes itself | |
-| `str-agenda` | `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays` | `from`, `view` |
+| `str-agenda` | `postType`, `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays` | `from`, `view` |
 | `str-event`, `str-article` | `address`, `thread`, `relays` | |
-| `str-list` | `address`, `relays` | |
+| `str-list-view` | `address`, `relays` | |
 | `str-wiki-page` | `address` or `entityId`, `hideSections`, `relays` | |
 
 `authors` takes pubkeys and addresses of lists of people (`30000:…`); `tags` takes values by tag
@@ -797,7 +810,7 @@ When a plugin reads a new key, add it there.
 | `@stufftr/plugin-reference` | `reference` | `string[]` | URL/nostr reference list: an `https://` URL or a NIP-21 URI (`nostr:npub1…`, `nevent1…`, `naddr1…`, `note1…`) per item, written as `r`, `p`, `q` and `a` tags; auto-extracts from target field when `attachTo` is set (`referencesFromText`); a value stored as JSON before list types is read as a list (`referenceList`) |
 | `@stufftr/plugin-identifier` | `identifier` | `string` | External identifier (NIP-73 `i` tag), e.g. an ISBN, with an optional fixed prefix |
 | `@stufftr/list` | `list` | `string[]` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (`input.saveField`) or the post to, after publishing (its `list-save` field action, `afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
-| `@stufftr/plugin-wiki-entity` | `wiki-entity-picker` | `ref[]` | Search, pick and create wiki entities (NIP-54); links the post with an `a` tag. Its text is overridable through the `messages` property (`WikiEntityPickerMessages`, defaults in `DEFAULT_WIKI_ENTITY_PICKER_MESSAGES`) |
+| `@stufftr/plugin-wiki-entity` | `entity` | `ref[]` | Search, pick and create wiki entities (NIP-54); links the post with an `a` tag. Its text is overridable through the `messages` property (`WikiEntityPickerMessages`, defaults in `DEFAULT_WIKI_ENTITY_PICKER_MESSAGES`) |
 
 ## In chats
 
@@ -810,7 +823,7 @@ messages with `registerAction({ id, place: 'message-menu', … })`.
 
 The `FieldType` union supports one value, `'string' | 'number' | 'boolean' | 'enum' | 'geo' | 'ref' | 'date' | 'profile' | 'object'`, and a list of each, `'string[]'`, `'geo[]'`, … (#651). `'object'` is for a plugin's structured value (e.g. `plugin-links`' entries): core only checks that it is an object, the plugin's `validate` checks the rest.
 
-A plugin that takes several values holds a list (`media`, `hashtag`, `list`, `profile`, `qr`, `payment`, `venue`, `wiki-entity-picker`), also when its field allows one (`maxItems: 1` in the value schema): its `type` is the list type, its input dispatches a list, and readers give it one. `allowsSeveral(field)`, `canAddItem(field, count)`, `isListField(field)` and `listValue(value)` of `@stufftr/manifest/valueSchema` say what the field takes and read a single value (an old post's) as the list of it. A field whose type doesn't fit its plugin's is a load issue (`plugin-type`).
+A plugin that takes several values holds a list (`media`, `hashtag`, `list`, `profile`, `qr`, `payment`, `venue`, `entity`), also when its field allows one (`maxItems: 1` in the value schema): its `type` is the list type, its input dispatches a list, and readers give it one. `allowsSeveral(field)`, `canAddItem(field, count)`, `isListField(field)` and `listValue(value)` of `@stufftr/manifest/valueSchema` say what the field takes and read a single value (an old post's) as the list of it. A field whose type doesn't fit its plugin's is a load issue (`plugin-type`).
 
 If your plugin needs a custom type that doesn't fit these, you have two options:
 

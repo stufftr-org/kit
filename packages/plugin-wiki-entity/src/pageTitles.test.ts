@@ -172,7 +172,7 @@ describe('plannedEntities (#668)', () => {
   const picker = (id: string, entityManifest = 'brewery') => ({
     id,
     type: 'ref[]' as const,
-    uiPlugin: 'wiki-entity-picker',
+    uiPlugin: 'entity',
     input: { entityManifest },
     mapTo: [],
   });

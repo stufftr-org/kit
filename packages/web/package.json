@@ -28,6 +28,10 @@
       "types": "./dist/view.d.ts",
       "import": "./dist/view.js"
     },
+    "./built-in-fields": {
+      "types": "./dist/builtInFields.d.ts",
+      "import": "./dist/builtInFields.js"
+    },
     "./components": {
       "types": "./dist/components.d.ts",
       "import": "./dist/components.js"

@@ -6,21 +6,12 @@
  */
 
 import { CUSTOM_PLACE_PATTERN, PLACES } from './actionTypes';
-import { UNSAFE_PATH_PATTERN, UNSAFE_SEGMENTS } from './objectPath';
+import { NOSTR_TARGET_SCHEMA } from './fieldProps';
+import { UNSAFE_SEGMENTS } from './objectPath';
 import { BASE_FIELD_TYPES } from './types';
 
-const target = {
-  type: 'object',
-  required: ['kind', 'target'],
-  properties: {
-    kind: { type: 'integer', minimum: 0 },
-    target: { enum: ['content', 'tag', 'table'] },
-    tagName: { type: 'string', minLength: 1 },
-    // No `__proto__`, `constructor` or `prototype` segment (`objectPath`)
-    path: { type: 'string', minLength: 1, not: { pattern: UNSAFE_PATH_PATTERN } },
-    tagExtra: { type: 'array', items: { type: 'string' } },
-  },
-};
+// Non-strict here: format 2 allows unknown keys
+const { additionalProperties: _strict, ...target } = NOSTR_TARGET_SCHEMA;
 
 const text = { type: 'string' };
 

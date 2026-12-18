@@ -11,9 +11,9 @@ the field plugin hooks: [PLUGINS.md](../../PLUGINS.md).
 | `/cells` | `pluginCells`: the field plugins' texts in a [group](../../MANIFEST.md#groups)'s table |
 | `/fields` | `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`, `onFieldsChange`, `fieldsTaking(type)` |
 | `/views` | `registerView({ id, target, tagName?, render? })`, `viewForKind`, `viewForLink`, `viewForSection`, `viewForMessage`; `View`, `ViewTarget` |
-| `/actions` | `registerAction({ id, place?, trigger?, field?, … })`, `getAction`, `loadAction`, `actionsAt(place)`, `actionsFor(place, manifest)`, `fieldActions(pluginId, { trigger } \| { place })`; `Action` and its typed variants (`ExtractAction`, `PublishStepAction`, `ResolveAction`, `CompletionAction`, `TextEventAction`, `ToolbarAction`) |
+| `/actions` | `registerAction({ id, place?, trigger?, field?, … })`, `getAction`, `loadAction`, `actionsAt(place)`, `actionsFor(place, manifest)`, `listActions`, `onActionsChange`, `fieldActions(pluginId, { trigger } \| { place })`; `Action` and its typed variants (`ExtractAction`, `PublishStepAction`, `ResolveAction`, `CompletionAction`, `TextEventAction`, `ToolbarAction`) |
 | `/attached` | `prepareFormData(manifest, formData)`: runs the fields' extraction (`input` field actions, `attachTo`); `attachedActions(manifest, textFieldId, when)` |
-| `/components` | `registerComponent`, `getComponent`, `loadComponent`, `listComponents`; `Component` |
+| `/components` | `registerComponent`, `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange`, `strictInput` (a strict input contract with `x-bindable` marks); `Component` |
 | `/registerAll` | `registerAll(plugins)`: plugins as data (`{ sort, id, … }`); `addSort(sort, register)` for a package's own sort; `SortedPlugin` |
 | `/types` | `FieldPlugin`, `PostField`, `FieldAction`, `JsonSchema` and the other field plugin types |
 | `/publish` | The publish runner (#598): `publishSteps`, `runBeforePublish`, `runAfterPublish`, `publishSummaries`, `stepEnabled`, `contractPublish` (events checked against output contracts before signing) |

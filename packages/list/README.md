@@ -102,7 +102,7 @@ published.
 
 - `listField(options)`, `listFieldPlugin`, `listChoices(value)`, `choiceValue(choice)`
 - `fieldPresets(field, manifest)`: the lists to offer first, those of the `saveField`'s entity manifest
-  (a `venue` field's `wikiEntity`, a `wiki-entity-picker`'s `entityManifest`, resolved with
+  (a `venue` field's `wikiEntity`, an `entity` field's `entityManifest`, resolved with
   `resolveManifestRef` of `@stufftr/manifest/registered`), else the post manifest's own
 - `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items, options)`: what the hook
   saves, and saving it

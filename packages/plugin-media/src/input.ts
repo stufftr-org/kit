@@ -5,6 +5,7 @@ import type { JsonSchema } from '@stufftr/plugins/types';
 /** Photos, videos and files (URLs, `imeta` tags) */
 export const mediaInput: JsonSchema = {
   type: 'object',
+  additionalProperties: false,
   properties: {
     value: {
       type: 'array',

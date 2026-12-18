@@ -16,6 +16,7 @@ The main entry has no dependencies at all, `/web` needs only Lit. The layout and
 | `@stufftr/ui/web/dialog` | `<str-dialog>`: a modal dialog with a title, Close and its content. |
 | `@stufftr/ui/web/lightbox` | `<str-lightbox>`: photos and videos large, one at a time, with previous and next. |
 | `@stufftr/ui/web/event-data` | `<str-event-data>`: an event's data: `.facts` (`{ label, value, code?, copy? }`), `.tags`, `.json`, `.signature`. |
+| `@stufftr/ui/web/button` | `<str-button>`: the button primitive as an element, for components drawn from data (a manifest's `StrButton`). |
 | `@stufftr/ui/web/copy` | `<str-copy>`: a button that copies text and says so; `copyText(text)`. |
 | `@stufftr/ui/web/dialog-button` | `<str-dialog-button>`: a button that opens its children in a dialog. |
 | `@stufftr/ui/web/menu-button` | `<str-menu-button>`: a ⋯ button that opens a menu of its children. |
@@ -338,6 +339,15 @@ html`<str-copy .text=${address}></str-copy>`;
   `{ ok }`. `copyText(text)` copies without the button (`Promise<boolean>`).
 - Part: `button`.
 - Messages (`CopyMessages`): `copy`, `copied`, `failed`.
+
+### `<str-button>` (`@stufftr/ui/web/button`)
+
+The `str-button` primitive as an element, for places that draw elements from data (a manifest's `StrButton`, whose `press` is the element's `click`).
+In templates of your own, use `<button class="str-button str-filled">`.
+
+- `label`; `icon`: a name of the icons, or a short text (an emoji); `variant`: `filled` (default), `outlined` or `text`; `disabled`.
+- A press is a `click` on the element; a disabled one doesn't fire it.
+- Part: `button`.
 
 ### `<str-dialog-button>` (`@stufftr/ui/web/dialog-button`)
 

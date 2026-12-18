@@ -23,7 +23,7 @@ interface EntityManifestInputProps {
 }
 
 /**
- * A field's wiki entity manifest: what a wiki-entity-picker picks and creates
+ * A field's wiki entity manifest: what an entity field picks and creates
  * (`entityManifest`), or the wiki page a venue field creates/updates (`wikiEntity`).
  */
 export function EntityManifestInput({
@@ -57,6 +57,6 @@ export function EntityManifestInput({
 
 /** Which metadata key holds a field's wiki entity manifest, by UI plugin */
 export const WIKI_MANIFEST_KEYS: Record<string, { key: string; label: string }> = {
-  'wiki-entity-picker': { key: 'entityManifest', label: 'Entity manifest:' },
+  entity: { key: 'entityManifest', label: 'Entity manifest:' },
   venue: { key: 'wikiEntity', label: 'Wiki page manifest (created/updated from OSM):' },
 };

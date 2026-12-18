@@ -163,7 +163,7 @@ describe('wikiEntityPickerPlugin', () => {
   const field = {
     id: 'performers',
     type: 'ref[]' as const,
-    uiPlugin: 'wiki-entity-picker',
+    uiPlugin: 'entity',
     input: { entityManifest: MUSICIAN },
     mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
   };

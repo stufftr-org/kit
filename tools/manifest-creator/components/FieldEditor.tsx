@@ -274,7 +274,7 @@ export function FieldEditor({
             <option value="hashtag">hashtag</option>
             <option value="reference">reference</option>
             <option value="list">list</option>
-            <option value="wiki-entity-picker">wiki-entity-picker</option>
+            <option value="entity">entity</option>
           </select>
         </div>
 

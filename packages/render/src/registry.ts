@@ -1,0 +1,135 @@
+/**
+ * @stufftr/render - The registered components, fields and actions as the catalog and as the
+ * renderer's components (#693). The catalog is built again when something registers (a stub that
+ * loaded, an app's own component).
+ */
+
+import type { FieldType, PostField } from '@stufftr/manifest/types';
+import { listActions, onActionsChange } from '@stufftr/plugins/actions';
+import { type Component, listComponents, onComponentsChange } from '@stufftr/plugins/components';
+import { listFields, onFieldsChange } from '@stufftr/plugins/fields';
+import type { FieldPlugin } from '@stufftr/plugins/types';
+import { type BuiltCatalog, buildCatalog, type CatalogEntry, type CatalogSource } from './catalog';
+import type { ComponentLookup, PropertyContext, RenderComponent } from './components';
+
+/** What's registered now */
+export const registeredContracts = (): CatalogSource => ({
+  components: listComponents(),
+  fields: listFields(),
+  actions: listActions(),
+});
+
+let cached: BuiltCatalog | undefined;
+let watching = false;
+
+/** The catalog of what's registered (built once, and again after a registration) */
+export function registeredCatalog(): BuiltCatalog {
+  if (!watching) {
+    const reset = () => {
+      cached = undefined;
+    };
+    onComponentsChange(reset);
+    onFieldsChange(reset);
+    onActionsChange(reset);
+    watching = true;
+  }
+  cached ??= buildCatalog(registeredContracts());
+  return cached;
+}
+
+/** The field type of a field element: its `type`, else the plugin's that fits its schema */
+function fieldType(field: FieldPlugin, props: Readonly<Record<string, unknown>>): FieldType {
+  if (typeof props.type === 'string') return props.type as FieldType;
+  const types = [field.type].flat();
+  const schema = props.schema as Record<string, unknown> | undefined;
+  const list = schema?.type === 'array';
+  return types.find((type) => type.endsWith('[]') === list) ?? (types[0] as FieldType);
+}
+
+const TEXTS = ['label', 'placeholder', 'description'] as const;
+const OWN = new Set([
+  'type',
+  'schema',
+  'required',
+  'mapTo',
+  'mapBehavior',
+  'attachTo',
+  'checks',
+  'value',
+  ...TEXTS,
+]);
+
+/**
+ * The field a plugin's element takes (`.field`, a `PostField`) from an element's props: its
+ * contract, texts and the plugin's own input
+ */
+export function postFieldOf(
+  field: FieldPlugin,
+  props: Readonly<Record<string, unknown>>,
+  ctx: PropertyContext
+): PostField {
+  const input = Object.fromEntries(Object.entries(props).filter(([name]) => !OWN.has(name)));
+  const metadata = Object.fromEntries(
+    TEXTS.filter((name) => typeof props[name] === 'string').map((name) => [name, props[name]])
+  );
+  return {
+    id: ctx.id,
+    type: fieldType(field, props),
+    uiPlugin: field.id,
+    input: { ...input, ...(props.schema === undefined ? {} : { value: { schema: props.schema } }) },
+    mapTo: (props.mapTo as PostField['mapTo'] | undefined) ?? [],
+    ...(typeof props.mapBehavior === 'string'
+      ? { mapBehavior: props.mapBehavior as PostField['mapBehavior'] }
+      : {}),
+    ...(props.required === true ? { required: true } : {}),
+    ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+    ...(typeof props.attachTo === 'string' ? { attachTo: props.attachTo } : {}),
+  } as PostField;
+}
+
+const fieldComponent = (field: FieldPlugin, entry: CatalogEntry): RenderComponent => ({
+  type: entry.type,
+  tagName: (mode) =>
+    mode === 'view' ? (field.viewTagName ?? field.inputTagName) : field.inputTagName,
+  ...(field.load ? { load: field.load } : {}),
+  props: Object.keys(entry.props.properties),
+  slots: entry.slots,
+  field: true,
+  events: { value: 'str-value-changed', change: 'str-value-changed' },
+  outputValue: (_output, event) =>
+    ((event as CustomEvent).detail as { value?: unknown } | null)?.value,
+  // Field elements take `.value` and `.field`, and `.error` (#559)
+  properties: (props, ctx) => ({
+    value: props.value,
+    field: postFieldOf(field, props, ctx),
+    ...(ctx.errors?.[0] === undefined ? {} : { error: ctx.errors[0] }),
+  }),
+});
+
+const viewComponent = (component: Component, entry: CatalogEntry): RenderComponent => ({
+  type: entry.type,
+  tagName: () => component.tagName,
+  ...(component.load ? { load: component.load } : {}),
+  props: Object.keys(entry.props.properties),
+  slots: entry.slots,
+  events: component.events ?? {},
+  ...(component.scope ? { scope: component.scope } : {}),
+  ...(component.properties
+    ? {
+        properties: (props: Readonly<Record<string, unknown>>) =>
+          component.properties?.(props) ?? {},
+      }
+    : {}),
+});
+
+/** The renderer's component of each type, from the registries and the catalog */
+export const registryLookup: ComponentLookup = (type) => {
+  const entry = registeredCatalog().entries.get(type);
+  if (!entry) return undefined;
+  if (entry.kind === 'field') {
+    const field = listFields().find((f) => f.id === entry.id);
+    return field ? fieldComponent(field, entry) : undefined;
+  }
+  const component = listComponents().find((c) => c.id === entry.id);
+  return component ? viewComponent(component, entry) : undefined;
+};

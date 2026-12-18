@@ -316,7 +316,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       {
         id: 'breweries',
         type: 'ref[]',
-        uiPlugin: 'wiki-entity-picker',
+        uiPlugin: 'entity',
         input: { entityManifest: 'brewery-entity-v1', emitExtraTags: false },
         // Plain `a` tags (found by `#a` queries) plus an infobox row of wikilinks naming the role
         mapTo: [
@@ -332,7 +332,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       {
         id: 'brewed_at',
         type: 'ref[]',
-        uiPlugin: 'wiki-entity-picker',
+        uiPlugin: 'entity',
         input: { entityManifest: 'brewery-entity-v1', emitExtraTags: false },
         mapTo: [
           { kind: 30818, target: 'tag', tagName: 'a' },
@@ -405,7 +405,7 @@ export const EXAMPLE_MANIFESTS: Record<string, NostrPostManifest | WikiManifest>
       {
         id: 'beer',
         type: 'ref[]',
-        uiPlugin: 'wiki-entity-picker',
+        uiPlugin: 'entity',
         input: { value: { schema: { maxItems: 1 } }, entityManifest: 'beer-entity-v1' },
         required: true,
         mapTo: [

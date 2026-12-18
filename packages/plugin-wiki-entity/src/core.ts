@@ -1,7 +1,7 @@
 /**
  * @stufftr/plugin-wiki-entity - Core
  *
- * Plugin definition for the wiki-entity-picker field type.
+ * Plugin definition for the `entity` field type.
  * Used in review manifests to select an entity and emit its `a` + `i` tags.
  *
  * No DOM dependencies — safe for SSR/Node.
@@ -21,7 +21,7 @@ import {
 import { entityJsonSchema } from './entityJson';
 
 /**
- * Data shape stored for a wiki-entity-picker field.
+ * Data shape stored for an `entity` field.
  * This is what the coordinator sees in formData[fieldId].
  */
 export interface WikiEntityData {
@@ -59,7 +59,7 @@ export interface WikiEntityData {
 
 /**
  * Metadata config available in the manifest field.
- * { "id": "beer", "uiPlugin": "wiki-entity-picker",
+ * { "id": "beer", "uiPlugin": "entity",
  *   "metadata": { "entityManifest": "beer-entity-v1" } }
  */
 export interface WikiEntityPickerConfig {
@@ -242,7 +242,7 @@ function entityProblem(
 
 export const wikiEntityPickerPlugin: FieldPlugin = {
   input: wikiEntityInput,
-  id: 'wiki-entity-picker',
+  id: 'entity',
   // A list of entities (#651); `maxItems: 1` for one
   type: 'ref[]',
 
@@ -283,7 +283,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
 
   /**
    * Serialises the field value into the canonical string that becomes the tag
-   * value. For wiki-entity-picker this is the NIP-54 `a`-tag address:
+   * value. For `entity` this is the NIP-54 `a`-tag address:
    *   "30818:<resolvedPubkey>:<dTag>"
    *
    * This is what the coordinator writes as the primary tag value (combined

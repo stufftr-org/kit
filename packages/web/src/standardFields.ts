@@ -4,6 +4,7 @@
  * when a manifest uses them. Other fields register from their packages' `/stub` entries.
  */
 
+import './builtInFields';
 import '@stufftr/plugin-hashtag/stub';
 import '@stufftr/plugin-media/stub';
 import '@stufftr/plugin-profile/stub';

@@ -200,7 +200,7 @@ function addField(parts: WikiEventParts, field: PostField, value: unknown): void
       addTableTarget(parts, field, value);
     }
   }
-  // Supplemental plugin tags (e.g. `i` tags from wiki-entity-picker), once per field.
+  // Supplemental plugin tags (e.g. `i` tags from the entity field), once per field.
   const plugin = hasTagTarget ? getField(field.uiPlugin) : undefined;
   if (plugin?.extraTags) parts.tags.push(...plugin.extraTags(value, field));
 }

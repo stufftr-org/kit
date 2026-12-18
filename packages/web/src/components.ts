@@ -6,13 +6,15 @@
  */
 
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
-import { registerComponent } from '@stufftr/plugins/components';
+import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import './builtInFields';
 
 const text = { type: 'string' };
 const flag = { type: 'boolean' };
 const texts = { type: 'array', items: text };
 const object = (properties: Record<string, unknown>, required: string[] = []) => ({
   type: 'object',
+  additionalProperties: false,
   properties,
   ...(required.length > 0 ? { required } : {}),
 });
@@ -29,7 +31,8 @@ registerComponent({
   id: 'str-split',
   tagName: 'str-split',
   load: () => import('@stufftr/ui/web/split'),
-  input: object({
+  slots: ['start', 'end'],
+  input: strictInput({
     orientation: { enum: ['horizontal', 'vertical'] },
     startSize: text,
     endSize: text,
@@ -49,19 +52,29 @@ registerComponent({
   id: 'str-tabs',
   tagName: 'str-tabs',
   load: () => import('@stufftr/ui/web/tabs'),
-  input: object(
-    { tabs: entries, selected: text, align: { enum: ['start', 'center', 'end', 'justify'] } },
-    ['tabs']
-  ),
+  // Its tabs: `StrTab` children (#696), or `tabs` (#684's dashboards)
+  slots: ['default'],
+  input: strictInput({
+    tabs: entries,
+    selected: text,
+    align: { enum: ['start', 'center', 'end', 'justify'] },
+  }),
   output: object({ selected: text }),
   events: { selected: 'str-select' },
+});
+
+registerComponent({
+  id: 'str-tab',
+  // A tab of `StrTabs`: its label and icon, its content inside it (#696 draws it)
+  slots: ['default'],
+  input: strictInput({ label: text, icon: text, disabled: flag }, { required: ['label'] }),
 });
 
 registerComponent({
   id: 'str-drawer',
   tagName: 'str-drawer',
   load: () => import('@stufftr/ui/web/drawer'),
-  input: object({
+  input: strictInput({
     items: entries,
     selected: text,
     open: flag,
@@ -78,10 +91,23 @@ registerComponent({
 const control = { label: text, placeholder: text, hint: text, disabled: flag };
 
 registerComponent({
+  id: 'str-button',
+  tagName: 'str-button',
+  load: () => import('@stufftr/ui/web/button'),
+  input: strictInput({
+    label: text,
+    icon: text,
+    variant: { enum: ['filled', 'outlined', 'text'] },
+    disabled: flag,
+  }),
+  events: { press: 'click' },
+});
+
+registerComponent({
   id: 'str-combo',
   tagName: 'str-combo',
   load: () => import('@stufftr/ui/web/combo'),
-  input: object(
+  input: strictInput(
     {
       ...control,
       options: {
@@ -91,7 +117,7 @@ registerComponent({
       value: { anyOf: [text, texts] },
       single: flag,
     },
-    ['options']
+    { required: ['options'] }
   ),
   output: object({ value: { anyOf: [text, texts] } }),
   events: { value: 'str-change' },
@@ -101,7 +127,7 @@ registerComponent({
   id: 'str-date-picker',
   tagName: 'str-date-picker',
   load: () => import('@stufftr/ui/web/date-picker'),
-  input: object({ ...control, value: text, min: text, max: text, dialog: flag }),
+  input: strictInput({ ...control, value: text, min: text, max: text, dialog: flag }),
   output: object({ value: text }),
   events: { value: 'str-change' },
 });
@@ -109,23 +135,30 @@ registerComponent({
 // ── Posts ────────────────────────────────────────────────────────────
 
 const manifest = { type: 'string', description: "A published manifest's address (30078:…)" };
+const postType = {
+  type: 'string',
+  description: "A post type: its manifest's address (30078:<pubkey>:stufftr:<id>)",
+};
+const authors = {
+  anyOf: [text, texts],
+  description: 'Pubkeys, or addresses of lists of people (30000:…)',
+};
+const tags = {
+  type: 'object',
+  additionalProperties: { anyOf: [text, texts] },
+  description: 'Tag values by tag name, e.g. {"t": "punk"}',
+};
 
 registerComponent({
   id: 'str-feed',
   tagName: 'str-post-feed',
   load: () => import('./feed'),
-  input: object({
-    authors: {
-      anyOf: [text, texts],
-      description: 'Pubkeys, or addresses of lists of people (30000:…)',
-    },
+  input: strictInput({
+    postType,
+    authors,
     kinds: { type: 'array', items: { type: 'integer' } },
     ids: texts,
-    tags: {
-      type: 'object',
-      additionalProperties: { anyOf: [text, texts] },
-      description: 'Tag values by tag name, e.g. {"t": "punk"}',
-    },
+    tags,
     search: text,
     since: { type: 'integer' },
     until: { type: 'integer' },
@@ -142,18 +175,78 @@ registerComponent({
   }),
 });
 
+const eventContract = object({ kind: { type: 'integer', minimum: 0 }, requiredTags: texts }, [
+  'kind',
+]);
+const rule = object({ id: text, check: {}, message: text }, ['id', 'check']);
+
 registerComponent({
   id: 'str-post',
   tagName: 'str-post-address',
   load: () => import('./addressView'),
-  input: object({ address: text, thread: flag, hideSections: flag, relays: texts }, ['address']),
+  scope: 'post',
+  // Its fields inside it, and on entity pages lists of what links to it (#695)
+  slots: ['default'],
+  input: strictInput(
+    {
+      postType,
+      address: text,
+      thread: flag,
+      hideSections: flag,
+      relays: texts,
+      // The post's contract (#691): plain values, never bound
+      rules: { type: 'array', items: { anyOf: [text, rule] } },
+      output: object({ events: { type: 'array', items: eventContract } }, ['events']),
+      publishFormats: { type: 'array', items: { type: 'object' } },
+      actions: { type: 'array', items: { type: 'object' } },
+      linkManifest: flag,
+    },
+    { bindable: ['postType', 'address', 'thread', 'hideSections', 'relays'] }
+  ),
+});
+
+const aggregation = {
+  type: 'object',
+  required: ['as'],
+  properties: {
+    as: text,
+    op: { enum: ['count', 'sum', 'mean', 'median', 'min', 'max', 'distinct'] },
+    field: text,
+    groupBy: text,
+    normalize: flag,
+    formula: {},
+  },
+};
+
+registerComponent({
+  id: 'str-aggregate',
+  // Numbers over the posts of a type: count, mean, … (#696 draws it)
+  input: strictInput(
+    {
+      postType,
+      authors,
+      kinds: { type: 'array', items: { type: 'integer' } },
+      tags,
+      maxEvents: { type: 'integer', minimum: 1, maximum: 5000 },
+      hideEmpty: flag,
+      aggregate: { type: 'array', minItems: 1, items: aggregation },
+      relays: texts,
+      // Where its result goes in state (`{ "$bindState": "/stats" }`), e.g. to hide a part
+      result: { type: 'object' },
+    },
+    {
+      required: ['aggregate'],
+      bindable: ['postType', 'authors', 'kinds', 'tags', 'relays', 'result'],
+    }
+  ),
+  output: object({ result: { type: 'object' } }),
 });
 
 registerComponent({
   id: 'str-composer',
   tagName: 'str-post-composer',
   load: () => import('./composer'),
-  input: object({ manifest, prefill: { type: 'object' }, hideHeader: flag, relays: texts }),
+  input: strictInput({ manifest, prefill: { type: 'object' }, hideHeader: flag, relays: texts }),
   // Its button publishes: a dashboard has no code to take a post from it
   properties: ({ manifest: manifestRef, ...input }) => ({
     ...input,

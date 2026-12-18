@@ -161,6 +161,12 @@ export const getAction = (id: string): Action | undefined => actions.get(id);
 /** Runs the action's `load` once (e.g. its element's module) */
 export const loadAction = (id: string): Promise<Action | undefined> => actions.load(id);
 
+/** Calls `listener` whenever actions are registered or removed */
+export const onActionsChange = (listener: () => void): (() => void) => actions.onChange(listener);
+
+/** Every registered action */
+export const listActions = (): readonly Action[] => actions.list();
+
 /** The actions offered at a place, in the order they registered (field actions aside) */
 export const actionsAt = (place: ActionPlace): Action[] =>
   actions.list().filter((action) => action.place === place && !action.field);

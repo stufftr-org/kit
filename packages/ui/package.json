@@ -78,6 +78,10 @@
       "types": "./dist/web/combo.d.ts",
       "import": "./dist/web/combo.js"
     },
+    "./web/button": {
+      "types": "./dist/web/button.d.ts",
+      "import": "./dist/web/button.js"
+    },
     "./web/theme": {
       "types": "./dist/web/applyTheme.d.ts",
       "import": "./dist/web/applyTheme.js"

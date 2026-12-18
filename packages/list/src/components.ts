@@ -3,18 +3,17 @@
  * element (`/web`) loads when a dashboard places it
  */
 
-import { registerComponent } from '@stufftr/plugins/components';
+import { registerComponent, strictInput } from '@stufftr/plugins/components';
 
 registerComponent({
-  id: 'str-list',
+  id: 'str-list-view',
   tagName: 'str-list-view',
   load: () => import('./web'),
-  input: {
-    type: 'object',
-    required: ['address'],
-    properties: {
+  input: strictInput(
+    {
       address: { type: 'string', description: '30003:<pubkey>:<d-tag>' },
       relays: { type: 'array', items: { type: 'string' } },
     },
-  },
+    { required: ['address'] }
+  ),
 });

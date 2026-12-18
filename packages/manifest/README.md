@@ -24,7 +24,8 @@ Every module is its own subpath (there is no root entry):
 | `schemaPatterns` | `unsafePatterns(schema)`, `patternProblem(pattern)`, `patternsAreSafe`: `pattern`s that are too long, don't compile with `u`, or repeat a group that repeats inside (`(a+)+`); the loader reports them (`schema-pattern`) and `validateValue` never runs them |
 | `manifestRefs` | References to other manifests (`extends`, `wikiEntity`, `entityManifest`, `add.manifest`): `manifestRefs`, `isBareRef`, `bareRefIssues` (the loader's `bare-ref` warning) |
 | `ruleWarnings` | `ruleObjectIssues`: rules comparing an object or list field as a whole (`rule-object` warning) |
-| `objectPath` | Dotted content paths without `__proto__`, `constructor`, `prototype`: `valueAtPath`, `setValueAtPath`, `isSafePath` |
+| `objectPath` | Dotted content paths without `__proto__`, `constructor`, `prototype`: `valueAtPath`, `setValueAtPath`, `isSafePath`; `UNSAFE_PATH_PATTERN`, `SAFE_PATH_PATTERN` (the same as a pattern, for validators without `not`) |
+| `fieldProps` | The props every field element takes in a json-render spec (#693): `FIELD_PROPS`, the contract ones `CONTRACT_PROPS` (`type`, `schema`, `required`, `mapTo`, `mapBehavior`, `attachTo`; never bound to state), `NOSTR_TARGET_SCHEMA`, `CHECK_SCHEMA`; `BINDABLE` (`x-bindable`), `isBindable` |
 | `formatDefs` | `FORMAT_DEFS` (`https://stufftr.org/format/2/defs`: geo, ref, date, profile, …), `formatDef(name)` |
 | `rules` | The JSON Logic subset: `evaluateRule`, `checkRule`, `truthy`, `RULE_OPERATORS` |
 | `manifestRules` | A manifest's `rules` over form data: `manifestRules`, `ruleErrors` (`validateFormData` runs them) |

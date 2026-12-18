@@ -21,7 +21,7 @@ const fromNostrTools =
 const roleField = (id: string, label: string): PostField => ({
   id,
   type: 'ref[]',
-  uiPlugin: 'wiki-entity-picker',
+  uiPlugin: 'entity',
   input: { value: { schema: { maxItems: 1 } } },
   mapTo: [
     { kind: 1, target: 'tag', tagName: 'a' },
@@ -211,7 +211,7 @@ describe('role fields in posts', () => {
         {
           id: 'beer',
           type: 'ref[]',
-          uiPlugin: 'wiki-entity-picker',
+          uiPlugin: 'entity',
           mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
         },
       ],

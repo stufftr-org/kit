@@ -53,13 +53,17 @@ export interface PropertyContext {
 /** Finds the component of an element type */
 export type ComponentLookup = (type: string) => RenderComponent | undefined;
 
-/** `str-date-picker` → `StrDatePicker`: an element type from a registry id or tag */
+/**
+ * An element type from a registry id (#693): `Str` and the id without `str-` in PascalCase
+ * (`str-date-picker` → `StrDatePicker`, `stars` → `StrStars`)
+ */
 export const typeName = (id: string): string =>
-  id
+  `Str${id
+    .replace(/^str-/, '')
     .split(/[-_:]/)
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join('');
+    .join('')}`;
 
 /** The props of `props` the component takes, as element properties */
 export function elementProperties(

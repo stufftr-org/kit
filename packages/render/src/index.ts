@@ -1,10 +1,20 @@
 /**
  * @stufftr/render - Renders stufftr's manifests and dashboards, json-render specs (#691), with
  * stufftr's components. The main entry has no UI framework: the spec schema, the runtime (state,
- * the host's read-only context, actions, validation), state scopes, resolving an element, and
- * the components' description; `<str-render>` is in `/web`.
+ * the host's read-only context, actions, validation), state scopes, resolving an element, the
+ * catalog built from the registered contracts and checking a spec against it, and the
+ * components' description; `<str-render>` is in `/web`.
  */
 
+export {
+  type BuiltCatalog,
+  buildCatalog,
+  type CatalogEntry,
+  type CatalogSource,
+  componentEntry,
+  fieldEntry,
+  PUBLISH_ACTION,
+} from './catalog';
 export {
   type ComponentLookup,
   elementProperties,
@@ -31,6 +41,7 @@ export {
   resolvePushed,
   type StateChange,
 } from './runtime';
+export { postFieldOf, registeredCatalog, registeredContracts, registryLookup } from './registry';
 export { BUILT_IN_ACTIONS, RENDER_FORMAT, RENDER_VERSIONS, renderSchema } from './schema';
 export {
   MAX_SPEC_DEPTH,
@@ -39,3 +50,4 @@ export {
   postFieldIds,
   postState,
 } from './scopes';
+export { hasExpression, loadSpecTypes, type SpecIssue, specIssues, specTypes } from './validate';

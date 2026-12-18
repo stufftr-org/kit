@@ -69,7 +69,31 @@ No UI framework; usable by any renderer.
   Helpers:
   - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element.
   - `outputValue(component, output, event)` reads an output's value from its event (by default `detail[<output>]`).
-  - `typeName(id)` turns a registry id into a type (`str-date-picker` → `StrDatePicker`).
+  - `typeName(id)` turns a registry id into a type: `Str` and the id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`, the field `stars` → `StrStars`).
+
+## The catalog
+
+The components and actions a spec may use, built from the contracts packages register as JSON Schema (`registerComponent`, `registerField`, `registerAction` of `@stufftr/plugins`) with Zod's `z.fromJSONSchema`; no Zod schema is written per component.
+Zod runs `jitless`, so the catalog builds and validates under a CSP without `unsafe-eval`.
+
+- `buildCatalog({ components, fields, actions })` gives `{ catalog, entries, stubs, actions }`:
+  - `catalog`: json-render's (`defineCatalog` over `renderSchema`), with `validate(spec)` and `prompt()` (the components described for AI).
+  - `entries`: a `CatalogEntry` per type: its registry `id`, `kind` (`field` or `view`), strict `props`, `slots`, `events` and `scope`.
+    A field's props are those every field takes (`FIELD_PROPS` of `@stufftr/manifest/fieldProps`: `type`, `schema`, `required`, `mapTo`, `mapBehavior`, `attachTo`, `checks`, `label`, `placeholder`, `description`, `value`) and its plugin's own input; its event is `change`.
+    A component's props are its `input`.
+  - `stubs`: registered types whose contract comes when they load; `loadSpecTypes(spec, built)` loads those a spec uses, before it is checked.
+  - `actions`: `publish` and the registered actions that aren't a field's, with their params' contract.
+- `registeredCatalog()`: the catalog of what's registered now (`registeredContracts()`), built again after a registration.
+- `specIssues(spec, built)`: every problem of a spec, as `SpecIssue { severity, code, path, message, detail? }`.
+  - `catalog`: json-render's catalog check (an unknown type, an undeclared prop, a wrong value, an unknown action).
+  - `structure`: json-render's `validateSpec` (a missing child, `visible` in the wrong place, …; the code in `detail`).
+  - `bound`: a prop bound to state that isn't marked `x-bindable` (contract props never are).
+  - `event`: an event the component doesn't have (json-render accepts any on a component without events).
+  - `params`: an action's params that don't fit its contract (json-render doesn't check them); params with an expression are checked when they run.
+
+  The severity is `event` for a field's contract prop (the post's events would change) and `presentation` otherwise.
+- `registryLookup`: the renderer's components from the catalog: a field's element is its plugin's `inputTagName` (`viewTagName` in view mode) with `.value`, `.field` (a `PostField` built from its props, `postFieldOf`) and `.error`; a component's is its `tagName`.
+  `/web` sets it as `<str-render>`'s default.
 
 ## `/web`: `<str-render>`
 
@@ -97,7 +121,7 @@ document.body.append(el);
   - an action that failed or was refused;
   - a loop of state changes that was stopped.
 
-Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `defaultLookup()`, which the catalog sets to the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`).
+Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `registryLookup`, the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`).
 `runtime` is the root scope's `createRuntime` result; `scopeRuntime(key)` is a post's or dashboard's.
 Event: `str-state-change` with `{ changes, state, scope }` after a scope's state changed (`scope`: the tree key of a post or dashboard, `''` for the root).
 Parts: `container`, `error`, `button`, `primary`.

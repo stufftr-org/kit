@@ -477,7 +477,7 @@ export class WikiEntityPicker extends StrElement {
 
 // Register the plugin and set its elements (the input, the view), and its field actions
 const tagNames = { inputTagName: 'wiki-entity-picker', viewTagName: 'str-wiki-entity-view' };
-const entry = getField('wiki-entity-picker');
+const entry = getField('entity');
 if (entry) Object.assign(entry, tagNames);
 else registerField({ ...wikiEntityPickerPlugin, ...tagNames });
 for (const action of wikiEntityActions) registerAction(action);

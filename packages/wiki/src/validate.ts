@@ -15,7 +15,7 @@ const isEmpty = (value: unknown): boolean =>
 /**
  * Validate wiki form data against the manifest's editable fields.
  *
- * A field's plugin `validate` hook wins when present (e.g. wiki-entity-picker);
+ * A field's plugin `validate` hook wins when present (e.g. entity);
  * otherwise `required` fields must be non-empty. Fields hidden from editing or
  * attached to another field are skipped since the user cannot fill them; so are
  * those a visibility rule hides for these values.
