@@ -1,0 +1,92 @@
+/* Layout only: colours, type and shapes come from the design system's tokens (../../ui.css) */
+body {
+  margin: 0;
+  padding: var(--str-space-4);
+}
+
+header,
+main {
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--str-space-2) var(--str-space-4);
+  margin-block-start: var(--str-space-3);
+}
+
+nav a {
+  color: var(--str-color-primary);
+}
+
+input {
+  accent-color: var(--str-color-primary);
+}
+
+section {
+  margin-block-start: calc(var(--str-space-4) * 3);
+}
+
+h3 {
+  margin-block-start: 0;
+}
+
+.beside,
+.cards,
+.stack {
+  display: grid;
+  gap: var(--str-space-4);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--str-space-2);
+}
+
+#split {
+  height: 10rem;
+}
+
+#theme-form input[type="color"] {
+  height: 3rem;
+}
+
+pre {
+  margin: 0 0 var(--str-space-3);
+  padding: var(--str-space-3);
+  overflow: auto;
+  border: 1px solid var(--str-color-outline-variant);
+  border-radius: var(--str-radius);
+  font-family: ui-monospace, monospace;
+  font-size: var(--str-text-sm);
+}
+
+#gig-content,
+#gig-tags {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tall {
+  max-height: 32rem;
+}
+
+@media (min-width: 60rem) {
+  .beside {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
+  }
+
+  .beside.even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

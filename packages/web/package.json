@@ -16,6 +16,10 @@
       "types": "./dist/fieldActionPanel.d.ts",
       "import": "./dist/fieldActionPanel.js"
     },
+    "./fields": {
+      "types": "./dist/fieldsElement.d.ts",
+      "import": "./dist/fieldsElement.js"
+    },
     "./local-menu-item": {
       "types": "./dist/localMenuItem.d.ts",
       "import": "./dist/localMenuItem.js"
@@ -23,6 +27,18 @@
     "./view": {
       "types": "./dist/view.d.ts",
       "import": "./dist/view.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
+    "./dashboard": {
+      "types": "./dist/dashboard.d.ts",
+      "import": "./dist/dashboard.js"
+    },
+    "./dashboard-composer": {
+      "types": "./dist/dashboardComposer.d.ts",
+      "import": "./dist/dashboardComposer.js"
     }
   },
   "scripts": {

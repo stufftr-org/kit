@@ -63,6 +63,37 @@ beforeEach(() => {
   setConsentPolicy({});
 });
 
+describe('consent in a group (#558)', () => {
+  const grouped = (input: Record<string, unknown>): NostrPostManifest => {
+    const [text, photo] = manifest(input).fields;
+    const gallery = {
+      id: 'gallery',
+      type: 'object[]' as const,
+      uiPlugin: 'group',
+      mapTo: [{ kind: 1, target: 'table' as const }],
+      input: { fields: photo ? [photo] : [] },
+    };
+    return { ...manifest(input), fields: text ? [text, gallery] : [gallery] };
+  };
+
+  it('is asked at the group, and withheld in its fields', () => {
+    const m = grouped({ blossomServers: ['https://their.example'] });
+    expect(dataSettings(m, pluginOf)).toMatchObject([
+      { id: 'gallery.photo:upload-servers', at: 'gallery' },
+    ]);
+    const agreed = withConsent(m, {}, pluginOf);
+    expect(JSON.stringify(agreed.manifest)).not.toContain('their.example');
+    expect(JSON.stringify(m)).toContain('their.example');
+  });
+
+  it('leaves out a field that can’t work without it, not the group', () => {
+    const m = grouped({ blossomServers: ['https://their.example'], userServers: false });
+    const agreed = withConsent(m, {}, pluginOf);
+    expect(agreed.manifest.fields.map((f) => f.id)).toEqual(['text', 'gallery']);
+    expect(agreed.manifest.fields[1]?.input?.fields).toEqual([]);
+  });
+});
+
 describe('consent to data settings (#598)', () => {
   const m = manifest({ blossomServers: ['https://their.example'], keepMetadata: true });
 

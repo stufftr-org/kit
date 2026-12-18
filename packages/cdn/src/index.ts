@@ -2,7 +2,7 @@
  * @stufftr/cdn — Single-file CDN bundle (everything)
  *
  * The split build (`dist/split/`) has the same as one module per part: `base.js`, `plugins.js`,
- * `wiki.js`, `calendar.js`, `article.js`, `list.js`, `pwa.js`, sharing their code, with field plugins
+ * `wiki.js`, `calendar.js`, `article.js`, `list.js`, `dashboard.js`, `pwa.js`, sharing their code, with field plugins
  * loaded on demand. Use either this file or the split files on a page, not both.
  *
  * Importing this file:
@@ -26,6 +26,7 @@ import '@stufftr/plugin-media/web';
 import '@stufftr/plugin-reference/web';
 import '@stufftr/plugin-markdown/web';
 import '@stufftr/plugin-hashtag/web';
+import '@stufftr/plugin-group/web';
 
 // ── The parts, each listing its exports (the split build's entries) ─────────
 // The bundle is their sum, so it re-exports them whole instead of listing every name twice
@@ -35,4 +36,5 @@ export * from './wiki';
 export * from './calendar';
 export * from './article';
 export * from './list';
+export * from './dashboard';
 export * from './pwa';

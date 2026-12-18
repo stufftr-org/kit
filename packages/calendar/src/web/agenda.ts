@@ -12,7 +12,13 @@
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import type { FetchFilter } from '@stufftr/signer';
+import {
+  type FetchFilter,
+  needsResolving,
+  type PeopleSource,
+  parsePeople,
+  resolvePeople,
+} from '@stufftr/signer';
 import { baseStyles, type FeedLayout, feedStyle } from '@stufftr/web';
 import '@stufftr/web';
 import { strExportParts } from '@stufftr/ui';
@@ -36,7 +42,7 @@ const QUERY_PROPERTIES = [
   'timeZone',
   'eventZones',
   'kinds',
-  'authors',
+  '_people',
   'addresses',
   'tagFilters',
 ];
@@ -61,7 +67,8 @@ export class NostrCalendarAgenda extends StrElement {
   @property({ type: Array }) addresses?: string[];
   /** Default 31922 and 31923 */
   @property({ type: Array }) kinds?: number[];
-  @property({ type: Array }) authors?: string[];
+  /** Pubkeys, or addresses of lists of people (`30000:…`): their union (#326) */
+  @property({ converter: parsePeople }) authors?: PeopleSource;
   /** e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` */
   @property({ type: Object }) tagFilters?: Record<string, string[]>;
   @property({ type: Array }) relays?: string[];
@@ -77,6 +84,9 @@ export class NostrCalendarAgenda extends StrElement {
    */
   @property({ attribute: false }) eventHref?: (address: string) => string;
 
+  /** The pubkeys of `authors`, once its lists are loaded */
+  @state() _people?: string[];
+  _peopleLoads = 0;
   /** A calendar's event addresses, once loaded */
   @state() _calendarItems?: string[];
   @state() _filters?: FetchFilter[];
@@ -99,20 +109,38 @@ export class NostrCalendarAgenda extends StrElement {
       this._calendarItems = undefined;
       if (this.calendar) void this._loadCalendar(this.calendar);
     }
-    const queryChanged = QUERY_PROPERTIES.some((key) => changed.has(key));
+    if (changed.has('authors')) void this._loadPeople();
+    const queryChanged = changed.has('authors') || QUERY_PROPERTIES.some((key) => changed.has(key));
     if (queryChanged || changed.has('_calendarItems') || changed.has('calendar')) {
       // A new array only when the query changed: the feed reloads on a new `filters`
-      this._filters =
-        this.calendar && !this._calendarItems
-          ? undefined
-          : agendaFilters({
-              window: this._window,
-              kinds: this.kinds,
-              authors: this.authors,
-              tagFilters: this.tagFilters,
-              calendarItems: this.calendar ? this._calendarItems : this.addresses,
-            });
+      this._filters = this._query();
     }
+  }
+
+  /** What to ask for: nothing yet while a calendar or a list of people loads, [] for no one */
+  _query(): FetchFilter[] | undefined {
+    const byPeople = !this.calendar && !!this.authors?.length;
+    if (this.calendar ? !this._calendarItems : byPeople && !this._people) return undefined;
+    if (byPeople && !this._people?.length) return [];
+    return agendaFilters({
+      window: this._window,
+      kinds: this.kinds,
+      authors: this._people,
+      tagFilters: this.tagFilters,
+      calendarItems: this.calendar ? this._calendarItems : this.addresses,
+    });
+  }
+
+  /** The lists' people; again when one of the lists changes */
+  async _loadPeople(): Promise<void> {
+    const load = ++this._peopleLoads;
+    const { authors, relays } = this;
+    const show = (people: string[] | undefined) => {
+      if (load === this._peopleLoads) this._people = people;
+    };
+    if (!authors || !needsResolving(authors)) return show(authors as string[] | undefined);
+    show(undefined);
+    show(await resolvePeople(authors, { relays, onChange: show }));
   }
 
   async _loadCalendar(calendar: string): Promise<void> {

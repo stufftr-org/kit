@@ -16,7 +16,7 @@ Every module is its own subpath (there is no root entry):
 | `manifestMappings` | Which fields go to which kinds and targets |
 | `coordinator` | `coordinateEvents`: a manifest and form data → unsigned events |
 | `enrichment` | `prepareFormData`: the field plugins' enrichments before coordinating |
-| `loader` | `loadManifest`, `loadManifestJson`: a published manifest (format 2) checked and expanded, with its issues (the structure checks of `validateManifest` included). A manifest with `extends` is checked as a part (`partialManifestSchema`) and expanded once merged: `resolveLoaded(child, parent)`. `composable`, `composeIssues`, `pluginIssues`, `loadIssues`; `registerManifestPart` for a package's keys (a late one clears the caches, `onManifestPartsChange`); `MANIFEST_SCHEMA` (in `manifestSchema`) |
+| `loader` | `loadManifest`, `loadManifestJson`: a published manifest (format 2) checked and expanded, with its issues (the structure checks of `validateManifest` included). A manifest with `extends` is checked as a part (`partialManifestSchema`) and expanded once merged: `resolveLoaded(child, parent)`. `composable`, `composeIssues`, `loadIssues`; `pluginIssues` (in `loaderFields`); `registerManifestPart` for a package's keys (a late one clears the caches, `onManifestPartsChange`); `MANIFEST_SCHEMA` (in `manifestSchema`) |
 | `valueSchema` | A field's value schema from its short form (`valueSchema`, `shortFormSchema`), `schemaNumber`, `fieldDefault`, `validateFieldValue`; list types (`string[]`): `isListType`, `baseType`, `isListField`, `allowsSeveral`, `canAddItem`, `listValue` |
 | `schemaValidation` | `validateValue(value, schema)` (JSON Schema, `@cfworker/json-schema`; a schema with a `$ref` cycle or an unsafe `pattern` fails every value instead of throwing or freezing), `schemaIsUsable`, `registerSchemaDocument` |
 | `schemaMessages` | Schema issues in words, apart for translations: `schemaIssueText(issue, messages?)`, `DEFAULT_SCHEMA_MESSAGES` (English, by keyword, `{limit}` the keyword's value), `SchemaMessages` |
@@ -36,6 +36,8 @@ Every module is its own subpath (there is no root entry):
 | `enumOptions` | Enum options: values, labels, matching |
 | `formJson` | A manifest's form data as JSON Schema, and back |
 | `postRoles` | References with a role in posts |
+| `groupFields`, `groupTable`, `groupCell`, `groupTags` | [Groups](../../MANIFEST.md#groups): a group's fields and rows, its table in plain text (written and read), one cell, its tags |
+| `visibility` | [Conditional fields](../../MANIFEST.md#conditional-fields): `visibleManifest(manifest, data)` answers the rules, `publishedFormData` leaves out what they hide |
 | `eventUpdates` | `update:<field>:<value>` comments applied to an event |
 | `nip78` | Manifests as NIP-78 events: d-tags, `a` tags, labels; the type label `["L", "stufftr.type"], ["l", "manifest", "stufftr.type"]` (`typeLabelTags`, `MANIFEST_TYPE_FILTER` to list manifests on relays); `manifestContent` (what's published: `format: 2`), `manifestAlt` (its `alt` tag) |
 | `lookup` | `fetchManifestByATag`, `fetchManifestsByATags`, `fetchManifestForEvent`, the manifest cache. Relays are asked for `stufftr:<id>` only; an old `nostr-post:<id>` link is read as that. A bare parent id is looked up by the extending manifest's author first |

@@ -145,6 +145,15 @@ export interface FeedQuery {
   tagFilters?: Record<string, string[]>;
 }
 
+/** Whether a feed has at least one filter set: without any it loads nothing */
+export const asksForSomething = (
+  query: Omit<FeedQuery, 'authors'> & { authors?: string | readonly string[] }
+): boolean =>
+  [query.authors, query.kinds, query.ids, query.filters].some((list) => !!list?.length) ||
+  [query.since, query.until].some((time) => time !== undefined) ||
+  [query.search, query.filterTags].some((text) => !!text?.trim()) ||
+  Object.keys(query.tagFilters ?? {}).length > 0;
+
 /** The feed's relay filters. Kinds: `kinds`, else the manifest's, else notes */
 export const buildFeedFilters = (query: FeedQuery): FetchFilter | FetchFilter[] =>
   buildFetchFilters({

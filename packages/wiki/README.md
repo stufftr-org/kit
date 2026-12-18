@@ -224,6 +224,11 @@ links a field shows already (e.g. "Listen" with its players).
 }
 ```
 
+A [group](../../MANIFEST.md#groups) (`uiPlugin: "group"`, target `table`) is a table of its own after
+the infobox: a column per field of the group, entities as wikilinks, and a tag per row for the fields
+that map to one. Fields shown by a [rule](../../MANIFEST.md#conditional-fields) are written and
+required only while it holds.
+
 The table's separator row has no inner spaces (`|---|---|`): Djot reads `| --- |` as a data row.
 Tables written that way by older versions are still read correctly.
 

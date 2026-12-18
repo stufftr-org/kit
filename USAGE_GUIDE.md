@@ -478,7 +478,9 @@ Display a feed of Nostr events. Filters go straight into the relay `REQ` (see
 **Attributes:**
 
 - `kinds` - JSON array of event kinds (e.g. `"[1, 30023]"`)
-- `authors` - JSON array of author pubkeys (hex)
+- `authors` - Whose posts: pubkeys (hex or `npub1…`), addresses of lists of people, or both, as a JSON
+  array or separated by commas, e.g. `authors="30000:<pubkey>:scene"` (see
+  [authors from lists](#authors-from-lists))
 - `ids`, `since`, `until`, `limit`, `search` - Standard filter fields
 - `filter-tags` - Tag filters as a string (e.g. `"#g:u09tvw"`); `tagFilters` takes an object
 - `manifest-ref` - Address of a published manifest to render posts with
@@ -487,6 +489,15 @@ Display a feed of Nostr events. Filters go straight into the relay `REQ` (see
 - `exclude-fields` - JSON array of field IDs to hide
 - `editable` - Edit button on the author's addressable posts
 - `hide-menu` - Posts without their "⋯" menu (see `<str-post-view>`); `menuMessages` overrides its text
+
+<a id="authors-from-lists"></a>
+**Authors from lists:** a follow set (NIP-51, kind 30000), a starter pack (39089) or a follow list
+(`3:<pubkey>:`) gives the people in its `p` tags, so an app's trusted publishers can be a list others
+maintain instead of hard-coded keys. Several lists are their union, and a list may name other lists
+with `a` tags (each moderator keeps their own). The newest versions count; the feed loads again when
+one adds or removes people. A list that isn't found or is empty shows no posts. Only public items are
+read. `<str-calendar-agenda>` takes the same; `resolvePeople(source)` of `@stufftr/signer` resolves one
+in code.
 
 **Properties:**
 
@@ -522,6 +533,31 @@ author. Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manife
 or edit it with `<str-post-composer .manifest d-tag="<d-tag>" auto-publish>`.
 `<str-dialog-button label="♥ Support">` (`@stufftr/ui`) puts it behind a button.
 `examples/support` has the whole page, with a `support-v1` manifest.
+
+#### `<str-dashboard>`
+
+A page of components as data ([MANIFEST.md](./MANIFEST.md#dashboards)), from
+`@stufftr/web/dashboard`. Import the components of the domains it may place too
+(`@stufftr/calendar/components`, …: [PLUGINS.md](./PLUGINS.md#components)); those of
+`@stufftr/web` are registered with it.
+
+- `address` (a published one, `30078:…` or `naddr1…`) or `.dashboard` (the object; JSON in the
+  attribute), `relays` (where dashboards are read), `.messages` (`DashboardMessages`)
+- `.state`: the shared values now; `str-dashboard-change` (detail `{ state }`) fires when they change
+- Parts: `container`, `message`
+
+#### `<str-dashboard-composer>`
+
+Writes a dashboard as raw JSON, from `@stufftr/web/dashboard-composer`: checked while typing, with a
+preview beside it (below it on a narrow screen). Text around the JSON is ignored, so an AI's answer
+can be pasted whole.
+
+- `.dashboard` or `address`: the one to start from; `relays`, `pubkey`, `auto-publish`, `.messages`
+  (`DashboardComposerMessages`)
+- `str-post-published` (the event) with `auto-publish`, else `str-post-submit`
+  (`{ event, dashboard }`); `str-post-form-change` (`{ dashboard, issues }`) on each change;
+  `str-post-error` (`{ message }`)
+- Parts: `container`, `input`, `error`, `button`, `primary`, `content`
 
 ### Advanced Composer Features
 

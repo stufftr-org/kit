@@ -32,6 +32,10 @@ const ICONS = {
   place: 'storefront',
   tag: 'tag',
   payment: 'payments',
+  map: 'map',
+  openInNew: 'open_in_new',
+  up: 'arrow_upward',
+  down: 'arrow_downward',
 };
 
 const STYLE = 'outlined';

@@ -515,6 +515,14 @@ interface FieldPlugin {
 }
 ```
 
+### In a group's table
+
+A [group](./MANIFEST.md#groups) in plain text writes each value as `serializeValue` does for a tag and
+reads it with `deserializeValue`; without them, objects are JSON. A plugin whose values should be
+readable there needs both. `pluginCells` (`@stufftr/plugins/cells`) passes them to
+`@stufftr/manifest/groupTable`. Consent settings of a group's fields are asked at the group;
+publish actions don't run in groups.
+
 ### Consent settings
 
 ```ts
@@ -705,9 +713,55 @@ Places:
 
 ## Components
 
-`registerComponent({ id, input, output, tagName, load? })` (`@stufftr/plugins/components`): an
-element a dashboard places by registry id (ADR-0010, ADR-0016); each platform registers its own
-implementation under the same id. Renaming an id is a breaking change.
+`registerComponent({ id, input, output, tagName, properties?, events?, load? })`
+(`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by
+registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under
+the same id. Renaming an id or an input is a breaking change.
+
+```ts
+registerComponent({
+  id: 'my-genres',
+  tagName: 'my-genre-filter',
+  load: () => import('./genreFilter'), // defines the element, when a dashboard first places it
+  input: { type: 'object', properties: { options: { type: 'array' }, value: { type: 'string' } } },
+  output: { type: 'object', properties: { value: { type: 'string' } } },
+  events: { value: 'my-genre-change' }, // the event's detail has `value`
+});
+```
+
+- `input`: JSON Schema of an object. Each input is set as the element's property of that name, or
+  as what `properties(input)` returns. An input the schema doesn't name is never set, so name only
+  what is safe to take from anyone (no HTML, no handlers).
+- `output` and `events`: the event an output comes with; its value is `event.detail[<output>]`.
+- A component takes an unset input back to what the element had. Let it load its own data.
+- `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange(listener)` read the registry.
+
+| Registered by | Ids |
+| --- | --- |
+| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-drawer`. Controls: `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-post` (one post by `address`), `str-composer` |
+| `@stufftr/calendar/components` | `str-agenda`, `str-event` |
+| `@stufftr/article/components` | `str-article` |
+| `@stufftr/list/components` | `str-list` |
+| `@stufftr/wiki/components` | `str-wiki-page` |
+
+| Id | Inputs | Outputs |
+| --- | --- | --- |
+| `str-split` | `orientation`, `startSize`, `endSize`, `startMin`, `endMin`, `startMax`, `endMax`, `fixed`, `collapsible`, `collapsed`; slots `start`, `end` | `collapsed` |
+| `str-tabs` | `tabs` (`[{ id, label, icon?, disabled? }]`), `selected`, `align`; a slot per tab id | `selected` |
+| `str-drawer` | `items` (as `tabs`), `selected`, `open`, `position`, `label`, `keepOpen` | `selected`, `open` |
+| `str-combo` | `options` (texts, or `{ value, label?, group? }`), `value`, `single`, `label`, `placeholder`, `hint`, `disabled` | `value` |
+| `str-date-picker` | `value`, `min`, `max` (`YYYY-MM-DD`), `dialog`, `label`, `placeholder`, `hint`, `disabled` | `value` |
+| `str-feed` | `authors`, `kinds`, `ids`, `tags`, `search`, `since`, `until`, `limit`, `manifest` (address), `commentsEnabled`, `reactionsEnabled`, `relays` | |
+| `str-post` | `address`, `thread`, `hideSections`, `relays` | |
+| `str-composer` | `manifest` (address), `prefill`, `hideHeader`, `relays`; it publishes itself | |
+| `str-agenda` | `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays` | `from`, `view` |
+| `str-event`, `str-article` | `address`, `thread`, `relays` | |
+| `str-list` | `address`, `relays` | |
+| `str-wiki-page` | `address` or `entityId`, `hideSections`, `relays` | |
+
+`authors` takes pubkeys and addresses of lists of people (`30000:…`); `tags` takes values by tag
+name (`{ "t": "punk" }`). These modules register stubs: an element loads when a dashboard places it.
+Each domain's `/web` registers its own too.
 
 ## Entity manifests
 
@@ -729,6 +783,7 @@ When a plugin reads a new key, add it there.
 | Package                        | ID          | Type     | Description                                                                      |
 | ------------------------------ | ----------- | -------- | -------------------------------------------------------------------------------- |
 | `@stufftr/plugin-stars`     | `stars`     | `number` | Interactive star rating (its number of stars: the schema's `maximum`)                    |
+| `@stufftr/plugin-group`     | `group`     | `object`, `object[]` | A field made of fields ([groups](./MANIFEST.md#groups)): a form per row with Add, Move and Remove, a table in views, each cell by its field's own plugin |
 | `@stufftr/plugin-geo`       | `geo`       | `geo`    | Map location picker using Leaflet/OpenStreetMap (NIP-52 geohash), "Use my location" on the map; a place picked from the search comes with its name (`str-value-changed` `detail.label`); `.messages` (`DEFAULT_GEO_MESSAGES`) |
 | `@stufftr/plugin-date`      | `date`      | `date`   | Date or date and time with time zone; on NIP-52 calendar events (31922/31923) also `end`, `start_tzid`/`end_tzid` and `D` day tags (the events themselves: `@stufftr/calendar`). Text overridable through `messages` (`DateMessages`, `DEFAULT_DATE_MESSAGES`) |
 | `@stufftr/plugin-qr`        | `qr`        | `string[]` | QR codes of payment and share URIs (`lightning:`, `bitcoin:`, `nostr:`, `https:`), made locally (`qrSvg`), with Copy and an Open link |

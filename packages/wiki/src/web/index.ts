@@ -3,6 +3,8 @@
 import '@stufftr/plugin-markdown/stub';
 import { WIKI_KIND } from '../nip54';
 import './wikiView';
+// What a dashboard can place
+import '../components';
 import { registerView } from '@stufftr/plugins/views';
 
 // A post linking a wiki page (`nostr:naddr…`) shows the page

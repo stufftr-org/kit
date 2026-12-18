@@ -38,6 +38,12 @@ const parseDefaultValue = (field: PostField, raw: string): unknown => {
   return raw;
 };
 
+/** The visibility to select: the fixed value, or `rule` for a JSON Logic rule */
+const visibilityChoice = (field: PostField, mode: 'edit' | 'view'): string => {
+  const value = field.visibility?.[mode];
+  return typeof value === 'object' ? 'rule' : (value ?? 'visible');
+};
+
 /** Field visibility with `mode` set; "visible" is the default, so it's stored as unset */
 const withVisibility = (field: PostField, mode: 'edit' | 'view', value: string) => ({
   ...field.visibility,
@@ -409,9 +415,14 @@ export function FieldEditor({
           <select
             id="field-edit-vis"
             style={styles.select}
-            value={field.visibility?.edit || 'visible'}
+            value={visibilityChoice(field, 'edit')}
             onChange={(e) => update('visibility', withVisibility(field, 'edit', e.target.value))}
           >
+            {visibilityChoice(field, 'edit') === 'rule' && (
+              <option value="rule" disabled>
+                by a rule (edit it in the JSON)
+              </option>
+            )}
             <option value="visible">visible</option>
             <option value="hidden">hidden</option>
             <option value="readonly">readonly</option>
@@ -425,9 +436,14 @@ export function FieldEditor({
           <select
             id="field-view-vis"
             style={styles.select}
-            value={field.visibility?.view || 'visible'}
+            value={visibilityChoice(field, 'view')}
             onChange={(e) => update('visibility', withVisibility(field, 'view', e.target.value))}
           >
+            {visibilityChoice(field, 'view') === 'rule' && (
+              <option value="rule" disabled>
+                by a rule (edit it in the JSON)
+              </option>
+            )}
             <option value="visible">visible</option>
             <option value="hidden">hidden</option>
           </select>

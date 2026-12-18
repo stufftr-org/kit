@@ -8,6 +8,7 @@ import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { fieldLabel } from '@stufftr/manifest/manifest';
 import { readPostRoles } from '@stufftr/manifest/postRoles';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { pluginCells } from '@stufftr/plugins/cells';
 import { getField } from '@stufftr/plugins/fields';
 import { html, nothing, type TemplateResult } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
@@ -67,9 +68,11 @@ export function postRoleView(
   manifest: NostrPostManifest | undefined
 ): { text: string; rows: TemplateResult | typeof nothing; tags: string[][]; fields: string[] } {
   if (!manifest) return { text: event.content, rows: nothing, tags: event.tags, fields: [] };
-  const { text, values, tags } = readPostRoles(event, manifest.fields);
+  const { text, values, tags } = readPostRoles(event, manifest.fields, pluginCells);
   const rows = manifest.fields.flatMap((field) =>
-    field.id in values ? roleRows(field, values[field.id]) : []
+    field.id in values && field.visibility?.view !== 'hidden'
+      ? roleRows(field, values[field.id])
+      : []
   );
   // Tags without the roles' `a` tags, for the other fields (e.g. the reviewed beer)
   return {

@@ -80,6 +80,9 @@ copyDir(join(root, 'examples/nextjs-demo/out'), join(deployDir, 'examples/nextjs
 cpSync(join(root, 'examples/wiki-demo'), join(deployDir, 'examples/wiki-demo'), {
   recursive: true,
 });
+cpSync(join(root, 'examples/dashboard-demo'), join(deployDir, 'examples/dashboard-demo'), {
+  recursive: true,
+});
 cpSync(join(root, 'examples/support'), join(deployDir, 'examples/support'), { recursive: true });
 copyDir(join(root, 'examples/gigs/dist'), join(deployDir, 'examples/gigs'));
 copyDir(join(root, 'tools/manifest-creator/out'), join(deployDir, 'manifest-creator'));

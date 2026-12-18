@@ -16,6 +16,13 @@ export interface Component {
   output?: JsonSchema;
   /** The custom element that implements it on the web */
   tagName?: string;
+  /**
+   * The element's properties for the inputs given, where they aren't the same by name, e.g. `tags`
+   * as a relay filter's `#t`. Gets only inputs the `input` contract names
+   */
+  properties?: (input: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+  /** The event each output comes with: its value is the event's `detail[<output>]` */
+  events?: Readonly<Record<string, string>>;
   load?: () => Promise<unknown>;
 }
 
@@ -31,6 +38,10 @@ export const getComponent = (id: string): Component | undefined => components.ge
 
 /** Loads a component registered as a stub, then answers `getComponent(id)` */
 export const loadComponent = (id: string): Promise<Component | undefined> => components.load(id);
+
+/** Calls `listener` whenever components are registered or removed */
+export const onComponentsChange = (listener: () => void): (() => void) =>
+  components.onChange(listener);
 
 /** Every registered component */
 export const listComponents = (): readonly Component[] => components.list();

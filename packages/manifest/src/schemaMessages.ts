@@ -15,6 +15,8 @@ export const DEFAULT_SCHEMA_MESSAGES: SchemaMessages = {
   enum: 'Must be one of the allowed values',
   const: 'Must be {limit}',
   required: 'Required: {limit}',
+  // A missing value in a group, after its field's label
+  requiredValue: 'Required',
   minimum: 'Must be at least {limit}',
   maximum: 'Must be at most {limit}',
   exclusiveMinimum: 'Must be more than {limit}',

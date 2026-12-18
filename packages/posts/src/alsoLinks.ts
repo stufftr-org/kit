@@ -4,7 +4,7 @@
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { refAddresses } from '@stufftr/manifest/postRoles';
+import { refAddresses } from '@stufftr/manifest/refValues';
 import type { NostrPostManifest, PostSection } from '@stufftr/manifest/types';
 import { DEFAULT_RELAYS, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { targetFilters } from './references';

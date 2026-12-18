@@ -124,7 +124,7 @@ export class StrMediaGallery extends StrElement {
           : nothing
       }
       <str-lightbox
-        exportparts="dialog, button"
+        exportparts="dialog, button, media"
         .slides=${(items ?? []).map((item) => lightboxSlide(item, this._names, m))}
         .messages=${{ close: m.close }}
       ></str-lightbox>

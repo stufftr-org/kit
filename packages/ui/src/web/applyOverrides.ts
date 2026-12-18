@@ -32,6 +32,16 @@ const sheetFor = (text: string): CSSStyleSheet => {
   return sheet;
 };
 
+/** The styles with sheets the component got later (a library's, loaded on demand) as its own */
+export const withOwnSheets = (state: RootStyles, more: readonly CSSStyleSheet[]): RootStyles => {
+  if (!canAdopt(state.root)) return state;
+  const own =
+    (state.own as readonly CSSStyleSheet[] | undefined) ??
+    state.root.adoptedStyleSheets.filter((s) => !state.added.includes(s));
+  state.root.adoptedStyleSheets = [...state.root.adoptedStyleSheets, ...more];
+  return { ...state, own: [...own, ...more] };
+};
+
 export const applyOverrides = (state: RootStyles, overrides: ResolvedOverrides): RootStyles => {
   const { root } = state;
   if (canAdopt(root)) {

@@ -1,0 +1,33 @@
+# @stufftr/plugin-group
+
+Groups in manifests: a field made of fields, once (`object`) or as a list of rows (`object[]`), e.g.
+a line-up with a band and a start time per row. What a manifest writes and how it is stored (JSON, a
+table in the text, tags): [MANIFEST.md, Groups](../../MANIFEST.md#groups).
+
+## Without a UI
+
+```typescript
+import { groupPlugin } from "@stufftr/plugin-group";
+import { registerField } from "@stufftr/plugins/fields";
+
+registerField(groupPlugin); // validation and the JSON Schema of the rows
+```
+
+| Export                                           | Description                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------------ |
+| `groupPlugin`                                    | The field's data: checks each row with its fields' plugins         |
+| `groupResolveAction`                             | Rows read from JSON (an AI's answer), resolved by their fields' plugins |
+| `newRow`, `shownRows`, `canAddRow`, `moved`, `valueOfRows`, `isRepeating` | What an input's buttons do, for your own UI |
+
+## `/web`
+
+```typescript
+import "@stufftr/plugin-group/web"; // or "/stub": loads when a manifest uses a group
+```
+
+- `<str-group-input>`: a form per row (`<str-post-fields>` of `@stufftr/web`) with Move up, Move down,
+  Remove, and Add until `maxItems`. `.value`, `.field`, `.formData`, `.activeKinds`, `.pubkey`,
+  `.messages` (`GroupMessages`, `DEFAULT_GROUP_MESSAGES`); fires `str-value-changed`. Parts:
+  `container`, `card`, `header`, `button`, and those of the fields inside.
+- `<str-group-view>`: a table for `object[]` (it scrolls sideways when narrow), label and value for
+  `object`; each value in its field's own view. Part: `list`.

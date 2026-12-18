@@ -7,7 +7,7 @@
 
 import { LitElement } from 'lit';
 import { onStylesChange, stylesFor } from '../styleOverrides';
-import { applyOverrides, type RootStyles } from './applyOverrides';
+import { applyOverrides, type RootStyles, withOwnSheets } from './applyOverrides';
 import { installTokens } from './styles';
 
 const connected = new Set<StrElement>();
@@ -43,6 +43,13 @@ export class StrElement extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     connected.delete(this);
+  }
+
+  /** @internal Styles that came after the element (a library's): kept when overrides change */
+  _adoptStyles(sheets: readonly CSSStyleSheet[]): void {
+    if (!this._rootStyles) return;
+    this._rootStyles = withOwnSheets(this._rootStyles, sheets);
+    this._applyStyleOverrides();
   }
 
   /** @internal Re-apply `registerStyles` entries for this element's tag */

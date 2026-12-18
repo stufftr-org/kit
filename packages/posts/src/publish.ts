@@ -17,6 +17,7 @@ import type {
   FormData as NostrFormData,
   NostrPostManifest,
 } from '@stufftr/manifest/types';
+import { publishedFormData } from '@stufftr/manifest/visibility';
 import { getAction } from '@stufftr/plugins/actions';
 import { publishBlockers, waitForPublishBlockers } from '@stufftr/plugins/activity';
 import { prepareFormData } from '@stufftr/plugins/attached';
@@ -144,7 +145,7 @@ export const validateAndCoordinate = (
     return { validationError: { type: 'manifest', message: `Invalid manifest: ${where}` } };
   }
 
-  const enrichedData = prepareFormData(manifest, formData);
+  const enrichedData = publishedFormData(manifest, prepareFormData(manifest, formData));
 
   const pluginErrors = validateWithPlugins(manifest, enrichedData, opts.selectedFormatId);
   if (Object.keys(pluginErrors).length > 0) {

@@ -2,6 +2,7 @@ import { type EventManifest, fetchManifestForEvent } from '@stufftr/manifest/loo
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import { getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { visibleManifest } from '@stufftr/manifest/visibility';
 import { actionsFor } from '@stufftr/plugins/actions';
 import { loadFieldsFor } from '@stufftr/plugins/fields';
 import { fetchEvents } from '@stufftr/signer';
@@ -335,8 +336,8 @@ export class NostrWikiView extends StrElement {
 
     const { _manifest: manifest, _formData: data, _allEvents } = this;
 
-    const infoFields = manifest.fields
-      .filter((f) => f.visibility?.view !== 'hidden' && !f.attachTo)
+    const infoFields = visibleManifest(manifest, data)
+      .fields.filter((f) => f.visibility?.view !== 'hidden' && !f.attachTo)
       .filter((f) => {
         const targets = f.mapTo;
         return targets.some((t) => {

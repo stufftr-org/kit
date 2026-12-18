@@ -6,12 +6,13 @@
  * same overrides a page would set in CSS.
  */
 
+import type { SeedName } from './palette';
+import { mixColors, roleColors } from './roleColors';
 import {
   accentRoles,
   type BaseColorRole,
   type ColorMode,
   type ColorRole,
-  colorTokens,
   containerMix,
   elevationTokens,
   type RadiusStep,
@@ -41,6 +42,8 @@ export interface ResolvedTokens {
 }
 
 export interface TokenOverrides {
+  /** The seeds the colors come from (`#rgb` or `#rrggbb`) */
+  seeds?: Partial<Record<SeedName, string>>;
   /** Base colors (`#rgb` or `#rrggbb`); containers follow them */
   color?: Partial<Record<BaseColorRole, string>>;
   /** Base font size in px (`--str-font-size`) */
@@ -52,33 +55,6 @@ export interface TokenOverrides {
   fontFamily?: string;
 }
 
-type Rgb = readonly [number, number, number];
-
-const parseHex = (hex: string): Rgb | undefined => {
-  const h = hex.trim().replace(/^#/, '');
-  const full =
-    h.length === 3
-      ? h
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : h;
-  if (!/^[0-9a-f]{6}$/i.test(full)) return undefined;
-  return [0, 2, 4].map((i) => Number.parseInt(full.slice(i, i + 2), 16)) as unknown as Rgb;
-};
-
-const toHex = (rgb: Rgb): string =>
-  `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
-
-/** `color-mix(in srgb, a p%, b)`; returns `a` unchanged if either color isn't a hex value */
-export const mixColors = (a: string, b: string, percentOfA: number): string => {
-  const ra = parseHex(a);
-  const rb = parseHex(b);
-  if (!ra || !rb) return a;
-  const p = percentOfA / 100;
-  return toHex([0, 1, 2].map((i) => (ra[i] ?? 0) * p + (rb[i] ?? 0) * (1 - p)) as unknown as Rgb);
-};
-
 const px = (value: string): number => Number.parseFloat(value);
 
 /** Every token of a mode as a plain value */
@@ -86,7 +62,7 @@ export const resolveTokens = (
   mode: ColorMode = 'light',
   overrides: TokenOverrides = {}
 ): ResolvedTokens => {
-  const base = { ...colorTokens[mode], ...overrides.color };
+  const base = { ...roleColors(mode, overrides.seeds), ...overrides.color };
   const mix = containerMix[mode];
   const containers = Object.fromEntries(
     accentRoles.flatMap((role) => [

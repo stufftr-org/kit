@@ -29,9 +29,10 @@ export type { AggregateOp, Aggregation, ManifestView, PostSection } from './view
  * @property target - Where the data lives:
  *   - 'tag'     → Nostr event tags array (relay-filterable, e.g. 't', 'a', 'i', 'title')
  *   - 'content' → plain prose in the event content string
- *   - 'table'   → a row in a structured Djot table inside content (wiki kind:30818 only;
- *                 **not handled by the core coordinator** — use `@stufftr/wiki`'s
- *                 `manifestToWikiEvent` for this target)
+ *   - 'table'   → in the content, as a table: a group (`uiPlugin: "group"`) as a table of its own,
+ *                 a row per item (`groupTable`), in any kind with plain text; any other field as a
+ *                 row of a wiki page's infobox (kind 30818 only, written by `@stufftr/wiki`'s
+ *                 `manifestToWikiEvent`, not by the coordinator)
  * @property tagName - Required when target is 'tag' (e.g., "t" for topic, "a" for reference)
  * @property path - JSON path for structured data in NIP-78 events (e.g., "venue.address.city")
  */
@@ -106,15 +107,22 @@ export const BASE_FIELD_TYPES: readonly BaseFieldType[] = [
   'object',
 ];
 
+/** A JSON Logic rule as a visibility: shown while it's true (`{ "==": [{ "var": "type" }, "gig"] }`) */
+export type VisibilityRule = Readonly<Record<string, unknown>>;
+
 /**
  * Controls whether a field is shown in the composer (edit) and/or the viewer.
- * Defaults to visible everywhere when omitted.
+ * Defaults to visible everywhere when omitted. A rule (#558) reads the values by field id and
+ * `constants`; in a group's field its row's values first (`@stufftr/manifest/visibility`).
  */
 export interface FieldVisibility {
-  /** Show in composer? 'visible' (default), 'hidden', or 'readonly' (shown but not editable). */
-  edit?: 'visible' | 'hidden' | 'readonly';
+  /**
+   * Show in composer? 'visible' (default), 'hidden', 'readonly' (shown but not editable), or a
+   * rule: while it's false the field is hidden and has no value (not published, not required)
+   */
+  edit?: 'visible' | 'hidden' | 'readonly' | VisibilityRule;
   /** Show in viewer? Defaults to 'visible'. */
-  view?: 'visible' | 'hidden';
+  view?: 'visible' | 'hidden' | VisibilityRule;
 }
 
 /**
@@ -148,8 +156,16 @@ export interface FieldInput {
   value?: { schema?: JsonSchema };
   /** Allowed values of an `enum` field (the select's options); the schema's `enum` comes from them */
   options?: FieldOption[];
+  /**
+   * The fields of a group (`uiPlugin: "group"`, #558), each like a manifest's field. Their `mapTo`
+   * may be left out: the group's says where the values are; a tag target there adds a tag per row
+   */
+  fields?: GroupedField[];
   [key: string]: unknown;
 }
+
+/** A field in a group (`FieldInput.fields`) */
+export type GroupedField = Omit<PostField, 'mapTo' | 'attachTo'> & { mapTo?: NostrTarget[] };
 
 /** A rule (#557 item 16): a JSON Logic check over the values by field id and `constants` */
 export interface ManifestRule {

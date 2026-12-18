@@ -3,10 +3,14 @@ import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { withAlt } from '@stufftr/manifest/alt';
 import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
+import { groupRows } from '@stufftr/manifest/groupFields';
+import { groupTable } from '@stufftr/manifest/groupTable';
+import { groupTagFields, withTagExtra } from '@stufftr/manifest/groupTags';
 import { manifestLabelTags } from '@stufftr/manifest/nip78';
 import { interpolateTemplate } from '@stufftr/manifest/template';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { baseType } from '@stufftr/manifest/valueSchema';
+import { publishedFormData } from '@stufftr/manifest/visibility';
 import { getField } from '@stufftr/plugins/fields';
 import { escapeInline } from './djotText';
 import {
@@ -28,6 +32,7 @@ import {
   withoutClaimed,
 } from './roleRefs';
 import type { WikiManifest } from './types';
+import { isWikiGroup, readWikiGroups, wikiCells } from './wikiGroups';
 import { leadFields, leadLabels, wikiLead, withoutLead } from './wikiLead';
 
 export const WIKI_KIND = 30818;
@@ -97,6 +102,8 @@ type Tag = [string, ...string[]];
 interface WikiEventParts {
   tags: Tag[];
   tableRows: Array<[string, string]>;
+  /** Groups' tables, after the infobox */
+  groupTables: string[];
   proseChunks: string[];
   dTag?: string;
   generatedTitle?: string;
@@ -198,6 +205,19 @@ function addField(parts: WikiEventParts, field: PostField, value: unknown): void
   if (plugin?.extraTags) parts.tags.push(...plugin.extraTags(value, field));
 }
 
+/** A group (#558): its table, and per row the tags of its fields */
+function addGroup(parts: WikiEventParts, field: PostField, value: unknown): void {
+  parts.groupTables.push(groupTable(field, value, wikiCells()));
+  for (const row of groupRows(value)) {
+    for (const sub of groupTagFields(field, WIKI_KIND)) {
+      if (!isPresent(row[sub.id])) continue;
+      const own: WikiEventParts = { ...parts, tags: [] };
+      addField(own, sub, row[sub.id]);
+      parts.tags.push(...own.tags.map((tag) => withTagExtra(tag, sub.target) as Tag));
+    }
+  }
+}
+
 /** Tags without exact duplicates, e.g. one brewery referenced in two roles */
 const uniqueTags = (tags: Tag[]): Tag[] =>
   tags.filter((t, i) => tags.findIndex((o) => o.join('\u0000') === t.join('\u0000')) === i);
@@ -211,15 +231,24 @@ const manifestTags = (manifest: NostrPostManifest, config: WikiEventConfig): Tag
 
 export function manifestToWikiEvent(
   manifest: NostrPostManifest | WikiManifest,
-  formData: Record<string, unknown>,
+  entered: Record<string, unknown>,
   config: WikiEventConfig = {}
 ): UnsignedNostrEvent {
-  const parts: WikiEventParts = { tags: [], tableRows: [], proseChunks: [], dTag: config.dTag };
+  const formData = publishedFormData(manifest, entered);
+  const parts: WikiEventParts = {
+    tags: [],
+    tableRows: [],
+    groupTables: [],
+    proseChunks: [],
+    dTag: config.dTag,
+  };
   applyIdentityTemplates(parts, (manifest as WikiManifest).wikiConfig, formData, config.title);
 
   for (const field of manifest.fields) {
     const value = formData[field.id];
-    if (isPresent(value)) addField(parts, field, value);
+    if (!isPresent(value)) continue;
+    if (isWikiGroup(field)) addGroup(parts, field, value);
+    else addField(parts, field, value);
   }
 
   const dTag = parts.dTag || normalizeDTag(manifest.id);
@@ -234,7 +263,9 @@ export function manifestToWikiEvent(
       ['d', dTag],
       ...uniqueTags([...parts.tags.filter((t) => t[0] !== 'd'), ...manifestTags(manifest, config)]),
     ]),
-    content: [wikiLead(manifest, formData), tablePart, prosePart].filter(Boolean).join('\n\n'),
+    content: [wikiLead(manifest, formData), tablePart, ...parts.groupTables, prosePart]
+      .filter(Boolean)
+      .join('\n\n'),
     pubkey: config.pubkey ?? '',
   };
   // NIP-31: a short summary for clients that don't show wiki pages (#476)
@@ -361,7 +392,8 @@ export function unmappedTableRows(
   manifest: NostrPostManifest
 ): Array<[string, string]> {
   const tableKeys = manifestTableKeys(manifest);
-  const { tableByKey } = parseWikiContent(contentWithoutLead(event, manifest), tableKeys);
+  const { content } = readWikiGroups(event, contentWithoutLead(event, manifest), manifest);
+  const { tableByKey } = parseWikiContent(content, tableKeys);
   return [...tableByKey].flatMap(([key, values]) =>
     tableKeys.has(key) ? [] : values.map((value): [string, string] => [key, value])
   );
@@ -380,8 +412,9 @@ export function wikiEventToManifestData(
   event: WikiEvent,
   manifest: NostrPostManifest
 ): Record<string, unknown> {
+  const groups = readWikiGroups(event, contentWithoutLead(event, manifest), manifest);
   const { tableByKey, linksByKey, prose } = parseWikiContent(
-    contentWithoutLead(event, manifest),
+    groups.content,
     manifestTableKeys(manifest)
   );
   const proseFieldId = prose
@@ -393,10 +426,11 @@ export function wikiEventToManifestData(
   const roleLinks = (f: PostField) => linksByKey.get(f.id) ?? [];
   const roleFields = manifest.fields.filter(isRoleField);
   const claimed = claimedDTags(roleFields.map(roleLinks));
-  const refCtx = { ...ctx, event: { ...event, tags: withoutClaimed(event.tags, claimed) } };
+  const refCtx = { ...ctx, event: { ...event, tags: withoutClaimed(groups.tags, claimed) } };
 
-  const result: Record<string, unknown> = {};
+  const result: Record<string, unknown> = { ...groups.values };
   for (const field of manifest.fields) {
+    if (isWikiGroup(field)) continue;
     // The first role field without a row: an entity written before roles (plain `a` tags)
     const legacy = field === roleFields[0] && roleLinks(field).length === 0;
     const value =

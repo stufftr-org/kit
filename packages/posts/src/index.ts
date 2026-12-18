@@ -38,6 +38,7 @@ export {
 
 // Feeds: relay filters for posts and their interactions
 export {
+  asksForSomething,
   buildFeedFilters,
   buildFetchFilter,
   buildFetchFilters,
@@ -127,6 +128,7 @@ export {
 export {
   appliedUpdates,
   extractPrefillFromEvent,
+  manifestForEvents,
   formatPrefillAsUpdateComment,
 } from './updates';
 export { publishUpdateComment, type UpdateCommentInput } from './updatePublish';

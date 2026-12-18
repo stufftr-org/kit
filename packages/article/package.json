@@ -11,11 +11,16 @@
     "./web": {
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
     }
   },
   "sideEffects": [
     "./dist/web.js",
-    "./dist/web/*.js"
+    "./dist/web/*.js",
+    "./dist/components.js"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

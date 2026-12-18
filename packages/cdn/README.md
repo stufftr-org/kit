@@ -43,19 +43,20 @@ with a map field):
 </script>
 ```
 
-| Module | Contains | Loads at start (gzipped) |
+| Module | Contains | Loads at start (gzipped; `+`: on top of `base.js`) |
 | --- | --- | --- |
-| `split/base.js` | composer, view, feed, sections, outbox, post menu, dialog and menu buttons; core, signer, posts, ui (kind-1 notes and NIP-78 manifest posts) | about 82 KB |
-| `split/plugins.js` | the field plugins' functions (geohashes, people, link players, dates, `renderMarkdown`, media upload and galleries, QR codes, payments, links); their inputs and views load on demand without it | +82 KB |
-| `split/wiki.js` | wiki pages (NIP-54), the entity picker, venues | +75 KB |
-| `split/calendar.js` | calendars (NIP-52): agenda, event, RSVP, iCalendar | +53 KB |
-| `split/article.js` | long-form articles (NIP-23) | +2 KB |
-| `split/list.js` | bookmark lists (NIP-51) | +9 KB |
+| `split/base.js` | composer, view, feed, sections, outbox, post menu, dialog and menu buttons; core, signer, posts, ui (kind-1 notes and NIP-78 manifest posts) | about 255 KB |
+| `split/plugins.js` | the field plugins' functions (geohashes, people, link players, dates, `renderMarkdown`, media upload and galleries, QR codes, payments, links); their inputs and views load on demand without it | +91 KB |
+| `split/wiki.js` | wiki pages (NIP-54), the entity picker, venues | +78 KB |
+| `split/calendar.js` | calendars (NIP-52): agenda, event, RSVP, iCalendar | +57 KB |
+| `split/article.js` | long-form articles (NIP-23) | +3 KB |
+| `split/list.js` | bookmark lists (NIP-51) | +7 KB |
+| `split/dashboard.js` | pages as data: `<str-dashboard>`, `<str-dashboard-composer>`; each component they place loads on demand. Load `split/base.js` too when posts made with manifests show | +9 KB |
 | `split/pwa.js` | an installable app: install, update and offline elements, the service worker's registration, shares from other apps | +4 KB |
-| `split/sync.js` | drafts and settings synced between the user's devices (`startEvolustrSync`, `<str-post-sync>`); Evolu loads only when sync turns on | +4 KB (+about 1.5 MB at turn-on) |
-| `split/chat.js` | private chats, groups and public channels, several accounts ([Chat](#chat)) | about 90 KB |
+| `split/sync.js` | drafts and settings synced between the user's devices (`startEvolustrSync`, `<str-post-sync>`); Evolu loads only when sync turns on | +85 KB (+about 1.5 MB at turn-on) |
+| `split/chat.js` | private chats, groups and public channels, several accounts ([Chat](#chat)) | +149 KB |
 
-The all-in-one `stufftr.js` is about 420 KB gzipped. Each part exports its own names (the
+The all-in-one `stufftr.js` is about 545 KB gzipped. Each part exports its own names (the
 lists below, by part); `stufftr.js` exports all of them. Use either the all-in-one file or the
 split modules on a page, not both: the components would be defined twice. The IIFE build stays
 all-in-one (classic scripts can't share code).
@@ -121,6 +122,7 @@ Loading the bundle automatically registers every custom element:
 | View      | `<str-post-view>`     |
 | Feed      | `<str-post-feed>`     |
 | Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hide-menu` on the view, feed or wiki view turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local` and `no-embed` leave them out) |
+| Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [MANIFEST.md](../../MANIFEST.md#dashboards)), `<str-dashboard-composer>` (writes one as JSON, with checks and a preview) |
 | Embed | `<str-post-embed>` after `loadEmbed()` (a component as a snippet or a page to share; see [@stufftr/embed](../embed/README.md)) |
 | Outbox | `<str-post-outbox>` (posts published later: drafts, timed posts, upload later; see [@stufftr/local](../local/README.md)) |
 | Storage | `<str-post-storage>` (what is kept on the device and how much space is left; free space; see [@stufftr/local](../local/README.md)) |
@@ -148,6 +150,7 @@ release pinned at `ui/<version>/ui.css` with its SHA-256 sums and SRI hashes:
 The plugins and their UI elements are also registered:
 
 - **Stars** — `@stufftr/plugin-stars`
+- **Group** — `@stufftr/plugin-group`: a field made of fields, once or as rows
 - **Geo** — `@stufftr/plugin-geo`
 - **Date** — `@stufftr/plugin-date`: dates and times, NIP-52 date tags
 - **Calendar** — `@stufftr/calendar`: `<str-calendar-agenda>`, `<str-calendar-event>`, RSVP,
@@ -164,6 +167,9 @@ The plugins and their UI elements are also registered:
   codes or links by JSON rules, with a ⋯ menu
 - **Shared components** — `<str-dialog-button label="…">` (its children in a dialog),
   `<str-menu-button>` (a ⋯ menu of its children), from `@stufftr/ui`
+- **Layout and controls** — `<str-split>`, `<str-drawer>`, `<str-tabs>`, `<str-date-picker>`,
+  `<str-combo>` ([packages/ui](../ui/README.md#layout-and-controls)). The library behind them loads
+  from `ignite/` (or `split/chunks/`) next to the bundle when one is on the page
 - **Lists** — `@stufftr/list`: the `list` field, `<str-list-save target="30818:<pubkey>:<d-tag>">`
   (Save to the user's lists; also on events made with manifests that have `lists`) and
   `<str-list-view>` (the user's lists, or one list by `address`)
@@ -399,6 +405,7 @@ uses it.
   `publishSignedEvents(entries, { fallbackRelays?, ignoreDryRun? })` sends any signed events
   that way; `setPublishCapture(handler?)` hands every publish to `handler` instead of the relays
   (the outbox's capture)
+- `resolvePeople(source, { relays?, onChange? })`: the pubkeys of a people source: pubkeys, and addresses of lists of people (NIP-51), united
 - `fetchUserRelays(pubkeys, relays?)`: the NIP-65 relays of one or more users plus `relays`
   (default: `DEFAULT_RELAYS`); falls back to `relays` when no list is found
 - `getPublishRelays(pubkey, relays?)`: where to publish: the signer's write relays, the user's NIP-65 write relays and `relays` (default: `DEFAULT_RELAYS`)
@@ -540,6 +547,9 @@ uses it.
   component (or `'*'`, every component), or replace all its styles
 - `installTokens(document?)`: put the `--str-*` tokens into a document (components do it when they
   connect)
+- `applyTheme(theme, target?)`, `parseTheme(value)`, `themeCss(theme, selector?)`, `designSystems`: a
+  [theme](../ui/README.md#themes) (design system, seed colors, font, roundness, …) on the page
+- `setLocale(tag)`, `getLocale()`: the language of dates and of the wrapped components' own texts
 - `tokensCss()`, `primitivesCss()`, `uiCss()`: the token and primitive stylesheets as text
 - `resolveTokens(mode, overrides?)`: every token as a plain value (for canvas or other UI libraries)
 - `strClass`, `strPart`: the primitives' class names and the components' part names
@@ -575,6 +585,11 @@ uses it.
   media (a section's `gallery` view); a photo opens in `<str-lightbox>` (see the design system)
 - `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it
   can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
+- Dashboards: `loadDashboard`, `loadDashboardJson`, `isDashboard`, `dashboardToEvent`,
+  `eventToDashboard`, `fetchDashboard(address, { relays })`, `DASHBOARD_TYPE_FILTER`, and the
+  components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see
+  [PLUGINS.md](../../PLUGINS.md#components)); texts `DEFAULT_DASHBOARD_MESSAGES`,
+  `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`
 - `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`);
   `deploySite(files, options)` (see `@stufftr/nsite`)
 - An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a
@@ -707,7 +722,8 @@ cd packages/cdn
 pnpm build            # outputs dist/stufftr.js + dist/stufftr.iife.js
 ```
 
-Serve the `dist/` folder from any static host. For sync, it must send `.wasm` files as
+Serve the whole `dist/` folder from any static host (`stufftr.js` loads parts of `<str-tabs>` and the
+like from `ignite/` beside it). For sync, it must send `.wasm` files as
 `application/wasm`, and CORS headers if pages on other sites use it. The GitHub Actions workflow (`.github/workflows/cdn.yml`) deploys automatically to GitHub Pages on every push to `main`.
 
 ## Local Pages Preview (Regression Check)
@@ -797,8 +813,10 @@ pnpm dev
 
 | Format | Raw     | Gzipped |
 | ------ | ------- | ------- |
-| ESM    | ~1.2 MB | about 420 KB |
-| IIFE   | ~1.2 MB | about 420 KB |
+| ESM    | ~1.7 MB | about 545 KB |
+| IIFE   | ~1.7 MB | about 545 KB |
+
+The library behind the layout and controls isn't in it: `ignite/` loads when one is on the page.
 
 ## Filtering <str-post-feed>
 
@@ -806,7 +824,7 @@ pnpm dev
 
 ### Supported Filters
 
-- `authors: string[]`
+- `authors`: pubkeys, or addresses of lists of people (`30000:…`, NIP-51): [authors from lists](../../USAGE_GUIDE.md#authors-from-lists)
 - `kinds: number[]`
 - `ids: string[]`
 - `since: number` (unix timestamp)

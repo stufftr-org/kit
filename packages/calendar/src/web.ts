@@ -23,6 +23,8 @@ import './web/rsvpButtons';
 import './web/calendarSave';
 import './web/icsDownload';
 import './web/sectionAgenda';
+// What a dashboard can place
+import './components';
 import { registerView } from '@stufftr/plugins/views';
 import { registerAction } from '@stufftr/plugins/actions';
 

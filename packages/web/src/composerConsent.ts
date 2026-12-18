@@ -7,6 +7,7 @@
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { visibleManifest } from '@stufftr/manifest/visibility';
 import {
   type ConsentState,
   type ConsentTick,
@@ -26,6 +27,8 @@ export interface ComposerConsent {
   choices: Record<string, boolean>;
   /** The manifest with unticked settings withheld: what the fields and publishing use */
   manifest: NostrPostManifest;
+  /** The same with the visibility rules answered for the form as it is: the fields to show */
+  shown: NostrPostManifest;
   disabled: Record<string, DataSetting>;
   /** The tickboxes at a field (its own settings and those of the fields attached to it) */
   ticksAt: (fieldId: string, attached?: readonly string[]) => ConsentTick[];
@@ -44,6 +47,7 @@ export function composerConsent(
   return {
     choices,
     manifest: agreed.manifest,
+    shown: visibleManifest(agreed.manifest, formData),
     disabled: agreed.disabled,
     ticksAt: (fieldId, attached = []) =>
       [fieldId, ...attached].flatMap((id) => consentTicks(manifest, choices, id)),
