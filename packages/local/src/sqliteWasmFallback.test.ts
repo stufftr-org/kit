@@ -1,5 +1,3 @@
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SQLITE_WASM_FALLBACK,
@@ -12,7 +10,9 @@ describe('sqliteWasmFallback', () => {
   });
 
   it('catches network errors on the fallback fetch and reports a clear SQLite wasm error', async () => {
-    const sqliteJs = join(dirname(fileURLToPath(import.meta.resolve('@evolu/web'))), 'Sqlite.js');
+    const sqliteJs = decodeURIComponent(
+      new URL('./Sqlite.js', import.meta.resolve('@evolu/web')).pathname
+    );
     const rewritten = withSqliteWasmFallback(
       'const load = () => run.deps.nativeFetch(sqliteWasmUrl);',
       sqliteJs,
