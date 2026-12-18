@@ -39,7 +39,7 @@ import {
 } from './envelopeFields';
 import { mergeEnvelopes } from './envelopeMerge';
 import { type LoadOptions, loadManifest, type ManifestIssue } from './loader';
-import { isBareRef } from './manifestRefs';
+import { composeLinkedRefIssues, isBareRef } from './manifestRefs';
 import { validateValue } from './schemaValidation';
 import type { NostrPostManifest, PostField } from './types';
 
@@ -287,6 +287,7 @@ export function loadEnvelope(raw: unknown, options: EnvelopeOptions = {}): Loade
   issues.push(...spread.issues);
   envelope.body.forEach((entry, b) => {
     issues.push(...limitIssues(entry.spec, `/body/${b}/spec`));
+    issues.push(...composeLinkedRefIssues(entry.spec, `/body/${b}/spec/elements`));
   });
   if (issues.some((issue) => issue.severity === 'fatal')) return { merged, fields: [], issues };
 

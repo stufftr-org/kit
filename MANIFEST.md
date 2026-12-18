@@ -129,7 +129,7 @@ What it finds is a list of issues, each with a JSON pointer into the envelope (`
 Codes of the envelope: `contract-twice` (a contract both inline and in `fields`), `field-unused` (a `fields` entry with no element of that id), `contract-inline` (inline contracts with several bodies), `rule-unknown` (a rule name nothing defines), `removed-in-use` (an element a child removes that is still named), `parent-missing` (a parent that wasn't found: `event`), `extends-cycle`, `too-large`, `too-deep` (fatal).
 Other `event` issues: `structure` (a field the merged manifest leaves incomplete), `schema-ref` (a value schema whose `$ref` points nowhere or back to itself) and `schema-pattern` (a `pattern`, or a `patternProperties` key, that is over 512 characters, doesn't compile as a `u` regex, or repeats a group that repeats inside, like `(a+)+`, which can freeze the page; `detail` says which).
 Such a pattern never runs: the value fails with a `pattern` issue instead.
-Other warnings: `bare-ref` (`extends` or a manifest reference given as a bare id, which only resolves where an app registered it or at the same author; publish with its `30078:` address) and `rule-object` (a rule comparing a field that holds an object or a list with `==`, `<` and the like: JSON Logic compares those by identity, so the rule never holds as meant).
+Other warnings: `bare-ref` (`extends`, a field's manifest reference or an "Add"'s `composeLinked` `params.manifest` given as a bare id, which only resolves where an app registered it or at the same author; publish with its `30078:` address) and `rule-object` (a rule comparing a field that holds an object or a list with `==`, `<` and the like: JSON Logic compares those by identity, so the rule never holds as meant) and `component-fit` (a component placed in a post type that publishes none of the kinds it is meant for, e.g. a wiki page's part in a gig: it is still drawn).
 
 Kinds outside the [normal mode](#kinds-in-normal-mode) allowlist (`kind-restricted`) and a custom `d` tag on kind 30078 (`d-restricted`) are `event` issues that an app's advanced mode lifts.
 Declared [actions](#actions) give `action-trigger`, `action-input`, `action-output` (`event`) and `action-unavailable` (a `warning`: shown as unavailable).
@@ -185,6 +185,7 @@ Its props:
 | `alt`            | The [alt text](#alt-text) template of every kind it publishes |
 | `lists`, `listType` | Lists people save its events to, see [saving to lists](#saving-to-lists) (`@stufftr/list`'s part) |
 | `wikiConfig`     | Wiki entity types only, see [below](#wiki-entity-manifests) (`@stufftr/wiki`'s part) |
+| `hideEmpty`      | Default `true`: in view mode, fields without a value aren't drawn; `false` shows every field ([empty fields](#showing-and-hiding)) |
 
 **Templates.** The templates in these props (`alt`, `wikiConfig`'s title, d-tag and link templates) are objects with a `pattern` and a `mode`, both required:
 
@@ -409,6 +410,10 @@ A post's own values are at `/post/<id>`; the host's context at `/host`, e.g. `{ 
 `visible` only shows and hides: it doesn't make a field optional and doesn't protect anything, since anyone can read a published manifest and event.
 A field needed only in some cases is written as a [rule](#rules) instead of `required`, e.g. `{ "or": [{ "!": { "var": "paid" } }, { "!!": { "var": "price" } }] }` for "a paid gig needs its price".
 The headless post has no visibility: headless code sees every field.
+
+**Empty fields in view mode.** While a post is viewed, a field without a value (none, `""` or `[]`) isn't drawn, so a gig without performers shows no bare "Performers" label.
+`StrPost`'s `hideEmpty` (default `true`) turns this off: `"hideEmpty": false` in the manifest, or the host's `hideEmpty` property on the element, shows every field.
+No `visible` is needed for it.
 
 ## Rules
 
@@ -946,6 +951,7 @@ It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were n
   They show posts and have no part in composing one: in compose mode they are drawn as nothing.
 - **Removable filters** (#700): the change stays in the list, not in the page's state.
   The host app's lock (`/host/lockFilters`) wins over the manifest's `lockFilters`.
+- **Cards side by side** are a `StrGrid`: its children in responsive columns, each drawn as a card (format 2's `view.layout: "cards"`), e.g. a support page's ways to pay and links under its intro.
 - **Tabs** are `StrTabs` with `StrTab` children (`label`, `icon`, `disabled`); each tab can have `visible` and be changed by `extends`; `selected` is the shown tab's element id.
 - **`StrDashboard`** places another page by its address (`src`); `StrPost` places a post type (`postType`), or one post by its `address` ([the page](#lists-on-an-entity-page)).
 
@@ -971,7 +977,7 @@ A format 2 manifest becomes an envelope so:
 | `rules[].metadata.message`                            | `rules[].message`                                                             |
 | `publishFormats`, `linkManifest`, `actions`, `constants`, `alt`, `lists`, `listType`, `wikiConfig` | `StrPost` props                                    |
 | `view.order`                                          | the order of `children`                                                       |
-| `view.layout`                                         | the spec's own elements (layout components)                                   |
+| `view.layout`                                         | the spec's own elements (layout components); `cards` is a `StrGrid`           |
 | `view.sections`                                       | list elements after the fields: `StrFeed`, `StrGallery`, `StrAgenda`, `StrEntities`, filtered by `/host/event` |
 | a section's `aggregate`                               | a `StrAggregate` with the same `aggregate`                                    |
 | a section's `add: { manifest, field, also }`          | a `StrButton` running `composeLinked` with `{ manifest, links }`: `{ "from": "page", "to": field, "checked": true }`, and each `also` entry as `{ "from": its field, "checked" }` |

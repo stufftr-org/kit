@@ -83,6 +83,8 @@ export {
 } from './composeLinked';
 export { POST_CONTRACT_PROPS } from './renderComponents';
 export { addressParts, fetchManifestAt, loadManifestAt, registerManifestAt } from './byAddress';
+// Empty fields in view mode (`hideEmpty`, #698)
+export { hidesEmptyField, isEmptyValue } from './hideEmpty';
 // A post shown by its address, an entity page (#698)
 export {
   loadPostAt,

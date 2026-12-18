@@ -5,6 +5,8 @@
  * `number`, `select`, `checkbox`, which have no element) as native inputs. Takes `.field` (the loader's
  * `PostField`), `.value`, `.error` and `.mode`; fires `str-value-changed` (detail `{ value }`),
  * the plugin's own or its native input's. Parts: `label`, `hint`, `input`, `error`.
+ *
+ * In view mode an empty field isn't drawn while the posts around it keep `hideEmpty` on (Q13).
  */
 
 import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
@@ -18,6 +20,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { RenderMode } from '../components';
+import { hidesEmptyField } from '../hideEmpty';
 import { fieldFrameStyles } from './fieldFrameStyles';
 
 /** A value as a native input shows it */
@@ -32,6 +35,23 @@ export class StrFieldFrame extends StrElement {
   @property({ attribute: false }) value: unknown;
   @property({ attribute: false }) error?: string;
   @property({ attribute: false }) mode: RenderMode = 'compose';
+
+  /** The `hideEmpty` of the posts around the frame, across shadow roots (the page's and the host's) */
+  _hideEmpty(): (boolean | undefined)[] {
+    const found: (boolean | undefined)[] = [];
+    let node: Element | null = this;
+    while (node) {
+      const post: (Element & { hideEmpty?: boolean }) | null = node.closest('str-post-form');
+      if (post) found.push(post.hideEmpty);
+      const root = (post ?? node).getRootNode();
+      node = root instanceof ShadowRoot ? root.host : null;
+    }
+    return found;
+  }
+
+  override willUpdate(): void {
+    this.toggleAttribute('empty', hidesEmptyField(this.mode, this.value, this._hideEmpty()));
+  }
 
   _changed(value: unknown): void {
     this.value = value;

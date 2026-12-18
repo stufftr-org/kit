@@ -36,6 +36,7 @@ import '@stufftr/ui/web/menu-button';
 import '@stufftr/ui/web/combo';
 import '@stufftr/ui/web/date-picker';
 import '@stufftr/ui/web/drawer';
+import '@stufftr/ui/web/grid';
 import '@stufftr/ui/web/split';
 import '@stufftr/ui/web/tabs';
 

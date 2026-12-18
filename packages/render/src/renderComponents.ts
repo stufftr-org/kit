@@ -71,6 +71,8 @@ registerComponent({
       postType,
       address: { type: 'string', description: 'One post by its address, shown in view mode' },
       thread: flag,
+      // In view mode, leave out fields without a value (default true; Q13 on #698)
+      hideEmpty: flag,
       relays: texts,
       // The post's contract (#691): names of the envelope's rules, or rules written here
       rules: { type: 'array', items: { anyOf: [text, rule] } },

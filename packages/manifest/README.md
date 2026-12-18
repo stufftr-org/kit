@@ -29,7 +29,7 @@ Every module is its own subpath (there is no root entry):
 | `schemaMessages` | Schema issues in words, apart for translations: `schemaIssueText(issue, messages?)`, `DEFAULT_SCHEMA_MESSAGES` (English, by keyword, `{limit}` the keyword's value), `SchemaMessages` |
 | `schemaRefs` | `refsAreSafe(schema, lookup)`: no `$ref` cycle that doesn't go into the value |
 | `schemaPatterns` | `unsafePatterns(schema)`, `patternProblem(pattern)`, `patternsAreSafe`: `pattern`s that are too long, don't compile with `u`, or repeat a group that repeats inside (`(a+)+`); the loader reports them (`schema-pattern`) and `validateValue` never runs them |
-| `manifestRefs` | References to other manifests (`extends`, `wikiEntity`, `entityManifest`, `add.manifest`): `manifestRefs`, `isBareRef`, `bareRefIssues` (the loader's `bare-ref` warning) |
+| `manifestRefs` | References to other manifests (`extends`, `wikiEntity`, `entityManifest`, `composeLinked`'s `params.manifest`): `manifestRefs`, `isBareRef`, `bareRefIssues`, `composeLinkedRefIssues` (the loader's `bare-ref` warning) |
 | `ruleWarnings` | `ruleObjectIssues`: rules comparing an object or list field as a whole (`rule-object` warning) |
 | `objectPath` | Dotted content paths without `__proto__`, `constructor`, `prototype`: `valueAtPath`, `setValueAtPath`, `isSafePath`; `UNSAFE_PATH_PATTERN`, `SAFE_PATH_PATTERN` (the same as a pattern, for validators without `not`) |
 | `fieldProps` | The props every field element takes in a json-render spec (#693): `FIELD_PROPS`, the contract ones `CONTRACT_PROPS` (`type`, `schema`, `required`, `mapTo`, `mapBehavior`, `attachTo`; never bound to state), `NOSTR_TARGET_SCHEMA`, `CHECK_SCHEMA`; `BINDABLE` (`x-bindable`), `isBindable` |

@@ -92,6 +92,7 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
 
   The severity is `event` for a field's contract prop (the post's events would change) and `presentation` otherwise.
 - Beside the catalog, `specIssues` checks `visible` (json-render's strict shape; JSON Pointers that parse; inside a post only `/post/…` and `/host/…`: `visible`, `visible-path`) and each check's `type` (json-render's functions, `rule`, and the app's own: `check-type`), with `conditionIssues` and `CHECK_TYPES` of `specChecks`.
+- `specIssues` also warns (`component-fit`, severity `warning`) at a component whose registry entry has `fits: { kinds }` placed in a `StrPost` whose formats and fields publish none of those kinds (`fitIssues` of `fitChecks`); the composer shows it, and the element is still drawn.
 - `registryLookup`: the renderer's components from the catalog: a field's element is its plugin's `inputTagName` (`viewTagName` in view mode) with `.value`, `.field` (a `PostField` built from its props, `postFieldOf`) and `.error`; a component's is its `tagName`.
   `/web` sets it as `<str-render>`'s default.
 
@@ -195,6 +196,7 @@ document.body.append(el);
 - **`composeLinked`** dispatches `str-compose-linked` (`COMPOSE_LINKED_EVENT`, bubbling and composed) with the `ComposeLinkedRequest`; without `/host/event` the action fails.
   `<str-compose-linked>` around the element opens the composer; an app's own `handlers.composeLinked` replaces the default.
 - Every field is drawn in a `<str-field-frame>`: its label, description and error around the field plugin's input (compose, edit) or view, or a native input for a built-in field (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`; a list of an enum as checkboxes).
+  In view mode an empty field's frame isn't drawn (attribute `empty`) while its post's `hideEmpty` is on; `isEmptyValue` and `hidesEmptyField` (main entry) are that rule.
   It takes `.field`, `.value`, `.error` and `.mode`, and fires the field's `str-value-changed`; parts `label`, `hint`, `input`, `error`.
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
 - A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode.
@@ -221,7 +223,7 @@ The element of `StrPost`.
   The same post type can show in several places of a page, each with its own state;
 - with `postType`, that post type's body, loaded with `loadManifestAt` and drawn in its own `<str-render>`.
 
-Properties: `mode`, `postType`, `address`, `events`, `thread`, `editable`, `relays`, the post's contract (`rules`, `output`, …, read by the loader and publishing), `messages` (`DEFAULT_POST_MESSAGES`).
+Properties: `mode`, `postType`, `address`, `events`, `thread`, `editable`, `hideEmpty` (default `true`: in view mode the field frames inside leave out empty fields; `false` shows them, as does the manifest's `hideEmpty: false`), `relays`, the post's contract (`rules`, `output`, …, read by the loader and publishing), `messages` (`DEFAULT_POST_MESSAGES`).
 `loadPostAt(address, relays)`, `postView(events, post)` (its values and `/host/event`), `newestVersion(events)` and `postTypeRefOf(event)` are that part without the element (main entry).
 Parts: `container`, `button`, `primary`, `message`, `error`.
 

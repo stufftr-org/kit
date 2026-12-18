@@ -48,3 +48,30 @@ export const bareRefIssues = (manifest: NostrPostManifest) =>
       path,
       detail: ref,
     }));
+
+/** An element's action bindings, as a spec writes them: one, or a list, per event */
+type Bindings = Record<string, unknown>;
+
+/**
+ * A warning for each "Add" naming its post type by bare id (`composeLinked`'s `params.manifest`,
+ * #698; format 2 warned at a section's `add.manifest` the same way), at its JSON pointer
+ */
+export function composeLinkedRefIssues(
+  spec: { elements: Readonly<Record<string, unknown>> },
+  base: string
+) {
+  return Object.entries(spec.elements).flatMap(([id, element]) =>
+    Object.entries((element as { on?: Bindings } | undefined)?.on ?? {}).flatMap(
+      ([event, written]) => {
+        const list = Array.isArray(written);
+        return [written].flat().flatMap((binding, i) => {
+          const { action, params } = (binding ?? {}) as { action?: unknown; params?: Bindings };
+          const ref = params?.manifest;
+          if (action !== 'composeLinked' || typeof ref !== 'string' || !isBareRef(ref)) return [];
+          const at = `${base}/${id}/on/${event}${list ? `/${i}` : ''}/params/manifest`;
+          return [{ severity: 'warning' as const, code: 'bare-ref', path: at, detail: ref }];
+        });
+      }
+    )
+  );
+}

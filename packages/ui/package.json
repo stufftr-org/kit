@@ -91,6 +91,10 @@
     "./web/tab": {
       "types": "./dist/web/tab.d.ts",
       "import": "./dist/web/tab.js"
+    },
+    "./web/grid": {
+      "types": "./dist/web/grid.d.ts",
+      "import": "./dist/web/grid.js"
     }
   },
   "files": [

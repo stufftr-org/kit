@@ -619,7 +619,7 @@ Places:
 
 ## Components
 
-`registerComponent({ id, input, output, tagName, properties?, events?, slots?, scope?, viewOnly?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
+`registerComponent({ id, input, output, tagName, properties?, events?, slots?, scope?, viewOnly?, fits?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
 Renaming an id or an input is a breaking change.
 
 A spec names a component by its type: `Str` and the registry id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`; a field `stars` → `StrStars`, #693).
@@ -647,6 +647,7 @@ registerComponent({
 - `slots`: where its children go (`default` for `children`, others by name, as `StrSplit`'s `start` and `end`).
 - `scope`: `post` or `dashboard` for a component with its own state (`StrPost`, `StrDashboard`).
 - `viewOnly`: it shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode.
+- `fits`: `{ kinds }`, the posts it is meant for by the kinds they publish (a wiki page's parts: `[30818]`). Placed in a post type that publishes none of them, the spec gets a `component-fit` warning; it is still drawn. Without it a component fits anywhere.
 - A component takes an unset input back to what the element had.
   Let it load its own data.
 - `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange(listener)` read the registry.

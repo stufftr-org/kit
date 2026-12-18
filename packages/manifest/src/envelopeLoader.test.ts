@@ -307,6 +307,27 @@ describe('extends', () => {
     ]);
   });
 
+  it('warns at an "Add" naming its post type by bare id (#698)', () => {
+    const pinned = `30078:${'a'.repeat(64)}:stufftr:venue-media`;
+    const manifest = review();
+    const els = elements(manifest);
+    (els.post as { children: string[] }).children.push('add', 'add-pinned');
+    const add = (ref: string) => ({
+      type: 'StrButton',
+      props: { label: 'Add' },
+      children: [],
+      on: {
+        press: { action: 'composeLinked', params: { manifest: ref, links: [{ from: 'page' }] } },
+      },
+    });
+    els.add = add('venue-media');
+    els['add-pinned'] = add(pinned);
+    const warnings = loadEnvelope(manifest).issues.filter((i) => i.code === 'bare-ref');
+    expect(warnings.map((i) => [i.severity, i.path, i.detail])).toEqual([
+      ['warning', '/body/0/spec/elements/add/on/press/params/manifest', 'venue-media'],
+    ]);
+  });
+
   it('loads a child with its resolved parents', async () => {
     const parents: Record<string, unknown> = { 'venue-review': review() };
     const written = child({

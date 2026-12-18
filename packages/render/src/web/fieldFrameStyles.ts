@@ -5,6 +5,10 @@ export const fieldFrameStyles = css`
   :host {
     display: block;
   }
+  /* An empty field in view mode, while its post hides empty fields */
+  :host([empty]) {
+    display: none;
+  }
   /* A yes/no field's box at the start of its row, not stretched to the middle */
   input[type='checkbox'] {
     align-self: flex-start;

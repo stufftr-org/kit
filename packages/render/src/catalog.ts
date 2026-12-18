@@ -38,6 +38,8 @@ export interface CatalogEntry {
   /** The events a spec may handle in `on` */
   events: readonly string[];
   scope?: 'post' | 'dashboard';
+  /** The posts it is meant for, by their kinds (`Component.fits`) */
+  fits?: { kinds: readonly number[] };
   description: string;
 }
 
@@ -130,6 +132,7 @@ export function componentEntry(component: Component): CatalogEntry | undefined {
     slots: component.slots ?? [],
     events: Object.keys(component.events ?? {}),
     ...(component.scope ? { scope: component.scope } : {}),
+    ...(component.fits ? { fits: component.fits } : {}),
     description:
       typeof component.input === 'object' && typeof component.input.description === 'string'
         ? component.input.description

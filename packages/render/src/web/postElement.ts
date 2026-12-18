@@ -53,6 +53,8 @@ export class StrPostForm extends StrElement {
   @property({ type: Boolean }) thread = false;
   /** With `thread`: an Edit button on its card */
   @property({ type: Boolean }) editable = false;
+  /** In view mode, leaves out fields without a value (default on; Q13) */
+  @property({ attribute: false }) hideEmpty = true;
   @property({ type: Array }) relays?: string[];
   // The post's contract: read by the loader and publishing, not by the element
   @property({ attribute: false }) rules?: unknown[];
@@ -101,6 +103,22 @@ export class StrPostForm extends StrElement {
   /** In view mode with an address or versions and nothing placed inside: the post's page */
   get _isPage(): boolean {
     return this.mode === 'view' && !!(this.address || this.events) && this.children.length === 0;
+  }
+
+  override updated(changed: Map<string, unknown>): void {
+    // The field frames inside read it (also those of a post page drawn inside this one)
+    if (changed.has('hideEmpty') && changed.get('hideEmpty') !== undefined) {
+      for (const frame of this._frames()) frame.requestUpdate();
+    }
+  }
+
+  /** The field frames drawn in this post, and in the post page it draws itself */
+  _frames(): (Element & { requestUpdate(): void })[] {
+    const inner = this.shadowRoot?.querySelector('str-render')?.shadowRoot;
+    return [
+      ...this.querySelectorAll('str-field-frame'),
+      ...(inner?.querySelectorAll('str-field-frame') ?? []),
+    ] as unknown as (Element & { requestUpdate(): void })[];
   }
 
   override willUpdate(changed: Map<string, unknown>): void {

@@ -155,8 +155,10 @@
                     { id: 'support', label: 'Support page', kinds: [30078], default: true },
                   ],
                 },
-                children: ['intro', 'pay', 'links'],
+                children: ['intro', 'cards'],
               },
+              // The ways to pay and the tip pages side by side as cards, under the intro
+              cards: { type: 'StrGrid', props: {}, children: ['pay', 'links'] },
               intro: field('StrMarkdown', {
                 label: 'Intro',
                 description: 'A few words on what support makes possible',

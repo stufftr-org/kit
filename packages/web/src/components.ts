@@ -75,6 +75,15 @@ registerComponent({
 });
 
 registerComponent({
+  id: 'str-grid',
+  tagName: 'str-grid',
+  load: () => import('@stufftr/ui/web/grid'),
+  // Its children side by side in responsive columns, each a card (Q10 on #698)
+  slots: ['default'],
+  input: strictInput({}),
+});
+
+registerComponent({
   id: 'str-drawer',
   tagName: 'str-drawer',
   load: () => import('@stufftr/ui/web/drawer'),
