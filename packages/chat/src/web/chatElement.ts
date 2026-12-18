@@ -17,6 +17,7 @@ import { createDraftSync, refreshOpenSettings } from '../draftSync';
 import type { NavCommand } from '../keyboardNav';
 import { type OpenedConversation, openConversation, parsePeople } from '../openConversation';
 import { createPendingDelete } from '../pendingDelete';
+import { createReadSync } from '../readMark';
 import type { ChatSettings } from '../settings';
 import type { TimelineEntry } from '../timeline';
 import type {
@@ -102,7 +103,11 @@ export class NostrChat extends ChatElement {
   _unleave?: () => void;
   _asked = '';
   _draftSync = createDraftSync();
+  _readSync = createReadSync();
   _pendingDelete = createPendingDelete((id, ids) => void commitPendingDelete(this, id, ids));
+  _onVisibility = (): void => {
+    if (document.visibilityState === 'visible') this._read();
+  };
 
   get _open(): Conversation | undefined {
     const opened = this._opened;
@@ -136,16 +141,20 @@ export class NostrChat extends ChatElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    document.addEventListener('visibilitychange', this._onVisibility);
     this._unleave = onPageLeave(() => {
       this._draftSync.flush();
+      this._readSync.flush();
       this._flushPendingDelete();
     });
   }
 
   override disconnectedCallback(): void {
+    document.removeEventListener('visibilitychange', this._onVisibility);
     this._unleave?.();
     this._unleave = undefined;
     this._draftSync.flush();
+    this._readSync.flush();
     this._flushPendingDelete();
     super.disconnectedCallback();
     this._unwatch?.();
@@ -193,6 +202,7 @@ export class NostrChat extends ChatElement {
   async _show(opened: OpenedConversation): Promise<void> {
     const chat = this._chat;
     this._draftSync.flush();
+    this._readSync.flush();
     this._flushPendingDelete();
     this._unwatch?.();
     this._unwatch = undefined;
@@ -212,7 +222,7 @@ export class NostrChat extends ChatElement {
     this._text = this._settings.draft ?? '';
     void fetchProfiles([...members]).then(() => this.requestUpdate());
     this.dispatchEvent(new CustomEvent('chat-open', { detail: opened.conversation }));
-    void this._read();
+    this._read(true);
     const own = this._transport;
     if (own?.level !== 'basic' || this._settings.acceptedDowngrade) return;
     const others = members.filter((m) => m !== chat.pubkey);
@@ -232,15 +242,17 @@ export class NostrChat extends ChatElement {
     if (conversation && conversation !== this._open?.id) return;
     if (message) {
       void fetchProfiles([message.pubkey]).then(() => this.requestUpdate());
-      void this._read();
+      this._read();
     }
     refreshOpenSettings(this);
     this.requestUpdate();
   };
 
-  async _read(): Promise<void> {
+  _read(now = false): void {
     const { _chat: chat, _open: open } = this;
-    if (chat && open && document.visibilityState === 'visible') await chat.markRead(open.id);
+    if (chat && open && document.visibilityState === 'visible') {
+      this._readSync.schedule(chat, open.id, now);
+    }
   }
 
   _report<T>(result: Result<T>): void {
