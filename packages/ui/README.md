@@ -21,7 +21,7 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui/web/snackbar` | `<str-snackbar>`: a transient status bar at the bottom of the screen with an optional action (e.g. Undo) and hover/focus-paused timeout. |
 | `@stufftr/ui/web/split` | `<str-split>`: two panes with a bar to resize them. |
 | `@stufftr/ui/web/drawer` | `<str-drawer>`: a navigation drawer, over the page or in it. |
-| `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels. |
+| `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, and `<str-tab>`: one of them (`@stufftr/ui/web/tab`). |
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
 | `@stufftr/ui/web/combo` | `<str-combo>`: one or more options, found by typing. |
 | `@stufftr/ui/web/theme` | `applyTheme(theme, target?)`: a [theme](#themes) on the page or a part of it. |
@@ -448,7 +448,8 @@ html`<str-split start-size="30%" collapsible>
   Choosing an entry closes one that slides, unless `keep-open`.
   Fires `str-select` (`{ selected }`) and `str-toggle` (`{ open }`).
   Parts: `container`, `content`, `item`.
-- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): `tabs` (`{ id, label, icon?, disabled? }`), `selected` (default the first), `align`; each panel is the child with the tab's id as `slot`.
+- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): its tabs are its `<str-tab>` children (`tabId`, `label`, `icon`, `disabled`, the tab's content inside it; a tab without `tabId` is `tab-<n>` by its place), or `tabs` (`{ id, label, icon?, disabled? }`) with each panel the child with the tab's id as `slot`; `selected` (default the first), `align`.
+  Only the selected `<str-tab>` shows (`active`); `<str-tab>` fires `str-tab-change` when its label, icon or id changed.
   Fires `str-select` (`{ selected }`).
   Parts: `header`, `tab`, `content`.
 - **`<str-date-picker>`** (`@stufftr/ui/web/date-picker`): `value`, `min`, `max` as `YYYY-MM-DD` (a day, no time zone), `label`, `hint`, `error`, `required`, `disabled`, `dialog` (the calendar in a dialog).

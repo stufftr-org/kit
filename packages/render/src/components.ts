@@ -27,6 +27,8 @@ export interface RenderComponent {
   field?: boolean;
   /** Opens a state scope for what is inside it: `post` (`StrPost`) or `dashboard` */
   scope?: 'post' | 'dashboard';
+  /** Drawn as nothing in compose mode (a feed, an agenda: no part in composing a post) */
+  viewOnly?: boolean;
   /** Its slots: `default` for `children`, others named */
   slots: readonly string[];
   /** The DOM event of each of its events and outputs, by name (`press` → `click`) */

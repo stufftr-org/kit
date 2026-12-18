@@ -15,15 +15,15 @@ const dashboard = $('dashboard');
 const showState = () => {
   $('state').textContent = json(dashboard.state);
 };
-dashboard.dashboard = SCENE;
-dashboard.addEventListener('str-dashboard-change', showState);
+dashboard.manifest = SCENE;
+dashboard.addEventListener('str-state-change', showState);
 dashboard.updateComplete.then(showState);
 $('scene-json').textContent = json(SCENE);
 
 // ── 2. The editor ────────────────────────────────────────────────────
 const editor = $('dashboard-composer');
 editor.pubkey = NOBODY;
-editor.dashboard = SCENE;
+editor.manifest = SCENE;
 editor.addEventListener('str-post-submit', (e) => {
   $('dashboard-event').hidden = false;
   $('dashboard-event').textContent = json(e.detail.event);

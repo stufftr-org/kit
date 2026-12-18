@@ -8,10 +8,9 @@
  *
  * Every `StrPost` and `StrDashboard` (a component with `scope`) has its own state; inside a
  * post, a field is bound by its id to `/post/<id>`. The host's context is read-only at `/host`
- * (`host` property). Actions other than the built-in ones run only from a press or a submit.
- *
- * A `StrPost`'s `submit` publishes it unless its `on.submit` says otherwise (#695): the root
- * post's fields are the loader's field list (`post`), and publishing goes through `publisher`.
+ * (`host` property). Actions other than the built-in ones run only from a press or a submit. A
+ * `StrPost`'s `submit` publishes it unless its `on.submit` says otherwise (#695): the root post's
+ * fields are the loader's field list (`post`); publishing goes through `publisher`.
  */
 
 import type { ActionHandler, ComputedFunction, Spec, ValidationFunction } from '@json-render/core';
@@ -345,13 +344,14 @@ export class StrRender extends StrElement {
     return element;
   }
 
-  /** The component of an element's type; an unknown type is an issue */
+  /** The component of an element's type, unless it isn't drawn in this mode; an unknown type is an issue */
   _componentOf(walk: Walk, id: string): RenderComponent | undefined {
     const type = walk.spec.elements[id]?.type;
     if (type === undefined) return undefined;
     const component = this._lookup(type);
     if (!component) walk.issues.push(this._m.unknownType(type));
-    return component;
+    // A feed or an agenda has no part in composing a post
+    return component?.viewOnly && this._mode === 'compose' ? undefined : component;
   }
 
   /** The walk inside an element: in a new state scope when it is a post or a dashboard */

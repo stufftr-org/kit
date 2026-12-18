@@ -15,8 +15,8 @@ import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { loadManifestAt } from '../byAddress';
 import type { RenderMode } from '../components';
-import { loadPostType } from '../postType';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { postStyles } from './postStyles';
 import { POST_STATUS_EVENT, type PostStatusDetail } from './renderPost';
@@ -79,7 +79,7 @@ export class StrPostForm extends StrElement {
       this._type = undefined;
       this._typeError = undefined;
       const wanted = this.postType;
-      void loadPostType(wanted).then(
+      void loadManifestAt(wanted, this.relays).then(
         (loaded) => {
           if (this.postType !== wanted) return;
           if (loaded.spec)

@@ -26,3 +26,13 @@ export {
   type Publisher,
   type PublishSettings,
 } from './web/renderPost';
+export { StrDashboard } from './web/dashboardElement';
+export {
+  type DashboardComposerMessages,
+  type DashboardMessages,
+  DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
+  DEFAULT_DASHBOARD_MESSAGES,
+} from './web/dashboardMessages';
+export { pageHost, watchPageHost } from './web/dashboardHost';
+export { AGGREGATE_DELAY, StrAggregate } from './web/aggregateElement';
+export { type AggregateMessages, DEFAULT_AGGREGATE_MESSAGES } from './web/aggregateMessages';

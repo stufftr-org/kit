@@ -1,101 +1,124 @@
 /**
- * <str-dashboard-composer>: a dashboard written as raw JSON (#458, #670): checked while typing
- * against the format and the components registered on the page, with a live preview. `.dashboard`
- * or `address` starts from one. Publish signs and publishes it (`relays`, default the user's) and
- * fires `str-post-published` (detail: the event); without `auto-publish` it fires `str-post-submit`
- * (detail `{ event, dashboard }`) for the app to publish. `str-post-form-change` (detail
- * `{ dashboard, issues }`) follows every change. Parts: `container`, `input`, `error`, `button`,
+ * <str-dashboard-composer>: a page written as raw JSON (#458, #670, #696): a manifest whose body is
+ * a json-render spec, checked while typing (`loadForRender`: the envelope, its parents, the spec
+ * against the components registered on the page), with a live preview. `.manifest` or `src` (an
+ * address) starts from one. Publish signs and publishes it (`relays`, default the user's) and fires
+ * `str-post-published` (detail: the event); without `auto-publish` it fires `str-post-submit`
+ * (detail `{ event, manifest }`) for the app to publish. `str-post-form-change` (detail
+ * `{ manifest, issues }`) follows every check. Parts: `container`, `input`, `error`, `button`,
  * `primary`, `content`.
  */
 
-import {
-  type Dashboard,
-  type LoadedDashboard,
-  loadDashboardJson,
-} from '@stufftr/manifest/dashboard';
-import { dashboardToEvent, fetchDashboard } from '@stufftr/manifest/dashboardEvents';
+import type { Envelope } from '@stufftr/manifest/envelope';
+import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import { findJsonObject } from '@stufftr/manifest/formJson';
-import { getComponent, onComponentsChange } from '@stufftr/plugins/components';
+import type { ManifestIssue } from '@stufftr/manifest/loader';
+import { onComponentsChange } from '@stufftr/plugins/components';
 import { signedInPubkey } from '@stufftr/posts';
 import { signAndPublish } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import './dashboard';
+import { fetchManifestAt } from '../byAddress';
+import { loadForRender } from '../load';
 import { dashboardComposerStyles } from './dashboardComposerStyles';
+import './dashboardElement';
 import {
   type DashboardComposerMessages,
   DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
 } from './dashboardMessages';
 
-export {
-  type DashboardComposerMessages,
-  type DashboardMessages,
-  DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
-  DEFAULT_DASHBOARD_MESSAGES,
-} from './dashboardMessages';
-
-const EXAMPLE: Dashboard = {
-  format: 2,
+const EXAMPLE: Envelope = {
+  $schema: 'stufftr:manifest@0.1.0',
   id: 'my-page',
   version: '1.0.0',
   metadata: { name: 'My page' },
-  state: { topic: { type: 'string' } },
-  root: {
-    component: 'str-split',
-    children: [
-      {
-        component: 'str-combo',
-        slot: 'start',
-        input: { label: 'Topic', single: true, options: ['music', 'art'] },
-        output: { value: 'topic' },
+  body: [
+    {
+      format: 'json-render@0.24',
+      spec: {
+        root: 'page',
+        elements: {
+          page: {
+            type: 'StrSplit',
+            props: {},
+            children: [],
+            slots: { start: ['topic'], end: ['feed'] },
+          },
+          topic: {
+            type: 'StrSelect',
+            props: {
+              label: 'Topic',
+              value: { $bindState: '/topic' },
+              options: [
+                { value: 'music', label: 'Music' },
+                { value: 'art', label: 'Art' },
+              ],
+            },
+            children: [],
+          },
+          feed: {
+            type: 'StrFeed',
+            props: { kinds: [1], limit: 10, tags: { t: { $state: '/topic' } } },
+            children: [],
+          },
+        },
+        state: { topic: 'music' },
       },
-      {
-        component: 'str-feed',
-        slot: 'end',
-        input: { kinds: [1], limit: 10, tags: { t: { $bind: 'topic' } } },
-      },
-    ],
-  },
-};
+    },
+  ],
+} as unknown as Envelope;
 
-const textOf = (dashboard: Dashboard): string => JSON.stringify(dashboard, null, 2);
+const textOf = (manifest: unknown): string => JSON.stringify(manifest, null, 2);
 
 /** How long typing pauses before the text is checked and previewed (ms) */
 const CHECK_DELAY = 300;
 
-type Checked = LoadedDashboard & { problem?: string };
+interface Checked {
+  /** The manifest written, when it can be drawn */
+  manifest?: unknown;
+  issues: ManifestIssue[];
+  /** The text isn't JSON: the parser's message */
+  problem?: string;
+}
 
-/** The text's dashboard and what's wrong with it; prose around the JSON is ignored */
-function check(text: string): Checked {
+/** The text's manifest and what's wrong with it; prose around the JSON is ignored */
+async function check(text: string, relays?: string[]): Promise<Checked> {
   const found = findJsonObject(text);
   if (!found.success) return { issues: [], problem: found.error.message };
-  return loadDashboardJson(JSON.stringify(found.data), { component: getComponent });
+  const loaded = await loadForRender(found.data, {
+    resolve: (ref) => fetchManifestAt(ref, relays),
+  });
+  return { ...(loaded.spec ? { manifest: found.data } : {}), issues: loaded.issues };
 }
 
 @customElement('str-dashboard-composer')
 export class StrDashboardComposer extends StrElement {
   static override styles = [...strStyles, dashboardComposerStyles];
 
-  /** Starts from this dashboard */
-  @property({ type: Object }) dashboard?: Dashboard;
+  /** Starts from this manifest */
+  @property({ type: Object }) manifest?: unknown;
   /** Starts from a published one (`30078:…`, `naddr1…`) */
-  @property() address = '';
+  @property() src = '';
   @property({ type: Boolean, attribute: 'auto-publish' }) autoPublish = false;
   @property() pubkey?: string;
   @property({ type: Array }) relays?: string[];
   @property({ attribute: false }) messages?: Partial<DashboardComposerMessages>;
 
   @state() _text = textOf(EXAMPLE);
-  @state() _checked: Checked = check(this._text);
+  @state() _checked: Checked = { issues: [] };
   @state() _busy = false;
   @state() _notice?: { text: string; tone: 'success' | 'error' };
   _timer?: ReturnType<typeof setTimeout>;
+  _checks = 0;
   _stop?: () => void;
 
-  private get _m(): DashboardComposerMessages {
+  get _m(): DashboardComposerMessages {
     return { ...DEFAULT_DASHBOARD_COMPOSER_MESSAGES, ...this.messages };
   }
+
+  /** The current check: resolves when the text written last has been checked */
+  checked: Promise<void> = Promise.resolve();
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -110,14 +133,15 @@ export class StrDashboardComposer extends StrElement {
   }
 
   override willUpdate(changed: PropertyValues): void {
-    if (changed.has('dashboard') && this.dashboard) this._setText(textOf(this.dashboard));
-    if (changed.has('address') && this.address) void this._open(this.address);
+    if (changed.has('manifest') && this.manifest !== undefined)
+      this._setText(textOf(this.manifest));
+    if (changed.has('src') && this.src) void this._open(this.src);
   }
 
-  async _open(address: string): Promise<void> {
-    const found = await fetchDashboard(address, { relays: this.relays }).catch(() => undefined);
-    if (address !== this.address) return;
-    if (found?.dashboard) this._setText(textOf(found.dashboard));
+  async _open(src: string): Promise<void> {
+    const found = await fetchManifestAt(src, this.relays).catch(() => undefined);
+    if (src !== this.src) return;
+    if (found) this._setText(textOf(found));
     else this._notice = { text: this._m.notFound, tone: 'error' };
   }
 
@@ -136,15 +160,12 @@ export class StrDashboardComposer extends StrElement {
 
   _check(): void {
     clearTimeout(this._timer);
-    this._checked = check(this._text);
-    const { dashboard, issues } = this._checked;
-    this.dispatchEvent(
-      new CustomEvent('str-post-form-change', {
-        detail: { dashboard, issues },
-        bubbles: true,
-        composed: true,
-      })
-    );
+    const run = ++this._checks;
+    this.checked = check(this._text, this.relays).then((checked) => {
+      if (run !== this._checks) return;
+      this._checked = checked;
+      this._emit('str-post-form-change', { manifest: checked.manifest, issues: checked.issues });
+    });
   }
 
   _emit(name: string, detail: unknown): void {
@@ -152,18 +173,16 @@ export class StrDashboardComposer extends StrElement {
   }
 
   async _publish(): Promise<void> {
-    this._check();
-    const { dashboard } = this._checked;
-    // As written: keys this version doesn't know are kept
-    const written = findJsonObject(this._text);
-    if (!dashboard || !written.success || this._busy) return;
+    const { manifest } = this._checked;
+    if (manifest === undefined || this._busy) return;
     this._busy = true;
     this._notice = undefined;
     try {
       const pubkey = await signedInPubkey(this.pubkey, this.autoPublish);
       if (!pubkey) throw new Error(this._m.signIn);
-      const event = dashboardToEvent(written.data as Dashboard, pubkey);
-      if (!this.autoPublish) return this._emit('str-post-submit', { event, dashboard });
+      // As written: keys this version doesn't know are kept
+      const event = envelopeToEvent(manifest as Envelope, pubkey);
+      if (!this.autoPublish) return this._emit('str-post-submit', { event, manifest });
       const { signedEvent, publishResults } = await signAndPublish(event, this.relays);
       if (publishResults.success === 0) throw new Error(this._m.failed);
       this._notice = { text: this._m.published, tone: 'success' };
@@ -192,9 +211,14 @@ export class StrDashboardComposer extends StrElement {
     </div>`;
   }
 
+  _format(): void {
+    const found = findJsonObject(this._text);
+    if (found.success) this._setText(textOf(found.data));
+  }
+
   override render() {
     const m = this._m;
-    const { dashboard } = this._checked;
+    const { manifest } = this._checked;
     return html`<div class="composer" part="container">
       <div class="str-field">
         <label class="str-label" for="json">${m.json}</label>
@@ -220,27 +244,24 @@ export class StrDashboardComposer extends StrElement {
             type="button"
             class="str-button str-filled"
             part="button primary"
-            ?disabled=${!dashboard || this._busy}
+            ?disabled=${manifest === undefined || this._busy}
             @click=${this._publish}
           >${this._busy ? m.publishing : m.publish}</button>
-          <button
-            type="button"
-            class="str-button str-text"
-            part="button"
-            ?disabled=${!dashboard}
-            @click=${() => {
-              const found = findJsonObject(this._text);
-              if (found.success) this._setText(JSON.stringify(found.data, null, 2));
-            }}
-          >${m.format}</button>
+          <button type="button" class="str-button str-text" part="button" @click=${this._format}>
+            ${m.format}
+          </button>
         </div>
       </div>
       <section aria-label=${m.preview} part="content">
         <h3 class="str-label">${m.preview}</h3>
         ${
-          dashboard
-            ? html`<str-dashboard .dashboard=${dashboard} .relays=${this.relays} .messages=${m}></str-dashboard>`
-            : html`<p class="str-hint">${m.noPreview}</p>`
+          manifest === undefined
+            ? html`<p class="str-hint">${m.noPreview}</p>`
+            : html`<str-dashboard
+                .manifest=${manifest}
+                .relays=${this.relays}
+                .messages=${m}
+              ></str-dashboard>`
         }
       </section>
     </div>`;

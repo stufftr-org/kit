@@ -13,7 +13,7 @@ import { type BuiltCatalog, buildCatalog } from './catalog';
 import { specIssues } from './validate';
 import '@stufftr/web/components';
 import '@stufftr/calendar/components';
-import './postComponent';
+import './renderComponents';
 
 type Manifest = Parameters<typeof loadEnvelope>[0];
 

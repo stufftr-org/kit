@@ -13,8 +13,12 @@
       "import": "./dist/web.js"
     },
     "./components": {
-      "types": "./dist/postComponent.d.ts",
-      "import": "./dist/postComponent.js"
+      "types": "./dist/renderComponents.d.ts",
+      "import": "./dist/renderComponents.js"
+    },
+    "./web/dashboard-composer": {
+      "types": "./dist/web/dashboardComposer.d.ts",
+      "import": "./dist/web/dashboardComposer.js"
     }
   },
   "scripts": {

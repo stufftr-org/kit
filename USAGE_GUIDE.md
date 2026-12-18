@@ -4,7 +4,8 @@ Complete guide for using stufftr packages in your projects.
 
 ## Overview
 
-stufftr provides a manifest-driven architecture for creating and viewing complex Nostr content. This guide covers installation, setup, and usage for each package.
+stufftr provides a manifest-driven architecture for creating and viewing complex Nostr content.
+This guide covers installation, setup, and usage for each package.
 
 ---
 
@@ -24,7 +25,8 @@ stufftr provides a manifest-driven architecture for creating and viewing complex
 
 ## @stufftr/core
 
-Pure TypeScript logic for manifest validation and event coordination. Zero dependencies.
+Pure TypeScript logic for manifest validation and event coordination.
+Zero dependencies.
 
 ### Installation
 
@@ -273,7 +275,8 @@ Create and publish Nostr posts.
 **Attributes:**
 
 - `manifest-ref` - Address of a published manifest (`30078:<pubkey>:stufftr:<id>`), fetched from relays
-- `auto-publish` - Sign and publish the post itself (boolean). Without it the composer only emits `str-post-submit`
+- `auto-publish` - Sign and publish the post itself (boolean).
+  Without it the composer only emits `str-post-submit`
 - `pubkey` - Author's public key (with `auto-publish` it's read from the signer when not set)
 - `d-tag` - d-tag for an addressable post (to update an existing one)
 - `exclude-fields`, `readonly-fields` - JSON arrays of field IDs
@@ -292,7 +295,8 @@ Create and publish Nostr posts.
 
 - `manifest: NostrPostManifest` - Set the manifest programmatically
 - `prefill: Record<string, unknown>` - Initial field values
-- `relays: string[]` - Where to publish. Default: the signer's write relays, the author's NIP-65 write relays and the default relays
+- `relays: string[]` - Where to publish.
+  Default: the signer's write relays, the author's NIP-65 write relays and the default relays
 
 **Events:**
 
@@ -309,11 +313,8 @@ Create and publish Nostr posts.
 - `str-post-form-change` - A field changed: `event.detail = { formData }`
 - `str-post-error` - Validation or publishing failed: `event.detail = { message: string }`
 
-**Publish actions:** with `auto-publish`, actions can publish related events before the post and
-link them (e.g. the manifest's `create-venue-page` creates the venue's wiki page and adds its `a`
-tag), and show what they'll do next to the publish button, with the consent tickboxes (MANIFEST.md,
-Actions). An app that publishes `str-post-submit` itself runs them with `runBeforePublish` and adds
-their tags with `withTags` (both from `@stufftr/web`):
+**Publish actions:** with `auto-publish`, actions can publish related events before the post and link them (e.g. the manifest's `create-venue-page` creates the venue's wiki page and adds its `a` tag), and show what they'll do next to the publish button, with the consent tickboxes (MANIFEST.md, Actions).
+An app that publishes `str-post-submit` itself runs them with `runBeforePublish` and adds their tags with `withTags` (both from `@stufftr/web`):
 
 ```js
 composer.addEventListener("str-post-submit", async (e) => {
@@ -356,15 +357,12 @@ Display a single Nostr event with automatic field rendering based on manifest.
 
 **Attributes:**
 
-- `show-tags` (or `show-kind`) - Show a collapsed "All data" section with the event's kind, author,
-  ID, creation time, all tags and raw content (boolean). Fields are always shown in the manifest's
-  format; this adds the full view for whoever needs it
+- `show-tags` (or `show-kind`) - Show a collapsed "All data" section with the event's kind, author, ID, creation time, all tags and raw content (boolean).
+  Fields are always shown in the manifest's format; this adds the full view for whoever needs it
 - `editable` - Show an "Edit" button on the event (boolean, see [Inline Editing](#inline-editing))
-- `hide-menu` - Without the "⋯" menu in the header. The menu copies the author's npub, the post's
-  naddr (addressable) or nevent (with the relays it was found on) and its JSON, and opens a raw-data
-  panel: author, kind, d tag, every tag, the naddr/nevent, the relays, the JSON and the signature
-  (`<str-post-menu>`, its data from `rawEventData` in `@stufftr/posts`). `menuMessages`
-  (property) overrides its text (`DEFAULT_POST_MENU_MESSAGES`)
+- `hide-menu` - Without the "⋯" menu in the header.
+  The menu copies the author's npub, the post's naddr (addressable) or nevent (with the relays it was found on) and its JSON, and opens a raw-data panel: author, kind, d tag, every tag, the naddr/nevent, the relays, the JSON and the signature (`<str-post-menu>`, its data from `rawEventData` in `@stufftr/posts`).
+  `menuMessages` (property) overrides its text (`DEFAULT_POST_MENU_MESSAGES`)
 
 **Properties:**
 
@@ -382,14 +380,18 @@ The view component respects `visibility.view` settings from the manifest:
 
 **Inline Editing**
 
-Set `editable` to show an "Edit" button. The button's behaviour depends on the event kind:
+Set `editable` to show an "Edit" button.
+The button's behaviour depends on the event kind:
 
 | Event kind                    | Edit mechanism                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Addressable** (30000–39999) | Opens an inline composer pre-filled with current values. For the event's author, on submit the component publishes a replacement event (NIP-33 overwrite). Anyone else's changes are published as an update comment, a NIP-22 comment (kind 1111) naming the event's address, so it stays with the next versions: applied for the event's editors, a suggestion otherwise. |
 | **Kind 1**                    | Opens an inline composer pre-filled with current values. On submit the component publishes a kind-1 _update-comment_ reply in the format `update:{fieldId}:{value}` (one changed field per line). The view applies these comments client-side so the post appears updated, while the comment remains visible as plain text in other Nostr clients. |
 
-Update comments apply when the event's editors wrote them (`eventEditors`): its author, the people it names in `p` tags with an editor role (`host`, `co-host`, `organizer`, `editor`, as NIP-52 events list organizers), and the view's `trustedEditors` (e.g. the maintainer of the calendar an agenda shows). Others' update comments are suggested changes (`suggestedUpdates`): the view lists them with who suggested what, and each viewer can show the event with one applied ("Show with this change", only for them, nothing is published; `applyUpdateCommentsToEvent`'s `accepted`). Comments on a note are kind-1 replies (NIP-10); on any other event NIP-22 comments (kind 1111), which on an addressable event name its address (`A`; the composer's `root-address`), so they stay with the event when it's republished. See [NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#comments).
+Update comments apply when the event's editors wrote them (`eventEditors`): its author, the people it names in `p` tags with an editor role (`host`, `co-host`, `organizer`, `editor`, as NIP-52 events list organizers), and the view's `trustedEditors` (e.g. the maintainer of the calendar an agenda shows).
+Others' update comments are suggested changes (`suggestedUpdates`): the view lists them with who suggested what, and each viewer can show the event with one applied ("Show with this change", only for them, nothing is published; `applyUpdateCommentsToEvent`'s `accepted`).
+Comments on a note are kind-1 replies (NIP-10); on any other event NIP-22 comments (kind 1111), which on an addressable event name its address (`A`; the composer's `root-address`), so they stay with the event when it's republished.
+See [NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#comments).
 
 When the user clicks "Edit", a cancelable `str-post-edit-request` CustomEvent is dispatched:
 
@@ -400,13 +402,12 @@ element.addEventListener("str-post-edit-request", (e) => {
 });
 ```
 
-To edit in your own composer, `extractPrefillFromEvent(event, manifest)` (from `@stufftr/web` and
-the CDN bundle) gives the event's values as form data: set it as the composer's `prefill`, with the
-event's `dTag` for an addressable event.
+To edit in your own composer, `extractPrefillFromEvent(event, manifest)` (from `@stufftr/web` and the CDN bundle) gives the event's values as form data: set it as the composer's `prefill`, with the event's `dTag` for an addressable event.
 
 **Feeding update-comments into the view:**
 
-To render existing update-comment replies into the merged view, pass them via the `interactionEvents` property. Only events from the same author as the original event are trusted:
+To render existing update-comment replies into the merged view, pass them via the `interactionEvents` property.
+Only events from the same author as the original event are trusted:
 
 ```js
 viewer.event = originalEvent;
@@ -472,15 +473,13 @@ If the event includes a manifest reference (NIP-78 `a` tag), the view component 
 
 #### `<str-post-feed>`
 
-Display a feed of Nostr events. Filters go straight into the relay `REQ` (see
-[Filtering in the CDN docs](./packages/cdn/README.md#filtering-str-post-feed)).
+Display a feed of Nostr events.
+Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](./packages/cdn/README.md#filtering-str-post-feed)).
 
 **Attributes:**
 
 - `kinds` - JSON array of event kinds (e.g. `"[1, 30023]"`)
-- `authors` - Whose posts: pubkeys (hex or `npub1…`), addresses of lists of people, or both, as a JSON
-  array or separated by commas, e.g. `authors="30000:<pubkey>:scene"` (see
-  [authors from lists](#authors-from-lists))
+- `authors` - Whose posts: pubkeys (hex or `npub1…`), addresses of lists of people, or both, as a JSON array or separated by commas, e.g. `authors="30000:<pubkey>:scene"` (see [authors from lists](#authors-from-lists))
 - `ids`, `since`, `until`, `limit`, `search` - Standard filter fields
 - `filter-tags` - Tag filters as a string (e.g. `"#g:u09tvw"`); `tagFilters` takes an object
 - `manifest-ref` - Address of a published manifest to render posts with
@@ -491,19 +490,17 @@ Display a feed of Nostr events. Filters go straight into the relay `REQ` (see
 - `hide-menu` - Posts without their "⋯" menu (see `<str-post-view>`); `menuMessages` overrides its text
 
 <a id="authors-from-lists"></a>
-**Authors from lists:** a follow set (NIP-51, kind 30000), a starter pack (39089) or a follow list
-(`3:<pubkey>:`) gives the people in its `p` tags, so an app's trusted publishers can be a list others
-maintain instead of hard-coded keys. Several lists are their union, and a list may name other lists
-with `a` tags (each moderator keeps their own). The newest versions count; the feed loads again when
-one adds or removes people. A list that isn't found or is empty shows no posts. Only public items are
-read. `<str-calendar-agenda>` takes the same; `resolvePeople(source)` of `@stufftr/signer` resolves one
-in code.
+**Authors from lists:** a follow set (NIP-51, kind 30000), a starter pack (39089) or a follow list (`3:<pubkey>:`) gives the people in its `p` tags, so an app's trusted publishers can be a list others maintain instead of hard-coded keys.
+Several lists are their union, and a list may name other lists with `a` tags (each moderator keeps their own).
+The newest versions count; the feed loads again when one adds or removes people.
+A list that isn't found or is empty shows no posts.
+Only public items are read.
+`<str-calendar-agenda>` takes the same; `resolvePeople(source)` of `@stufftr/signer` resolves one in code.
 
 **Properties:**
 
-- `relays: string[]` - Relays to read from. Default: when `authors` is set (up to 10), their NIP-65
-  relays plus the default relays, so posts published only to the authors' own relays are found;
-  otherwise the default relays
+- `relays: string[]` - Relays to read from.
+  Default: when `authors` is set (up to 10), their NIP-65 relays plus the default relays, so posts published only to the authors' own relays are found; otherwise the default relays
 - `manifest`, `commentManifest`, `reactionOptions`, `filters` (advanced: several REQ filters)
 
 **Events:**
@@ -522,41 +519,32 @@ in code.
 
 #### A support page (a manifest, no special component)
 
-A page of ways to support a person or project is a post like any other: one addressable event of
-theirs (e.g. kind 30078 with a fixed d-tag) made with a manifest whose fields are plugins:
+A page of ways to support a person or project is a post like any other: one addressable event of theirs (e.g. kind 30078 with a fixed d-tag) made with a manifest whose fields are plugins:
 - a Markdown intro;
 - `payment`: Lightning zaps and invoices, on-chain Bitcoin;
 - `links`: tip pages as their own buttons.
 
-`view.layout: 'cards'` shows the ways to pay as one grid of cards; a payment view zaps the event's
-author. Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, and create
-or edit it with `<str-post-composer .manifest d-tag="<d-tag>" auto-publish>`.
+`view.layout: 'cards'` shows the ways to pay as one grid of cards; a payment view zaps the event's author.
+Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, and create or edit it with `<str-post-composer .manifest d-tag="<d-tag>" auto-publish>`.
 `<str-dialog-button label="♥ Support">` (`@stufftr/ui`) puts it behind a button.
 `examples/support` has the whole page, with a `support-v1` manifest.
 
 #### `<str-dashboard>`
 
-A page of components as data ([MANIFEST.md](./MANIFEST.md#dashboards)), from
-`@stufftr/web/dashboard`. Import the components of the domains it may place too
-(`@stufftr/calendar/components`, …: [PLUGINS.md](./PLUGINS.md#components)); those of
-`@stufftr/web` are registered with it.
+A page of components ([MANIFEST.md](./MANIFEST.md#dashboards)), from `@stufftr/render/web`.
+Import the components it may place (`@stufftr/web/components`, `@stufftr/calendar/components`, …: [PLUGINS.md](./PLUGINS.md#components)) and `@stufftr/render/components`.
 
-- `address` (a published one, `30078:…` or `naddr1…`) or `.dashboard` (the object; JSON in the
-  attribute), `relays` (where dashboards are read), `.messages` (`DashboardMessages`)
-- `.state`: the shared values now; `str-dashboard-change` (detail `{ state }`) fires when they change
-- Parts: `container`, `message`
+- `src` (a published page, `30078:…` or `naddr1…`) or `.manifest` (the object; JSON in the attribute), `relays`, `.host` (adds to the host's context: the user, `signedIn` and the screen are kept current), `.messages` (`DashboardMessages`)
+- `.state`: the page's state now; `str-state-change` (detail `{ changes, state, scope }`) comes from it when it changed
+- Parts: `container`, `message`, `error`
 
 #### `<str-dashboard-composer>`
 
-Writes a dashboard as raw JSON, from `@stufftr/web/dashboard-composer`: checked while typing, with a
-preview beside it (below it on a narrow screen). Text around the JSON is ignored, so an AI's answer
-can be pasted whole.
+Writes a page as raw JSON, from `@stufftr/render/web/dashboard-composer`: checked while typing, with a preview beside it (below it on a narrow screen).
+Text around the JSON is ignored, so an AI's answer can be pasted whole.
 
-- `.dashboard` or `address`: the one to start from; `relays`, `pubkey`, `auto-publish`, `.messages`
-  (`DashboardComposerMessages`)
-- `str-post-published` (the event) with `auto-publish`, else `str-post-submit`
-  (`{ event, dashboard }`); `str-post-form-change` (`{ dashboard, issues }`) on each change;
-  `str-post-error` (`{ message }`)
+- `.manifest` or `src`: the one to start from; `relays`, `pubkey`, `auto-publish`, `.messages` (`DashboardComposerMessages`)
+- `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`)
 - Parts: `container`, `input`, `error`, `button`, `primary`, `content`
 
 ### Advanced Composer Features
@@ -802,7 +790,8 @@ export function VenueReview({ osmId, osmType }) {
 
 **Error Handling:**
 
-If the OSM ID is invalid or the API request fails, the component displays an error message. You can also manually validate before submission:
+If the OSM ID is invalid or the API request fails, the component displays an error message.
+You can also manually validate before submission:
 
 ```typescript
 // Get reference to the venue input component
@@ -819,8 +808,8 @@ try {
 
 ### Theming
 
-The components share one visual language from `@stufftr/ui` (Material 3 style tokens and
-primitives). A page restyles them on three levels; see `packages/ui/README.md` for every token.
+The components share one visual language from `@stufftr/ui` (Material 3 style tokens and primitives).
+A page restyles them on three levels; see `packages/ui/README.md` for every token.
 
 1. **Tokens**: CSS custom properties, inherited into every component:
 
@@ -835,8 +824,7 @@ primitives). A page restyles them on three levels; see `packages/ui/README.md` f
 }
 ```
 
-2. **Parts**: `::part()` with the shared part names (`card`, `header`, `button`, `primary`,
-   `input`, `chip`, …):
+2. **Parts**: `::part()` with the shared part names (`card`, `header`, `button`, `primary`, `input`, `chip`, …):
 
 ```css
 str-post-view::part(card) {
@@ -852,8 +840,7 @@ registerStyles('str-post-composer', '.str-button { text-transform: uppercase; }'
 registerStyles('*', myStyles, { mode: 'replace' }); // every component
 ```
 
-Dark mode is applied when an ancestor has the class `dark` (`followColorScheme` of
-`@stufftr/ui/web` sets it from a light / dark / system choice):
+Dark mode is applied when an ancestor has the class `dark` (`followColorScheme` of `@stufftr/ui/web` sets it from a light / dark / system choice):
 
 ```html
 <div class="dark">
@@ -1023,10 +1010,8 @@ function UserFeed({ pubkey }: { pubkey: string }) {
 
 #### `<NostrPostOutbox>`
 
-React wrapper for `<str-post-outbox>` (`@stufftr/local/web`): posts not published yet
-(drafts, timed posts, photos to upload later), kept in this browser. Props: `outbox?`, `pubkey?`
-(default the signer's), `messages?`, `onEdit?(item)` (a draft to edit: `openDraft(item)` gives
-the composer's `manifest`/`manifestRef`, `prefill`, `dTag` and `draftId`), `dark?`.
+React wrapper for `<str-post-outbox>` (`@stufftr/local/web`): posts not published yet (drafts, timed posts, photos to upload later), kept in this browser.
+Props: `outbox?`, `pubkey?` (default the signer's), `messages?`, `onEdit?(item)` (a draft to edit: `openDraft(item)` gives the composer's `manifest`/`manifestRef`, `prefill`, `dTag` and `draftId`), `dark?`.
 
 #### `<NostrPostComposer>`
 
@@ -1456,9 +1441,8 @@ acceptedTypes: ["image/*", "video/*"] },
 - Upload to the user's Blossom servers (kind 10063), then nostr.build (NIP-98)
 - `imeta` tags (NIP-92) with `imeta: true`, or mapped to the `imeta` tag (NIP-68 pictures)
 - Location and other metadata removed from JPEG photos (`keepMetadata: true` keeps them)
-- "Upload later, on wifi" (only in a composer with `upload-later`; a field's `uploadLater: false` refuses it): photos wait in the outbox (`@stufftr/local`) with the post, and
-  upload on wifi or when the user asks; the post is published after. With a Blossom server the
-  post is signed now; otherwise it's signed when the photos upload (the signer is asked then)
+- "Upload later, on wifi" (only in a composer with `upload-later`; a field's `uploadLater: false` refuses it): photos wait in the outbox (`@stufftr/local`) with the post, and upload on wifi or when the user asks; the post is published after.
+  With a Blossom server the post is signed now; otherwise it's signed when the photos upload (the signer is asked then)
 - Image gallery with lightbox
 - Video player with controls
 - Auto-detection of image/video types
@@ -1668,12 +1652,8 @@ const event = await fetchManifestFromRelay();
 const recoveredManifest = eventToManifest(event);
 ```
 
-New manifests get the d-tag `stufftr:<id>`; `parseManifestATag`, `parseManifestDTag` and
-`manifestLabelOf` also read links and labels from before the rename (`nostr-post:<id>`), whose
-author and id find the converted manifest. To look a manifest up on relays, ask for
-`{ kinds: [30078], '#d': [buildManifestDTag(id)] }` only (`stufftr:<id>`, ADR-0018): the old events are
-format 1, which readers don't read (from `@stufftr/manifest/nip78`, with `NAMESPACE`,
-`LEGACY_NAMESPACE` and `NAMESPACES`).
+New manifests get the d-tag `stufftr:<id>`; `parseManifestATag`, `parseManifestDTag` and `manifestLabelOf` also read links and labels from before the rename (`nostr-post:<id>`), whose author and id find the converted manifest.
+To look a manifest up on relays, ask for `{ kinds: [30078], '#d': [buildManifestDTag(id)] }` only (`stufftr:<id>`, ADR-0018): the old events are format 1, which readers don't read (from `@stufftr/manifest/nip78`, with `NAMESPACE`, `LEGACY_NAMESPACE` and `NAMESPACES`).
 
 ---
 

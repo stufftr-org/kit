@@ -32,7 +32,7 @@ export const NIP78_KIND = 30078;
 /** The namespace new manifests and labels are written with */
 export const NAMESPACE = 'stufftr';
 
-/** NIP-32 namespace of the label saying what a stufftr event is (`manifest`; later `dashboard`) */
+/** NIP-32 namespace of the label saying what a stufftr event is (`manifest`, or `dashboard` for a page of components: `envelopeToEvent`) */
 export const TYPE_LABEL_NAMESPACE = 'stufftr.type';
 
 /** The type label's tags, e.g. for `manifest` */

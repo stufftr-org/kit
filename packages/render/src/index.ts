@@ -63,5 +63,15 @@ export {
   ruleCheck,
   valuesFromEvents,
 } from './post';
-export { POST_CONTRACT_PROPS } from './postComponent';
-export { addressParts, fetchPostType, loadPostType, registerPostType } from './postType';
+export { POST_CONTRACT_PROPS } from './renderComponents';
+export { addressParts, fetchManifestAt, loadManifestAt, registerManifestAt } from './byAddress';
+export {
+  type AggregateOutcome,
+  type AggregateSource,
+  aggregateFilter,
+  aggregateOutcome,
+  aggregateRows,
+  DEFAULT_MAX_EVENTS,
+  fetchAggregate,
+  maxEventsOf,
+} from './aggregateSource';

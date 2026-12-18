@@ -5,7 +5,7 @@
  * (`@stufftr/calendar/components`, …).
  */
 
-import { tagFiltersOf } from '@stufftr/core/nostr/tags';
+import { type ListSource, listTagFilters } from '@stufftr/manifest/listFilters';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import './builtInFields';
 
@@ -52,7 +52,7 @@ registerComponent({
   id: 'str-tabs',
   tagName: 'str-tabs',
   load: () => import('@stufftr/ui/web/tabs'),
-  // Its tabs: `StrTab` children (#696), or `tabs` (#684's dashboards)
+  // Its tabs: `StrTab` children, or `tabs` with a slot per tab id
   slots: ['default'],
   input: strictInput({
     tabs: entries,
@@ -65,9 +65,12 @@ registerComponent({
 
 registerComponent({
   id: 'str-tab',
-  // A tab of `StrTabs`: its label and icon, its content inside it (#696 draws it)
+  tagName: 'str-tab',
+  load: () => import('@stufftr/ui/web/tabs'),
+  // A tab of `StrTabs`: its label and icon, its content inside it; named by its element's id
   slots: ['default'],
   input: strictInput({ label: text, icon: text, disabled: flag }, { required: ['label'] }),
+  properties: (input, { id }) => ({ ...input, tabId: id }),
 });
 
 registerComponent({
@@ -143,6 +146,27 @@ const authors = {
   anyOf: [text, texts],
   description: 'Pubkeys, or addresses of lists of people (30000:…)',
 };
+/** Manifest ids: posts made with any of them */
+const manifests = { ...texts, description: 'Manifest ids: posts made with any of them' };
+/** What the posts link to: addresses (`#a`) or event ids */
+const links = {
+  anyOf: [text, texts],
+  description:
+    'Addresses or event ids the posts link to (an entity page: `{"$state": "/host/event/address"}`)',
+};
+
+/**
+ * A list's filters as the element takes them: `tagFilters`, and the post type's address as its
+ * `manifestRef` (the manifest its posts are shown with)
+ */
+const listProperties = (source: ListSource): Record<string, unknown> => {
+  const given = Object.values(source).some((value) => value !== undefined);
+  return {
+    ...(given ? { tagFilters: listTagFilters(source) } : {}),
+    ...(typeof source.postType === 'string' ? { manifestRef: source.postType } : {}),
+  };
+};
+
 const tags = {
   type: 'object',
   additionalProperties: { anyOf: [text, texts] },
@@ -163,53 +187,26 @@ registerComponent({
     since: { type: 'integer' },
     until: { type: 'integer' },
     limit: { type: 'integer', minimum: 1, maximum: 500 },
+    manifests,
+    links,
     manifest,
     commentsEnabled: flag,
     reactionsEnabled: flag,
     relays: texts,
   }),
-  properties: ({ tags, manifest: manifestRef, ...input }) => ({
+  viewOnly: true,
+  properties: ({
+    tags,
+    postType: type,
+    manifests: ids,
+    links: linked,
+    manifest: manifestRef,
+    ...input
+  }) => ({
     ...input,
-    ...(tags === undefined ? {} : { tagFilters: tagFiltersOf(tags) }),
+    ...listProperties({ postType: type, manifests: ids, links: linked, tags }),
     ...(manifestRef === undefined ? {} : { manifestRef }),
   }),
-});
-
-const aggregation = {
-  type: 'object',
-  required: ['as'],
-  properties: {
-    as: text,
-    op: { enum: ['count', 'sum', 'mean', 'median', 'min', 'max', 'distinct'] },
-    field: text,
-    groupBy: text,
-    normalize: flag,
-    formula: {},
-  },
-};
-
-registerComponent({
-  id: 'str-aggregate',
-  // Numbers over the posts of a type: count, mean, … (#696 draws it)
-  input: strictInput(
-    {
-      postType,
-      authors,
-      kinds: { type: 'array', items: { type: 'integer' } },
-      tags,
-      maxEvents: { type: 'integer', minimum: 1, maximum: 5000 },
-      hideEmpty: flag,
-      aggregate: { type: 'array', minItems: 1, items: aggregation },
-      relays: texts,
-      // Where its result goes in state (`{ "$bindState": "/stats" }`), e.g. to hide a part
-      result: { type: 'object' },
-    },
-    {
-      required: ['aggregate'],
-      bindable: ['postType', 'authors', 'kinds', 'tags', 'relays', 'result'],
-    }
-  ),
-  output: object({ result: { type: 'object' } }),
 });
 
 registerComponent({

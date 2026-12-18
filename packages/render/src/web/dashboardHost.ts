@@ -1,0 +1,32 @@
+/**
+ * @stufftr/render/web - The host's context a page is drawn with (#696): the signed-in user and the
+ * screen, kept current (`/host/user`, `/host/signedIn`, `/host/screen`), under what the app gives.
+ */
+
+import { knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
+import type { HostState } from '../runtime';
+
+/** The context now: view mode, the user known to be signed in, the window's size */
+export function pageHost(given: HostState = {}): HostState {
+  const pubkey = knownPublicKey();
+  return {
+    mode: 'view',
+    signedIn: pubkey !== undefined,
+    ...(pubkey ? { user: { pubkey } } : {}),
+    ...(typeof window === 'undefined'
+      ? {}
+      : { screen: { width: window.innerWidth, height: window.innerHeight } }),
+    ...given,
+  };
+}
+
+/** Calls `changed` when the user or the screen changes; returns its stop */
+export function watchPageHost(changed: () => void): () => void {
+  const stopUser = onKnownPublicKeyChange(changed);
+  if (typeof window === 'undefined') return stopUser;
+  window.addEventListener('resize', changed);
+  return () => {
+    stopUser();
+    window.removeEventListener('resize', changed);
+  };
+}

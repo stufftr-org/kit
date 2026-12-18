@@ -1,6 +1,7 @@
 # @stufftr/cdn
 
-A single-file CDN bundle that includes **all** stufftr web components and plugins — no npm install, no bundler required — and the same split into modules for smaller pages ([split build](#split-build-smaller-pages-esm)). Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.nostr.js](https://github.com/fiatjaf/window.nostr.js/): add one `<script>` tag and start using components.
+A single-file CDN bundle that includes **all** stufftr web components and plugins — no npm install, no bundler required — and the same split into modules for smaller pages ([split build](#split-build-smaller-pages-esm)).
+Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.nostr.js](https://github.com/fiatjaf/window.nostr.js/): add one `<script>` tag and start using components.
 
 ## Quick Start
 
@@ -25,16 +26,13 @@ A single-file CDN bundle that includes **all** stufftr web components and plugin
 
 The IIFE build exposes a global `Stufftr` object for programmatic access.
 
-**Before the rename** (#648) the bundle was `nostr-post.js` (global `NostrPost`) at
-`saintego.github.io/nostr-post/`, with elements and classes named `nostr-*` and `np-*`. A frozen copy
-stays there for pages that still load it; new pages use the addresses above, with `str-*` elements,
-`str-*` classes and `--str-*` tokens.
+**Before the rename** (#648) the bundle was `nostr-post.js` (global `NostrPost`) at `saintego.github.io/nostr-post/`, with elements and classes named `nostr-*` and `np-*`.
+A frozen copy stays there for pages that still load it; new pages use the addresses above, with `str-*` elements, `str-*` classes and `--str-*` tokens.
 
 ### Split build (smaller pages, ESM)
 
-The same, as one module per part, for pages that need only some of it. The parts share their code
-(loaded once), and a field plugin's code loads only when a manifest uses that field (the map only
-with a map field):
+The same, as one module per part, for pages that need only some of it.
+The parts share their code (loaded once), and a field plugin's code loads only when a manifest uses that field (the map only with a map field):
 
 ```html
 <script type="module">
@@ -56,17 +54,15 @@ with a map field):
 | `split/sync.js` | drafts and settings synced between the user's devices (`startEvolustrSync`, `<str-post-sync>`); Evolu loads only when sync turns on | +85 KB (+about 1.5 MB at turn-on) |
 | `split/chat.js` | private chats, groups and public channels, several accounts ([Chat](#chat)) | +149 KB |
 
-The all-in-one `stufftr.js` is about 545 KB gzipped. Each part exports its own names (the
-lists below, by part); `stufftr.js` exports all of them. Use either the all-in-one file or the
-split modules on a page, not both: the components would be defined twice. The IIFE build stays
-all-in-one (classic scripts can't share code).
+The all-in-one `stufftr.js` is about 545 KB gzipped.
+Each part exports its own names (the lists below, by part); `stufftr.js` exports all of them.
+Use either the all-in-one file or the split modules on a page, not both: the components would be defined twice.
+The IIFE build stays all-in-one (classic scripts can't share code).
 
 #### Sync from the CDN
 
-Sync is in the split build only (`split/sync.js`): Evolu, the database it syncs, runs SQLite in
-workers with a wasm file, which the single-file builds can't carry. They're files of their own in
-`split/chunks/` (`Db.worker.js`, `Shared.worker.js`, `sqlite3.wasm`), loaded when the user turns
-sync on:
+Sync is in the split build only (`split/sync.js`): Evolu, the database it syncs, runs SQLite in workers with a wasm file, which the single-file builds can't carry.
+They're files of their own in `split/chunks/` (`Db.worker.js`, `Shared.worker.js`, `sqlite3.wasm`), loaded when the user turns sync on:
 
 ```html
 <str-post-sync></str-post-sync>
@@ -77,17 +73,12 @@ sync on:
 </script>
 ```
 
-Where `split/chunks/sqlite3.wasm` doesn't load from where the page got the split build (an nsite
-whose Blossom servers refuse `.wasm` files), the worker loads the main CDN's copy, used only if it's
-the same build (its SHA-256; `@stufftr/local/build`).
+Where `split/chunks/sqlite3.wasm` doesn't load from where the page got the split build (an nsite whose Blossom servers refuse `.wasm` files), the worker loads the main CDN's copy, used only if it's the same build (its SHA-256; `@stufftr/local/build`).
 
-Browsers start a worker only from the page's own site, so on a page elsewhere than the CDN each
-worker starts through a one-line `blob:` worker that imports it (the CDN must send CORS headers:
-GitHub Pages, jsDelivr and unpkg do). The app's tabs share Evolu's shared worker: the first tab
-keeps its `blob:` URL in localStorage and the others start the worker from it. Where they can't
-(no localStorage, or two tabs starting at the same moment), one tab syncs at a time: the other
-waits, and `<str-post-sync>` says so, until that tab closes. An app built with npm (Vite) serves
-the files from its own site and needs none of this.
+Browsers start a worker only from the page's own site, so on a page elsewhere than the CDN each worker starts through a one-line `blob:` worker that imports it (the CDN must send CORS headers: GitHub Pages, jsDelivr and unpkg do).
+The app's tabs share Evolu's shared worker: the first tab keeps its `blob:` URL in localStorage and the others start the worker from it.
+Where they can't (no localStorage, or two tabs starting at the same moment), one tab syncs at a time: the other waits, and `<str-post-sync>` says so, until that tab closes.
+An app built with npm (Vite) serves the files from its own site and needs none of this.
 
 ### Chat
 
@@ -97,19 +88,15 @@ the files from its own site and needs none of this.
 <str-chat-panel style="height: 600px"></str-chat-panel>
 ```
 
-- `stufftr-chat.js`: the chat alone, also next to `stufftr.js`. Marmot loads with the first chat.
-- `stufftr-chat.iife.js`: the same for a classic `<script>`, all in one file (about 600 KB
-  gzipped), as `StufftrChat`.
-- `split/chat.js`: shares its code with the other split modules. Private posts need it.
+- `stufftr-chat.js`: the chat alone, also next to `stufftr.js`.
+  Marmot loads with the first chat.
+- `stufftr-chat.iife.js`: the same for a classic `<script>`, all in one file (about 600 KB gzipped), as `StufftrChat`.
+- `split/chat.js`: shares its code with the other split modules.
+  Private posts need it.
 
 They register `<str-chat>`, `<str-chat-list>`, `<str-chat-panel>` and `<str-account-switcher>`.
-Exports: `accountChat`, `addChatTransport`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`,
-`canSaveChat`, `chatHistoryPart`, `chatSyncPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`,
-`followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `messageActionsFor`, `nameOf`,
-`notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `parsePeople`,
-`pictureOf`, `saveChat`, `showNotifications`,
-`startChatHistory`, `startOfflineCache`, `textMessage`,
-`typedContent`, `typedMessage`. See [@stufftr/chat](../chat/README.md).
+Exports: `accountChat`, `addChatTransport`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`, `canSaveChat`, `chatHistoryPart`, `chatSyncPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`, `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `messageActionsFor`, `nameOf`, `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `parsePeople`, `pictureOf`, `saveChat`, `showNotifications`, `startChatHistory`, `startOfflineCache`, `textMessage`, `typedContent`, `typedMessage`.
+See [@stufftr/chat](../chat/README.md).
 
 ## What's Included
 
@@ -131,12 +118,8 @@ Loading the bundle automatically registers every custom element:
 | Relay health | `<str-post-relay-health>` (relays that dropped the user's events: send them again, use another relay; see [@stufftr/local](../local/README.md)) |
 | Publish a test post | `<str-dry-run-publish event-id="…">` (a post from the test-mode log with the logged events it links, e.g. the pages it created: lists them, sends them for real, fires `dry-run-published`; `messages`: `DEFAULT_DRY_RUN_PUBLISH_MESSAGES`) |
 
-Every component shares the look of `@stufftr/ui` (Material 3 style tokens and primitives) and
-follows the page's `--str-*` tokens, `::part()` rules and the `dark` class: see
-[packages/ui](../ui/README.md). For your own elements, load its stylesheet too:
-`<link rel="stylesheet" href="…/@stufftr/ui/dist/ui.css">` gives `str-button`, `str-input`, ….
-This site serves it at `ui.css` (and the tokens alone at `tokens.css`), the latest, and each
-release pinned at `ui/<version>/ui.css` with its SHA-256 sums and SRI hashes:
+Every component shares the look of `@stufftr/ui` (Material 3 style tokens and primitives) and follows the page's `--str-*` tokens, `::part()` rules and the `dark` class: see [packages/ui](../ui/README.md).
+For your own elements, load its stylesheet too: `<link rel="stylesheet" href="…/@stufftr/ui/dist/ui.css">` gives `str-button`, `str-input`, …. This site serves it at `ui.css` (and the tokens alone at `tokens.css`), the latest, and each release pinned at `ui/<version>/ui.css` with its SHA-256 sums and SRI hashes:
 
 | File | SRI hash (`integrity`) |
 | --- | --- |
@@ -145,7 +128,8 @@ release pinned at `ui/<version>/ui.css` with its SHA-256 sums and SRI hashes:
 | `ui/0.1.0/ui.css` | `sha384-U3qaZCw2hGtXjlNyEnIVrYL4Xi94O6W13jh25q+Z3dU9R5Rgi1jcRUAupr9jH43K` |
 | `ui/0.1.0/tokens.css` | `sha384-zG78LBMm/vHrpzhf/tP3cqtcHzaXeYexrjU8CWZ5OMON+T9MNVmXSk9ObzucQX9E` |
 
-0.1.0 has the old `np-` class and token names. See [Pinned stylesheets](../ui/README.md#pinned-stylesheets).
+0.1.0 has the old `np-` class and token names.
+See [Pinned stylesheets](../ui/README.md#pinned-stylesheets).
 
 The plugins and their UI elements are also registered:
 
@@ -153,26 +137,19 @@ The plugins and their UI elements are also registered:
 - **Group** — `@stufftr/plugin-group`: a field made of fields, once or as rows
 - **Geo** — `@stufftr/plugin-geo`
 - **Date** — `@stufftr/plugin-date`: dates and times, NIP-52 date tags
-- **Calendar** — `@stufftr/calendar`: `<str-calendar-agenda>`, `<str-calendar-event>`, RSVP,
-  Add to calendar and `.ics` on calendar events
+- **Calendar** — `@stufftr/calendar`: `<str-calendar-agenda>`, `<str-calendar-event>`, RSVP, Add to calendar and `.ics` on calendar events
 - **Profile** — `@stufftr/plugin-profile`: people picker (`p` tags with roles)
 - **Venue** — `@stufftr/plugin-venue`
 - **Media** — `@stufftr/plugin-media`
 - **Markdown** — `@stufftr/plugin-markdown`
 - **Hashtag** — `@stufftr/plugin-hashtag`
 - **QR** — `@stufftr/plugin-qr`: `<str-qr text="lightning:…">`, QR codes made locally
-- **Payment** — `@stufftr/plugin-payment`: `<str-lightning target="alice@getalby.com">` (zaps,
-  NIP-57, and invoices, WebLN or a QR code), on-chain Bitcoin QR codes, methods apps add
-- **Links** — `@stufftr/plugin-links`: `<str-link url="…">`, links as players, sites' buttons, QR
-  codes or links by JSON rules, with a ⋯ menu
-- **Shared components** — `<str-dialog-button label="…">` (its children in a dialog),
-  `<str-menu-button>` (a ⋯ menu of its children), from `@stufftr/ui`
-- **Layout and controls** — `<str-split>`, `<str-drawer>`, `<str-tabs>`, `<str-date-picker>`,
-  `<str-combo>` ([packages/ui](../ui/README.md#layout-and-controls)). The library behind them loads
-  from `ignite/` (or `split/chunks/`) next to the bundle when one is on the page
-- **Lists** — `@stufftr/list`: the `list` field, `<str-list-save target="30818:<pubkey>:<d-tag>">`
-  (Save to the user's lists; also on events made with manifests that have `lists`) and
-  `<str-list-view>` (the user's lists, or one list by `address`)
+- **Payment** — `@stufftr/plugin-payment`: `<str-lightning target="alice@getalby.com">` (zaps, NIP-57, and invoices, WebLN or a QR code), on-chain Bitcoin QR codes, methods apps add
+- **Links** — `@stufftr/plugin-links`: `<str-link url="…">`, links as players, sites' buttons, QR codes or links by JSON rules, with a ⋯ menu
+- **Shared components** — `<str-dialog-button label="…">` (its children in a dialog), `<str-menu-button>` (a ⋯ menu of its children), from `@stufftr/ui`
+- **Layout and controls** — `<str-split>`, `<str-drawer>`, `<str-tabs>`, `<str-date-picker>`, `<str-combo>` ([packages/ui](../ui/README.md#layout-and-controls)).
+  The library behind them loads from `ignite/` (or `split/chunks/`) next to the bundle when one is on the page
+- **Lists** — `@stufftr/list`: the `list` field, `<str-list-save target="30818:<pubkey>:<d-tag>">` (Save to the user's lists; also on events made with manifests that have `lists`) and `<str-list-view>` (the user's lists, or one list by `address`)
 
 ## Programmatic API
 
@@ -221,29 +198,20 @@ The bundle re-exports utilities for advanced usage:
 
 **Plugins** (fields, views, actions, components by id; see [PLUGINS.md](../../PLUGINS.md))
 
-The bundle registers every built-in field as a stub: a field's input and view load when a manifest
-uses it.
+The bundle registers every built-in field as a stub: a field's input and view load when a manifest uses it.
 
-- `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`: field plugins
-  (a stub with `load`, or the whole plugin; a later registration wins)
-- `registerView({ id, target, tagName })`, `viewForKind`, `viewForLink`, `viewForSection`: how
-  events of a kind, links or a page section's items show
-- `registerAction({ id, place, tagName, matches?, … })`, `getAction`, `loadAction`, `actionsAt(place)`,
-  `actionsFor(place, manifest)`: controls and menu items (`event-header`, `event-menu`,
-  `message-menu`, `entity-create`, …)
+- `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`: field plugins (a stub with `load`, or the whole plugin; a later registration wins)
+- `registerView({ id, target, tagName })`, `viewForKind`, `viewForLink`, `viewForSection`: how events of a kind, links or a page section's items show
+- `registerAction({ id, place, tagName, matches?, … })`, `getAction`, `loadAction`, `actionsAt(place)`, `actionsFor(place, manifest)`: controls and menu items (`event-header`, `event-menu`, `message-menu`, `entity-create`, …)
 - `registerComponent`, `getComponent`, `loadComponent`: components by registry id
 - `registerAll(plugins)`, `addSort(sort, register)`: plugins as data (`{ sort, id, … }`)
 
 **Form data as JSON** (e.g. an AI's structured output; see [PLUGINS.md](../../PLUGINS.md#a-posts-form-data-as-json))
 
 - `formJsonSchema(manifest)`: the JSON Schema of a manifest's form data, with the registered plugins' schemas
-- `parseFormJson(manifest, input)`: a `Result` with `{ formatId?, formData, suggestions }` from JSON in that
-  shape, as text (also wrapped in prose or code fences, as AIs answer) or parsed (e.g. performer names
-  turned into their wiki pages)
+- `parseFormJson(manifest, input)`: a `Result` with `{ formatId?, formData, suggestions }` from JSON in that shape, as text (also wrapped in prose or code fences, as AIs answer) or parsed (e.g. performer names turned into their wiki pages)
 - `PUBLISH_FORMAT_KEY`: the property holding the chosen publish format
-- `findJsonObject(text)`: a `Result` with the JSON object in text (also inside prose or code fences),
-  without the citation markers AI apps leave in copied answers (Gemini's `[span_0](start_span)`,
-  `[cite: 1]`, ChatGPT's `【4:0†source】`)
+- `findJsonObject(text)`: a `Result` with the JSON object in text (also inside prose or code fences), without the citation markers AI apps leave in copied answers (Gemini's `[span_0](start_span)`, `[cite: 1]`, ChatGPT's `【4:0†source】`)
 
 **Geo helpers**
 
@@ -254,85 +222,45 @@ uses it.
 
 **People helpers** (see [plugin-profile](../plugin-profile/README.md))
 
-- Links: `viewLink(link, rules)` (how a link shows: player, button, QR code, link),
-  `linkRules(field?)`, `DEFAULT_LINK_RULES`, `configureLinks({ rules, showUrl, embedHosts })` (the
-  app's link rules; `showUrl: false`: players without their link under them; `embedHosts`: hosts
-  whose players manifests may use, default `DEFAULT_EMBED_HOSTS`), `normalizeLink(text)`,
-  `linkEntries(value)`, `LinkEntry`, `LinkRule`; `embedFor(link)` (a link's player),
-  `linkProvider(link)`, `linksPlugin`, `Embed`;
-  `profileLink(link)`, `profileUrls(links)`: profile links in canonical form (NIP-73 `i` tags);
-  `linkFromEmbedCode(text)`; `checkLink(link)`, `isCheckableLink(link)`, `namesMatch(name, names)`:
-  whether a Spotify, SoundCloud or YouTube link exists, and whose it is; `linksInText(text)`,
-  `keepKnownLinks(value, text)`, `checkSuggestedLinks(candidates, text)`: keep only links a source
-  text has (e.g. in what an AI read from it), check the others
+- Links: `viewLink(link, rules)` (how a link shows: player, button, QR code, link), `linkRules(field?)`, `DEFAULT_LINK_RULES`, `configureLinks({ rules, showUrl, embedHosts })` (the app's link rules; `showUrl: false`: players without their link under them; `embedHosts`: hosts whose players manifests may use, default `DEFAULT_EMBED_HOSTS`), `normalizeLink(text)`, `linkEntries(value)`, `LinkEntry`, `LinkRule`; `embedFor(link)` (a link's player), `linkProvider(link)`, `linksPlugin`, `Embed`; `profileLink(link)`, `profileUrls(links)`: profile links in canonical form (NIP-73 `i` tags); `linkFromEmbedCode(text)`; `checkLink(link)`, `isCheckableLink(link)`, `namesMatch(name, names)`: whether a Spotify, SoundCloud or YouTube link exists, and whose it is; `linksInText(text)`, `keepKnownLinks(value, text)`, `checkSuggestedLinks(candidates, text)`: keep only links a source text has (e.g. in what an AI read from it), check the others
 - `profilePlugin`, `personFromText(text)`, `peopleFromTags(tags)`, `personTag(person)`, `Person`
-- `mentionsIn(text)`: the people in a text's `nostr:npub…` mentions; the composer completes `@name` in
-  text fields with an attached `profile` field (the standard kind 1 post has one)
+- `mentionsIn(text)`: the people in a text's `nostr:npub…` mentions; the composer completes `@name` in text fields with an attached `profile` field (the standard kind 1 post has one)
 - `searchProfiles(query, { relays? })`, `profileName(pubkey, profile?)`, `DEFAULT_SEARCH_RELAYS`, `FoundProfile`
-- `findPeople(query, sources?)`, `nearPeople(query, sources?)`, `fetchFollows(pubkey)`, `PeopleSources`:
-  people the user knows and follows first, then found by name; `<str-people-search>` picks one
+- `findPeople(query, sources?)`, `nearPeople(query, sources?)`, `fetchFollows(pubkey)`, `PeopleSources`: people the user knows and follows first, then found by name; `<str-people-search>` picks one
 
 **Payments** (see [plugin-payment](../plugin-payment/README.md), [plugin-qr](../plugin-qr/README.md))
 
 - `qrSvg(text, options?)`: a QR code as SVG, made locally; `isQrPayload(text)`, `QR_SCHEMES`
-- Methods: `detectPayment(text)`, `paymentMethods()`, `registerPaymentMethod(method)`,
-  `PaymentMethod`, `DetectedPayment`; `bitcoinAddress(text)`
-- Lightning: `parseLightningTarget(text)`, `lightningAddressUrl(address)`,
-  `resolvePayee(text, owner, deps)`, `requestPayment(payee, request, deps)`,
-  `findZapReceipt(payee, payment, deps)`, `canZap(payee)`, `fetchPayParams(url)`,
-  `requestInvoice(params, amountMsat, options)`, `buildZapRequest(options)`,
-  `isZapReceiptFor(receipt, check)`, `bolt11AmountMsat(invoice)`, `hasWebln()`,
-  `payWithWebln(invoice)`, `LightningTarget`, `Payee`, `Payment`
+- Methods: `detectPayment(text)`, `paymentMethods()`, `registerPaymentMethod(method)`, `PaymentMethod`, `DetectedPayment`; `bitcoinAddress(text)`
+- Lightning: `parseLightningTarget(text)`, `lightningAddressUrl(address)`, `resolvePayee(text, owner, deps)`, `requestPayment(payee, request, deps)`, `findZapReceipt(payee, payment, deps)`, `canZap(payee)`, `fetchPayParams(url)`, `requestInvoice(params, amountMsat, options)`, `buildZapRequest(options)`, `isZapReceiptFor(receipt, check)`, `bolt11AmountMsat(invoice)`, `hasWebln()`, `payWithWebln(invoice)`, `LightningTarget`, `Payee`, `Payment`
 
 **Date field** (see [plugin-date](../plugin-date/README.md))
 
-- `datePlugin`, `formatDateValue(value, locale?)`, `dateValueFromTags(tags, tagName?)`,
-  `dayNumbers(value, precision)`, `DateValue`
-- `guessTimeZone({ country?, lat?, lon? })`, `guessTimeZoneOfTags(tags)`: the zone of a timed
-  event that doesn't say its own, from its country and geohash (offline)
+- `datePlugin`, `formatDateValue(value, locale?)`, `dateValueFromTags(tags, tagName?)`, `dayNumbers(value, precision)`, `DateValue`
+- `guessTimeZone({ country?, lat?, lon? })`, `guessTimeZoneOfTags(tags)`: the zone of a timed event that doesn't say its own, from its country and geohash (offline)
 - `ALL_DAY_EVENT_KIND` (31922), `TIMED_EVENT_KIND` (31923)
 
 **Articles** (NIP-23, see [article](../article/README.md))
 
-- `renderMarkdown(text)`: Markdown as safe HTML (raw HTML shown as text, no script links), as
-  `<str-markdown-view>` shows it
-- `formatMarkdown({ text, start, end }, format)`: a text box's selection made bold, italic, … in
-  Markdown (or not anymore); `shortcutFormat(keyEvent)` gives the format of Ctrl/⌘ B, I, E, K, Shift X
-- `MARKDOWN_FORMATS`, `MARKDOWN_FORMAT_INFO`, `DEFAULT_MARKDOWN_TOOLBAR_MESSAGES`: the formats, each
-  one's icon, shortcut and group, and their names, for a toolbar of your own (`<str-markdown-toolbar>`
-  is the elements' one)
+- `renderMarkdown(text)`: Markdown as safe HTML (raw HTML shown as text, no script links), as `<str-markdown-view>` shows it
+- `formatMarkdown({ text, start, end }, format)`: a text box's selection made bold, italic, … in Markdown (or not anymore); `shortcutFormat(keyEvent)` gives the format of Ctrl/⌘ B, I, E, K, Shift X
+- `MARKDOWN_FORMATS`, `MARKDOWN_FORMAT_INFO`, `DEFAULT_MARKDOWN_TOOLBAR_MESSAGES`: the formats, each one's icon, shortcut and group, and their names, for a toolbar of your own (`<str-markdown-toolbar>` is the elements' one)
 
-- `ARTICLE_MANIFEST`: a long-form article (kind 30023): title, summary, image, Markdown text,
-  topics, `published_at` (the first publishing, kept by edits)
-- `<str-article address>`: one article by address, formatted (also how a post linking one
-  shows it); `thread` for its comments and reactions
-- `articleFilter({ authors?, topics?, limit? })`, `articleCard(event)`, `isArticleAddress`,
-  `ARTICLE_KIND`
-- `<str-post-address address .manifest>` (web): any addressable event by address, shown with a
-  manifest; `thread`, `editable`, `hide-sections`
+- `ARTICLE_MANIFEST`: a long-form article (kind 30023): title, summary, image, Markdown text, topics, `published_at` (the first publishing, kept by edits)
+- `<str-article address>`: one article by address, formatted (also how a post linking one shows it); `thread` for its comments and reactions
+- `articleFilter({ authors?, topics?, limit? })`, `articleCard(event)`, `isArticleAddress`, `ARTICLE_KIND`
+- `<str-post-address address .manifest>` (web): any addressable event by address, shown with a manifest; `thread`, `editable`, `hide-sections`
 
 **Calendars** (NIP-52, see [calendar](../calendar/README.md))
 
 - `CALENDAR_EVENT_MANIFEST`: calendar event, all-day or timed by publish format
-- Agenda: `agendaFilters(query)` (an agenda's relay filters), `agendaFilter(window)`,
-  `groupEventsByDay(events, window)`, `eventTiming(event)`, `eventDates(timing, tzid?)`,
-  `eventTimeZone(event, window)` (with the window's `eventZones`, events in their own zone, or
-  the one guessed from their place),
-  `windowDates(window)`, `shiftWindow(window, steps)`, `AgendaWindow`
+- Agenda: `agendaFilters(query)` (an agenda's relay filters), `agendaFilter(window)`, `groupEventsByDay(events, window)`, `eventTiming(event)`, `eventDates(timing, tzid?)`, `eventTimeZone(event, window)` (with the window's `eventZones`, events in their own zone, or the one guessed from their place), `windowDates(window)`, `shiftWindow(window, steps)`, `AgendaWindow`
 - Months: `monthWindow(month)`, `monthGrid(month)`, `shiftMonth(month, steps)`, `formatMonth(month)`
-- RSVP (kind 31925): `fetchRsvps(addresses)`, `publishRsvp(address, status)`,
-  `summarizeRsvps(events, address)`, `rsvpEvent(address, status, pubkey)`, `RsvpStatus`;
-  `rsvpsByFilter(pubkey)`, `fetchRsvpsBy(pubkey)`, `answersByAddress(events)`: one person's answers
-  by event address
-- Calendars (kind 31924): `fetchCalendarItems(address)` (a calendar's event addresses),
-  `calendarEventFilters(addresses)`; edited with the list functions and `{ listKind: CALENDAR_LISTS }`
-- iCalendar: `eventsToIcs(events, name?)`, `icsToDrafts(text)` (an `.ics` file as drafts for
-  CALENDAR_EVENT_MANIFEST, d-tag `ics:<UID>`), `icsDTag(uid)`, `fetchEventsAsIcs(addresses)` (linked pages, e.g. performers, as names), `fetchIcsRefs(addresses)`
-- Duplicates: `similarEvents(draft, events)`, `titleSimilarity(a, b)`; events imported from the same
-  page: `importedFilter(urls)` (relays by `#r`), `fromSource(events, url)` (NIP-48 proxy or link)
-- Sharing: `agendaWindowFor(from, days, tzid, view)` (an agenda element's window),
-  `agendaSummary(events, window)`, `agendaText(events, window, { title, link })` (a message),
-  `agendaImage(summary, { title, footer, dark })` (a PNG), `drawAgendaImage` (the canvas)
+- RSVP (kind 31925): `fetchRsvps(addresses)`, `publishRsvp(address, status)`, `summarizeRsvps(events, address)`, `rsvpEvent(address, status, pubkey)`, `RsvpStatus`; `rsvpsByFilter(pubkey)`, `fetchRsvpsBy(pubkey)`, `answersByAddress(events)`: one person's answers by event address
+- Calendars (kind 31924): `fetchCalendarItems(address)` (a calendar's event addresses), `calendarEventFilters(addresses)`; edited with the list functions and `{ listKind: CALENDAR_LISTS }`
+- iCalendar: `eventsToIcs(events, name?)`, `icsToDrafts(text)` (an `.ics` file as drafts for CALENDAR_EVENT_MANIFEST, d-tag `ics:<UID>`), `icsDTag(uid)`, `fetchEventsAsIcs(addresses)` (linked pages, e.g. performers, as names), `fetchIcsRefs(addresses)`
+- Duplicates: `similarEvents(draft, events)`, `titleSimilarity(a, b)`; events imported from the same page: `importedFilter(urls)` (relays by `#r`), `fromSource(events, url)` (NIP-48 proxy or link)
+- Sharing: `agendaWindowFor(from, days, tzid, view)` (an agenda element's window), `agendaSummary(events, window)`, `agendaText(events, window, { title, link })` (a message), `agendaImage(summary, { title, footer, dark })` (a PNG), `drawAgendaImage` (the canvas)
 
 **NIP-19**
 
@@ -343,308 +271,174 @@ uses it.
 
 **Imported events (NIP-48)**
 
-- `proxyTag(id, protocol?)`: `["proxy", <id>, "web" | "activitypub" | "rss" | "atproto"]`, marking an
-  event as coming from elsewhere; `proxyOf(tags)`: its `{ id, protocol }`; `sourceUrl(source)`: a link
-  a browser opens; `siteOf(url)`: `facebook.com`. `<str-post-view>` shows "Imported from <site>"
-  (`messages.importedFrom`)
+- `proxyTag(id, protocol?)`: `["proxy", <id>, "web" | "activitypub" | "rss" | "atproto"]`, marking an event as coming from elsewhere; `proxyOf(tags)`: its `{ id, protocol }`; `sourceUrl(source)`: a link a browser opens; `siteOf(url)`: `facebook.com`.
+  `<str-post-view>` shows "Imported from <site>" (`messages.importedFrom`)
 
 **Signing & Relays**
 
-- `signEvent`, `signAndPublish`, `publishToRelay`, `publishToRelays` (`signAndPublish` without
-  relays publishes to `getPublishRelays` of the signer's pubkey). `publishToRelays` resolves as soon
-  as one relay accepted the event; the other relays keep going, and its `all` resolves with every
-  relay's answer
-- `RELAYS_PENDING_EVENT` (`'stufftr:relays-pending'`): `window` gets it while events are still
-  being sent to relays and when the last send ends (detail `{ pending, sent, failed }`);
-  `getRelaysPending()` reads it. `<str-activity>` shows it
-- `knownPublicKey()`: who is signed in as far as the app knows, without asking the signer (set by
-  `getPublicKey`'s answer, nostr-login's `nlAuth`, or the app: `setKnownPublicKey(pubkey)`);
-  `onKnownPublicKeyChange(listener)`, `KNOWN_PUBKEY_EVENT`. `<str-rsvp>` marks the user's answer by it
+- `signEvent`, `signAndPublish`, `publishToRelay`, `publishToRelays` (`signAndPublish` without relays publishes to `getPublishRelays` of the signer's pubkey).
+  `publishToRelays` resolves as soon as one relay accepted the event; the other relays keep going, and its `all` resolves with every relay's answer
+- `RELAYS_PENDING_EVENT` (`'stufftr:relays-pending'`): `window` gets it while events are still being sent to relays and when the last send ends (detail `{ pending, sent, failed }`); `getRelaysPending()` reads it.
+  `<str-activity>` shows it
+- `knownPublicKey()`: who is signed in as far as the app knows, without asking the signer (set by `getPublicKey`'s answer, nostr-login's `nlAuth`, or the app: `setKnownPublicKey(pubkey)`); `onKnownPublicKeyChange(listener)`, `KNOWN_PUBKEY_EVENT`.
+  `<str-rsvp>` marks the user's answer by it
 - `getPublicKey` (gives up after `PUBKEY_TIMEOUT_MS`, 30 s, when the signer doesn't answer: `isSignerTimeout(error)`), `hasNostrSigner`, `fetchEvents`, `fetchEventsFromRelay`, `relaysSeenOn(id)` (the relays an event was fetched from this session)
-- Loading: one shared connection per relay, for reading and publishing (on applesauce-relay); a
-  relay that asks for a login gets one on a connection of its own per account. Every event fetched is kept for the session
-  (`cachedEvents(filters)`, `clearEventCache()`). `fetchEvents` answers from that cache first and
-  still asks the relays (newer and more events follow through `onUpdate`); `waitForAll` ends when every
-  relay answered or `settleMs` (2.5 s) after the first did, `complete: true` waits for every relay
-  (for reads a write builds on, e.g. a list or a page's newest version)
-- Read sources: `addReadSource({ name, query, keep? })` adds a store every `fetchEvents` also
-  asks beside the relays (offline: alone) and that keeps what relays return and the user
-  publishes; `sourcesFoundIn(id)` names the sources an event came from. `@stufftr/local`'s
-  `readThrough(store)` adds an event store this way
-- Offline cache: `startOfflineCache({ plan?, precache?, budget?, name? })` keeps in IndexedDB what
-  the user reads (their own events, what they answered, the people they follow; `plan.kinds`
-  narrows it to the app's kinds), and every read goes through it, offline too. Loading the user's
-  own events ahead is off unless `precache` asks (on wifi by default). Returns
-  `{ store, budget, setBudget, precache, stop }`. Also `cacheStore`, `indexedDbCache`,
-  `precacheOwnEvents`, `KeepPlan` (see `@stufftr/local`)
-- Sync between the user's devices, in `split/sync.js` only ([Sync from the CDN](#sync-from-the-cdn)):
-  `startEvolustrSync(options?)`, `watchSignIn`, `whoIsSignedIn`, `DEFAULT_SYNC_PARTS`, `evoluItemStore`, `evoluSettingsStore`,
-  `localSyncSchema` and `<str-post-sync>` (see `@stufftr/local/evolustr`)
-- Private spaces, posts only a group can read: `addSpace`, `spaces`, `spaceOf`, `publishToSpace`,
-  `makePublic`; `evoluRows`, `openSpaceDatabase` and `spaceRows` in `split/sync.js` (see
-  [@stufftr/local](../local/README.md#private-spaces))
-- Storage budget: `applyBudget(store, budget)`, `budgetFromQuota(quota)` (the default: a share of
-  the browser's quota) (`startOfflineCache({ budget })` applies it; `<str-post-storage>` shows
-  it and lets the user change it)
-- Relay health: `runRelayHealth(store, pubkey)`, `healthCheckDue`, `planReupload(report, { relays? })`,
-  `reupload(plan)` (shown by `<str-post-relay-health>`)
+- Loading: one shared connection per relay, for reading and publishing (on applesauce-relay); a relay that asks for a login gets one on a connection of its own per account.
+  Every event fetched is kept for the session (`cachedEvents(filters)`, `clearEventCache()`).
+  `fetchEvents` answers from that cache first and still asks the relays (newer and more events follow through `onUpdate`); `waitForAll` ends when every relay answered or `settleMs` (2.5 s) after the first did, `complete: true` waits for every relay (for reads a write builds on, e.g. a list or a page's newest version)
+- Read sources: `addReadSource({ name, query, keep? })` adds a store every `fetchEvents` also asks beside the relays (offline: alone) and that keeps what relays return and the user publishes; `sourcesFoundIn(id)` names the sources an event came from.
+  `@stufftr/local`'s `readThrough(store)` adds an event store this way
+- Offline cache: `startOfflineCache({ plan?, precache?, budget?, name? })` keeps in IndexedDB what the user reads (their own events, what they answered, the people they follow; `plan.kinds` narrows it to the app's kinds), and every read goes through it, offline too.
+  Loading the user's own events ahead is off unless `precache` asks (on wifi by default).
+  Returns `{ store, budget, setBudget, precache, stop }`.
+  Also `cacheStore`, `indexedDbCache`, `precacheOwnEvents`, `KeepPlan` (see `@stufftr/local`)
+- Sync between the user's devices, in `split/sync.js` only ([Sync from the CDN](#sync-from-the-cdn)): `startEvolustrSync(options?)`, `watchSignIn`, `whoIsSignedIn`, `DEFAULT_SYNC_PARTS`, `evoluItemStore`, `evoluSettingsStore`, `localSyncSchema` and `<str-post-sync>` (see `@stufftr/local/evolustr`)
+- Private spaces, posts only a group can read: `addSpace`, `spaces`, `spaceOf`, `publishToSpace`, `makePublic`; `evoluRows`, `openSpaceDatabase` and `spaceRows` in `split/sync.js` (see [@stufftr/local](../local/README.md#private-spaces))
+- Storage budget: `applyBudget(store, budget)`, `budgetFromQuota(quota)` (the default: a share of the browser's quota) (`startOfflineCache({ budget })` applies it; `<str-post-storage>` shows it and lets the user change it)
+- Relay health: `runRelayHealth(store, pubkey)`, `healthCheckDue`, `planReupload(report, { relays? })`, `reupload(plan)` (shown by `<str-post-relay-health>`)
 - `getUserRelays`, `getDefaultRelays`
-- `setDryRun(on)`, `isDryRun()`: test mode. Events are still signed, but publishing only logs them
-  (every relay reports success), and reads (`fetchEvents`, feeds, pickers) also return logged
-  events that match. `getDryRunEntries()` lists `{ event, relays }` newest first,
-  `clearDryRunEntries()` empties the log, `removeDryRunEntries(ids)` removes some; `window` fires
-  `DRY_RUN_CHANGE_EVENT` (`'stufftr:dry-run'`, detail `{ enabled, entries }`) on every change.
+- `setDryRun(on)`, `isDryRun()`: test mode.
+  Events are still signed, but publishing only logs them (every relay reports success), and reads (`fetchEvents`, feeds, pickers) also return logged events that match.
+  `getDryRunEntries()` lists `{ event, relays }` newest first, `clearDryRunEntries()` empties the log, `removeDryRunEntries(ids)` removes some; `window` fires `DRY_RUN_CHANGE_EVENT` (`'stufftr:dry-run'`, detail `{ enabled, entries }`) on every change.
   The log is kept in the browser (localStorage, the newest 300 entries), so a reload keeps it.
   Blossom media uploads are not affected.
-- Publishing logged events for real (they're signed, so they go as they are): `dryRunEvents()`
-  (the log, each event once with all its relays), `dryRunBundle(id)` (a logged post and the
-  logged events it links by `a`/`A`/`e`/`E` tags, transitively), `newerOnRelays(entries)` (ids
-  that relays have in a newer version), `publishDryRunEntries(entries, fallbackRelays?)` (sends
-  them, linked events first, also in test mode; removes the published ones from the log;
-  `DryRunPublishResult[]`). `publishToRelay(s)` take `{ ignoreDryRun: true }` for the same.
-  `publishSignedEvents(entries, { fallbackRelays?, ignoreDryRun? })` sends any signed events
-  that way; `setPublishCapture(handler?)` hands every publish to `handler` instead of the relays
-  (the outbox's capture)
+- Publishing logged events for real (they're signed, so they go as they are): `dryRunEvents()` (the log, each event once with all its relays), `dryRunBundle(id)` (a logged post and the logged events it links by `a`/`A`/`e`/`E` tags, transitively), `newerOnRelays(entries)` (ids that relays have in a newer version), `publishDryRunEntries(entries, fallbackRelays?)` (sends them, linked events first, also in test mode; removes the published ones from the log; `DryRunPublishResult[]`).
+  `publishToRelay(s)` take `{ ignoreDryRun: true }` for the same.
+  `publishSignedEvents(entries, { fallbackRelays?, ignoreDryRun? })` sends any signed events that way; `setPublishCapture(handler?)` hands every publish to `handler` instead of the relays (the outbox's capture)
 - `resolvePeople(source, { relays?, onChange? })`: the pubkeys of a people source: pubkeys, and addresses of lists of people (NIP-51), united
-- `fetchUserRelays(pubkeys, relays?)`: the NIP-65 relays of one or more users plus `relays`
-  (default: `DEFAULT_RELAYS`); falls back to `relays` when no list is found
+- `fetchUserRelays(pubkeys, relays?)`: the NIP-65 relays of one or more users plus `relays` (default: `DEFAULT_RELAYS`); falls back to `relays` when no list is found
 - `getPublishRelays(pubkey, relays?)`: where to publish: the signer's write relays, the user's NIP-65 write relays and `relays` (default: `DEFAULT_RELAYS`)
-- `SIGNING_EVENT` (`'stufftr:signing'`): `window` gets it when `signEvent` starts or stops waiting
-  for the signer (detail `{ pending, kind? }`, `pending` 0 when done), e.g. to show "waiting for
-  approval"; the composer uses it
-- `fetchProfile(pubkey, { relays?, hints? })`, `fetchProfiles(pubkeys, { relays?, hints? })`: user
-  profiles (newest kind 0) from `relays` (default: `DEFAULT_RELAYS`), the `INDEXER_RELAYS`
-  (`wss://purplepag.es`) and up to 4 `hints` (e.g. an `nprofile`'s relays). Shared cache:
-  lookups in one tick go out as one request, a pubkey being fetched isn't asked for twice, and
-  one that wasn't found is tried again next time. `getCachedProfile(pubkey)` reads the cache.
+- `SIGNING_EVENT` (`'stufftr:signing'`): `window` gets it when `signEvent` starts or stops waiting for the signer (detail `{ pending, kind? }`, `pending` 0 when done), e.g. to show "waiting for approval"; the composer uses it
+- `fetchProfile(pubkey, { relays?, hints? })`, `fetchProfiles(pubkeys, { relays?, hints? })`: user profiles (newest kind 0) from `relays` (default: `DEFAULT_RELAYS`), the `INDEXER_RELAYS` (`wss://purplepag.es`) and up to 4 `hints` (e.g. an `nprofile`'s relays).
+  Shared cache: lookups in one tick go out as one request, a pubkey being fetched isn't asked for twice, and one that wasn't found is tried again next time.
+  `getCachedProfile(pubkey)` reads the cache.
   The view and feed use them for author and mention names
 
 **Background activity**
 
-- `<str-activity>`: uploads with their progress and relay sends still running, in a corner of the
-  page, which stays usable. Added to the page by itself when something starts; place one yourself
-  (e.g. inside your `dark` container) to choose where it lives. While relay sends run, leaving the
-  page asks first (`beforeunload`; mobile browsers may not ask)
-- `startActivity(label, { detail?, blocksPublish?, warnOnLeave?, hidden?, cancel? })` →
-  `{ update({ label, detail, progress }), done(label?), fail(detail) }`, `getActivities()`,
-  `subscribeActivities(listener)`, `dismissActivity(id)`: report your own background work to it.
-  `blocksPublish`: the composer waits for it before publishing (an upload whose link goes into the
-  form) and stops if it failed; `warnOnLeave`: the browser asks before the user leaves the page
-  while it runs (relay sends have it); `hidden`: not listed, for a component showing it itself;
-  `cancel`: shown as ✕ while it runs; your code aborts and calls `dismissActivity(id)`, and a
-  dismissed publish blocker no longer holds publishing.
-- `onSignInNeeded((reason) => …)`: called when an upload or the composer needs a signed-in user and
-  there's none (`reason`: `'upload'` or `'publish'`), e.g. to open your signer's login;
-  `requestSignIn(reason)` asks for it from your own code.
+- `<str-activity>`: uploads with their progress and relay sends still running, in a corner of the page, which stays usable.
+  Added to the page by itself when something starts; place one yourself (e.g. inside your `dark` container) to choose where it lives.
+  While relay sends run, leaving the page asks first (`beforeunload`; mobile browsers may not ask)
+- `startActivity(label, { detail?, blocksPublish?, warnOnLeave?, hidden?, cancel? })` → `{ update({ label, detail, progress }), done(label?), fail(detail) }`, `getActivities()`, `subscribeActivities(listener)`, `dismissActivity(id)`: report your own background work to it.
+  `blocksPublish`: the composer waits for it before publishing (an upload whose link goes into the form) and stops if it failed; `warnOnLeave`: the browser asks before the user leaves the page while it runs (relay sends have it); `hidden`: not listed, for a component showing it itself; `cancel`: shown as ✕ while it runs; your code aborts and calls `dismissActivity(id)`, and a dismissed publish blocker no longer holds publishing.
+- `onSignInNeeded((reason) => …)`: called when an upload or the composer needs a signed-in user and there's none (`reason`: `'upload'` or `'publish'`), e.g. to open your signer's login; `requestSignIn(reason)` asks for it from your own code.
   `publishBlockers()`, `waitForPublishBlockers()`: what the composer waits for
-- `DEFAULT_ACTIVITY_MESSAGES`, `setActivityMessages(messages)`: its text;
-  `DEFAULT_MEDIA_MESSAGES`, `setMediaMessages(messages)`: the media upload's text (Add media, photo
-  quality, progress, retries)
-- Uploads go to the user's Blossom servers (their kind 10063 list), then a field's
-  `blossomServers`, then nostr.build (NIP-98): the next server is tried when one refuses or fails.
-  A Blossom upload is authorized once per file (a kind 24242 event for its hash), so its retries
-  don't ask the signer again. Location and other metadata are removed from JPEG photos first,
-  unless the field keeps them (`keepMetadata: true`).
-  `uploadMedia(file, { config })` does the same from your own code and returns what's known about
-  the file (url, type, sha256, size, dim); `fetchBlossomServers(pubkey)` reads a user's servers.
-- Uploads cope with a bad connection: one with no progress for 30 s is aborted, and failed
-  uploads (no connection, stalled, server error) are tried twice more, after 3 s and 10 s or
-  once the browser is back online; with nostr.build each try signs a new NIP-98 token, so a remote
-  signer may ask again. Running uploads can be cancelled (✕), and publishing then goes on without
-  them
-- Images from a Blossom server that fail to load are tried on the author's other servers by their
-  hash
-- Upload later: the media field's "Upload later, on wifi" (offered in a composer with
-  `upload-later`, or in every composer after `setComposerDefaults({ uploadLater: true })`, unless the field sets `uploadLater: false`; remembered in the browser) prepares a
-  photo instead of uploading it: shrunk, hashed, its Blossom authorization signed for 7 days, its
-  final URL known (a Blossom server's: the user's first, else the field's). Without a Blossom
-  server (nostr.build chooses the URL) the photo gets a placeholder URL (`pending:<sha256>.<ext>`)
-  and nothing is signed: the post is queued unsigned and signed once the photos are up (the
-  signer is asked then). Publishing queues the post with its files in the outbox
-  (`<str-post-outbox>`, composer event `str-post-queued`), which uploads them on wifi or on
-  "Upload now" and publishes the post after. `prepareUploadLater(file, config)` and `uploadPrepared(upload, file)`
-  (the outbox's upload job, registered by the media plugin) do it from your own code
+- `DEFAULT_ACTIVITY_MESSAGES`, `setActivityMessages(messages)`: its text; `DEFAULT_MEDIA_MESSAGES`, `setMediaMessages(messages)`: the media upload's text (Add media, photo quality, progress, retries)
+- Uploads go to the user's Blossom servers (their kind 10063 list), then a field's `blossomServers`, then nostr.build (NIP-98): the next server is tried when one refuses or fails.
+  A Blossom upload is authorized once per file (a kind 24242 event for its hash), so its retries don't ask the signer again.
+  Location and other metadata are removed from JPEG photos first, unless the field keeps them (`keepMetadata: true`).
+  `uploadMedia(file, { config })` does the same from your own code and returns what's known about the file (url, type, sha256, size, dim); `fetchBlossomServers(pubkey)` reads a user's servers.
+- Uploads cope with a bad connection: one with no progress for 30 s is aborted, and failed uploads (no connection, stalled, server error) are tried twice more, after 3 s and 10 s or once the browser is back online; with nostr.build each try signs a new NIP-98 token, so a remote signer may ask again.
+  Running uploads can be cancelled (✕), and publishing then goes on without them
+- Images from a Blossom server that fail to load are tried on the author's other servers by their hash
+- Upload later: the media field's "Upload later, on wifi" (offered in a composer with `upload-later`, or in every composer after `setComposerDefaults({ uploadLater: true })`, unless the field sets `uploadLater: false`; remembered in the browser) prepares a photo instead of uploading it: shrunk, hashed, its Blossom authorization signed for 7 days, its final URL known (a Blossom server's: the user's first, else the field's).
+  Without a Blossom server (nostr.build chooses the URL) the photo gets a placeholder URL (`pending:<sha256>.<ext>`) and nothing is signed: the post is queued unsigned and signed once the photos are up (the signer is asked then).
+  Publishing queues the post with its files in the outbox (`<str-post-outbox>`, composer event `str-post-queued`), which uploads them on wifi or on "Upload now" and publishes the post after.
+  `prepareUploadLater(file, config)` and `uploadPrepared(upload, file)` (the outbox's upload job, registered by the media plugin) do it from your own code
 
 **Shared into a composer**
 
-- `addFilesToComposer(composer, files)`: files into the composer's media field, as if dropped (e.g.
-  shared from another app); false when its manifest has none
-- `composer.restart(prefill?)`: starts the form again from `prefill` (another preset, a new
-  share); a plain `prefill` change keeps what the user typed
-- Post presets ([@stufftr/posts](../posts/README.md#post-presets)): a post type and the
-  composer's attributes under a name. `newPreset`, `duplicatePreset`, `validatePreset`,
-  `presetFromForm`, `sharedFormData`, `presetFormData`, `settingsPresetStore(settings)` (on
-  `localStorageSettings()` for this device, or a sync's `settings`), `presetSyncPart(label?)` (with
-  `split/sync.js`)
-- `applyPreset(composer, preset?, shared?)`: sets a composer up as a preset says (none: back as
-  it was): its post type, its attributes, and a new start with the preset's values and what was
-  shared (not into fixed fields)
-- `composerOptionsManifest(postType?)`: the composer's attributes as a manifest, read from the
-  component itself (an attribute added later shows up by itself): a checkbox per yes/no one, a text
-  input per text one, a list one per line, and with a post type a "Fixed" and "Hidden" checkbox
-  per field of it; per-post ones stay out (`NOT_PRESET_OPTIONS`). Show it with
-  `<str-post-fields>`; `composerOptionsFromForm(value)` and `composerOptionsToForm(options)` turn
-  its values into a preset's `composer` and back. Labels: `COMPOSER_OPTION_LABELS`, else the
-  attribute's name. `STANDARD_KIND1_POST_MANIFEST`: the plain note's manifest
+- `addFilesToComposer(composer, files)`: files into the composer's media field, as if dropped (e.g. shared from another app); false when its manifest has none
+- `composer.restart(prefill?)`: starts the form again from `prefill` (another preset, a new share); a plain `prefill` change keeps what the user typed
+- Post presets ([@stufftr/posts](../posts/README.md#post-presets)): a post type and the composer's attributes under a name.
+  `newPreset`, `duplicatePreset`, `validatePreset`, `presetFromForm`, `sharedFormData`, `presetFormData`, `settingsPresetStore(settings)` (on `localStorageSettings()` for this device, or a sync's `settings`), `presetSyncPart(label?)` (with `split/sync.js`)
+- `applyPreset(composer, preset?, shared?)`: sets a composer up as a preset says (none: back as it was): its post type, its attributes, and a new start with the preset's values and what was shared (not into fixed fields)
+- `composerOptionsManifest(postType?)`: the composer's attributes as a manifest, read from the component itself (an attribute added later shows up by itself): a checkbox per yes/no one, a text input per text one, a list one per line, and with a post type a "Fixed" and "Hidden" checkbox per field of it; per-post ones stay out (`NOT_PRESET_OPTIONS`).
+  Show it with `<str-post-fields>`; `composerOptionsFromForm(value)` and `composerOptionsToForm(options)` turn its values into a preset's `composer` and back.
+  Labels: `COMPOSER_OPTION_LABELS`, else the attribute's name.
+  `STANDARD_KIND1_POST_MANIFEST`: the plain note's manifest
 
 **Installable app** (`split/pwa.js`; [@stufftr/pwa](../pwa/README.md))
 
-- `registerServiceWorker(url?)`, `pwaUpdates()`, `onShare(listener)`, `takeSharedPayload()`,
-  `shareIntoPage(payload)`, `SHARE_EVENT`, `sharedText`, `sharedLinks`, `isEmptyShare`,
-  `installState()`, `promptInstall()`, `isStandalone()`, `buildWebManifest`, `shareTargetEntry`,
-  `themeColorMeta`, `DEFAULT_INSTALL_MESSAGES`, `DEFAULT_UPDATE_MESSAGES`, `DEFAULT_OFFLINE_MESSAGES`
-- `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`:
-  `importScripts('https://stufftr-org.github.io/kit/pwa-sw.js')`, then
-  `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see
-  `examples/pwa-share`)
+- `registerServiceWorker(url?)`, `pwaUpdates()`, `onShare(listener)`, `takeSharedPayload()`, `shareIntoPage(payload)`, `SHARE_EVENT`, `sharedText`, `sharedLinks`, `isEmptyShare`, `installState()`, `promptInstall()`, `isStandalone()`, `buildWebManifest`, `shareTargetEntry`, `themeColorMeta`, `DEFAULT_INSTALL_MESSAGES`, `DEFAULT_UPDATE_MESSAGES`, `DEFAULT_OFFLINE_MESSAGES`
+- `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`: `importScripts('https://stufftr-org.github.io/kit/pwa-sw.js')`, then `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see `examples/pwa-share`)
 
 **Composer text**
 
-- `DEFAULT_COMPOSER_MESSAGES`: the composer's submit-area text (button, running step, errors); set
-  `composer.messages = { submit: '…' }` to override any of it
-- `DEFAULT_EDIT_MESSAGES`: the view's Edit button and edit form (e.g. the note that a non-author's
-  changes go out as a suggestion); set `view.messages` to override any of it
-- `DEFAULT_SUGGESTION_MESSAGES`: the view's list of others' suggested changes ("Show with this
-  change"), also through `view.messages`
-- `DEFAULT_FEED_MESSAGES`: the feed's text (loading, empty); set `feed.messages` to
-  override any of it
+- `DEFAULT_COMPOSER_MESSAGES`: the composer's submit-area text (button, running step, errors); set `composer.messages = { submit: '…' }` to override any of it
+- `DEFAULT_EDIT_MESSAGES`: the view's Edit button and edit form (e.g. the note that a non-author's changes go out as a suggestion); set `view.messages` to override any of it
+- `DEFAULT_SUGGESTION_MESSAGES`: the view's list of others' suggested changes ("Show with this change"), also through `view.messages`
+- `DEFAULT_FEED_MESSAGES`: the feed's text (loading, empty); set `feed.messages` to override any of it
 
 **Publishing a submitted post yourself** (composer without `auto-publish`)
 
-- `runBeforePublish(manifest, formData, { pubkey, publish, choices? })`: runs the publish actions
-  (e.g. the venue's wiki page; `publish` signs and publishes their events, each checked against the
-  action's output contract first), returns `{ tags, formData }`: tags for the post, and the form
-  data with each field's linked wiki page, to build the post again before signing
+- `runBeforePublish(manifest, formData, { pubkey, publish, choices? })`: runs the publish actions (e.g. the venue's wiki page; `publish` signs and publishes their events, each checked against the action's output contract first), returns `{ tags, formData }`: tags for the post, and the form data with each field's linked wiki page, to build the post again before signing
 - `withTags(bundle, tags)`: adds them to every event of the submitted bundle
-- `setConsentPolicy({ trusts(manifest, ref) })`: which manifests the app trusts; their settings that
-  send data elsewhere (upload servers, search relays) start ticked. Default: none (a general app)
+- `setConsentPolicy({ trusts(manifest, ref) })`: which manifests the app trusts; their settings that send data elsewhere (upload servers, search relays) start ticked.
+  Default: none (a general app)
 - `setConsentMessages({ [settingId]: { label?, withheld?, disabled? } })`: the consent tickboxes' text
-- `runAfterPublish(manifest, formData, { pubkey, events })`: once the post is published, runs plugins'
-  after-publish steps (e.g. the list field saving the venue to lists) with the form data
-  `runBeforePublish` returned; returns the errors of those that failed
-- `extractPrefillFromEvent(event, manifest)`: an event's values as form data, to edit it in a
-  composer (`prefill`, with the event's `dTag`)
-- `rawEventData(event, relays?)`: what a post's "⋯" menu (`<str-post-menu>`) copies and shows:
-  npub, kind, d tag, tags, naddr/nevent with relay hints, the relays it was found on
-  (`relaysSeenOn(id)`), JSON, signature; `eventTitle(event)` a short name for lists (title,
-  name, d tag or text)
+- `runAfterPublish(manifest, formData, { pubkey, events })`: once the post is published, runs plugins' after-publish steps (e.g. the list field saving the venue to lists) with the form data `runBeforePublish` returned; returns the errors of those that failed
+- `extractPrefillFromEvent(event, manifest)`: an event's values as form data, to edit it in a composer (`prefill`, with the event's `dTag`)
+- `rawEventData(event, relays?)`: what a post's "⋯" menu (`<str-post-menu>`) copies and shows: npub, kind, d tag, tags, naddr/nevent with relay hints, the relays it was found on (`relaysSeenOn(id)`), JSON, signature; `eventTitle(event)` a short name for lists (title, name, d tag or text)
 
 **Posts without the components** (see [@stufftr/posts](../posts/README.md))
 
-- `validateAndCoordinate`, `publishWithHooks`, `signAndPublishBundle`, `DEFAULT_PUBLISH_MESSAGES`,
-  `PublishMessages`: publishing a post made with a manifest
-- `advancedMode()`, `setAdvancedMode(on)`, `onAdvancedModeChange(listener)`: the device's advanced
-  mode, which every composer follows (manifests may publish any kind); `DEFAULT_ADVANCED_MODE_MESSAGES`:
-  a switch's text and the warning to show before turning it on
-- `buildReply`, `ReplyTarget`, `buildReplyTarget`, `buildThreads`, `FeedThread`,
-  `buildReactionEvent`, `publishReaction`: replies, threads, reactions
+- `validateAndCoordinate`, `publishWithHooks`, `signAndPublishBundle`, `DEFAULT_PUBLISH_MESSAGES`, `PublishMessages`: publishing a post made with a manifest
+- `advancedMode()`, `setAdvancedMode(on)`, `onAdvancedModeChange(listener)`: the device's advanced mode, which every composer follows (manifests may publish any kind); `DEFAULT_ADVANCED_MODE_MESSAGES`: a switch's text and the warning to show before turning it on
+- `buildReply`, `ReplyTarget`, `buildReplyTarget`, `buildThreads`, `FeedThread`, `buildReactionEvent`, `publishReaction`: replies, threads, reactions
 - `buildFeedFilters`, `interactionFilters`, `fetchFeedEvents`: feeds and their interactions
 - `formatPrefillAsUpdateComment`, `appliedUpdates`: editing with update comments
 
 **Design system**: see [packages/ui](../ui/README.md)
 
-- `registerStyles(tag, css, { mode })`, `unstyled(tag?)`, `clearStyles(tag?)`: add CSS to a
-  component (or `'*'`, every component), or replace all its styles
-- `installTokens(document?)`: put the `--str-*` tokens into a document (components do it when they
-  connect)
-- `applyTheme(theme, target?)`, `parseTheme(value)`, `themeCss(theme, selector?)`, `designSystems`: a
-  [theme](../ui/README.md#themes) (design system, seed colors, font, roundness, …) on the page
+- `registerStyles(tag, css, { mode })`, `unstyled(tag?)`, `clearStyles(tag?)`: add CSS to a component (or `'*'`, every component), or replace all its styles
+- `installTokens(document?)`: put the `--str-*` tokens into a document (components do it when they connect)
+- `applyTheme(theme, target?)`, `parseTheme(value)`, `themeCss(theme, selector?)`, `designSystems`: a [theme](../ui/README.md#themes) (design system, seed colors, font, roundness, …) on the page
 - `setLocale(tag)`, `getLocale()`: the language of dates and of the wrapped components' own texts
 - `tokensCss()`, `primitivesCss()`, `uiCss()`: the token and primitive stylesheets as text
 - `resolveTokens(mode, overrides?)`: every token as a plain value (for canvas or other UI libraries)
 - `strClass`, `strPart`: the primitives' class names and the components' part names
 - `strIcons`, `NP_ICON_VIEW_BOX`, `iconSvg(name)`: the icon set's SVG paths (Material Symbols), their viewBox, and an icon's markup (class `str-icon`)
-- `<str-dialog heading open backdrop-close>`: a modal dialog with a title, Close and its children;
-  `showModal()`, `close()`, a `close` event; parts `dialog`, `header`, `button`
-- `<str-lightbox .slides>` with `open(index)`: photos and videos large, with previous/next
-  (buttons, arrow keys, swiping), full screen and close (the media gallery and `<str-media-view>`
-  open theirs in it; parts `dialog`, `button`)
+- `<str-dialog heading open backdrop-close>`: a modal dialog with a title, Close and its children; `showModal()`, `close()`, a `close` event; parts `dialog`, `header`, `button`
+- `<str-lightbox .slides>` with `open(index)`: photos and videos large, with previous/next (buttons, arrow keys, swiping), full screen and close (the media gallery and `<str-media-view>` open theirs in it; parts `dialog`, `button`)
 
 **Wiki (NIP-54)**: see [packages/wiki](../wiki/README.md)
 
 - `WIKI_KIND`, `DEFAULT_WIKI_RELAYS`, `STANDARD_WIKI_MANIFEST`
-- `manifestToWikiEvent`, `wikiEventToManifestData`, `unmappedTableRows`, `buildWikiATag`,
-  `extractExternalIds`, `externalIdLink`, `entityLinks`, `manifestLinks`, `normalizeDTag`
+- `manifestToWikiEvent`, `wikiEventToManifestData`, `unmappedTableRows`, `buildWikiATag`, `extractExternalIds`, `externalIdLink`, `entityLinks`, `manifestLinks`, `normalizeDTag`
 - `defaultResolver`, `collectEntityATags`, `fetchEntityVersions`, `checkEntityDTag`
-- `registerManifest`, `getManifest`, `resolveManifestRef`: entity manifests by id,
-  inline, or by a published manifest's `30078:` address
-- `pageLinkValue(page)`: a field value linking a wiki page (for a section's "Add"); the posts linking
-  a page come from `fetchSection` with `sectionTarget(versions)`
-- Sections (`view.sections` of a manifest, MANIFEST.md): `fetchSection(section, target)`,
-  `sectionFilters`, `matchesSection`, `sectionAggregates(section, events, manifest)`, `sectionRows`, `sectionTarget(events)`, `postSnippet(event)`;
-  `<str-post-sections .sections .target>` shows them (wiki pages and calendar events' pages do;
-  `hide-sections` hides them); `registerView({ id, target: { section: view }, tagName })` adds a view. With
-  `.manifest` (the page's or event's own), "Add" offers the pages its fields link (`add.also`) as
-  "Also show on" checkboxes: `loadAlsoLinks(section, manifest, address)`, `alsoLinkOptions`,
-  `alsoLinkTags(addresses)` (the composer's `extraTags`)
-- `selectedFormatFor(manifest, formData)`: the publish format the files picked choose (a format's
-  `select`, the plugins' `describeMedia`); the composer switches to it until the author picks one
-- `eventMedia(event)`, `mediaOfEvents(events)`: the photos and videos of posts, wherever their kind
-  keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the
-  posts referencing addresses or event ids (comments included); `<str-media-gallery>` shows their
-  media (a section's `gallery` view); a photo opens in `<str-lightbox>` (see the design system)
-- `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it
-  can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
-- Dashboards: `loadDashboard`, `loadDashboardJson`, `isDashboard`, `dashboardToEvent`,
-  `eventToDashboard`, `fetchDashboard(address, { relays })`, `DASHBOARD_TYPE_FILTER`, and the
-  components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see
-  [PLUGINS.md](../../PLUGINS.md#components)); texts `DEFAULT_DASHBOARD_MESSAGES`,
-  `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`
-- `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`);
-  `deploySite(files, options)` (see `@stufftr/nsite`)
-- An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a
-  manifest (in `<str-post-view>` and `<str-wiki-view>`, the list plugin's Save button) one at
-  `event-header` with `matches` (see [PLUGINS.md](../../PLUGINS.md))
+- `registerManifest`, `getManifest`, `resolveManifestRef`: entity manifests by id, inline, or by a published manifest's `30078:` address
+- `pageLinkValue(page)`: a field value linking a wiki page (for a section's "Add"); the posts linking a page come from `fetchSection` with `sectionTarget(versions)`
+- Sections (`view.sections` of a manifest, MANIFEST.md): `fetchSection(section, target)`, `sectionFilters`, `matchesSection`, `sectionAggregates(section, events, manifest)`, `sectionRows`, `sectionTarget(events)`, `postSnippet(event)`; `<str-post-sections .sections .target>` shows them (wiki pages and calendar events' pages do; `hide-sections` hides them); `registerView({ id, target: { section: view }, tagName })` adds a view.
+  With `.manifest` (the page's or event's own), "Add" offers the pages its fields link (`add.also`) as "Also show on" checkboxes: `loadAlsoLinks(section, manifest, address)`, `alsoLinkOptions`, `alsoLinkTags(addresses)` (the composer's `extraTags`)
+- `selectedFormatFor(manifest, formData)`: the publish format the files picked choose (a format's `select`, the plugins' `describeMedia`); the composer switches to it until the author picks one
+- `eventMedia(event)`, `mediaOfEvents(events)`: the photos and videos of posts, wherever their kind keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the posts referencing addresses or event ids (comments included); `<str-media-gallery>` shows their media (a section's `gallery` view); a photo opens in `<str-lightbox>` (see the design system)
+- `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
+- Pages of components (`dashboard`, #696): `<str-dashboard>`, `<str-dashboard-composer>`, `<str-render>`; `envelopeToEvent`, `eventToEnvelope`, `isPostType`, `loadForRender`, `loadManifestAt`, `fetchManifestAt`, `registerManifestAt`, and the components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see [PLUGINS.md](../../PLUGINS.md#components)); texts `DEFAULT_DASHBOARD_MESSAGES`, `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`
+- `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`); `deploySite(files, options)` (see `@stufftr/nsite`)
+- An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a manifest (in `<str-post-view>` and `<str-wiki-view>`, the list plugin's Save button) one at `event-header` with `matches` (see [PLUGINS.md](../../PLUGINS.md))
 - `searchEntities`, `entityTypeAffixes`
-- `setEntityPageHref((entity, manifest) => href)`: where an entity's own page opens in your app;
-  a post's view (`<str-wiki-entity-view>`, e.g. a gig's performers) links each page there ("Open page")
-- `entityJsonSchema(manifest)`, `resolveEntities(items, { entityManifest, relays })`: entities in form JSON
-  (name and links) and their wiki pages, found by link (`#i`) or name; the others as unlinked values
-- `createsPage(entity)`, `createEntityPage(entity, field)`: the picker's publish hook: an unlinked
-  entity's page is created when the post is published (ticked next to the publish button by
-  default when it has links), and the post links it
-- `withPageLinks(values, relays?)`: an edited event's picked entities with their own links (`i` tags)
-  back, from their pages, so removing one removes its links; the picker does it on edit
+- `setEntityPageHref((entity, manifest) => href)`: where an entity's own page opens in your app; a post's view (`<str-wiki-entity-view>`, e.g. a gig's performers) links each page there ("Open page")
+- `entityJsonSchema(manifest)`, `resolveEntities(items, { entityManifest, relays })`: entities in form JSON (name and links) and their wiki pages, found by link (`#i`) or name; the others as unlinked values
+- `createsPage(entity)`, `createEntityPage(entity, field)`: the picker's publish hook: an unlinked entity's page is created when the post is published (ticked next to the publish button by default when it has links), and the post links it
+- `withPageLinks(values, relays?)`: an edited event's picked entities with their own links (`i` tags) back, from their pages, so removing one removes its links; the picker does it on edit
 
 **Venues and the venue hub**
 
 - `searchNominatim`, `fetchOsmElement`, `findVenueEntity`, `syncVenueEntity`
-- `configureVenuePlugin({ googleMapsEmbedKey })`: the app's Google Maps Embed API key (free, restrict it to
-  your domain); venues with a Google link then show Google's place card (name, address, rating), loaded
-  when opened, nothing stored. Keep keys out of manifests: they're public on Nostr
-- `configureVenuePlugin({ createPages: false })`: publishing creates or updates no venue pages unless
-  the author ticks it (over manifests' `input.createPage`), e.g. for automatic imports; existing
-  pages are still linked
-- `configureVenuePlugin({ getGooglePlacesKey: async () => key })`: the user's Google Places API key, asked
-  only when a Google Maps short link (`maps.app.goo.gl`, what phones share) is pasted. The place is
-  searched by the share text's name and address (or a name the author types), the author picks among
-  several, and it's matched on OpenStreetMap like a long link. Only Google's place id is kept
-  (`i gplace:`); Google's point only centres the search and the map (Google's terms allow keeping
-  coordinates 30 days at most). The key is never stored, published or logged by stufftr. Also
-  `parseGoogleMapsUrl(text)` (a link or a share text), `lookUpShortLink(link)`,
-  `searchGooglePlaces(query, key)`, `googlePlaceIdForVenue(venue)`
+- `configureVenuePlugin({ googleMapsEmbedKey })`: the app's Google Maps Embed API key (free, restrict it to your domain); venues with a Google link then show Google's place card (name, address, rating), loaded when opened, nothing stored.
+  Keep keys out of manifests: they're public on Nostr
+- `configureVenuePlugin({ createPages: false })`: publishing creates or updates no venue pages unless the author ticks it (over manifests' `input.createPage`), e.g. for automatic imports; existing pages are still linked
+- `configureVenuePlugin({ getGooglePlacesKey: async () => key })`: the user's Google Places API key, asked only when a Google Maps short link (`maps.app.goo.gl`, what phones share) is pasted.
+  The place is searched by the share text's name and address (or a name the author types), the author picks among several, and it's matched on OpenStreetMap like a long link.
+  Only Google's place id is kept (`i gplace:`); Google's point only centres the search and the map (Google's terms allow keeping coordinates 30 days at most).
+  The key is never stored, published or logged by stufftr.
+  Also `parseGoogleMapsUrl(text)` (a link or a share text), `lookUpShortLink(link)`, `searchGooglePlaces(query, key)`, `googlePlaceIdForVenue(venue)`
 
 **Bookmark lists (NIP-51)**
 
-- `fetchMyLists({ relays? })`, `fetchLists(pubkey, { relays? })`: the bookmarks list (kind 10003, empty
-  until first used) and bookmark sets (kind 30003), without deleted ones
-- `addToList(list, item)`, `removeFromList(list, item)`, `createList({ title, description?, items? })`,
-  `deleteList(list)`: publish through the signer (test mode applies); they return a `Result`
-- `itemFor(addressOrId)`, `hasItem(list, item)`: wiki entities count as one item whichever author's
-  version was saved
-- `BOOKMARK_LISTS` (default), `CALENDAR_LISTS`, `ListKind`: pass `{ listKind }` to the functions above
-  for another kind of list, e.g. NIP-52 calendars (31924)
+- `fetchMyLists({ relays? })`, `fetchLists(pubkey, { relays? })`: the bookmarks list (kind 10003, empty until first used) and bookmark sets (kind 30003), without deleted ones
+- `addToList(list, item)`, `removeFromList(list, item)`, `createList({ title, description?, items? })`, `deleteList(list)`: publish through the signer (test mode applies); they return a `Result`
+- `itemFor(addressOrId)`, `hasItem(list, item)`: wiki entities count as one item whichever author's version was saved
+- `BOOKMARK_LISTS` (default), `CALENDAR_LISTS`, `ListKind`: pass `{ listKind }` to the functions above for another kind of list, e.g. NIP-52 calendars (31924)
 - `listField({ saveField, label })`: a `list` field for a manifest
-- `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items)`: what a `list` field saves
-  after publishing, and saving it (its `afterPublish` hook)
+- `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items)`: what a `list` field saves after publishing, and saving it (its `afterPublish` hook)
 
 **Manifest helpers (preload & cache)**
 
 - `fetchManifestByATag(aTag, relays?, fallbackToD?)` — Resolve a NIP-78 `a:` tag and return a `StoredManifest` (cached).
 - `fetchManifestsByATags(aTags[], relays?, fallbackToD?)` — Batch fetch many aTags.
-- `fetchManifestForEvent(event, { relays?, registered? })` — The manifest a post or wiki page was made
-  with: its `a` address, else by its manifest label (`registered(id)`, then any author's,
-  only when it fits the event); `{ manifest, source, pubkey? }` or undefined.
+- `fetchManifestForEvent(event, { relays?, registered? })` — The manifest a post or wiki page was made with: its `a` address, else by its manifest label (`registered(id)`, then any author's, only when it fits the event); `{ manifest, source, pubkey? }` or undefined.
 - `getCachedManifest(aTag)` — Synchronously read the in-memory manifest cache.
 - `clearManifestCache(aTag?)` — Clear cache for a specific `aTag` or the whole cache.
 
@@ -678,7 +472,8 @@ IIFE/global example:
 </script>
 ```
 
-Note: importing the same ESM bundle URL multiple times is safe — the browser will instantiate the module once and reuse it for subsequent imports. Avoid loading both the ESM and IIFE bundles simultaneously.
+Note: importing the same ESM bundle URL multiple times is safe — the browser will instantiate the module once and reuse it for subsequent imports.
+Avoid loading both the ESM and IIFE bundles simultaneously.
 
 ## Full Example
 
@@ -722,9 +517,9 @@ cd packages/cdn
 pnpm build            # outputs dist/stufftr.js + dist/stufftr.iife.js
 ```
 
-Serve the whole `dist/` folder from any static host (`stufftr.js` loads parts of `<str-tabs>` and the
-like from `ignite/` beside it). For sync, it must send `.wasm` files as
-`application/wasm`, and CORS headers if pages on other sites use it. The GitHub Actions workflow (`.github/workflows/cdn.yml`) deploys automatically to GitHub Pages on every push to `main`.
+Serve the whole `dist/` folder from any static host (`stufftr.js` loads parts of `<str-tabs>` and the like from `ignite/` beside it).
+For sync, it must send `.wasm` files as `application/wasm`, and CORS headers if pages on other sites use it.
+The GitHub Actions workflow (`.github/workflows/cdn.yml`) deploys automatically to GitHub Pages on every push to `main`.
 
 ## Local Pages Preview (Regression Check)
 
@@ -756,34 +551,23 @@ Then open:
 
 ## PR Previews (nsite)
 
-`.github/workflows/pr-preview.yml` deploys (through `nsite-deploy.yml`, below) the same `.pages-local/` tree for every pull request as a
-named [nsite](https://github.com/nostr-protocol/nips/blob/master/5A.md) (d tag `pr-<number>`) and
-comments its URL on the PR. Pushes that change only Markdown files keep the current preview. Closing
-the PR replaces the preview with a "preview removed" page (relay.nsite.lol, which the nsite.lol
-gateway reads, ignores deletion requests) and deletes it on relays that accept deletions; the
-gateway may cache pages for up to an hour. It needs a key used only for
-previews: its signing secret (nsec or nbunksec) as the `NSITE_PREVIEW_SEC` secret, and its public
-key (npub or hex) as the `NSITE_PREVIEW_PUBKEY` variable; the workflow file lists the optional settings.
+`.github/workflows/pr-preview.yml` deploys (through `nsite-deploy.yml`, below) the same `.pages-local/` tree for every pull request as a named [nsite](https://github.com/nostr-protocol/nips/blob/master/5A.md) (d tag `pr-<number>`) and comments its URL on the PR. Pushes that change only Markdown files keep the current preview.
+Closing the PR replaces the preview with a "preview removed" page (relay.nsite.lol, which the nsite.lol gateway reads, ignores deletion requests) and deletes it on relays that accept deletions; the gateway may cache pages for up to an hour.
+It needs a key used only for previews: its signing secret (nsec or nbunksec) as the `NSITE_PREVIEW_SEC` secret, and its public key (npub or hex) as the `NSITE_PREVIEW_PUBKEY` variable; the workflow file lists the optional settings.
 PRs from forks get no preview.
 
 ## nsite (main)
 
-`.github/workflows/nsite.yml` publishes `main` on each push (not for Markdown-only changes) under
-its own key, as named sites whose addresses stay the same on every deploy: `kit` (`nostr-post` before the rename), the same
-`.pages-local/` tree (examples at `examples/`, the manifest creator at `manifest-creator/`), and
-`gigs`, gigs on its own. The run's summary lists the URLs; without its secret it's skipped.
+`.github/workflows/nsite.yml` publishes `main` on each push (not for Markdown-only changes) under its own key, as named sites whose addresses stay the same on every deploy: `kit` (`nostr-post` before the rename), the same `.pages-local/` tree (examples at `examples/`, the manifest creator at `manifest-creator/`), and `gigs`, gigs on its own.
+The run's summary lists the URLs; without its secret it's skipped.
 
-Keys: previews use a throwaway key whose nsec is the `NSITE_PREVIEW_SEC` secret (every PR's run
-has it). The sites on `main` use your sites' key, kept in a bunker: the `NSITE_SEC` secret is an
-nbunksec (run `nsyte ci`, connect it to the bunker, allow signing kinds 24242 and 35128), one per
-repository so each can be revoked alone, and `NSITE_PUBKEY` is the key's public key (npub or hex).
+Keys: previews use a throwaway key whose nsec is the `NSITE_PREVIEW_SEC` secret (every PR's run has it).
+The sites on `main` use your sites' key, kept in a bunker: the `NSITE_SEC` secret is an nbunksec (run `nsyte ci`, connect it to the bunker, allow signing kinds 24242 and 35128), one per repository so each can be revoked alone, and `NSITE_PUBKEY` is the key's public key (npub or hex).
 The bunker must be online when the workflow runs.
 
 ## Deploying an nsite from another repository
 
-Both workflows deploy through the reusable `.github/workflows/nsite-deploy.yml` (nsyte, pinned and
-checked against its SHA-256 before it runs), which other public repositories can call: build the
-site, upload it as an artifact, then
+Both workflows deploy through the reusable `.github/workflows/nsite-deploy.yml` (nsyte, pinned and checked against its SHA-256 before it runs), which other public repositories can call: build the site, upload it as an artifact, then
 
 ```yaml
 deploy:
@@ -793,12 +577,8 @@ deploy:
   secrets: { sec: ${{ secrets.NSITE_SEC }} }
 ```
 
-Inputs: `artifact`, `name`, `pubkey`, `mode` (`deploy`, or `remove`: a "removed" page,
-`removed-html`, then a deletion where relays accept them), `relays`, `servers`, `gateway`,
-`nsyte-version` and `nsyte-sha256` (empty: the defaults in the file; another version needs its
-SHA-256), `fail-on-missing` (fail when a file reached no
-Blossom server; otherwise each such file is a warning, as the gateway can't serve it). Output:
-`url`.
+Inputs: `artifact`, `name`, `pubkey`, `mode` (`deploy`, or `remove`: a "removed" page, `removed-html`, then a deletion where relays accept them), `relays`, `servers`, `gateway`, `nsyte-version` and `nsyte-sha256` (empty: the defaults in the file; another version needs its SHA-256), `fail-on-missing` (fail when a file reached no Blossom server; otherwise each such file is a warning, as the gateway can't serve it).
+Output: `url`.
 
 ## Development
 
@@ -868,8 +648,7 @@ This rewrites to a relay query like:
 
 ### Agenda (NIP-52 calendar events)
 
-`<str-calendar-agenda>` (from `@stufftr/calendar`, in the bundle) shows calendar events of a
-date window under day headings, sorted by when they start, or a month as a grid:
+`<str-calendar-agenda>` (from `@stufftr/calendar`, in the bundle) shows calendar events of a date window under day headings, sorted by when they start, or a month as a grid:
 
 ```html
 <str-calendar-agenda from="2026-10-21" days="7"></str-calendar-agenda>
@@ -877,13 +656,12 @@ date window under day headings, sorted by when they start, or a month as a grid:
 <str-calendar-agenda calendar="31924:<pubkey>:<d-tag>"></str-calendar-agenda>
 ```
 
-The days become a `#D` filter, the day tags `@stufftr/plugin-date` writes, or with `calendar`
-the calendar's events are asked for by address. See the [calendar README](../calendar/README.md)
-for its attributes. Events keep their comments, reactions and actions: RSVP, Add to calendar and
-`.ics`. A post linking a calendar event (`nostr:naddr…`) shows it as `<str-calendar-event>`.
+The days become a `#D` filter, the day tags `@stufftr/plugin-date` writes, or with `calendar` the calendar's events are asked for by address.
+See the [calendar README](../calendar/README.md) for its attributes.
+Events keep their comments, reactions and actions: RSVP, Add to calendar and `.ics`.
+A post linking a calendar event (`nostr:naddr…`) shows it as `<str-calendar-event>`.
 
-`<str-post-feed>` itself takes `layout` (how posts are laid out; the agenda is one) and
-`trustedEditors` (whose update comments apply besides each post's author and named editors).
+`<str-post-feed>` itself takes `layout` (how posts are laid out; the agenda is one) and `trustedEditors` (whose update comments apply besides each post's author and named editors).
 
 ### Advanced: Multiple REQ Filters
 

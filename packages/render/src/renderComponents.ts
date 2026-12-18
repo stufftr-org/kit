@@ -1,11 +1,15 @@
 /**
- * @stufftr/render/postComponent - `StrPost` (registry id `str-post`, #695): a post's scope. Its
+ * @stufftr/render/components - The components this package draws, registered as stubs: each
+ * element loads when a spec places it.
+ *
+ * `StrPost` (registry id `str-post`, #695): a post's scope. Its
  * field children hold the post's values (`/post/<id>`); in compose and edit mode it publishes
  * them (`submit` runs `publish`); in view mode it shows them, or the post at `address`. With
  * `postType` (a manifest's address) it loads that post type and draws its body. Other children
  * (lists of what links to an entity page) are drawn too, without values of the post.
  *
- * Registered as a stub; the element (`<str-post-form>`) loads when a spec places it.
+ * `StrDashboard` (`str-dashboard`, #696): another page (`src`, its address), drawn with its own
+ * state. `StrAggregate` (`str-aggregate`): numbers over the posts of a source.
  */
 
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
@@ -19,6 +23,20 @@ const object = (properties: Record<string, unknown>, required: string[] = []) =>
   properties,
   ...(required.length > 0 ? { required } : {}),
 });
+
+const people = {
+  anyOf: [text, texts],
+  description: 'Pubkeys, or addresses of lists of people (30000:…)',
+};
+const tags = {
+  type: 'object',
+  additionalProperties: { anyOf: [text, texts] },
+  description: 'Tag values by tag name, e.g. {"t": "punk"}',
+};
+const postType = {
+  type: 'string',
+  description: "A post type: its manifest's address (30078:<pubkey>:stufftr:<id>)",
+};
 
 const eventContract = object({ kind: { type: 'integer', minimum: 0 }, requiredTags: texts }, [
   'kind',
@@ -48,10 +66,7 @@ registerComponent({
   events: { submit: 'str-post-submit' },
   input: strictInput(
     {
-      postType: {
-        type: 'string',
-        description: "A post type: its manifest's address (30078:<pubkey>:stufftr:<id>)",
-      },
+      postType,
       address: { type: 'string', description: 'One post by its address, shown in view mode' },
       thread: flag,
       hideSections: flag,
@@ -72,4 +87,60 @@ registerComponent({
     },
     { bindable: ['postType', 'address', 'thread', 'hideSections', 'relays'] }
   ),
+});
+
+registerComponent({
+  id: 'str-dashboard',
+  tagName: 'str-dashboard',
+  load: () => import('./web/dashboardElement'),
+  scope: 'dashboard',
+  input: strictInput(
+    {
+      src: { type: 'string', description: "A page's address (30078:…, naddr1…)" },
+      relays: texts,
+    },
+    { required: ['src'] }
+  ),
+});
+
+const aggregation = {
+  type: 'object',
+  required: ['as'],
+  properties: {
+    as: text,
+    op: { enum: ['count', 'sum', 'mean', 'median', 'min', 'max', 'distinct'] },
+    field: text,
+    groupBy: text,
+    normalize: flag,
+    formula: {},
+  },
+};
+
+registerComponent({
+  id: 'str-aggregate',
+  tagName: 'str-aggregate',
+  load: () => import('./web/aggregateElement'),
+  viewOnly: true,
+  input: strictInput(
+    {
+      postType,
+      manifests: texts,
+      links: { anyOf: [text, texts] },
+      authors: people,
+      kinds: { type: 'array', items: { type: 'integer' } },
+      tags,
+      maxEvents: { type: 'integer', minimum: 1, maximum: 5000 },
+      hideEmpty: flag,
+      aggregate: { type: 'array', minItems: 1, items: aggregation },
+      relays: texts,
+      // Where its result goes in state (`{ "$bindState": "/stats" }`), e.g. to hide a part
+      result: { type: 'object' },
+    },
+    {
+      required: ['aggregate'],
+      bindable: ['postType', 'manifests', 'links', 'authors', 'kinds', 'tags', 'relays', 'result'],
+    }
+  ),
+  output: object({ result: { type: 'object' } }),
+  events: { result: 'str-aggregate-change' },
 });

@@ -13,13 +13,6 @@ const ids = listComponents().map((c) => c.id);
 const keysOf = (schema: unknown): string[] =>
   Object.keys((schema as { properties?: object } | undefined)?.properties ?? {});
 
-/** Inputs in a contract (#693) that its element takes in a later sub-issue of #691 */
-const PENDING: Readonly<Record<string, readonly string[]>> = {
-  // TODO(#696): lists of a post type
-  'str-agenda': ['postType'],
-  'str-feed': ['postType'],
-};
-
 /** Every package's components: their contracts and elements agree (ids are public API) */
 describe('components for dashboards', () => {
   it('keep their ids', () => {
@@ -31,6 +24,7 @@ describe('components for dashboards', () => {
         "str-button",
         "str-combo",
         "str-composer",
+        "str-dashboard",
         "str-date-picker",
         "str-drawer",
         "str-event",
@@ -45,17 +39,18 @@ describe('components for dashboards', () => {
     `);
   });
 
-  // TODO(#696): StrTab and StrAggregate get their elements
   const drawn = ids.filter((id) => getComponent(id)?.tagName !== undefined);
+
+  it('all have an element', () => {
+    expect(ids.filter((id) => !drawn.includes(id))).toEqual([]);
+  });
 
   it.each(drawn)('%s: each input is a property of its element', async (id) => {
     await loadComponent(id);
     const component = getComponent(id);
     const element = customElements.get(component?.tagName ?? '') as typeof LitElement | undefined;
-    const pending = PENDING[id] ?? [];
-    const keys = keysOf(component?.input).filter((key) => !pending.includes(key));
-    const input = Object.fromEntries(keys.map((key) => [key, 'x']));
-    const properties = Object.keys(component?.properties?.(input) ?? input);
+    const input = Object.fromEntries(keysOf(component?.input).map((key) => [key, 'x']));
+    const properties = Object.keys(component?.properties?.(input, { id: 'x' }) ?? input);
     expect(properties.filter((name) => !element?.elementProperties.has(name))).toEqual([]);
     // Each output comes with an event; other events are gestures (a button's `press`)
     const events = Object.keys(component?.events ?? {});

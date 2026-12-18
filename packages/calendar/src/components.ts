@@ -3,7 +3,7 @@
  * stubs: their elements (`/web`) load when a dashboard places one
  */
 
-import { tagFiltersOf } from '@stufftr/core/nostr/tags';
+import { type ListSource, listTagFilters } from '@stufftr/manifest/listFilters';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 
 const load = () => import('./web');
@@ -30,6 +30,11 @@ registerComponent({
       description: 'Tag values by tag name, e.g. {"t": "punk"}',
     },
     kinds: { type: 'array', items: { type: 'integer' } },
+    manifests: { ...texts, description: 'Manifest ids: posts made with any of them' },
+    links: {
+      anyOf: [{ type: 'string' }, texts],
+      description: 'Addresses or event ids the events link to',
+    },
     calendar: { type: 'string', description: "One calendar's events: 31924:<pubkey>:<d-tag>" },
     relays: texts,
   }),
@@ -37,10 +42,12 @@ registerComponent({
     type: 'object',
     properties: { from: { type: 'string' }, view: { enum: ['list', 'month'] } },
   },
-  properties: ({ tags, ...input }) => ({
-    ...input,
-    ...(tags === undefined ? {} : { tagFilters: tagFiltersOf(tags) }),
-  }),
+  viewOnly: true,
+  properties: ({ tags, postType, manifests, links, ...input }) => {
+    const source: ListSource = { postType, manifests, links, tags };
+    const given = Object.values(source).some((value) => value !== undefined);
+    return { ...input, ...(given ? { tagFilters: listTagFilters(source) } : {}) };
+  },
   events: { from: 'str-calendar-agenda-change', view: 'str-calendar-agenda-change' },
 });
 

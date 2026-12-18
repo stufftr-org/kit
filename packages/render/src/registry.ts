@@ -11,7 +11,7 @@ import { listFields, onFieldsChange } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
 import { type BuiltCatalog, buildCatalog, type CatalogEntry, type CatalogSource } from './catalog';
 import type { ComponentLookup, PropertyContext, RenderComponent } from './components';
-import './postComponent';
+import './renderComponents';
 
 /** What's registered now */
 export const registeredContracts = (): CatalogSource => ({
@@ -115,9 +115,10 @@ const viewComponent = (component: Component, entry: CatalogEntry): RenderCompone
   slots: entry.slots,
   events: component.events ?? {},
   ...(component.scope ? { scope: component.scope } : {}),
+  ...(component.viewOnly ? { viewOnly: true } : {}),
   // A post or dashboard element also takes the mode it's drawn in (compose, edit, view)
   properties: (props: Readonly<Record<string, unknown>>, ctx: PropertyContext) => ({
-    ...(component.properties?.(props) ?? props),
+    ...(component.properties?.(props, { id: ctx.id }) ?? props),
     ...(component.scope ? { mode: ctx.mode } : {}),
   }),
 });

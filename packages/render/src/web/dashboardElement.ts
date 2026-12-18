@@ -1,0 +1,140 @@
+/**
+ * <str-dashboard>: a page of components (#696): a manifest whose body is a json-render spec, given
+ * inline (`.manifest`, or JSON in the `manifest` attribute) or published (`src`: `30078:…` or
+ * `naddr1…`). Drawn by `<str-render>` with its own state, and the host's context kept current
+ * (`/host/user`, `/host/signedIn`, `/host/screen`; `host` adds to it). `StrDashboard` in a spec
+ * places one. `str-state-change` comes from it when the page's state changed. `.messages`
+ * (`DashboardMessages`) overrides its text. Parts: `container`, `message`, `error`.
+ */
+
+import type { Spec } from '@json-render/core';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import { css, html, type PropertyValues } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { fetchManifestAt, loadManifestAt } from '../byAddress';
+import { type LoadedRender, loadForRender } from '../load';
+import type { HostState } from '../runtime';
+import { pageHost, watchPageHost } from './dashboardHost';
+import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
+import './renderElement';
+import type { StrRender } from './renderElement';
+
+/** How many of a page's problems it names when it can't be drawn */
+const SHOWN_ISSUES = 3;
+
+const parsed = (value: string | null): unknown => {
+  if (!value) return undefined;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return undefined;
+  }
+};
+
+@customElement('str-dashboard')
+export class StrDashboard extends StrElement {
+  static override styles = [
+    ...strStyles,
+    css`
+      :host {
+        display: block;
+        min-width: 0;
+      }
+    `,
+  ];
+
+  /** A published page's address */
+  @property() src = '';
+  /** The page itself, as JSON (checked and loaded: `loadForRender`) */
+  @property({ converter: parsed }) manifest?: unknown;
+  @property({ type: Array }) relays?: string[];
+  /** Adds to or replaces the host's context the page gets */
+  @property({ attribute: false }) host?: HostState;
+  @property({ attribute: false }) messages?: Partial<DashboardMessages>;
+
+  @state() _loaded?: LoadedRender;
+  @state() _status: 'loading' | 'ready' | 'missing' = 'loading';
+  @state() _host: HostState = pageHost();
+  _loads = 0;
+  _stop?: () => void;
+
+  get _m(): DashboardMessages {
+    return { ...DEFAULT_DASHBOARD_MESSAGES, ...this.messages };
+  }
+
+  /** The page's state now (its root scope's) */
+  get state(): Record<string, unknown> {
+    return this.shadowRoot?.querySelector<StrRender>('str-render')?.runtime?.state() ?? {};
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._stop = watchPageHost(() => {
+      this._host = pageHost(this.host);
+    });
+  }
+
+  override disconnectedCallback(): void {
+    this._stop?.();
+    super.disconnectedCallback();
+  }
+
+  override willUpdate(changed: PropertyValues): void {
+    if (changed.has('host')) this._host = pageHost(this.host);
+    if (changed.has('manifest') || changed.has('src')) void this._load();
+  }
+
+  async _load(): Promise<void> {
+    const load = ++this._loads;
+    const { manifest, src, relays } = this;
+    if (manifest === undefined && !src) {
+      this._show(undefined);
+      return;
+    }
+    this._status = 'loading';
+    const found = await (manifest !== undefined
+      ? loadForRender(manifest, { resolve: (ref) => fetchManifestAt(ref, relays) })
+      : loadManifestAt(src, relays)
+    ).catch(() => undefined);
+    if (load === this._loads) this._show(found);
+  }
+
+  _show(loaded: LoadedRender | undefined): void {
+    this._loaded = loaded;
+    this._status = loaded?.spec ? 'ready' : 'missing';
+  }
+
+  _problems() {
+    const issues = (this._loaded?.issues ?? []).filter((issue) => issue.severity === 'fatal');
+    if (issues.length === 0 || this._loaded?.issues.some((i) => i.code === 'not-found')) {
+      return html`<p class="str-message" part="message">${this._m.notFound}</p>`;
+    }
+    return html`<div class="str-message str-error" part="error">
+      ${this._m.cantShow}
+      <ul>
+        ${issues.slice(0, SHOWN_ISSUES).map((i) => html`<li>${i.path || '/'}: ${i.detail ?? i.code}</li>`)}
+      </ul>
+    </div>`;
+  }
+
+  override render() {
+    if (this._status === 'loading') {
+      return html`<div class="str-loading" role="status">${this._m.loading}</div>`;
+    }
+    const loaded = this._loaded;
+    if (!loaded?.spec) return this._problems();
+    return html`<str-render
+      part="container"
+      .spec=${loaded.spec as Spec}
+      .post=${loaded.post}
+      .output=${loaded.output}
+      .host=${this._host}
+    ></str-render>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-dashboard': StrDashboard;
+  }
+}

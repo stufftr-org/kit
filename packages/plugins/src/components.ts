@@ -25,9 +25,13 @@ export interface Component {
   tagName?: string;
   /**
    * The element's properties for the inputs given, where they aren't the same by name, e.g. `tags`
-   * as a relay filter's `#t`. Gets only inputs the `input` contract names
+   * as a relay filter's `#t`. Gets only inputs the `input` contract names, and where it is drawn:
+   * `id`, its element's id in the spec (a tab's id in its tabs)
    */
-  properties?: (input: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+  properties?: (
+    input: Readonly<Record<string, unknown>>,
+    context: { id: string }
+  ) => Record<string, unknown>;
   /**
    * The DOM event of each of its events: an output (its value is the event's `detail[<output>]`)
    * or a gesture without a value (`press` → `click`, `submit`)
@@ -37,6 +41,8 @@ export interface Component {
   slots?: readonly string[];
   /** It gives what is inside it its own state: a post's (`StrPost`) or a dashboard's */
   scope?: 'post' | 'dashboard';
+  /** It shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode */
+  viewOnly?: boolean;
   load?: () => Promise<unknown>;
 }
 

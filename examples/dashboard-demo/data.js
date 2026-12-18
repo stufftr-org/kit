@@ -1,88 +1,101 @@
-/** The demo's data: a dashboard, a gig manifest and theme presets, all plain JSON */
+/** The demo's data: a page (a json-render spec), a gig manifest and theme presets, all plain JSON */
 
 /** A public list on Nostr (NIP-51 starter pack "Photography"): its people are the feed's authors */
 const PHOTOGRAPHERS =
   '39089:64bfa9abffe5b18d0731eed57b38173adc2ba89bf87c168da90517f021e722b5:frwuenx3icsi';
 
-const filter = {
-  component: 'str-combo',
-  input: {
-    label: 'Topics',
-    hint: 'Filters the events and the posts',
-    options: ['photography', 'nature', 'blackandwhite', 'bitcoin', 'meetup'],
-    value: { $bind: 'topics' },
+/** A filter for the agenda and the feed: the page's state `/topics` */
+const filter = (id) => ({
+  [id]: {
+    type: 'StrCombo',
+    props: {
+      label: 'Topics',
+      hint: 'Filters the events and the posts',
+      options: ['photography', 'nature', 'blackandwhite', 'bitcoin', 'meetup'],
+      value: { $bindState: '/topics' },
+    },
+    children: [],
   },
-  output: { value: 'topics' },
-};
-const agenda = {
-  component: 'str-agenda',
-  input: { days: 3, tags: { t: { $bind: 'topics' } } },
-};
-const feed = {
-  component: 'str-feed',
-  input: {
-    kinds: [1],
-    limit: 3,
-    authors: PHOTOGRAPHERS,
-    tags: { t: { $bind: 'topics' } },
-    commentsEnabled: false,
-    reactionsEnabled: false,
+});
+const agenda = (id) => ({
+  [id]: {
+    type: 'StrAgenda',
+    props: { days: 3, tags: { t: { $state: '/topics' } } },
+    children: [],
   },
-};
-const wide = { '>=': [{ var: 'screen.width' }, 700] };
-const narrow = { '<': [{ var: 'screen.width' }, 700] };
+});
+const feed = (id) => ({
+  [id]: {
+    type: 'StrFeed',
+    props: {
+      kinds: [1],
+      limit: 3,
+      authors: PHOTOGRAPHERS,
+      tags: { t: { $state: '/topics' } },
+      commentsEnabled: false,
+      reactionsEnabled: false,
+    },
+    children: [],
+  },
+});
+const wide = { $state: '/host/screen/width', gte: 700 };
+const narrow = { $state: '/host/screen/width', lt: 700 };
 
 /**
- * One filter for an agenda and a feed. Side by side on a wide screen; on a narrow one the same
- * three components below each other (`visible`), as a split doesn't stack by itself.
+ * One filter for an agenda and a feed (#696): a manifest whose body is a json-render spec. Side
+ * by side on a wide screen; on a narrow one the same three components below each other
+ * (`visible` on `/host/screen`), as a split doesn't stack by itself.
  */
 export const SCENE = {
-  format: 2,
+  $schema: 'stufftr:manifest@0.1.0',
   id: 'demo-scene',
   version: '1.0.0',
   metadata: { name: 'Demo scene', description: 'Events and posts by topic' },
-  state: {
-    topics: {
-      type: 'array',
-      items: { type: 'string' },
-      default: ['photography', 'bitcoin', 'meetup'],
-    },
-    view: { type: 'string', default: 'scene' },
-  },
-  root: {
-    component: 'str-tabs',
-    input: {
-      tabs: [
-        { id: 'scene', label: 'Scene' },
-        { id: 'month', label: 'Month' },
-      ],
-      selected: { $bind: 'view' },
-    },
-    output: { selected: 'view' },
-    children: [
-      {
-        component: 'str-split',
-        slot: 'scene',
-        visible: wide,
-        input: { startSize: '32%' },
-        children: [
-          { ...filter, slot: 'start' },
-          { ...agenda, slot: 'end' },
-          { ...feed, slot: 'end' },
-        ],
+  body: [
+    {
+      format: 'json-render@0.24',
+      spec: {
+        root: 'tabs',
+        state: { topics: ['photography', 'bitcoin', 'meetup'], view: 'scene' },
+        elements: {
+          tabs: {
+            type: 'StrTabs',
+            props: { selected: { $bindState: '/view' } },
+            children: ['scene', 'month'],
+          },
+          scene: {
+            type: 'StrTab',
+            props: { label: 'Scene' },
+            children: ['split', 'narrowFilter', 'narrowAgenda', 'narrowFeed'],
+          },
+          split: {
+            type: 'StrSplit',
+            props: { startSize: '32%' },
+            visible: wide,
+            children: [],
+            slots: { start: ['wideFilter'], end: ['wideAgenda', 'wideFeed'] },
+          },
+          ...filter('wideFilter'),
+          ...agenda('wideAgenda'),
+          ...feed('wideFeed'),
+          ...filter('narrowFilter'),
+          ...agenda('narrowAgenda'),
+          ...feed('narrowFeed'),
+          month: { type: 'StrTab', props: { label: 'Month' }, children: ['monthAgenda'] },
+          monthAgenda: {
+            type: 'StrAgenda',
+            props: { view: 'month', tags: { t: { $state: '/topics' } } },
+            visible: { $state: '/view', eq: 'month' },
+            children: [],
+          },
+        },
       },
-      { ...filter, slot: 'scene', visible: narrow },
-      { ...agenda, slot: 'scene', visible: narrow },
-      { ...feed, slot: 'scene', visible: narrow },
-      {
-        component: 'str-agenda',
-        slot: 'month',
-        visible: { '==': [{ var: 'state.view' }, 'month'] },
-        input: { view: 'month', tags: { t: { $bind: 'topics' } } },
-      },
-    ],
-  },
+    },
+  ],
 };
+for (const id of ['narrowFilter', 'narrowAgenda', 'narrowFeed']) {
+  SCENE.body[0].spec.elements[id].visible = narrow;
+}
 
 const tag = (tagName, more = {}) => [{ kind: 31923, target: 'tag', tagName, ...more }];
 

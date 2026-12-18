@@ -116,7 +116,19 @@ The post's `rules` name the envelope's rules, or are rules written whole.
 - `publishPost(request)`: publishes a post's values: signs in, checks the values and builds the events (`validateAndCoordinate` of `@stufftr/posts`), refuses events the post's `output` doesn't allow (`outputRefusal`), then publishes them with the post's actions.
   It returns the events, or `{ refused: { errors, message? } }` with errors by field id.
   `PublishRequest` takes the post, its values, `output`, and what the app knows: `format`, `dTag` (an edited post), `manifestRef`, `relays`, `choices`, `advanced`, `messages`, `onStep`, `isSigning`.
-- `loadPostType(address, relays?)`: a post type by its manifest's address (`30078:<pubkey>:stufftr:<id>`), the newest version on relays, loaded with `loadForRender` once per address; `registerPostType(address, manifest)` makes one known without relays (an app's own, a demo's); `fetchPostType` and `addressParts` are its parts.
+- `loadManifestAt(address, relays?)`: a manifest (a post type, a page) by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), the newest version on relays, loaded with `loadForRender` once per address, its parents too; `registerManifestAt(address, manifest)` makes one known without relays (an app's own, a demo's); `fetchManifestAt` and `addressParts` are its parts.
+
+## Pages and numbers
+
+A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([MANIFEST.md](../../MANIFEST.md#dashboards)).
+`@stufftr/render/components` registers, besides `str-post`, `str-dashboard` (`StrDashboard`: another page by its address, `src`) and `str-aggregate` (`StrAggregate`).
+
+`StrAggregate`'s numbers, without a UI:
+
+- `fetchAggregate(aggregations, source, post?)`: queries relays for all posts of its source (`postType`, `manifests`, `links`, `authors`, `kinds`, `tags`), at most `maxEvents` (`maxEventsOf`, default `DEFAULT_MAX_EVENTS`, 500), and computes the numbers: `{ result, count, capped }`.
+  Reads go through `fetchEvents`, so an app's local cache (`readThrough` of `@stufftr/local`) serves what it has and keeps what is loaded.
+  Without `authors` it counts anyone's posts; the community's authors or the reader's web of trust as the default comes with #571.
+- `aggregateFilter(source, authors)`, `aggregateRows(events, source, post)` (values read with the post type's `mapTo`, the newest version of each post), `aggregateOutcome(aggregations, rows, post, capped)` are its parts.
 
 ## `/web`: `<str-render>`
 
@@ -145,6 +157,7 @@ document.body.append(el);
   What publishing refused is shown at the fields; the post element hears how it went (`str-post-status`, `{ state: 'publishing' | 'published' | 'refused', message? }`), and `str-post-published` (the events) bubbles from it after.
   An app's own `handlers.publish` replaces the default.
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
+- A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode.
 - A component registered as a stub is loaded before its first element is drawn.
 - Shown as errors in the element:
   - an element type without a component;
@@ -164,8 +177,39 @@ The element of `StrPost`.
 
 - in compose and edit mode, the Publish button (Save changes in edit mode), which fires `str-post-submit`, and how publishing went;
 - in view mode with an `address` and nothing inside, the post at that address (`<str-post-address>` of `@stufftr/web/address-view`);
-- with `postType`, that post type's body, loaded with `loadPostType` and drawn in its own `<str-render>`.
+- with `postType`, that post type's body, loaded with `loadManifestAt` and drawn in its own `<str-render>`.
 
 Properties: `mode`, `postType`, `address`, `thread`, `hideSections`, `relays`, the post's contract (`rules`, `output`, …, read by the loader and publishing), `messages` (`DEFAULT_POST_MESSAGES`).
 Parts: `container`, `button`, `primary`, `message`, `error`.
 
+### `<str-dashboard>`
+
+A page of components, given inline (`.manifest`, or JSON in the `manifest` attribute) or by its address (`src`: `30078:…` or `naddr1…`), drawn by a `<str-render>` of its own.
+The host's context is kept current: `/host/user`, `/host/signedIn` (the signer's known key) and `/host/screen` (the window's size); `host` adds to it (`mode` is `view` unless it says otherwise).
+`pageHost(given)` and `watchPageHost(changed)` are that part, for an app's own renderer.
+
+Properties: `src`, `manifest`, `relays`, `host`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
+`.state` is the page's state now; `str-state-change` comes from it when it changed.
+Parts: `container`, `message`, `error`.
+
+### `<str-dashboard-composer>`
+
+`@stufftr/render/web/dashboard-composer`: a page written as raw JSON, checked while typing with `loadForRender` (issues at their JSON pointers), with a live `<str-dashboard>` preview.
+Text around the JSON (an AI's answer) is ignored.
+A page `loadForRender` can't load (a `fatal` issue) can't be published; spec issues (`presentation`) are shown and don't block it.
+
+Properties: `manifest` or `src` (where it starts), `relays`, `pubkey`, `auto-publish`, `messages` (`DEFAULT_DASHBOARD_COMPOSER_MESSAGES`).
+Events: `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`, the event from `envelopeToEvent`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`).
+`checked` is a promise of the current check.
+Parts: `container`, `input`, `error`, `button`, `primary`, `content`.
+
+### `<str-aggregate>`
+
+The element of `StrAggregate`: each of `aggregate`'s numbers by its `as`, from `fetchAggregate`.
+A count shows as "500+" when `maxEvents` was reached.
+It loads again `AGGREGATE_DELAY` (400 ms) after its source stopped changing (a bound filter being typed).
+`hideEmpty` hides it when there's nothing to count.
+After each load it fires `str-aggregate-change` (`{ result }`), which a spec writes to state with `"result": { "$bindState": "/stats" }`.
+
+Properties: `aggregate`, `postType`, `manifests`, `links`, `authors`, `kinds`, `tags`, `maxEvents`, `hideEmpty`, `relays`, `messages` (`DEFAULT_AGGREGATE_MESSAGES`); `result` (the numbers after a load).
+Parts: `container`, `message`, `error`.

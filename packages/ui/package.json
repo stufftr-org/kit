@@ -87,7 +87,11 @@
       "import": "./dist/web/applyTheme.js"
     },
     "./tokens.css": "./dist/tokens.css",
-    "./ui.css": "./dist/ui.css"
+    "./ui.css": "./dist/ui.css",
+    "./web/tab": {
+      "types": "./dist/web/tab.d.ts",
+      "import": "./dist/web/tab.js"
+    }
   },
   "files": [
     "dist"

@@ -632,7 +632,7 @@ Places:
 
 ## Components
 
-`registerComponent({ id, input, output, tagName, properties?, events?, slots?, scope?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
+`registerComponent({ id, input, output, tagName, properties?, events?, slots?, scope?, viewOnly?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
 Renaming an id or an input is a breaking change.
 
 A spec names a component by its type: `Str` and the registry id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`; a field `stars` → `StrStars`, #693).
@@ -653,12 +653,13 @@ registerComponent({
 
 - `input`: JSON Schema of an object, strict (`additionalProperties: false`): a prop the schema doesn't name is an error in a spec.
   `strictInput(properties, { required?, bindable? })` makes one and marks the props a spec may bind to state with `x-bindable: true` (all, unless `bindable` lists them).
-  Each input is set as the element's property of that name, or as what `properties(input)` returns.
+  Each input is set as the element's property of that name, or as what `properties(input, { id })` returns (`id`: its element's id in the spec, e.g. a tab's id in its tabs).
   Name only what is safe to take from anyone (no HTML, no handlers).
 - `output` and `events`: the event an output comes with; its value is `event.detail[<output>]`.
   An event without an output is a gesture a spec can handle in `on` (a button's `press`).
 - `slots`: where its children go (`default` for `children`, others by name, as `StrSplit`'s `start` and `end`).
 - `scope`: `post` or `dashboard` for a component with its own state (`StrPost`, `StrDashboard`).
+- `viewOnly`: it shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode.
 - A component takes an unset input back to what the element had.
   Let it load its own data.
 - `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange(listener)` read the registry.
@@ -666,8 +667,8 @@ registerComponent({
 
 | Registered by | Ids |
 | --- | --- |
-| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-tab`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-aggregate`, `str-composer` |
-| `@stufftr/render/components` | `str-post` (`StrPost`, element `<str-post-form>`) |
+| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-tab`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-composer` |
+| `@stufftr/render/components` | `str-post` (`StrPost`, element `<str-post-form>`), `str-dashboard`, `str-aggregate` |
 | `@stufftr/web/built-in-fields` | The built-in inputs as fields: `text`, `number`, `select` (`options` `[{ value, label }]`), `checkbox` (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`); `BUILT_IN_FIELDS` |
 | `@stufftr/calendar/components` | `str-agenda`, `str-event` |
 | `@stufftr/article/components` | `str-article` |
@@ -678,16 +679,17 @@ registerComponent({
 | --- | --- | --- |
 | `str-split` | `orientation`, `startSize`, `endSize`, `startMin`, `endMin`, `startMax`, `endMax`, `fixed`, `collapsible`, `collapsed`; slots `start`, `end` | `collapsed` |
 | `str-tabs` | `tabs` (`[{ id, label, icon?, disabled? }]`, or `StrTab` children), `selected`, `align`; a slot per tab id | `selected` |
-| `str-tab` | `label`, `icon`, `disabled`; its children are the tab's content | |
+| `str-tab` | `label`, `icon`, `disabled`; its children are the tab's content; its element id is its id in `selected` | |
 | `str-button` | `label`, `icon`, `variant` (`filled`, `outlined`, `text`), `disabled`; event `press` | |
 | `str-drawer` | `items` (as `tabs`), `selected`, `open`, `position`, `label`, `keepOpen` | `selected`, `open` |
 | `str-combo` | `options` (texts, or `{ value, label?, group? }`), `value`, `single`, `label`, `placeholder`, `hint`, `disabled` | `value` |
 | `str-date-picker` | `value`, `min`, `max` (`YYYY-MM-DD`), `dialog`, `label`, `placeholder`, `hint`, `disabled` | `value` |
-| `str-feed` | `postType`, `authors`, `kinds`, `ids`, `tags`, `search`, `since`, `until`, `limit`, `manifest` (address), `commentsEnabled`, `reactionsEnabled`, `relays` | |
+| `str-feed` | `postType` (a manifest's address: posts with its label), `manifests` (manifest ids), `links` (addresses or ids the posts link to), `authors`, `kinds`, `ids`, `tags`, `search`, `since`, `until`, `limit`, `manifest` (address), `commentsEnabled`, `reactionsEnabled`, `relays`; view only | |
 | `str-post` | A post's scope: its fields as children, and its contract: `rules` (names of the envelope's, or rules written whole), `output`, `publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`, `constants`, `alt`; `postType` (a manifest's address: that post type's body); in view mode one post by `address`, with `thread`, `hideSections`, `relays`; event `submit` (runs `publish` unless `on.submit` says otherwise) | |
-| `str-aggregate` | `postType`, `authors`, `kinds`, `tags`, `maxEvents`, `hideEmpty`, `aggregate`, `relays` | `result` |
+| `str-aggregate` | `aggregate` (its numbers), `postType`, `manifests`, `links`, `authors`, `kinds`, `tags` (its own query for all of the source's posts), `maxEvents` (default 500; a count then shows as "500+"), `hideEmpty`, `relays`; view only | `result` (the numbers by `as`) |
+| `str-dashboard` | `src` (a page's address), `relays`: another page, with its own state | |
 | `str-composer` | `manifest` (address), `prefill`, `hideHeader`, `relays`; it publishes itself | |
-| `str-agenda` | `postType`, `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays` | `from`, `view` |
+| `str-agenda` | `postType`, `manifests`, `links` (as `str-feed`), `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays`; view only | `from`, `view` |
 | `str-event`, `str-article` | `address`, `thread`, `relays` | |
 | `str-list-view` | `address`, `relays` | |
 | `str-wiki-page` | `address` or `entityId`, `hideSections`, `relays` | |

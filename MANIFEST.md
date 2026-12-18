@@ -820,91 +820,56 @@ The manifest creator's `venue-entity-v1` example does both.
 
 ## Dashboards
 
-A page of components as data ([ADR-0016](./adr/0016-dashboards-as-component-trees.md), [ADR-0022](./adr/0022-dashboard-syntax.md)): a manifest with `root` instead of `fields`, shown by `<str-dashboard>` (`@stufftr/web/dashboard`).
+A page of components (#696) is a manifest whose body is a json-render spec without a `StrPost` at its root ([the envelope](#the-envelope-json-render-bodies)).
+It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were never published.
+`<str-dashboard>` (`@stufftr/render/web`) draws one given inline (`.manifest`) or by its address (`src`), with its own state.
 
 ```json
 {
-  "format": 2,
   "id": "punk-scene",
   "version": "1.0.0",
   "metadata": { "name": "Punk scene" },
-  "state": {
-    "genre": { "type": "string", "default": "punk" }
-  },
-  "root": {
-    "component": "str-split",
-    "input": { "startSize": "30%" },
-    "children": [
-      {
-        "component": "str-combo",
-        "slot": "start",
-        "input": {
-          "label": "Genre",
-          "single": true,
-          "options": ["punk", "ska"],
-          "value": { "$bind": "genre" }
-        },
-        "output": { "value": "genre" }
-      },
-      {
-        "component": "str-agenda",
-        "slot": "end",
-        "input": {
-          "authors": "30000:<pubkey>:venues",
-          "tags": { "t": { "$bind": "genre" } }
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "page",
+        "state": { "genre": "punk" },
+        "elements": {
+          "page": { "type": "StrSplit", "props": { "startSize": "30%" }, "children": [], "slots": { "start": ["genre"], "end": ["agenda"] } },
+          "genre": {
+            "type": "StrSelect",
+            "props": { "label": "Genre", "value": { "$bindState": "/genre" }, "options": [{ "value": "punk", "label": "Punk" }, { "value": "ska", "label": "Ska" }] },
+            "children": []
+          },
+          "agenda": {
+            "type": "StrAgenda",
+            "props": { "postType": "30078:<pubkey>:stufftr:gig", "authors": "30000:<pubkey>:venues", "tags": { "t": { "$state": "/genre" } } },
+            "children": []
+          }
         }
       }
-    ]
-  }
+    }
+  ]
 }
 ```
 
-| Key | Meaning |
-| --- | --- |
-| `format`, `id`, `version`, `metadata` | As in a manifest. One author's dashboard and manifest need different ids: both are stored under `stufftr:<id>` |
-| `state` | The values the components share, by key, each a JSON Schema; `default` is where it starts |
-| `root` | The outermost component |
-| `extends` | Addresses of dashboards this one builds on: their `state` and `metadata` by key, and their `root` unless it has its own |
+- **State.** The spec's `state` is where the page starts; a filter writes to it with `$bindState`, and lists read it with `$state`.
+  Each `StrDashboard` and `StrPost` inside a page has a state of its own.
+- **The host's context** is read-only at `/host`: `mode`, `user` (`pubkey`), `signedIn`, `screen` (`width`, `height`), `event` (on an entity page, the post viewed).
+  There are no values per screen size: give two elements a `visible` each, e.g. `{ "$state": "/host/screen/width", "gte": 700 }`.
+  `visible` is presentation only: anyone can read a published page.
+- **Lists** (`StrFeed`, `StrAgenda`, `StrAggregate`) take the keys of format 2's `view.sections` as props, each bindable: `postType` (a manifest's address: posts carrying its label), `manifests` (manifest ids), `links` (addresses or ids the posts link to: on an entity page `{ "$state": "/host/event/address" }`), `authors` (pubkeys or lists of people), `kinds`, `tags`.
+  They show posts and have no part in composing one: in compose mode they are drawn as nothing.
+- **Tabs** are `StrTabs` with `StrTab` children (`label`, `icon`, `disabled`); each tab can have `visible` and be changed by `extends`; `selected` is the shown tab's element id.
+- **`StrAggregate`** shows numbers over all posts of its source (`aggregate`: `count`, `mean`, … as [aggregations](#aggregations)): it queries relays itself, at most `maxEvents` (default 500, at most 5000; a count then shows as "500+"), and waits for a bound filter to stop changing before it loads again.
+  `"result": { "$bindState": "/stats" }` writes its numbers to state, so any element can use them (`"visible": { "$state": "/stats/reviews", "gt": 0 }`); `hideEmpty` hides it when there's nothing to count.
+  Without `authors` it counts anyone's posts (the community's authors or the reader's web of trust by default comes with #571).
+- **`StrDashboard`** places another page by its address (`src`).
 
-A component (`root`, and each of `children`):
-
-| Key | Meaning |
-| --- | --- |
-| `component` | Its registry id ([the built-in ones](./PLUGINS.md#components)), never an element tag |
-| `id` | A name of its own, once per dashboard |
-| `slot` | The slot of the parent's component: `start` and `end` of `str-split`, a tab's id in `str-tabs` |
-| `input` | Its inputs: fixed, or `{ "$bind": "<state key>" }`, also inside a value. One bound to a key without a value is left out |
-| `output` | The state key each output is written to. An empty value (a filter cleared) unsets the key; one outside the key's schema is ignored |
-| `visible` | A [rule](#rules)'s JSON Logic over `state.<key>`, `screen.width`, `screen.height` (the viewport, px) and `user.pubkey` (unset while nobody is signed in): shown while it holds |
-| `children` | The components inside it |
-
-Each component loads its own data; only filters and choices are shared through `state`.
-There are no values per screen size.
-Give two components a `visible` each instead:
-
-```json
-{ "component": "str-split", "visible": { ">=": [{ "var": "screen.width" }, 700] } }
-```
-
-`visible` is presentation only: anyone can read a published dashboard.
-
-A dashboard is given inline, or published as kind 30078 with the label `dashboard` in the namespace `stufftr.type` (`dashboardToEvent`, `eventToDashboard`, `fetchDashboard` and `DASHBOARD_TYPE_FILTER` in `@stufftr/manifest/dashboardEvents`).
-`loadDashboard(raw, { component })` (`@stufftr/manifest/dashboard`) checks it, against the components' contracts when `component` (`getComponent`) is given; `loadManifest` answers one as `dashboard`.
-Without `format`, `id` or a usable `root` (or `extends`), or with `fields` too, it is `fatal`.
-Everything else is a `presentation` issue, and the part it names may be left out:
-
-| Code | Means |
-| --- | --- |
-| `schema` | A key of the wrong shape |
-| `unknown-component`, `unknown-input`, `unknown-output`, `component-input` | Not registered on this page, or not in the component's contract. A bound value isn't checked against it |
-| `unknown-state`, `bind` | A key that `state` doesn't declare; a binding with other keys beside `$bind` |
-| `rule`, `rule-variable` | An unknown operator in `visible`, or a variable outside `state`, `screen` and `user` |
-| `duplicate-id`, `state-default` | An `id` used twice; a `default` outside its schema |
-| `schema-ref`, `schema-pattern` | As for [value schemas](#loading-and-issues) |
-| `too-large` | Over 300 components or 30 levels (over 200,000 characters of JSON is `fatal`) |
-| `extends-missing` | A dashboard it extends wasn't found |
-
-`@stufftr/manifest/dashboardState` has the state's logic for an app with its own renderer (`startState`, `boundInput`, `withValue`, `isVisible`, `propagated`).
+A page is published as kind 30078 with the `d` tag `stufftr:<id>` and the label `dashboard` in the namespace `stufftr.type` (`envelopeToEvent` and `eventToEnvelope` of `@stufftr/manifest/envelopeNostr`; a post type gets the label `manifest`).
+One author's page and post type need different ids.
+It is loaded like any manifest (`loadForRender`, `loadManifestAt`): its `extends` are merged, then its spec is checked against the registered components' contracts; those issues are `presentation` issues, and the element they name may be left out.
 
 ## Changes from format 1
 
