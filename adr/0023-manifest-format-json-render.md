@@ -54,4 +54,7 @@ The decisions were made on #690 and #691 and corrected after a critique on 2026-
 - The element type names and their props are public API, like ADR-0022's component ids were.
 - `visible` hides, it doesn't protect, and doesn't make a field optional: a field required only in some cases is written as a rule.
 - Several `body` entries need the envelope's `fields`; one format may write contracts inline.
-- Points still open on #698 when this was written: how a layout such as format 2's `cards` is written (Q10), `visible` on post-based elements (Q11), and the wiki view's article text next to the post view (Q12).
+- Cards side by side are a `StrGrid` (`@stufftr/ui/web`), a layout element whose children are drawn as cards (#698, Q10).
+- In view mode a `StrPost` leaves out empty fields (`hideEmpty`, default on; Q13).
+- One element, `StrPost`, draws a post in compose, edit and view mode; the older composer, view and the wiki's composer and view are to be replaced by it, without aliases, and a component may say which posts it fits (`fits: { kinds }`, a `component-fit` warning elsewhere; Q11).
+- Points still open on #698 when this was written: how events without a post type, the card around a post's fields, the composer's other features and the React wrapper move into `StrPost` (Q14), and the wiki view's parts (Q12).
