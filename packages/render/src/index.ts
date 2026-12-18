@@ -51,7 +51,13 @@ export {
   postState,
 } from './scopes';
 export { hasExpression, loadSpecTypes, type SpecIssue, specIssues, specTypes } from './validate';
-export { type LoadedRender, loadForRender, RENDER_FORMATS, type RenderLoadOptions } from './load';
+export {
+  type LoadedRender,
+  loadForRender,
+  loadParents,
+  RENDER_FORMATS,
+  type RenderLoadOptions,
+} from './load';
 export { CHECK_TYPES, conditionIssues, conditionPaths, inPost } from './specChecks';
 export {
   outputRefusal,
@@ -75,3 +81,31 @@ export {
   fetchAggregate,
   maxEventsOf,
 } from './aggregateSource';
+export {
+  addElement,
+  type EditCode,
+  type EditError,
+  type EditResult,
+  ELEMENT_ID_PATTERN,
+  ELEMENT_KEYS,
+  type ElementKey,
+  freeId,
+  moveElement,
+  type Place,
+  placedIn,
+  placeOf,
+  removeElement,
+  setElementKey,
+  setProp,
+  subtree,
+} from './specEdit';
+export {
+  type ElementOrigin,
+  elementOrigins,
+  type InheritWarning,
+  inheritWarnings,
+  ownChanges,
+  sameValue,
+} from './specInherit';
+export { addBody, contractsToFields, issuesByElement } from './specContracts';
+export { type ControlKind, controlKind, controlText, parseControl } from './propControls';

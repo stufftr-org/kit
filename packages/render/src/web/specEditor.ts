@@ -1,0 +1,292 @@
+/**
+ * <str-spec-editor>: a manifest's body edited element by element (#697), for composers: the
+ * elements as a tree (add, remove, order), the picked element's props as a form from its catalog
+ * contract, its `visible`, `repeat` and `on`, and its issues. With `parent` (the merged parents
+ * of an `extends`), each element shows whether it's inherited, changed or added, and what's
+ * written is only the changes (`ownChanges`). Each change fires `str-spec-change` (detail
+ * `{ manifest }`, the envelope as written). The renderer's body (`json-render`) is edited; other
+ * bodies are kept. Parts: `container`, `button`, `input`, `error`.
+ */
+
+import type { Envelope, Spec } from '@stufftr/manifest/envelope';
+import { mergeEnvelope } from '@stufftr/manifest/envelopeMerge';
+import type { ManifestIssue } from '@stufftr/manifest/loader';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import { html, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import type { BuiltCatalog } from '../catalog';
+import { type ControlKind, parseControl } from '../propControls';
+import { registeredCatalog } from '../registry';
+import { RENDER_FORMAT } from '../schema';
+import { issuesByElement } from '../specContracts';
+import {
+  addElement,
+  type EditResult,
+  type ElementKey,
+  freeId,
+  moveElement,
+  placeOf,
+  removeElement,
+  setElementKey,
+  setProp,
+} from '../specEdit';
+import {
+  type ElementOrigin,
+  elementOrigins,
+  type InheritWarning,
+  inheritWarnings,
+  ownChanges,
+} from '../specInherit';
+import { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './specEditorMessages';
+import { movedIndex, renderForm, renderTree } from './specEditorParts';
+import { specEditorStyles } from './specEditorStyles';
+
+/** The index of the renderer's body */
+const bodyIndex = (envelope: Envelope): number =>
+  envelope.body.findIndex((entry) => entry.format.startsWith(`${RENDER_FORMAT}@`));
+
+@customElement('str-spec-editor')
+export class StrSpecEditor extends StrElement {
+  static override styles = [...strStyles, specEditorStyles];
+
+  /** The manifest as written (with `parent`: the child's changes) */
+  @property({ attribute: false }) manifest?: Envelope;
+  /** The merged parents of its `extends` */
+  @property({ attribute: false }) parent?: Envelope;
+  /** Its issues (from `loadForRender`), shown at their element */
+  @property({ attribute: false }) issues: readonly ManifestIssue[] = [];
+  /** How an issue reads */
+  @property({ attribute: false }) issueText: (issue: ManifestIssue) => string = (issue) =>
+    `${issue.code}${issue.detail ? `: ${issue.detail}` : ''}`;
+  @property({ attribute: false }) catalog: () => BuiltCatalog = registeredCatalog;
+  @property({ attribute: false }) messages: Partial<SpecEditorMessages> = {};
+
+  @state() _selected?: string;
+  @state() _drafts = new Map<string, { text: string; problem: string }>();
+  @state() _error?: string;
+  @state() _addType = '';
+  @state() _addSlot = '';
+  @state() _addId = '';
+
+  get _m(): SpecEditorMessages {
+    return { ...DEFAULT_SPEC_EDITOR_MESSAGES, ...this.messages };
+  }
+
+  /** The envelope as it reads, parents merged */
+  get _edited(): Envelope | undefined {
+    if (!this.manifest) return undefined;
+    return this.parent ? mergeEnvelope(this.parent, this.manifest).envelope : this.manifest;
+  }
+
+  get _spec(): Spec | undefined {
+    const edited = this._edited;
+    return edited ? edited.body[bodyIndex(edited)]?.spec : undefined;
+  }
+
+  /** Writes an edit: the envelope with the new spec, as the child's changes with a parent */
+  _apply(result: EditResult, select?: string): void {
+    if (!result.success) {
+      this._error = this._m.editError[result.error.code](result.error.id);
+      return;
+    }
+    const edited = this._edited;
+    if (!edited) return;
+    const index = bodyIndex(edited);
+    const body = edited.body.map((entry, i) =>
+      i === index ? { ...entry, spec: result.data } : entry
+    );
+    const next = { ...edited, body };
+    const written = this.parent
+      ? ownChanges(this.parent, next, this.manifest?.extends ?? [])
+      : next;
+    this.manifest = written as Envelope;
+    this._error = undefined;
+    if (select !== undefined) this._selected = select;
+    this.dispatchEvent(
+      new CustomEvent('str-spec-change', {
+        detail: { manifest: written },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  /** What was typed into a control, parsed; one that doesn't parse stays as a draft */
+  _parsed(
+    draft: string,
+    kind: ControlKind,
+    text: string,
+    checked?: boolean
+  ): { value: unknown } | undefined {
+    const parsed = parseControl(kind, text, checked);
+    if (!parsed.success) {
+      this._drafts = new Map(this._drafts).set(draft, { text, problem: parsed.error });
+      return undefined;
+    }
+    this._drafts = new Map([...this._drafts].filter(([name]) => name !== draft));
+    return { value: parsed.data };
+  }
+
+  _setProp(name: string, kind: ControlKind, text: string, checked?: boolean): void {
+    const spec = this._spec;
+    const id = this._selected;
+    const parsed = this._parsed(name, kind, text, checked);
+    if (spec && id && parsed) this._apply(setProp(spec, id, name, parsed.value));
+  }
+
+  /** `visible`, `repeat`, `on`: their drafts are under `$<key>` */
+  _setKey(key: ElementKey, text: string): void {
+    const spec = this._spec;
+    const id = this._selected;
+    const parsed = this._parsed(`$${key}`, 'json', text);
+    if (spec && id && parsed) this._apply(setElementKey(spec, id, key, parsed.value));
+  }
+
+  _addTo(): void {
+    const spec = this._spec;
+    const parent = this._selected ?? spec?.root;
+    if (!spec || !parent || !this._addType) return;
+    const id = this._addId.trim() || freeId(spec, this._addType);
+    const slot = this._addSlot && this._addSlot !== 'default' ? { slot: this._addSlot } : {};
+    this._apply(addElement(spec, id, this._addType, { parent, ...slot }), id);
+    if (this._error === undefined) this._addId = '';
+  }
+
+  _move(id: string, by: -1 | 1): void {
+    const spec = this._spec;
+    const place = spec && placeOf(spec, id);
+    const index = spec && movedIndex(spec, id, by);
+    if (!spec || !place || index === undefined) return;
+    this._apply(moveElement(spec, id, { ...place, index }));
+  }
+
+  _remove(id: string): void {
+    const spec = this._spec;
+    if (!spec) return;
+    this._apply(removeElement(spec, id), this._selected === id ? spec.root : undefined);
+  }
+
+  _addForm(spec: Spec) {
+    const m = this._m;
+    const catalog = this.catalog();
+    const parentId = this._selected ?? spec.root;
+    const parent = catalog.entries.get(spec.elements[parentId]?.type ?? '');
+    const slots = parent?.slots ?? [];
+    if (slots.length === 0) return nothing;
+    const types = [...catalog.entries.keys()].sort();
+    const submit = (e: Event) => {
+      e.preventDefault();
+      this._addTo();
+    };
+    return html`<form class="add" @submit=${submit}>
+      <div class="str-field">
+        <label class="str-label" for="add-type">${m.type}</label>
+        <select id="add-type" class="str-input" part="input" .value=${this._addType} @change=${(
+          e: Event
+        ) => {
+          this._addType = (e.target as HTMLSelectElement).value;
+        }}>
+          <option value=""></option>
+          ${types.map((type) => html`<option value=${type} ?selected=${type === this._addType}>${type}</option>`)}
+        </select>
+      </div>
+      ${
+        slots.length > 1
+          ? html`<div class="str-field">
+              <label class="str-label" for="add-slot">${m.slot}</label>
+              <select id="add-slot" class="str-input" part="input" @change=${(e: Event) => {
+                this._addSlot = (e.target as HTMLSelectElement).value;
+              }}>
+                ${slots.map((slot) => html`<option value=${slot} ?selected=${slot === this._addSlot}>${slot}</option>`)}
+              </select>
+            </div>`
+          : nothing
+      }
+      <div class="str-field">
+        <label class="str-label" for="add-id">${m.newId}</label>
+        <input id="add-id" class="str-input" part="input" .value=${this._addId} placeholder=${this._addType ? freeId(spec, this._addType) : ''} @input=${(
+          e: Event
+        ) => {
+          this._addId = (e.target as HTMLInputElement).value;
+        }} />
+      </div>
+      <button type="submit" class="str-button str-tonal" part="button" ?disabled=${!this._addType} aria-label=${m.addTo(parentId)}>${m.add}</button>
+    </form>`;
+  }
+
+  /** Where each element comes from, and the child's warnings, with a parent */
+  _inheritance(spec: Spec): { origin?: ElementOrigin; warnings: InheritWarning[] } {
+    const { parent, manifest } = this;
+    if (!parent || !manifest) return { warnings: [] };
+    const parentSpec = parent.body[bodyIndex(parent)]?.spec;
+    return {
+      origin: elementOrigins(parentSpec, spec),
+      warnings: inheritWarnings(parent, manifest),
+    };
+  }
+
+  _form(
+    spec: Spec,
+    selected: string | undefined,
+    issues: ReadonlyMap<string, readonly ManifestIssue[]>
+  ) {
+    const m = this._m;
+    if (!selected) return html`<p class="str-hint">${m.noElement}</p>`;
+    const entry = this.catalog().entries.get(spec.elements[selected]?.type ?? '');
+    return renderForm({
+      spec,
+      id: selected,
+      ...(entry ? { entry } : {}),
+      issues: issues.get(selected) ?? [],
+      drafts: this._drafts,
+      m,
+      issueText: this.issueText,
+      setProp: (name, kind, text, checked) => this._setProp(name, kind, text, checked),
+      setKey: (key, text) => this._setKey(key, text),
+    });
+  }
+
+  override render() {
+    const m = this._m;
+    const spec = this._spec;
+    const edited = this._edited;
+    if (!spec || !edited) return nothing;
+    const { byElement, rest } = issuesByElement(edited, this.issues, bodyIndex(edited));
+    const { origin, warnings } = this._inheritance(spec);
+    const selected = this._selected && spec.elements[this._selected] ? this._selected : undefined;
+    return html`<div class="editor" part="container">
+      <section aria-label=${m.elements}>
+        ${renderTree({
+          spec,
+          ...(selected ? { selected } : {}),
+          ...(origin ? { origin } : {}),
+          issues: byElement,
+          m,
+          pick: (id) => {
+            this._selected = id;
+            this._drafts = new Map();
+          },
+          move: (id, by) => this._move(id, by),
+          remove: (id) => this._remove(id),
+        })}
+        ${this._addForm(spec)}
+        ${this._error ? html`<p class="str-message str-error" part="error" role="alert">${this._error}</p>` : nothing}
+        ${
+          rest.length + warnings.length > 0
+            ? html`<ul class="str-message str-warning" part="error">
+                ${rest.map((issue) => html`<li>${this.issueText(issue)}</li>`)}
+                ${warnings.map((w) => html`<li>${m.warnings[w.code](w.path, w.ids)}</li>`)}
+              </ul>`
+            : nothing
+        }
+      </section>
+      <section aria-label=${m.props}>${this._form(spec, selected, byElement)}</section>
+    </div>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-spec-editor': StrSpecEditor;
+  }
+}

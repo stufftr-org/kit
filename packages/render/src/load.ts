@@ -15,8 +15,10 @@ import {
   type EnvelopeOptions,
   type LoadedEnvelope,
   loadEnvelope,
+  parentRefs,
   resolveEnvelope,
 } from '@stufftr/manifest/envelopeLoader';
+import { mergeEnvelope } from '@stufftr/manifest/envelopeMerge';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
 import type { BuiltCatalog } from './catalog';
 import { registeredCatalog } from './registry';
@@ -38,6 +40,27 @@ export interface RenderLoadOptions extends Omit<EnvelopeOptions, 'formats' | 'pa
 export interface LoadedRender extends LoadedEnvelope {
   /** The spec to render (the picked body's, contracts spread in) */
   spec?: Spec;
+}
+
+/**
+ * The merged parents of a manifest's `extends` (each with its own parents), for a composer that
+ * writes only a child's changes (#697); none without `extends` or when one isn't found
+ */
+export async function loadParents(
+  raw: unknown,
+  resolve: (ref: string) => Promise<Envelope | undefined>
+): Promise<Envelope | undefined> {
+  const refs = parentRefs(raw);
+  if (refs.length === 0) return undefined;
+  const parents: Envelope[] = [];
+  for (const ref of refs) {
+    const found = await resolve(ref);
+    const loaded = found ? await resolveEnvelope(found, resolve, {}, new Set([ref])) : undefined;
+    if (!loaded?.merged) return undefined;
+    parents.push(loaded.merged);
+  }
+  const [first, ...rest] = parents;
+  return first && rest.reduce((base, next) => mergeEnvelope(base, next).envelope, first);
 }
 
 /** Loads a manifest (parsed JSON) for rendering: envelope, parents, stubs, the spec's checks */

@@ -21,6 +21,10 @@ export const DEFAULT_DASHBOARD_MESSAGES: DashboardMessages = {
 
 export interface DashboardComposerMessages extends DashboardMessages {
   json: string;
+  /** The page edited element by element (#697) */
+  elements: string;
+  /** How the preview draws it: a new post's form, a post edited, a post or page shown */
+  modes: Record<'compose' | 'edit' | 'view', string>;
   hint: string;
   preview: string;
   noPreview: string;
@@ -59,6 +63,8 @@ const wrongValue = ({ code, keyword, limit, detail }: ManifestIssue): string => 
 export const DEFAULT_DASHBOARD_COMPOSER_MESSAGES: DashboardComposerMessages = {
   ...DEFAULT_DASHBOARD_MESSAGES,
   json: 'JSON',
+  elements: 'Elements',
+  modes: { compose: 'New post', edit: 'Editing', view: 'Viewing' },
   hint: 'The page as JSON: a manifest whose body is a json-render spec. Text around the JSON (an AI’s answer) is ignored.',
   preview: 'Preview',
   noPreview: 'Nothing to show yet',

@@ -131,6 +131,30 @@ A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([
   Without `authors` it counts anyone's posts; the community's authors or the reader's web of trust as the default comes with #571.
 - `aggregateFilter(source, authors)`, `aggregateRows(events, source, post)` (values read with the post type's `mapTo`, the newest version of each post), `aggregateOutcome(aggregations, rows, post, capped)` are its parts.
 
+## Editing a manifest (#697)
+
+Pure functions over a body's spec, for composers; each returns `{ success, data }` with the new spec, or `{ success: false, error: { code, id } }` (`bad-id`, `duplicate-id`, `unknown-element`, `unknown-parent`, `cycle`, `root`):
+
+- `addElement(spec, id, type, place, props?)`, where `place` is `{ parent, slot?, index? }` (no `slot`: `children`); `freeId(spec, type)` gives `stars`, `stars-2`, …; ids match `ELEMENT_ID_PATTERN`, since they are field ids too.
+- `removeElement(spec, id)`: with what's under it, unless something else places that too; never the root.
+- `moveElement(spec, id, place)`: to another place, or another index of the same one; never into itself.
+- `setProp(spec, id, name, value)` and `setElementKey(spec, id, 'visible' | 'repeat' | 'on', value)`; `undefined` removes it.
+- `placeOf`, `placedIn`, `subtree`: where an element is, what it places.
+
+With `extends` (`specInherit`):
+
+- `ownChanges(parents, edited, extendsRef)` writes a child as only its changes over its merged parents, so that `mergeEnvelope` gives back what was edited: `null` for what it removes, `"..."` for the parent's ids in `children` and slots, `body` entries by `format`, `fields` and `rules` by `id`.
+- `elementOrigins(parentSpec, spec)`: each element inherited, changed or added.
+- `inheritWarnings(parents, child)`: an id list without `"..."` that leaves out some of the parent's ids (`drops-inherited`), and `"..."` in an array where it means nothing (`dots-ignored`).
+- `loadParents(raw, resolve)`: the merged parents of a manifest's `extends`.
+
+Contracts and issues (`specContracts`):
+
+- A composer writes a field's contract inline; `addBody(envelope, entry)` adds a second body and moves every contract to `fields` under its element's id (`contractsToFields`), as #690 settled.
+- `issuesByElement(envelope, issues, body)`: the loader's issues by the element they are about (a `fields` entry's at its element), and the rest.
+
+`controlKind(schema, value)`, `controlText`, `parseControl` (`propControls`): the control a prop gets from its contract (a choice for an `enum`, a text, number or checkbox, JSON for the rest and for a value bound to state; without a contract, from the value's own type), and what was typed read back.
+
 ## `/web`: `<str-render>`
 
 ```js
@@ -197,12 +221,25 @@ Parts: `container`, `message`, `error`.
 
 `@stufftr/render/web/dashboard-composer`: a page written as raw JSON, checked while typing with `loadForRender` (issues at their JSON pointers), with a live `<str-dashboard>` preview.
 Text around the JSON (an AI's answer) is ignored.
+It opens on "Elements", the page in `<str-spec-editor>`; "JSON" is the text itself, and the two follow each other.
+The preview draws it as a new post's form, a post being edited, or shown ("New post", "Editing", "Viewing": the host's `mode`).
+With `extends`, its parents are loaded (`loadParents`): the editor marks what's inherited, and the JSON keeps only the changes.
 A page `loadForRender` can't load (a `fatal` issue) can't be published; spec issues (`presentation`) are shown and don't block it.
 
 Properties: `manifest` or `src` (where it starts), `relays`, `pubkey`, `auto-publish`, `messages` (`DEFAULT_DASHBOARD_COMPOSER_MESSAGES`).
 Events: `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`, the event from `envelopeToEvent`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`).
 `checked` is a promise of the current check.
 Parts: `container`, `input`, `error`, `button`, `primary`, `content`.
+
+### `<str-spec-editor>`
+
+A manifest's body edited element by element (#697), from `@stufftr/render/web`: the elements as a tree (pick one; Move up, Move down, Remove), a form to add an element of a registered type to the picked one (in a slot of its, with an id: by default `freeId`), and the picked element's props as a form from its catalog contract (`controlKind`), with `visible`, `repeat` and `on` as JSON. A value that doesn't parse stays in its control with the parser's message and changes nothing.
+Issues are shown at their element (a count in the tree, the list in its form), the others below the tree.
+
+Properties: `manifest` (as written), `parent` (the merged parents of its `extends`: elements are marked inherited, changed or added, and what's written is `ownChanges`), `issues` (from `loadForRender`), `issueText`, `catalog` (default the registered one), `messages` (`DEFAULT_SPEC_EDITOR_MESSAGES`).
+It fires `str-spec-change` (`{ manifest }`, the envelope as written) after each change.
+The renderer's body is edited; other bodies are kept.
+Parts: `container`, `button`, `input`, `error`.
 
 ### `<str-aggregate>`
 

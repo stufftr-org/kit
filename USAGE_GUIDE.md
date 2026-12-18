@@ -551,7 +551,7 @@ Import the components it may place (`@stufftr/web/components`, `@stufftr/calenda
 
 #### `<str-dashboard-composer>`
 
-Writes a page as raw JSON, from `@stufftr/render/web/dashboard-composer`: checked while typing, with a preview beside it (below it on a narrow screen).
+Writes a page, or any manifest, element by element (`<str-spec-editor>`: the elements as a tree, each one's props as a form from its contract) or as raw JSON, from `@stufftr/render/web/dashboard-composer`: checked while typing, with a preview beside it (below it on a narrow screen) as a new post's form, a post edited, or shown.
 Text around the JSON is ignored, so an AI's answer can be pasted whole.
 
 - `.manifest` or `src`: the one to start from; `relays`, `pubkey`, `auto-publish`, `.messages` (`DashboardComposerMessages`)

@@ -20,9 +20,11 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { fetchManifestAt } from '../byAddress';
-import { loadForRender } from '../load';
+import { loadForRender, loadParents } from '../load';
+import type { HostState } from '../runtime';
 import { dashboardComposerStyles } from './dashboardComposerStyles';
 import './dashboardElement';
+import './specEditor';
 import {
   type DashboardComposerMessages,
   DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
@@ -77,6 +79,8 @@ const CHECK_DELAY = 300;
 interface Checked {
   /** The manifest written, when it can be drawn */
   manifest?: unknown;
+  /** The merged parents of its `extends` */
+  parent?: Envelope;
   issues: ManifestIssue[];
   /** The text isn't JSON: the parser's message */
   problem?: string;
@@ -86,10 +90,16 @@ interface Checked {
 async function check(text: string, relays?: string[]): Promise<Checked> {
   const found = findJsonObject(text);
   if (!found.success) return { issues: [], problem: found.error.message };
-  const loaded = await loadForRender(found.data, {
-    resolve: (ref) => fetchManifestAt(ref, relays),
-  });
-  return { ...(loaded.spec ? { manifest: found.data } : {}), issues: loaded.issues };
+  const resolve = (ref: string) => fetchManifestAt(ref, relays);
+  const [loaded, parent] = await Promise.all([
+    loadForRender(found.data, { resolve }),
+    loadParents(found.data, resolve).catch(() => undefined),
+  ]);
+  return {
+    ...(loaded.spec ? { manifest: found.data } : {}),
+    ...(parent ? { parent } : {}),
+    issues: loaded.issues,
+  };
 }
 
 @customElement('str-dashboard-composer')
@@ -108,6 +118,10 @@ export class StrDashboardComposer extends StrElement {
   @state() _text = textOf(EXAMPLE);
   @state() _checked: Checked = { issues: [] };
   @state() _busy = false;
+  /** The page edited element by element, or as JSON */
+  @state() _view: 'elements' | 'json' = 'elements';
+  /** How the preview draws it */
+  @state() _mode: NonNullable<HostState['mode']> = 'view';
   @state() _notice?: { text: string; tone: 'success' | 'error' };
   _timer?: ReturnType<typeof setTimeout>;
   _checks = 0;
@@ -216,11 +230,48 @@ export class StrDashboardComposer extends StrElement {
     if (found.success) this._setText(textOf(found.data));
   }
 
+  _switch<T extends string>(
+    options: readonly T[],
+    current: T,
+    names: Record<T, string>,
+    pick: (value: T) => void
+  ) {
+    return html`<div class="str-segmented" role="group">
+      ${options.map(
+        (option) => html`<button
+          type="button"
+          class="str-segment ${option === current ? 'str-selected' : ''}"
+          part="button"
+          aria-pressed=${String(option === current)}
+          @click=${() => pick(option)}
+        >${names[option]}</button>`
+      )}
+    </div>`;
+  }
+
+  _elements(m: DashboardComposerMessages) {
+    const { manifest, parent, issues } = this._checked;
+    if (manifest === undefined) return this._renderIssues(m);
+    return html`<str-spec-editor
+      exportparts="container: editor, button, input, error"
+      .manifest=${manifest as Envelope}
+      .parent=${parent}
+      .issues=${issues}
+      .issueText=${m.issue}
+      @str-spec-change=${(e: CustomEvent<{ manifest: unknown }>) => this._setText(textOf(e.detail.manifest))}
+    ></str-spec-editor>`;
+  }
+
   override render() {
     const m = this._m;
     const { manifest } = this._checked;
+    const views = { elements: m.elements, json: m.json };
     return html`<div class="composer" part="container">
-      <div class="str-field">
+      ${this._switch(['elements', 'json'] as const, this._view, views, (view) => {
+        this._view = view;
+      })}
+      ${this._view === 'elements' ? this._elements(m) : nothing}
+      <div class="str-field" ?hidden=${this._view !== 'json'}>
         <label class="str-label" for="json">${m.json}</label>
         <textarea
           id="json"
@@ -254,11 +305,15 @@ export class StrDashboardComposer extends StrElement {
       </div>
       <section aria-label=${m.preview} part="content">
         <h3 class="str-label">${m.preview}</h3>
+        ${this._switch(['compose', 'edit', 'view'] as const, this._mode, m.modes, (mode) => {
+          this._mode = mode;
+        })}
         ${
           manifest === undefined
             ? html`<p class="str-hint">${m.noPreview}</p>`
             : html`<str-dashboard
                 .manifest=${manifest}
+                .host=${{ mode: this._mode }}
                 .relays=${this.relays}
                 .messages=${m}
               ></str-dashboard>`
