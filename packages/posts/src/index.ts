@@ -123,6 +123,7 @@ export {
   type AlsoLinkOption,
   alsoLinkOptions,
   alsoLinkTags,
+  loadPageNames,
   loadAlsoLinks,
 } from './alsoLinks';
 

@@ -361,7 +361,7 @@ Displays a resolved wiki entity as a read-only infobox and its article, with:
 | --------------------------- | --------------------------- | ------------------------------------------------------------- |
 | `entity-id` / `entityId`    | `string`                    | Entity d-tag (slug) to load                                   |
 | `entity-i-id` / `entityIId` | `string`                    | External ID to look up (`i` tag) — triggers two-hop query     |
-| `manifest`                  | `NostrPostManifest`         | Field definitions; its `extends` is resolved. Without it, the page's own manifest is looked up ([how](../../MANIFEST.md#which-manifest-an-event-was-made-with)), else `STANDARD_WIKI_MANIFEST` |
+| `manifest`                  | `NostrPostManifest`         | The post type (the post `loadEnvelope` or `builtInPost` gives). Without it, the page's own manifest is looked up ([how](../../MANIFEST.md#which-manifest-an-event-was-made-with)), else `STANDARD_WIKI_MANIFEST` |
 | `event`                     | `WikiEvent`                 | Show this version instead of fetching (property only)         |
 | `relays`                    | `string[]`                  | Override relay list (property only)                           |
 | `resolver`                  | `WikiResolverFunction`      | Custom resolver (property only)                               |

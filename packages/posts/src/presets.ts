@@ -17,7 +17,7 @@ import {
   type SettingValue,
   type SyncPart,
 } from '@stufftr/local';
-import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 
 /** The manifest a preset posts with: a published one's address, a built-in id, or its JSON */
 export type PresetManifest = { address: string } | { id: string } | { json: NostrPostManifest };
@@ -123,9 +123,17 @@ export interface SharedContent {
   url?: string;
 }
 
+/** A field's `sources` (provider → source key), as the loader gives them in its input */
+const sourcesOf = (field: PostField): Record<string, unknown> => {
+  const sources = field.input?.sources;
+  return typeof sources === 'object' && sources !== null
+    ? (sources as Record<string, unknown>)
+    : {};
+};
+
 /**
- * The fields shared content goes in: those marked `share: 'text'` / `'url'` in the manifest
- * (field metadata); without a text field, `content`. The url goes with the text when no field
+ * The fields shared content goes in: those whose `sources` say `share: 'text'` / `'url'` (#698);
+ * without a text field, `content`. The url goes with the text when no field
  * takes it.
  */
 export function sharedFormData(
@@ -134,7 +142,7 @@ export function sharedFormData(
 ): Record<string, unknown> {
   const fields = manifest?.fields ?? [];
   const marked = (kind: 'text' | 'url') =>
-    fields.find((field) => field.metadata?.share === kind)?.id;
+    fields.find((field) => sourcesOf(field).share === kind)?.id;
   const hasContent = fields.length === 0 || fields.some((field) => field.id === 'content');
   const textField = marked('text') ?? (hasContent ? 'content' : undefined);
   const urlField = marked('url');

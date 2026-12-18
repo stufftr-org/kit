@@ -1,7 +1,72 @@
 /**
- * @stufftr/manifest/template - The template syntax of manifests: `{fieldId}` placeholders filled
- * with a post's values as plain text (`titleTemplate`, link templates, `alt`)
+ * @stufftr/manifest/template - Templates of manifests (#698): `{ pattern, mode }`, written in the
+ * envelope as `{ "pattern": "${name} (Beer)", "mode": "raw" }` (`titleTemplate`, `dTagTemplate`,
+ * link templates, `alt`). The loader gives the post the pattern with `{fieldId}` placeholders,
+ * which this module fills; `fillTemplate` (`templateFill`) fills a whole template by its mode.
+ *
+ * A placeholder names a field (`{name}`) or a stored key of its value (`{style.code}`: a key of the
+ * option selected in an enum field, or of an object value), in either mode.
  */
+
+import { matchFieldOption } from './enumOptions';
+import type { PostField } from './types';
+
+/**
+ * How a template writes values: `text` readably, as the generated `alt` does (ratings with their
+ * maximum, option labels, places and references by name, dates as ISO dates, long values cut;
+ * a `; `-separated part whose placeholders are all empty is left out); `raw` as stored
+ */
+export type TemplateMode = 'text' | 'raw';
+
+/** A template: its pattern and how it writes values (required, no default) */
+export interface Template {
+  pattern: string;
+  mode: TemplateMode;
+}
+
+/** A template's JSON Schema, for the parts of the format that have one */
+export const TEMPLATE_SCHEMA = {
+  type: 'object',
+  required: ['pattern', 'mode'],
+  additionalProperties: false,
+  properties: {
+    pattern: { type: 'string', minLength: 1 },
+    mode: { enum: ['text', 'raw'] },
+  },
+} as const;
+
+/** Whether a value is a template (`{ pattern, mode }`) */
+export const isTemplate = (value: unknown): value is Template =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as Template).pattern === 'string' &&
+  ((value as Template).mode === 'text' || (value as Template).mode === 'raw');
+
+/** A `{placeholder}`: a field id, or a dotted path into its stored value */
+export const PLACEHOLDER = /\{([\w-]+(?:\.[\w-]+)*)\}/g;
+
+/**
+ * A dotted placeholder's stored value (`style.code`): the key of the option selected in an enum
+ * field, else of an object value; undefined when there is none
+ */
+export function storedKey(
+  name: string,
+  formData: Record<string, unknown>,
+  fields: readonly PostField[] = []
+): string | undefined {
+  const [id = '', ...path] = name.split('.');
+  const value = formData[id];
+  const field = fields.find((f) => f.id === id);
+  if (field && typeof value === 'string' && path.length === 1) {
+    const option = matchFieldOption(field, value)?.[path[0] as string];
+    if (option !== undefined && option !== null && option !== '') return String(option);
+  }
+  let inner: unknown = value;
+  for (const key of path) {
+    inner = typeof inner === 'object' && inner !== null ? Reflect.get(inner, key) : undefined;
+  }
+  return inner === undefined || inner === null || inner === '' ? undefined : templateText(inner);
+}
 
 /**
  * A form value as plain text for templates: a reference to another entity
@@ -34,10 +99,16 @@ export function templateText(value: unknown): string {
  *   interpolateTemplate("{a} {b}", { a: "Hello" })             → "Hello"
  *   interpolateTemplate("{a} ({b})", { a: "Hello" })           → "Hello"
  */
-export function interpolateTemplate(template: string, formData: Record<string, unknown>): string {
+export function interpolateTemplate(
+  template: string,
+  formData: Record<string, unknown>,
+  fields: readonly PostField[] = []
+): string {
   return (
     template
-      .replace(/\{(\w+)\}/g, (_, key: string) => templateText(formData[key]))
+      .replace(PLACEHOLDER, (_, key: string) =>
+        key.includes('.') ? (storedKey(key, formData, fields) ?? '') : templateText(formData[key])
+      )
       // An empty optional part leaves "()" behind: "Café ({city})" without a city
       .replace(/\(\s*\)/g, '')
       .replace(/\s{2,}/g, ' ')
@@ -55,5 +126,5 @@ export function interpolateTemplate(template: string, formData: Record<string, u
  *   templateFieldIds("{brand}-{model}")  → ["brand", "model"]
  */
 export function templateFieldIds(template: string): string[] {
-  return [...template.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+  return [...template.matchAll(PLACEHOLDER)].map((m) => (m[1] ?? '').split('.')[0] ?? '');
 }

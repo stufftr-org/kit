@@ -43,8 +43,8 @@ describe('presets', () => {
   it('put shared text and links in the fields the manifest marks', () => {
     const manifest = {
       fields: [
-        { id: 'note', type: 'string', metadata: { share: 'text' } },
-        { id: 'link', type: 'string', metadata: { share: 'url' } },
+        { id: 'note', type: 'string', input: { sources: { share: 'text' } } },
+        { id: 'link', type: 'string', input: { sources: { share: 'url' } } },
       ],
     } as never;
     expect(sharedFormData(manifest, { text: 'Hi', url: 'https://x.io' })).toEqual({

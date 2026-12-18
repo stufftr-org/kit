@@ -8,6 +8,8 @@ export interface ComposeLinkedMessages {
   notFound: string;
   /** Queued in the outbox (its files upload later): it shows once published */
   queued: string;
+  /** The legend of the pages the new post can link too */
+  alsoShowOn: string;
   close: string;
 }
 
@@ -16,5 +18,6 @@ export const DEFAULT_COMPOSE_LINKED_MESSAGES: ComposeLinkedMessages = {
   loading: 'Loading…',
   notFound: 'This post type couldn’t be found',
   queued: 'Saved: it’s published once its files are uploaded',
+  alsoShowOn: 'Also show on',
   close: 'Close',
 };

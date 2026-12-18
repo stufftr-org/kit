@@ -1,5 +1,6 @@
 /**
- * @stufftr/manifest/manifestSchema - The JSON Schema of a manifest's core keys (format 2)
+ * @stufftr/manifest/manifestSchema - The JSON Schema of a post's core keys, as `loadEnvelope`
+ * builds the post from a manifest's body
  *
  * Only the keys this package owns; a package that owns others (`wikiConfig`, `lists`) checks them
  * itself (`registerManifestPart`). Unknown keys are allowed and kept. Part of the format spec (#560).
@@ -8,9 +9,10 @@
 import { CUSTOM_PLACE_PATTERN, PLACES } from './actionTypes';
 import { NOSTR_TARGET_SCHEMA } from './fieldProps';
 import { UNSAFE_SEGMENTS } from './objectPath';
+import { TEMPLATE_SCHEMA } from './template';
 import { BASE_FIELD_TYPES } from './types';
 
-// Non-strict here: format 2 allows unknown keys
+// Non-strict here: a post keeps keys other packages own
 const { additionalProperties: _strict, ...target } = NOSTR_TARGET_SCHEMA;
 
 const text = { type: 'string' };
@@ -121,7 +123,6 @@ const fieldKeys = (depth = GROUP_DEPTH): Record<string, unknown> => ({
         label: text,
         placeholder: text,
         description: text,
-        share: { enum: ['text', 'url'] },
       },
     },
     // Each a fixed value, or a JSON Logic rule (#558)
@@ -164,14 +165,12 @@ const fieldKeys = (depth = GROUP_DEPTH): Record<string, unknown> => ({
 export const MANIFEST_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
-  required: ['format', 'id', 'version', 'fields'],
+  required: ['id', 'version', 'fields'],
   properties: {
-    format: { const: 2 },
     id: { type: 'string', minLength: 1 },
     version: { type: 'string', minLength: 1 },
-    extends: { anyOf: [text, { type: 'array', items: text }] },
     linkManifest: { type: 'boolean' },
-    alt: text,
+    alt: TEMPLATE_SCHEMA,
     constants: { type: 'object' },
     rules: { type: 'array', items: rule },
     actions: { type: 'array', items: action },
@@ -187,7 +186,7 @@ export const MANIFEST_SCHEMA = {
           kinds: { type: 'array', items: { type: 'integer', minimum: 0 } },
           default: { type: 'boolean' },
           userSelectable: { type: 'boolean' },
-          alt: text,
+          alt: TEMPLATE_SCHEMA,
         },
       },
     },
@@ -217,29 +216,3 @@ export const MANIFEST_SCHEMA = {
     metadata: { type: 'object' },
   },
 } as const;
-
-type Schema = Record<string, unknown>;
-
-/**
- * The schema of a manifest that `extends` others, before they're merged in: each field only
- * needs its `id`, the rest may come from the parent (`fields` too may be left out). The merged
- * manifest is checked against `MANIFEST_SCHEMA` (#651).
- */
-export function partialManifestSchema(): Schema {
-  const full = MANIFEST_SCHEMA as unknown as Schema;
-  const properties = full.properties as Schema;
-  const fields = properties.fields as Schema;
-  const { anyOf: _anyOf, ...field } = fields.items as Schema;
-  return {
-    ...full,
-    required: ['format', 'id', 'version', 'extends'],
-    properties: {
-      ...properties,
-      fields: { ...fields, items: { ...field, required: ['id'] } },
-      publishFormats: {
-        ...(properties.publishFormats as Schema),
-        items: { ...((properties.publishFormats as Schema).items as Schema), required: ['id'] },
-      },
-    },
-  };
-}

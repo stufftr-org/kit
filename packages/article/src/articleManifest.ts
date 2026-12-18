@@ -33,6 +33,12 @@ export const ARTICLE_ENVELOPE: Envelope = {
           post: {
             type: 'StrPost',
             props: {
+              alt: {
+                pattern:
+                  // biome-ignore lint/suspicious/noTemplateCurlyInString: the manifest's template syntax, as data
+                  'Article: ${title}; Summary: ${summary}; Text: ${body}; Topics: ${tags}; Published: ${published}',
+                mode: 'text',
+              },
               publishFormats: [
                 {
                   id: 'article',

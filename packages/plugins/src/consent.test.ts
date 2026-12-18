@@ -38,7 +38,6 @@ const plugins: Record<string, FieldPlugin> = {
 const pluginOf = (id: string) => plugins[id];
 
 const manifest = (input: Record<string, unknown>): NostrPostManifest => ({
-  format: 2,
   id: 'photos',
   version: '1',
   fields: [

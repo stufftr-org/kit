@@ -533,8 +533,8 @@ describe('wikiConfig identity generation', () => {
     id: 'beer-entity-v1',
     version: '1.0.0',
     wikiConfig: {
-      titleTemplate: '{name} (Beer)',
-      dTagTemplate: '{name}-(beer)',
+      titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
+      dTagTemplate: { pattern: '{name}-(beer)', mode: 'raw' },
     },
     fields: [
       {
@@ -562,7 +562,10 @@ describe('wikiConfig identity generation', () => {
   });
 
   it('falls back to titleTemplate for d-tag when dTagTemplate absent', () => {
-    const m: WikiManifest = { ...templateManifest, wikiConfig: { titleTemplate: '{name} (Beer)' } };
+    const m: WikiManifest = {
+      ...templateManifest,
+      wikiConfig: { titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' } },
+    };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
     expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('bitcoin-beer');
   });
@@ -575,7 +578,10 @@ describe('wikiConfig identity generation', () => {
   it('dTagTemplate takes precedence over titleTemplate when both are set', () => {
     const m: WikiManifest = {
       ...templateManifest,
-      wikiConfig: { titleTemplate: '{name} (Beer)', dTagTemplate: 'beer-{name}' },
+      wikiConfig: {
+        titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
+        dTagTemplate: { pattern: 'beer-{name}', mode: 'raw' },
+      },
     };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
     expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('beer-bitcoin');
@@ -585,7 +591,10 @@ describe('wikiConfig identity generation', () => {
   it('falls back to titleTemplate when dTagTemplate interpolates to empty', () => {
     const m: WikiManifest = {
       ...templateManifest,
-      wikiConfig: { titleTemplate: '{name} (Beer)', dTagTemplate: '{missing}' },
+      wikiConfig: {
+        titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
+        dTagTemplate: { pattern: '{missing}', mode: 'raw' },
+      },
     };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
     expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('bitcoin-beer');

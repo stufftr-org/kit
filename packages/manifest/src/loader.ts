@@ -1,12 +1,12 @@
 /**
- * @stufftr/manifest/loader - Reading a manifest: format 2 only (ADR-0007, #651)
+ * @stufftr/manifest/loader - Checking a post (#698): the post type a manifest's body describes,
+ * as `loadEnvelope` builds it (`envelopeLoader`) and headless code reads it
  *
- * `loadManifest(json)` checks a manifest as published (JSON, e.g. a NIP-78 event's content) and
- * expands its short forms (#557 item 28): a field's `type` from its schema when it has none, its
+ * `loadManifest(json)` checks a post (`NostrPostManifest` as JSON) and expands its short forms (#557 item 28): a field's `type` from its schema when it has none, its
  * `rules` collected into the manifest's `rules`. Every problem is an issue with a severity
  * (#557 item 24):
  *
- * - `fatal`: not a manifest of this format; there is nothing to show (views fall back to plain)
+ * - `fatal`: not a post; there is nothing to show (views fall back to plain)
  * - `event`: something that changes the events (`mapTo`, the value's schema, `required`, rules):
  *   composers refuse the manifest (`canCompose`), views still show it
  * - `presentation`: labels, a plugin's static input, views: shown with fallbacks
@@ -20,27 +20,20 @@ import { createRegistry } from '@stufftr/core/helpers/registry';
 import { ADVANCED_CODES, kindIssues } from './kindPolicy';
 import { expandField, pluginIssues } from './loaderFields';
 import { type ActionContract, actionIssues } from './manifestActions';
-import { resolveManifest } from './manifestInheritance';
 import { bareRefIssues } from './manifestRefs';
-import { MANIFEST_SCHEMA, partialManifestSchema } from './manifestSchema';
+import { MANIFEST_SCHEMA } from './manifestSchema';
 import { checkRule } from './rules';
 import { ruleObjectIssues } from './ruleWarnings';
 import { type SchemaIssue, validateValue } from './schemaValidation';
 import { structureIssues } from './structureIssues';
-import {
-  type Aggregation,
-  type FieldType,
-  MANIFEST_FORMAT,
-  type ManifestRule,
-  type NostrPostManifest,
-} from './types';
+import type { Aggregation, FieldType, ManifestRule, NostrPostManifest } from './types';
 
 export type IssueSeverity = 'fatal' | 'event' | 'presentation' | 'warning';
 
 export interface ManifestIssue {
   severity: IssueSeverity;
   /**
-   * What: `format` (not format 2), `schema` (a key fails the format's schema, `keyword`),
+   * What: `format` (not a post), `schema` (a key fails the format's schema, `keyword`),
    * `duplicate-id`, `rule` (an operator outside the subset), `type-and-schema`,
    * `plugin-type` (the plugin doesn't take the field's type), `plugin-input`, `part` (a package's key),
    * `action-trigger`, `action-input`, `action-output`, `action-unavailable` (`manifestActions`),
@@ -96,9 +89,6 @@ const parts = createRegistry<ManifestPart>();
 // The issues found in each manifest `loadManifest` returned
 const issuesOf = new WeakMap<NostrPostManifest, ManifestIssue[]>();
 
-// Each manifest `loadManifest` returned as written, before expansion: what `extends` merges
-const writtenOf = new WeakMap<NostrPostManifest, NostrPostManifest>();
-
 // Cache: a manifest object is loaded once, until a package registers its part of the format
 let loaded = new WeakMap<object, LoadedManifest>();
 
@@ -124,7 +114,7 @@ const severityAt = (path: string): IssueSeverity => {
     return 'presentation';
   }
   if (/^\/fields\//.test(path)) return 'event';
-  if (/^\/(rules|publishFormats|extends|constants)/.test(path)) return 'event';
+  if (/^\/(rules|publishFormats|extends|constants|alt)/.test(path)) return 'event';
   return 'presentation';
 };
 
@@ -252,11 +242,6 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
   const cached = checksRegistry ? undefined : loaded.get(raw);
   if (cached) return cached;
   const record = raw as Record<string, unknown>;
-  if (record.format !== MANIFEST_FORMAT) {
-    return { issues: [{ severity: 'fatal', code: 'format', path: '/format' }] };
-  }
-  // A manifest that `extends` others is checked and expanded once they're merged in
-  if (record.extends !== undefined) return remember(raw, loadPartial(raw as NostrPostManifest));
   const checked = validateValue(raw, MANIFEST_SCHEMA);
   const issues = checked.success ? [] : schemaIssues(checked.error);
   if (!Array.isArray(record.fields) || typeof record.id !== 'string') {
@@ -276,7 +261,6 @@ export function loadManifest(raw: unknown, options: LoadOptions = {}): LoadedMan
     ...(rules.length > 0 ? { rules } : {}),
   };
   issues.push(...builtIssues(manifest, record, options, checked.success));
-  writtenOf.set(manifest, written);
   const result = { manifest, issues };
   return checksRegistry ? track(result) : remember(raw, result);
 }
@@ -290,50 +274,6 @@ const remember = (raw: object, result: LoadedManifest): LoadedManifest => {
   loaded.set(raw, result);
   return track(result);
 };
-
-/**
- * A manifest that `extends` others, as written: only what it has is checked (each field needs
- * its `id`, the rest may come from a parent), nothing is expanded. `resolveLoaded` merges it onto
- * its parents and loads the result (#651).
- */
-function loadPartial(written: NostrPostManifest): LoadedManifest {
-  const checked = validateValue(written, partialManifestSchema());
-  const issues = [
-    ...(checked.success ? [] : schemaIssues(checked.error)),
-    ...partIssues(written as unknown as Record<string, unknown>),
-    ...bareRefIssues(written),
-  ];
-  writtenOf.set(written, written);
-  return { manifest: written, issues };
-}
-
-/** A manifest as written, without what the loader collected (its fields' rules) */
-function writtenForm(manifest: NostrPostManifest): NostrPostManifest {
-  const known = writtenOf.get(manifest);
-  if (known) return known;
-  const own = manifest.rules?.filter((rule) => rule.field === undefined);
-  const { rules: _rules, ...rest } = manifest;
-  return own?.length ? { ...rest, rules: own } : rest;
-}
-
-/**
- * A child manifest merged onto its (resolved) parent, then checked and expanded as one manifest
- * (#651): a child may override only a label, and the result's issues are the merged manifest's.
- * Without `parent`, the child on its own (its parents weren't found). Also for manifests written
- * in code.
- */
-export function resolveLoaded(
-  child: NostrPostManifest,
-  parent?: NostrPostManifest,
-  options?: LoadOptions
-): NostrPostManifest {
-  const own = writtenForm(child);
-  const { extends: _extends, ...alone } = own;
-  const merged = parent ? resolveManifest(own, writtenForm(parent)) : alone;
-  // As JSON: merging leaves keys with no value, which JSON Schema can't check
-  const json = JSON.parse(JSON.stringify({ ...merged, format: MANIFEST_FORMAT })) as object;
-  return loadManifest(json, options).manifest ?? merged;
-}
 
 /** The issues `loadManifest` found in a manifest it returned; none for a manifest written in code */
 export const loadIssues = (manifest: NostrPostManifest): readonly ManifestIssue[] =>
@@ -405,12 +345,3 @@ export const canCompose = (result: LoadedManifest, options: { advanced?: boolean
       (issue.severity === 'fatal' || issue.severity === 'event') &&
       !(options.advanced && ADVANCED_CODES.has(issue.code))
   );
-
-/** Parses JSON text (a NIP-78 event's content) and loads it */
-export function loadManifestJson(text: string, options?: LoadOptions): LoadedManifest {
-  try {
-    return loadManifest(JSON.parse(text), options);
-  } catch {
-    return { issues: [{ severity: 'fatal', code: 'format', path: '' }] };
-  }
-}

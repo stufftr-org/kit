@@ -189,7 +189,7 @@ describe('a group value', () => {
 
 describe('loading groups', () => {
   const load = (field: object) =>
-    loadManifest({ format: 2, id: 'x', version: '1', fields: [field] }).issues.filter(
+    loadManifest({ id: 'x', version: '1', fields: [field] }).issues.filter(
       (i) => i.severity !== 'warning'
     );
 
@@ -219,7 +219,6 @@ describe('loading groups', () => {
   it('refuses two tables with the same columns on one kind', () => {
     const a = lineup([{ kind: 1, target: 'table' }]);
     const result = loadManifest({
-      format: 2,
       id: 'x',
       version: '1',
       fields: [a, { ...a, id: 'other' }],

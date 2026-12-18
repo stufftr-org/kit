@@ -1,6 +1,6 @@
 import { type EventManifest, fetchManifestForEvent } from '@stufftr/manifest/lookup';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
-import { getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
+import { getManifest } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { visibleManifest } from '@stufftr/manifest/visibility';
 import { actionsFor } from '@stufftr/plugins/actions';
@@ -75,7 +75,6 @@ export class NostrWikiView extends StrElement {
   @state() private _winningEvent?: WikiEvent;
   @state() private _allEvents: WikiEvent[] = [];
   /** The given manifest with its `extends` resolved, when it has one */
-  @state() private _givenResolved?: NostrPostManifest;
   /** Without a given manifest: the one the page was made with (see fetchManifestForEvent) */
   @state() private _found?: EventManifest;
   private _fetchId = 0;
@@ -93,8 +92,7 @@ export class NostrWikiView extends StrElement {
   }
 
   override updated(changed: Map<string, unknown>): void {
-    if (changed.has('manifest')) this._resolveGiven();
-    if (['_winningEvent', 'manifest', '_found', '_givenResolved'].some((k) => changed.has(k))) {
+    if (['_winningEvent', 'manifest', '_found'].some((k) => changed.has(k))) {
       this._loadPlugins();
     }
     if (changed.has('_winningEvent') || changed.has('manifest')) void this._findManifest();
@@ -188,23 +186,11 @@ export class NostrWikiView extends StrElement {
   }
 
   /**
-   * The given manifest (its `extends` resolved), else the one the page names (its `a`
-   * address or manifest label), else the standard one (article text)
+   * The given manifest, else the one the page names (its `a` address or manifest label), else
+   * the standard one (article text)
    */
   private get _manifest(): NostrPostManifest {
-    return this._givenResolved ?? this.manifest ?? this._found?.manifest ?? STANDARD_WIKI_MANIFEST;
-  }
-
-  /** A given manifest that extends others (e.g. an app's local extension): merge its parents */
-  private _resolveGiven(): void {
-    const given = this.manifest;
-    this._givenResolved = undefined;
-    if (!given?.extends) return;
-    void resolveManifestRef(given).then((resolved) => {
-      if (this.manifest !== given || !resolved) return;
-      this._givenResolved = resolved;
-      this._refreshData();
-    });
+    return this.manifest ?? this._found?.manifest ?? STANDARD_WIKI_MANIFEST;
   }
 
   /** Without a given manifest: look up the one the shown page was made with */

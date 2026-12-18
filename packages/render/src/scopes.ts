@@ -63,3 +63,11 @@ export const postState = (
 ): Record<string, unknown> => ({
   post: Object.fromEntries(fieldIds.map((id) => [id, startValue(spec, id, compose)])),
 });
+
+/** A post scope's values now (its `/post`), from the runtime of that scope */
+export const postValues = (holder: {
+  runtime?: { state: () => Record<string, unknown> };
+}): Record<string, unknown> | undefined => {
+  const post = holder.runtime?.state().post;
+  return typeof post === 'object' && post !== null ? (post as Record<string, unknown>) : undefined;
+};

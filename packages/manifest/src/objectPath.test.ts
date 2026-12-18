@@ -78,7 +78,6 @@ describe('dotted paths into content (#651)', () => {
 
   it('are a load issue in a manifest, and never reach the prototype when publishing', () => {
     const manifest = {
-      format: 2,
       id: 'evil',
       version: '1',
       fields: [

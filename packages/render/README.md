@@ -132,8 +132,8 @@ A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([
   Without `authors` it counts anyone's posts; the community's authors or the reader's web of trust as the default comes with #571.
 - `aggregateFilter(source, authors)`, `aggregateRows(events, source, post)` (values read with the post type's `mapTo`, the newest version of each post), `aggregateOutcome(aggregations, rows, post, capped)` are its parts.
 
-"Add" beside a list on an entity page is the action `composeLinked` (`params: { manifest, field }`, #698): a post of another type whose `field` links the viewed post (`/host/event`).
-Without a UI: `composeLinkedRequest(params, host)` (the `ComposeLinkedRequest`: `manifest`, `field`, and `link`, the viewed post's address, else its id; a reason as a string when it can't run) and `composeLinkedPrefill(post, request)` (the field filled with the link, a list for a field taking several).
+"Add" beside a list on an entity page is the action `composeLinked` (`params: { manifest, links: [{ from, to?, checked? }] }`, #698): a post of another type linking the viewed post (`/host/event`, `from: "page"`) and the pages a field of it links ([MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)).
+Without a UI: `composeLinkedRequest(params, host, values)` (the `ComposeLinkedRequest`: `manifest`, `link`, the viewed post's address, else its id, and `pages`, each `LinkedPage` with its `link`, `from`, `to` and `checked`, from the viewed post's `values`; a reason as a string when it can't run), `composeLinkedPrefill(post, pages, ticked?)` (each ticked page in its field, a list for a field taking several) and `composeLinkedTags(pages, ticked)` (the composer's `extraTags`: an `a` tag for each ticked page without a field).
 
 ## Editing a manifest (#697)
 
@@ -260,8 +260,9 @@ Parts: `container`, `button`, `input`, `error`.
 ### `<str-compose-linked>`
 
 Opens the composer of a `composeLinked` request in a dialog: put it around the `<str-render>` (or `<str-post-form>`) of an entity page.
-It looks the post type up by id or address (`resolveManifestRef`: registered, else relays) and opens `<str-post-composer>` with the field linking the viewed post (`composeLinkedPrefill`); publishing closes it, and a post queued in the outbox (its files upload later) says so.
-`open(request)` opens it for a request from elsewhere; `composeLinkedHandler(target, host)` is `<str-render>`'s handler, for an app that builds its own.
+It looks the post type up by id or address (`resolveManifestRef`: registered, else relays) and opens `<str-post-composer>` with the pages that have a field in it (`composeLinkedPrefill`); the pages without one are checkboxes above it ("Also show on", part `also`, named by their titles: `loadPageNames` of `@stufftr/posts`), each ticked one an `a` tag.
+Publishing closes it, and a post queued in the outbox (its files upload later) says so.
+`open(request)` opens it for a request from elsewhere; `composeLinkedHandler(target, host, values)` is `<str-render>`'s handler (`values`: the viewed post's), for an app that builds its own.
 
 Properties: `relays`, `messages` (`DEFAULT_COMPOSE_LINKED_MESSAGES`).
 Parts: `message`, `error`, and the dialog's `dialog`, `header`, `button`.

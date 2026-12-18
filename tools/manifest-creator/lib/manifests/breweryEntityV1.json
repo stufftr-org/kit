@@ -45,8 +45,8 @@
                 }
               ],
               "wikiConfig": {
-                "titleTemplate": "${name} (Brewery)",
-                "dTagTemplate": "${name}-(brewery)"
+                "titleTemplate": { "pattern": "${name} (Brewery)", "mode": "raw" },
+                "dTagTemplate": { "pattern": "${name}-(brewery)", "mode": "raw" }
               }
             },
             "children": [

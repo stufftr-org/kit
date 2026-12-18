@@ -99,96 +99,110 @@ for (const id of ['narrowFilter', 'narrowAgenda', 'narrowFeed']) {
 
 const tag = (tagName, more = {}) => [{ kind: 31923, target: 'tag', tagName, ...more }];
 
-/** A gig (NIP-52, kind 31923) with a line-up of rows, and a price only for paid gigs */
+/**
+ * A gig (NIP-52, kind 31923) with a line-up of rows, and a price only for paid gigs: a post type
+ * (#698), its fields bound by id in the post's state (`/post/<id>`)
+ */
 export const GIG_MANIFEST = {
-  format: 2,
+  $schema: 'stufftr:manifest@0.1.0',
   id: 'demo-gig',
   version: '1.0.0',
   metadata: { name: 'Gig', description: 'A concert with its line-up' },
-  fields: [
+  // The price is asked only for a paid gig: shown while `paid` (`visible`), and this rule
+  rules: [
     {
-      id: 'title',
-      type: 'string',
-      uiPlugin: 'text',
-      required: true,
-      metadata: { label: 'Title' },
-      mapTo: tag('title'),
+      id: 'priceWhenPaid',
+      check: { or: [{ '!': { var: 'paid' } }, { '!!': { var: 'price' } }] },
+      message: 'A paid gig needs its price',
     },
+  ],
+  body: [
     {
-      id: 'when',
-      type: 'date',
-      uiPlugin: 'date',
-      required: true,
-      metadata: { label: 'When' },
-      mapTo: tag('start'),
-    },
-    {
-      id: 'place',
-      type: 'string',
-      uiPlugin: 'text',
-      metadata: { label: 'Place' },
-      mapTo: tag('location'),
-    },
-    {
-      id: 'about',
-      type: 'string',
-      uiPlugin: 'textarea',
-      metadata: { label: 'About' },
-      mapTo: [{ kind: 31923, target: 'content' }],
-    },
-    {
-      id: 'paid',
-      type: 'boolean',
-      uiPlugin: 'checkbox',
-      metadata: { label: 'Paid entry', description: 'Shows the price' },
-      mapTo: tag('paid'),
-    },
-    {
-      id: 'price',
-      type: 'number',
-      uiPlugin: 'number',
-      required: true,
-      metadata: { label: 'Price (€)' },
-      visibility: { edit: { '==': [{ var: 'paid' }, true] } },
-      mapTo: tag('price'),
-    },
-    {
-      id: 'lineup',
-      type: 'object[]',
-      uiPlugin: 'group',
-      metadata: { label: 'Line-up', description: 'Who plays, in order' },
-      mapTo: [{ kind: 31923, target: 'table' }],
-      input: {
-        value: { schema: { maxItems: 6 } },
-        fields: [
-          {
-            id: 'band',
-            type: 'string',
-            uiPlugin: 'text',
-            required: true,
-            metadata: { label: 'Band' },
+      format: 'json-render@0.24',
+      spec: {
+        root: 'post',
+        elements: {
+          post: {
+            type: 'StrPost',
+            props: { rules: ['priceWhenPaid'] },
+            children: ['title', 'when', 'place', 'about', 'paid', 'price', 'lineup'],
           },
-          {
-            id: 'start',
-            type: 'string',
-            uiPlugin: 'text',
-            metadata: { label: 'On stage', placeholder: '20:00' },
+          title: {
+            type: 'StrText',
+            props: { label: 'Title', type: 'string', required: true, mapTo: tag('title') },
+            children: [],
           },
-          {
-            id: 'genre',
-            type: 'enum',
-            uiPlugin: 'select',
-            metadata: { label: 'Genre', description: 'A tag too, so relays find it' },
-            input: {
+          when: {
+            type: 'StrDate',
+            props: { label: 'When', type: 'date', required: true, mapTo: tag('start') },
+            children: [],
+          },
+          place: {
+            type: 'StrText',
+            props: { label: 'Place', type: 'string', mapTo: tag('location') },
+            children: [],
+          },
+          about: {
+            type: 'StrTextarea',
+            props: { label: 'About', type: 'string', mapTo: [{ kind: 31923, target: 'content' }] },
+            children: [],
+          },
+          paid: {
+            type: 'StrCheckbox',
+            props: {
+              label: 'Paid entry',
+              description: 'Shows the price',
+              type: 'boolean',
+              mapTo: tag('paid'),
+            },
+            children: [],
+          },
+          price: {
+            type: 'StrNumber',
+            props: {
+              label: 'Price (€)',
+              type: 'number',
+              mapTo: tag('price'),
+              checks: [{ type: 'rule', args: { name: 'priceWhenPaid' } }],
+            },
+            children: [],
+            visible: { $state: '/post/paid', eq: true },
+          },
+          lineup: {
+            type: 'StrGroup',
+            props: {
+              label: 'Line-up',
+              description: 'Who plays, in order',
+              schema: { type: 'array', maxItems: 6 },
+              mapTo: [{ kind: 31923, target: 'table' }],
+            },
+            children: ['band', 'start', 'genre'],
+          },
+          band: {
+            type: 'StrText',
+            props: { label: 'Band', type: 'string', required: true },
+            children: [],
+          },
+          start: {
+            type: 'StrText',
+            props: { label: 'On stage', placeholder: '20:00', type: 'string' },
+            children: [],
+          },
+          genre: {
+            type: 'StrSelect',
+            props: {
+              label: 'Genre',
+              description: 'A tag too, so relays find it',
               options: [
                 { value: 'punk', label: 'Punk' },
                 { value: 'ska', label: 'Ska' },
                 { value: 'jazz', label: 'Jazz' },
               ],
+              mapTo: tag('t'),
             },
-            mapTo: tag('t'),
+            children: [],
           },
-        ],
+        },
       },
     },
   ],

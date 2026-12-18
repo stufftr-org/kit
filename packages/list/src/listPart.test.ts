@@ -4,7 +4,7 @@ import './listPart';
 
 describe('lists as part of the format', () => {
   it("checks lists and listType, as presentation: they don't change a post's events", () => {
-    const base = { format: 2, id: 'venue', version: '1', fields: [] };
+    const base = { id: 'venue', version: '1', fields: [] };
     expect(loadManifest({ ...base, lists: [{ id: 'visited', label: 'Visited' }] }).issues).toEqual(
       []
     );

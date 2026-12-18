@@ -1,6 +1,6 @@
 /** Wires the page: the CDN bundle is at the site's root, as for the other plain HTML examples */
 
-import { applyTheme, validateAndCoordinate } from '../../stufftr.js';
+import { applyTheme, loadForRender, validateAndCoordinate } from '../../stufftr.js';
 import { DEFAULT_THEME, GIG, GIG_MANIFEST, SCENE, ZINE_THEME } from './data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -108,13 +108,17 @@ $('sample-post').event = unsigned({
 });
 
 // ── 5. The gig ───────────────────────────────────────────────────────
-const composer = $('gig-composer');
-composer.manifest = GIG_MANIFEST;
-composer.prefill = GIG;
-composer.pubkey = NOBODY;
+// The post type drawn by <str-render>; its post (the loader's) makes the event, as publishing would
+const gig = await loadForRender(GIG_MANIFEST);
+const gigForm = $('gig-form');
+gigForm.spec = gig.spec;
+gigForm.post = gig.post;
+gigForm.output = gig.output;
+gigForm.state = { post: GIG };
+gigForm.host = { mode: 'compose' };
 
 const showGig = (formData) => {
-  const made = validateAndCoordinate(GIG_MANIFEST, formData, {
+  const made = validateAndCoordinate(gig.post, formData, {
     pubkey: NOBODY,
     selectedFormatId: '',
     dTag: 'demo-gig',
@@ -129,8 +133,8 @@ const showGig = (formData) => {
   const event = made.bundle.events[0];
   $('gig-content').textContent = event.content;
   $('gig-tags').textContent = event.tags.map((tag) => JSON.stringify(tag)).join('\n');
-  $('gig-view').manifest = GIG_MANIFEST;
+  $('gig-view').manifest = gig.post;
   $('gig-view').event = unsigned(event);
 };
-composer.addEventListener('str-post-form-change', (e) => showGig(e.detail.formData));
+gigForm.addEventListener('str-state-change', (e) => showGig(e.detail.state.post ?? {}));
 showGig(GIG);

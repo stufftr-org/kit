@@ -16,7 +16,12 @@
         "elements": {
           "post": {
             "type": "StrPost",
-            "props": {},
+            "props": {
+              "alt": {
+                "pattern": "Coffee-in-Cafe Review: ${review}; Rating: ${rating}; Venue: ${venue}; Save the venue to lists: ${venue_lists}; Tags: ${tags}; Coffee Origin: ${origin}; Roast Level: ${roast}; Brew Method: ${brew}",
+                "mode": "text"
+              }
+            },
             "children": ["...", "origin", "roast", "brew"]
           },
           "review": {

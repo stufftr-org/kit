@@ -12,7 +12,10 @@ import { manifestToWikiEvent } from './nip54';
 const beer = {
   id: 'beer',
   version: '1',
-  wikiConfig: { titleTemplate: '{title} (Beer)', dTagTemplate: '{title}-(beer)' },
+  wikiConfig: {
+    titleTemplate: { pattern: '{title} (Beer)', mode: 'raw' },
+    dTagTemplate: { pattern: '{title}-(beer)', mode: 'raw' },
+  },
   fields: [
     { id: 'title', type: 'string', uiPlugin: 'text', mapTo: [{ kind: 30818, target: 'table' }] },
     {
@@ -87,7 +90,10 @@ describe('disambiguation', () => {
     );
     const plain = {
       ...beer,
-      wikiConfig: { titleTemplate: '{title}', dTagTemplate: '{title}' },
+      wikiConfig: {
+        titleTemplate: { pattern: '{title}', mode: 'raw' },
+        dTagTemplate: { pattern: '{title}', mode: 'raw' },
+      },
     } as unknown as NostrPostManifest;
     expect(entityTitleFor(plain, { title: 'Bitcoin' }, 'Moonshine')).toBe('Bitcoin (Moonshine)');
   });
@@ -115,7 +121,7 @@ describe('d-tags from references', () => {
     const manifest = {
       id: 'beer',
       version: '1',
-      wikiConfig: { dTagTemplate: '{title}-{brewery}-(beer)' },
+      wikiConfig: { dTagTemplate: { pattern: '{title}-{brewery}-(beer)', mode: 'raw' } },
       fields: [],
     } as unknown as NostrPostManifest;
     expect(entityDTagFor(manifest, { title: 'Pliny', brewery: pickedBrewery })).toBe(

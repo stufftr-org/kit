@@ -12,7 +12,7 @@ import { type ColorScheme, colorSchemes, parseColorScheme } from '@stufftr/ui';
 import { followColorScheme } from '@stufftr/ui/web';
 import { setComposerDefaults } from '@stufftr/web';
 import { useEffect, useState } from 'react';
-import { ARTIST_MANIFEST } from './lib/manifests';
+import { ARTIST_MANIFEST, registerGigManifests } from './lib/manifests';
 import { offlineCache } from './lib/offlineCache';
 // Before the outbox is used: drafts sync once the user turns sync on
 import './lib/sync';
@@ -31,6 +31,8 @@ import { Outbox } from './pages/Outbox';
 
 // Timed posts and photos waiting for wifi go while the app is open, whatever page it shows
 ensureOutboxRunner();
+// The performer picker and the lists' "Add" find the app's post types by id
+registerGigManifests();
 // Every composer, also an event's "Add: Photos and videos", offers Upload later and Publish at;
 // Save draft only the gig's (the outbox opens drafts in Add a gig)
 setComposerDefaults({ schedule: true, uploadLater: true });

@@ -39,8 +39,9 @@ import {
 } from './envelopeFields';
 import { mergeEnvelopes } from './envelopeMerge';
 import { type LoadOptions, loadManifest, type ManifestIssue } from './loader';
+import { isBareRef } from './manifestRefs';
 import { validateValue } from './schemaValidation';
-import { MANIFEST_FORMAT, type NostrPostManifest, type PostField } from './types';
+import type { NostrPostManifest, PostField } from './types';
 
 export interface EnvelopeOptions extends LoadOptions {
   /** The formats the app renders, most preferred first; default: the first body */
@@ -117,7 +118,9 @@ function limitIssues(spec: Spec, at: string): ManifestIssue[] {
 }
 
 /** A format 2 pointer (`/fields/1/input/value/schema/maxLength`) as one into the body */
-function bodyPath(path: string, places: ReadonlyMap<string, string>): string {
+function bodyPath(path: string, places: ReadonlyMap<string, string>, post: string): string {
+  const key = path.split('/')[1] as (typeof POST_PROPS)[number];
+  if (POST_PROPS.includes(key)) return `${post}/props${path}`;
   const field = /^(\/fields\/\d+(?:\/input\/fields\/\d+)*)(.*)$/.exec(path);
   const element = field ? places.get(field[1] ?? '') : undefined;
   if (!field || !element) return path;
@@ -217,14 +220,18 @@ function postOf(envelope: Envelope, spec: Spec, fields: PostField[]): NostrPostM
 function checkedPost(
   post: NostrPostManifest,
   base: string,
+  root: string,
   options: LoadOptions
 ): { post: NostrPostManifest; issues: ManifestIssue[] } {
   // As JSON: what's published is checked, not what code left undefined
-  const json = JSON.parse(JSON.stringify({ ...post, format: MANIFEST_FORMAT })) as object;
+  const json = JSON.parse(JSON.stringify(post)) as object;
   const places = fieldPlaces(post.fields, base);
   const loaded = loadManifest(json, options);
-  const { format: _format, ...checked } = loaded.manifest ?? post;
-  const issues = loaded.issues.map((issue) => ({ ...issue, path: bodyPath(issue.path, places) }));
+  const checked = loaded.manifest ?? post;
+  const issues = loaded.issues.map((issue) => ({
+    ...issue,
+    path: bodyPath(issue.path, places, `${base}/${root}`),
+  }));
   return { post: checked, issues };
 }
 
@@ -256,7 +263,7 @@ function postResult(
   options: LoadOptions
 ): Pick<LoadedEnvelope, 'post' | 'fields' | 'output'> & { issues: ManifestIssue[] } {
   const fields = fieldList(spec).map((placed) => placed.field);
-  const checked = checkedPost(postOf(envelope, spec, fields), base, options);
+  const checked = checkedPost(postOf(envelope, spec, fields), base, spec.root, options);
   // A `type` the loader derived (a group's rows) isn't written beside the schema
   const derived = (path: string) =>
     spec.elements[path.split('/')[5] ?? '']?.props?.type === undefined;
@@ -273,6 +280,7 @@ export function loadEnvelope(raw: unknown, options: EnvelopeOptions = {}): Loade
   if (shape.length > 0) return { fields: [], issues: shape };
 
   const { envelope: merged, issues } = mergedEnvelope(raw as Envelope, options);
+  issues.push(...extendsRefIssues(raw));
   if (!merged) return { fields: [], issues };
   const spread = spreadFields(merged);
   const envelope = spread.envelope;
@@ -296,6 +304,24 @@ export function loadEnvelope(raw: unknown, options: EnvelopeOptions = {}): Loade
     return { merged, envelope, body, fields: [], issues };
   const { issues: postIssues, ...post } = postResult(envelope, spec, base, options);
   return { merged, envelope, body, ...post, issues: [...issues, ...postIssues] };
+}
+
+/** A warning for each parent named by bare id (`bare-ref`): it isn't pinned to an author */
+function extendsRefIssues(raw: unknown): ManifestIssue[] {
+  const named = (raw as Partial<Envelope>).extends;
+  const refs = named === undefined ? [] : [named].flat();
+  return refs.flatMap((ref, i) =>
+    typeof ref === 'string' && isBareRef(ref)
+      ? [
+          {
+            severity: 'warning' as const,
+            code: 'bare-ref',
+            path: Array.isArray(named) ? `/extends/${i}` : '/extends',
+            detail: ref,
+          },
+        ]
+      : []
+  );
 }
 
 /** Parses JSON text (a NIP-78 event's content) and loads it; too long a text isn't parsed */

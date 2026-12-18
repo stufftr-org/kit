@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { canCompose, loadManifest, loadManifestJson, registerManifestPart } from './loader';
+import { canCompose, loadManifest, registerManifestPart } from './loader';
 
 const review = (extra: Record<string, unknown> = {}, field: Record<string, unknown> = {}) => ({
-  format: 2,
   id: 'review',
   version: '1.0.0',
   fields: [
@@ -18,11 +17,10 @@ const review = (extra: Record<string, unknown> = {}, field: Record<string, unkno
 });
 
 describe('loadManifest', () => {
-  it('reads format 2 only', () => {
-    expect(loadManifest({ ...review(), format: undefined }).issues).toEqual([
-      { severity: 'fatal', code: 'format', path: '/format' },
+  it('reads a post, nothing else', () => {
+    expect(loadManifest('not a post').issues).toEqual([
+      { severity: 'fatal', code: 'format', path: '' },
     ]);
-    expect(loadManifestJson('not json').manifest).toBeUndefined();
     const loaded = loadManifest(review());
     expect(loaded.issues).toEqual([]);
     expect(canCompose(loaded)).toBe(true);

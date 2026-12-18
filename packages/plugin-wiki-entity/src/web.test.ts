@@ -39,7 +39,10 @@ import type { StrEntity } from './web';
 const breweryManifest = {
   id: 'brewery-entity-test',
   version: '1.0.0',
-  wikiConfig: { titleTemplate: '{name} (Brewery)', dTagTemplate: '{name}-(brewery)' },
+  wikiConfig: {
+    titleTemplate: { pattern: '{name} (Brewery)', mode: 'raw' },
+    dTagTemplate: { pattern: '{name}-(brewery)', mode: 'raw' },
+  },
   fields: [
     {
       id: 'name',
@@ -154,7 +157,10 @@ describe('<str-entity> search', () => {
     registerManifest({
       id: 'beer-entity-test',
       version: '1.0.0',
-      wikiConfig: { titleTemplate: '{title} (Beer)', dTagTemplate: '{title}-(beer)' },
+      wikiConfig: {
+        titleTemplate: { pattern: '{title} (Beer)', mode: 'raw' },
+        dTagTemplate: { pattern: '{title}-(beer)', mode: 'raw' },
+      },
       fields: [],
     } as never);
     const { p } = await pickerWithQuery('bitcoin', { entityManifest: 'beer-entity-test' });

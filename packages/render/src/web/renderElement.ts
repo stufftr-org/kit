@@ -36,7 +36,7 @@ import {
   type RepeatScope,
   type StateChange,
 } from '../runtime';
-import { MAX_SPEC_DEPTH, postFieldIds, postState, startValue } from '../scopes';
+import { MAX_SPEC_DEPTH, postFieldIds, postState, postValues, startValue } from '../scopes';
 import { placeNodes, sameValue, setAttribute } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart } from './renderParts';
@@ -206,7 +206,11 @@ export class StrRender extends StrElement {
       host: this.host ?? {},
       handlers: {
         publish,
-        composeLinked: composeLinkedHandler(this, () => this.host),
+        composeLinked: composeLinkedHandler(
+          this,
+          () => this.host,
+          () => postValues(holder)
+        ),
         ...this.handlers,
       },
       ...(this.functions ? { functions: this.functions } : {}),

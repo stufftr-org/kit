@@ -158,7 +158,6 @@ export {
   composable,
   type LoadedManifest,
   loadManifest,
-  loadManifestJson,
   type ManifestIssue,
   registerManifestPart,
 } from '@stufftr/manifest/loader';
@@ -181,13 +180,12 @@ export {
   getUsedKinds,
   validateManifest,
 } from '@stufftr/manifest/manifest';
-export { manifestContent } from '@stufftr/manifest/nip78';
 export { evaluateRule } from '@stufftr/manifest/rules';
 export {
   STANDARD_KIND1_POST_ENVELOPE,
   STANDARD_KIND1_POST_MANIFEST,
 } from '@stufftr/manifest/standardPost';
-export { MANIFEST_FORMAT, type PostSection } from '@stufftr/manifest/types';
+export type { PostSection } from '@stufftr/manifest/types';
 export { deploySite } from '@stufftr/nsite';
 // Plugins: fields, views, actions, components, registered by id (later wins), loaded on demand
 export {

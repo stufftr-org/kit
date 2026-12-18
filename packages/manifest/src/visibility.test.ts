@@ -113,7 +113,6 @@ describe('visibility rules', () => {
 
   it('with an unknown operator keep a composer from publishing', () => {
     const { issues } = loadManifest({
-      format: 2,
       id: 'x',
       version: '1',
       fields: [field('a', { visibility: { edit: { in: ['a', 'b'] }, view: { in: [] } } })],

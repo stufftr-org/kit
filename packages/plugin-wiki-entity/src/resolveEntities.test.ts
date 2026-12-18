@@ -26,7 +26,7 @@ registerField({
 const MUSICIAN = {
   id: 'musician-v1',
   version: '1.0.0',
-  wikiConfig: { dTagTemplate: '{title}-(musician)' },
+  wikiConfig: { dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' } },
   fields: [
     {
       id: 'title',

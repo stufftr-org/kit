@@ -2,6 +2,7 @@ import { fetchEvents } from '@stufftr/signer';
 import type { Envelope } from './envelope';
 import { resolveEnvelope } from './envelopeLoader';
 import { eventToEnvelope } from './envelopeNostr';
+import { onEnvelopesChange, registeredEnvelope } from './envelopeRegistry';
 import { onManifestPartsChange } from './loader';
 import { isBareRef } from './manifestRefs';
 import type { StoredManifest } from './nip78';
@@ -27,6 +28,8 @@ const inflight = new Map<string, Promise<StoredManifest | undefined>>();
 
 // A package registering its part of the format late: manifests are loaded again (#651)
 onManifestPartsChange(() => manifestCache.clear());
+// An app registering a parent: manifests resolved without it are resolved again
+onEnvelopesChange(() => manifestCache.clear());
 
 /** Normalize a manifest reference to a full a-tag. Bare IDs become `30078::<dTag>`. */
 const toATag = (ref: string): string =>
@@ -131,8 +134,9 @@ async function fetchEnvelope(
 }
 
 /**
- * A parent by reference. A bare id is tried at the child's author first, then any author's (with
- * a warning: it may not be the parent the child was written for, #651)
+ * A parent by reference: one the app registered under it, else from relays. A bare id is tried at
+ * the child's author first, then any author's (with a warning: it may not be the parent the child
+ * was written for, #651)
  */
 async function fetchParent(
   ref: string,
@@ -140,6 +144,8 @@ async function fetchParent(
   relays: string[] | undefined,
   fallbackToD: boolean
 ): Promise<Envelope | undefined> {
+  const registered = registeredEnvelope(ref);
+  if (registered) return registered;
   if (!isBareRef(ref)) return (await fetchEnvelope(ref, relays, fallbackToD))?.envelope;
   const own = `${NIP78_KIND}:${childAuthor}:${MANIFEST_D_TAG_PREFIX}${ref}`;
   const byAuthor = childAuthor ? await fetchEnvelope(own, relays, false) : undefined;
@@ -153,6 +159,15 @@ async function fetchParent(
   }
   return other?.envelope;
 }
+
+/**
+ * A parent named in `extends`, as an envelope (its own parents not resolved): one the app
+ * registered, else published, by its address or a bare id (any author's)
+ */
+export const fetchParentEnvelope = (
+  ref: string,
+  relays?: string[]
+): Promise<Envelope | undefined> => fetchParent(ref, '', relays, true);
 
 /** A found envelope with its parents resolved, as its post; undefined when it has none */
 async function resolveFound(

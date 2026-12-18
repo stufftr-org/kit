@@ -10,7 +10,7 @@ import type { NostrPostManifest } from './types';
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const review = () => copy(reviewManifest) as unknown as Envelope;
 const gig = () => copy(gigManifest) as unknown as Envelope;
-const serious = (issues: readonly { severity: string }[]) =>
+const serious = <T extends { severity: string }>(issues: readonly T[]) =>
   issues.filter((issue) => issue.severity === 'fatal' || issue.severity === 'event');
 const codes = (issues: readonly { code: string; path: string }[]) =>
   issues.map((i) => `${i.code} ${i.path}`);
@@ -156,6 +156,18 @@ describe('must-fail manifests', () => {
     );
   });
 
+  it('rejects a template written as a string, or without a mode (#698)', () => {
+    const withAlt = (alt: unknown) => {
+      const manifest = review();
+      (elements(manifest).post?.props as Record<string, unknown>).alt = alt;
+      return serious(loadEnvelope(manifest).issues).map((i) => i.path);
+    };
+    const pattern = ['Review: $', '{text}'].join('');
+    expect(withAlt({ pattern, mode: 'text' })).toEqual([]);
+    expect(withAlt(pattern)).toContain('/body/0/spec/elements/post/props/alt');
+    expect(withAlt({ pattern })).toContain('/body/0/spec/elements/post/props/alt');
+  });
+
   it('rejects a contract written inline and in fields', () => {
     const manifest = gig();
     (elements(manifest).price?.props as Record<string, unknown>).mapTo = [];
@@ -283,6 +295,16 @@ describe('extends', () => {
       path: '/rules/0/check',
       detail: 'rating',
     });
+  });
+
+  it('warns at a bare extends, not at a pinned one', () => {
+    const pinned = `30078:${'a'.repeat(64)}:stufftr:venue-review`;
+    const warnings = loadEnvelope(child({ extends: ['venue-review', pinned] })).issues.filter(
+      (i) => i.code === 'bare-ref'
+    );
+    expect(warnings.map((i) => [i.severity, i.path, i.detail])).toEqual([
+      ['warning', '/extends/0', 'venue-review'],
+    ]);
   });
 
   it('loads a child with its resolved parents', async () => {

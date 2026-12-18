@@ -9,6 +9,7 @@ import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { ManifestAction } from './actionTypes';
 import type { Rule } from './rules';
+import type { Template } from './template';
 import type { ManifestView } from './viewTypes';
 
 export type {
@@ -59,10 +60,10 @@ export interface PublishFormat {
   default?: boolean;
   userSelectable?: boolean;
   /**
-   * The `alt` text (NIP-31) of its events, a template like `titleTemplate` (`{fieldId}`); without
-   * it the manifest's `alt`, else generated
+   * The `alt` text (NIP-31) of its events, a template (`@stufftr/manifest/template`); without it
+   * the post's `alt`, else generated
    */
-  alt?: string;
+  alt?: Template;
   /**
    * Chosen by itself when all files of `field` are photos or videos (`media`), for `portrait`
    * only portrait ones (taller than wide), e.g. a short video. The composer picks the format
@@ -138,11 +139,6 @@ export interface FieldMetadata {
    * or reading it: help text in composers, a tooltip on labels in views
    */
   description?: string;
-  /**
-   * What shared into the app goes in this field (a share from another app, a post preset):
-   * `text` (the shared text) or `url` (the shared link). Without it, text goes to `content`
-   */
-  share?: 'text' | 'url';
 }
 
 /**
@@ -246,27 +242,11 @@ export interface PostField {
  * @property fields - The field definitions that make up the post structure
  * @property metadata - Optional manifest-level metadata (author, description, etc.)
  */
-/** The manifest format's version this code reads (#651) */
-export const MANIFEST_FORMAT = 2;
-
 export interface NostrPostManifest {
-  /** The manifest format's version: `2` (a published manifest without it isn't read) */
-  format?: typeof MANIFEST_FORMAT;
   id: string;
   version: string;
   publishFormats?: PublishFormat[];
   fields: PostField[];
-  /**
-   * Parent manifest(s) to inherit from.
-   *
-   * A single string inherits from one parent. An array inherits from multiple
-   * parents — they are merged left-to-right (rightmost wins on conflict), then
-   * the child is applied on top.
-   *
-   * Each entry is either a full NIP-78 a-tag (`"30078:<pubkey>:stufftr:<id>"`)
-   * or a bare manifest ID (author-agnostic d-tag lookup).
-   */
-  extends?: string | string[];
   /**
    * Whether to embed an `a` tag referencing this manifest in published events.
    * When true (default), viewers can auto-fetch the manifest to render posts correctly.
@@ -292,7 +272,7 @@ export interface NostrPostManifest {
   /** Named values rules and formulas read (`{ "var": "constants.maxScore" }`) */
   constants?: Record<string, unknown>;
   /** The default `alt` template (NIP-31) of every kind it publishes; see `PublishFormat.alt` */
-  alt?: string;
+  alt?: Template;
   /**
    * Behaviour next to the data (#598): registered actions it runs or offers, e.g. creating the
    * venue's page after publishing. Fields' `attachTo` are added here when it loads

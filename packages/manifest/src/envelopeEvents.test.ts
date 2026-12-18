@@ -12,7 +12,6 @@ import type { FormData, NostrPostManifest } from './types';
  */
 
 const review2 = {
-  format: 2,
   id: 'venue-review',
   version: '0.1.0',
   metadata: { name: 'Venue review', description: 'A review of a venue: rating and text.' },
@@ -51,7 +50,6 @@ const review2 = {
 };
 
 const gig2 = {
-  format: 2,
   id: 'gig',
   version: '0.1.0',
   metadata: { name: 'Gig', description: 'A concert: line-up and price.' },

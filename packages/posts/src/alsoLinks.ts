@@ -61,6 +61,33 @@ const pageName = (event: SignedEvent | undefined, address: string): string => {
   );
 };
 
+/** The newest version of each page (by address or id); none when the relays fail */
+const newestPages = (targets: string[], relays: string[]): Promise<SignedEvent[]> =>
+  targets.length === 0
+    ? Promise.resolve([])
+    : fetchEvents(targetFilters(targets), relays)
+        .then(newestItems)
+        .catch(() => [] as SignedEvent[]);
+
+/**
+ * The names of pages by their address (or event id), from their titles without the type in
+ * brackets (#698: the pages `composeLinked` offers). Until the pages arrive, a name from the
+ * address's d-tag; `onNames` gets those at once
+ */
+export async function loadPageNames(
+  links: string[],
+  {
+    relays = DEFAULT_RELAYS,
+    onNames,
+  }: { relays?: string[]; onNames?: (names: Map<string, string>) => void } = {}
+): Promise<Map<string, string>> {
+  const named = (pages: Map<string, SignedEvent>) =>
+    new Map(links.map((link) => [link, pageName(pages.get(link), link)]));
+  onNames?.(named(new Map()));
+  const pages = await newestPages(links, relays);
+  return named(new Map(pages.map((p) => [addressOf(p) ?? p.id, p])));
+}
+
 /**
  * The pages `section.add.also` offers for the page or event at `address`, with their names:
  * loads its newest version (unless given as `event`) and the pages it links. Quick: the event
@@ -83,10 +110,7 @@ export async function loadAlsoLinks(
   } = {}
 ): Promise<AlsoLinkOption[]> {
   if (!section.add?.also?.length) return [];
-  const fetch = (targets: string[]) =>
-    fetchEvents(targetFilters(targets), relays)
-      .then(newestItems)
-      .catch(() => [] as SignedEvent[]);
+  const fetch = (targets: string[]) => newestPages(targets, relays);
   const owner = event ?? (await fetch([address]))[0];
   if (!owner) return [];
   const options = alsoLinkOptions(section, manifest, owner, address);

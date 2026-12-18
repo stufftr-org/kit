@@ -12,6 +12,7 @@
  * state. `StrAggregate` (`str-aggregate`): numbers over the posts of a source.
  */
 
+import { TEMPLATE_SCHEMA } from '@stufftr/manifest/template';
 import { registerAction } from '@stufftr/plugins/actions';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 
@@ -83,8 +84,8 @@ registerComponent({
       // Checked by the package that owns it (`@stufftr/wiki`'s part of the format)
       wikiConfig: { type: 'object' },
       constants: { type: 'object' },
-      // A template (`"${name} at ${venue}"`)
-      alt: text,
+      // A template (#698): `{ "pattern": "${name} at ${venue}", "mode": "text" }`
+      alt: TEMPLATE_SCHEMA,
     },
     { bindable: ['postType', 'address', 'thread', 'hideSections', 'relays'] }
   ),
@@ -161,9 +162,10 @@ registerComponent({
 });
 
 /**
- * "Add" beside a list on an entity page (#698): a post of another type linking the viewed page,
- * format 2's section `add`. `<str-render>` dispatches it as `str-compose-linked` with the page from
- * `/host/event`; `<str-compose-linked>` opens that post type's composer with `field` linking it
+ * "Add" beside a list on an entity page (#698): a post of another type linking the viewed page and
+ * pages it links, format 2's section `add` with `also`. `<str-render>` dispatches it as
+ * `str-compose-linked` with the page from `/host/event`; `<str-compose-linked>` opens that post
+ * type's composer (`composeLinked` of this package)
  */
 registerAction({
   id: 'composeLinked',
@@ -171,8 +173,20 @@ registerAction({
   input: object(
     {
       manifest: { ...text, description: "The post type: its manifest's id or address" },
-      field: { ...text, description: 'Its field that links the viewed page' },
+      links: {
+        type: 'array',
+        minItems: 1,
+        description: 'The pages it links: the viewed page, or those a field of it links',
+        items: object(
+          {
+            from: { ...text, description: '"page", or a field of the viewed post type' },
+            to: { ...text, description: 'The new post’s field it fills; else an `a` tag' },
+            checked: { type: 'boolean', description: 'Ticked to start with' },
+          },
+          ['from']
+        ),
+      },
     },
-    ['manifest', 'field']
+    ['manifest', 'links']
   ),
 });

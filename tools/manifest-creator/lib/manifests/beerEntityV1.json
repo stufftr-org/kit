@@ -33,13 +33,16 @@
               ],
               "listType": "beer",
               "wikiConfig": {
-                "titleTemplate": "${title} (Beer)",
-                "dTagTemplate": "${title}-(beer)",
+                "titleTemplate": { "pattern": "${title} (Beer)", "mode": "raw" },
+                "dTagTemplate": { "pattern": "${title}-(beer)", "mode": "raw" },
                 "links": [
                   {
                     "id": "bjcp",
                     "label": "BJCP",
-                    "url": "https://www.bjcp.org/style/2021/${style.category}/${style.code}/"
+                    "url": {
+                      "pattern": "https://www.bjcp.org/style/2021/${style.category}/${style.code}/",
+                      "mode": "raw"
+                    }
                   }
                 ]
               }
@@ -232,7 +235,7 @@
                 "action": "composeLinked",
                 "params": {
                   "manifest": "beer-review-v1",
-                  "field": "beer"
+                  "links": [{ "from": "page", "to": "beer", "checked": true }]
                 }
               }
             }

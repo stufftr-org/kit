@@ -1,31 +1,58 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { describe, expect, it } from 'vitest';
-import { composeLinkedPrefill, composeLinkedRequest } from './composeLinked';
+import { composeLinkedPrefill, composeLinkedRequest, composeLinkedTags } from './composeLinked';
 
 const address = '30023:abc:page';
+const venue = '30818:abc:garage-venue';
+const artist = '30818:abc:faustus-musician';
+const host = { event: { address, id: 'e1', links: [address] } };
 
 describe('composeLinked', () => {
-  it('asks for the post type and field, linking the viewed post by its address', () => {
-    const host = { event: { address, id: 'e1', links: [address] } };
-    expect(composeLinkedRequest({ manifest: 'media-v1', field: 'event' }, host)).toEqual({
+  it('links the viewed page, by its address, else its id', () => {
+    const links = [{ from: 'page', to: 'event', checked: true }];
+    expect(composeLinkedRequest({ manifest: 'media-v1', links }, host)).toEqual({
       manifest: 'media-v1',
-      field: 'event',
       link: address,
+      pages: [{ link: address, from: 'page', to: 'event', checked: true }],
     });
-    expect(composeLinkedRequest({ manifest: 'm', field: 'f' }, { event: { id: 'e1' } })).toEqual({
-      manifest: 'm',
-      field: 'f',
+    expect(composeLinkedRequest({ manifest: 'm', links }, { event: { id: 'e1' } })).toMatchObject({
       link: 'e1',
+      pages: [{ link: 'e1' }],
     });
+  });
+
+  it('offers the pages a field of the viewed post links, each once, the page first', () => {
+    const request = composeLinkedRequest(
+      {
+        manifest: 'media-v1',
+        links: [
+          { from: 'page', to: 'event', checked: true },
+          { from: 'location', checked: true },
+          { from: 'performers' },
+        ],
+      },
+      host,
+      { location: venue, performers: [artist, venue, address] }
+    );
+    expect(typeof request === 'string' ? request : request.pages).toEqual([
+      { link: address, from: 'page', to: 'event', checked: true },
+      { link: venue, from: 'location', checked: true },
+      { link: artist, from: 'performers', checked: false },
+    ]);
   });
 
   it('gives a reason without params or a viewed post', () => {
-    expect(typeof composeLinkedRequest({ field: 'f' }, { event: { address } })).toBe('string');
-    expect(typeof composeLinkedRequest({ manifest: 'm' }, { event: { address } })).toBe('string');
-    expect(typeof composeLinkedRequest({ manifest: 'm', field: 'f' }, {})).toBe('string');
+    const links = [{ from: 'page' }];
+    expect(typeof composeLinkedRequest({ links }, host)).toBe('string');
+    expect(typeof composeLinkedRequest({ manifest: 'm' }, host)).toBe('string');
+    expect(typeof composeLinkedRequest({ manifest: 'm', field: 'f' }, host)).toBe('string');
+    expect(typeof composeLinkedRequest({ manifest: 'm', links: [{ to: 'x' }] }, host)).toBe(
+      'string'
+    );
+    expect(typeof composeLinkedRequest({ manifest: 'm', links }, {})).toBe('string');
   });
 
-  it('fills the field with the link, as a list for a field taking several', () => {
+  it('fills each ticked page’s field, as a list for a field taking several', () => {
     const post: NostrPostManifest = {
       id: 'p',
       version: '1',
@@ -34,10 +61,27 @@ describe('composeLinked', () => {
         { id: 'many', type: 'string[]', uiPlugin: 'text', mapTo: [] },
       ],
     };
-    expect(composeLinkedPrefill(post, { field: 'one', link: address })).toEqual({ one: address });
-    expect(composeLinkedPrefill(post, { field: 'many', link: address })).toEqual({
-      many: [address],
+    const page = (link: string, to: string, checked = true) => ({
+      link,
+      from: 'page',
+      to,
+      checked,
     });
-    expect(composeLinkedPrefill(post, { field: 'none', link: address })).toEqual({});
+    expect(composeLinkedPrefill(post, [page(address, 'one')])).toEqual({ one: address });
+    expect(composeLinkedPrefill(post, [page(address, 'many'), page(venue, 'many')])).toEqual({
+      many: [address, venue],
+    });
+    expect(composeLinkedPrefill(post, [page(address, 'one', false)])).toEqual({});
+    expect(composeLinkedPrefill(post, [page(address, 'none')])).toEqual({});
+  });
+
+  it('tags the ticked pages without a field', () => {
+    const pages = [
+      { link: address, from: 'page', to: 'event', checked: true },
+      { link: venue, from: 'location', checked: true },
+      { link: artist, from: 'performers', checked: false },
+    ];
+    expect(composeLinkedTags(pages, new Set([address, venue]))).toBe(`a:${venue}`);
+    expect(composeLinkedTags(pages, new Set([venue, artist]))).toBe(`a:${venue},a:${artist}`);
   });
 });

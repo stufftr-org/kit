@@ -11,6 +11,7 @@
 
 import type { Spec } from '@json-render/core';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -47,7 +48,7 @@ export class StrPostForm extends StrElement {
   @property() listType?: string;
   @property({ attribute: false }) wikiConfig?: unknown;
   @property({ attribute: false }) constants?: unknown;
-  @property() alt?: string;
+  @property({ attribute: false }) alt?: Template;
   @property({ attribute: false }) messages: Partial<PostMessages> = {};
 
   @state() _status?: PostStatusDetail;

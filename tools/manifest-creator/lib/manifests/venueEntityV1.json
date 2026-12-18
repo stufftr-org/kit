@@ -32,13 +32,13 @@
               ],
               "listType": "venue",
               "wikiConfig": {
-                "titleTemplate": "${name} (${city})",
-                "dTagTemplate": "${name}-${city}-(venue)",
+                "titleTemplate": { "pattern": "${name} (${city})", "mode": "raw" },
+                "dTagTemplate": { "pattern": "${name}-${city}-(venue)", "mode": "raw" },
                 "links": [
                   {
                     "id": "btc-map",
                     "label": "BTC Map",
-                    "url": "https://btcmap.org/merchant/${i:osm}",
+                    "url": { "pattern": "https://btcmap.org/merchant/${i:osm}", "mode": "raw" },
                     "when": {
                       "field": "bitcoin",
                       "equals": "yes"
@@ -329,7 +329,7 @@
                 "action": "composeLinked",
                 "params": {
                   "manifest": "venue-media-v1",
-                  "field": "venue"
+                  "links": [{ "from": "page", "to": "venue", "checked": true }]
                 }
               }
             }
@@ -382,7 +382,7 @@
                 "action": "composeLinked",
                 "params": {
                   "manifest": "venue-review-v1",
-                  "field": "venue"
+                  "links": [{ "from": "page", "to": "venue", "checked": true }]
                 }
               }
             }
@@ -410,7 +410,7 @@
                 "action": "composeLinked",
                 "params": {
                   "manifest": "calendar-event-venue-v1",
-                  "field": "location"
+                  "links": [{ "from": "page", "to": "location", "checked": true }]
                 }
               }
             }

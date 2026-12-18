@@ -9,9 +9,8 @@ Every module is its own subpath (there is no root entry):
 
 | Module | What |
 |---|---|
-| `types` | `NostrPostManifest`, `PostField`, `FieldInput`, `NostrTarget`, `EventBundle`, `MANIFEST_FORMAT`, … (and the view types of `viewTypes`: `ManifestView`, `PostSection`, `Aggregation`) |
-| `manifest` | `validateManifest`, parsing, field labels; `resolveManifest` |
-| `manifestInheritance` | `extends`: merging a manifest over its parents |
+| `types` | `NostrPostManifest`, `PostField`, `FieldInput`, `NostrTarget`, `EventBundle`, … (and the view types of `viewTypes`: `ManifestView`, `PostSection`, `Aggregation`) |
+| `manifest` | `validateManifest`, parsing, field labels |
 | `manifestMappings` | Which fields go to which kinds and targets |
 | `coordinator` | `coordinateEvents`: a manifest and form data → unsigned events |
 | `enrichment` | `prepareFormData`: the field plugins' enrichments before coordinating |
@@ -20,11 +19,11 @@ Every module is its own subpath (there is no root entry):
 | `envelopeFields` | The one field list: `spreadFields(envelope)` (the `fields` entries into their elements' props; `contract-twice`, `contract-inline`, `field-unused`), `fieldList(spec, postId?)` (a post's field elements as `PostField`s, a group's rows in `input.fields`), `postField`, `pluginId` (`StrStars` → `stars`), `isFieldElement`, `postRules`, `checkRuleNames`, `POST_TYPE` |
 | `envelopeLoader` | `loadEnvelope(raw, { formats, parents, plugin, action })`, `loadEnvelopeJson`, `resolveEnvelope(raw, resolve)` (parents found and merged, cycles stopped), `builtInPost(envelope, parents?)` (the post of an envelope written in code; throws when it doesn't load): the merged envelope, the picked `body`, and for a post type (root `StrPost`) its `post` and `fields` as headless code reads them, checked as every post is (schemas, patterns, plugins, rules, kinds, actions), and `output`; issues point into the envelope (`/body/0/spec/elements/rating/props/schema`). `parentRefs` |
 | `envelopeNostr` | Envelopes on Nostr: `envelopeToEvent(envelope, pubkey)` (kind 30078, `d` `stufftr:<id>`, the type label `manifest` for a post type, `dashboard` for a page), `eventToEnvelope(event)`, `isPostType(envelope)` |
-| `listFilters` | A list's relay filters (#696) from format 2's section keys: `listTagFilters({ postType, manifests, links, tags })` (`#l` labels, `#a`/`#e` links, tags), `matchesList(event, source)` (the same on the client), `listManifests`, `postTypeId(address)`; links (`/host/event/links`): `linkTag(link)` (`a` for an address, `e` for an id, `i` otherwise), `listLinkFilters(source)` (one filter per kind of link, so posts linking any of them are found) |
+| `listFilters` | A list's relay filters (#696): `listTagFilters({ postType, manifests, links, tags })` (`#l` labels, `#a`/`#e` links, tags), `matchesList(event, source)` (the same on the client), `listManifests`, `postTypeId(address)`; links (`/host/event/links`): `linkTag(link)` (`a` for an address, `e` for an id, `i` otherwise), `listLinkFilters(source)` (one filter per kind of link, so posts linking any of them are found) |
 | `standardPost` | The standard kind 1 post as an envelope (`STANDARD_KIND1_POST_ENVELOPE`) and its post (`STANDARD_KIND1_POST_MANIFEST`) |
 | `listScope` | The reader's changes to a list's scope (#700): `SCOPE_FILTERS` (`authors`, `area` `#g`, `topic` `#t`, `calendar`; never the structural ones), `activeFilters(scope)`, `withOverride(scope, override)`, `removeFilter`, `addFilter`, `isChanged`, `lockedFilters(manifestLock, hostLock)` (the host app's wins) |
 | `formatExamples` | #691's examples as envelopes: `reviewManifest`, `gigManifest`, `sceneManifest` |
-| `loader` | `loadManifest`, `loadManifestJson`: a published manifest (format 2) checked and expanded, with its issues (the structure checks of `validateManifest` included). A manifest with `extends` is checked as a part (`partialManifestSchema`) and expanded once merged: `resolveLoaded(child, parent)`. `composable`, `composeIssues`, `loadIssues`; `pluginIssues` (in `loaderFields`); `registerManifestPart` for a package's keys (a late one clears the caches, `onManifestPartsChange`); `MANIFEST_SCHEMA` (in `manifestSchema`) |
+| `loader` | `loadManifest`: a post (as `loadEnvelope` builds it from a manifest's body) checked and expanded, with its issues (the structure checks of `validateManifest` included); `loadEnvelope` runs it. `composable`, `composeIssues`, `loadIssues`; `pluginIssues` (in `loaderFields`); `registerManifestPart` for a package's keys (a late one clears the caches, `onManifestPartsChange`); `MANIFEST_SCHEMA` (in `manifestSchema`) |
 | `valueSchema` | A field's value schema from its short form (`valueSchema`, `shortFormSchema`), `schemaNumber`, `fieldDefault`, `validateFieldValue`; list types (`string[]`): `isListType`, `baseType`, `isListField`, `allowsSeveral`, `canAddItem`, `listValue` |
 | `schemaValidation` | `validateValue(value, schema)` (JSON Schema, `@cfworker/json-schema`; a schema with a `$ref` cycle or an unsafe `pattern` fails every value instead of throwing or freezing), `schemaIsUsable`, `registerSchemaDocument` |
 | `schemaMessages` | Schema issues in words, apart for translations: `schemaIssueText(issue, messages?)`, `DEFAULT_SCHEMA_MESSAGES` (English, by keyword, `{limit}` the keyword's value), `SchemaMessages` |
@@ -40,16 +39,20 @@ Every module is its own subpath (there is no root entry):
 | `aggregate` | Aggregations as data: `aggregate(aggregations, rows, { range, constants })`, `schemaRange`, `manifestRanges` |
 | `actionTypes` | Declared actions' types; places: `PLACES` (the kit's own), `KnownPlace`, `CustomPlace` (`<prefix>:<name>`), `ActionPlace`, `CUSTOM_PLACE_PATTERN`, `isActionPlace` |
 | `alt` | The `alt` tag (NIP-31): `altTemplate`, `eventAlt`, `withAlt` (the coordinator adds it) |
-| `altDefault` | The generated `alt` when a manifest sets no template: `generatedAlt`, `altValue` |
-| `template` | The `{fieldId}` template syntax: `interpolateTemplate`, `templateText`, `templateFieldIds` |
+| `altDefault` | The generated `alt` when a manifest sets no template: `generatedAlt` (in the post's field order) |
+| `altValue` | A field's value as readable text (`altValue`): what the generated `alt` and `text`-mode templates write |
+| `template` | Templates (#698): `Template` (`{ pattern, mode }`, `mode` `text` or `raw`), `TEMPLATE_SCHEMA`, `isTemplate`; a pattern's `{fieldId}` placeholders, dotted for a stored key (`{style.code}`, `storedKey`): `interpolateTemplate`, `templateText`, `templateFieldIds` |
+| `templateFill` | `fillTemplate(template, values, fields)`: a template filled by its mode |
 | `enumOptions` | Enum options: values, labels, matching |
 | `formJson` | A manifest's form data as JSON Schema, and back |
 | `postRoles` | References with a role in posts |
 | `groupFields`, `groupTable`, `groupCell`, `groupTags` | [Groups](../../MANIFEST.md#groups): a group's fields and rows, its table in plain text (written and read), one cell, its tags |
 | `visibility` | [Conditional fields](../../MANIFEST.md#showing-and-hiding): `visibleManifest(manifest, data)` answers the rules, `publishedFormData` leaves out what they hide |
 | `eventUpdates` | `update:<field>:<value>` comments applied to an event |
-| `nip78` | Manifests as NIP-78 events: d-tags, `a` tags, labels; the type label `["L", "stufftr.type"], ["l", "manifest", "stufftr.type"]` (`typeLabelTags`, `MANIFEST_TYPE_FILTER` to list manifests on relays); `manifestContent` (what's published: `format: 2`), `manifestAlt` (its `alt` tag) |
+| `nip78` | Manifests as NIP-78 events: d-tags, `a` tags, labels; the type label `["L", "stufftr.type"], ["l", "manifest", "stufftr.type"]` (`typeLabelTags`, `MANIFEST_TYPE_FILTER` to list manifests on relays); manifests are published with `envelopeToEvent` (`envelopeNostr`) |
 | `lookup` | `fetchManifestByATag`, `fetchManifestsByATags`, `fetchManifestForEvent`, the manifest cache. A post type is read from its envelope (the newest event that is one), its `extends` resolved (`resolveEnvelope`), and given as its headless post (`StoredManifest.manifest`, with the loader's `issues`); an envelope without a `StrPost` gives none. Relays are asked for `stufftr:<id>` only; an old `nostr-post:<id>` link is read as that. A bare parent id is looked up by the extending envelope's author first |
+| `registered` | Manifests an app registers by id and references to them: `registerManifest(envelope or post)`, `getManifest(ref)` (an id, an address resolved before, or an inline envelope or post, as its post), `resolveManifestRef(ref, relays?)` (also fetches by `30078:` address and looks up missing parents); a registered envelope's `extends` parents come from the registered ones first, then relays |
+| `envelopeRegistry` | The registered envelopes by id (`registerEnvelope`, `registeredEnvelope`, `onEnvelopesChange`), also read by `lookup`, so a published manifest's bare-id parent is the app's own first |
 
 ```ts
 import { coordinateEvents } from '@stufftr/manifest/coordinator';

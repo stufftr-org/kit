@@ -67,7 +67,6 @@ describe('$ref cycles (#651)', () => {
 
   it('is a load issue at the field', () => {
     const manifest = {
-      format: 2,
       id: 'm',
       version: '1',
       fields: [

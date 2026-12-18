@@ -1,10 +1,17 @@
 /**
  * @stufftr/render - `composeLinked` (#698): "Add" beside a list on an entity page, a post of
- * another type linking the viewed page (format 2's section `add`). The logic: what the action asks
- * for, from its params and `/host/event`, and what the composer starts with. `<str-render>`
- * dispatches it as `str-compose-linked`; `<str-compose-linked>` (`/web`) opens the composer.
+ * another type linking the viewed page and the pages it links (format 2's section `add` with its
+ * `also`). The logic: what the action asks for, from its params, `/host/event` and the viewed
+ * post's values, and what the composer starts with. `<str-render>` dispatches it as
+ * `str-compose-linked`; `<str-compose-linked>` (`/web`) opens the composer.
+ *
+ * Its params: `{ manifest, links: [{ from, to?, checked? }] }`. `from` is `"page"` (the viewed
+ * page) or a field of the viewed page's post type, whose linked pages are offered; `to` is the new
+ * post's field the page fills, without it an extra `a` tag; `checked`: ticked to start with. Each
+ * page is offered once, the viewed page first.
  */
 
+import { refAddresses } from '@stufftr/manifest/refValues';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { isListField, listValue } from '@stufftr/manifest/valueSchema';
 import type { HostState } from './runtime';
@@ -12,36 +19,97 @@ import type { HostState } from './runtime';
 /** The DOM event `<str-render>` dispatches for the action (bubbling, composed) */
 export const COMPOSE_LINKED_EVENT = 'str-compose-linked';
 
-/** What to compose: the post type, its field that links the page, and the page's link */
+/** `from: "page"`: the viewed page itself */
+export const FROM_PAGE = 'page';
+
+/** One entry of the action's `links` */
+export interface ComposeLink {
+  from: string;
+  to?: string;
+  checked?: boolean;
+}
+
+/** A page the new post links: the viewed page or one it links */
+export interface LinkedPage {
+  /** Its address, else its event id */
+  link: string;
+  /** Where it came from: `page` or the viewed post's field */
+  from: string;
+  /** The new post's field it fills; without one, an `a` tag */
+  to?: string;
+  /** Ticked to start with */
+  checked: boolean;
+}
+
+/** What to compose: the post type and the pages it may link */
 export interface ComposeLinkedRequest {
   /** The post type: its manifest's id or `30078:` address */
   manifest: string;
-  /** Its field that links the viewed page */
-  field: string;
   /** The viewed page: its address, else its event id (`/host/event`) */
   link: string;
+  pages: LinkedPage[];
 }
 
-/** The request of a `composeLinked` action; a reason when it can't run */
+const isLink = (value: unknown): value is ComposeLink =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as ComposeLink).from === 'string' &&
+  (value as ComposeLink).from !== '' &&
+  ((value as ComposeLink).to === undefined || typeof (value as ComposeLink).to === 'string') &&
+  ((value as ComposeLink).checked === undefined ||
+    typeof (value as ComposeLink).checked === 'boolean');
+
+/**
+ * The request of a `composeLinked` action; a reason when it can't run. `values` are the viewed
+ * post's (its scope's state), read for links `from` its fields
+ */
 export function composeLinkedRequest(
   params: Record<string, unknown> | undefined,
-  host: HostState | undefined
+  host: HostState | undefined,
+  values: Record<string, unknown> = {}
 ): ComposeLinkedRequest | string {
   const manifest = params?.manifest;
-  const field = params?.field;
+  const links = params?.links;
   if (typeof manifest !== 'string' || !manifest) return 'composeLinked needs `manifest`';
-  if (typeof field !== 'string' || !field) return 'composeLinked needs `field`';
+  if (!Array.isArray(links) || links.length === 0 || !links.every(isLink))
+    return 'composeLinked needs `links`: [{ from, to?, checked? }]';
   const link = host?.event?.address ?? host?.event?.id;
   if (!link) return 'composeLinked runs on a viewed post (`/host/event`)';
-  return { manifest, field, link };
+  const seen = new Set<string>();
+  const pages = links.flatMap(({ from, to, checked = false }) =>
+    (from === FROM_PAGE ? [link] : refAddresses(values[from])).flatMap((page) => {
+      if (seen.has(page)) return [];
+      seen.add(page);
+      return [{ link: page, from, ...(to ? { to } : {}), checked }];
+    })
+  );
+  return { manifest, link, pages };
 }
 
-/** What the composer starts with: the field linking the page (a list for a field taking several) */
+/** What the composer starts with: each ticked page in its field (a list for a field taking several) */
 export function composeLinkedPrefill(
   post: NostrPostManifest,
-  request: Pick<ComposeLinkedRequest, 'field' | 'link'>
+  pages: readonly LinkedPage[],
+  ticked: ReadonlySet<string> = new Set(pages.filter((p) => p.checked).map((p) => p.link))
 ): Record<string, unknown> {
-  const field = post.fields.find((f) => f.id === request.field);
-  if (!field) return {};
-  return { [field.id]: isListField(field) ? listValue(request.link) : request.link };
+  const prefill: Record<string, unknown> = {};
+  for (const page of pages) {
+    const field = post.fields.find((f) => f.id === page.to);
+    if (!field || !ticked.has(page.link)) continue;
+    const before = prefill[field.id];
+    prefill[field.id] = isListField(field)
+      ? [...listValue(before), page.link]
+      : (before ?? page.link);
+  }
+  return prefill;
 }
+
+/** The composer's `extraTags`: an `a` tag for each ticked page without a field */
+export const composeLinkedTags = (
+  pages: readonly LinkedPage[],
+  ticked: ReadonlySet<string>
+): string =>
+  pages
+    .filter((page) => !page.to && ticked.has(page.link))
+    .map((page) => `a:${page.link}`)
+    .join(',');

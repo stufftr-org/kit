@@ -1,5 +1,5 @@
 /**
- * References from one manifest to another: `extends`, a field's `input.wikiEntity` and
+ * References from a post to other manifests: a field's `input.wikiEntity` and
  * `input.entityManifest`, a section's `add.manifest` (#651).
  *
  * A reference is a published manifest's `30078:<pubkey>:stufftr:<id>` address (pinned to its
@@ -30,12 +30,6 @@ export function manifestRefs(manifest: NostrPostManifest): ManifestRef[] {
   const add = (value: unknown, path: string) => {
     if (typeof value === 'string') refs.push({ ref: value, path });
   };
-  const parents = manifest.extends;
-  if (Array.isArray(parents)) {
-    parents.forEach((ref, i) => {
-      add(ref, `/extends/${i}`);
-    });
-  } else add(parents, '/extends');
   asList(manifest.fields).forEach((field, i) => {
     const input = (field as { input?: Record<string, unknown> } | undefined)?.input;
     add(input?.wikiEntity, `/fields/${i}/input/wikiEntity`);

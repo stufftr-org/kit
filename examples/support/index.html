@@ -78,9 +78,8 @@
       <p>
         A support page is a post like any other: one event of its owner (kind 30078) made with a
         manifest, here <code>support-v1</code> below. Its fields are plugins: a Markdown intro,
-        <code>payment</code> (Lightning zaps and invoices, on-chain Bitcoin) and <code>links</code>
-        (tip pages as their own buttons). <code>viewLayout: 'cards'</code> shows the ways to pay as
-        one grid of cards. Every link and code has a ⋯ menu (QR, copy, share, open).
+        <code>StrPayment</code> (Lightning zaps and invoices, on-chain Bitcoin) and <code>StrLinks</code>
+        (tip pages as their own buttons). Every link and code has a ⋯ menu (QR, copy, share, open).
       </p>
       <div class="row">
         <button type="button" class="str-button str-outlined" id="theme">Dark / light</button>
@@ -126,48 +125,63 @@
   <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="lists" data-layout="floating" data-theme="light"></script>
   <script type="module">
     // The CDN bundle at the Pages root; use https://stufftr-org.github.io/kit/stufftr.js elsewhere
-    import { decodeProfile, encodeNpub, fetchEvents, getPublicKey } from '../../stufftr.js';
+    import {
+      builtInPost,
+      decodeProfile,
+      encodeNpub,
+      fetchEvents,
+      getPublicKey,
+    } from '../../stufftr.js';
 
     // The support page's manifest: plain data, here inline (it can also be published and used
-    // by its address)
+    // by its address). An envelope around a json-render spec, see MANIFEST.md
     const content = (path) => [{ kind: 30078, target: 'content', path }];
-    const SUPPORT_MANIFEST = {
-      format: 2,
+    const field = (type, props) => ({ type, props, children: [] });
+    const SUPPORT_ENVELOPE = {
+      $schema: 'stufftr:manifest@0.1.0',
       id: 'support-v1',
       version: '1.0.0',
-      publishFormats: [{ id: 'support', label: 'Support page', kinds: [30078], default: true }],
-      view: { layout: 'cards' },
-      fields: [
+      metadata: { name: 'Support', description: 'How to support a person or project' },
+      body: [
         {
-          id: 'intro',
-          type: 'string',
-          uiPlugin: 'markdown',
-          mapTo: content('intro'),
-          metadata: { label: 'Intro', description: 'A few words on what support makes possible' },
-        },
-        {
-          id: 'pay',
-          type: 'string[]',
-          uiPlugin: 'payment',
-          mapTo: content('pay'),
-          metadata: {
-            label: 'Ways to pay',
-            description: 'Lightning addresses (name@wallet.com), npubs, Bitcoin addresses',
-          },
-        },
-        {
-          id: 'links',
-          type: 'object[]',
-          uiPlugin: 'links',
-          mapTo: content('links'),
-          metadata: {
-            label: 'Tip pages',
-            description: 'Buy Me a Coffee, GitHub Sponsors, Ko-fi or any link',
+          format: 'json-render@0.24',
+          spec: {
+            root: 'post',
+            elements: {
+              post: {
+                type: 'StrPost',
+                props: {
+                  publishFormats: [
+                    { id: 'support', label: 'Support page', kinds: [30078], default: true },
+                  ],
+                },
+                children: ['intro', 'pay', 'links'],
+              },
+              intro: field('StrMarkdown', {
+                label: 'Intro',
+                description: 'A few words on what support makes possible',
+                type: 'string',
+                mapTo: content('intro'),
+              }),
+              pay: field('StrPayment', {
+                label: 'Ways to pay',
+                description: 'Lightning addresses (name@wallet.com), npubs, Bitcoin addresses',
+                type: 'string[]',
+                mapTo: content('pay'),
+              }),
+              links: field('StrLinks', {
+                label: 'Tip pages',
+                description: 'Buy Me a Coffee, GitHub Sponsors, Ko-fi or any link',
+                type: 'object[]',
+                mapTo: content('links'),
+              }),
+            },
           },
         },
       ],
-      metadata: { name: 'Support', description: 'How to support a person or project' },
     };
+    // The post as composers and views take it
+    const SUPPORT_MANIFEST = builtInPost(SUPPORT_ENVELOPE);
     const D_TAG = 'stufftr-support';
     // Pages saved before the rename (#648): still shown, until the person saves theirs again
     const LEGACY_D_TAG = 'nostr-post-support';

@@ -9,7 +9,7 @@ import { groupRows } from '@stufftr/manifest/groupFields';
 import { groupTable } from '@stufftr/manifest/groupTable';
 import { groupTagFields, withTagExtra } from '@stufftr/manifest/groupTags';
 import { manifestLabelTags } from '@stufftr/manifest/nip78';
-import { interpolateTemplate } from '@stufftr/manifest/template';
+import { fillTemplate } from '@stufftr/manifest/templateFill';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { baseType } from '@stufftr/manifest/valueSchema';
 import { publishedFormData } from '@stufftr/manifest/visibility';
@@ -133,17 +133,19 @@ function applyIdentityTemplates(
   parts: WikiEventParts,
   wikiConfig: WikiManifest['wikiConfig'],
   formData: Record<string, unknown>,
-  titleOverride?: string
+  titleOverride?: string,
+  fields: readonly PostField[] = []
 ): void {
   if (titleOverride || wikiConfig?.titleTemplate) {
-    const title = titleOverride || interpolateTemplate(wikiConfig?.titleTemplate ?? '', formData);
+    const template = wikiConfig?.titleTemplate;
+    const title = titleOverride || (template ? fillTemplate(template, formData, fields) : '');
     if (title) {
       parts.generatedTitle = title;
       parts.tags.push(['title', title]);
     }
   }
   if (!parts.dTag && wikiConfig?.dTagTemplate) {
-    const interpolated = interpolateTemplate(wikiConfig.dTagTemplate, formData);
+    const interpolated = fillTemplate(wikiConfig.dTagTemplate, formData, fields);
     if (interpolated) parts.dTag = normalizeDTag(interpolated);
   }
   if (!parts.dTag && parts.generatedTitle) parts.dTag = normalizeDTag(parts.generatedTitle);
@@ -254,7 +256,13 @@ export function manifestToWikiEvent(
     proseChunks: [],
     dTag: config.dTag,
   };
-  applyIdentityTemplates(parts, (manifest as WikiManifest).wikiConfig, formData, config.title);
+  applyIdentityTemplates(
+    parts,
+    (manifest as WikiManifest).wikiConfig,
+    formData,
+    config.title,
+    manifest.fields
+  );
 
   for (const field of manifest.fields) {
     const value = formData[field.id];

@@ -41,13 +41,23 @@ const spec = {
       type: 'StrButton',
       props: { label: 'Add' },
       on: {
-        press: { action: 'composeLinked', params: { manifest: 'linked-media-v1', field: 'event' } },
+        press: {
+          action: 'composeLinked',
+          params: {
+            manifest: 'linked-media-v1',
+            links: [
+              { from: 'page', to: 'event', checked: true },
+              { from: 'location', checked: true },
+            ],
+          },
+        },
       },
     },
   },
 } as unknown as Spec;
 
 const address = '31923:abc:gig';
+const venue = '30818:abc:garage-venue';
 
 async function settle(...elements: Array<{ updateComplete: Promise<unknown> }>): Promise<void> {
   for (let i = 0; i < 3; i++) {
@@ -57,13 +67,15 @@ async function settle(...elements: Array<{ updateComplete: Promise<unknown> }>):
 }
 
 describe('composeLinked in <str-compose-linked>', () => {
-  it("opens the post type's composer, its field linking the viewed post", async () => {
+  it("opens the post type's composer: its field links the viewed post, the venue an `a` tag", async () => {
     registerManifest(media);
     const frame = document.createElement('str-compose-linked') as StrComposeLinked;
     const render = document.createElement('str-render') as StrRender;
     render.components = (type) => (type === 'StrButton' ? button : undefined);
     render.spec = spec;
     render.host = { mode: 'view', event: { address, links: [address] } };
+    // The viewed post's values: its venue
+    render.state = { post: { location: venue } };
     frame.append(render);
     document.body.append(frame);
     await settle(frame, render);
@@ -79,6 +91,13 @@ describe('composeLinked in <str-compose-linked>', () => {
       | null;
     expect(composer?.manifest?.id).toBe('linked-media-v1');
     expect(composer?.prefill).toEqual({ event: [address] });
+    const also = frame.shadowRoot?.querySelector<HTMLInputElement>('.also input');
+    expect(also?.checked).toBe(true);
+    expect((composer as { extraTags?: string } | null)?.extraTags).toBe(`a:${venue}`);
+    also?.click();
+    await settle(frame);
+    const after = frame.shadowRoot?.querySelector('str-post-composer') as { extraTags?: string };
+    expect(after.extraTags).toBeUndefined();
     frame.remove();
   });
 

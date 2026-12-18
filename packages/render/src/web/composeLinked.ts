@@ -1,12 +1,15 @@
 /**
  * @stufftr/render/web - `composeLinked` (#698) in the browser: `<str-render>`'s default handler
  * dispatches `str-compose-linked` with what to compose; `<str-compose-linked>`, around the lists
- * of an entity page, opens that post type's composer in a dialog, its field linking the page.
+ * of an entity page, opens that post type's composer in a dialog: pages with a field (`to`) fill
+ * it, ticked or not as `checked` says (the author changes them in the form); pages without one are
+ * checkboxes, each ticked one an `a` tag.
  */
 
 import type { ActionHandler } from '@json-render/core';
 import { resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { loadPageNames } from '@stufftr/posts';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/web/composer';
@@ -17,6 +20,8 @@ import {
   type ComposeLinkedRequest,
   composeLinkedPrefill,
   composeLinkedRequest,
+  composeLinkedTags,
+  type LinkedPage,
 } from '../composeLinked';
 import type { HostState } from '../runtime';
 import {
@@ -26,12 +31,17 @@ import {
 
 /**
  * `<str-render>`'s handler of `composeLinked`: dispatches `str-compose-linked` from `target` with
- * the request; throws (an action failure) when the params or the viewed post are missing
+ * the request; throws (an action failure) when the params or the viewed post are missing. `values`
+ * are the viewed post's (its scope's `/post`)
  */
 export const composeLinkedHandler =
-  (target: EventTarget, host: () => HostState | undefined): ActionHandler =>
+  (
+    target: EventTarget,
+    host: () => HostState | undefined,
+    values: () => Record<string, unknown> | undefined = () => undefined
+  ): ActionHandler =>
   (params) => {
-    const request = composeLinkedRequest(params, host());
+    const request = composeLinkedRequest(params, host(), values());
     if (typeof request === 'string') throw new Error(request);
     target.dispatchEvent(
       new CustomEvent<ComposeLinkedRequest>(COMPOSE_LINKED_EVENT, {
@@ -54,6 +64,9 @@ export class StrComposeLinked extends StrElement {
   /** The post type once looked up; null when it wasn't found */
   @state() _post?: NostrPostManifest | null;
   @state() _queued = false;
+  /** The pages without a field the author ticked */
+  @state() _ticked = new Set<string>();
+  @state() _names = new Map<string, string>();
 
   get _m(): ComposeLinkedMessages {
     return { ...DEFAULT_COMPOSE_LINKED_MESSAGES, ...this.messages };
@@ -76,13 +89,46 @@ export class StrComposeLinked extends StrElement {
     void this.open(request);
   };
 
-  /** Opens the composer of `request.manifest` with `request.field` linking `request.link` */
+  /** Opens the composer of `request.manifest`, linking the request's pages */
   async open(request: ComposeLinkedRequest): Promise<void> {
     this._request = request;
     this._post = undefined;
     this._queued = false;
+    this._ticked = new Set(request.pages.filter((p) => p.checked).map((p) => p.link));
+    const offered = request.pages.filter((p) => !p.to).map((p) => p.link);
+    const named = (names: Map<string, string>) => {
+      if (this._request === request) this._names = names;
+    };
+    void loadPageNames(offered, { relays: this.relays, onNames: named }).then(named);
     const post = await resolveManifestRef(request.manifest, this.relays).catch(() => undefined);
     if (this._request === request) this._post = post ?? null;
+  }
+
+  _tick(link: string, on: boolean): void {
+    const ticked = new Set(this._ticked);
+    if (on) ticked.add(link);
+    else ticked.delete(link);
+    this._ticked = ticked;
+  }
+
+  /** "Also show on": the pages without a field, as checkboxes */
+  _renderPages(pages: LinkedPage[]) {
+    const offered = pages.filter((p) => !p.to);
+    if (offered.length === 0) return nothing;
+    return html`<fieldset class="also" part="also">
+      <legend class="str-label">${this._m.alsoShowOn}</legend>
+      ${offered.map(
+        (page) => html`<label class="also-page">
+          <input
+            type="checkbox"
+            class="str-checkbox"
+            .checked=${this._ticked.has(page.link)}
+            @change=${(e: Event) => this._tick(page.link, (e.target as HTMLInputElement).checked)}
+          />
+          ${this._names.get(page.link) ?? page.link}
+        </label>`
+      )}
+    </fieldset>`;
   }
 
   _close(): void {
@@ -98,11 +144,13 @@ export class StrComposeLinked extends StrElement {
       return html`<p class="str-message" part="message">${m.loading}</p>`;
     if (this._post === null)
       return html`<p class="str-message str-error" part="error">${m.notFound}</p>`;
-    return html`<str-post-composer
+    return html`${this._renderPages(request.pages)}
+      <str-post-composer
       auto-publish
       .manifest=${this._post}
       .relays=${this.relays}
-      .prefill=${composeLinkedPrefill(this._post, request)}
+      .prefill=${composeLinkedPrefill(this._post, request.pages)}
+      .extraTags=${composeLinkedTags(request.pages, this._ticked) || undefined}
       @str-post-published=${() => this._close()}
       @str-post-queued=${() => {
         this._close();

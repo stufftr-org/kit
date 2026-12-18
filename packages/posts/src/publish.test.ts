@@ -20,7 +20,6 @@ describe('a post published as several kinds', () => {
 
 describe('the post checked before signing (#598)', () => {
   const manifest = (kind: number, tagName?: string): NostrPostManifest => ({
-    format: 2,
     id: 'm',
     version: '1',
     fields: [

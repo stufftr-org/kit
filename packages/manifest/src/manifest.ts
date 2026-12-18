@@ -215,12 +215,6 @@ const validateManifestBasics = (manifest: NostrPostManifest, errors: ValidationE
     });
   }
 
-  const extendsValue = manifest.extends;
-  const hasValidExtends =
-    typeof extendsValue === 'string'
-      ? extendsValue.trim().length > 0
-      : Array.isArray(extendsValue) && extendsValue.some((e) => e.trim().length > 0);
-
   const hasFieldsArray = Array.isArray(manifest.fields);
   if (!hasFieldsArray) {
     errors.push({
@@ -230,7 +224,7 @@ const validateManifestBasics = (manifest: NostrPostManifest, errors: ValidationE
     });
     return;
   }
-  if (manifest.fields.length === 0 && !hasValidExtends) {
+  if (manifest.fields.length === 0) {
     errors.push({
       field: 'fields',
       message: 'Manifest must have at least one field',
@@ -460,5 +454,3 @@ export const findFieldById = (
 export const getRequiredFields = (manifest: NostrPostManifest): PostField[] => {
   return manifest.fields.filter((field) => field.required === true);
 };
-
-export { resolveManifest } from './manifestInheritance';

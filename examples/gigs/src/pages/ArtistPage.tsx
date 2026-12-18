@@ -1,4 +1,4 @@
-import { ARTIST_PAGE_MANIFEST } from '../lib/manifests';
+import { ARTIST_MANIFEST } from '../lib/manifests';
 import { artistEditLink } from '../lib/routes';
 import { ActionLink, PageActions } from './PageActions';
 
@@ -13,7 +13,7 @@ export function ArtistPage({ dTag }: { dTag: string }) {
         <ActionLink href={artistEditLink(dTag)}>Edit</ActionLink>
         <ActionLink href="#/artist-new">Add an artist</ActionLink>
       </PageActions>
-      <str-wiki-view manifest={ARTIST_PAGE_MANIFEST} entityId={dTag} />
+      <str-wiki-view manifest={ARTIST_MANIFEST} entityId={dTag} />
     </>
   );
 }

@@ -16,6 +16,8 @@ vi.mock('@stufftr/signer', () => ({
 }));
 
 import { fetchEvents } from '@stufftr/signer';
+import type { Envelope } from './envelope';
+import { registerEnvelope } from './envelopeRegistry';
 
 const fetchEventsMock = fetchEvents as Mock;
 
@@ -182,7 +184,6 @@ describe('fetchManifestByATag (inheritance)', () => {
     relaysWith([manifestEvent(parent, pubkey, 'evt-parent')]);
     const stored = await fetchManifestByATag(buildManifestATag(pubkey, 'base-review'));
     expect(stored?.manifest.id).toBe('base-review');
-    expect(stored?.manifest.extends).toBeUndefined();
   });
 
   it('merges the child over its parent', async () => {
@@ -190,11 +191,24 @@ describe('fetchManifestByATag (inheritance)', () => {
     const stored = await fetchManifestByATag(buildManifestATag(pubkey, 'restaurant-review'));
     expect(stored?.manifest.id).toBe('restaurant-review');
     expect(stored?.manifest.version).toBe('2.0.0');
-    expect(stored?.manifest.extends).toBeUndefined();
     expect(stored?.manifest.metadata?.name).toBe('Restaurant Review');
     const body = stored?.manifest.fields.find((f) => f.id === 'body');
     expect(body?.metadata?.label).toBe('Restaurant Review');
     expect(body?.metadata?.placeholder).toBe('Write your review...');
+  });
+
+  it('takes a parent the app registered before relays', async () => {
+    registerEnvelope(
+      postType('app-base', { body: text({ label: 'From the app' }) }) as unknown as Envelope
+    );
+    const own = childType('app-child', 'app-base');
+    relaysWith([manifestEvent(own, 'pk-own', 'evt-own')]);
+    const stored = await fetchManifestByATag(buildManifestATag('pk-own', 'app-child'));
+    expect(stored?.manifest.fields.find((f) => f.id === 'body')?.metadata?.label).toBe(
+      'From the app'
+    );
+    // Only the child was asked for: the parent came from the app
+    expect(fetchEventsMock).toHaveBeenCalledTimes(1);
   });
 
   it('gives no post when extends makes a cycle', async () => {

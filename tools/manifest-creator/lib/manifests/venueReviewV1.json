@@ -57,7 +57,11 @@
                   "label": "Saved reviews"
                 }
               ],
-              "listType": "venue-review"
+              "listType": "venue-review",
+              "alt": {
+                "pattern": "Venue Review: ${review}; Rating: ${rating}; Venue: ${venue}; Save the venue to lists: ${venue_lists}; Tags: ${tags}",
+                "mode": "text"
+              }
             },
             "children": ["rating", "review", "venue", "venue_lists", "photos", "refs", "tags"]
           },
