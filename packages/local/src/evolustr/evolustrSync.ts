@@ -30,6 +30,7 @@ import { deferredSettings } from './deferredSettings';
 import type { evoluItemStore, SyncEvolu } from './evoluStores';
 import type { Opened } from './open';
 import { type SignedIn, watchSignIn } from './signIn';
+import { type VaultChange, vaultChange } from './vaultLookup';
 
 /** The user's choices when the vault on the relays changed */
 export type VaultChoice = Parameters<Evolustr['resolveVaultChange']>[0];
@@ -47,12 +48,8 @@ export type SyncState =
   | { state: 'connecting'; otherTab?: boolean; slow?: boolean; step?: ConnectStep }
   | { state: 'ready'; status: Status | null }
   | { state: 'needsUserAction'; action: UserAction }
-  | {
-      state: 'vaultChanged';
-      reason: 'replaced' | 'ambiguous' | 'missing';
-      options: readonly VaultChoice[];
-      advice?: 'useAnotherDevice';
-    }
+  /** The vault on the relays changed, wasn't found, or the relays didn't answer (`VaultChange`) */
+  | ({ state: 'vaultChanged' } & VaultChange)
   | { state: 'error'; message: string };
 
 export interface EvolustrSyncOptions {
@@ -270,12 +267,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const handle = async (result: ConnectResult, put: Put): Promise<SyncState> => {
     if (result.state === 'ready') return becameReady(put);
     if (result.state === 'needsUserAction') return put(result);
-    return put({
-      state: 'vaultChanged',
-      reason: result.reason,
-      options: result.options,
-      ...(result.advice ? { advice: result.advice } : {}),
-    });
+    return put({ state: 'vaultChanged', ...vaultChange(result, opened?.lastVaultLookup()) });
   };
 
   const connect = async (): Promise<SyncState> => {

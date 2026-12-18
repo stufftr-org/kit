@@ -39,9 +39,16 @@ export interface SyncMessages {
   unlock: string;
   phraseLabel: string;
   reasons: Record<ChangeReason, string>;
+  /** How many relays answered the lookup for the vault (`unreachable`, `missing`) */
+  relaysAnswered: (answered: number, total: number) => string;
   /** Nothing on this device can restore it: use a device still signed in */
   useAnotherDevice: string;
   choices: Record<VaultChoice, string>;
+  /** Before starting over: what it throws away */
+  startNewWarning: string;
+  /** Confirms starting over */
+  startNewConfirm: string;
+  cancel: string;
   retry: string;
 }
 
@@ -93,7 +100,14 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
       "Your synced data's key on the relays was replaced by something this device doesn't trust.",
     ambiguous:
       "Your synced data's key on the relays changed, and this device can't verify the change.",
-    missing: "Your synced data's key wasn't found, or not every relay answered.",
+    missing: "None of the relays has your synced data's key.",
+    unreachable:
+      "Not every relay answered, so your synced data's key wasn't found yet. Nothing is lost: check your connection and try again.",
+  },
+  relaysAnswered: (answered, total) => {
+    if (answered === 0) return `No relay answered (of ${total}).`;
+    if (answered === total) return `All ${total} relays answered; none has your key.`;
+    return `${answered} of ${total} relays answered; none of them has your key.`;
   },
   useAnotherDevice:
     'Open the app on a device that is still signed in: it restores the key. Then sign in here again.',
@@ -103,5 +117,9 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
     restorePhrase: 'Use recovery phrase',
     startNew: 'Start over (empty)',
   },
+  startNewWarning:
+    'Starting over makes a new, empty synced database. What you synced before (drafts, settings) is no longer opened here or on your other devices. Only do this if the data is lost for good.',
+  startNewConfirm: 'Start over and leave the old data',
+  cancel: 'Cancel',
   retry: 'Try again',
 };
