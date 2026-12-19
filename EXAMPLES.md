@@ -437,8 +437,6 @@ Notes:
 <str-post-form
   id="reply"
   mode="compose"
-  show-reply-target
-  editable-reply-target
 ></str-post-form>
 
 <script type="module">
@@ -449,6 +447,8 @@ Notes:
     replyToPubkey: "<parent-pubkey>",
     rootEventId: "<root-event-id>",
     rootPubkey: "<root-pubkey>",
+    // The author may edit the context shown above the post; dropped before publishing
+    editable: true,
   };
 </script>
 ```

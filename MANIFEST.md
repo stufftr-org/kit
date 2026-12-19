@@ -202,7 +202,7 @@ Its props:
 | `wikiConfig`     | Wiki entity types only, see [below](#wiki-entity-manifests) (`@stufftr/wiki`'s part) |
 | `hideEmpty`      | Default `true`: in view mode, fields without a value aren't drawn; `false` shows every field ([empty fields](#showing-and-hiding)) |
 | `hideFields`     | Field ids whose views aren't drawn in view mode; still published ([hiding fields](#showing-and-hiding)) |
-| `hideParts`      | Parts of the post's card and form left out: `card` (the whole frame), `author`, `private`, `actions`, `menu`, `source`, `manifest-note`, `linked`, `updates`, `suggestions`, `raw`, `edit`, `comments`, `header`, `format`, `advanced`; the page's list wins ([hiding parts](#showing-and-hiding)) |
+| `hideParts`      | Parts of the post's card and form left out: `card` (the whole frame), `author`, `private`, `actions`, `menu`, `source`, `manifest-note`, `linked`, `updates`, `suggestions`, `raw`, `edit`, `comments`, `header`, `format`, `advanced`, `reply`; the page's list wins ([hiding parts](#showing-and-hiding)) |
 
 **Templates.** The templates in these props (`alt`, `wikiConfig`'s title, d-tag and link templates) are objects with a `pattern` and a `mode`, both required:
 

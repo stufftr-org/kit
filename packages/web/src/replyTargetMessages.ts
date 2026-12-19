@@ -1,12 +1,12 @@
 /**
- * User-facing text of the reply context panel (`show-reply-target`, `editable-reply-target`) of
+ * User-facing text of the reply context (the `reply` part, `replyTo`) of
  * `StrPost`, with English defaults. Apps override any of it (e.g.
  * translations) through the element's `messages`.
  */
 
 export interface ReplyTargetMessages {
   title: string;
-  /** With `editable-reply-target` */
+  /** With `replyTo.editable` */
   titleEditable: string;
   replyToEventId: string;
   replyToEventIdHint: string;

@@ -34,7 +34,7 @@ export interface PostMessages {
   publishAs: string;
   /** A post in a private space with a time or files to upload later: it publishes now instead */
   notLaterInSpace: string;
-  /** The reply context panel (`show-reply-target`) */
+  /** The reply context (the `reply` part) */
   replyTarget: ReplyTargetMessages;
 }
 

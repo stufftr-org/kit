@@ -103,15 +103,29 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     unregister();
   });
 
-  it('shows the reply context, and edits it with editable-reply-target', async () => {
+  it('shows the reply context whenever replyTo is set, unless hideParts has reply', async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     const replyTo = { replyToEventId: 'e1', replyToPubkey: 'p1' };
-    const { el } = await drawn({
+    const shown = await drawn({ mode: 'compose', postType: 'two-formats', replyTo });
+    const panel = shown.el.shadowRoot?.querySelector('.reply-target-panel');
+    expect(panel).not.toBeNull();
+    expect(panel?.querySelector<HTMLInputElement>('input')?.readOnly).toBe(true);
+    shown.el.remove();
+    const hidden = await drawn({
       mode: 'compose',
       postType: 'two-formats',
       replyTo,
-      editableReplyTarget: true,
+      hideParts: ['reply'],
     });
+    expect(hidden.el.shadowRoot?.querySelector('.reply-target-panel')).toBeNull();
+    hidden.el.remove();
+    unregister();
+  });
+
+  it('lets the author edit the reply context with replyTo.editable', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    const replyTo = { replyToEventId: 'e1', replyToPubkey: 'p1', editable: true };
+    const { el } = await drawn({ mode: 'compose', postType: 'two-formats', replyTo });
     const inputs = [...(el.shadowRoot?.querySelectorAll('.reply-target-panel input') ?? [])];
     expect(inputs.map((input) => (input as HTMLInputElement).value)).toEqual(['e1', 'p1', '', '']);
     const root = inputs[2] as HTMLInputElement;

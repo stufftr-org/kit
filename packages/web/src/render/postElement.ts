@@ -22,7 +22,7 @@ import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { type ReplyTarget, valuesFromEvents } from '@stufftr/posts';
+import { valuesFromEvents } from '@stufftr/posts';
 import type { RenderMode } from '@stufftr/render/components';
 import type { PostPage } from '@stufftr/render/postPage';
 import type { Spec } from '@stufftr/render/specTypes';
@@ -38,6 +38,7 @@ import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './post
 import { renderFormatPicker, renderReplyPart } from './postFormParts';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart } from './postPagePart';
+import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
 
 /** What `<str-post-form>` fires when its Publish button is pressed */
@@ -81,13 +82,13 @@ export class StrPostForm extends StrElement {
   @property({ attribute: false }) event?: SignedEvent;
   /** The `publishFormats` entry to publish (default: the first) */
   @property() format?: string;
-  /** The event the post replies to and its thread's root (`buildReplyTarget` of `@stufftr/posts`) */
-  @property({ attribute: false }) replyTo?: ReplyTarget;
+  /**
+   * The event the post replies to and its thread's root (`buildReplyTarget` of `@stufftr/posts`),
+   * shown above the post (the `reply` part); `editable: true` lets the author edit it (Q21)
+   */
+  @property({ attribute: false }) replyTo?: PostReplyTo;
   /** The private space to publish to ('' for everyone; default: a private post's when replying) */
   @property() space?: string;
-  /** Shows the reply context (`replyTo`) above the post; `editable-reply-target` lets it be edited */
-  @property({ type: Boolean, attribute: 'show-reply-target' }) showReplyTarget = false;
-  @property({ type: Boolean, attribute: 'editable-reply-target' }) editableReplyTarget = false;
   /** Fields shown with their value, not editable (a preset's "Fixed") */
   @property({ type: Array, attribute: 'readonly-fields' }) readonlyFields?: string[];
   /** Tags added to every event published, `tagname:value` comma separated */

@@ -17,6 +17,10 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { registerEntityManifests } from '../lib/entityManifests';
 import { cacheEvents, liveEvents, loadCachedEvents } from './previewPaneHelpers';
 import { styles } from './previewPaneStyles';
+
+/** The preview's reply context: empty, for the author to fill in (Q21 on #698) */
+const EDITABLE_REPLY = { editable: true };
+
 import { openDraftIn, type Preview, usePreview } from './previewPost';
 
 interface PreviewPaneProps {
@@ -58,7 +62,7 @@ function PreviewPost({
       drafts
       schedule
       uploadLater
-      editableReplyTarget
+      replyTo={EDITABLE_REPLY}
     />
   );
 }

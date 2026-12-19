@@ -295,7 +295,7 @@ Every property and part is listed in [its docs](./packages/web/README.md#str-pos
 - `relays` - Where to publish and read.
   Default: the signer's write relays, the author's NIP-65 write relays and the default relays
 - `format` - The publish format (`publishFormats` entry)
-- `replyTo` (property) - The event replied to and its root (`{ replyToEventId, replyToPubkey, rootEventId, rootPubkey, rootAddress }`; an addressable root makes the reply a NIP-22 comment, kind 1111); `show-reply-target`, `editable-reply-target`
+- `replyTo` (property) - The event replied to and its root (`{ replyToEventId, replyToPubkey, rootEventId, rootPubkey, rootAddress }`; an addressable root makes the reply a NIP-22 comment, kind 1111); shown above the post unless `hideParts` has `reply`, editable with `editable: true` in it
 - `d-tag` (`dTag`) - d-tag for an addressable post; editing an addressable `event`, its own (a new version of it)
 - `readonly-fields` (`readonlyFields`) - Field ids shown with their value, not editable
 - `extra-tags` (`extraTags`) - `tagname:value, …` added to every event

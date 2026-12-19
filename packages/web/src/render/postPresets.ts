@@ -34,9 +34,8 @@ export const NOT_PRESET_OPTIONS: ReadonlySet<string> = new Set([
   'showKind',
   'linkManifest',
   'listType',
-  // Part of the reply settings (Q21 on #698)
-  'showReplyTarget',
-  'editableReplyTarget',
+  // The reply context is part of `replyTo` and the `reply` part (Q21 on #698)
+  'replyTo',
 ]);
 
 /** The parts a preset may leave out of the form (`hideParts`; Q19 on #698) */

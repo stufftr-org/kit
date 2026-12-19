@@ -19,6 +19,8 @@ export const POST_PARTS = [
   'edit',
   'comments',
   'header',
+  // The reply context, shown whenever `replyTo` is set (Q21)
+  'reply',
   'format',
   'advanced',
 ] as const;

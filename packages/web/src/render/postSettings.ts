@@ -22,6 +22,22 @@ export type QueuedOutcome = Extract<PublishOutcome, { events: SignedEvent[] }> &
   queued: OutboxItem;
 };
 
+/**
+ * A `StrPost`'s `replyTo` (Q21 on #698): what the reply publishes (`ReplyTarget` of
+ * `@stufftr/posts`) and whether the author may edit it in the reply context; `editable` is
+ * dropped before publishing
+ */
+export type PostReplyTo = ReplyTarget & { editable?: boolean };
+
+/** What a reply publishes: `replyTo` without `editable`, none when nothing is left */
+export function publishedReplyTo(replyTo: PostReplyTo | undefined): ReplyTarget | undefined {
+  if (!replyTo) return undefined;
+  const { editable: _editable, ...target } = replyTo;
+  return Object.values(target).some((value) => value !== undefined && value !== '')
+    ? target
+    : undefined;
+}
+
 /** What publishing reads of a `StrPost` element */
 export interface PostPublishing {
   mode?: string;
@@ -29,7 +45,7 @@ export interface PostPublishing {
   event?: SignedEvent;
   /** The `publishFormats` entry to publish */
   format?: string;
-  replyTo?: ReplyTarget;
+  replyTo?: PostReplyTo;
   /** A private space's id ('' for everyone) */
   space?: string;
   /** When to publish (unix seconds; undefined: now) */
@@ -93,7 +109,7 @@ export function postSettings(post: PostPublishing | undefined): PublishSettings 
       : undefined);
   return {
     ...(post.format ? { format: post.format } : {}),
-    ...(post.replyTo ? { replyTo: post.replyTo } : {}),
+    ...(publishedReplyTo(post.replyTo) ? { replyTo: publishedReplyTo(post.replyTo) } : {}),
     ...(dTag !== undefined ? { dTag } : {}),
     ...(post.extraTags ? { extraTags: post.extraTags } : {}),
     // A published post type is linked (`a`); an app's own ids (previews, built-ins) aren't

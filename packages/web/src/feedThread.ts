@@ -13,7 +13,8 @@ import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 
 /** `hideParts` without the ⋯ menu */
-const MENU = ['menu'];
+// The reply box leaves out its menu and the reply context, which the thread shows (Q21)
+const MENU = ['menu', 'reply'];
 
 /** The post type of a comment: a kind 1 note, registered so `StrPost` finds it by id */
 const COMMENT_TYPE = kindPostType(1).id;

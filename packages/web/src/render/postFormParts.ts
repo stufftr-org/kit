@@ -1,17 +1,17 @@
 /**
  * The parts of a composed `StrPost` (#698, Q14): the publish format
  * picker of its post type's `StrPost` (when it has more than one format to pick), and the reply
- * context panel (`show-reply-target`, `editable-reply-target`) above the post type it draws
+ * context (the `reply` part, shown whenever `replyTo` is set) above the post type it draws
  */
 
 import type { NostrPostManifest, PublishFormat } from '@stufftr/manifest/types';
-import { type ReplyTarget, updateReplyTargetValue } from '@stufftr/posts';
+import { updateReplyTargetValue } from '@stufftr/posts';
 import { nothing } from 'lit';
 import { initialPublishFormatId, renderPublishFormatPicker } from '../composerFormatPicker';
 import { renderReplyTargetPanel } from '../composerReply';
 import { postHiddenParts } from './postHidden';
 import type { PostMessages } from './postMessages';
-import { postPublishing } from './postSettings';
+import { type PostReplyTo, postPublishing } from './postSettings';
 
 interface PickingPost extends Element {
   publishFormats?: unknown[];
@@ -37,21 +37,24 @@ export function renderFormatPicker(post: PickingPost, messages: PostMessages) {
   );
 }
 
-interface ReplyingPost {
-  showReplyTarget: boolean;
-  editableReplyTarget: boolean;
-  replyTo?: ReplyTarget;
+interface ReplyingPost extends Element {
+  replyTo?: PostReplyTo;
 }
 
-/** The reply context panel, when the post shows it; an edit replaces its `replyTo` */
+/**
+ * The reply context (the `reply` part, Q21 on #698): shown whenever `replyTo` is set, unless
+ * `hideParts` has `reply`; with `replyTo.editable` the author edits it, which replaces `replyTo`
+ */
 export function renderReplyPart(post: ReplyingPost, messages: PostMessages) {
-  if (!post.showReplyTarget && !post.editableReplyTarget) return nothing;
+  const replyTo = post.replyTo;
+  if (!replyTo || postHiddenParts(post).has('reply')) return nothing;
+  const { editable, ...target } = replyTo;
   return renderReplyTargetPanel({
-    target: post.replyTo ?? {},
-    readonly: !post.editableReplyTarget,
+    target,
+    readonly: !editable,
     messages: messages.replyTarget,
     onUpdate: (field, value) => {
-      post.replyTo = { ...post.replyTo, [field]: updateReplyTargetValue(value) };
+      post.replyTo = { ...replyTo, [field]: updateReplyTargetValue(value) };
     },
   });
 }

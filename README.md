@@ -403,7 +403,7 @@ This means text, media (`r` tags), and hashtags (`t` tags) render out of the box
 A note's text shows the way other Nostr clients do (`<str-note-text>`): links, images and videos (by file extension or the event's `imeta` tags), `#hashtags` and `nostr:` references in place; `nostr:npub…` / `nostr:nprofile…` mentions show the person's name once their profile loads.
 `nostr-link-base` (default `https://njump.me/`) sets where `nostr:` references link to.
 
-Reply context: `replyTo` (`{ replyToEventId, replyToPubkey, rootEventId, rootPubkey, rootAddress }`; an addressable root makes the reply a NIP-22 comment, kind 1111, naming it by address), `show-reply-target` to show it, `editable-reply-target` to edit it.
+Reply context: `replyTo` (`{ replyToEventId, replyToPubkey, rootEventId, rootPubkey, rootAddress }`; an addressable root makes the reply a NIP-22 comment, kind 1111, naming it by address), shown above the post unless `hideParts` has `reply`; `editable: true` in it lets the author edit it.
 `hideParts` leaves out parts, e.g. `header` (the post type's name and description) and `menu` (the "⋯" menu: what's on this device, Embed / Share).
 
 Its button publishes with `publishPost` of `@stufftr/posts` (plugins' publish hooks included); an app that wants the unsigned event or to publish itself sets `publisher`.
