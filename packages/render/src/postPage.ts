@@ -19,6 +19,11 @@ export interface PostPage {
   post?: NostrPostManifest;
   output?: ActionOutput;
   view: PostView;
+  /** Its versions, and the one shown */
+  events: SignedEvent[];
+  shown: SignedEvent;
+  /** Its values were read from the shown event with its post type (not given, not a reader's) */
+  read: boolean;
 }
 
 export interface PostPageInput {
@@ -54,5 +59,7 @@ export async function loadPostPage(input: PostPageInput): Promise<PostPage | nul
   if (!shown || !loaded?.post || !loaded.spec) return null;
   const values = input.values ?? reader?.values?.(shown, loaded.post);
   const view = postView(events, loaded.post, { shown, ...(values ? { values } : {}) });
-  return view ? { spec: loaded.spec, post: loaded.post, output: loaded.output, view } : null;
+  if (!view) return null;
+  const { spec, post, output } = loaded;
+  return { spec, post, output, view, events, shown, read: !values };
 }

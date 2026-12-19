@@ -1,5 +1,4 @@
 import { isUpdateComment } from '@stufftr/manifest/eventUpdates';
-import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { loadProfilesForEvents, mergeUniqueEvents, type ReplyTarget } from '@stufftr/posts';
 import type { NostrProfile } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
@@ -34,7 +33,6 @@ export const isReplyComposerOpen = (
 export const renderReplies = (
   root: SignedEvent,
   replies: SignedEvent[],
-  commentManifest: NostrPostManifest | undefined,
   excludeFields: string[] | undefined,
   renderEventActions: (event: SignedEvent, rootEvent?: SignedEvent) => TemplateResult,
   menu: { hideMenu?: boolean; menuMessages?: Partial<PostMenuMessages> } = {}
@@ -48,14 +46,14 @@ export const renderReplies = (
       ${visibleReplies.map(
         (reply) => html`
           <div>
-            <str-post-view
+            <str-post-form
               exportparts=${strExportParts}
+              .mode=${'view'}
               .event=${reply}
-              .manifest=${commentManifest}
-              .excludeFields=${excludeFields}
-              ?hide-menu=${menu.hideMenu}
+              .hideFields=${excludeFields}
+              .hideMenu=${Boolean(menu.hideMenu)}
               .menuMessages=${menu.menuMessages}
-            ></str-post-view>
+            ></str-post-form>
             ${renderEventActions(reply, root)}
           </div>
         `

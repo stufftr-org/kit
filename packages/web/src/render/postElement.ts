@@ -5,12 +5,13 @@
  *
  * - in compose and edit mode, the Publish button (`str-post-submit`, which `<str-render>` turns
  *   into the post's `submit`: `publish` unless `on.submit` says otherwise) and how publishing goes;
- * - in view mode with an `address` (or the app's `.events`) and nothing inside, the post at that
- *   address (#698): its post type's body (`postType`, else the one the event names) drawn with the
- *   post's values and the page as `/host/event`, so its fields show their views and its lists the
- *   posts linking it; inside a `<str-compose-linked>` for their "Add". With `thread`, the event's
- *   own card follows (`<str-post-address>`: its author, menu, comments and reactions, not its
- *   fields again);
+ * - in view mode with an `event`, an `address` (or the app's `.events`) and nothing inside, the
+ *   post (#698): its post type's body (`postType`, else the one the event names, else its kind's)
+ *   drawn with the post's values and the page as `/host/event`, so its fields show their views
+ *   and its lists the posts linking it; inside a `<str-compose-linked>` for their "Add". Around it
+ *   the post's card (`<str-post-card>`: author and time, actions, the ⋯ menu, source, linked posts,
+ *   update comments and suggestions, raw data, Edit). With `thread`, its comments and reactions
+ *   too (`<str-post-address thread>`, which draws the post this way);
  * - with `postType`, that post type's body, loaded and drawn in its own `<str-render>`.
  */
 
@@ -25,7 +26,10 @@ import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import type { PostMenuMessages } from '../postMenuMessages';
+import type { PostCardMessages } from './postCard';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
+import { renderPagePart } from './postPagePart';
 import { postStyles } from './postStyles';
 import { POST_STATUS_EVENT, type PostStatusDetail } from './renderPost';
 
@@ -46,16 +50,32 @@ export class StrPostForm extends StrElement {
   @property() postType?: string;
   /** In view mode, the post at this address (when nothing is placed inside) */
   @property() address?: string;
+  /** In view mode, this event (instead of `address`) */
+  @property({ attribute: false }) event?: SignedEvent;
   /** In view mode, the post's versions as the app has them (instead of loading `address`) */
   @property({ attribute: false }) events?: SignedEvent[];
   /** The version shown (default the newest), e.g. the one a wiki's resolver picked */
   @property({ attribute: false }) shown?: SignedEvent;
   /** Its values, when the app reads its kind itself (default read with the post type) */
   @property({ attribute: false }) values?: Record<string, unknown>;
-  /** In view mode, after the post: its card with comments and reactions */
+  /** In view mode, after the post: its comments and reactions */
   @property({ type: Boolean }) thread = false;
-  /** With `thread`: an Edit button on its card */
+  /** In view mode, an Edit button on its card */
   @property({ type: Boolean }) editable = false;
+  // The card's, in view mode (<str-post-card>)
+  /** Replies of the event: update comments among them are applied or suggested */
+  @property({ attribute: false }) interactionEvents?: SignedEvent[];
+  /** Editors whose update comments apply besides the author and the event's organizers */
+  @property({ attribute: false }) trustedEditors?: string[];
+  /** Linked events of a multi-event post (default: fetched) */
+  @property({ attribute: false }) linkedEvents?: SignedEvent[];
+  /** The raw data ("All data") on the card */
+  @property({ type: Boolean, attribute: 'show-tags' }) showTags = false;
+  /** The kind as a badge, and the raw data */
+  @property({ type: Boolean, attribute: 'show-kind' }) showKind = false;
+  /** Without the ⋯ menu */
+  @property({ type: Boolean, attribute: 'hide-menu' }) hideMenu = false;
+  @property({ attribute: false }) menuMessages?: Partial<PostMenuMessages>;
   /** In view mode, leaves out fields without a value (default on; Q13) */
   @property({ attribute: false }) hideEmpty = true;
   /** Field ids whose views aren't drawn here (still published, still in its values; Q12) */
@@ -72,7 +92,7 @@ export class StrPostForm extends StrElement {
   @property({ attribute: false }) wikiConfig?: unknown;
   @property({ attribute: false }) constants?: unknown;
   @property({ attribute: false }) alt?: Template;
-  @property({ attribute: false }) messages: Partial<PostMessages> = {};
+  @property({ attribute: false }) messages: Partial<PostMessages & PostCardMessages> = {};
 
   /** What the values would publish that the NIPs don't define (set by `<str-render>`) */
   @property({ attribute: false }) standardsWarnings: readonly EventStandardsIssue[] = [];
@@ -82,6 +102,8 @@ export class StrPostForm extends StrElement {
   _loadedType?: string;
   /** The post shown by address: its type's body and its values */
   @state() _page?: PostPage | null;
+  /** Others' suggested changes the viewer shows applied (update comment ids) */
+  @state() _accepted: ReadonlySet<string> = new Set();
   _pageLoads = 0;
 
   get _m(): PostMessages {
@@ -107,7 +129,11 @@ export class StrPostForm extends StrElement {
 
   /** In view mode with an address or versions and nothing placed inside: the post's page */
   get _isPage(): boolean {
-    return this.mode === 'view' && !!(this.address || this.events) && this.children.length === 0;
+    return (
+      this.mode === 'view' &&
+      !!(this.address || this.events || this.event) &&
+      this.children.length === 0
+    );
   }
 
   override updated(changed: Map<string, unknown>): void {
@@ -130,7 +156,7 @@ export class StrPostForm extends StrElement {
   override willUpdate(changed: Map<string, unknown>): void {
     if (
       this._isPage &&
-      ['address', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>
+      ['address', 'event', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>
         changed.has(name)
       )
     ) {
@@ -165,8 +191,8 @@ export class StrPostForm extends StrElement {
     const { loadPostPage } = await import('@stufftr/render/postPage');
     const page = await loadPostPage({
       address: this.address,
-      events: this.events,
-      shown: this.shown,
+      events: this.events ?? (this.event ? [this.event] : undefined),
+      shown: this.shown ?? this.event,
       values: this.values,
       postType: this.postType,
       relays: this.relays,
@@ -188,35 +214,7 @@ export class StrPostForm extends StrElement {
   }
 
   _pagePart() {
-    const page = this._page;
-    if (page === null)
-      return html`<p class="str-message str-error" part="error">${this._m.postNotLoaded}</p>`;
-    if (!page) return html`<p class="str-hint">${this._m.loading}</p>`;
-    return html`<str-compose-linked .relays=${this.relays}>
-        <str-render
-          .spec=${page.spec}
-          .post=${page.post}
-          .output=${page.output}
-          .host=${{ mode: 'view', event: page.view.event }}
-          .state=${{ post: page.view.values }}
-        ></str-render>
-      </str-compose-linked>
-      ${this.thread ? this._threadPart(page.post) : nothing}`;
-  }
-
-  /** The event's card after its page: author, menu, comments, reactions; its fields shown above */
-  _threadPart(post: NostrPostManifest | undefined) {
-    const address = this.address ?? this._page?.view.event.address;
-    if (!address) return nothing;
-    void import('@stufftr/web/address-view');
-    return html`<str-post-address
-      thread
-      .address=${address}
-      .relays=${this.relays}
-      .manifest=${post}
-      .excludeFields=${post?.fields.map((field) => field.id) ?? []}
-      ?editable=${this.editable}
-    ></str-post-address>`;
+    return renderPagePart(this);
   }
 
   _typePart() {

@@ -19,7 +19,7 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import './feed';
 import { type FeedLayout, renderFeedThread } from './feedThread';
-import './view';
+import './render/postElement';
 
 @customElement('str-post-address')
 export class NostrPostAddress extends StrElement {
@@ -99,13 +99,14 @@ export class NostrPostAddress extends StrElement {
         : nothing;
     }
     return this._event
-      ? html`<str-post-view
+      ? html`<str-post-form
           exportparts=${strExportParts}
+          .mode=${'view'}
           .event=${this._event}
-          .manifest=${this.manifest}
+          .relays=${this.relays}
           .editable=${this.editable}
-          .excludeFields=${this.excludeFields}
-        ></str-post-view>`
+          .hideFields=${this.excludeFields}
+        ></str-post-form>`
       : nothing;
   }
 }

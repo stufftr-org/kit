@@ -12,7 +12,7 @@ import { loadPageNames } from '@stufftr/posts';
 import type { ActionHandler } from '@stufftr/render/specTypes';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
-import '@stufftr/web/composer';
+import '../composer';
 import {
   COMPOSE_LINKED_EVENT,
   type ComposeLinkedRequest,

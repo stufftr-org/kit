@@ -551,7 +551,7 @@ These lists are view children of the `StrPost`, after its fields, filtered by th
 **The page** is a `StrPost` with the event's `address`, alone or placed in a dashboard (`props: { "address": { "$state": "/…" } }`, bindable; `postType` names its type, else the type the event names: its manifest's `a` tag, else its label).
 It draws the post type's body in view mode, with the post's values in its own state (`/post/…`, from its newest version) and the event as `/host/event` (its address, id, and what posts linking it link: every version's address and its `i` values).
 So its fields show with their view elements, and its lists list the posts linking it.
-`thread` adds the event's card after it: its author, menu, comments and reactions.
+It is drawn in the post's card (its author and time, menu, source, linked posts, update comments and suggestions); `thread` adds its comments and reactions.
 The same post type can show in several places of a page, each with its own state.
 A wiki page (`<str-wiki-view>`) draws its type the same way, with the version its resolver picked; the article text, versions and disambiguation are the wiki's own.
 A venue entity's photos, reviews with their numbers, and events, each with "Add":

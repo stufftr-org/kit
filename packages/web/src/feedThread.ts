@@ -13,6 +13,8 @@ import type { SignedEvent } from './signer';
 
 export interface FeedThreadContext {
   manifest?: NostrPostManifest;
+  /** Where the feed reads from: its posts' post types and linked events are loaded there too */
+  relays?: string[];
   commentManifest?: NostrPostManifest;
   excludeFields?: string[];
   editable?: boolean;
@@ -51,19 +53,20 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
 
   return html`
     <div class="event-item">
-      <str-post-view
+      <str-post-form
         exportparts=${strExportParts}
+        .mode=${'view'}
         .event=${thread.root}
-        .manifest=${ctx.manifest}
+        .relays=${ctx.relays}
         .interactionEvents=${thread.replies}
-        .excludeFields=${ctx.excludeFields}
+        .hideFields=${ctx.excludeFields}
         ?editable=${ctx.editable}
-        .showKind=${ctx.showKind}
-        .showTags=${ctx.showTags}
+        .showKind=${Boolean(ctx.showKind)}
+        .showTags=${Boolean(ctx.showTags)}
         .trustedEditors=${ctx.trustedEditors}
-        ?hide-menu=${ctx.hideMenu}
+        .hideMenu=${Boolean(ctx.hideMenu)}
         .menuMessages=${ctx.menuMessages}
-      ></str-post-view>
+      ></str-post-form>
       ${renderReactionSummary(reactionSummaryWithAuthors)}
       ${ctx.renderEventActions(thread.root, thread.root)}
       ${
@@ -88,14 +91,7 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
           `
           : ''
       }
-      ${renderReplies(
-        thread.root,
-        thread.replies,
-        ctx.commentManifest,
-        ctx.excludeFields,
-        ctx.renderEventActions,
-        ctx
-      )}
+      ${renderReplies(thread.root, thread.replies, ctx.excludeFields, ctx.renderEventActions, ctx)}
     </div>
   `;
 };

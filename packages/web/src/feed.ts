@@ -41,7 +41,7 @@ import { effectiveScope, listLabel, scopeBar, scopedEvents } from './listScopeBa
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 import './composer';
-import './view';
+import './render/postElement';
 
 /** <str-post-feed> properties that change what it loads */
 export const FEED_LOAD_PROPERTIES = [
@@ -417,6 +417,7 @@ export class NostrPostFeed extends NostrPostElement {
     return {
       manifest: this.manifest,
       commentManifest: this.commentManifest,
+      relays: this.relays,
       excludeFields: this.excludeFields,
       editable: this.editable,
       showKind: this.showKind,
