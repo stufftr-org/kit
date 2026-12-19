@@ -11,7 +11,7 @@
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/web/render';
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { DEFAULT_WIKI_RELAYS } from '../nip54';
 import { type WikiPage, wikiPageAt, wikiPageOf } from '../wikiPageAt';
@@ -58,6 +58,8 @@ export class StrWikiPage extends StrElement {
   }
 
   override render() {
+    // Nothing to load: nothing to say
+    if (!this.address && !this.entityId) return nothing;
     const page = this._page;
     if (!page?.shown)
       return html`<p class="str-message" part="message">${

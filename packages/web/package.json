@@ -60,6 +60,10 @@
       "types": "./dist/render/postElement.d.ts",
       "import": "./dist/render/postElement.js"
     },
+    "./posts-around": {
+      "types": "./dist/render/postsAround.d.ts",
+      "import": "./dist/render/postsAround.js"
+    },
     "./dashboard-composer": {
       "types": "./dist/render/dashboardComposer.d.ts",
       "import": "./dist/render/dashboardComposer.js"

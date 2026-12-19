@@ -5,6 +5,7 @@
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { postsAround as postsAroundOf } from '@stufftr/web/posts-around';
 
 /** What a part reads of the `<str-render>` drawing it */
 export interface DrawingRender extends HTMLElement {
@@ -45,13 +46,4 @@ export const drawnMode = (render: DrawingRender | undefined): string => {
 };
 
 /** The `StrPost`s around the element, innermost first */
-export function postsAround(element: Element): PostAround[] {
-  const found: PostAround[] = [];
-  let node: Element | null = element;
-  while (node) {
-    const post = node.closest('str-post-form') as PostAround | null;
-    if (post) found.push(post);
-    node = hostOf(post ?? node);
-  }
-  return found;
-}
+export const postsAround = (element: Element): PostAround[] => postsAroundOf<PostAround>(element);

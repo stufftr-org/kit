@@ -17,6 +17,7 @@ import {
   renderFieldConsent,
   renderPublishConsent,
 } from '../composerConsent';
+import { postsAround } from './postsAround';
 
 /** What consent reads and sets of a `StrPost` */
 export interface ConsentPost extends HTMLElement {
@@ -33,18 +34,6 @@ interface Drawing extends Element {
 const drawingOf = (element: Element): Drawing | undefined => {
   const root = element.getRootNode();
   return root instanceof ShadowRoot ? (root.host as Drawing) : undefined;
-};
-
-/** The `StrPost` around an element (itself, else the nearest across shadow roots) */
-const postAround = (element: Element): ConsentPost | undefined => {
-  let node: Element | null = element;
-  while (node) {
-    const post = node.closest('str-post-form') as ConsentPost | null;
-    if (post) return post;
-    const root = node.getRootNode();
-    node = root instanceof ShadowRoot ? root.host : null;
-  }
-  return undefined;
 };
 
 /** The manifest's address an outer `StrPost` loaded it from: consent is remembered by it */
@@ -84,6 +73,6 @@ export function renderFieldConsentOf(
   frame: Element,
   fieldId: string
 ): TemplateResult | typeof nothing {
-  const consent = postConsent(postAround(frame));
+  const consent = postConsent(postsAround<ConsentPost>(frame)[0]);
   return consent ? renderFieldConsent(consent, fieldId) : nothing;
 }

@@ -23,6 +23,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { renderEnumInput } from '../composerEnum';
+import { postsAround } from './postsAround';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
 import { renderFieldConsentOf } from './postConsent';
@@ -52,15 +53,7 @@ export class StrFieldFrame extends StrElement {
 
   /** The posts around the frame, across shadow roots (the page's and the host's) */
   _posts(): PostAround[] {
-    const found: PostAround[] = [];
-    let node: Element | null = this;
-    while (node) {
-      const post: (Element & PostAround) | null = node.closest('str-post-form');
-      if (post) found.push(post);
-      const root = (post ?? node).getRootNode();
-      node = root instanceof ShadowRoot ? root.host : null;
-    }
-    return found;
+    return postsAround<Element & PostAround>(this);
   }
 
   override willUpdate(): void {

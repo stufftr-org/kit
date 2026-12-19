@@ -13,6 +13,7 @@ import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerO
 import { renderSendAt } from '../composerSubmit';
 import { postHiddenParts } from './postHidden';
 import type { PostMessages } from './postMessages';
+import { postsAround } from './postsAround';
 
 /** What the outbox part reads and sets of a `StrPost` */
 export interface OutboxPost extends HTMLElement {
@@ -27,18 +28,6 @@ export interface OutboxPost extends HTMLElement {
 }
 
 /** The posts around a post element, across shadow roots, itself first */
-function postsAround(post: Element): OutboxPost[] {
-  const found: OutboxPost[] = [];
-  let node: Element | null = post;
-  while (node) {
-    const around = node.closest('str-post-form') as OutboxPost | null;
-    if (around) found.push(around);
-    const root = (around ?? node).getRootNode();
-    node = root instanceof ShadowRoot ? root.host : null;
-  }
-  return found;
-}
-
 /** The `<str-render>` drawing a post element, and its post's values */
 function drawnBy(
   post: Element
@@ -54,7 +43,7 @@ function drawnBy(
 
 /** Saves the post's values as a draft; its message, or why it couldn't */
 export async function saveDraftOf(post: OutboxPost): Promise<string> {
-  const around = postsAround(post);
+  const around = postsAround<OutboxPost>(post);
   const drawn = drawnBy(post);
   const manifest = around.find((p) => p.postType)?.postType ?? drawn?.post;
   if (!drawn || !manifest) return post._m.typeNotLoaded;
@@ -68,7 +57,7 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
 
 /** Once published: the draft it was is removed */
 export function publishedFromDraft(post: OutboxPost): void {
-  const around = postsAround(post);
+  const around = postsAround<OutboxPost>(post);
   const draftId = around.find((p) => p.draftId)?.draftId;
   if (draftId) void removeDraft(draftId);
   for (const p of around) {
@@ -97,7 +86,7 @@ export function restartPost(post: Element, values: Record<string, unknown> = {})
  * by address or id)
  */
 function menuComposer(post: OutboxPost) {
-  const around = postsAround(post);
+  const around = postsAround<OutboxPost>(post);
   const outer = around.find((p) => p.postType);
   return {
     hideMenu: postHiddenParts(post).has('menu'),
@@ -135,7 +124,7 @@ export function renderOutboxPart(
   post: OutboxPost,
   onSaved: (message: string) => void
 ): { sendAt: TemplateResult | typeof nothing; saveDraft: TemplateResult | typeof nothing } {
-  const around = postsAround(post);
+  const around = postsAround<OutboxPost>(post);
   const m = post._m;
   const sendAt = around.some((p) => p.schedule)
     ? renderSendAt(
