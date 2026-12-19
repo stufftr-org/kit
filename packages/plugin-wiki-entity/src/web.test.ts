@@ -178,23 +178,19 @@ describe('<str-entity> result details and preview', () => {
     expect(rowPreview).toBeTruthy();
     rowPreview?.click();
     await picker.updateComplete;
-    const view = picker.shadowRoot?.querySelector('str-wiki-view') as HTMLElement & {
-      entityId?: string;
-      manifest?: { id: string };
-    };
+    const view = picker.shadowRoot?.querySelector('str-wiki-page');
     expect(view?.entityId).toBe('bitcoin-beer');
-    expect(view?.manifest?.id).toBe('beer-entity-test');
+    expect(view?.postType).toBe('beer-entity-test');
     expect(picker.value).toBeUndefined();
   });
 
-  it('leaves the manifest of unknown types to the view (article text)', async () => {
+  it('leaves the post type of unknown types to the page (article text)', async () => {
     const { picker, p } = await pickerWithQuery('bitcoin', { entityManifest: 'not-registered' });
     p._previewDTag = 'bitcoin';
     await picker.updateComplete;
-    const view = picker.shadowRoot?.querySelector('str-wiki-view') as HTMLElement & {
-      manifest?: { id: string };
-    };
-    expect(view?.manifest).toBeUndefined();
+    const view = picker.shadowRoot?.querySelector('str-wiki-page');
+    expect(view).toBeTruthy();
+    expect(view?.postType).toBeUndefined();
   });
 
   it('offers a preview of the selected entity', async () => {
@@ -241,9 +237,7 @@ describe('<str-entity> unlinked entities', () => {
     // biome-ignore lint/suspicious/noExplicitAny: driving private state in a test
     const p = picker as any;
     expect(p._creating.prefill).toEqual({ name: 'Moonshine' });
-    p._onEntityCreated(
-      new CustomEvent('created', { detail: { dTag: 'moonshine-brewery', pubkey: 'pk' } })
-    );
+    p._onEntityCreated({ dTag: 'moonshine-brewery', pubkey: 'pk' });
     expect(picker.value).toEqual([
       links,
       {

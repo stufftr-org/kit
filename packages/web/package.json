@@ -8,10 +8,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./composer": {
-      "types": "./dist/composer.d.ts",
-      "import": "./dist/composer.js"
-    },
     "./gallery": {
       "types": "./dist/gallery.d.ts",
       "import": "./dist/gallery.js"
@@ -39,10 +35,6 @@
     "./local-menu-item": {
       "types": "./dist/localMenuItem.d.ts",
       "import": "./dist/localMenuItem.js"
-    },
-    "./view": {
-      "types": "./dist/view.d.ts",
-      "import": "./dist/view.js"
     },
     "./built-in-fields": {
       "types": "./dist/builtInFields.d.ts",

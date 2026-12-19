@@ -1,5 +1,5 @@
 /**
- * @stufftr/cdn - wiki: NIP-54 wiki pages (<str-wiki-view>, <str-wiki-composer>), the
+ * @stufftr/cdn - wiki: NIP-54 wiki pages (<str-wiki-page> and the page's parts), the
  * wiki entity picker and venues (the venue hub).
  */
 

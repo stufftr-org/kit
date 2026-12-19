@@ -76,7 +76,7 @@ A manifest can publish a post as kind 30078 instead of or next to kind 1 (`publi
 The content is JSON keyed by field id (`{"rating": 4, "tasting_at": "30818:…"}`).
 Only apps that know the manifest show these.
 
-With two kinds at once (`kinds: [1, 30078]`), the note (kind 1) is signed first and each other event links to it with `["e", <note id>]`, which `<str-post-view>` uses to find a note's data copy (`#e`) and the feed to show the post once.
+With two kinds at once (`kinds: [1, 30078]`), the note (kind 1) is signed first and each other event links to it with `["e", <note id>]`, which `StrPost`'s card (`<str-post-card>`) uses to find a note's data copy (`#e`) and the feed to show the post once.
 The link has no NIP-10 marker and never goes on a note, so no client shows an event as a reply to its own copy.
 Events published before had `["e", <id>, "", "root"]`; it's read the same way.
 

@@ -1,7 +1,7 @@
 /**
  * @stufftr/web/render - `composeLinked` (#698) in the browser: `<str-render>`'s default handler
  * dispatches `str-compose-linked` with what to compose; `<str-compose-linked>`, around the lists
- * of an entity page, opens that post type's composer in a dialog: pages with a field (`to`) fill
+ * of an entity page, opens that post type's `StrPost` composing in a dialog: pages with a field (`to`) fill
  * it, ticked or not as `checked` says (the author changes them in the form); pages without one are
  * checkboxes, each ticked one an `a` tag.
  */
@@ -12,7 +12,7 @@ import { loadPageNames } from '@stufftr/posts';
 import type { ActionHandler } from '@stufftr/render/specTypes';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
-import '../composer';
+import './postElement';
 import {
   COMPOSE_LINKED_EVENT,
   type ComposeLinkedRequest,
@@ -145,18 +145,18 @@ export class StrComposeLinked extends StrElement {
     if (this._post === null)
       return html`<p class="str-message str-error" part="error">${m.notFound}</p>`;
     return html`${this._renderPages(request.pages)}
-      <str-post-composer
-      auto-publish
-      .manifest=${this._post}
+      <str-post-form
+      mode="compose"
+      .postType=${request.manifest}
       .relays=${this.relays}
-      .prefill=${composeLinkedPrefill(this._post, request.pages)}
+      .values=${composeLinkedPrefill(this._post, request.pages)}
       .extraTags=${composeLinkedTags(request.pages, this._ticked) || undefined}
       @str-post-published=${() => this._close()}
       @str-post-queued=${() => {
         this._close();
         this._queued = true;
       }}
-    ></str-post-composer>`;
+    ></str-post-form>`;
   }
 
   override render() {

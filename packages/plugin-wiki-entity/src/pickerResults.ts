@@ -5,7 +5,7 @@
 
 import { html, nothing, type TemplateResult } from 'lit';
 import { entitySnippet, type WikiEntityData } from './core';
-import type { WikiEntityPickerMessages } from './pickerMessages';
+import type { WikiEntityMessages } from './pickerMessages';
 import type { EntitySearchResult } from './search';
 
 /** Picks a row by click, Space or Enter */
@@ -25,7 +25,7 @@ const pickable = (onPick: () => void, body: unknown): TemplateResult => html`<di
 /** A page found on the relays, with its preview button */
 export function renderResult(
   { event, versions }: EntitySearchResult,
-  m: WikiEntityPickerMessages,
+  m: WikiEntityMessages,
   onSelect: () => void,
   preview: (dTag: string) => unknown
 ): TemplateResult {
@@ -53,7 +53,7 @@ export function renderResult(
 /** Pages filled in in other fields of the type (`plannedEntities`), under their heading */
 export const renderPlanned = (
   entities: WikiEntityData[],
-  m: WikiEntityPickerMessages,
+  m: WikiEntityMessages,
   onPick: (entity: WikiEntityData) => void
 ): TemplateResult | typeof nothing =>
   entities.length

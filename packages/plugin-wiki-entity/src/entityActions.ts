@@ -10,7 +10,7 @@
 
 import { getManifest } from '@stufftr/manifest/registered';
 import type { PublishStepAction, ResolveAction } from '@stufftr/plugins/actions';
-import { pickerValue, type WikiEntityPickerConfig } from './core';
+import { pickerValue, type WikiEntityConfig } from './core';
 import { entityItems } from './entityJson';
 
 export const wikiEntityPageAction: PublishStepAction = {
@@ -35,7 +35,7 @@ export const wikiEntityResolveAction: ResolveAction = {
   field: 'entity',
   trigger: 'resolve',
   run: async ({ value, field }) => {
-    const config = (field.input as WikiEntityPickerConfig | undefined) ?? {};
+    const config = (field.input as WikiEntityConfig | undefined) ?? {};
     const manifest = getManifest(config.entityManifest);
     const { resolveEntities } = await import('./resolveEntities');
     const { entities, suggestions } = await resolveEntities(entityItems(value, manifest), config);

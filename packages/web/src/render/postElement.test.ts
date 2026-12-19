@@ -113,9 +113,19 @@ const press = async (el: StrRender) => {
 
 describe('<str-post-form> in <str-render>', () => {
   it('gives fields the loader’s field list and publishes their values on submit', async () => {
+    // One event published: StrPost says "Published." (none: "Done!", a format without kinds)
+    const event = {
+      id: 'e',
+      pubkey: 'p',
+      sig: 's',
+      kind: 30078,
+      created_at: 1,
+      content: '',
+      tags: [],
+    };
     const publisher = vi.fn(
       async (_request: PublishRequest): Promise<PublishOutcome> => ({
-        events: [],
+        events: [event],
         afterPublishErrors: [],
       })
     );

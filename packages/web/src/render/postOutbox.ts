@@ -1,5 +1,5 @@
 /**
- * The outbox in `StrPost`'s publish area (#698, Q14), as <str-post-composer> had it: "Publish at"
+ * The outbox in `StrPost`'s publish area (#698, Q14): "Publish at"
  * with `schedule` (a timed post waits in the outbox, `postPublisher`), "Save draft" with `drafts`
  * (the post's values saved in the browser outbox; `draftId` names the draft it replaces, removed
  * once the post is published). Both read from the `StrPost` and the posts around it, so an app sets

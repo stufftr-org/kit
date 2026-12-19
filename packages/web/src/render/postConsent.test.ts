@@ -39,6 +39,25 @@ registerField({
   },
 });
 
+// A field that allows nothing but their servers: refusing turns it off
+registerField({
+  id: 'consent-only-media',
+  type: 'string',
+  consent: [
+    {
+      ...servers,
+      id: 'their-servers-only',
+      withheld: () => undefined,
+      messages: { ...servers.messages, disabled: 'Off: tick to allow' },
+    },
+  ],
+  input: {
+    type: 'object',
+    additionalProperties: false,
+    properties: { blossomServers: { type: 'array', items: { type: 'string' } } },
+  },
+});
+
 const envelope = {
   $schema: 'stufftr:manifest@0.1.0',
   id: 'consent-post',
@@ -107,6 +126,29 @@ describe('consent in StrPost (#598, #698)', () => {
     expect(requests[0]?.choices).toEqual({ 'photo:upload-servers': false });
     const photo = requests[0]?.post.fields.find((field) => field.id === 'photo');
     expect(photo?.input?.blossomServers).toBeUndefined();
+    el.remove();
+    unregister();
+  });
+
+  it('turns a field off that allows nothing else, saying why', async () => {
+    const only = structuredClone(envelope);
+    only.id = 'consent-only-post';
+    const photo = only.body[0]?.spec.elements.photo;
+    if (photo) photo.type = 'StrConsentOnlyMedia';
+    const unregister = registerManifestAt('consent-only-post', only);
+    const el = document.createElement('str-post-form') as StrPostForm;
+    Object.assign(el, { mode: 'compose', postType: 'consent-only-post', values: { body: 'hi' } });
+    document.body.append(el);
+    const render = () => el.shadowRoot?.querySelector('str-render') as StrRender | null;
+    for (let i = 0; i < 80 && !render(); i++) {
+      await settle();
+      await el.updateComplete;
+    }
+    for (let i = 0; i < 10; i++) await settle();
+    const frames = [...(render()?.shadowRoot?.querySelectorAll('str-field-frame') ?? [])];
+    expect(frames.map((frame) => frame.shadowRoot?.textContent ?? '').join(' ')).toContain(
+      'Off: tick to allow'
+    );
     el.remove();
     unregister();
   });

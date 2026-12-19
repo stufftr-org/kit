@@ -5,12 +5,14 @@
  * element hears how it went (`str-post-status`), and `str-post-published` bubbles from it after.
  */
 
+import { missingUploadsIn } from '@stufftr/local';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { postValues } from '@stufftr/posts';
+import { DEFAULT_PUBLISH_MESSAGES, postValues, waitForUploads } from '@stufftr/posts';
 import type { RenderComponent } from '@stufftr/render/components';
 import type { RenderRuntime } from '@stufftr/render/runtime';
 import type { ActionBinding, ValidationCheck } from '@stufftr/render/specTypes';
+import { SIGNING_EVENT, type SigningDetail } from '@stufftr/signer';
 import { type ConsentPost, postConsent } from './postConsent';
 import {
   POST_PUBLISHED_EVENT,
@@ -93,7 +95,75 @@ export interface PublishRun {
 const tell = (element: Element | undefined, detail: PostStatusDetail) =>
   element?.dispatchEvent(new CustomEvent<PostStatusDetail>(POST_STATUS_EVENT, { detail }));
 
+/** Follows the signer's unanswered requests while publishing (`stufftr:signing`) */
+function watchSigning(onChange: () => void) {
+  let signing = false;
+  const listen = (event: Event) => {
+    signing = (event as CustomEvent<SigningDetail>).detail.pending > 0;
+    onChange();
+  };
+  globalThis.addEventListener?.(SIGNING_EVENT, listen);
+  return {
+    isSigning: () => signing,
+    stop: () => globalThis.removeEventListener?.(SIGNING_EVENT, listen),
+  };
+}
+
+/** What a published post says: nothing published but its steps, or after-publish failures */
+const publishedMessage = (outcome: PostPublishedDetail, m: RenderMessages): string | undefined => {
+  if (outcome.afterPublishErrors.length > 0)
+    return m.afterPublishFailed(outcome.afterPublishErrors.map((error) => error.message));
+  return outcome.events.length === 0 ? m.doneWithoutPost : undefined;
+};
+
+/** The post's values once its files are uploaded; refused when an upload failed or is elsewhere */
+async function uploadedValues(
+  runtime: RenderRuntime,
+  m: RenderMessages,
+  onStep: (step: string) => void
+): Promise<{ values: Record<string, unknown> } | { refused: string }> {
+  try {
+    await waitForUploads(DEFAULT_PUBLISH_MESSAGES, onStep);
+  } catch (error) {
+    return { refused: error instanceof Error ? error.message : String(error) };
+  }
+  const values = postValues(runtime.state());
+  return missingUploadsIn(values).length > 0 ? { refused: m.filesElsewhere } : { values };
+}
+
+/** Says how publishing ended (refused, queued, published) and fires the element's event */
+function tellOutcome(run: PublishRun, outcome: PublisherOutcome): void {
+  const { element, messages: m } = run;
+  if ('refused' in outcome) {
+    run.showErrors(outcome.refused.errors);
+    tell(element, { state: 'refused', message: outcome.refused.message ?? m.checkFields });
+    return;
+  }
+  if ('queued' in outcome) {
+    const { queued } = outcome as QueuedOutcome;
+    tell(element, {
+      state: 'queued',
+      ...(queued.sendAt !== undefined ? { sendAt: queued.sendAt } : {}),
+    });
+    element?.dispatchEvent(
+      new CustomEvent(POST_QUEUED_EVENT, { detail: queued, bubbles: true, composed: true })
+    );
+    return;
+  }
+  const message = publishedMessage(outcome, m);
+  tell(element, { state: 'published', ...(message ? { message } : {}) });
+  element?.dispatchEvent(
+    new CustomEvent<PostPublishedDetail>(POST_PUBLISHED_EVENT, {
+      detail: outcome,
+      bubbles: true,
+      composed: true,
+    })
+  );
+}
+
 /** Publishes the post of a scope: its checks, then the publisher. Throws only when it failed */
+type PublisherOutcome = Awaited<ReturnType<ReturnType<typeof postPublisher>>>;
+
 export async function runPublish(run: PublishRun): Promise<void> {
   const { runtime, element, messages: m } = run;
   if (!run.post) throw new Error(m.noPost);
@@ -102,7 +172,25 @@ export async function runPublish(run: PublishRun): Promise<void> {
     tell(element, { state: 'refused', message: m.checkFields });
     return;
   }
-  tell(element, { state: 'publishing' });
+  // The step that runs (uploads, linked pages, the post), or the signer it waits for
+  let step: string | undefined;
+  const say = () => {
+    const message = signing.isSigning() ? m.stepSigning : step;
+    tell(element, { state: 'publishing', ...(message ? { message } : {}) });
+  };
+  const signing = watchSigning(say);
+  const onStep = (started: string) => {
+    step = started;
+    say();
+  };
+  say();
+  const ready = await uploadedValues(runtime, m, onStep);
+  if ('refused' in ready) {
+    signing.stop();
+    tell(element, { state: 'refused', message: ready.refused });
+    return;
+  }
+  const { values } = ready;
   const own = postPublishing(element);
   const consent =
     element?.localName === 'str-post-form' ? postConsent(element as ConsentPost) : undefined;
@@ -116,36 +204,17 @@ export async function runPublish(run: PublishRun): Promise<void> {
       // The post type as the author agreed to it, and their choices (#598)
       post: consent?.manifest ?? run.post,
       ...(consent ? { choices: consent.choices } : {}),
-      values: postValues(runtime.state()),
+      values,
       ...(run.output ? { output: run.output } : {}),
+      onStep,
+      isSigning: signing.isSigning,
     });
-    if ('refused' in outcome) {
-      run.showErrors(outcome.refused.errors);
-      tell(element, { state: 'refused', message: outcome.refused.message ?? m.checkFields });
-      return;
-    }
-    if ('queued' in outcome) {
-      const { queued } = outcome as QueuedOutcome;
-      tell(element, {
-        state: 'queued',
-        ...(queued.sendAt !== undefined ? { sendAt: queued.sendAt } : {}),
-      });
-      element?.dispatchEvent(
-        new CustomEvent(POST_QUEUED_EVENT, { detail: queued, bubbles: true, composed: true })
-      );
-      return;
-    }
-    tell(element, { state: 'published' });
-    element?.dispatchEvent(
-      new CustomEvent<PostPublishedDetail>(POST_PUBLISHED_EVENT, {
-        detail: outcome,
-        bubbles: true,
-        composed: true,
-      })
-    );
+    tellOutcome(run, outcome);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     tell(element, { state: 'refused', message });
     throw error;
+  } finally {
+    signing.stop();
   }
 }

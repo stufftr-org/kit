@@ -266,11 +266,11 @@ npm install @stufftr/web
     </script>
   </head>
   <body>
-    <!-- Composer for creating posts -->
-    <str-post-composer></str-post-composer>
+    <!-- Composer for creating posts (no post type: a kind 1 note) -->
+    <str-post-form mode="compose"></str-post-form>
 
     <!-- View single event -->
-    <str-post-view></str-post-view>
+    <str-post-form mode="view" address="30023:<pubkey>:<d-tag>"></str-post-form>
 
     <!-- Feed of events -->
     <str-post-feed kinds="[1]" limit="20"></str-post-feed>
@@ -280,108 +280,85 @@ npm install @stufftr/web
 
 ### Components
 
-#### `<str-post-composer>`
+#### `<str-post-form>` (`StrPost`)
 
-Create and publish Nostr posts.
+Composes, edits and shows posts, from `@stufftr/web/render` (also loaded by `@stufftr/web` and the CDN bundle).
+Every property and part is listed in [its docs](./packages/web/README.md#str-post-form).
 
-**Attributes:**
+**Attributes and properties:**
 
-- `manifest-ref` - Address of a published manifest (`30078:<pubkey>:stufftr:<id>`), fetched from relays
-- `auto-publish` - Sign and publish the post itself (boolean).
-  Without it the composer only emits `str-post-submit`
-- `pubkey` - Author's public key (with `auto-publish` it's read from the signer when not set)
-- `d-tag` - d-tag for an addressable post (to update an existing one)
-- `exclude-fields`, `readonly-fields` - JSON arrays of field IDs
-- `extra-tags` - Extra tags added to the post
-- `default-format-id`, `hide-publish-format-selector` - Publish format choice
-- `hide-header` - Leave out the manifest's name and description above the form (e.g. a reply box)
-- `reply-to-event-id`, `reply-to-pubkey`, `root-event-id`, `root-pubkey`, `root-address` (an addressable root: the reply is a NIP-22 comment, kind 1111), `show-reply-target`, `editable-reply-target` - Replies
-- `drafts` - Offer "Save draft": the form goes to the outbox (`@stufftr/local`), unsigned, with its photos to upload later
-- `setComposerDefaults({ drafts?, schedule?, uploadLater? })` (`@stufftr/web`) turns these on for every composer the page creates, also those packages open themselves (a list's "Add" dialog, `composeLinked`); a composer's own attributes still decide for it
-- `upload-later` - Offer "Upload later, on wifi" in media fields: the post waits in the outbox until its photos are up
-- `advanced` - Advanced mode: the manifest may publish any kind and a custom `d` tag on kind 30078 (normal mode allows only the kinds in MANIFEST.md, Kinds in normal mode); the signer stays the last check
-- `schedule` - Offer "Publish at": the post is signed now and waits in the outbox until then (sent while the app is open, else when it opens; `ensureOutboxRunner()` at app start)
-- `draft-id` - The draft being edited (`openDraft(item)` gives it with `manifest`/`manifestRef`, `prefill` and `dTag`): saving replaces it, publishing removes it
-
-**Properties:**
-
-- `manifest: NostrPostManifest` - Set the manifest programmatically
-- `prefill: Record<string, unknown>` - Initial field values
-- `relays: string[]` - Where to publish.
+- `mode` - `compose` (default), `edit` or `view`
+- `post-type` (`postType`) - A post type's id, or a published manifest's address (`30078:<pubkey>:stufftr:<id>`, fetched from relays); events published with a published address link it with an `a` tag.
+  Composing with no `postType`, no `event` and nothing placed inside writes a kind 1 note
+- `event` (property) - The event edited or shown; `address` loads it from relays (in view mode, also `events`, its versions, and `shown`, the one shown)
+- `values` (property) - Field values to start with (prefill)
+- `relays` - Where to publish and read.
   Default: the signer's write relays, the author's NIP-65 write relays and the default relays
+- `format` - The publish format (`publishFormats` entry)
+- `replyTo` (property) - The event replied to and its root (`{ replyToEventId, replyToPubkey, rootEventId, rootPubkey, rootAddress }`; an addressable root makes the reply a NIP-22 comment, kind 1111); `show-reply-target`, `editable-reply-target`
+- `d-tag` (`dTag`) - d-tag for an addressable post; editing an addressable `event`, its own (a new version of it)
+- `readonly-fields` (`readonlyFields`) - Field ids shown with their value, not editable
+- `extra-tags` (`extraTags`) - `tagname:value, …` added to every event
+- `hide-parts` (`hideParts`) - Parts left out, e.g. `header` (the post type's name and description, as a reply box does) and `menu` (the "⋯" menu: what's on this device, Embed / Share)
+- `drafts` - Offer "Save draft": the values go to the outbox (`@stufftr/local`), unsigned, with their photos to upload later; `draft-id` (`draftId`) names the draft it was opened from (`openDraft(item)`), replaced when saved and removed once published
+- `upload-later` (`uploadLater`) - Offer "Upload later" at file fields: the post waits in the outbox until its files are up
+- `schedule` - Offer "Publish at": the post is signed now and waits in the outbox until then (sent while the app is open, else when it opens; `ensureOutboxRunner()` at app start)
+- `setComposerDefaults({ drafts?, schedule?, uploadLater? })` (`@stufftr/web`) turns these on for every post the page creates, also those packages open themselves (a list's "Add" dialog, `composeLinked`); a post's own attributes still decide for it
+- `messages` (property) - Override the text (`DEFAULT_POST_MESSAGES`)
+- `publisher` (property) - Publishes the post instead of `publishPost`: a function receiving `{ post, values, ... }` and returning `{ events, afterPublishErrors }`, for an app that wants the unsigned event or publishes itself
+
+Publishing follows the device's advanced mode (`advancedMode()`): the post type may publish any kind and a custom `d` tag on kind 30078 (normal mode allows only the kinds in MANIFEST.md, Kinds in normal mode); the signer stays the last check.
 
 **Events:**
 
-- `str-post-published` - With `auto-publish`: the post was signed and published
-  ```typescript
-  event.detail = SignedEvent[]
-  ```
-- `str-post-queued` - With `auto-publish`, when photos upload later ("Upload later, on wifi" in the media field): the signed post waits in the outbox, `event.detail` is the outbox item
-- `str-post-draft-saved` - "Save draft": `event.detail` is the outbox item
-- `str-post-submit` - Without `auto-publish`: the post is ready for the app to sign and publish
-  ```typescript
-  event.detail = { bundle: EventBundle; dTag?: string; formData: Record<string, unknown>; manifest: NostrPostManifest }
-  ```
-- `str-post-form-change` - A field changed: `event.detail = { formData }`
-- `str-post-error` - Validation or publishing failed: `event.detail = { message: string }`
+- `str-post-published` - The post was signed and published: `event.detail = { events, afterPublishErrors }`
+- `str-post-queued` - The post waits in the outbox (a timed post, or files uploading later): `event.detail` is the outbox item
+- `str-post-status` - How publishing goes (`{ state, message?, sendAt? }`)
+- `str-state-change` - The values as they're typed
 
-**Publish actions:** with `auto-publish`, actions can publish related events before the post and link them (e.g. the manifest's `create-venue-page` creates the venue's wiki page and adds its `a` tag), and show what they'll do next to the publish button, with the consent tickboxes (MANIFEST.md, Actions).
-An app that publishes `str-post-submit` itself runs them with `runBeforePublish` and adds their tags with `withTags` (both from `@stufftr/web`):
-
-```js
-composer.addEventListener("str-post-submit", async (e) => {
-  const { bundle, formData, manifest } = e.detail;
-  const pubkey = await getPublicKey();
-  const { tags } = await runBeforePublish(manifest, formData, { pubkey, publish: publishEvent });
-  const post = withTags(bundle, tags); // then sign and publish post.events
-});
-```
+**Publishing:** its button publishes with `publishPost` of `@stufftr/posts`, which runs plugins' publish hooks: actions can publish related events before the post and link them (e.g. the manifest's `create-venue-page` creates the venue's wiki page and adds its `a` tag), and show what they'll do next to the publish button, with the consent tickboxes (MANIFEST.md, Actions).
+While publishing it shows the running step (uploads, linked pages, signing), waits for running uploads, says when it waits for the signer, and "Published, but: …" for after-publish steps that failed.
+An app with its own `publisher` that publishes itself runs the actions with `runBeforePublish` and adds their tags with `withTags` (both from `@stufftr/web`).
 
 **Example:**
 
 ```html
-<str-post-composer id="composer"></str-post-composer>
+<str-post-form id="composer" mode="compose"></str-post-form>
 
 <script type="module">
   import '@stufftr/web';
-  import { builtInPost } from '@stufftr/manifest/envelopeLoader';
+  import { registerEnvelope } from '@stufftr/manifest/envelopeRegistry';
 
   const composer = document.getElementById('composer');
 
   composer.addEventListener('str-post-published', (e) => {
-    console.log('Published:', e.detail);
+    console.log('Published:', e.detail.events);
   });
 
-  // Set manifest programmatically: the post of an envelope
-  composer.manifest = builtInPost({
+  // An app's own post type, known by its id without relays
+  registerEnvelope({
     $schema: "stufftr:manifest@0.1.0",
     id: "custom-v1",
     version: "1.0.0",
     metadata: { name: "Custom post" },
     body: [{ format: "json-render@0.24", spec: { root: "post", elements: { post: { type: "StrPost", props: {}, children: [...] }, ... } } }],
   });
+  composer.postType = "custom-v1";
 </script>
 ```
 
-#### `<str-post-view>`
-
-Display a single Nostr event with automatic field rendering based on manifest.
-
-**Attributes:**
+**In view mode** it shows the post in its card: author and time, the event's actions and the "⋯" menu, its source line, linked posts, update comments and suggested changes.
 
 - `show-tags` (or `show-kind`) - Show a collapsed "All data" section with the event's kind, author, ID, creation time, all tags and raw content (boolean).
-  Fields are always shown in the manifest's format; this adds the full view for whoever needs it
+  Fields are always shown in the post type's format; this adds the full view for whoever needs it
 - `editable` - Show an "Edit" button on the event (boolean, see [Inline Editing](#inline-editing))
-- `hide-menu` - Without the "⋯" menu in the header.
+- `hideParts: ["menu"]` - Without the "⋯" menu in the header.
   The menu copies the author's npub, the post's naddr (addressable) or nevent (with the relays it was found on) and its JSON, and opens a raw-data panel: author, kind, d tag, every tag, the naddr/nevent, the relays, the JSON and the signature (`<str-post-menu>`, its data from `rawEventData` in `@stufftr/posts`).
   `menuMessages` (property) overrides its text (`DEFAULT_POST_MENU_MESSAGES`)
+- `hideFields` (property) - Field ids whose views aren't drawn (e.g. what the page around it shows already)
+- `interactionEvents` (property) - Update-comment replies merged into the displayed event (see [Inline Editing](#inline-editing)); `trustedEditors`
 
-**Properties:**
-
-- `event: DisplayableEvent` - Event to display
-- `manifest: NostrPostManifest` - Manifest to guide field rendering (optional, auto-fetched from event via NIP-78 if not provided)
-- `messages: Partial<RawDataMessages & EditMessages & SuggestionMessages>` - Override the "All data" section's, the edit form's and the suggested changes' text (e.g. translations; `DEFAULT_EDIT_MESSAGES`, `DEFAULT_SUGGESTION_MESSAGES`)
-- `interactionEvents: DisplayableEvent[]` - Kind-1 update-comment replies that should be merged into the displayed event (see [Inline Editing](#inline-editing))
+The post type is `postType`, else the one the event names (its manifest's `a` tag, else its manifest label), else its kind's: a note is drawn with the standard kind 1 post type.
 
 **Field Visibility**
 
@@ -390,6 +367,7 @@ A field's element is shown unless its `visible` condition says otherwise ([MANIF
 - no `visible` (default) — Field is shown to viewers
 - `"visible": { "$state": "/host/mode", "neq": "view" }` — Field is shown while composing, not to viewers (e.g., author draft notes)
 
+<a id="inline-editing"></a>
 **Inline Editing**
 
 Set `editable` to show an "Edit" button.
@@ -397,12 +375,12 @@ The button's behaviour depends on the event kind:
 
 | Event kind                    | Edit mechanism                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Addressable** (30000–39999) | Opens an inline composer pre-filled with current values. For the event's author, on submit the component publishes a replacement event (NIP-33 overwrite). Anyone else's changes are published as an update comment, a NIP-22 comment (kind 1111) naming the event's address, so it stays with the next versions: applied for the event's editors, a suggestion otherwise. |
-| **Kind 1**                    | Opens an inline composer pre-filled with current values. On submit the component publishes a kind-1 _update-comment_ reply in the format `update:{fieldId}:{value}` (one changed field per line). The view applies these comments client-side so the post appears updated, while the comment remains visible as plain text in other Nostr clients. |
+| **Addressable** (30000–39999) | Opens an inline editor pre-filled with current values. For the event's author, it publishes a replacement event (NIP-33 overwrite). Anyone else's changes are published as an update comment, a NIP-22 comment (kind 1111) naming the event's address, so it stays with the next versions: applied for the event's editors, a suggestion otherwise. |
+| **Kind 1**                    | Opens an inline editor pre-filled with current values. It publishes a kind-1 _update-comment_ reply in the format `update:{fieldId}:{value}` (one changed field per line). The view applies these comments client-side so the post appears updated, while the comment remains visible as plain text in other Nostr clients. |
 
 Update comments apply when the event's editors wrote them (`eventEditors`): its author, the people it names in `p` tags with an editor role (`host`, `co-host`, `organizer`, `editor`, as NIP-52 events list organizers), and the view's `trustedEditors` (e.g. the maintainer of the calendar an agenda shows).
 Others' update comments are suggested changes (`suggestedUpdates`): the view lists them with who suggested what, and each viewer can show the event with one applied ("Show with this change", only for them, nothing is published; `applyUpdateCommentsToEvent`'s `accepted`).
-Comments on a note are kind-1 replies (NIP-10); on any other event NIP-22 comments (kind 1111), which on an addressable event name its address (`A`; the composer's `root-address`), so they stay with the event when it's republished.
+Comments on a note are kind-1 replies (NIP-10); on any other event NIP-22 comments (kind 1111), which on an addressable event name its address (`A`; `replyTo`'s `rootAddress`), so they stay with the event when it's republished.
 See [NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#comments).
 
 When the user clicks "Edit", a cancelable `str-post-edit-request` CustomEvent is dispatched:
@@ -410,63 +388,35 @@ When the user clicks "Edit", a cancelable `str-post-edit-request` CustomEvent is
 ```typescript
 element.addEventListener("str-post-edit-request", (e) => {
   // e.detail = { event: DisplayableEvent, dTag?: string }
-  // Call e.preventDefault() to suppress the inline composer and handle editing yourself
+  // Call e.preventDefault() to suppress the inline editor and handle editing yourself
 });
 ```
 
-To edit in your own composer, `extractPrefillFromEvent(event, manifest)` (from `@stufftr/web` and the CDN bundle) gives the event's values as form data: set it as the composer's `prefill`, with the event's `dTag` for an addressable event.
+To edit elsewhere, open a `StrPost` with `mode="edit"` and the `event`: it starts with the event's values, and an addressable event's new version keeps its `d` tag.
 
 **Feeding update-comments into the view:**
 
-To render existing update-comment replies into the merged view, pass them via the `interactionEvents` property.
-Only events from the same author as the original event are trusted:
+To render existing update-comment replies into the merged view, pass them via the `interactionEvents` property:
 
 ```js
 viewer.event = originalEvent;
-viewer.interactionEvents = updateCommentReplies; // kind-1 events from same pubkey
+viewer.interactionEvents = updateCommentReplies;
 ```
 
 **Example:**
 
 ```html
-<str-post-view id="viewer" editable show-tags="true"></str-post-view>
+<str-post-form id="viewer" mode="view" editable show-tags></str-post-form>
 
 <script type="module">
-  import { builtInPost } from "https://stufftr-org.github.io/kit/stufftr.js";
+  import "https://stufftr-org.github.io/kit/stufftr.js";
 
   const viewer = document.getElementById("viewer");
 
-  // Optional: intercept the edit request instead of using the built-in composer
+  // Optional: intercept the edit request instead of using the built-in editor
   viewer.addEventListener("str-post-edit-request", (e) => {
-    e.preventDefault(); // suppress inline composer
+    e.preventDefault(); // suppress the inline editor
     console.log("Edit requested for", e.detail.event);
-  });
-
-  viewer.manifest = builtInPost({
-    $schema: "stufftr:manifest@0.1.0",
-    id: "review-v1",
-    version: "1.0.0",
-    metadata: { name: "Review" },
-    body: [
-      {
-        format: "json-render@0.24",
-        spec: {
-          root: "post",
-          elements: {
-            post: {
-              type: "StrPost",
-              props: { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] },
-              children: ["review"],
-            },
-            review: {
-              type: "StrTextarea",
-              props: { type: "string", mapTo: [{ kind: 1, target: "content" }] },
-              children: [],
-            },
-          },
-        },
-      },
-    ],
   });
 
   viewer.event = {
@@ -481,19 +431,7 @@ viewer.interactionEvents = updateCommentReplies; // kind-1 events from same pubk
 </script>
 ```
 
-**With NIP-78 Auto-Fetch:**
-
-If the event includes a manifest reference (NIP-78 `a` tag), the view component automatically fetches and applies the manifest:
-
-```html
-<str-post-view id="viewer"></str-post-view>
-
-<script>
-  // Event includes ["a", "30078:author:review-v1"] tag
-  // View component will auto-fetch the manifest from Nostr
-  viewer.event = eventWithManifestRef;
-</script>
-```
+If the event names a published manifest (NIP-78 `a` tag, e.g. `["a", "30078:author:stufftr:review-v1"]`), it is fetched from relays and draws the post.
 
 #### `<str-post-feed>`
 
@@ -511,7 +449,7 @@ Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](./pack
 - `comments-enabled`, `reactions-enabled` - Comments (kind-1 replies to notes, NIP-22 comments on other kinds) and reactions (NIP-25, with `k` and, on addressable events, `a`)
 - `exclude-fields` - JSON array of field IDs to hide
 - `editable` - Edit button on the author's addressable posts
-- `hide-menu` - Posts without their "⋯" menu (see `<str-post-view>`); `menuMessages` overrides its text
+- `hide-menu` - Posts without their "⋯" menu (see `<str-post-form>`); `menuMessages` overrides its text
 - `filter-bar` - The reader can remove and change its filters ([removable filters](#removable-filters)); `lockFilters`, `hostLockFilters`, `filterMessages`
 
 <a id="authors-from-lists"></a>
@@ -528,7 +466,8 @@ Only public items are read.
 **Removable filters (#700):** with `filter-bar`, a feed shows its scope as chips the reader can remove (×) and add to, to see beyond a community: `authors` (People), the area (`#g`) and the topic (`#t`); a list's structural filters (the post it's about, `#a`/`#e`, kinds) are never shown.
 The reader's change is the feed's own: its props stay as given, and "Reset to the community" goes back to them.
 While the reader has widened it, the spam filter (`filterSpam` of `@stufftr/posts`; the web of trust of #571 registers it) is on, and the reader can turn it off.
-`lockFilters` (`true`, or names: `authors`, `area`, `topic`, `calendar`) is the manifest's lock and `hostLockFilters` the host app's, which wins; a locked filter has no ×. `filterMessages` overrides the bar's text (`ListFiltersMessages`).
+`lockFilters` (`true`, or names: `authors`, `area`, `topic`, `calendar`) is the manifest's lock and `hostLockFilters` the host app's, which wins; a locked filter has no ×.
+`filterMessages` overrides the bar's text (`ListFiltersMessages`).
 On a page, `StrFeed` and `StrAgenda` show the bar, and the host app locks them with `/host/lockFilters` (`<str-dashboard .host=${{ lockFilters: true }}>`).
 `<str-list-filters>` (`@stufftr/web/list-filters`) is the bar itself: `.scope`, `.override`, `.filters`, `.locked`, `spam-off`; it fires `str-scope-change` (`{ override, spamOff }`); parts `container`, `button`, `input`.
 
@@ -560,7 +499,7 @@ A page of ways to support a person or project is a post like any other: one addr
 - `StrLinks`: tip pages as their own buttons.
 
 A payment view zaps the event's author.
-Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, and create or edit it with `<str-post-composer .manifest d-tag="<d-tag>" auto-publish>`.
+Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, and create it with `<str-post-form mode="compose" post-type="support-v1" d-tag="<d-tag>">` (edit it with `mode="edit"` and the `event`).
 `<str-dialog-button label="♥ Support">` (`@stufftr/ui`) puts it behind a button.
 `examples/support` has the whole page, with a `support-v1` manifest.
 
@@ -615,35 +554,31 @@ const elements = {
 
 ##### Approach 2: Component-Level Control (Runtime Override)
 
-Override visibility at the component level via HTML attributes or JavaScript:
+Make fields read-only and fill them in at the component, via HTML attributes or JavaScript:
 
 **Web Components (HTML attributes):**
 
 ```html
-<!-- Using HTML attributes -->
-<str-post-composer
-  manifest="..."
-  exclude-fields='["rating", "tags"]'
+<str-post-form
+  mode="compose"
+  post-type="review-v1"
   readonly-fields='["author"]'
-></str-post-composer>
+></str-post-form>
 ```
 
 **Web Components (JavaScript properties):**
 
 ```html
-<str-post-composer id="composer" manifest="..."></str-post-composer>
+<str-post-form id="composer" mode="compose" post-type="review-v1"></str-post-form>
 
 <script>
   const composer = document.getElementById("composer");
-
-  // Hide fields from the form
-  composer.excludeFields = ["rating", "tags"];
 
   // Make fields read-only
   composer.readonlyFields = ["author"];
 
   // Pre-fill field values
-  composer.prefill = {
+  composer.values = {
     title: "Default Title",
     content: "Pre-filled content...",
     geohash: "u09tvw", // From OSM map selection
@@ -654,19 +589,19 @@ Override visibility at the component level via HTML attributes or JavaScript:
 **React Component:**
 
 ```tsx
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 
 export function ReviewForm() {
   const [osmData, setOsmData] = useState({ geohash: "u09tvw", osmId: "123" });
 
   return (
-    <NostrPostComposer
-      manifest={venueManifest}
-      excludeFields={["geohash", "osm_id"]} // Hidden; filled from osmData
+    <StrPost
+      mode="compose"
+      postType="venue-review-v1"
       readonlyFields={["author_id"]}
-      prefill={{
+      values={{
         author_id: currentUser.pubkey,
-        geohash: osmData.geohash, // From map selection
+        geohash: osmData.geohash, // From map selection; the field is `visible: false`
       }}
     />
   );
@@ -675,20 +610,20 @@ export function ReviewForm() {
 
 **Properties:**
 
-- `excludeFields: string[]` - Hide specific fields from the form
 - `readonlyFields: string[]` - Make fields read-only (displayed but not editable)
-- `prefill: Record<string, unknown>` - Pre-populate field values
+- `values: Record<string, unknown>` - Pre-populate field values
+- `hideFields: string[]` - In view mode, field ids whose views aren't drawn
 
 ##### When to Use Each Approach
 
 | Scenario            | Use                                                         | Reason                                       |
 | ------------------- | ----------------------------------------------------------- | -------------------------------------------- |
 | Draft-only fields   | Manifest `visible: { "$state": "/host/mode", "neq": "view" }` | Permanent business rule                    |
-| Admin/system fields | Component `readonlyFields` + `prefill`                      | Shown, not editable                          |
-| OSM-derived data    | Manifest `visible: false` + Component `prefill`             | User doesn't enter; filled programmatically  |
-| Conditional display | Component `excludeFields`/`readonly-fields`                 | Runtime decision (user role, context)        |
+| Admin/system fields | Component `readonlyFields` + `values`                       | Shown, not editable                          |
+| OSM-derived data    | Manifest `visible: false` + Component `values`              | User doesn't enter; filled programmatically  |
+| Conditional display | Component `readonly-fields`, `hideFields` (view)            | Runtime decision (user role, context)        |
 | Default values      | The value schema's `default` in manifest                   | Static defaults                              |
-| Dynamic pre-fill    | Component `prefill`                                         | Data from context (OSM, previous post, etc.) |
+| Dynamic pre-fill    | Component `values`                                          | Data from context (OSM, previous post, etc.) |
 
 #### Default values in the manifest
 
@@ -738,7 +673,7 @@ const elements = {
     ...field("StrTextarea", { type: "string", mapTo: [{ kind: 30023, target: "tag", tagName: "notes" }] }),
     visible: { $state: "/host/mode", neq: "view" },
   },
-  // Shown; not editable with the composer's readonlyFields={["author-name"]}
+  // Shown; not editable with StrPost's readonlyFields={["author-name"]}
   "author-name": field("StrText", { type: "string", mapTo: [{ kind: 30023, target: "content", path: "author" }] }),
 };
 ```
@@ -758,14 +693,14 @@ The venue plugin (`@stufftr/plugin-venue`) automatically validates and resolves 
 
 ```html
 <!-- Web Component -->
-<str-post-composer id="composer" manifest="venue-manifest">
-</str-post-composer>
+<str-post-form id="composer" mode="compose" post-type="venue-review-v1">
+</str-post-form>
 
 <script>
   const composer = document.getElementById("composer");
 
   // Prefill with just OSM identity → auto-resolves coordinates
-  composer.prefill = {
+  composer.values = {
     venue: {
       osmType: "way", // node, way, or relation
       osmId: "34633854", // OSM entity ID
@@ -777,13 +712,14 @@ The venue plugin (`@stufftr/plugin-venue`) automatically validates and resolves 
 
 ```tsx
 // React Component
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 
 export function VenueReview({ osmId, osmType }) {
   return (
-    <NostrPostComposer
-      manifest={venueManifest}
-      prefill={{
+    <StrPost
+      mode="compose"
+      postType="venue-review-v1"
+      values={{
         venue: { osmType, osmId },
         // Component auto-resolves coordinates before submit
       }}
@@ -831,7 +767,7 @@ A page restyles them on three levels; see `packages/ui/README.md` for every toke
 2. **Parts**: `::part()` with the shared part names (`card`, `header`, `button`, `primary`, `input`, `chip`, …):
 
 ```css
-str-post-view::part(card) {
+str-post-form::part(card) {
   border-left: 4px solid var(--str-color-primary);
 }
 ```
@@ -840,7 +776,7 @@ str-post-view::part(card) {
 
 ```js
 import { registerStyles, unstyled } from '@stufftr/ui';
-registerStyles('str-post-composer', '.str-button { text-transform: uppercase; }');
+registerStyles('str-post-form', '.str-button { text-transform: uppercase; }');
 registerStyles('*', myStyles, { mode: 'replace' }); // every component
 ```
 
@@ -848,7 +784,7 @@ Dark mode is applied when an ancestor has the class `dark` (`followColorScheme` 
 
 ```html
 <div class="dark">
-  <str-post-composer></str-post-composer>
+  <str-post-form mode="compose"></str-post-form>
 </div>
 ```
 
@@ -1014,8 +950,7 @@ function UserFeed({ pubkey }: { pubkey: string }) {
 
 #### `<StrPost>` and the components' wrappers
 
-`StrPost` wraps `<str-post-form>` (`@stufftr/web/render`): a post composed, edited or shown with its card, with the element's properties as props (`mode`, `postType`, `event`, `values`, `replyTo`, `format`, `space`, `schedule`, `drafts`, `draftId`, `uploadLater`, `interactionEvents`, `editable`, `hideParts`, `thread`, …) and its events as `onPublished`, `onQueued`, `onStatus`, `onEditRequest` and `onSuggestions` (each gets the DOM event).
-It replaces `NostrPostComposer` and `NostrPostView` (#698).
+`StrPost` wraps `<str-post-form>` (`@stufftr/web/render`): a post composed, edited or shown with its card, with the element's properties as props (`mode`, `postType`, `event`, `values`, `replyTo`, `format`, `space`, `schedule`, `drafts`, `draftId`, `uploadLater`, `interactionEvents`, `editable`, `hideParts`, `thread`, …) and its events as `onPublished`, `onQueued`, `onStatus`, `onEditRequest`, `onSuggestions` and `onStateChange` (each gets the DOM event).
 
 ```tsx
 import { StrPost } from "@stufftr/react";
@@ -1031,107 +966,7 @@ A wrapper loads its element on first use (by its component id, `loadComponent`),
 #### `<NostrPostOutbox>`
 
 React wrapper for `<str-post-outbox>` (`@stufftr/local/web`): posts not published yet (drafts, timed posts, photos to upload later), kept in this browser.
-Props: `outbox?`, `pubkey?` (default the signer's), `messages?`, `onEdit?(item)` (a draft to edit: `openDraft(item)` gives the composer's `manifest`/`manifestRef`, `prefill`, `dTag` and `draftId`), `dark?`.
-
-#### `<NostrPostComposer>`
-
-React wrapper for the composer component.
-
-**Props:**
-
-```typescript
-{
-  pubkey?: string;
-  manifest?: NostrPostManifest;
-  initialData?: Record<string, unknown>;
-  excludeFields?: string[];          // Hide specific fields
-  readonlyFields?: string[];         // Make fields read-only
-  prefill?: Record<string, unknown>; // Pre-fill field values
-  manifestRef?: { kind: number, dTag: string }; // NIP-78 manifest linking
-  relays?: string[];                 // Relay URLs for signing
-  dark?: boolean;                    // Enable dark mode (colors: the --str-* tokens, see Theming)
-  drafts?: boolean;                  // "Save draft" (the outbox)
-  draftId?: string;                  // The draft being edited (openDraft)
-  schedule?: boolean;                // "Publish at" (a timed post in the outbox)
-  uploadLater?: boolean;             // "Upload later, on wifi" in media fields
-  advanced?: boolean;                // Advanced mode: any kind (see the `advanced` attribute)
-  onQueued?: (item: OutboxItem) => void;     // Waits in the outbox (upload later, timed)
-  onDraftSaved?: (item: OutboxItem) => void; // "Save draft" saved it
-  onPublish?: (events: NostrEvent[]) => void;
-  onError?: (error: string) => void;
-  onChange?: (data: Record<string, unknown>) => void;
-  style?: React.CSSProperties;
-  className?: string;
-}
-```
-
-**Example:**
-
-```tsx
-import { NostrPostComposer } from "@stufftr/react";
-
-function App({ pubkey }: { pubkey: string }) {
-  return (
-    <NostrPostComposer
-      pubkey={pubkey}
-      onPublish={(events) => {
-        console.log("Published:", events);
-        alert("Post published!");
-      }}
-      onError={(error) => {
-        console.error("Error:", error);
-      }}
-    />
-  );
-}
-```
-
-#### `<NostrPostView>`
-
-Display a single Nostr event.
-
-**Props:**
-
-```typescript
-{
-  event: NostrEvent;
-  manifest?: NostrPostManifest;      // Optional manifest for structured display
-  excludeFields?: string[];          // Hide specific fields from display
-  linkedEvents?: NostrEvent[];       // Related events (NIP-78 linked)
-  showTags?: boolean;                // Show event tags
-  showKind?: boolean;                // Show event kind
-  showTimestamp?: boolean;           // Show creation timestamp
-  dark?: boolean;                    // Enable dark mode
-  relays?: string[];                 // Relay URLs for fetching manifest
-  style?: React.CSSProperties;
-  className?: string;
-}
-```
-
-**Features:**
-
-- Automatically fetches manifest from NIP-78 if not provided
-- Auto-detects and renders linked events
-- Applies the fields' `visible` conditions
-- Uses plugin-specific view components
-
-**Example:**
-
-```tsx
-import { NostrPostView } from "@stufftr/react";
-
-function EventDisplay({ event }: { event: NostrEvent }) {
-  return (
-    <NostrPostView
-      event={event}
-      excludeFields={["draft-notes"]} // Hide sensitive fields
-      showTags={true}
-      showTimestamp={true}
-      dark={true}
-    />
-  );
-}
-```
+Props: `outbox?`, `pubkey?` (default the signer's), `messages?`, `onEdit?(item)` (a draft to edit: `openDraft(item)` gives its `manifest`/`manifestRef`, `prefill`, `dTag` and `draftId`, for a `StrPost`'s `postType`, `values`, `dTag` and `draftId`), `dark?`.
 
 #### `<NostrPostFeed>`
 
@@ -1209,13 +1044,14 @@ function UserFeed({ pubkey }: { pubkey: string }) {
 
 ```tsx
 import {
-  NostrPostComposer,
+  StrPost,
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
-import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
-const manifest = builtInPost({
+// An app's own post type, known by its id
+registerEnvelope({
   $schema: "stufftr:manifest@0.1.0",
   id: "blog-v1",
   version: "1.0.0",
@@ -1267,10 +1103,10 @@ export default function App() {
 
       <section>
         <h2>Create Post</h2>
-        <NostrPostComposer
-          pubkey={pubkey}
-          manifest={manifest}
-          onPublish={() => alert("Published!")}
+        <StrPost
+          mode="compose"
+          postType="blog-v1"
+          onPublished={() => alert("Published!")}
         />
       </section>
 
@@ -1291,7 +1127,7 @@ For Next.js 13+ with App Router:
 // app/page.tsx
 "use client";
 
-import { NostrPostComposer, useNostrAuth } from "@stufftr/react";
+import { StrPost, useNostrAuth } from "@stufftr/react";
 
 export default function Home() {
   const { pubkey, login } = useNostrAuth();
@@ -1301,7 +1137,7 @@ export default function Home() {
       {!pubkey ? (
         <button onClick={login}>Login</button>
       ) : (
-        <NostrPostComposer pubkey={pubkey} />
+        <StrPost mode="compose" />
       )}
     </main>
   );
@@ -1702,95 +1538,33 @@ To look a manifest up on relays, ask for `{ kinds: [30078], '#d': [buildManifest
 
 ## Common Patterns
 
-### Pattern 1: Draft Saving with Auto-Recovery
+### Pattern 1: Draft Saving
+
+`drafts` offers "Save draft": the values are saved in the browser's outbox (unsigned, with their photos to upload later), and removed once published; `<NostrPostOutbox>` lists them, and `openDraft(item)` opens one again.
 
 ```tsx
-import { useState, useEffect } from "react";
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 
-function DraftComposer({ pubkey }: { pubkey: string }) {
-  const [draft, setDraft] = useState({});
-  const DRAFT_KEY = "nostr-post-draft";
-
-  useEffect(() => {
-    const saved = localStorage.getItem(DRAFT_KEY);
-    if (saved) {
-      try {
-        setDraft(JSON.parse(saved));
-      } catch (e) {
-        console.warn("Failed to restore draft");
-      }
-    }
-  }, []);
-
-  return (
-    <NostrPostComposer
-      pubkey={pubkey}
-      prefill={draft}
-      onChange={(data) => {
-        setDraft(data);
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
-      }}
-      onPublish={() => {
-        localStorage.removeItem(DRAFT_KEY);
-        alert("Published! Draft cleared.");
-      }}
-    />
-  );
+function DraftComposer() {
+  return <StrPost mode="compose" drafts />;
 }
 ```
 
-### Pattern 2: Multi-Kind Coordination with Manifest Linking
+### Pattern 2: Manifest Linking
+
+A `postType` that is a published manifest's address is linked from the events published (their `a` tag), so other apps find the manifest they were made with:
 
 ```tsx
-import { NostrPostComposer } from "@stufftr/react";
-import type { SpecElement } from "@stufftr/manifest/envelope";
-import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { StrPost } from "@stufftr/react";
 
-const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
-
-const articleManifest = builtInPost({
-  $schema: "stufftr:manifest@0.1.0",
-  id: "article-v1",
-  version: "1.0.0",
-  metadata: { name: "Article" },
-  body: [
-    {
-      format: "json-render@0.24",
-      spec: {
-        root: "post",
-        elements: {
-          post: {
-            type: "StrPost",
-            // The article; manifestRef below links it to the published manifest
-            props: { publishFormats: [{ id: "default", label: "Default", kinds: [30023], default: true }] },
-            children: ["title", "content", "summary"],
-          },
-          title: field("StrTextarea", {
-            type: "string",
-            mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
-            required: true,
-          }),
-          content: field("StrMarkdown", { type: "string", mapTo: [{ kind: 30023, target: "content" }], required: true }),
-          summary: field("StrText", { type: "string", mapTo: [{ kind: 30023, target: "tag", tagName: "summary" }] }),
-        },
-      },
-    },
-  ],
-});
-
-export function ArticlePublisher({ pubkey }: { pubkey: string }) {
+export function ArticlePublisher() {
   return (
-    <NostrPostComposer
-      pubkey={pubkey}
-      manifest={articleManifest}
-      manifestRef={{
-        kind: 30078,
-        dTag: "article-manifest-v1",
-      }}
+    <StrPost
+      mode="compose"
+      postType="30078:<pubkey>:stufftr:article-v1"
       relays={["wss://relay.damus.io", "wss://relay.primal.net"]}
-      onPublish={(events) => {
-        console.log(`Published ${events.length} events`);
+      onPublished={(e) => {
+        console.log(`Published ${e.detail.events.length} events`);
       }}
     />
   );
@@ -1800,13 +1574,13 @@ export function ArticlePublisher({ pubkey }: { pubkey: string }) {
 ### Pattern 3: Field Visibility & Read-Only Fields
 
 ```tsx
-import { NostrPostComposer, NostrPostView } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 import type { SpecElement } from "@stufftr/manifest/envelope";
-import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
 const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
 
-const manifest = builtInPost({
+registerEnvelope({
   $schema: "stufftr:manifest@0.1.0",
   id: "review-v1",
   version: "1.0.0",
@@ -1840,13 +1614,13 @@ const manifest = builtInPost({
   ],
 });
 
-export function ReviewPublisher({ pubkey }: { pubkey: string }) {
+export function ReviewPublisher() {
   return (
-    <NostrPostComposer
-      pubkey={pubkey}
-      manifest={manifest}
+    <StrPost
+      mode="compose"
+      postType="review-v1"
       readonlyFields={["reviewer-name"]}
-      prefill={{ "reviewer-name": "Your Name" }}
+      values={{ "reviewer-name": "Your Name" }}
     />
   );
 }
@@ -1855,13 +1629,13 @@ export function ReviewPublisher({ pubkey }: { pubkey: string }) {
 ### Pattern 4: Complex Form with Arrays
 
 ```tsx
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 import type { SpecElement } from "@stufftr/manifest/envelope";
-import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
 const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
 
-const eventManifest = builtInPost({
+registerEnvelope({
   $schema: "stufftr:manifest@0.1.0",
   id: "event-v1",
   version: "1.0.0",
@@ -1899,12 +1673,12 @@ const eventManifest = builtInPost({
   ],
 });
 
-export function EventPublisher({ pubkey }: { pubkey: string }) {
+export function EventPublisher() {
   return (
-    <NostrPostComposer
-      pubkey={pubkey}
-      manifest={eventManifest}
-      prefill={{
+    <StrPost
+      mode="compose"
+      postType="event-v1"
+      values={{
         topics: ["nostr", "bitcoin", "event"],
       }}
     />
@@ -1991,10 +1765,8 @@ async function publishWithValidation(
 
 6. **Enable NIP-78 manifest linking** for complex multi-event forms
 
-   ```typescript
-   <NostrPostComposer
-     manifestRef={{ kind: 30078, dTag: "my-manifest-v1" }}
-   />
+   ```tsx
+   <StrPost mode="compose" postType="30078:<pubkey>:stufftr:my-manifest-v1" />
    ```
 
 7. **Provide feedback during signing and publishing**
@@ -2021,7 +1793,7 @@ async function publishWithValidation(
 9. **Exclude sensitive fields from public view**
 
    ```tsx
-   <NostrPostView excludeFields={["draft-notes", "private-metadata"]} />
+   <StrPost mode="view" event={event} hideFields={["draft-notes", "private-metadata"]} />
    ```
 
 10. **Test with multiple relays** for reliability
@@ -2164,21 +1936,15 @@ const auth = `Nostr ${btoa(JSON.stringify(signed))}`;
 
 ### "Readonly fields not working"
 
-Ensure readonly field values are set via `prefill` not `onChange`.
+Set the read-only field's value with `values`, and its id in `readonlyFields`.
 
 **Solution:**
 
 ```tsx
-// ✅ Correct
-<NostrPostComposer
+<StrPost
+  mode="compose"
   readonlyFields={["author-name"]}
-  prefill={{ "author-name": "Alice" }}
-/>
-
-// ❌ Wrong - won't prevent editing
-<NostrPostComposer
-  readonlyFields={["author-name"]}
-  initialData={{ "author-name": "Alice" }}
+  values={{ "author-name": "Alice" }}
 />
 ```
 
@@ -2197,12 +1963,14 @@ const element = {
   // no `visible`, or e.g. { $state: "/host/mode", eq: "view" }
 };
 
-// 2. If using NIP-78 manifest, ensure it was properly saved
-composer.manifestRef = { kind: 30078, dTag: "my-manifest-v1" };
+// 2. If using a published manifest, ensure it was properly saved
+post.postType = "30078:<pubkey>:stufftr:my-manifest-v1";
 
-// 3. Use excludeFields carefully
-<NostrPostView
-  excludeFields={["private-data"]}  // Don't exclude display fields
+// 3. Use hideFields carefully
+<StrPost
+  mode="view"
+  event={event}
+  hideFields={["private-data"]}  // Don't hide display fields
 />
 ```
 
@@ -2215,22 +1983,13 @@ The dark mode selector requires specific CSS setup.
 ```tsx
 // Option 1: Wrap component in dark div
 <div className="dark">
-  <NostrPostComposer />
+  <StrPost mode="compose" />
 </div>
 
-// Option 2: Use dark prop (React only)
-<NostrPostComposer dark={true} />
+// Option 2: Add the class on an ancestor from code
+document.documentElement.classList.add('dark');
 
-// Option 3: Add CSS
-document.querySelector('str-post-composer')?.classList.add('dark');
-
-// Ensure CSS supports :host-context(.dark)
-css`
-  :host-context(.dark) {
-    --background-color: #1a1a1a;
-    --text-color: #ffffff;
-  }
-`
+// The `dark` class swaps the --str-* token values (see Theming)
 ```
 
 ### "Plugin not rendering"
@@ -2242,10 +2001,10 @@ Ensure plugin is imported and registered.
 ```typescript
 // ✅ Correct - import registers plugin
 import "@stufftr/plugin-geo"; // Side effect registration
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 
 // ❌ Wrong - plugin not registered
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 // Missing: import '@stufftr/plugin-geo/stub';
 
 // Verify the field is registered:

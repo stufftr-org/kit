@@ -16,7 +16,7 @@ NIP-54 collaborative wiki entities (`kind:30818`) for the stufftr toolkit.
 - [Review manifest](#review-manifest)
 - [Two-hop review queries](#two-hop-review-queries)
 - [Web components](#web-components)
-- [React wrappers](#react-wrappers)
+- [React](#react)
 - [API reference](#api-reference)
 - [Architecture](#architecture)
 - [Resolver customisation](#resolver-customisation)
@@ -50,7 +50,7 @@ A review or rating then cites the entity via `["a", "30818:<pubkey>:<dTag>"]` ta
 
 <!-- 2. Define your post type -->
 <script type="module">
-  import { builtInPost } from "https://stufftr-org.github.io/kit/stufftr.js";
+  import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
 
   const field = (type, props) => ({ type, props, children: [] });
   const BEER_ENVELOPE = {
@@ -91,15 +91,14 @@ A review or rating then cites the entity via `["a", "30818:<pubkey>:<dTag>"]` ta
       },
     ],
   };
-  const BEER = builtInPost(BEER_ENVELOPE);
-  document.getElementById("view").manifest = BEER;
-  document.getElementById("composer").manifest = BEER;
+  // Known by its id without relays (or use a published manifest's 30078: address)
+  registerManifestAt(BEER_ENVELOPE.id, BEER_ENVELOPE);
 </script>
 
 <!-- 3. Drop in the elements -->
-<str-wiki-view id="view" entity-id="pliny-the-elder"></str-wiki-view>
+<str-wiki-page entity-id="pliny-the-elder" post-type="beer-entity-v1"></str-wiki-page>
 <!-- or by address, e.g. from a link: address="30818:<pubkey>:pliny-the-elder" (the entity, any author's version) -->
-<str-wiki-composer id="composer" auto-publish></str-wiki-composer>
+<str-post-form mode="compose" post-type="beer-entity-v1"></str-post-form>
 ```
 
 ---
@@ -119,8 +118,8 @@ npm install @stufftr/wiki
 | Import                   | Contents                                                     |
 | ------------------------ | ------------------------------------------------------------ |
 | `@stufftr/wiki`       | Coordinator functions, `publishWikiPage` (with plugins' publish steps), types |
-| `@stufftr/wiki/web`   | `<str-wiki-view>` and `<str-wiki-composer>` Lit elements; registers `<str-wiki-view>` as the kind view of 30818, so posts linking a page (`nostr:naddr…`) show it |
-| `@stufftr/wiki/react` | `<WikiView>` and `<WikiComposer>` React wrappers             |
+| `@stufftr/wiki/web`   | `<str-wiki-page>` and the page's parts (Lit elements); registers `<str-wiki-page>` as the kind view of 30818, so posts linking a page (`nostr:naddr…`) show it |
+| `@stufftr/wiki/components` | Registers the page's parts as components, `str-wiki-page`, the kind reader and the kind publisher of 30818 |
 
 ---
 
@@ -137,7 +136,7 @@ Each field's `mapTo.target` determines where its data lives:
 
 Each field goes to exactly one location — no duplication.
 
-Manifests are envelopes around a json-render spec ([MANIFEST.md](../../MANIFEST.md#the-envelope)); the views and composers take the post `loadEnvelope` or `builtInPost` gives:
+Manifests are envelopes around a json-render spec ([MANIFEST.md](../../MANIFEST.md#the-envelope)); headless code takes the post `loadEnvelope` or `builtInPost` gives, `StrPost` the envelope by its id (registered) or address (published):
 
 ```typescript
 import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
@@ -212,11 +211,11 @@ The template functions (`interpolateTemplate`, `templateText`, `templateFieldIds
 ### Unknown and newer fields
 
 Readers may have an older manifest than the writer.
-`wikiEventToManifestData` reads the fields the manifest knows; `addToFormData(formData, additions)` adds values to them (new list items, empty fields), as the composer's `additions` does.
-`unmappedTableRows(event, manifest)` returns the infobox rows it doesn't, and `<str-wiki-view>` shows them under "All data".
+`wikiEventToManifestData` reads the fields the manifest knows; `addToFormData(formData, additions)` adds values to them (new list items, empty fields).
+`unmappedTableRows(event, manifest)` returns the infobox rows it doesn't, and `StrWikiVersions` shows them with the shown version's data.
 Nothing is lost.
 
-`<str-wiki-view>` shows the page's text with its field's plugin (Markdown formatted), loading the manifest's plugins where the app has `@stufftr/web` (`loadPluginsFor`); its "Links" row leaves out links a field shows already (e.g. "Listen" with its players).
+`StrWikiArticle` shows the page's text formatted (Markdown); `StrWikiLinks` leaves out links a field shows already (e.g. "Listen" with its players).
 
 ### Generated Nostr event
 
@@ -300,11 +299,11 @@ export const BEER_REVIEW_ENVELOPE: Envelope = {
 
 ---
 
-`<str-wiki-view>` draws the page's post type with its values (#698): `<str-post-form mode="view">` from `@stufftr/web/render`, which the app loads (the CDN bundle does; the wiki package doesn't depend on render), with the page's versions as `/host/event`.
+`<str-wiki-page>` draws the page's post type with its values (#698): `<str-post-form mode="view">` from `@stufftr/web/render`, with the page's versions as `/host/event`.
 So its fields show with their view elements, and its lists (see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, list the posts linking the page, with "Add" (`composeLinked`) linking it.
 The standard wiki type has no post view: its only field is the article text.
 
-The page's header has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when `@stufftr/web` is loaded; `hide-menu` leaves it out.
+The page's header (`StrWikiHeader`) has the "⋯" menu posts have (copy its address, raw data, Embed / Share, …) when `@stufftr/web` is loaded; `hideMenu` leaves it out.
 
 The picker's props (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTags`) are listed in [MANIFEST.md](../../MANIFEST.md#component-props); fields that reference entities in roles (e.g. a beer's breweries and where it was brewed) in [References with a role](../../MANIFEST.md#references-with-a-role).
 `pickedEntities(value)` lists the picked entities of a field (`ref[]`, one with `maxItems: 1`, or a single one read back).
@@ -317,7 +316,7 @@ That's unless a plugin registered its own form for that type as an action at the
 `@stufftr/plugin-venue/web` registers one for venue pages (entity manifests with `sources.osm` fields): search OpenStreetMap, then create or link the page.
 Without `entityManifest` the picker searches all wiki articles and can't create entities.
 
-Plugins add controls to pages: an action at `event-header` (`registerAction({ id, place: 'event-header', tagName, matches })` of `@stufftr/plugins/actions`, re-exported here) names a custom element with `target` (the shown version's address, `30818:<pubkey>:<d-tag>`) and `manifest` properties, which `<str-wiki-view>` shows next to the title for the manifests `matches` accepts (`actionsFor('event-header', manifest)` lists them).
+Plugins add controls to pages: an action at `event-header` (`registerAction({ id, place: 'event-header', tagName, matches })` of `@stufftr/plugins/actions`, re-exported here) names a custom element with `target` (the shown version's address, `30818:<pubkey>:<d-tag>`) and `manifest` properties, which `StrWikiHeader` shows next to the title for the manifests `matches` accepts (`actionsFor('event-header', manifest)` lists them).
 Entity manifests resolve with `@stufftr/manifest/registered`, so plugins don't depend on this package, see [PLUGINS.md](../../PLUGINS.md#actions).
 
 ---
@@ -349,69 +348,22 @@ const reviews = await fetchEvents({ "#a": aTags });
 
 ## Web components
 
-### `<str-wiki-view>`
+### `<str-wiki-page>`
 
-Displays a resolved wiki entity and its article, with:
-- its post type's fields and lists, drawn by `<str-post-form mode="view">` (`@stufftr/web/render`, loaded by the app) with the winning version's values: each field by its view element (links as players, a venue with its map, stars, hashtags);
-- a Links row: external IDs (OpenStreetMap, Google Maps, …), `r` URL tags and the manifest's [derived links](../../MANIFEST.md#derived-links);
-- the attribution line from a `source` tag;
-- contributors and all versions;
-- a collapsed "All data" section: table rows the manifest doesn't know, all tags and the source;
-- next to the title, plugins' controls for the manifest (actions at `event-header`), e.g. Save to lists for manifests with [`lists`](../../MANIFEST.md#saving-to-lists) (`@stufftr/list/web`).
+A wiki page (`StrWikiPage`), drawn by `StrPost` in view mode with every author's version and the resolver's pick; the page's post type is `postType` when given, else the one the shown version names, else the standard wiki type.
+It is the kind view of 30818 (posts linking a page show it) and the dashboard component `str-wiki-page` (props `address`, `entityId`, `relays`).
 
-| Attribute / Property        | Type                        | Description                                                   |
-| --------------------------- | --------------------------- | ------------------------------------------------------------- |
-| `entity-id` / `entityId`    | `string`                    | Entity d-tag (slug) to load                                   |
-| `entity-i-id` / `entityIId` | `string`                    | External ID to look up (`i` tag) — triggers two-hop query     |
-| `manifest`                  | `NostrPostManifest`         | The post type (the post `loadEnvelope` or `builtInPost` gives). Without it, the page's own manifest is looked up ([how](../../MANIFEST.md#which-manifest-an-event-was-made-with)), else `STANDARD_WIKI_MANIFEST` |
-| `event`                     | `WikiEvent`                 | Show this version instead of fetching (property only)         |
-| `relays`                    | `string[]`                  | Override relay list (property only)                           |
-| `resolver`                  | `WikiResolverFunction`      | Custom resolver (property only)                               |
-| `messages`                  | `Partial<WikiViewMessages>` | Override user-facing text, e.g. translations (property only)  |
+| Attribute / Property     | Type                        | Description                                                   |
+| ------------------------ | --------------------------- | ------------------------------------------------------------- |
+| `address`                | `string`                    | Any version's address (`30818:<pubkey>:<d-tag>`)              |
+| `entity-id` / `entityId` | `string`                    | The page's d-tag, by any author (when there's no `address`)   |
+| `post-type` / `postType` | `string`                    | The post type to draw it with, over the one the shown version names (an id or a manifest's address) |
+| `relays`                 | `string[]`                  | Override relay list                                           |
+| `messages`               | `Partial<WikiPageMessages>` | Override user-facing text, e.g. translations (property only; `DEFAULT_WIKI_PAGE_MESSAGES`) |
 
-The English defaults are exported from `@stufftr/wiki/web` as `DEFAULT_WIKI_VIEW_MESSAGES` and `DEFAULT_WIKI_COMPOSER_MESSAGES` (types `WikiViewMessages`, `WikiComposerMessages`).
+Parts: `message`, and the post's own (forwarded).
 
-**Slots:**
-
-| Slot      | Shown when      |
-| --------- | --------------- |
-| `loading` | Fetching events |
-| `empty`   | No events found |
-| `error`   | Fetch failed    |
-
-### `<str-wiki-composer>`
-
-A form for creating or editing a wiki entity.
-Pre-fills from the resolved event when `entityId` is set.
-
-| Attribute / Property           | Type                | Description                               |
-| ------------------------------ | ------------------- | ----------------------------------------- |
-| `entity-id` / `entityId`       | `string`                        | Existing entity to pre-fill and fork                          |
-| `manifest`                     | `NostrPostManifest`             | Field definitions (property only)                             |
-| `baseEvent`                    | `WikiEvent`                     | Edit from this version instead of the newest (property only)  |
-| `prefill`                      | `Record<string, unknown>`       | Initial values for a new entity (property only)               |
-| `additions`                    | `Record<string, unknown>`       | Values added to the loaded version (`addToFormData`: lists get the new items, empty fields the value), e.g. links a post has that the page lacks; set with `entityId` (property only) |
-| `relays`                       | `string[]`                      | Relays to load from and publish to (property only)            |
-| `auto-publish` / `autoPublish` | `boolean`                       | Publish automatically using NIP-07 signer                     |
-| `messages`                     | `Partial<WikiComposerMessages>` | Override user-facing text, e.g. translations (property only)  |
-| `manifest-ref` / `manifestRef` | `string`                        | The published manifest's address; pages link it with an `a` tag (they always carry its label) |
-
-Publishing goes to `relays` plus the author's own relays (NIP-65).
-The publish actions' summaries (e.g. the venue's "Also create/update the venue's wiki page") and the consent tickboxes of settings that send data elsewhere show next to the publish button, as in `<str-post-composer>`, and `beforePublish` actions run before the event is signed.
-For a new entity the composer checks that the slug is free.
-When it isn't, it picks the first distinguishing detail whose slug is free (fields' plugin `qualifiers` first, e.g. a profile's handle, then other fields' values such as a genre), until the user edits the detail themselves.
-While the signer has a pending request (e.g. an approval in a remote signer like Amber), "Waiting for your signer to approve…" shows next to the button (`SIGNING_EVENT` from `@stufftr/signer`; text: `waitingForSigner`).
-
-**Events emitted:**
-
-| Event                     | `detail`             | Description                                        |
-| ------------------------- | -------------------- | -------------------------------------------------- |
-| `str-wiki-submit`       | `{ event, dTag, formData, manifest }` | Unsigned event ready (when `autoPublish` is false); the publish actions haven't run: call `runBeforePublish` and add its tags, and `runAfterPublish` once it's published |
-| `str-wiki-published`    | `{ event, results, dTag }` | Event signed and published, and plugins' after-publish steps ran (one that failed is shown, the page stays published); `event` is the unsigned event, `results` `{ signedEvent, publishResults }` |
-| `str-wiki-error`        | `{ error }`          | Error during sign/publish                          |
-| `str-wiki-field-change` | `{ fieldId, value }` | A field value changed                              |
-
----
+Composing or editing a page is `StrPost` with the entity's post type: `<str-post-form mode="compose" post-type="…">`, or `mode="edit"` with the `event`; the page's parts are placed in the post type's spec, `StrWikiSlug` checks a new page's slug while composing, and the wiki's kind publisher writes the page content when `publishPost` publishes kind 30818.
 
 ### The page's parts (#698)
 
@@ -438,25 +390,9 @@ Parts: `header`, `title`, `badge`, `infobox`, `links`, `sources`, `data`, `versi
 Its element is `<str-entity-list>` (`@stufftr/wiki/web`): a `<str-post-feed>` of `@stufftr/web`, which the app loads (the CDN bundle does), with the list's own rule as its `itemFilter`; the role prop is `roleField` there (an element's `role` is ARIA's).
 The rule is in the main entry: `entityListMatches(event, rule)`, `entityListFilters(source)`, `linkedPageTags(links)`.
 
-## React wrappers
+## React
 
-```tsx
-import { WikiView, WikiComposer } from "@stufftr/wiki/react";
-
-function App() {
-  return (
-    <>
-      <WikiView entityId="pliny-the-elder" manifest={BEER_MANIFEST} />
-      <WikiComposer
-        entityId="pliny-the-elder"
-        manifest={BEER_MANIFEST}
-        autoPublish
-        onPublished={(event) => console.log("Published!", event)}
-      />
-    </>
-  );
-}
-```
+Use `StrPost` of `@stufftr/react` with the entity's post type, e.g. `<StrPost mode="compose" postType="beer-entity-v1" />`.
 
 ---
 
@@ -599,7 +535,10 @@ function makeWotResolver(followedPubkeys: Set<string>): WikiResolverFunction {
   };
 }
 
-// Wire it to the web component
-const view = document.getElementById("wiki-view");
-view.resolver = makeWotResolver(new Set(myFollows));
+// Show its pick: StrPost in view mode with the versions and the one shown
+// (<str-wiki-page> uses defaultResolver)
+const post = document.querySelector("str-post-form");
+post.mode = "view";
+post.events = versions; // every author's version of the page, e.g. (await wikiPageOf(dTag, relays)).events
+post.shown = makeWotResolver(new Set(myFollows))(versions);
 ```

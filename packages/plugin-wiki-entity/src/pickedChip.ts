@@ -11,10 +11,10 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WikiEntityData } from './core';
 import { isUnconfirmed } from './entityMatch';
-import type { WikiEntityPickerMessages } from './pickerMessages';
+import type { WikiEntityMessages } from './pickerMessages';
 
 export interface PickedChipActions {
-  messages: WikiEntityPickerMessages;
+  messages: WikiEntityMessages;
   onRemove: () => void;
   /** Creates the page of an unlinked entity, or edits the one filled in */
   onCreate: () => void;
@@ -47,7 +47,7 @@ export const renderPickedChip = (
 `;
 
 export interface MatchActions {
-  messages: WikiEntityPickerMessages;
+  messages: WikiEntityMessages;
   onConfirm: () => void;
   onReject: () => void;
 }

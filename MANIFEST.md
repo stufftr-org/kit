@@ -106,8 +106,9 @@ One author's post type and page need different ids.
 Relays can combine the label with other tags: a list on an entity page asks for `#a` (the entity) and `#l` (the manifest), so a busy venue's beer reviews don't come with every other post linking it.
 Posts from before labels existed (`a` tag only) don't show up in such a list.
 
-`<str-post-view>` and `<str-wiki-view>` find the manifest themselves (`fetchManifestForEvent` of `@stufftr/manifest/lookup`): the address; else by the label's id: one the app registered, then any author's published one.
-A manifest found by id can differ from the one the event was made with (same id by another author, or a changed version), so it's used only when the event's tags fit its fields, and the view says when it's another author's; else the event is shown unformatted.
+`StrPost` in view mode (`<str-post-form>`, also in `<str-wiki-page>`) draws an event with the post type it names (`postTypeRefOf` of `@stufftr/render`): the address; else the label's id: one the app registered, then any author's published one.
+`fetchManifestForEvent` of `@stufftr/manifest/lookup` finds it the same way for code without the renderer (the wiki page's parts use it).
+A manifest found by id can differ from the one the event was made with (same id by another author, or a changed version), so `fetchManifestForEvent` uses it only when the event's tags fit its fields.
 The lookup reads the newest event that is an envelope, resolves its `extends`, and gives its post; an envelope without a `StrPost` gives none.
 
 An event that names no post type is drawn with its kind's (`kindPostType` of `@stufftr/manifest/kindPostTypes`): the standard post for kind 1, the article for 30023, the calendar event for 31922 and 31923, the standard wiki page for 30818 (each registered by its package's components entry, `registerKindPostType`), else a generic one for the kind: its text and its `t` topics.
@@ -516,12 +517,13 @@ Choices are remembered per manifest address and settings (changed servers ask ag
 
 For a manifest the app doesn't trust (`setConsentPolicy`; a community app may trust its own, a general app none), the settings start unticked, whatever the manifest says.
 Unticked, uploads go to the user's own servers, search uses the user's and the app's relays, and a photo's location is stripped; a field that allows nothing else (`userServers: false`) is turned off, with a line saying why.
-Manifest relays never get an automatic NIP-42 AUTH. Kinds aren't part of consent.
+Manifest relays never get an automatic NIP-42 AUTH.
+Kinds aren't part of consent.
 
 ## Saving to lists
 
 `StrPost`'s `lists` names the lists people save events made with it to (see [`@stufftr/list`](./packages/list/README.md)): any events, posts as well as wiki pages.
-They are offered first, before the user's other lists and a new one, by the Save button on those events (`<str-post-view>`, `<str-wiki-view>`, `<str-venue-view>`) and by `StrList` fields.
+They are offered first, before the user's other lists and a new one, by the Save button on those events (`StrPost` in view mode, `<str-wiki-page>`, `<str-venue-view>`) and by `StrList` fields.
 Without `lists` the events have no Save button.
 
 ```json
@@ -559,7 +561,7 @@ It draws the post type's body in view mode, with the post's values in its own st
 So its fields show with their view elements, and its lists list the posts linking it.
 It is drawn in the post's card (its author and time, menu, source, linked posts, update comments and suggestions); `thread` adds its comments and reactions.
 The same post type can show in several places of a page, each with its own state.
-A wiki page (`<str-wiki-view>`) draws its type the same way, with the version its resolver picked; the article text, versions and disambiguation are the wiki's own.
+A wiki page (`<str-wiki-page>`) draws its type the same way, with the version its resolver picked; the article text, versions and disambiguation are the wiki's own.
 A venue entity's photos, reviews with their numbers, and events, each with "Add":
 
 ```json
@@ -673,7 +675,8 @@ Numbers are computed when shown, never stored.
 
 ## Alt text
 
-Events of kinds other clients may not know (NIP-78 data, wiki pages, calendar events) carry an `alt` tag (NIP-31): a short summary those clients show instead of nothing or raw JSON. The template of a kind comes from the selected publish format when it publishes that kind (else the first format that does), else `StrPost`'s `alt`, in the [template syntax](#the-post-strpost):
+Events of kinds other clients may not know (NIP-78 data, wiki pages, calendar events) carry an `alt` tag (NIP-31): a short summary those clients show instead of nothing or raw JSON.
+The template of a kind comes from the selected publish format when it publishes that kind (else the first format that does), else `StrPost`'s `alt`, in the [template syntax](#the-post-strpost):
 
 ```json
 "props": {
@@ -888,12 +891,13 @@ A `ref` field mapped to an `a` tag and to the content:
 - **An inline manifest.**
 - **An id registered with `registerManifest(post)`**: app-local, e.g. for examples.
 
-Without a post type, `<str-wiki-view>` uses `STANDARD_WIKI_MANIFEST` (the post of `STANDARD_WIKI_ENVELOPE`), which shows the article text.
+Without a post type, `<str-wiki-page>` uses `STANDARD_WIKI_MANIFEST` (the post of `STANDARD_WIKI_ENVELOPE`), which shows the article text.
 
 ### Google Maps links
 
 Authors can paste a Google Maps link into a venue field's search.
-The link is read from its text alone (no request to Google, whose terms don't allow taking data from its pages): its name, its point and its CID. The same place is then looked for on OpenStreetMap around that point: among the named places there (Overpass), by its name compared without case, accents, spaces or punctuation, also when one name contains the other ("Speakerbox" is OSM's "Speaker Box"); else with Nominatim's search by that name around the point.
+The link is read from its text alone (no request to Google, whose terms don't allow taking data from its pages): its name, its point and its CID.
+The same place is then looked for on OpenStreetMap around that point: among the named places there (Overpass), by its name compared without case, accents, spaces or punctuation, also when one name contains the other ("Speakerbox" is OSM's "Speaker Box"); else with Nominatim's search by that name around the point.
 When OSM doesn't have it, the author clicks the place on the map (it zooms to the link's point, without setting it), and the venue gets the author's point, OSM's address there and the link's name; its venue page is created from that.
 
 The CID is kept as `["i", "gcid:<cid>"]` ([our namespace](./NOSTR_CONVENTIONS.md#external-ids-i-tags), not NIP-73); the Google Maps link (`https://maps.google.com/?cid=…`) is worked out from it when shown.
@@ -929,7 +933,7 @@ The action's `required: true` removes the opt-out; `linkOnly` fields always requ
 The checkbox starts ticked; `default: false` starts it unticked, and an app overrides both with `configureVenuePlugin({ createPages })`, e.g. `false` for automatic imports.
 Unticked, no page is created or updated, but an existing page of the venue is still linked.
 A place OpenStreetMap doesn't have (placed by its address or the author's pin) gets a page too, with NIP-73's `i geo:<geohash>` as its id.
-This runs when `<str-post-composer auto-publish>` or `<str-wiki-composer auto-publish>` publishes; apps that publish `str-post-submit` or `str-wiki-submit` themselves call `runBeforePublish` (see the [composer docs](./USAGE_GUIDE.md#str-post-composer)).
+This runs when `StrPost` publishes (`publishPost` of `@stufftr/posts`); an app that publishes itself (`StrPost`'s `publisher`) calls `runBeforePublish` (see [`StrPost`](./packages/web/README.md#str-post-form)).
 
 The venue type's fields declare their OSM source with `sources: { "osm": … }`:
 
@@ -1027,5 +1031,5 @@ A format 2 manifest becomes an envelope so:
 | templates `"{fieldId}"`                               | `{ "pattern": "${fieldId}", "mode": "text" }` or `"raw"`                      |
 | `defaultValue`                                        | the schema's `default`                                                        |
 | `extends` merging fields, rules, sections and links by `id` | one merge for the whole envelope ([merging](#merging-extends))          |
-| `<str-wiki-view>`'s infobox and sections, `<str-calendar-event thread>`'s sections | the page: a `StrPost` with the event's `address` ([lists on an entity page](#lists-on-an-entity-page)) |
+| the wiki page view's infobox and sections, `<str-calendar-event thread>`'s sections | the page: a `StrPost` with the event's `address` ([lists on an entity page](#lists-on-an-entity-page)) |
 | `manifestToEvent`, `eventToManifest`, `loadManifest`  | `envelopeToEvent`, `eventToEnvelope`, `loadEnvelope`                          |

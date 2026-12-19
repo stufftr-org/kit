@@ -1,6 +1,7 @@
 # @stufftr/posts
 
-Publishing and reading stufftr posts without a UI: what `<str-post-composer>`, `<str-post-view>` and `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on, for an app that brings its own UI. No Lit, no React, no DOM: a test checks every module.
+Publishing and reading stufftr posts without a UI: what `StrPost` (`<str-post-form>`), `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on, for an app that brings its own UI.
+No Lit, no React, no DOM: a test checks every module.
 
 It builds on `@stufftr/manifest` (manifests, update-comment rules), `@stufftr/core` (events, comment rules), `@stufftr/signer` (signing, relays) and `@stufftr/plugins` (the fields' plugins and their publish hooks).
 
@@ -106,7 +107,7 @@ With `@stufftr/local`; the outbox is passed in (in a browser `browserOutbox()` o
 
 In normal mode a manifest may only publish the allowed kinds, and no `d` tag of its own on kind 30078 (`kindPolicy` of `@stufftr/manifest`, MANIFEST.md).
 Advanced mode lifts both.
-It is a setting of the device, so every composer on the site follows it (`<str-post-composer>` reads it when it publishes; its `advanced` property turns it on for one composer):
+It is a setting of the device, so every post on the site follows it (`StrPost` reads it when it publishes):
 
 ```ts
 import { advancedMode, onAdvancedModeChange, setAdvancedMode } from '@stufftr/posts/browser';

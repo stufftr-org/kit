@@ -47,7 +47,7 @@ customElements.define('str-post-form', class extends HTMLElement {});
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function drawn(mode: string, values: Record<string, unknown>) {
-  const render = document.createElement('str-render') as FakeRender;
+  const render = document.createElement('str-render') as unknown as FakeRender;
   render.host = { mode };
   render.values = values;
   const root = render.attachShadow({ mode: 'open' });

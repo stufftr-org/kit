@@ -24,7 +24,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 
 ### Names
 
-- Elements, primitive classes and tokens use the `str-` prefix (`<str-post-view>`, `str-button`, `--str-color-primary`; ADR-0017); TypeScript names that carry it too (`StrElement`, `strStyles`).
+- Elements, primitive classes and tokens use the `str-` prefix (`<str-post-form>`, `str-button`, `--str-color-primary`; ADR-0017); TypeScript names that carry it too (`StrElement`, `strStyles`).
 - Data written to relays uses the `stufftr` namespace (`NAMESPACE` in `@stufftr/manifest/nip78`); code that reads it also accepts `nostr-post` from before the rename (`NAMESPACES`, #648).
 - DOM events of elements use the element prefix (`str-post-published`); events on `window` the namespace (`stufftr:signing`).
 - Browser storage names start with `stufftr` (`stufftr:accounts`, `stufftr-outbox`).
@@ -151,7 +151,7 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
 
 - Shared components serve every manifest and entity type: keep their wording generic.
   Don't hard-code domain examples ("brewery", "barrel aged"); derive them from the manifest (field labels, values) instead.
-- Prepare for translation: put a component's user-facing text in a messages object with English defaults that apps can override (see `packages/wiki/src/web/wikiComposerMessages.ts`), not inline in templates.
+- Prepare for translation: put a component's user-facing text in a messages object with English defaults that apps can override (see `packages/wiki/src/web/wikiPageMessages.ts`), not inline in templates.
   Move existing inline text over when you touch it.
 
 ## Keep docs in sync

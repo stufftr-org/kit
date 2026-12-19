@@ -4,8 +4,6 @@
  */
 
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
-// The composer's outbox text, until <str-post-composer> is removed and it moves here (#698)
-import { DEFAULT_COMPOSER_MESSAGES } from '../composerMessages';
 import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from '../replyTargetMessages';
 
 export interface PostMessages {
@@ -34,6 +32,8 @@ export interface PostMessages {
   signInToSave: string;
   /** The publish format picker's label */
   publishAs: string;
+  /** A post in a private space with a time or files to upload later: it publishes now instead */
+  notLaterInSpace: string;
   /** The reply context panel (`show-reply-target`) */
   replyTarget: ReplyTargetMessages;
 }
@@ -54,13 +54,15 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   typeNotLoaded: 'This post type couldn’t be loaded.',
   postNotLoaded: 'This post couldn’t be loaded.',
   notStandard: (issue) => `Not standard Nostr (${issue.nip}): ${what[issue.code](issue.at)}`,
-  queued: DEFAULT_COMPOSER_MESSAGES.queued,
-  sendAt: DEFAULT_COMPOSER_MESSAGES.sendAt,
-  sendAtHint: DEFAULT_COMPOSER_MESSAGES.sendAtHint,
-  scheduled: DEFAULT_COMPOSER_MESSAGES.scheduled,
-  saveDraft: DEFAULT_COMPOSER_MESSAGES.saveDraft,
-  draftSaved: DEFAULT_COMPOSER_MESSAGES.draftSaved,
-  signInToSave: DEFAULT_COMPOSER_MESSAGES.signInToPublish,
+  queued:
+    'Saved to the outbox: the photos upload on wifi or when you choose, then the post is published',
+  sendAt: 'Publish at',
+  sendAtHint: 'Empty: now. Signed now, sent at that time while the app is open, else when it opens',
+  scheduled: (date) => `Saved to the outbox: published at ${date.toLocaleString()}`,
+  saveDraft: 'Save draft',
+  draftSaved: 'Draft saved in the outbox',
+  signInToSave: 'Sign in to publish: posts are signed with your Nostr key.',
   publishAs: 'Publish as',
+  notLaterInSpace: 'Posts in a private space are published now, with their files uploaded first.',
   replyTarget: DEFAULT_REPLY_TARGET_MESSAGES,
 };

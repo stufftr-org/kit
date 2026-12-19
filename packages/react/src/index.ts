@@ -23,13 +23,9 @@ export {
 
 // Components (React wrappers around web components)
 export {
-  NostrPostComposer,
   NostrPostOutbox,
-  NostrPostView,
   NostrPostFeed,
-  type NostrPostComposerProps,
   type NostrPostOutboxProps,
-  type NostrPostViewProps,
   type NostrPostFeedProps,
   type NostrPostFeedRef,
   StrAggregate,

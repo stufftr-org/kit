@@ -1,5 +1,5 @@
 /**
- * <str-post-composer>'s outbox in the browser: posts' queue and drafts (@stufftr/posts,
+ * `StrPost`'s outbox in the browser: posts' queue and drafts (@stufftr/posts,
  * `queuePost`, `saveDraftItem`, `draftForComposer`) with the browser outbox (`browserOutbox`),
  * and the outbox's `sign` job for posts signed later.
  */
@@ -23,11 +23,11 @@ import {
   signQueuedPost,
 } from '@stufftr/posts';
 import { html, nothing } from 'lit';
-import { type ComposerMessages, DEFAULT_COMPOSER_MESSAGES } from './composerMessages';
 import { composerSpace, type SpaceComposer } from './composerSpace';
 import { ensurePluginsForManifest } from './pluginAutoLoad';
 import type { MenuComposer } from './postMenu';
 import './postMenu';
+import { DEFAULT_POST_MESSAGES } from './render/postMessages';
 
 type QueueArgs = Parameters<typeof queuePost> extends [unknown, ...infer Rest] ? Rest : never;
 
@@ -43,7 +43,7 @@ export async function publishOrQueue(
   if (space) {
     const [formData, , publish, { sendAt } = {}] = args;
     if (sendAt !== undefined || deferredUploadsIn(formData).length > 0) {
-      throw new Error(DEFAULT_COMPOSER_MESSAGES.notLaterInSpace);
+      throw new Error(DEFAULT_POST_MESSAGES.notLaterInSpace);
     }
     return { published: await publishToSpace(spaceById(space), publish) };
   }
@@ -100,16 +100,11 @@ export const renderComposerMenu = (composer: MenuComposer & { hideMenu: boolean 
 /** Removes a draft, once published */
 export const removeDraft = (id: string): Promise<void> => browserOutbox().remove(id);
 
-/** What the composer says about a queued post: its time, or that its photos upload later */
-export const queuedMessage = (item: OutboxItem, m: ComposerMessages): string =>
-  item.sendAt !== undefined ? m.scheduled(new Date(item.sendAt * 1000)) : m.queued;
-
 registerOutboxJobs({
   sign: (item) =>
     signQueuedPost(item, {
       ensurePlugins: async (manifest) => {
         await ensurePluginsForManifest(manifest);
       },
-      messages: DEFAULT_COMPOSER_MESSAGES,
     }),
 });

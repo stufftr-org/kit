@@ -6,7 +6,6 @@ This is a demo application showing how to use `@stufftr/react` components in a N
 
 - **StrPost**: Compose and publish a post (a kind 1 note, with no post type) with success notifications
 - **NostrPostFeed**: Display a feed of Nostr events
-- **NostrPostView**: Display individual Nostr events
 - **useNostrAuth**: Authentication state hook with loading states
 - Login/Logout buttons driven by `NostrBridge.login()` / `NostrBridge.logout()`
 - Sign-in with [nostr-shard-signer](https://github.com/saintego/nostr-shard-signer)
@@ -51,7 +50,6 @@ The demo shows a complete Nostr posting interface:
 - `useNostrAuth`: Authentication hook providing login/logout functionality
 - `StrPost`: For composing posts, with `onPublished`
 - `NostrPostFeed`: For displaying a list of posts filtered by author
-- `NostrPostView`: Automatically used within the feed to display individual posts
 
 ## Configuration
 

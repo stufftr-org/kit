@@ -54,15 +54,15 @@ Add them at the top of your script:
   <body>
     <h1>My Nostr App</h1>
 
-    <!-- Composer for creating posts -->
-    <str-post-composer></str-post-composer>
+    <!-- Composer for creating posts (no post type: a kind 1 note) -->
+    <str-post-form mode="compose"></str-post-form>
 
     <!-- Feed for viewing posts -->
     <str-post-feed kinds="[1]" limit="20"></str-post-feed>
 
     <script>
-      const composer = document.querySelector("str-post-composer");
-      composer.addEventListener("str-post-submit", (e) => {
+      const composer = document.querySelector("str-post-form");
+      composer.addEventListener("str-post-published", (e) => {
         console.log("Published:", e.detail.events);
       });
     </script>
@@ -97,7 +97,7 @@ Add at the top of your App:
 ```tsx
 // App.tsx
 import {
-  NostrPostComposer,
+  StrPost,
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
@@ -125,9 +125,9 @@ function App() {
           <button onClick={logout}>Logout</button>
           <p>Connected: {pubkey.slice(0, 8)}...</p>
 
-          <NostrPostComposer
-            pubkey={pubkey}
-            onPublish={(events) => console.log("Published!", events)}
+          <StrPost
+            mode="compose"
+            onPublished={(e) => console.log("Published!", e.detail.events)}
           />
 
           <NostrPostFeed authors={[pubkey]} kinds={[1]} limit={20} />
@@ -143,9 +143,9 @@ export default App;
 ### With Custom Manifest
 
 ```tsx
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 import type { Envelope } from "@stufftr/manifest/envelope";
-import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 import "@stufftr/plugin-markdown";
 import "@stufftr/plugin-geo";
 import "@stufftr/plugin-media";
@@ -206,15 +206,15 @@ const articleEnvelope: Envelope = {
     },
   ],
 };
-// The elements take the post
-const articleManifest = builtInPost(articleEnvelope);
+// StrPost takes a post type by id (registered in the app) or by a published manifest's address
+registerEnvelope(articleEnvelope);
 
-function ArticlePublisher({ pubkey }: { pubkey: string }) {
+function ArticlePublisher() {
   return (
-    <NostrPostComposer
-      pubkey={pubkey}
-      manifest={articleManifest}
-      onPublish={(events) => alert("Article published!")}
+    <StrPost
+      mode="compose"
+      postType={articleEnvelope.id}
+      onPublished={() => alert("Article published!")}
     />
   );
 }
@@ -225,12 +225,11 @@ export default ArticlePublisher;
 ### With Field Controls
 
 ```tsx
-<NostrPostComposer
-  pubkey={pubkey}
-  manifest={manifest}
-  excludeFields={["internal-notes", "admin-tag"]} // Hide these fields
+<StrPost
+  mode="compose"
+  postType="article-v1"
   readonlyFields={["author-name"]} // Allow view but not edit
-  prefill={{
+  values={{
     "author-name": "Alice",
     "date-created": new Date().toISOString(),
   }}
@@ -281,7 +280,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 "use client";
 
 import {
-  NostrPostComposer,
+  StrPost,
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
@@ -303,7 +302,7 @@ export default function Home() {
 
           <section className="my-8">
             <h2>Create a Post</h2>
-            <NostrPostComposer pubkey={pubkey} />
+            <StrPost mode="compose" />
           </section>
 
           <section className="my-8">
@@ -472,7 +471,7 @@ pnpm dev
 
 ```tsx
 import { useRef } from "react";
-import { NostrPostFeed } from "@stufftr/react";
+import { NostrPostFeed, StrPost } from "@stufftr/react";
 
 function MyFeed() {
   const feedRef = useRef<any>(null);
@@ -483,32 +482,19 @@ function MyFeed() {
 
   return (
     <div>
-      <NostrPostComposer onPublish={handlePublished} />
+      <StrPost mode="compose" onPublished={handlePublished} />
       <NostrPostFeed ref={feedRef} authors={[pubkey]} />
     </div>
   );
 }
 ```
 
-### Pattern 2: Save Draft to LocalStorage
+### Pattern 2: Save Drafts
+
+`drafts` offers "Save draft": the values are saved in the browser's outbox, and removed once published.
 
 ```tsx
-const [draft, setDraft] = useState(() => {
-  const saved = localStorage.getItem("draft");
-  return saved ? JSON.parse(saved) : {};
-});
-
-<NostrPostComposer
-  pubkey={pubkey}
-  prefill={draft}
-  onChange={(data) => {
-    setDraft(data);
-    localStorage.setItem("draft", JSON.stringify(data));
-  }}
-  onPublish={() => {
-    localStorage.removeItem("draft");
-  }}
-/>;
+<StrPost mode="compose" drafts />
 ```
 
 ### Pattern 3: Field Visibility Controls

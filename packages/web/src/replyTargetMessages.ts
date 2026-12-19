@@ -1,6 +1,6 @@
 /**
  * User-facing text of the reply context panel (`show-reply-target`, `editable-reply-target`) of
- * `StrPost` and <str-post-composer>, with English defaults. Apps override any of it (e.g.
+ * `StrPost`, with English defaults. Apps override any of it (e.g.
  * translations) through the element's `messages`.
  */
 

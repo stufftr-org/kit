@@ -96,8 +96,8 @@ registerField({ ...WIKI_ARTICLE_FIELD, load: () => import('./web/wikiArticle') }
 
 registerComponent({
   id: 'str-wiki-page',
-  tagName: 'str-wiki-view',
-  load: () => import('./web/index'),
+  tagName: 'str-wiki-page',
+  load: () => import('./web/wikiPage'),
   input: strictInput({
     address: { type: 'string', description: '30818:<pubkey>:<d-tag>' },
     entityId: { type: 'string', description: "The page's d-tag, by any author" },

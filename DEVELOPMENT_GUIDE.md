@@ -23,8 +23,7 @@ It uses layered architecture where different packages handle specific concerns.
      ┌────────────────▼─────────────────┐
      │ @stufftr/web                  │
      │ (Lit Web Components)             │
-     │ <str-post-composer>            │
-     │ <str-post-view>                │
+     │ <str-post-form> (StrPost)      │
      │ <str-post-feed>                │
      └────────────────┬─────────────────┘
                       │
@@ -117,8 +116,7 @@ It uses layered architecture where different packages handle specific concerns.
 
 **Components:**
 
-- `<str-post-composer>` - Form builder with field defaults, excludeFields, readonlyFields, prefill
-- `<str-post-view>` - Event viewer with NIP-78 auto-fetch
+- `<str-post-form>` (`StrPost`) - Composes, edits and shows posts (`mode`: `compose`, `edit`, `view`)
 - `<str-post-feed>` - Event stream with refresh() method
 
 **Features:**
@@ -146,13 +144,12 @@ It uses layered architecture where different packages handle specific concerns.
 
 **Components:**
 
-- `<NostrPostComposer>` - Wrapper around web component
-- `<NostrPostView>` - Display single event
+- `<StrPost>` - Composes, edits and shows posts (the element's properties as props)
 - `<NostrPostFeed>` - Display event stream
 
 **Features:**
 
-- ✅ Props pass-through (excludeFields, readonlyFields, prefill, manifestRef)
+- ✅ Props pass-through (the elements' properties as props)
 - ✅ Events with proper event listener handling
 - ✅ Feed refresh via useImperativeHandle()
 
@@ -530,8 +527,7 @@ const elements = {
 - [x] useNostrAuth() hook
 - [x] useNostrPublish() hook with manifest coordination
 - [x] useNostrEvents() hook for fetching
-- [x] NostrPostComposer React wrapper
-- [x] NostrPostView React wrapper
+- [x] StrPost React wrapper
 - [x] NostrPostFeed React wrapper
 
 ### Phase 5: Examples & Tools ✅ COMPLETE

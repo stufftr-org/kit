@@ -2,7 +2,7 @@
  * @stufftr/web - <str-post-address>
  *
  * One addressable event by its address (`.address`, `kind:<pubkey>:<d-tag>`): loads its newest
- * version and shows it with `.manifest` (<str-post-view>). With `thread`, the event's own
+ * version and shows it with `.manifest` (`StrPost` in view mode). With `thread`, the event's own
  * page: its comments, reactions and update comments too (a <str-post-feed> of the one event).
  * Domain packages build their kind views on it with their manifest (a calendar event, an
  * article); an entity page (`<str-post-form>` of `@stufftr/web/render` with an `address`) shows its

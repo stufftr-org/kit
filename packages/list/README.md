@@ -178,7 +178,7 @@ The composer and view load it for manifests with a `StrList` field (`uiPlugin: '
 <script type="module">
   document.getElementById("lists").addEventListener("str-list-item-select", (e) => {
     const { item, list, title } = e.detail; // item: { tag: "a", value: "30818:…" }
-    // open the entity, e.g. <str-wiki-view entity-id="tap-house-venue">
+    // open the entity, e.g. <str-wiki-page entity-id="tap-house-venue">
   });
 </script>
 ```
@@ -186,7 +186,7 @@ The composer and view load it for manifests with a `StrList` field (`uiPlugin: '
 Importing it also:
 
 - gives the `list` field its input, `<str-list-input>`;
-- adds `<str-list-save>` to events made with manifests that have `lists` (an action at `event-header`, `registerAction` of `@stufftr/plugins/actions`): `<str-post-view>` shows it in the header, `<str-wiki-view>` next to the title, `<str-venue-view>` next to the venue's name.
+- adds `<str-list-save>` to events made with manifests that have `lists` (an action at `event-header`, `registerAction` of `@stufftr/plugins/actions`): a post's card (`StrPost` in view mode) shows it in the header, a wiki page's `StrWikiHeader` next to the title, `<str-venue-view>` next to the venue's name.
 
 `<str-list-save>` and `<str-list-input>` show what they wait for: the signer (a remote signer or a permission prompt; after 20 s "Your signer didn't answer" with "Try again", replaced by the lists if the signer still answers), then the relays (the manifest's lists show meanwhile).
 A signer that answers without a pubkey (nobody signed in) is an error with "Try again", not an empty list; the signer package forgets the pubkey when nostr-login reports a sign-in or sign-out (`nlAuth`).

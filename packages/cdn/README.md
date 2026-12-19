@@ -13,7 +13,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
   src="https://stufftr-org.github.io/kit/stufftr.js"
 ></script>
 
-<str-post-composer auto-publish></str-post-composer>
+<str-post-form mode="compose"></str-post-form>
 ```
 
 ### Classic `<script>` (IIFE)
@@ -21,7 +21,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
 ```html
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 
-<str-post-composer auto-publish></str-post-composer>
+<str-post-form mode="compose"></str-post-form>
 ```
 
 The IIFE build exposes a global `Stufftr` object for programmatic access.
@@ -104,11 +104,10 @@ Loading the bundle automatically registers every custom element:
 
 | Component | Tag                     |
 | --------- | ----------------------- |
-| Composer  | `<str-post-composer>` |
-| Fields    | `<str-post-fields>` (a manifest's fields as a form, without publishing or sign-in: `manifest` or `manifest-ref`, `.value`, `change`; e.g. a preset's values and the composer's options) |
-| View      | `<str-post-view>`     |
+| Post      | `<str-post-form>` (`StrPost`: composes, edits and shows posts; `mode`: `compose`, `edit`, `view`; see [@stufftr/web](../web/README.md#str-post-form)) |
+| Fields    | `<str-post-fields>` (a manifest's fields as a form, without publishing or sign-in: `manifest` or `manifest-ref`, `.value`, `change`; e.g. a preset's values and a post's options) |
 | Feed      | `<str-post-feed>`     |
-| Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hide-menu` on the view, feed or wiki view turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local` and `no-embed` leave them out) |
+| Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hideParts: ["menu"]` on a post, `hide-menu` on the feed or the wiki page's header turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local` and `no-embed` leave them out) |
 | Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [MANIFEST.md](../../MANIFEST.md#dashboards)), `<str-dashboard-composer>` (writes one as JSON, with checks and a preview) |
 | Embed | `<str-post-embed>` after `loadEmbed()` (a component as a snippet or a page to share; see [@stufftr/embed](../embed/README.md)) |
 | Outbox | `<str-post-outbox>` (posts published later: drafts, timed posts, upload later; see [@stufftr/local](../local/README.md)) |
@@ -119,7 +118,8 @@ Loading the bundle automatically registers every custom element:
 | Publish a test post | `<str-dry-run-publish event-id="…">` (a post from the test-mode log with the logged events it links, e.g. the pages it created: lists them, sends them for real, fires `dry-run-published`; `messages`: `DEFAULT_DRY_RUN_PUBLISH_MESSAGES`) |
 
 Every component shares the look of `@stufftr/ui` (Material 3 style tokens and primitives) and follows the page's `--str-*` tokens, `::part()` rules and the `dark` class: see [packages/ui](../ui/README.md).
-For your own elements, load its stylesheet too: `<link rel="stylesheet" href="…/@stufftr/ui/dist/ui.css">` gives `str-button`, `str-input`, …. This site serves it at `ui.css` (and the tokens alone at `tokens.css`), the latest, and each release pinned at `ui/<version>/ui.css` with its SHA-256 sums and SRI hashes:
+For your own elements, load its stylesheet too: `<link rel="stylesheet" href="…/@stufftr/ui/dist/ui.css">` gives `str-button`, `str-input`, ….
+This site serves it at `ui.css` (and the tokens alone at `tokens.css`), the latest, and each release pinned at `ui/<version>/ui.css` with its SHA-256 sums and SRI hashes:
 
 | File | SRI hash (`integrity`) |
 | --- | --- |
@@ -273,7 +273,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 **Imported events (NIP-48)**
 
 - `proxyTag(id, protocol?)`: `["proxy", <id>, "web" | "activitypub" | "rss" | "atproto"]`, marking an event as coming from elsewhere; `proxyOf(tags)`: its `{ id, protocol }`; `sourceUrl(source)`: a link a browser opens; `siteOf(url)`: `facebook.com`.
-  `<str-post-view>` shows "Imported from <site>" (`messages.importedFrom`)
+  A post's card shows "Imported from <site>" (`messages.importedFrom`)
 
 **Signing & Relays**
 
@@ -340,7 +340,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 **Shared into a composer**
 
 - `addFilesToComposer(composer, files)`: files into the composer's media field, as if dropped (e.g. shared from another app); false when its manifest has none
-- `composer.restart(prefill?)`: starts the form again from `prefill` (another preset, a new share); a plain `prefill` change keeps what the user typed
+- `post.restart(values?)` (`<str-post-form>`): starts the form again from `values` (another preset, a new share); a plain `prefill` change keeps what the user typed
 - Post presets ([@stufftr/posts](../posts/README.md#post-presets)): a post type and `StrPost`'s properties under a name.
   `newPreset`, `duplicatePreset`, `validatePreset`, `presetFromForm`, `sharedFormData`, `presetFormData`, `settingsPresetStore(settings)` (on `localStorageSettings()` for this device, or a sync's `settings`), `presetSyncPart(label?)` (with `split/sync.js`)
 - `applyPreset(post, preset?, shared?)` (async): sets a `<str-post-form>` up as a preset says (none: back as it was, a kind 1 note): its post type, its properties, and a new start with the preset's values and what was shared (not into fixed fields)
@@ -355,22 +355,22 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `registerServiceWorker(url?)`, `pwaUpdates()`, `onShare(listener)`, `takeSharedPayload()`, `shareIntoPage(payload)`, `SHARE_EVENT`, `sharedText`, `sharedLinks`, `isEmptyShare`, `installState()`, `promptInstall()`, `isStandalone()`, `buildWebManifest`, `shareTargetEntry`, `themeColorMeta`, `DEFAULT_INSTALL_MESSAGES`, `DEFAULT_UPDATE_MESSAGES`, `DEFAULT_OFFLINE_MESSAGES`
 - `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`: `importScripts('https://stufftr-org.github.io/kit/pwa-sw.js')`, then `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see `examples/pwa-share`)
 
-**Composer text**
+**Post text**
 
-- `DEFAULT_COMPOSER_MESSAGES`: the composer's submit-area text (button, running step, errors); set `composer.messages = { submit: '…' }` to override any of it
-- `DEFAULT_EDIT_MESSAGES`: the view's Edit button and edit form (e.g. the note that a non-author's changes go out as a suggestion); set `view.messages` to override any of it
-- `DEFAULT_SUGGESTION_MESSAGES`: the view's list of others' suggested changes ("Show with this change"), also through `view.messages`
+- A post's text (button, running step, errors) is overridden through its `messages` (`DEFAULT_POST_MESSAGES` of `@stufftr/web/render`)
+- `DEFAULT_EDIT_MESSAGES`: the post card's Edit button and edit form (e.g. the note that a non-author's changes go out as a suggestion); set `post.messages` to override any of it
+- `DEFAULT_SUGGESTION_MESSAGES`: the card's list of others' suggested changes ("Show with this change"), also through `post.messages`
 - `DEFAULT_FEED_MESSAGES`: the feed's text (loading, empty); set `feed.messages` to override any of it
 
-**Publishing a submitted post yourself** (composer without `auto-publish`)
+**Publishing a post yourself** (`StrPost`'s `publisher`)
 
 - `runBeforePublish(manifest, formData, { pubkey, publish, choices? })`: runs the publish actions (e.g. the venue's wiki page; `publish` signs and publishes their events, each checked against the action's output contract first), returns `{ tags, formData }`: tags for the post, and the form data with each field's linked wiki page, to build the post again before signing
-- `withTags(bundle, tags)`: adds them to every event of the submitted bundle
+- `withTags(bundle, tags)`: adds them to every event of the post's bundle
 - `setConsentPolicy({ trusts(manifest, ref) })`: which manifests the app trusts; their settings that send data elsewhere (upload servers, search relays) start ticked.
   Default: none (a general app)
 - `setConsentMessages({ [settingId]: { label?, withheld?, disabled? } })`: the consent tickboxes' text
 - `runAfterPublish(manifest, formData, { pubkey, events })`: once the post is published, runs plugins' after-publish steps (e.g. the list field saving the venue to lists) with the form data `runBeforePublish` returned; returns the errors of those that failed
-- `extractPrefillFromEvent(event, manifest)`: an event's values as form data, to edit it in a composer (`prefill`, with the event's `dTag`)
+- `extractPrefillFromEvent(event, manifest)`: an event's values as form data (a `StrPost` in edit mode with the `event` reads them itself)
 - `rawEventData(event, relays?)`: what a post's "⋯" menu (`<str-post-menu>`) copies and shows: npub, kind, d tag, tags, naddr/nevent with relay hints, the relays it was found on (`relaysSeenOn(id)`), JSON, signature; `eventTitle(event)` a short name for lists (title, name, d tag or text)
 
 **Posts without the components** (see [@stufftr/posts](../posts/README.md))
@@ -407,7 +407,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
 - Pages of components (`dashboard`, #696): `<str-dashboard>`, `<str-dashboard-composer>`, `<str-render>`; `envelopeToEvent`, `eventToEnvelope`, `isPostType`, `loadForRender`, `loadManifestAt`, `fetchManifestAt`, `registerManifestAt`, and the components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see [PLUGINS.md](../../PLUGINS.md#components)); texts `DEFAULT_DASHBOARD_MESSAGES`, `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`
 - `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`); `deploySite(files, options)` (see `@stufftr/nsite`)
-- An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a manifest (in `<str-post-view>` and `<str-wiki-view>`, the list plugin's Save button) one at `event-header` with `matches` (see [PLUGINS.md](../../PLUGINS.md))
+- An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a manifest (in a post's card and the wiki page's header, the list plugin's Save button) one at `event-header` with `matches` (see [PLUGINS.md](../../PLUGINS.md))
 - `searchEntities`, `entityTypeAffixes`
 - `setEntityPageHref((entity, manifest) => href)`: where an entity's own page opens in your app; a post's view (`<str-wiki-entity-view>`, e.g. a gig's performers) links each page there ("Open page")
 - `entityJsonSchema(manifest)`, `resolveEntities(items, { entityManifest, relays })`: entities in form JSON (name and links) and their wiki pages, found by link (`#i`) or name; the others as unlinked values
@@ -447,7 +447,7 @@ These are re-exported from `@stufftr/signer` and are available from both the ESM
 
 ### Preloading a manifest (recommended)
 
-If your page programmatically inserts a `<str-post-composer>` (for example when using `innerHTML` or client-side rendering), preload the manifest first.
+If your page programmatically inserts a `<str-post-feed manifest-ref>` (for example when using `innerHTML` or client-side rendering), preload the manifest first.
 
 ESM example (recommended):
 
@@ -455,7 +455,7 @@ ESM example (recommended):
 <script type="module">
   import { fetchManifestByATag } from "https://stufftr-org.github.io/kit/stufftr.js";
 
-  // Optional: preload the manifest into the in-memory cache so the composer
+  // Optional: preload the manifest into the in-memory cache so the feed
   // can resolve it synchronously from `manifest-ref` when created.
   await fetchManifestByATag("30078:..." /* aTag */);
   document.body.appendChild(el);
@@ -468,7 +468,7 @@ IIFE/global example:
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 <script>
   const { fetchManifestByATag } = window.Stufftr;
-  // Optional: preload into the cache first so the composer reads it from cache.
+  // Optional: preload into the cache first so the feed reads it from cache.
   fetchManifestByATag("30078:...");
 </script>
 ```
@@ -499,7 +499,7 @@ Avoid loading both the ESM and IIFE bundles simultaneously.
   </head>
   <body>
     <h1>Compose a Post</h1>
-    <str-post-composer auto-publish></str-post-composer>
+    <str-post-form mode="compose"></str-post-form>
 
     <h2>Recent Posts</h2>
     <str-post-feed></str-post-feed>
@@ -552,7 +552,8 @@ Then open:
 
 ## PR Previews (nsite)
 
-`.github/workflows/pr-preview.yml` deploys (through `nsite-deploy.yml`, below) the same `.pages-local/` tree for every pull request as a named [nsite](https://github.com/nostr-protocol/nips/blob/master/5A.md) (d tag `pr-<number>`) and comments its URL on the PR. Pushes that change only Markdown files keep the current preview.
+`.github/workflows/pr-preview.yml` deploys (through `nsite-deploy.yml`, below) the same `.pages-local/` tree for every pull request as a named [nsite](https://github.com/nostr-protocol/nips/blob/master/5A.md) (d tag `pr-<number>`) and comments its URL on the PR.
+Pushes that change only Markdown files keep the current preview.
 Closing the PR replaces the preview with a "preview removed" page (relay.nsite.lol, which the nsite.lol gateway reads, ignores deletion requests) and deletes it on relays that accept deletions; the gateway may cache pages for up to an hour.
 It needs a key used only for previews: its signing secret (nsec or nbunksec) as the `NSITE_PREVIEW_SEC` secret, and its public key (npub or hex) as the `NSITE_PREVIEW_PUBKEY` variable; the workflow file lists the optional settings.
 PRs from forks get no preview.

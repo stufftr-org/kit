@@ -3,7 +3,7 @@
  *
  * A post's "⋯" menu (also a composer's, with only packages' items): copy the author's npub, the post's naddr or nevent (with the relays it was
  * found on) and its JSON, or open the raw-data panel (`rawEventData`, `@stufftr/posts`).
- * <str-post-view> shows it in every post's header; `hide-menu` there turns it off. A post in
+ * `StrPost`'s card shows it in every post's header; `hideParts` with `menu` turns it off. A post in
  * the test-mode log also gets "Publish for real", which opens <str-dry-run-publish>. Packages
  * add items of their own (`registerAction` at `event-menu`); "On this device" is one.
  * `no-<id>` on the menu or anything around it leaves an item out (`no-embed`, `no-local`).

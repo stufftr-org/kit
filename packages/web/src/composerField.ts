@@ -1,5 +1,5 @@
 /**
- * Standalone field rendering helpers for <str-post-composer>.
+ * Standalone field rendering helpers (the field frame, <str-post-fields>).
  *
  * Extracted from the composer class so the HTML / plugin-dispatch logic lives
  * in its own file, separate from lifecycle, state, and event publishing.

@@ -2,8 +2,8 @@
  * <str-post-card>: the frame `StrPost` draws around a post in view mode (#698, Q14): its author and
  * time, the private-space badge, the event's actions and the ⋯ menu in the header; the post's
  * fields (slotted: `StrPost`'s page) and its source; then its linked posts, the update comments
- * applied to it, others' suggested changes, the raw data and the Edit button. The card of
- * <str-post-view>, moved here with its modules (`viewActions`, `postMenu`, `viewLinked`, …).
+ * applied to it, others' suggested changes, the raw data and the Edit button (`viewActions`,
+ * `postMenu`, `viewLinked`, …).
  *
  * Takes `.event` (as shown, update comments applied) and `.original` (as published: the
  * suggestions and update comments are read from it), `.post` (its post type). Toggling a suggestion

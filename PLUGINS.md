@@ -412,7 +412,7 @@ const stop = onSignInNeeded((reason) => window.NostrBridge?.login());
 requestSignIn('upload'); // true when the app listens
 ```
 
-The media plugin asks when an upload server wants auth and no one is signed in (its message says "Sign in to upload …"), and `<str-post-composer auto-publish>` when publishing without a signer's pubkey.
+The media plugin asks when an upload server wants auth and no one is signed in (its message says "Sign in to upload …"), and `StrPost` when publishing without a signer's pubkey.
 
 ## Overriding a built-in plugin
 
@@ -483,7 +483,8 @@ interface FieldPlugin {
 
 ### In a group's table
 
-A [group](./MANIFEST.md#groups) in plain text writes each value as `serializeValue` does for a tag and reads it with `deserializeValue`; without them, objects are JSON. A plugin whose values should be readable there needs both.
+A [group](./MANIFEST.md#groups) in plain text writes each value as `serializeValue` does for a tag and reads it with `deserializeValue`; without them, objects are JSON.
+A plugin whose values should be readable there needs both.
 `pluginCells` (`@stufftr/plugins/cells`) passes them to `@stufftr/manifest/groupTable`.
 Consent settings of a group's fields are asked at the group; publish actions don't run in groups.
 
@@ -501,7 +502,7 @@ interface ConsentSetting {
 ```
 
 `@stufftr/plugins/consent` turns them into choices: `dataSettings(manifest)`, `settingChoices` (unticked for a manifest the app doesn't trust: `setConsentPolicy({ trusts })`), `withConsent(manifest, choices)` (the manifest with unticked settings withheld, and the fields that are off), `consentTicks` (the tickboxes, for `<str-tick-list>` of `@stufftr/ui`), `consentChoices` and `pickConsent` (every choice of a publish, steps included; remembered per manifest address and settings hash), `setConsentMessages` (translations by setting id).
-`<str-post-composer>` and `<str-wiki-composer>` show them next to Publish and at the field.
+`StrPost` (`<str-post-form>`) shows them next to Publish and at the field.
 The media plugin has `upload-servers` and `keep-location`, the profile plugin `search-relays`.
 
 ### Input Component Contract
@@ -547,7 +548,7 @@ if (parsed.success) {
 
 Both need the fields' plugins loaded: call `await loadFieldsFor(manifest)` (`@stufftr/plugins/fields`; `ensurePluginsForManifest` of `@stufftr/web` is the same) first.
 It loads the fields registered as stubs; composers do it themselves, but a schema built before any composer is shown would leave their fields out.
-`<str-wiki-view>` does too, so a page's Markdown text and hashtags show formatted.
+`StrPost` does too (also in `<str-wiki-page>`), so a page's Markdown text and hashtags show formatted.
 
 Fields get their schema from their plugin's `jsonSchema`; fields without a plugin (`text`, `textarea`, `number`, `select`) from their type (`string`, `number`, `boolean`, `enum`, or a list of them, `string[]`).
 A plugin without `jsonSchema` is left out: its value's shape isn't known.
@@ -572,7 +573,7 @@ For each target the newest registration wins, so an app can replace a package's.
 
 - `{ kinds }`: a domain package's element for events of its kinds, a custom element with an `address` property (`kind:pubkey:d-tag`) that loads and shows the event.
   A post linking such an event (`nostr:naddr…`) shows it in place of the link (`viewForKind(kind)`).
-  The wiki registers `<str-wiki-view>` for 30818, the list plugin `<str-list-view>` for 10003/30003.
+  The wiki registers `<str-wiki-page>` for 30818, the list plugin `<str-list-view>` for 10003/30003.
 - `{ link: (url) => boolean }`: an element for links in a post's text shown richer than a link, a custom element with a `url` property (`viewForLink(url)`).
   The links plugin registers `<str-embed>` for links with a player (YouTube, Spotify, SoundCloud…), so a comment's YouTube link shows its player.
 - `{ message }`: a chat's view of typed messages of that type, with `render(context)` making the element (`viewForMessage(type)`, see [In chats](#in-chats)).
@@ -610,7 +611,7 @@ Triggers, each with its own context (typed variants in `@stufftr/plugins/actions
   It publishes through `publish`, which checks each event against the action's registered output and the declaration's narrowing of it, both, **before** signing: an event outside them is never signed.
   `tagName` is its summary next to the publish button (`.field`, `.value`, `.input`, `.enabled` in; `str-value-changed`, `str-action-choice` out).
   `@stufftr/plugins/publish` runs them: `publishSteps`, `runBeforePublish`, `runAfterPublish`, `publishSummaries`, `contractPublish`.
-  Composers that publish themselves run them; apps that publish on `str-post-submit` / `str-wiki-submit` call `runBeforePublish` and `runAfterPublish`.
+  `publishPost` of `@stufftr/posts` (what `StrPost` publishes with) runs them; an app that publishes itself (`StrPost`'s `publisher`) calls `runBeforePublish` and `runAfterPublish`.
 - `resolve` (`ResolveAction`): `run({ value, field })` turns a value read from JSON into the field's value, with `suggestions` (see [form data as JSON](#a-posts-form-data-as-json)).
 - `completion` (`CompletionAction`): completions after `prefix` (e.g. `@` mentions) in the text the field is attached to: `run({ query, field })` gives `{ label, detail?, image?, insert, showAs? }`.
 - `paste`, `drop` (`TextEventAction`): on the text the field is attached to, e.g. a pasted photo's upload.
@@ -620,7 +621,7 @@ Places:
 - `field-toolbar` (`ToolbarAction`): `buttons(field)` in the toolbar of the text the field is attached to.
   FieldAction: `{ id, icon, label, onClick(ctx), setting?, runLabel?, onDropFiles?, dropLabel? }`; with a `setting` the button opens `<str-field-action-panel>` (a drop zone and a choice, e.g. the media plugin's photo quality).
 - `event-header`: a control shown with events made with the manifests `matches` accepts, a custom element with `target` (the event's address, e.g. `30818:<pubkey>:<d-tag>`, or its id) and `manifest` properties.
-  `<str-post-view>` (in its header), `<str-wiki-view>` (next to the title) and the venue view show them (`actionsFor('event-header', manifest)`); the list plugin's Save button, for manifests with `lists`, is one.
+  `StrPost`'s card (in its header), the wiki page's `StrWikiHeader` (next to the title) and the venue view show them (`actionsFor('event-header', manifest)`); the list plugin's Save button, for manifests with `lists`, is one.
 - `event-menu`: an item in posts' and the composer's "⋯" menu (`label`, `tagName`, `load?`, `attributes?`, `count?`) that opens a dialog with the element.
   From a post it gets the post as `event`; from a composer, `component: 'composer'` and `initial` (its post type).
   `count` shows a number after the label.
@@ -670,7 +671,7 @@ registerComponent({
 
 | Registered by | Ids |
 | --- | --- |
-| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-tab`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-gallery`, `str-composer` |
+| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-tab`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-gallery` (composing is `StrPost`'s, `str-post` with `postType`) |
 | `@stufftr/render/renderComponents` (contracts) and `@stufftr/web/components` (their elements) | `str-post` (`StrPost`, element `<str-post-form>`), `str-dashboard`, `str-aggregate` |
 | `@stufftr/web/built-in-fields` | The built-in inputs as fields: `text`, `number`, `select` (`options` `[{ value, label }]`), `checkbox` (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`); `BUILT_IN_FIELDS` |
 | `@stufftr/calendar/components` | `str-agenda`, `str-event` |
@@ -692,7 +693,6 @@ registerComponent({
 | `str-post` | A post's scope: its fields as children, and its contract: `rules` (names of the envelope's, or rules written whole), `output`, `publishFormats`, `actions`, `linkManifest`, `lists`, `listType`, `wikiConfig`, `constants`, `alt`; `postType` (a manifest's address: that post type's body); in view mode one post by `address`, with `thread`, `hideSections`, `relays`; event `submit` (runs `publish` unless `on.submit` says otherwise) | |
 | `str-aggregate` | `aggregate` (its numbers), `postType`, `manifests`, `links`, `authors`, `kinds`, `tags` (its own query for all of the source's posts), `maxEvents` (default 500; a count then shows as "500+"), `hideEmpty`, `relays`; view only | `result` (the numbers by `as`) |
 | `str-dashboard` | `src` (a page's address), `relays`: another page, with its own state | |
-| `str-composer` | `manifest` (address), `prefill`, `hideHeader`, `relays`; it publishes itself | |
 | `str-agenda` | `postType`, `manifests`, `links` (as `str-feed`), `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays`, `lockFilters`; view only; removable filters as `str-feed` | `from`, `view` |
 | `str-event`, `str-article` | `address`, `thread`, `relays` | |
 | `str-list-view` | `address`, `relays` | |
@@ -732,7 +732,7 @@ When a plugin reads a new prop, add it there.
 | `@stufftr/plugin-reference` | `reference` | `string[]` | URL/nostr reference list: an `https://` URL or a NIP-21 URI (`nostr:npub1…`, `nevent1…`, `naddr1…`, `note1…`) per item, written as `r`, `p`, `q` and `a` tags; auto-extracts from target field when `attachTo` is set (`referencesFromText`); a value stored as JSON before list types is read as a list (`referenceList`) |
 | `@stufftr/plugin-identifier` | `identifier` | `string` | External identifier (NIP-73 `i` tag), e.g. an ISBN, with an optional fixed prefix |
 | `@stufftr/list` | `list` | `string[]` | Pick lists (NIP-51 bookmark sets) to save the post's wiki entity (the `saveField` prop) or the post to, after publishing (its `list-save` field action, `afterPublish`); adds Save to events made with manifests that have `lists` (an action at `event-header`) |
-| `@stufftr/plugin-wiki-entity` | `entity` | `ref[]` | Search, pick and create wiki entities (NIP-54) in `<str-entity>`; links the post with an `a` tag. Its text is overridable through the `messages` property (`WikiEntityPickerMessages`, defaults in `DEFAULT_WIKI_ENTITY_PICKER_MESSAGES`) |
+| `@stufftr/plugin-wiki-entity` | `entity` | `ref[]` | Search, pick and create wiki entities (NIP-54) in `<str-entity>`; links the post with an `a` tag. Its text is overridable through the `messages` property (`WikiEntityMessages`, defaults in `DEFAULT_WIKI_ENTITY_MESSAGES`) |
 
 ## In chats
 

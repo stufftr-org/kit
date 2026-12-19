@@ -10,24 +10,22 @@
  *   4. On selection: runs resolver → creates WikiEntityData → dispatches 'str-value-changed'
  */
 
-import { isEnvelope } from '@stufftr/manifest/envelope';
-import { getManifest, registerManifest, resolveManifestRef } from '@stufftr/manifest/registered';
+import { getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import './entityView';
 import './pagePublish';
-import { DEFAULT_WIKI_RELAYS, defaultResolver, entityCreatorFor } from '@stufftr/wiki';
+import { DEFAULT_WIKI_RELAYS, defaultResolver } from '@stufftr/wiki';
 import type { CreatedEntity, WikiEvent } from '@stufftr/wiki';
 import { html, nothing } from 'lit';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { customElement, property, state } from 'lit/decorators.js';
-import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import '@stufftr/wiki/web';
 import '@stufftr/web/post';
-import type { Publisher } from '@stufftr/web/render';
+import { type Creating, creating, fillingPublisher, renderCreateBody } from './createDialog';
 import {
   type EntityTypeAffixes,
   type WikiEntityData,
-  type WikiEntityPickerConfig,
+  type WikiEntityConfig,
   createTarget,
   entityDataOf,
   entityPrefill,
@@ -38,19 +36,10 @@ import {
   takesSeveral,
   wikiEntityPickerPlugin,
 } from './core';
-import {
-  DEFAULT_WIKI_ENTITY_PICKER_MESSAGES,
-  type WikiEntityPickerMessages,
-} from './pickerMessages';
+import { DEFAULT_WIKI_ENTITY_MESSAGES, type WikiEntityMessages } from './pickerMessages';
 import { needsPageLinks, withPageLinks } from './eventLinks';
 import { renderModal } from './modal';
-import {
-  entityFromPageForm,
-  type PageForm,
-  pageTags,
-  plannedEntities,
-  withEntity,
-} from './pageDraft';
+import { entityFromPageForm, type PageForm, plannedEntities, withEntity } from './pageDraft';
 import { renderPlanned, renderResult } from './pickerResults';
 import { confirmMatch, rejectMatch } from './entityMatch';
 import { isShown, renderMatchActions, renderPickedChip } from './pickedChip';
@@ -77,7 +66,7 @@ export class StrEntity extends StrElement {
 
   /** Overrides for the picker's user-facing text (e.g. translations) */
   @property({ attribute: false })
-  messages?: Partial<WikiEntityPickerMessages>;
+  messages?: Partial<WikiEntityMessages>;
 
   @state() private _query = '';
   /** Resolved version of each matching entity and how many versions were found */
@@ -86,26 +75,17 @@ export class StrEntity extends StrElement {
   @state() private _previewDTag?: string;
   @state() private _searching = false;
   /** Entity being created in the dialog */
-  @state() private _creating?: {
-    manifest: NostrPostManifest;
-    /** Its post type for `StrPost`: the picker's `entityManifest` (an id or address) */
-    postType?: string;
-    prefill: Record<string, unknown>;
-    /** A plugin's create form for this type (e.g. venues from OpenStreetMap) */
-    creatorTag?: string;
-    /** The unlinked entity whose page this is: the created one takes its place */
-    replaces?: WikiEntityData;
-  };
+  @state() private _creating?: Creating;
   private _debounceTimer?: ReturnType<typeof setTimeout>;
 
   private _searchId = 0;
 
-  private get _m(): WikiEntityPickerMessages {
-    return { ...DEFAULT_WIKI_ENTITY_PICKER_MESSAGES, ...this.messages };
+  private get _m(): WikiEntityMessages {
+    return { ...DEFAULT_WIKI_ENTITY_MESSAGES, ...this.messages };
   }
 
-  private get _config(): WikiEntityPickerConfig {
-    return (this.field?.input as WikiEntityPickerConfig | undefined) ?? {};
+  private get _config(): WikiEntityConfig {
+    return (this.field?.input as WikiEntityConfig | undefined) ?? {};
   }
 
   private get _picked(): WikiEntityData[] {
@@ -246,15 +226,9 @@ export class StrEntity extends StrElement {
 
   /** Opens the create dialog for an unlinked entity, with its name and links */
   private _createFor(entity: WikiEntityData): void {
-    const manifest = getManifest(this._config.entityManifest);
-    if (!manifest) return;
-    this._creating = {
-      manifest,
-      postType: this._entityPostType(),
-      prefill: entity.prefill ?? entityPrefill(manifest, entity.displayName ?? ''),
-      creatorTag: entityCreatorFor(manifest)?.tagName,
-      replaces: entity,
-    };
+    const prefill = (manifest: NostrPostManifest) =>
+      entity.prefill ?? entityPrefill(manifest, entity.displayName ?? '');
+    this._creating = creating(this._config.entityManifest, prefill, entity) ?? this._creating;
   }
 
   private _renderPicked(entity: WikiEntityData) {
@@ -281,15 +255,8 @@ export class StrEntity extends StrElement {
       })
     );
     if (!proceed) return;
-    const manifest = getManifest(this._config.entityManifest);
-    if (manifest) {
-      this._creating = {
-        manifest,
-        postType: this._entityPostType(),
-        prefill: entityPrefill(manifest, this._query),
-        creatorTag: entityCreatorFor(manifest)?.tagName,
-      };
-    }
+    const prefill = (manifest: NostrPostManifest) => entityPrefill(manifest, this._query);
+    this._creating = creating(this._config.entityManifest, prefill) ?? this._creating;
   }
 
   /** The d-tag "+ Create" will produce, when the type adds a prefix/suffix */
@@ -326,41 +293,26 @@ export class StrEntity extends StrElement {
   }
 
   /** Select the entity a plugin's create form created or found */
-  private _onEntityCreated(e: CustomEvent<CreatedEntity>): void {
-    const { dTag, pubkey, displayName } = e.detail;
+  private _onEntityCreated({ dTag, pubkey, displayName }: CreatedEntity): void {
     const tags = [['d', dTag], ...(displayName ? [['title', displayName]] : [])];
     // Selected while _creating still says which unlinked entity it replaces
     this._onSelect({ kind: 30818, pubkey, tags, content: '', created_at: 0, id: '', sig: '' });
     this._creating = undefined;
   }
 
-  /** The entity type as `StrPost` draws it: its id or address, an inline envelope registered */
-  private _entityPostType(): string | undefined {
-    const ref = this._config.entityManifest;
-    if (typeof ref === 'string') return ref;
-    if (ref && isEnvelope(ref)) {
-      registerManifest(ref);
-      return ref.id;
-    }
-    return undefined;
-  }
-
   /** The dialog's `StrPost` "publishes" by handing its page to the picker (Q20 on #698) */
-  private readonly _fillPage: Publisher = async ({ post, values }) => {
-    this._onPageFilled({ event: { tags: pageTags(post, values) }, formData: values });
-    return { events: [], afterPublishErrors: [] };
-  };
+  private readonly _fillPage = fillingPublisher((form) => this._onPageFilled(form));
 
   /** The dialog's page, to publish with the post (`entityFromPageForm`): picked in its place */
   private _onPageFilled(form: PageForm): void {
-    const creating = this._creating;
-    if (!creating) return;
-    const entity = entityFromPageForm(creating.manifest, form, creating.replaces);
+    const dialog = this._creating;
+    if (!dialog) return;
+    const entity = entityFromPageForm(dialog.manifest, form, dialog.replaces);
     // Picked: the search that offered "+ Create" is done (#668)
     this._results = [];
     this._query = '';
     this._emit(
-      takesSeveral(this.field) ? withEntity(this._picked, entity, creating.replaces) : entity
+      takesSeveral(this.field) ? withEntity(this._picked, entity, dialog.replaces) : entity
     );
     this._creating = undefined;
   }
@@ -371,30 +323,17 @@ export class StrEntity extends StrElement {
   }
 
   private _renderCreateDialog() {
-    const creating = this._creating;
-    if (!creating) return nothing;
+    const dialog = this._creating;
+    if (!dialog) return nothing;
     return this._renderModal(
-      this._m.createDialogTitle(creating.manifest.metadata?.name),
-      creating.creatorTag
-        ? staticHtml`<${unsafeStatic(creating.creatorTag)}
-            .manifest=${creating.manifest}
-            .query=${this._query}
-            .relays=${this._relays}
-            @wiki-entity-created=${(e: CustomEvent<CreatedEntity>) => this._onEntityCreated(e)}
-          ></${unsafeStatic(creating.creatorTag)}>`
-        : html`
-        <str-post-form
-          mode="compose"
-          .postType=${creating.postType}
-          .values=${creating.prefill}
-          .relays=${this._relays}
-          .drafts=${false}
-          .schedule=${false}
-          .hideParts=${['menu']}
-          .messages=${{ publish: this._m.addWithPost }}
-          .publisher=${this._fillPage}
-        ></str-post-form>
-      `,
+      this._m.createDialogTitle(dialog.manifest.metadata?.name),
+      renderCreateBody(dialog, {
+        query: this._query,
+        relays: this._relays,
+        publishLabel: this._m.addWithPost,
+        publisher: this._fillPage,
+        onCreated: (created) => this._onEntityCreated(created),
+      }),
       () => {
         this._creating = undefined;
       }
@@ -405,18 +344,19 @@ export class StrEntity extends StrElement {
   private _renderPreview() {
     const dTag = this._previewDTag;
     if (!dTag) return nothing;
-    // Unknown types: <str-wiki-view> shows the article text (STANDARD_WIKI_MANIFEST)
-    const manifest = getManifest(this._config.entityManifest);
+    // Unknown types: the page's own post type, else the standard wiki type (its article text)
+    const ref = this._config.entityManifest;
+    const postType = typeof ref === 'string' && getManifest(ref) ? ref : undefined;
     // A picked entity whose page was found automatically: the user says whether it's theirs
     const found = this._picked.find((e) => !e.unlinked && e.dTag === dTag);
     return this._renderModal(
       dTag,
       html`
-        <str-wiki-view
-          .manifest=${manifest}
+        <str-wiki-page
+          .postType=${postType}
           .entityId=${dTag}
           .relays=${this._relays}
-        ></str-wiki-view>
+        ></str-wiki-page>
         ${renderMatchActions(found, {
           messages: this._m,
           onConfirm: () => found && this._settleMatch(found, confirmMatch(found)),

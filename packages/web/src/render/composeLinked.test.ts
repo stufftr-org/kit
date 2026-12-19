@@ -68,7 +68,7 @@ async function settle(...elements: Array<{ updateComplete: Promise<unknown> }>):
 }
 
 describe('composeLinked in <str-compose-linked>', () => {
-  it("opens the post type's composer: its field links the viewed post, the venue an `a` tag", async () => {
+  it('opens StrPost composing the post type: its field links the viewed post, the venue an `a` tag', async () => {
     registerManifest(media);
     const frame = document.createElement('str-compose-linked') as StrComposeLinked;
     const render = document.createElement('str-render') as StrRender;
@@ -87,17 +87,17 @@ describe('composeLinked in <str-compose-linked>', () => {
     const dialog = frame.shadowRoot?.querySelector('str-dialog');
     expect(dialog?.hasAttribute('open')).toBe(true);
     expect(dialog?.getAttribute('heading')).toBe('Add: Photo');
-    const composer = frame.shadowRoot?.querySelector('str-post-composer') as
-      | (HTMLElement & { manifest?: NostrPostManifest; prefill?: Record<string, unknown> })
+    const composer = frame.shadowRoot?.querySelector('str-post-form') as
+      | (HTMLElement & { postType?: string; values?: Record<string, unknown> })
       | null;
-    expect(composer?.manifest?.id).toBe('linked-media-v1');
-    expect(composer?.prefill).toEqual({ event: [address] });
+    expect(composer?.postType).toBe('linked-media-v1');
+    expect(composer?.values).toEqual({ event: [address] });
     const also = frame.shadowRoot?.querySelector<HTMLInputElement>('.also input');
     expect(also?.checked).toBe(true);
     expect((composer as { extraTags?: string } | null)?.extraTags).toBe(`a:${venue}`);
     also?.click();
     await settle(frame);
-    const after = frame.shadowRoot?.querySelector('str-post-composer') as { extraTags?: string };
+    const after = frame.shadowRoot?.querySelector('str-post-form') as { extraTags?: string };
     expect(after.extraTags).toBeUndefined();
     frame.remove();
   });

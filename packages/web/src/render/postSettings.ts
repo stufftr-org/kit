@@ -1,7 +1,7 @@
 /**
  * What a `StrPost` element adds to publishing its post (#698, Q14): its `format`, `replyTo` and,
  * editing an addressable event, that event's `d` tag (a new version of it), over the app's
- * `<str-render>` settings; and where it goes, as <str-post-composer>'s did (`publishOrQueue`): its
+ * `<str-render>` settings; and where it goes (`publishOrQueue`): its
  * private `space` (the chosen one, else a private post's when replying to it), else the outbox
  * when it is timed (`sendAt`) or its files upload later, else the relays.
  */

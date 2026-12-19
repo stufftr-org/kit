@@ -41,8 +41,7 @@ Start with simple post creation and viewing, then scale up to manifest-driven st
                  │
     ┌────────────▼──────────────────┐
     │ @stufftr/web               │  (Lit Web Components)
-    │ <str-post-composer>         │
-    │ <str-post-view>             │
+    │ <str-post-form> (StrPost)     │
     │ <str-post-feed>             │
     └────────────┬──────────────────┘
                  │
@@ -65,19 +64,16 @@ Start with simple post creation and viewing, then scale up to manifest-driven st
     │ @stufftr/core              │  (Zero Dependencies)
     │ Nostr events, NIP helpers     │
     └───────────────────────────────┘
+```
 
 ### Manifest fetching
 
 - Manifest resolution and relay fetch logic lives in `@stufftr/signer`.
-- There is a single centralized, cached helper `fetchManifestByATag` that consumer
-  components (`view`, `composer`, `feed`) use to resolve an `a` tag (NIP-01 format
-  for NIP-78 manifests). The helper deduplicates in-flight requests and optionally
-  falls back to querying by `d` tag across authors (configurable via `fallbackToD`).
-- `fetchManifestForEvent` finds the manifest a post or wiki page was made with: its `a` address,
-  else by its manifest label (see [MANIFEST.md](./MANIFEST.md#which-manifest-an-event-was-made-with)).
+- There is a single centralized, cached helper `fetchManifestByATag` that consumer components (`feed`, post lookups) use to resolve an `a` tag (NIP-01 format for NIP-78 manifests).
+  The helper deduplicates in-flight requests and optionally falls back to querying by `d` tag across authors (configurable via `fallbackToD`).
+- `fetchManifestForEvent` finds the manifest a post or wiki page was made with: its `a` address, else by its manifest label (see [MANIFEST.md](./MANIFEST.md#which-manifest-an-event-was-made-with)).
 
 This keeps relay I/O in one place and avoids duplicate network requests.
-```
 
 ### Packages & Plugins Status
 
@@ -94,7 +90,7 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 | **@stufftr/embed**   | 🚧 **In progress** | Any component as a copy-paste snippet or a page to share — [README](./packages/embed/README.md) |
 | **@stufftr/nsite**   | 🚧 **In progress** | Static sites on Nostr (NIP-5A), deployed from the browser — [README](./packages/nsite/README.md) |
 | **@stufftr/pwa**     | 🚧 **In progress** | Installable apps: manifest from the tokens, service worker (offline, shares from other apps), install, update and offline elements, Vite plugin — [README](./packages/pwa/README.md) |
-| **@stufftr/web**     | ✅ **Complete** | Lit web components (composer, view, feed)                             |
+| **@stufftr/web**     | ✅ **Complete** | Lit web components (`StrPost`, feed)                             |
 | **@stufftr/react**   | ✅ **Complete** | React hooks + wrapper components                                      |
 | **@stufftr/cdn**     | ✅ **Complete** | Single-file CDN bundle (ESM + IIFE, no npm required)                  |
 | **plugin-stars**        | ✅ **Complete** | Star rating (1-5 scale, customizable)                                 |
@@ -297,7 +293,7 @@ The fastest way to get started — add one script tag:
   </head>
   <body>
     <h1>Create a Post</h1>
-    <str-post-composer auto-publish></str-post-composer>
+    <str-post-form mode="compose"></str-post-form>
   </body>
 </html>
 ```
@@ -308,7 +304,7 @@ Or use the IIFE build for older browsers:
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 ```
 
-**📦 What's included:** All web components (`<str-post-composer>`, `<str-post-view>`, `<str-post-feed>`) + all 6 plugins are automatically registered.
+**📦 What's included:** All web components (`<str-post-form>`, `<str-post-feed>`, …) + all 6 plugins are automatically registered.
 [Full CDN docs →](./packages/cdn/README.md)
 
 ---
@@ -324,7 +320,7 @@ Or use the IIFE build for older browsers:
     </script>
   </head>
   <body>
-    <str-post-composer></str-post-composer>
+    <str-post-form mode="compose"></str-post-form>
   </body>
 </html>
 ```
@@ -332,7 +328,7 @@ Or use the IIFE build for older browsers:
 ### React
 
 ```tsx
-import { NostrPostComposer, useNostrAuth } from "@stufftr/react";
+import { StrPost, useNostrAuth } from "@stufftr/react";
 
 export default function App() {
   const { pubkey, login } = useNostrAuth();
@@ -340,7 +336,7 @@ export default function App() {
   return !pubkey ? (
     <button onClick={login}>Login with Nostr</button>
   ) : (
-    <NostrPostComposer pubkey={pubkey} />
+    <StrPost mode="compose" />
   );
 }
 ```
@@ -388,8 +384,8 @@ const stars = getField("stars");
 Universal Web Components that work in any framework or vanilla HTML.
 
 ```html
-<str-post-composer></str-post-composer>
-<str-post-view></str-post-view>
+<str-post-form mode="compose"></str-post-form>
+<str-post-form mode="view" address="30023:<pubkey>:<d-tag>"></str-post-form>
 <str-post-feed></str-post-feed>
 ```
 
@@ -400,36 +396,25 @@ Built-in plugin loading:
 - Built-in plugin ids supported automatically: `media`, `hashtag`, `stars`, `geo`, `date`, `profile`, `embed`, `venue`, `markdown`, `list`.
 - You only need manual plugin imports for custom or external plugin packages.
 
-Default behavior when no `manifest` is provided:
-
-- `str-post-composer` uses `STANDARD_KIND1_POST_MANIFEST`
-- `str-post-view` uses `STANDARD_KIND1_POST_MANIFEST`
-
+`<str-post-form>` is `StrPost`: it composes, edits and shows posts (`mode`: `compose`, `edit`, `view`; see [its docs](./packages/web/README.md#str-post-form)).
+Composing with no `postType`, no `event` and nothing placed inside, it writes a kind 1 note; an event that names no post type is shown with its kind's (the standard kind 1 post type for notes).
 This means text, media (`r` tags), and hashtags (`t` tags) render out of the box for standard kind 1 posts.
 
-`<str-post-view>` shows a note's text the way other Nostr clients do: links, images and videos (by file extension or the event's `imeta` tags), `#hashtags` and `nostr:` references in place; `nostr:npub…` / `nostr:nprofile…` mentions show the person's name once their profile loads.
-Tag values the text already shows (`r` URLs, `t` hashtags) aren't repeated below it.
+A note's text shows the way other Nostr clients do (`<str-note-text>`): links, images and videos (by file extension or the event's `imeta` tags), `#hashtags` and `nostr:` references in place; `nostr:npub…` / `nostr:nprofile…` mentions show the person's name once their profile loads.
 `nostr-link-base` (default `https://njump.me/`) sets where `nostr:` references link to.
 
-`<str-post-composer>` extended reply context API:
+Reply context: `replyTo` (`{ replyToEventId, replyToPubkey, rootEventId, rootPubkey, rootAddress }`; an addressable root makes the reply a NIP-22 comment, kind 1111, naming it by address), `show-reply-target` to show it, `editable-reply-target` to edit it.
+`hideParts` leaves out parts, e.g. `header` (the post type's name and description) and `menu` (the "⋯" menu: what's on this device, Embed / Share).
 
-- `reply-to-event-id`, `reply-to-pubkey`, `root-event-id`, `root-pubkey`, `root-address` (an addressable root: the reply is a NIP-22 comment, kind 1111, naming it by address)
-- `show-reply-target` to show current reply target (event ids and pubkeys; hidden otherwise)
-- `hide-header` to leave out the manifest's name and description (`<str-post-feed>`'s reply box does, with the send button `FeedMessages.sendComment`, "Comment", and no "Publish at")
-- `hide-menu` to leave out the "⋯" menu in its header (what's on this device, Embed / Share)
-- `editable-reply-target` to allow editing reply target directly in the composer
-
-`<str-post-composer>` submit feedback: next to the submit button it shows the running step (publishing linked pages such as a venue's wiki page, then signing and publishing the post, and "waiting for your signer to approve" while a signature is pending), the fields that failed validation (the first one is scrolled into view) and why a submit failed (also dispatched as `str-post-error`).
-Publish hooks that take longer than 90 s fail the submit.
-After the post is out, plugins' after-publish steps run (e.g. saving its venue to lists); one that fails is shown next to the button but doesn't undo the post.
+Its button publishes with `publishPost` of `@stufftr/posts` (plugins' publish hooks included); an app that wants the unsigned event or to publish itself sets `publisher`.
+While publishing it shows the running step (uploads, linked pages such as a venue's wiki page, signing, and "waiting for your signer to approve" while a signature is pending) and the fields that failed validation.
+Publish hooks that take longer than 90 s fail the publish.
+After the post is out, plugins' after-publish steps run (e.g. saving its venue to lists); one that fails shows as "Published, but: …" and doesn't undo the post.
 A publish format with `kinds: []` publishes no post, only the plugins' steps ("Done!").
-The text, the `@` mention list's "Searching…" and "Nothing found" included, comes from `messages` (`ComposerMessages`, defaults in `DEFAULT_COMPOSER_MESSAGES`), which apps can override, e.g. for translations.
+Events: `str-post-published` (`{ events, afterPublishErrors }`), `str-post-queued`, `str-post-status`, `str-state-change`.
 
-`<str-post-view>` metadata visibility defaults:
-
-- Technical metadata is hidden by default (`show-kind=false`, `show-tags=false`)
-- Enable manifest/debug mode with `show-kind` and/or `show-tags`
-- Author name/avatar still render by default when profile metadata is available
+In view mode technical metadata is hidden by default; `show-kind` and/or `show-tags` show it.
+Author name and avatar render when profile metadata is available.
 
 `<str-post-feed>` interaction API:
 
@@ -452,22 +437,21 @@ React hooks and components for Next.js/React apps.
 
 ```tsx
 import {
-  NostrPostComposer,
+  StrPost,
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
 
 function App() {
   const { pubkey, login } = useNostrAuth();
-  return <NostrPostComposer pubkey={pubkey} />;
+  return <StrPost mode="compose" />;
 }
 ```
 
 `@stufftr/react` wrappers expose the same interaction capabilities as web components:
 
 - `NostrPostFeed`: `commentsEnabled`, `reactionsEnabled`, `commentManifest`, `reactionOptions`
-- `NostrPostView`: `showKind`, `showTags` (technical metadata off by default in view)
-- `NostrPostComposer`: reply-target properties via web-component attributes/properties
+- `StrPost`: the element's properties as props (`mode`, `postType`, `event`, `replyTo`, `showKind`, `showTags`, …), its events as `onPublished`, `onQueued`, `onStatus`, `onStateChange`
 
 `useNostrPublish()` defaults to `STANDARD_KIND1_POST_MANIFEST` when `manifest` is omitted.
 
@@ -523,7 +507,7 @@ Single-file CDN bundle with all components and plugins — no npm required.
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 
 <!-- Use components -->
-<str-post-composer auto-publish></str-post-composer>
+<str-post-form mode="compose"></str-post-form>
 ```
 
 **Bundle size:** ~1.2 MB raw / under 400 KB gzipped

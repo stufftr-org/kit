@@ -31,7 +31,6 @@ type Tags =
   | 'str-post-storage'
   | 'str-post-sync'
   | 'str-post-update'
-  | 'str-wiki-view'
   | 'str-embed';
 
 type NostrPostElements = { [Tag in Tags]: ElementProps<HTMLElementTagNameMap[Tag]> };

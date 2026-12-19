@@ -1,5 +1,5 @@
 /**
- * The parts of a composed `StrPost` moved from <str-post-composer> (#698, Q14): the publish format
+ * The parts of a composed `StrPost` (#698, Q14): the publish format
  * picker of its post type's `StrPost` (when it has more than one format to pick), and the reply
  * context panel (`show-reply-target`, `editable-reply-target`) above the post type it draws
  */

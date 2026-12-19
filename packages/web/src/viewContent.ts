@@ -1,5 +1,5 @@
 /**
- * Note text for <str-post-view>: links, images, videos, #hashtags and `nostr:`
+ * Note text in `StrPost`'s card: links, images, videos, #hashtags and `nostr:`
  * references in place, the way other Nostr clients show a kind 1 note.
  */
 

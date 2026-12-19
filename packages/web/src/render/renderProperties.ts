@@ -1,0 +1,49 @@
+/**
+ * @stufftr/web/render - Setting a drawn element's properties in <str-render>: its resolved props
+ * as the component maps them, the field's checks and errors, written only when they changed
+ */
+
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { elementProperties, type RenderMode } from '@stufftr/render/components';
+import type { ResolvedElement } from '@stufftr/render/resolve';
+import { sameValue, setAttribute } from './renderDom';
+import { fieldChecks, fieldErrors } from './renderPost';
+import type { Drawn } from './renderTypes';
+
+export interface PropertiesContext {
+  mode: RenderMode;
+  /** The loader's post, whose rules a field's `rule` checks name */
+  post?: NostrPostManifest;
+  /** What publishing refused, by element id */
+  refused?: Readonly<Record<string, string>>;
+  /** The field's entry in the loader's field list */
+  field?: PostField;
+}
+
+/** Sets the element's properties and attributes that changed; registers a field's checks */
+export function setElementProperties(
+  element: Element,
+  drawn: Drawn,
+  resolved: ResolvedElement,
+  context: PropertiesContext
+): void {
+  const { runtime, component } = drawn;
+  const valuePath = resolved.bindings.value;
+  const checks = fieldChecks(valuePath, resolved.element.props, context.post);
+  if (valuePath !== undefined && checks) runtime.registerField(valuePath, { checks });
+  const errors = fieldErrors(runtime, valuePath, context.refused?.[resolved.id]);
+  const properties = elementProperties(component, resolved.props, {
+    id: resolved.id,
+    mode: context.mode,
+    state: runtime.state(),
+    ...(errors.length > 0 ? { errors } : {}),
+    ...(context.field ? { field: context.field } : {}),
+  });
+  const attributes = new Set(component.attributes ?? []);
+  for (const [name, value] of Object.entries(properties)) {
+    if (drawn.given.has(name) && sameValue(drawn.given.get(name), value)) continue;
+    drawn.given.set(name, value);
+    if (attributes.has(name)) setAttribute(element, name, value);
+    else Reflect.set(element, name, value);
+  }
+}

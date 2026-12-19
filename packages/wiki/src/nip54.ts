@@ -47,7 +47,7 @@ export const DEFAULT_WIKI_RELAYS = [
 
 /**
  * Generic wiki post type: just the article text. Used to show any wiki entity when its own post
- * type isn't known (the wiki counterpart of `STANDARD_KIND1_POST_ENVELOPE`); <str-wiki-view> falls
+ * type isn't known (the wiki counterpart of `STANDARD_KIND1_POST_ENVELOPE`); `StrPost` falls
  * back to it. `STANDARD_WIKI_MANIFEST` is its post, as headless code reads it.
  */
 /** Where a wiki part reads its page: the viewed page's address */

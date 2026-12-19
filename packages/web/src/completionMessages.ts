@@ -1,6 +1,6 @@
 /**
  * User-facing text of <str-completing-textarea> (suggestions while typing, e.g. `@` mentions),
- * with English defaults. The composer's `messages` override it (ComposerMessages extends it).
+ * with English defaults. A field's `completionMessages` override it.
  */
 
 export interface CompletionMessages {

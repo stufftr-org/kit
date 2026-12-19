@@ -1,10 +1,11 @@
 /**
- * @stufftr/web - Linked event rendering helpers for <str-post-view>
+ * @stufftr/web - Linked event rendering helpers for `StrPost`'s card
  *
  * Pure functions that render linked events (e.g. NIP-78 structured data)
  * using manifest field definitions and plugin view components.
  */
 
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import {
@@ -21,7 +22,6 @@ import type { FieldPlugin } from '@stufftr/plugins/types';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
-import type { DisplayableEvent } from './view';
 
 type RegisteredPlugin = FieldPlugin;
 

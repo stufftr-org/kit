@@ -1,8 +1,7 @@
 /**
  * @stufftr/react - React wrappers of the registered components (#698, Q14) and of the elements
  * that draw a manifest's spec: each loads its element on first use and takes the element's
- * properties as props (`strComponent`). `StrPost` replaces `NostrPostComposer` and
- * `NostrPostView`.
+ * properties as props (`strComponent`). `StrPost` composes, edits and shows posts.
  */
 
 import type { StrButton as StrButtonElement } from '@stufftr/ui/web/button';

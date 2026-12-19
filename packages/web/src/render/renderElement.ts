@@ -14,11 +14,10 @@
  */
 
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
-import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { publishPost, standardsWarnings, postValues as stateValues } from '@stufftr/posts';
 import {
   type ComponentLookup,
-  elementProperties,
   outputValue,
   type RenderComponent,
   type RenderMode,
@@ -53,17 +52,11 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import type { Publisher, PublishSettings } from './postEvents';
-import { placeNodes, sameValue, setAttribute } from './renderDom';
+import { placeNodes } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart } from './renderParts';
-import {
-  eventBindings,
-  fieldChecks,
-  fieldErrors,
-  loadedField,
-  type PublishRun,
-  runPublish,
-} from './renderPost';
+import { eventBindings, loadedField, type PublishRun, runPublish } from './renderPost';
+import { type PropertiesContext, setElementProperties } from './renderProperties';
 import { renderStyles } from './renderStyles';
 import '@stufftr/ui/web/dialog';
 import { composeLinkedHandler } from './composeLinked';
@@ -341,16 +334,23 @@ export class StrRender extends StrElement {
     this._listenTo(element, drawn);
     // The root post's fields are the loader's (a group's with its rows)
     const root = field && runtime === this._runtime;
-    this._setProperties(
-      element,
-      drawn,
-      resolved,
-      root ? loadedField(this.post, placed.id) : undefined
-    );
+    setElementProperties(element, drawn, resolved, this._context(runtime, root, placed.id));
     // A field's children are its own (a group draws its rows)
     const inner = component.field ? undefined : this._inner(walk, component, placed, key);
     this._place(element, inner ? this._children(inner, resolved, key) : []);
     return element;
+  }
+
+  /** What setting an element's properties needs: the mode, the post, its refusals, the field */
+  _context(runtime: RenderRuntime, root: boolean | undefined, id: string): PropertiesContext {
+    const loaded = root ? loadedField(this.post, id) : undefined;
+    const refused = this._postErrors.get(runtime);
+    return {
+      mode: this._mode,
+      ...(this.post ? { post: this.post } : {}),
+      ...(refused ? { refused } : {}),
+      ...(loaded ? { field: loaded } : {}),
+    };
   }
 
   /** The component of an element's type, unless it isn't drawn in this mode; an unknown type is an issue */
@@ -421,34 +421,6 @@ export class StrRender extends StrElement {
     const created = document.createElement(tag);
     this._elements.set(key, created);
     return created;
-  }
-
-  /** Sets the element's properties and attributes that changed; registers a field's checks */
-  _setProperties(
-    element: Element,
-    drawn: Drawn,
-    resolved: ResolvedElement,
-    field?: PostField
-  ): void {
-    const { runtime, component } = drawn;
-    const valuePath = resolved.bindings.value;
-    const checks = fieldChecks(valuePath, resolved.element.props, this.post);
-    if (valuePath !== undefined && checks) runtime.registerField(valuePath, { checks });
-    const errors = fieldErrors(runtime, valuePath, this._postErrors.get(runtime)?.[resolved.id]);
-    const properties = elementProperties(component, resolved.props, {
-      id: resolved.id,
-      mode: this._mode,
-      state: runtime.state(),
-      ...(errors.length > 0 ? { errors } : {}),
-      ...(field ? { field } : {}),
-    });
-    const attributes = new Set(component.attributes ?? []);
-    for (const [name, value] of Object.entries(properties)) {
-      if (drawn.given.has(name) && sameValue(drawn.given.get(name), value)) continue;
-      drawn.given.set(name, value);
-      if (attributes.has(name)) setAttribute(element, name, value);
-      else Reflect.set(element, name, value);
-    }
   }
 
   /** Puts `nodes` in `parent` in order, removing the elements drawn there before and not now */

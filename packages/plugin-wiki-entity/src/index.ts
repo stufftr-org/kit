@@ -21,14 +21,14 @@ export {
   takesSeveral,
   wikiEntityPickerPlugin,
   type WikiEntityData,
-  type WikiEntityPickerConfig,
+  type WikiEntityConfig,
 } from './core';
 
 export { type EntityPageHref, entityPageHref, setEntityPageHref } from './entityPageHref';
 export {
-  DEFAULT_WIKI_ENTITY_PICKER_MESSAGES,
+  DEFAULT_WIKI_ENTITY_MESSAGES,
   DEFAULT_WIKI_ENTITY_VIEW_MESSAGES,
-  type WikiEntityPickerMessages,
+  type WikiEntityMessages,
   type WikiEntityViewMessages,
 } from './pickerMessages';
 export {

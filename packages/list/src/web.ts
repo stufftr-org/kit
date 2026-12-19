@@ -4,7 +4,7 @@
  * <str-list-save> saves something to the user's lists; <str-list-view> shows lists;
  * <str-list-input> is the list field's input (`uiPlugin: "list"`). Importing this entry
  * registers the field plugin and adds Save to events made with manifests that have `lists`
- * (<str-post-view>, <str-wiki-view>, the venue view: `registerAction` at `event-header`).
+ * (`StrPost`'s card, a wiki page's header, the venue view: `registerAction` at `event-header`).
  */
 
 import { listFieldPlugin } from './listField';

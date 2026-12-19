@@ -1,5 +1,5 @@
 /**
- * @stufftr/web - Styles for <str-post-view>
+ * @stufftr/web - Styles for `StrPost`'s card
  */
 
 import { css } from 'lit';

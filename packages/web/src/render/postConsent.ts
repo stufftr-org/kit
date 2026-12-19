@@ -1,5 +1,5 @@
 /**
- * What the author agrees to in `StrPost` (#698, Q14; #598), as in <str-post-composer>: next to
+ * What the author agrees to in `StrPost` (#698, Q14; #598): next to
  * Publish, the summaries of the actions that sign events of their own and the tickboxes of the
  * post type's settings that send data elsewhere (`renderPublishConsent`); at a field, its
  * settings that send data before Publish (`renderFieldConsent`). Publishing runs with the choices

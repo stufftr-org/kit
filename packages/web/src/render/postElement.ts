@@ -215,8 +215,8 @@ export class StrPostForm extends StrElement {
 
   /** What the status line says */
   _said(status: PostStatusDetail | undefined): string | undefined {
-    if (status?.state === 'published') return this._m.published;
-    if (status?.state === 'publishing') return this._m.publishing;
+    if (status?.state === 'published') return status.message ?? this._m.published;
+    if (status?.state === 'publishing') return status.message ?? this._m.publishing;
     if (status?.state === 'queued')
       return status.sendAt === undefined
         ? this._m.queued

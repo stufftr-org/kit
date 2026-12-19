@@ -108,6 +108,7 @@ Create `lib/manifests.ts`:
 import type { Envelope } from "@stufftr/manifest/envelope";
 import { builtInPost } from "@stufftr/manifest/envelopeLoader";
 import { envelopeToEvent } from "@stufftr/manifest/envelopeNostr";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
 const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
 
@@ -175,14 +176,17 @@ export const venueReviewEnvelope: Envelope = {
   ],
 };
 
-// What the composer and view take: the post
+// StrPost takes the post type by id: known to the app without relays
+registerEnvelope(venueReviewEnvelope);
+
+// What the feed takes: the post
 export const venueReviewManifest = builtInPost(venueReviewEnvelope);
 
 // Public manifest event (shared definition): kind 30078, d tag "stufftr:venue-review-osm-v1"
 export const manifestInfoEvent = envelopeToEvent(venueReviewEnvelope);
 ```
 
-The title is filled in by the app: give the composer `readonlyFields={["venueName"]}` so authors don't change it.
+The title is filled in by the app: give `StrPost` `readonlyFields={["venueName"]}` so authors don't change it.
 
 ### Create Review Page
 
@@ -192,8 +196,8 @@ Create `app/review/create/page.tsx`:
 "use client";
 
 import { useNostrAuth } from "@stufftr/react";
-import { NostrPostComposer } from "@stufftr/react";
-import { venueReviewManifest } from "@/lib/manifests";
+import { StrPost } from "@stufftr/react";
+import { venueReviewEnvelope } from "@/lib/manifests";
 
 // CRITICAL: Import plugins to register them
 import "@stufftr/plugin-venue";
@@ -225,25 +229,19 @@ export default function CreateReview() {
     <div className="max-w-4xl mx-auto p-4">
       <h1>Review a Venue</h1>
 
-      <NostrPostComposer
-        pubkey={pubkey}
-        manifest={venueReviewManifest}
+      <StrPost
+        mode="compose"
+        postType={venueReviewEnvelope.id}
         relays={[
           "wss://relay.damus.io",
           "wss://relay.primal.net",
           "wss://nostr.wine",
         ]}
-        manifestRef={{
-          kind: 30078,
-          dTag: "venue-review-osm-v1",
-        }}
-        onPublish={(events) => {
-          console.log("Review published!", events);
+        onPublished={(e) => {
+          const { events, afterPublishErrors } = e.detail;
+          console.log("Review published!", events, afterPublishErrors);
           // Redirect to review
           // window.location.href = `/review/${events[0].id}`;
-        }}
-        onError={(error) => {
-          console.error("Error publishing:", error);
         }}
       />
     </div>
@@ -259,9 +257,9 @@ Create `app/review/[eventId]/page.tsx`:
 "use client";
 
 import { useEffect, useState } from "react";
-import { NostrPostView } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 import { fetchEvents } from "@stufftr/signer";
-import { venueReviewManifest } from "@/lib/manifests";
+import { venueReviewEnvelope } from "@/lib/manifests";
 
 // Import plugins
 import "@stufftr/plugin-venue";
@@ -317,9 +315,10 @@ export default function ReviewPage({
 
   return (
     <div className="max-w-4xl mx-auto p-4">
-      <NostrPostView
+      <StrPost
+        mode="view"
         event={event}
-        manifest={venueReviewManifest}
+        postType={venueReviewEnvelope.id}
         relays={["wss://relay.damus.io", "wss://relay.primal.net"]}
       />
     </div>
@@ -587,12 +586,9 @@ await publishEvent(signed, ["wss://relay.damus.io"]);
 **How to use:**
 
 ```typescript
-// No manifestRef in composer - manifest stays local only
-<NostrPostComposer
-  pubkey={pubkey}
-  manifest={venueReviewManifest}
-  // No manifestRef prop
-/>
+// The post type by an id registered in the app (registerEnvelope), not a published address:
+// the manifest stays local, and the events published don't link it
+<StrPost mode="compose" postType={venueReviewEnvelope.id} />
 
 // Events stored on Nostr, manifest definition stays on your server
 ```

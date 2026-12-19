@@ -1,7 +1,7 @@
 /**
  * @stufftr/cdn - base: the components and logic every page needs
  *
- * <str-post-composer>, <str-post-view>, <str-post-feed>, <str-post-address>, the outbox
+ * `StrPost` (<str-post-form>), <str-post-feed>, <str-post-address>, the outbox
  * and the design system, for kind-1 notes and NIP-78 manifest posts. Field plugins load when a
  * manifest uses one (their own files in the split build). Re-exports core, signer, posts, web,
  * ui and outbox for programmatic use.
@@ -376,11 +376,9 @@ export {
   type ActivityMessages,
   addFilesToComposer,
   applyPreset,
-  type ComposerMessages,
   type ComposerOutboxDefaults,
   composerDefaults,
   DEFAULT_ACTIVITY_MESSAGES,
-  DEFAULT_COMPOSER_MESSAGES,
   DEFAULT_DRY_RUN_PUBLISH_MESSAGES,
   DEFAULT_EDIT_MESSAGES,
   DEFAULT_FEED_MESSAGES,

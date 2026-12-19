@@ -19,6 +19,14 @@ export interface RenderMessages {
   checkFields: string;
   /** A post with no post type to publish (its fields weren't loaded) */
   noPost: string;
+  /** While publishing waits for the signer to approve */
+  stepSigning: string;
+  /** Published nothing but its steps (a format without kinds, e.g. "Save") */
+  doneWithoutPost: string;
+  /** Published, but after-publish steps failed */
+  afterPublishFailed: (errors: string[]) => string;
+  /** A synced draft's files are on another device */
+  filesElsewhere: string;
 }
 
 export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
@@ -30,4 +38,9 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   cancel: 'Cancel',
   checkFields: 'Check the marked fields.',
   noPost: 'This post can’t be published here: its post type isn’t loaded.',
+  stepSigning: 'Waiting for your signer to approve…',
+  doneWithoutPost: 'Done!',
+  afterPublishFailed: (errors) => `Published, but: ${errors.join('; ')}`,
+  filesElsewhere:
+    'Photos of this draft are on another device: publish it there, or remove those photos to publish it here.',
 };

@@ -1,5 +1,5 @@
 /**
- * The applied update comments under an event (<str-post-view>). The logic is
+ * The applied update comments under an event (`StrPost`'s card). The logic is
  * `@stufftr/posts`' updates and `@stufftr/core/eventUpdates`.
  */
 

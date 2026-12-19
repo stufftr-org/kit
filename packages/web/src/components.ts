@@ -276,16 +276,3 @@ registerComponent({
   viewOnly: true,
   properties: feedProperties,
 });
-
-registerComponent({
-  id: 'str-composer',
-  tagName: 'str-post-composer',
-  load: () => import('./composer'),
-  input: strictInput({ manifest, prefill: { type: 'object' }, hideHeader: flag, relays: texts }),
-  // Its button publishes: a dashboard has no code to take a post from it
-  properties: ({ manifest: manifestRef, ...input }) => ({
-    ...input,
-    autoPublish: true,
-    ...(manifestRef === undefined ? {} : { manifestRef }),
-  }),
-});

@@ -1,5 +1,5 @@
 /**
- * What the user agrees to in <str-post-composer> (#598): next to Publish, the summaries of the
+ * What the user agrees to in `StrPost` (#598; render/postConsent): next to Publish, the summaries of the
  * actions that sign events of their own (a venue's page) and the tickboxes of the manifest's
  * settings that send data elsewhere; at a field, those of its settings that send data before
  * Publish (an upload server, search relays), shown before first use. The choices themselves are

@@ -259,7 +259,7 @@ export const bundleSigningOrder = (events: readonly BundleEvent[]): BundleEvent[
 /**
  * An event of a bundle (e.g. the kind-30078 copy of a note) linked to the bundle's first event:
  * `["e", <id>]` without a NIP-10 marker, and never on a note, so no client shows it as a reply.
- * `<str-post-view>` finds an event's copies by it (`#e`)
+ * `StrPost`'s card finds an event's copies by it (`#e`)
  */
 export const linkToPrimary = (event: BundleEvent, primaryEventId: string): BundleEvent =>
   event.kind === 1 ? event : { ...event, tags: [...event.tags, ['e', primaryEventId]] };
@@ -299,6 +299,8 @@ export const signAndPublishBundle = async (
   options: { advanced?: boolean } = {}
 ): Promise<SignedEvent[]> => {
   checkPublishOutput(bundle, options);
+  // A format without kinds: nothing to sign, no relays to look up
+  if (bundle.events.length === 0) return [];
   const resolvedRelays = relays ?? (await getUserRelays());
   const signedEvents: SignedEvent[] = [];
   let primaryEventId: string | undefined;

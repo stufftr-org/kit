@@ -1342,16 +1342,13 @@ importers:
       '@stufftr/ui':
         specifier: workspace:*
         version: link:../ui
+      '@stufftr/web':
+        specifier: workspace:*
+        version: link:../web
       lit:
         specifier: ^3.3.3
         version: 3.3.3
     devDependencies:
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

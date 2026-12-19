@@ -241,26 +241,17 @@ Built-in plugins are lazy-loaded when a manifest uses them, so manifests using `
 
 ### Example 1: Basic Composer in HTML
 
-````html
+```html
 <!DOCTYPE html>
 <html lang="en">
-  ## PWA Web Share Target Example This repository includes a small PWA example
-  that demonstrates using the Web Share Target API with stufftr's CDN
-  bundle. The example registers a share target, receives shared text/files, and
-  forwards the payload into a `str-post-composer` instance (you can save a
-  manifest id or paste manifest JSON which will be stored locally and used by
-  the composer). Run locally: ```bash npx serve examples/pwa-share -l 8080 #
-  open http://localhost:8080/examples/pwa-share/ ``` The example also
-  demonstrates signing in with
-  [nostr-shard-signer](https://github.com/saintego/nostr-shard-signer), which
-  provides the `window.nostr` signer the composer uses.
   <head>
     <meta charset="UTF-8" />
     <title>Nostr Post Demo</title>
   </head>
   <body>
     <h1>Create a Post</h1>
-    <str-post-composer></str-post-composer>
+    <!-- no post type: a kind 1 note -->
+    <str-post-form mode="compose"></str-post-form>
 
     <h1>View Posts</h1>
     <str-post-feed kinds="[1]" limit="10"></str-post-feed>
@@ -268,52 +259,53 @@ Built-in plugins are lazy-loaded when a manifest uses them, so manifests using `
     <script type="module">
       import "@stufftr/web";
 
-      const composer = document.querySelector("str-post-composer");
+      const composer = document.querySelector("str-post-form");
 
-      // Listen for published events
-      composer.addEventListener("str-post-submit", (e) => {
+      // Its button signs and publishes the post (publishPost of @stufftr/posts)
+      composer.addEventListener("str-post-published", (e) => {
         console.log("Published events:", e.detail.events);
-        alert("Post published successfully!");
-      });
-
-      // Listen for errors
-      composer.addEventListener("str-post-error", (e) => {
-        console.error("Error:", e.detail.error);
-        alert("Error: " + e.detail.error);
+        // after-publish steps that failed; the post stays published
+        console.log("Failed after publishing:", e.detail.afterPublishErrors);
       });
     </script>
   </body>
 </html>
+```
 
-### Example: Using `manifestRef` (NIP-78 `a` tag) You can point a composer or
-feed at a manifest stored on Nostr by providing an `a`-tag-style manifest
-reference. ```html
-<!-- a manifestRef is the NIP-01 `a` tag: <kind>:<pubkey>:<d-tag> -->
-<str-post-composer
-  manifest-ref="30078:abcdef...:stufftr:my-manifest-id"
-></str-post-composer>
+The PWA example in `examples/pwa-share/` uses the Web Share Target API with the CDN bundle: shared text and files go into a `<str-post-form>`.
+Run it with `npx serve examples/pwa-share -l 8080`.
+
+### Example: A published post type
+
+Point a post or a feed at a manifest stored on Nostr by its address (the NIP-01 `a` tag: `<kind>:<pubkey>:<d-tag>`):
+
+```html
+<str-post-form
+  mode="compose"
+  post-type="30078:abcdef...:stufftr:my-manifest-id"
+></str-post-form>
 
 <str-post-feed
   manifest-ref="30078:abcdef...:stufftr:my-manifest-id"
   kinds="[1]"
   limit="10"
 ></str-post-feed>
-````
+```
 
 Or set it from JavaScript:
 
 ```js
 import "@stufftr/web";
 
-const composer = document.querySelector("str-post-composer");
-composer.manifestRef = "30078:abcdef...:stufftr:my-manifest-id";
+const composer = document.querySelector("str-post-form");
+composer.postType = "30078:abcdef...:stufftr:my-manifest-id";
 
 const feed = document.querySelector("str-post-feed");
 feed.manifestRef = "30078:abcdef...:stufftr:my-manifest-id";
 ```
 
-When a `manifestRef` is provided the components will fetch the manifest (once, centrally cached) and use it to render fields and plugins.
-Pass `relays` if you want to override relay list.
+The manifest is fetched once (cached) and draws the post's fields with their plugins; the events published link it with an `a` tag.
+Pass `relays` to override the relay list.
 
 ### Example 2: Composer with Custom Theme
 
@@ -325,15 +317,14 @@ Pass `relays` if you want to override relay list.
     --str-radius: 12px;
   }
 </style>
-<str-post-composer id="my-composer"></str-post-composer>
+<str-post-form id="my-composer" mode="compose"></str-post-form>
 
 <script type="module">
-  import "@stufftr/web";
-  import { builtInPost } from "https://stufftr-org.github.io/kit/stufftr.js";
+  import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
 
   const composer = document.getElementById("my-composer");
 
-  // Set manifest programmatically: the composer takes the envelope's post
+  // An app's own post type, known by its id without relays
   const envelope = {
     $schema: "stufftr:manifest@0.1.0",
     id: "custom-post-v1",
@@ -361,7 +352,8 @@ Pass `relays` if you want to override relay list.
     ],
   };
 
-  composer.manifest = builtInPost(envelope);
+  registerManifestAt(envelope.id, envelope);
+  composer.postType = envelope.id;
 </script>
 ```
 
@@ -414,18 +406,14 @@ Notes:
 ### Example 4: View Single Event
 
 ```html
-<str-post-view
-  id="event-viewer"
-  show-tags="true"
-  show-kind="true"
-></str-post-view>
+<str-post-form id="event-viewer" mode="view"></str-post-form>
 
 <script type="module">
   import "@stufftr/web";
 
   const viewer = document.getElementById("event-viewer");
 
-  // Set event to display
+  // The event to show (or set `address` to load it from relays)
   viewer.event = {
     id: "event-id-hex",
     kind: 1,
@@ -443,21 +431,29 @@ Notes:
 </script>
 ```
 
-### Example 5: Composer reply context panel
+### Example 5: Reply context panel
 
 ```html
-<str-post-composer
-  auto-publish
+<str-post-form
+  id="reply"
+  mode="compose"
   show-reply-target
   editable-reply-target
-  reply-to-event-id="<parent-event-id>"
-  reply-to-pubkey="<parent-pubkey>"
-  root-event-id="<root-event-id>"
-  root-pubkey="<root-pubkey>"
-></str-post-composer>
+></str-post-form>
+
+<script type="module">
+  import "@stufftr/web";
+
+  document.getElementById("reply").replyTo = {
+    replyToEventId: "<parent-event-id>",
+    replyToPubkey: "<parent-pubkey>",
+    rootEventId: "<root-event-id>",
+    rootPubkey: "<root-pubkey>",
+  };
+</script>
 ```
 
-When no `manifest` is set, composer defaults to `STANDARD_KIND1_POST_MANIFEST`.
+Without a `postType`, an `event` or anything placed inside, it composes a kind 1 note.
 
 ---
 
@@ -468,7 +464,7 @@ The `@stufftr/react` package provides React hooks and components.
 ### Example 1: Basic Authentication and Posting
 
 ```tsx
-import { NostrPostComposer, useNostrAuth } from "@stufftr/react";
+import { StrPost, useNostrAuth } from "@stufftr/react";
 
 function App() {
   const { pubkey, login, logout, isLoading } = useNostrAuth();
@@ -488,15 +484,11 @@ function App() {
           <p>Connected as: {pubkey.slice(0, 8)}...</p>
           <button onClick={logout}>Logout</button>
 
-          <NostrPostComposer
-            pubkey={pubkey}
-            onPublish={(events) => {
-              console.log("Published:", events);
+          <StrPost
+            mode="compose"
+            onPublished={(e) => {
+              console.log("Published:", e.detail.events);
               alert("Post published successfully!");
-            }}
-            onError={(error) => {
-              console.error("Error:", error);
-              alert("Error: " + error);
             }}
           />
         </>
@@ -511,9 +503,10 @@ export default App;
 ### Example 2: Feed with Custom Manifest
 
 ```tsx
-import { NostrPostFeed, NostrPostComposer } from "@stufftr/react";
+import { NostrPostFeed, StrPost } from "@stufftr/react";
 import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
 import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
 const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
 
@@ -550,7 +543,8 @@ const blogEnvelope: Envelope = {
     },
   ],
 };
-// The components take the post
+// StrPost takes the post type by id (registered) or address (published); the feed takes the post
+registerEnvelope(blogEnvelope);
 const customManifest = builtInPost(blogEnvelope);
 
 function BlogApp({ pubkey }: { pubkey: string }) {
@@ -558,7 +552,7 @@ function BlogApp({ pubkey }: { pubkey: string }) {
     <div>
       <section>
         <h2>Create Blog Post</h2>
-        <NostrPostComposer pubkey={pubkey} manifest={customManifest} />
+        <StrPost mode="compose" postType={blogEnvelope.id} />
       </section>
 
       <section>
@@ -578,14 +572,14 @@ function BlogApp({ pubkey }: { pubkey: string }) {
 ### Example 3: Custom Styling
 
 ```tsx
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 
 // Colors, type and shape come from the --str-* tokens: set them in your CSS
 // (:root { --str-color-primary: #8b5cf6; --str-radius: 12px; })
 function StyledComposer({ pubkey }: { pubkey: string }) {
   return (
-    <NostrPostComposer
-      pubkey={pubkey}
+    <StrPost
+      mode="compose"
       style={{
         maxWidth: "600px",
         margin: "0 auto",
@@ -672,12 +666,13 @@ function CustomPostForm() {
 // ReviewApp.tsx
 import { useState } from "react";
 import {
-  NostrPostComposer,
+  StrPost,
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
 import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
 import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
 const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
 
@@ -721,6 +716,7 @@ const reviewEnvelope: Envelope = {
     },
   ],
 };
+registerEnvelope(reviewEnvelope);
 const reviewManifest = builtInPost(reviewEnvelope);
 
 export function ReviewApp() {
@@ -749,10 +745,10 @@ export function ReviewApp() {
 
       <main>
         {view === "create" ? (
-          <NostrPostComposer
-            pubkey={pubkey}
-            manifest={reviewManifest}
-            onPublish={() => {
+          <StrPost
+            mode="compose"
+            postType={reviewEnvelope.id}
+            onPublished={() => {
               alert("Review published!");
               setView("browse");
             }}
@@ -775,10 +771,9 @@ export function ReviewApp() {
 ```tsx
 // App.tsx
 import { useState } from "react";
-import { NostrPostComposer, useNostrAuth } from "@stufftr/react";
+import { StrPost, useNostrAuth } from "@stufftr/react";
 import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
-import { builtInPost } from "@stufftr/manifest/envelopeLoader";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
 const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
 
@@ -807,33 +802,30 @@ const postType = (
   ],
 });
 
-const manifests: Record<string, NostrPostManifest> = {
-  simplePost: builtInPost(
-    postType("simple-post-v1", "Simple post", { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] }, {
-      content: field("StrTextarea", { type: "string", mapTo: [{ kind: 1, target: "content" }], required: true }),
+const postTypes: Envelope[] = [
+  postType("simple-post-v1", "Simple post", { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] }, {
+    content: field("StrTextarea", { type: "string", mapTo: [{ kind: 1, target: "content" }], required: true }),
+  }),
+  postType("article-v1", "Article", { publishFormats: [{ id: "default", label: "Default", kinds: [30023], default: true }] }, {
+    title: field("StrText", {
+      label: "Title",
+      type: "string",
+      mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
+      required: true,
     }),
-  ),
-  article: builtInPost(
-    postType("article-v1", "Article", { publishFormats: [{ id: "default", label: "Default", kinds: [30023], default: true }] }, {
-      title: field("StrText", {
-        label: "Title",
-        type: "string",
-        mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
-        required: true,
-      }),
-      content: field("StrMarkdown", {
-        label: "Text",
-        type: "string",
-        mapTo: [{ kind: 30023, target: "content" }],
-        required: true,
-      }),
+    content: field("StrMarkdown", {
+      label: "Text",
+      type: "string",
+      mapTo: [{ kind: 30023, target: "content" }],
+      required: true,
     }),
-  ),
-};
+  }),
+];
+for (const envelope of postTypes) registerEnvelope(envelope);
 
 export function App() {
   const { pubkey, login } = useNostrAuth();
-  const [selectedManifest, setSelectedManifest] = useState("simplePost");
+  const [selectedManifest, setSelectedManifest] = useState("simple-post-v1");
 
   if (!pubkey) {
     return <button onClick={login}>Login</button>;
@@ -845,14 +837,11 @@ export function App() {
         value={selectedManifest}
         onChange={(e) => setSelectedManifest(e.target.value)}
       >
-        <option value="simplePost">Simple Post</option>
-        <option value="article">Article</option>
+        <option value="simple-post-v1">Simple Post</option>
+        <option value="article-v1">Article</option>
       </select>
 
-      <NostrPostComposer
-        pubkey={pubkey}
-        manifest={manifests[selectedManifest]}
-      />
+      <StrPost mode="compose" postType={selectedManifest} />
     </div>
   );
 }
@@ -1143,7 +1132,7 @@ Features:
 
 - React with Vite
 - useNostrAuth hook
-- NostrPostComposer and NostrPostFeed components
+- StrPost and NostrPostFeed components
 - Responsive design
 
 Run it:
@@ -1221,41 +1210,17 @@ function MultiStepForm({ pubkey }: { pubkey: string }) {
 
 ### Pattern 2: Draft Saving
 
+`drafts` offers "Save draft": the values are saved in the browser's outbox, and `draftId` names the draft a post was opened from (replaced when saved, removed once published).
+
 ```tsx
-import { useState, useEffect } from "react";
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 
-function DraftComposer({ pubkey }: { pubkey: string }) {
-  const [draft, setDraft] = useState<Record<string, unknown>>({});
-
-  // Load draft from localStorage
-  useEffect(() => {
-    const saved = localStorage.getItem("nostr-draft");
-    if (saved) {
-      setDraft(JSON.parse(saved));
-    }
-  }, []);
-
-  // Save draft periodically
-  const handleChange = (data: Record<string, unknown>) => {
-    setDraft(data);
-    localStorage.setItem("nostr-draft", JSON.stringify(data));
-  };
-
-  const handlePublish = () => {
-    localStorage.removeItem("nostr-draft");
-  };
-
-  return (
-    <NostrPostComposer
-      pubkey={pubkey}
-      initialData={draft}
-      onChange={handleChange}
-      onPublish={handlePublish}
-    />
-  );
+function DraftComposer() {
+  return <StrPost mode="compose" drafts />;
 }
 ```
+
+`setComposerDefaults({ drafts: true })` turns it on for every post.
 
 ### Pattern 3: Event Validation Before Publishing
 
