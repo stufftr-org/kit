@@ -6,7 +6,8 @@
  * `PostField`), `.value`, `.error` and `.mode`; fires `str-value-changed` (detail `{ value }`),
  * the plugin's own or its native input's. Parts: `label`, `hint`, `input`, `error`.
  *
- * In view mode an empty field isn't drawn while the posts around it keep `hideEmpty` on (Q13).
+ * In view mode an empty field isn't drawn while the posts around it keep `hideEmpty` on (Q13);
+ * nor a field a post around it lists in `hideFields` (Q12). Either sets the attribute `omitted`.
  */
 
 import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
@@ -20,7 +21,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { RenderMode } from '../components';
-import { hidesEmptyField } from '../hideEmpty';
+import { hidesEmptyField, hidesField } from '../hideEmpty';
 import { fieldFrameStyles } from './fieldFrameStyles';
 
 /** A value as a native input shows it */
@@ -36,13 +37,14 @@ export class StrFieldFrame extends StrElement {
   @property({ attribute: false }) error?: string;
   @property({ attribute: false }) mode: RenderMode = 'compose';
 
-  /** The `hideEmpty` of the posts around the frame, across shadow roots (the page's and the host's) */
-  _hideEmpty(): (boolean | undefined)[] {
-    const found: (boolean | undefined)[] = [];
+  /** The posts around the frame, across shadow roots (the page's and the host's) */
+  _posts(): { hideEmpty?: boolean; hideFields?: string[] }[] {
+    const found: { hideEmpty?: boolean; hideFields?: string[] }[] = [];
     let node: Element | null = this;
     while (node) {
-      const post: (Element & { hideEmpty?: boolean }) | null = node.closest('str-post-form');
-      if (post) found.push(post.hideEmpty);
+      const post: (Element & { hideEmpty?: boolean; hideFields?: string[] }) | null =
+        node.closest('str-post-form');
+      if (post) found.push(post);
       const root = (post ?? node).getRootNode();
       node = root instanceof ShadowRoot ? root.host : null;
     }
@@ -50,7 +52,19 @@ export class StrFieldFrame extends StrElement {
   }
 
   override willUpdate(): void {
-    this.toggleAttribute('empty', hidesEmptyField(this.mode, this.value, this._hideEmpty()));
+    const posts = this._posts();
+    const hidden =
+      hidesField(
+        this.mode,
+        this.field?.id ?? '',
+        posts.map((post) => post.hideFields)
+      ) ||
+      hidesEmptyField(
+        this.mode,
+        this.value,
+        posts.map((post) => post.hideEmpty)
+      );
+    this.toggleAttribute('omitted', hidden);
   }
 
   _changed(value: unknown): void {
@@ -129,8 +143,13 @@ export class StrFieldFrame extends StrElement {
     if (!field) return nothing;
     const view = this.mode === 'view';
     const description = fieldDescription(field);
+    const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
+    const label =
+      view && plugin?.viewWithoutLabel
+        ? nothing
+        : html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}</label>`;
     return html`<div class="str-field">
-      <label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}</label>
+      ${label}
       ${description && !view ? html`<span class="str-hint" part="hint">${description}</span>` : nothing}
       ${view ? this._view(field) : this._input(field)}
       ${this.error ? html`<span class="str-message str-error" part="error" role="alert">${this.error}</span>` : nothing}

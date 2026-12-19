@@ -196,7 +196,7 @@ document.body.append(el);
 - **`composeLinked`** dispatches `str-compose-linked` (`COMPOSE_LINKED_EVENT`, bubbling and composed) with the `ComposeLinkedRequest`; without `/host/event` the action fails.
   `<str-compose-linked>` around the element opens the composer; an app's own `handlers.composeLinked` replaces the default.
 - Every field is drawn in a `<str-field-frame>`: its label, description and error around the field plugin's input (compose, edit) or view, or a native input for a built-in field (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`; a list of an enum as checkboxes).
-  In view mode an empty field's frame isn't drawn (attribute `empty`) while its post's `hideEmpty` is on; `isEmptyValue` and `hidesEmptyField` (main entry) are that rule.
+  In view mode an empty field's frame isn't drawn while its post's `hideEmpty` is on, nor a field a post around it names in `hideFields` (attribute `omitted`); `isEmptyValue`, `hidesEmptyField` and `hidesField` (main entry) are those rules.
   It takes `.field`, `.value`, `.error` and `.mode`, and fires the field's `str-value-changed`; parts `label`, `hint`, `input`, `error`.
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
 - A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode.
@@ -223,8 +223,9 @@ The element of `StrPost`.
   The same post type can show in several places of a page, each with its own state;
 - with `postType`, that post type's body, loaded with `loadManifestAt` and drawn in its own `<str-render>`.
 
-Properties: `mode`, `postType`, `address`, `events`, `thread`, `editable`, `hideEmpty` (default `true`: in view mode the field frames inside leave out empty fields; `false` shows them, as does the manifest's `hideEmpty: false`), `relays`, the post's contract (`rules`, `output`, …, read by the loader and publishing), `messages` (`DEFAULT_POST_MESSAGES`).
-`loadPostAt(address, relays)`, `postView(events, post)` (its values and `/host/event`), `newestVersion(events)` and `postTypeRefOf(event)` are that part without the element (main entry).
+Properties: `mode`, `postType`, `address`, `events`, `thread`, `editable`, `hideEmpty` (default `true`: in view mode the field frames inside leave out empty fields; `false` shows them, as does the manifest's `hideEmpty: false`), `hideFields` (field ids whose views aren't drawn in view mode, e.g. what the page around it shows already; they are still published and in its values), `relays`, the post's contract (`rules`, `output`, …, read by the loader and publishing), `messages` (`DEFAULT_POST_MESSAGES`).
+`loadPostAt(address, relays)`, `postView(events, post)` (its values and `/host/event`), `newestVersion(events)`, `postTypeRefOf(event)` (the post type it names) and `postTypeFor(event)` (that, else its kind's: `kindPostType` of `@stufftr/manifest/kindPostTypes`, so an event without a post type, a kind 1 note too, is drawn from a spec) are that part without the element (main entry).
+`loadPostPage({ address, events?, shown?, values?, postType?, relays? })` loads it all as the element does: the versions (a domain's kind reader's, `@stufftr/plugins/kindReaders`, e.g. every author's version of a wiki page), the shown one (the reader's pick, else the newest), its post type and its values; `null` when either can't be loaded.
 Parts: `container`, `button`, `primary`, `message`, `error`.
 
 ### `<str-dashboard>`

@@ -50,6 +50,9 @@ export const DEFAULT_WIKI_RELAYS = [
  * type isn't known (the wiki counterpart of `STANDARD_KIND1_POST_ENVELOPE`); <str-wiki-view> falls
  * back to it. `STANDARD_WIKI_MANIFEST` is its post, as headless code reads it.
  */
+/** Where a wiki part reads its page: the viewed page's address */
+const PAGE_ADDRESS = { $state: '/host/event/address' };
+
 export const STANDARD_WIKI_ENVELOPE: Envelope = {
   $schema: ENVELOPE_SCHEMA_ID,
   id: 'standard-wiki-v1',
@@ -61,12 +64,20 @@ export const STANDARD_WIKI_ENVELOPE: Envelope = {
         root: 'post',
         elements: {
           // Plain articles: no manifest tags on them
-          post: { type: 'StrPost', props: { linkManifest: false }, children: ['content'] },
+          post: {
+            type: 'StrPost',
+            props: { linkManifest: false },
+            children: ['header', 'content', 'links', 'versions'],
+          },
+          // The page's heading, its text as its article, its links and versions (#698, Q12)
+          header: { type: 'StrWikiHeader', props: { address: PAGE_ADDRESS }, children: [] },
           content: {
-            type: 'StrMarkdown',
+            type: 'StrWikiArticle',
             props: { type: 'string', mapTo: [{ kind: WIKI_KIND, target: 'content' }] },
             children: [],
           },
+          links: { type: 'StrWikiLinks', props: { address: PAGE_ADDRESS }, children: [] },
+          versions: { type: 'StrWikiVersions', props: { address: PAGE_ADDRESS }, children: [] },
         },
       },
     },

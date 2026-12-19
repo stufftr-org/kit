@@ -412,6 +412,23 @@ While the signer has a pending request (e.g. an approval in a remote signer like
 
 ---
 
+### The page's parts (#698)
+
+`@stufftr/wiki/components` registers what a wiki post type's spec places (see [MANIFEST.md](../../MANIFEST.md#wiki-entity-manifests)), each with `fits: { kinds: [30818] }` and its element in `@stufftr/wiki/web`:
+
+| Type | Element | What it draws |
+| --- | --- | --- |
+| `StrWikiArticle` (field `wiki-article`) | `<str-wiki-article>` (view), the Markdown editor (input) | The page's text as its article, without the field's label; also fits 30023 |
+| `StrWikiHeader` | `<str-wiki-header>` | Title, contributors, plugins' `event-header` controls, the `<str-post-menu>` (`hideMenu`) |
+| `StrWikiInfobox` | `<str-wiki-infobox>` | A box around its children, beside the article on wide screens |
+| `StrWikiLinks` | `<str-wiki-links>` | External links (`i`, `r`, the post type's links) and `source` attributions |
+| `StrWikiVersions` | `<str-wiki-versions>` | Every author's version; all the shown one's data (other infobox rows, tags, source) |
+
+The header, links and versions take `address` (any version's, on a page `/host/event/address`) and `relays`, and read the page with `wikiPageAt(address, relays)` (main entry): every author's version of its d-tag and the resolver's pick, fetched once per address while the page is open (`forgetWikiPages()` after publishing).
+Their text is in `DEFAULT_WIKI_PAGE_MESSAGES` (`messages` property).
+The same entry registers the wiki's kind reader for 30818 (`registerKindReader`, so `StrPost` with a page's address shows that page) and `STANDARD_WIKI_ENVELOPE` as the post type of pages made without one (`registerKindPostType`).
+Parts: `header`, `title`, `badge`, `infobox`, `links`, `sources`, `data`, `versions`, `article`.
+
 ### `StrEntities` and `<str-entity-list>`
 
 `StrEntities` (registered by `@stufftr/wiki/components`) lists wiki pages of one type linking the viewed page, e.g. a brewery's beers: props `label`, `kind` (default 30818), `dTagSuffix` (pages of one type, by the end of their d-tag, e.g. `-beer`), `role` (only pages whose role row, this field id, links the viewed page), `links` (`{ "$state": "/host/event/links" }`), and the other lists' props (`authors`, `limit`, `lockFilters`, …).

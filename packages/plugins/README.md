@@ -10,6 +10,7 @@ Framework-free; no DOM. How to write a plugin, the sorts and the field plugin ho
 | `/cells` | `pluginCells`: the field plugins' texts in a [group](../../MANIFEST.md#groups)'s table |
 | `/fields` | `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`, `onFieldsChange`, `fieldsTaking(type)` |
 | `/views` | `registerView({ id, target, tagName?, render? })`, `viewForKind`, `viewForLink`, `viewForMessage`; `View`, `ViewTarget` |
+| `/kindReaders` | `registerKindReader({ id, kinds, versions?, pick?, values? })`, `readerForKind`: how a domain reads its kinds where `StrPost` shows a post by address (which versions, which one shows, its values; the wiki's: every author's version of a d-tag, its resolver, its table) |
 | `/actions` | `registerAction({ id, place?, trigger?, field?, … })`, `getAction`, `loadAction`, `actionsAt(place)`, `actionsFor(place, manifest)`, `listActions`, `onActionsChange`, `fieldActions(pluginId, { trigger } \| { place })`; `Action` and its typed variants (`ExtractAction`, `PublishStepAction`, `ResolveAction`, `CompletionAction`, `TextEventAction`, `ToolbarAction`) |
 | `/attached` | `prepareFormData(manifest, formData)`: runs the fields' extraction (`input` field actions, `attachTo`); `attachedActions(manifest, textFieldId, when)` |
 | `/components` | `registerComponent`, `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange`, `strictInput` (a strict input contract with `x-bindable` marks); `Component` |

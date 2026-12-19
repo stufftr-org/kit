@@ -31,10 +31,13 @@ export const ARTIST_ENVELOPE: Envelope = {
               },
             },
             children: [
+              'wiki-header',
               'title',
               'genres',
               'media',
               'about',
+              'wiki-links',
+              'wiki-versions',
               'gigs',
               'gigs-add',
               'media-list',
@@ -91,8 +94,25 @@ export const ARTIST_ENVELOPE: Envelope = {
             },
             children: [],
           },
+          // The wiki page's heading, links and versions (#698, Q12)
+          'wiki-header': {
+            type: 'StrWikiHeader',
+            props: { address: { $state: '/host/event/address' } },
+            children: [],
+          },
+          'wiki-links': {
+            type: 'StrWikiLinks',
+            props: { address: { $state: '/host/event/address' } },
+            children: [],
+          },
+          'wiki-versions': {
+            type: 'StrWikiVersions',
+            props: { address: { $state: '/host/event/address' } },
+            children: [],
+          },
+          // The page's text as its article
           about: {
-            type: 'StrMarkdown',
+            type: 'StrWikiArticle',
             props: {
               label: 'About',
               type: 'string',

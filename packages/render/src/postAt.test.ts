@@ -3,7 +3,7 @@ import { reviewManifest } from '@stufftr/manifest/formatExamples';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
-import { newestVersion, postTypeRefOf, postView } from './postAt';
+import { newestVersion, postTypeFor, postTypeRefOf, postView } from './postAt';
 
 const pk = 'a'.repeat(64);
 const venue = `30818:${pk}:x-venue`;
@@ -46,5 +46,9 @@ describe('a post shown by its address (#698)', () => {
     expect(postTypeRefOf({ tags: [['a', address]] })).toBe(address);
     expect(postTypeRefOf(version(1, 3))).toBe('venue-review');
     expect(postTypeRefOf({ tags: [] })).toBeUndefined();
+    // Naming none, an event is drawn with its kind's post type (Q14)
+    expect(postTypeFor({ kind: 1, tags: [] })).toBe('kind1-standard-post');
+    expect(postTypeFor({ kind: 9802, tags: [] })).toBe('kind-9802-generic');
+    expect(postTypeFor({ kind: 1, tags: [['a', address]] })).toBe(address);
   });
 });

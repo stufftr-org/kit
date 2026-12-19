@@ -33,8 +33,14 @@
               ],
               "listType": "beer",
               "wikiConfig": {
-                "titleTemplate": { "pattern": "${title} (Beer)", "mode": "raw" },
-                "dTagTemplate": { "pattern": "${title}-(beer)", "mode": "raw" },
+                "titleTemplate": {
+                  "pattern": "${title} (Beer)",
+                  "mode": "raw"
+                },
+                "dTagTemplate": {
+                  "pattern": "${title}-(beer)",
+                  "mode": "raw"
+                },
                 "links": [
                   {
                     "id": "bjcp",
@@ -49,6 +55,7 @@
             },
             "children": [
               "...",
+              "wiki-header",
               "title",
               "breweries",
               "brewed_at",
@@ -56,6 +63,8 @@
               "ibu",
               "external_ids",
               "description",
+              "wiki-links",
+              "wiki-versions",
               "reviews",
               "reviews-numbers",
               "reviews-add",
@@ -173,7 +182,7 @@
             "children": []
           },
           "description": {
-            "type": "StrTextarea",
+            "type": "StrWikiArticle",
             "props": {
               "label": "Description",
               "placeholder": "Collaborative description of this beer…",
@@ -235,7 +244,13 @@
                 "action": "composeLinked",
                 "params": {
                   "manifest": "beer-review-v1",
-                  "links": [{ "from": "page", "to": "beer", "checked": true }]
+                  "links": [
+                    {
+                      "from": "page",
+                      "to": "beer",
+                      "checked": true
+                    }
+                  ]
                 }
               }
             }
@@ -249,6 +264,33 @@
               },
               "links": {
                 "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          },
+          "wiki-header": {
+            "type": "StrWikiHeader",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          },
+          "wiki-links": {
+            "type": "StrWikiLinks",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          },
+          "wiki-versions": {
+            "type": "StrWikiVersions",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
               }
             },
             "children": []

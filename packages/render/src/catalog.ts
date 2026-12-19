@@ -114,6 +114,7 @@ export function fieldEntry(field: FieldPlugin): CatalogEntry | undefined {
     ),
     slots: [],
     events: FIELD_EVENTS,
+    ...(field.fits ? { fits: field.fits } : {}),
     description: `A field (${field.id}), values of type ${[field.type].flat().join(' or ')}`,
   };
 }

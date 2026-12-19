@@ -32,13 +32,22 @@
               ],
               "listType": "venue",
               "wikiConfig": {
-                "titleTemplate": { "pattern": "${name} (${city})", "mode": "raw" },
-                "dTagTemplate": { "pattern": "${name}-${city}-(venue)", "mode": "raw" },
+                "titleTemplate": {
+                  "pattern": "${name} (${city})",
+                  "mode": "raw"
+                },
+                "dTagTemplate": {
+                  "pattern": "${name}-${city}-(venue)",
+                  "mode": "raw"
+                },
                 "links": [
                   {
                     "id": "btc-map",
                     "label": "BTC Map",
-                    "url": { "pattern": "https://btcmap.org/merchant/${i:osm}", "mode": "raw" },
+                    "url": {
+                      "pattern": "https://btcmap.org/merchant/${i:osm}",
+                      "mode": "raw"
+                    },
                     "when": {
                       "field": "bitcoin",
                       "equals": "yes"
@@ -48,6 +57,7 @@
               }
             },
             "children": [
+              "wiki-header",
               "name",
               "category",
               "street",
@@ -61,6 +71,8 @@
               "onchain",
               "bitcoin_checked",
               "description",
+              "wiki-links",
+              "wiki-versions",
               "media",
               "media-add",
               "reviews",
@@ -289,7 +301,7 @@
             "children": []
           },
           "description": {
-            "type": "StrTextarea",
+            "type": "StrWikiArticle",
             "props": {
               "label": "About",
               "placeholder": "What the community knows about this place…",
@@ -329,7 +341,13 @@
                 "action": "composeLinked",
                 "params": {
                   "manifest": "venue-media-v1",
-                  "links": [{ "from": "page", "to": "venue", "checked": true }]
+                  "links": [
+                    {
+                      "from": "page",
+                      "to": "venue",
+                      "checked": true
+                    }
+                  ]
                 }
               }
             }
@@ -382,7 +400,13 @@
                 "action": "composeLinked",
                 "params": {
                   "manifest": "venue-review-v1",
-                  "links": [{ "from": "page", "to": "venue", "checked": true }]
+                  "links": [
+                    {
+                      "from": "page",
+                      "to": "venue",
+                      "checked": true
+                    }
+                  ]
                 }
               }
             }
@@ -410,10 +434,43 @@
                 "action": "composeLinked",
                 "params": {
                   "manifest": "calendar-event-venue-v1",
-                  "links": [{ "from": "page", "to": "location", "checked": true }]
+                  "links": [
+                    {
+                      "from": "page",
+                      "to": "location",
+                      "checked": true
+                    }
+                  ]
                 }
               }
             }
+          },
+          "wiki-header": {
+            "type": "StrWikiHeader",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          },
+          "wiki-links": {
+            "type": "StrWikiLinks",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          },
+          "wiki-versions": {
+            "type": "StrWikiVersions",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
           }
         }
       }

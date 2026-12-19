@@ -110,6 +110,9 @@ Posts from before labels existed (`a` tag only) don't show up in such a list.
 A manifest found by id can differ from the one the event was made with (same id by another author, or a changed version), so it's used only when the event's tags fit its fields, and the view says when it's another author's; else the event is shown unformatted.
 The lookup reads the newest event that is an envelope, resolves its `extends`, and gives its post; an envelope without a `StrPost` gives none.
 
+An event that names no post type is drawn with its kind's (`kindPostType` of `@stufftr/manifest/kindPostTypes`): the standard post for kind 1, the article for 30023, the calendar event for 31922 and 31923, the standard wiki page for 30818 (each registered by its package's components entry, `registerKindPostType`), else a generic one for the kind: its text and its `t` topics.
+So every event has a spec that `StrPost` draws.
+
 ## Loading and issues
 
 `loadEnvelope(raw, { parents })` checks an envelope against its JSON Schema (`ENVELOPE_JSON_SCHEMA`), merges it over its parents, picks a body, spreads the envelope's `fields` into the elements, and, when the body's root is a `StrPost`, gives the **post as headless code reads it**: one field list (`fields`, each a `PostField`), the rules, and the post's props.
@@ -186,6 +189,7 @@ Its props:
 | `lists`, `listType` | Lists people save its events to, see [saving to lists](#saving-to-lists) (`@stufftr/list`'s part) |
 | `wikiConfig`     | Wiki entity types only, see [below](#wiki-entity-manifests) (`@stufftr/wiki`'s part) |
 | `hideEmpty`      | Default `true`: in view mode, fields without a value aren't drawn; `false` shows every field ([empty fields](#showing-and-hiding)) |
+| `hideFields`     | Field ids whose views aren't drawn in view mode; still published ([hiding fields](#showing-and-hiding)) |
 
 **Templates.** The templates in these props (`alt`, `wikiConfig`'s title, d-tag and link templates) are objects with a `pattern` and a `mode`, both required:
 
@@ -415,6 +419,11 @@ The headless post has no visibility: headless code sees every field.
 `StrPost`'s `hideEmpty` (default `true`) turns this off: `"hideEmpty": false` in the manifest, or the host's `hideEmpty` property on the element, shows every field.
 No `visible` is needed for it.
 
+**Hiding fields where a post is shown** (e.g. an app with a map hides a review's location; a venue's page hides, in its reviews, the venue it shows already).
+A hidden field is still published and still in the post's values; only its view isn't drawn.
+- In an app's own variant of the post type: an envelope that `extends` it and sets the element's `visible` to `false`, e.g. `{ "extends": "30078:<pubkey>:stufftr:venue-review-v1", "body": [{ "format": "json-render@0.24", "spec": { "elements": { "geo": { "visible": false } } } }] }`.
+- Where the post is shown, without a manifest: `StrPost`'s `hideFields` (field ids, also the element's `hideFields` property), and a `StrFeed`'s `itemHide`, which its posts get as theirs, e.g. `"itemHide": ["venue", "geo"]` on a venue page's reviews.
+
 ## Rules
 
 Checks across fields (or with constants) that a schema of one value can't say: the end after the start, a price under the post's maximum.
@@ -587,7 +596,7 @@ A venue entity's photos, reviews with their numbers, and events, each with "Add"
 | `lockFilters`| Removable filters (#700): the reader may remove and change the filters that scope a list to a community (`authors`, the area `#g`, the topic `t`, `calendar`); `true` (or their names) keeps them. Never the structural ones (`links`, `postType`, `manifests`, `kinds`) |
 
 **How they show.**
-- `StrFeed`: posts as a short text and author, opening in full.
+- `StrFeed`: posts as a short text and author, opening in full; `itemHide` (field ids) leaves those fields out of its posts, e.g. what the page shows already.
 - `StrGallery`: the photos and videos of the posts (`<str-media-gallery>`, `@stufftr/plugin-media`), wherever each kind keeps them: `imeta` tags (NIP-92; NIP-68 pictures, kind 20; NIP-71 videos, kinds 21 and 22), `image` / `thumb` tags, `r` tags of image or video files, links in the text, URLs in JSON content.
   The same file shows once (by its hash); `self` (an address or id) puts that post's own media first, e.g. a page's own photo.
 - `StrAgenda`: calendar events from today (`@stufftr/calendar`).
@@ -732,6 +741,19 @@ See [packages/wiki](./packages/wiki/README.md) for the components and API.
 An entity's page lists what its post type's [lists](#lists-on-an-entity-page) say, e.g. a brewery's beers (`StrEntities` with `dTagSuffix: "-beer"` in the role `breweries`) or a beer's reviews.
 An extending manifest can add fields and lists, and create pages: they stay pages of the same type as long as it keeps the parent's title and d-tag templates, and a viewer using the parent shows the added fields among "all data".
 An app can also define an extension in its code, unpublished, just to view pages its way.
+
+**The page's parts** are components a wiki post type places in its spec (`@stufftr/wiki/components`, each meant for wiki pages: elsewhere they warn `component-fit`):
+- `StrWikiArticle`: the field mapped to the page's `content`, drawn as its article (formatted, without a label; the lead already stripped), where the spec places it, normally after the infobox fields and before the lists.
+  Nothing else draws the text, so it never shows twice.
+  It also fits long-form articles (30023).
+- `StrWikiHeader`: the title, how many people wrote the versions, plugins' controls and the "⋯" menu.
+- `StrWikiInfobox`: a box beside the article (above it on a phone) around the fields placed in it.
+- `StrWikiLinks`: links to the entity's external pages and who its data comes from.
+- `StrWikiVersions`: every author's version, and everything the shown one contains, collapsed.
+
+The header, links and versions read the page at `{ "$state": "/host/event/address" }` (prop `address`).
+A page is every author's version of its d-tag, the one the wiki's resolver picks shown (the wiki's kind reader, `@stufftr/plugins/kindReaders`).
+A page made without a post type is drawn with the standard wiki type: header, article, links, versions.
 
 ### Title and d-tag templates
 

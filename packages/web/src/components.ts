@@ -196,10 +196,13 @@ const feedProperties = ({
   manifests: ids,
   links: linked,
   manifest: manifestRef,
+  itemHide,
   ...input
 }: Record<string, unknown>): Record<string, unknown> => ({
   ...input,
   filterBar: true,
+  // Fields its posts don't draw, e.g. what the page around the list already shows (Q12, #698)
+  ...(itemHide === undefined ? {} : { excludeFields: itemHide }),
   ...listProperties({ postType: type, manifests: ids, links: linked, tags }),
   ...(manifestRef === undefined ? {} : { manifestRef }),
 });
@@ -230,6 +233,10 @@ registerComponent({
     manifest,
     commentsEnabled: flag,
     reactionsEnabled: flag,
+    itemHide: {
+      ...texts,
+      description: "Field ids its posts don't draw, e.g. what the page around it already shows",
+    },
     relays: texts,
     lockFilters,
   }),

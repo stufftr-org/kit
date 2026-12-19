@@ -24,7 +24,7 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { loadManifestAt } from '../byAddress';
 import type { RenderMode } from '../components';
-import { loadPostAt, newestVersion, type PostView, postTypeRefOf, postView } from '../postAt';
+import { loadPostPage, type PostPage } from '../postPage';
 import './composeLinked';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { postStyles } from './postStyles';
@@ -55,6 +55,8 @@ export class StrPostForm extends StrElement {
   @property({ type: Boolean }) editable = false;
   /** In view mode, leaves out fields without a value (default on; Q13) */
   @property({ attribute: false }) hideEmpty = true;
+  /** Field ids whose views aren't drawn here (still published, still in its values; Q12) */
+  @property({ attribute: false }) hideFields?: string[];
   @property({ type: Array }) relays?: string[];
   // The post's contract: read by the loader and publishing, not by the element
   @property({ attribute: false }) rules?: unknown[];
@@ -74,12 +76,7 @@ export class StrPostForm extends StrElement {
   @state() _typeError?: string;
   _loadedType?: string;
   /** The post shown by address: its type's body and its values */
-  @state() _page?: {
-    spec: Spec;
-    post?: NostrPostManifest;
-    output?: ActionOutput;
-    view: PostView;
-  } | null;
+  @state() _page?: PostPage | null;
   _pageLoads = 0;
 
   get _m(): PostMessages {
@@ -107,7 +104,8 @@ export class StrPostForm extends StrElement {
 
   override updated(changed: Map<string, unknown>): void {
     // The field frames inside read it (also those of a post page drawn inside this one)
-    if (changed.has('hideEmpty') && changed.get('hideEmpty') !== undefined) {
+    const was = (name: string) => changed.has(name) && changed.get(name) !== undefined;
+    if (was('hideEmpty') || was('hideFields')) {
       for (const frame of this._frames()) frame.requestUpdate();
     }
   }
@@ -154,17 +152,15 @@ export class StrPostForm extends StrElement {
   async _loadPage(): Promise<void> {
     const load = ++this._pageLoads;
     this._page = undefined;
-    const events = this.events ?? (await loadPostAt(this.address ?? '', this.relays));
-    const newest = this.shown ?? newestVersion(events);
-    const ref = this.postType ?? (newest && postTypeRefOf(newest));
-    const loaded = ref ? await loadManifestAt(ref, this.relays).catch(() => undefined) : undefined;
-    if (load !== this._pageLoads) return;
-    const view =
-      loaded?.post && postView(events, loaded.post, { shown: newest, values: this.values });
-    this._page =
-      loaded?.spec && view
-        ? { spec: loaded.spec, post: loaded.post, output: loaded.output, view }
-        : null;
+    const page = await loadPostPage({
+      address: this.address,
+      events: this.events,
+      shown: this.shown,
+      values: this.values,
+      postType: this.postType,
+      relays: this.relays,
+    });
+    if (load === this._pageLoads) this._page = page;
   }
 
   _submit(): void {

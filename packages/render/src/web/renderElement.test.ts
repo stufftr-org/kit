@@ -6,7 +6,8 @@ import type { RenderComponent } from '../components';
 import type { HostState } from '../runtime';
 import { twoPostsSpec } from '../twoPosts.fixture';
 import './renderElement';
-import type { StateChangeDetail, StrRender } from './renderElement';
+import type { StrRender } from './renderElement';
+import type { StateChangeDetail } from './renderTypes';
 
 /** A test field: `.value` and `.label`, `str-value-changed` with `{ value }` */
 class TestField extends HTMLElement {

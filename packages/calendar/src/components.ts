@@ -3,9 +3,14 @@
  * stubs: their elements (`/web`) load when a dashboard places one
  */
 
+import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
 import { type ListSource, listLinkFilters, listTagFilters } from '@stufftr/manifest/listFilters';
 import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import { CALENDAR_EVENT_ENVELOPE } from './calendarManifest';
+
+// Calendar events (31922, 31923) without a post type of their own are drawn with it (#698)
+registerKindPostType(CALENDAR_EVENT_ENVELOPE);
 
 const load = () => import('./web');
 const texts = { type: 'array', items: { type: 'string' } };

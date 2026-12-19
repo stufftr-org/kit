@@ -73,6 +73,8 @@ registerComponent({
       thread: flag,
       // In view mode, leave out fields without a value (default true; Q13 on #698)
       hideEmpty: flag,
+      // Field ids whose views aren't drawn; still published and in the values (Q12 on #698)
+      hideFields: texts,
       relays: texts,
       // The post's contract (#691): names of the envelope's rules, or rules written here
       rules: { type: 'array', items: { anyOf: [text, rule] } },

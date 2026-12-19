@@ -11,7 +11,8 @@ setDefaultLookup(registryLookup);
 
 export { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './web/renderMessages';
 export { defaultLookup, setDefaultLookup } from './web/lookup';
-export { type StateChangeDetail, StrRender } from './web/renderElement';
+export { StrRender } from './web/renderElement';
+export type { StateChangeDetail } from './web/renderTypes';
 export { StrFieldFrame } from './web/fieldFrame';
 export { POST_SUBMIT_EVENT, StrPostForm } from './web/postElement';
 export { DEFAULT_POST_MESSAGES, type PostMessages } from './web/postMessages';

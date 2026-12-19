@@ -1228,6 +1228,9 @@ importers:
       '@stufftr/plugin-wiki-entity':
         specifier: workspace:*
         version: link:../plugin-wiki-entity
+      '@stufftr/wiki':
+        specifier: workspace:*
+        version: link:../wiki
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

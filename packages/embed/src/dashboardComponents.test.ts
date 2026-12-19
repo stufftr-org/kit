@@ -37,7 +37,11 @@ describe('components for dashboards', () => {
         "str-split",
         "str-tab",
         "str-tabs",
+        "str-wiki-header",
+        "str-wiki-infobox",
+        "str-wiki-links",
         "str-wiki-page",
+        "str-wiki-versions",
       ]
     `);
   });

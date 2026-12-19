@@ -471,6 +471,12 @@ interface FieldPlugin {
   // Web component tag names (set by /web entrypoint)
   inputTagName?: string; // e.g. 'str-stars-input'
   viewTagName?: string; // e.g. 'str-stars-view'
+  // Its view without the field's label in view mode, e.g. a wiki page's article text
+  viewWithoutLabel?: boolean;
+
+  // The posts it is meant for, by the kinds they publish (the wiki's article: 30818, 30023);
+  // placed elsewhere, a spec gets a component-fit warning. Without it a field fits anywhere
+  fits?: { kinds: number[] };
 
   // Its static input settings that send data elsewhere or lower privacy (upload servers, search
   // relays, keeping a photo's location): the user agrees to each first (see Consent below).
@@ -574,6 +580,13 @@ For each target the newest registration wins, so an app can replace a package's.
 - `{ link: (url) => boolean }`: an element for links in a post's text shown richer than a link, a custom element with a `url` property (`viewForLink(url)`).
   The links plugin registers `<str-embed>` for links with a player (YouTube, Spotify, SoundCloud…), so a comment's YouTube link shows its player.
 - `{ message }`: a chat's view of typed messages of that type, with `render(context)` making the element (`viewForMessage(type)`, see [In chats](#in-chats)).
+
+## Kind readers
+
+`registerKindReader({ id, kinds, versions?, pick?, values? })` (`@stufftr/plugins/kindReaders`): how a domain reads the posts of its kinds where `StrPost` shows one by its address (#698).
+`versions(address, relays)` gives the versions that make up the post, `pick(events)` the one shown (default the newest), `values(event, post)` its values for its post type (default read with the post type's `mapTo`).
+The wiki registers one for 30818: every author's version of the page's d-tag, its resolver's pick, its values from its table and tags (`wikiPageAt`).
+The newest registration for a kind wins, so an app can replace a domain's (`readerForKind(kind)`).
 
 ## Actions
 

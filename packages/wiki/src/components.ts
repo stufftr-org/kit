@@ -1,15 +1,89 @@
 /**
  * @stufftr/wiki/components - The wiki's components for dashboards and pages (#458), registered as
  * stubs: their elements (`/web`) load when a spec places them. `StrWikiPage`, a page;
- * `StrEntities`, wiki pages of one type linking the viewed page (#698)
+ * `StrEntities`, wiki pages of one type linking the viewed page (#698). The parts of a wiki
+ * page's spec (#698, Q12): `StrWikiHeader`, `StrWikiInfobox`, `StrWikiLinks`, `StrWikiVersions`
+ * and the article field `StrWikiArticle`, each meant for wiki pages (`fits`). Also the wiki's
+ * post type for pages without one, and its reader of pages (every author's version).
  */
 
+import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
 import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import { registerField } from '@stufftr/plugins/fields';
+import { registerKindReader } from '@stufftr/plugins/kindReaders';
 import { entityListFilters } from './entityList';
+import { STANDARD_WIKI_ENVELOPE, WIKI_KIND, wikiEventToManifestData } from './nip54';
+import { defaultResolver, type WikiEvent } from './resolver';
+import { WIKI_ARTICLE_FIELD } from './wikiArticleField';
+import { wikiPageAt } from './wikiPageAt';
+
+// Wiki pages without a post type of their own are drawn with it (#698)
+registerKindPostType(STANDARD_WIKI_ENVELOPE);
+
+// A wiki page where StrPost shows it: every author's version of its d-tag, the resolver's pick,
+// its values from its table and tags
+registerKindReader<WikiEvent>({
+  id: 'wiki',
+  kinds: [WIKI_KIND],
+  versions: async (address, relays) => (await wikiPageAt(address, relays)).events,
+  pick: (events) => defaultResolver(events) ?? undefined,
+  values: (event, post) => wikiEventToManifestData(event, post as NostrPostManifest),
+});
 
 const text = { type: 'string' };
 const texts = { type: 'array', items: text };
+
+// The parts of a wiki page's spec, each reading the page at /host/event/address
+const page = {
+  address: {
+    ...text,
+    description: "The page: any version's address, on a page /host/event/address",
+  },
+  relays: texts,
+};
+const fitsWiki = { kinds: [WIKI_KIND] };
+
+registerComponent({
+  id: 'str-wiki-header',
+  tagName: 'str-wiki-header',
+  load: () => import('./web/wikiHeader'),
+  input: strictInput({ ...page, hideMenu: { type: 'boolean' } }),
+  viewOnly: true,
+  fits: fitsWiki,
+});
+
+registerComponent({
+  id: 'str-wiki-infobox',
+  tagName: 'str-wiki-infobox',
+  load: () => import('./web/wikiInfobox'),
+  // The fields it shows are its children
+  slots: ['default'],
+  input: strictInput({}),
+  fits: fitsWiki,
+});
+
+registerComponent({
+  id: 'str-wiki-links',
+  tagName: 'str-wiki-links',
+  load: () => import('./web/wikiLinks'),
+  input: strictInput(page),
+  viewOnly: true,
+  fits: fitsWiki,
+});
+
+registerComponent({
+  id: 'str-wiki-versions',
+  tagName: 'str-wiki-versions',
+  load: () => import('./web/wikiVersions'),
+  input: strictInput(page),
+  viewOnly: true,
+  fits: fitsWiki,
+});
+
+// The article: the page's text, without a label in view mode
+registerField({ ...WIKI_ARTICLE_FIELD, load: () => import('./web/wikiArticle') });
 
 registerComponent({
   id: 'str-wiki-page',

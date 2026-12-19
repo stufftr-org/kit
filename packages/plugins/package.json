@@ -48,6 +48,10 @@
       "types": "./dist/views.d.ts",
       "import": "./dist/views.js"
     },
+    "./kindReaders": {
+      "types": "./dist/kindReaders.d.ts",
+      "import": "./dist/kindReaders.js"
+    },
     "./actions": {
       "types": "./dist/actions.d.ts",
       "import": "./dist/actions.js"

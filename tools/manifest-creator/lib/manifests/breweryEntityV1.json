@@ -45,11 +45,18 @@
                 }
               ],
               "wikiConfig": {
-                "titleTemplate": { "pattern": "${name} (Brewery)", "mode": "raw" },
-                "dTagTemplate": { "pattern": "${name}-(brewery)", "mode": "raw" }
+                "titleTemplate": {
+                  "pattern": "${name} (Brewery)",
+                  "mode": "raw"
+                },
+                "dTagTemplate": {
+                  "pattern": "${name}-(brewery)",
+                  "mode": "raw"
+                }
               }
             },
             "children": [
+              "wiki-header",
               "name",
               "type",
               "location",
@@ -57,6 +64,8 @@
               "taprooms",
               "external_ids",
               "description",
+              "wiki-links",
+              "wiki-versions",
               "beers",
               "brewed-here"
             ]
@@ -211,7 +220,7 @@
             "children": []
           },
           "description": {
-            "type": "StrTextarea",
+            "type": "StrWikiArticle",
             "props": {
               "label": "About",
               "placeholder": "A short history of the brewery…",
@@ -245,6 +254,33 @@
               "role": "brewed_at",
               "links": {
                 "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          },
+          "wiki-header": {
+            "type": "StrWikiHeader",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          },
+          "wiki-links": {
+            "type": "StrWikiLinks",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          },
+          "wiki-versions": {
+            "type": "StrWikiVersions",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
               }
             },
             "children": []

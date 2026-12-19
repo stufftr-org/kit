@@ -3,6 +3,12 @@
 import '@stufftr/plugin-markdown/stub';
 import { WIKI_KIND } from '../nip54';
 import './wikiView';
+// The parts of a wiki page's spec (#698)
+import './wikiArticle';
+import './wikiHeader';
+import './wikiInfobox';
+import './wikiLinks';
+import './wikiVersions';
 // What a dashboard can place
 import '../components';
 import { registerView } from '@stufftr/plugins/views';
@@ -12,6 +18,12 @@ registerView({ id: 'str-wiki-view', target: { kinds: [WIKI_KIND] }, tagName: 'st
 
 export { NostrWikiView } from './wikiView';
 export { StrEntityList } from './entityList';
+export { StrWikiArticle } from './wikiArticle';
+export { StrWikiHeader } from './wikiHeader';
+export { StrWikiInfobox } from './wikiInfobox';
+export { StrWikiLinks } from './wikiLinks';
+export { DEFAULT_WIKI_PAGE_MESSAGES, type WikiPageMessages } from './wikiPageMessages';
+export { StrWikiVersions } from './wikiVersions';
 export { NostrWikiComposer } from './wikiComposer';
 export {
   DEFAULT_WIKI_COMPOSER_MESSAGES,

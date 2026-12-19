@@ -182,6 +182,15 @@ export interface FieldPlugin {
   load?: () => Promise<unknown>;
 
   /**
+   * The posts it is meant for, by the kinds they publish (a wiki page's article: 30818 and
+   * 30023). Elsewhere a spec gets a `component-fit` warning (#698); without it a field fits anywhere
+   */
+  fits?: { kinds: readonly number[] };
+
+  /** Its view is shown without the field's label, e.g. a page's article text (#698) */
+  viewWithoutLabel?: boolean;
+
+  /**
    * Its static input settings that send data elsewhere or lower privacy (a manifest's upload
    * servers, search relays, keeping a photo's location): the user agrees to each before it is
    * used (`@stufftr/plugins/consent`, #598)

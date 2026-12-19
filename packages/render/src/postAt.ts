@@ -3,9 +3,11 @@
  * `address`, drawing its post type's fields with their views and its lists from the envelope.
  * The post's values fill its scope's state (`/post/<id>`), and the page is `/host/event`, which
  * its lists filter by and "Add" (`composeLinked`) links. Its post type is the `StrPost`'s
- * `postType`, else the one the event names (its manifest's `a` tag, else its manifest label).
+ * `postType`, else the one the event names (its manifest's `a` tag, else its manifest label), else
+ * its kind's (`postTypeFor`).
  */
 
+import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import { manifestATagOf, manifestLabelOf } from '@stufftr/manifest/nip78';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { extractPrefillFromEvent, hostEventOf, isAddress, targetFilters } from '@stufftr/posts';
@@ -25,6 +27,13 @@ export const newestVersion = (events: readonly SignedEvent[]): SignedEvent | und
 /** The post type an event names: its manifest's `a` tag, else its manifest label (an id) */
 export const postTypeRefOf = (event: Pick<SignedEvent, 'tags'>): string | undefined =>
   manifestATagOf(event.tags) ?? manifestLabelOf(event.tags);
+
+/**
+ * The post type an event is drawn with: the one it names, else its kind's (`kindPostType`: the
+ * standard one, a domain's, or the kind's generic one; Q14 on #698)
+ */
+export const postTypeFor = (event: Pick<SignedEvent, 'tags' | 'kind'>): string =>
+  postTypeRefOf(event) ?? kindPostType(event.kind).id;
 
 /**
  * A post's view from its versions: the shown one (default the newest) read with its post type,

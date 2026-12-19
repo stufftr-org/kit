@@ -83,13 +83,16 @@ export {
 } from './composeLinked';
 export { POST_CONTRACT_PROPS } from './renderComponents';
 export { addressParts, fetchManifestAt, loadManifestAt, registerManifestAt } from './byAddress';
+// A post shown by its address, loaded as StrPost does it (#698)
+export { loadPostPage, type PostPage, type PostPageInput } from './postPage';
 // Empty fields in view mode (`hideEmpty`, #698)
-export { hidesEmptyField, isEmptyValue } from './hideEmpty';
+export { hidesEmptyField, hidesField, isEmptyValue } from './hideEmpty';
 // A post shown by its address, an entity page (#698)
 export {
   loadPostAt,
   newestVersion,
   type PostView,
+  postTypeFor,
   postTypeRefOf,
   postView,
 } from './postAt';

@@ -28,14 +28,7 @@ import {
 } from '../components';
 import { publishPost, ruleCheck } from '../post';
 import { fieldPath, type Placed, type ResolvedElement, resolveElement } from '../resolve';
-import {
-  type Confirmation,
-  createRuntime,
-  type HostState,
-  type RenderRuntime,
-  type RepeatScope,
-  type StateChange,
-} from '../runtime';
+import { type Confirmation, createRuntime, type HostState, type RenderRuntime } from '../runtime';
 import { MAX_SPEC_DEPTH, postFieldIds, postState, postValues, startValue } from '../scopes';
 import { placeNodes, sameValue, setAttribute } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
@@ -55,39 +48,7 @@ import '@stufftr/ui/web/dialog';
 import { composeLinkedHandler } from './composeLinked';
 import './fieldFrame';
 import { defaultLookup } from './lookup';
-
-/** What a drawn element answers its events with: its spec element as last drawn */
-interface Drawn {
-  component: RenderComponent;
-  runtime: RenderRuntime;
-  on: Readonly<Record<string, unknown>>;
-  bindings: Readonly<Record<string, string>>;
-  scope?: RepeatScope;
-  listening: Set<string>;
-  /** Properties as last set, to set only what changed */
-  given: Map<string, unknown>;
-}
-
-/** One drawing pass, and where in the tree it is */
-interface Walk {
-  spec: Spec;
-  issues: string[];
-  /** Tree keys drawn in this pass */
-  seen: Set<string>;
-  /** The state scope the elements are in */
-  runtime: RenderRuntime;
-  /** Inside a post: fields are bound by id */
-  post: boolean;
-  /** Element ids from the root down to here */
-  ancestors: readonly string[];
-}
-
-/** The detail of `str-state-change`; `scope` is the tree key of a post or dashboard, '' the root */
-export interface StateChangeDetail {
-  changes: StateChange[];
-  state: Record<string, unknown>;
-  scope: string;
-}
+import type { Drawn, StateChangeDetail, Walk } from './renderTypes';
 
 @customElement('str-render')
 export class StrRender extends StrElement {
