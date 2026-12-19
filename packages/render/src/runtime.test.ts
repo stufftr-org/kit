@@ -152,6 +152,20 @@ describe('createRuntime', () => {
     runtime.set('/post/rating', 2);
     expect(runtime.validateAll()).toEqual({ valid: true, errors: {} });
   });
+
+  it('runs a spec’s pattern only when it may (Q24 on #698)', () => {
+    const runtime = createRuntime(specOf(reviewManifest), {
+      state: { post: { code: 'AB-12', name: `${'a'.repeat(40)}!` } },
+    });
+    runtime.registerField('/post/code', {
+      checks: [{ type: 'pattern', args: { pattern: '^[A-Z]+-\\d+$' }, message: 'Code' }],
+    });
+    // Nested quantifiers: never run, so the field never passes
+    runtime.registerField('/post/name', {
+      checks: [{ type: 'pattern', args: { pattern: '^(a+)+$' }, message: 'Name' }],
+    });
+    expect(runtime.validateAll()).toEqual({ valid: false, errors: { '/post/name': ['Name'] } });
+  });
 });
 
 const fieldTypes = new Set([

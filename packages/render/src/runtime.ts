@@ -28,6 +28,7 @@ import {
   type ValidationFunction,
   type ValidationResult,
 } from '@json-render/core';
+import { guardedChecks, SAFE_PATTERN, safePattern } from './safePattern';
 
 /** Where an element is: inside a `repeat`, its item, index and the item's state path */
 export interface RepeatScope {
@@ -211,7 +212,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
     const result = runValidation(config, {
       value: getByPath(store.getSnapshot(), path),
       stateModel: store.getSnapshot(),
-      ...(options.checks ? { customFunctions: options.checks } : {}),
+      customFunctions: { [SAFE_PATTERN]: safePattern, ...options.checks },
     });
     results = { ...results, [path]: result };
     return result;
@@ -304,7 +305,9 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
       const gesture = trigger === undefined || GESTURES.includes(trigger);
       await perform(params ? { ...binding, params } : binding, gesture);
     },
-    registerField: (path, config) => {
+    registerField: (path, given) => {
+      // A spec's regular expressions are checked before they run (Q24 on #698)
+      const config = guardedChecks(given);
       fields.set(path, config);
       return () => {
         if (fields.get(path) === config) fields.delete(path);

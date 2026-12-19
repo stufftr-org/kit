@@ -113,6 +113,7 @@ Drawing doesn't check the spec against the catalog (Q24 on #698): specs are chec
 What drawing relies on still runs without Zod:
 - the envelope loader's limits (`MAX_SPEC_TEXT`, `MAX_SPEC_ELEMENTS`, `MAX_SPEC_DEPTH`; the renderer also stops at `MAX_SPEC_DEPTH` and at an element placed inside itself) and its `pattern` checks (too long, or open to catastrophic backtracking: `unsafePatterns` of `@stufftr/manifest/schemaPatterns`, wherever a pattern is read);
 - the runtime's read-only `/host`, its propagation breaker (`MAX_PROPAGATION`), and actions only on submit or a press, after consent;
+- a field's `pattern` check (json-render's, a regular expression from the spec run on what the user types) runs only when `patternProblem` allows it, else it never passes (`str-pattern`, `@stufftr/render/safePattern`);
 - an unknown type is shown as "can't be shown here", and an element whose props its component can't take is left out with an issue while the others are drawn (`messages.elementFailed` of `<str-render>`); components also take values resolved from state unchecked, so they defend themselves against wrong types.
 
 ## Posts (`StrPost`)
