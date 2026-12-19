@@ -1,12 +1,12 @@
 /**
- * Post presets (#427): a composer's setup saved under a name, picked e.g. when something is
- * shared into the app: its post type (a manifest: published, built in, or JSON never published)
- * and its attributes (`composer`): values filled in first (`prefill`: hashtags, links, a venue),
- * fixed and hidden fields, relays, "Upload later"… Posts link the post type itself: the preset is
+ * Post presets (#427): a post's setup saved under a name, picked e.g. when something is shared
+ * into the app: its post type (a manifest: published, built in, or JSON never published) and
+ * `StrPost`'s properties (`composer`): values filled in first (`prefill`: hashtags, links, a
+ * venue), fixed fields, relays, "Upload later"… Posts link the post type itself: the preset is
  * never a manifest of its own. Kept in a `SettingsStore`, one setting per preset, so they stay on
  * the device or sync between the user's devices like any setting (`presetSyncPart`; the last
  * write wins per preset). `@stufftr/web` applies them (`applyPreset`) and makes the form of a
- * composer's options (`composerOptionsManifest`).
+ * post's options (`postOptionsManifest`).
  */
 
 import {

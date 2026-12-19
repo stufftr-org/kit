@@ -122,8 +122,9 @@ A switch for it warns before turning it on: a manifest could then replace the pr
 
 ## Post presets
 
-A composer's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published) and the composer's attributes (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` and `excludeFields` (fixed and hidden fields), `relays`, `uploadLater`, `drafts`… Posts link the post type itself: a preset is never a manifest of its own.
-`@stufftr/web` applies one to a composer (`applyPreset`) and makes the form of a composer's options from its attributes (`composerOptionsManifest`).
+A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…
+Posts link the post type itself: a preset is never a manifest of its own.
+`@stufftr/web` applies one to a `<str-post-form>` (`applyPreset`) and makes the form of its options from its properties (`postOptionsManifest`, Q19 on #698).
 Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_PREFIX` + id), so the last write wins per preset when they sync.
 
 | Function | What it does |

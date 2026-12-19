@@ -11,6 +11,7 @@ import { deferredUploadsIn, type OutboxItem } from '@stufftr/local';
 import { publishToSpace, spaceById } from '@stufftr/local/private';
 import type { PublishOutcome, PublishRequest, ReplyTarget } from '@stufftr/posts';
 import { signedInPubkey } from '@stufftr/posts';
+import { advancedMode } from '@stufftr/posts/browser';
 import type { SignedEvent } from '@stufftr/signer';
 import { publishOrQueue } from '../composerOutbox';
 import { composerSpace } from '../composerSpace';
@@ -37,6 +38,8 @@ export interface PostPublishing {
   publisher?: Publisher;
   /** The d-tag of an addressable event published (default: the edited event's) */
   dTag?: string;
+  /** Tags added to every event, `tagname:value` comma separated (a preset's) */
+  extraTags?: string;
 }
 
 /**
@@ -60,6 +63,7 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
         'sendAt',
         'publisher',
         'dTag',
+        'extraTags',
       ] as const) {
         if (found[key] === undefined && post[key] !== undefined)
           (found as Record<string, unknown>)[key] = post[key];
@@ -84,12 +88,16 @@ export function postSettings(post: PostPublishing | undefined): PublishSettings 
     ...(post.format ? { format: post.format } : {}),
     ...(post.replyTo ? { replyTo: post.replyTo } : {}),
     ...(dTag !== undefined ? { dTag } : {}),
+    ...(post.extraTags ? { extraTags: post.extraTags } : {}),
+    // The device's advanced mode (any kind), as the composer read it
+    ...(advancedMode() ? { advanced: true } : {}),
   };
 }
 
 /** How a post signed later is built (its manifest aside) */
-const signLaterOptions = ({ replyTo, format, manifestRef, dTag }: PublishRequest) => ({
+const signLaterOptions = ({ replyTo, format, manifestRef, dTag, extraTags }: PublishRequest) => ({
   selectedFormatId: format ?? '',
+  ...(extraTags ? { extraTags } : {}),
   ...(manifestRef ? { manifestRef } : {}),
   ...(dTag ? { dTag } : {}),
   ...replyTo,

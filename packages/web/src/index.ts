@@ -12,13 +12,15 @@ export { NostrPostComposer } from './composer';
 export { addFilesToComposer } from './composerFiles';
 export {
   applyPreset,
-  COMPOSER_OPTION_LABELS,
-  composerOptionsFromForm,
-  composerOptionsManifest,
-  composerOptionsToForm,
   NOT_PRESET_OPTIONS,
+  POST_OPTION_LABELS,
+  PRESET_PARTS,
+  postOptionsFromForm,
+  postOptionsManifest,
+  postOptionsToForm,
   presetOptions,
-} from './composerPresets';
+  presetPost,
+} from './render/postPresets';
 export { NostrPostFields } from './fieldsElement';
 export { StrActivity } from './activityPanel';
 export {

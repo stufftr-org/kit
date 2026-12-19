@@ -88,6 +88,10 @@ export class StrPostForm extends StrElement {
   /** Shows the reply context (`replyTo`) above the post; `editable-reply-target` lets it be edited */
   @property({ type: Boolean, attribute: 'show-reply-target' }) showReplyTarget = false;
   @property({ type: Boolean, attribute: 'editable-reply-target' }) editableReplyTarget = false;
+  /** Fields shown with their value, not editable (a preset's "Fixed") */
+  @property({ type: Array, attribute: 'readonly-fields' }) readonlyFields?: string[];
+  /** Tags added to every event published, `tagname:value` comma separated */
+  @property({ attribute: 'extra-tags' }) extraTags?: string;
   /** The d-tag of the addressable event published (default: the edited event's; else new) */
   @property({ attribute: 'd-tag' }) dTag?: string;
   /** Publishes the post's values instead of `publishPost` (as `<str-render>`'s `publisher`) */

@@ -54,6 +54,8 @@ export interface PublishRequest {
   manifestRef?: string;
   /** The event the post replies to, and its thread's root (`buildReplyTarget`) */
   replyTo?: ReplyTarget;
+  /** Tags added to every event, `tagname:value` comma separated (a preset's, #427) */
+  extraTags?: string;
   relays?: string[];
   /** The author's choices for actions that sign events, by step id */
   choices?: Record<string, boolean>;
@@ -130,6 +132,7 @@ export async function publishPost(request: PublishRequest): Promise<PublishOutco
       ...(request.manifestRef ? { manifestRef: request.manifestRef } : {}),
       ...(request.dTag ? { dTag: request.dTag } : {}),
       ...request.replyTo,
+      ...(request.extraTags ? { extraTags: request.extraTags } : {}),
       ...(request.advanced ? { advanced: true } : {}),
     });
   const first = coordinate(request.values);

@@ -49,4 +49,24 @@ describe('empty fields in view mode, at the field frames (hideEmpty, Q13 on #698
     await frame.updateComplete;
     expect(frame.hasAttribute('omitted')).toBe(false);
   });
+
+  it('shows a field a post around it fixes (readonlyFields) as its value, not an input (Q19)', async () => {
+    const post = document.createElement('str-post-form') as StrPostForm;
+    post.mode = 'compose';
+    post.readonlyFields = ['title'];
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.mode = 'compose';
+    frame.field = { id: 'title', type: 'string', uiPlugin: '', mapTo: [] };
+    frame.value = 'Fixed';
+    post.append(frame);
+    document.body.append(post);
+    await frame.updateComplete;
+    expect(frame.shadowRoot?.querySelector('input')).toBeNull();
+    expect(frame.shadowRoot?.querySelector('.value')?.textContent).toBe('Fixed');
+    post.readonlyFields = [];
+    frame.requestUpdate();
+    await frame.updateComplete;
+    expect(frame.shadowRoot?.querySelector('input')).not.toBeNull();
+    post.remove();
+  });
 });

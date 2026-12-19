@@ -31,6 +31,8 @@ import { renderFieldConsentOf } from './postConsent';
 interface PostAround {
   hideEmpty?: boolean;
   hideFields?: string[];
+  /** Fields shown with their value, not editable (a preset's "Fixed", Q19 on #698) */
+  readonlyFields?: string[];
   /** A file field offers "Upload later" (<str-post-form>'s `upload-later`) */
   uploadLater?: boolean;
 }
@@ -149,10 +151,15 @@ export class StrFieldFrame extends StrElement {
     return html`<span class="value">${Array.isArray(this.value) ? this.value.join(', ') : shown(this.value)}</span>`;
   }
 
+  /** A post around it fixes the field: shown, not editable */
+  _readonly(id: string): boolean {
+    return this._posts().some((post) => post.readonlyFields?.includes(id));
+  }
+
   override render() {
     const field = this.field;
     if (!field) return nothing;
-    const view = this.mode === 'view';
+    const view = this.mode === 'view' || this._readonly(field.id);
     const description = fieldDescription(field);
     const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
     const isText = field.mapTo.some((target) => target.target === 'content');

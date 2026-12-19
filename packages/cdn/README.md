@@ -341,12 +341,13 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 
 - `addFilesToComposer(composer, files)`: files into the composer's media field, as if dropped (e.g. shared from another app); false when its manifest has none
 - `composer.restart(prefill?)`: starts the form again from `prefill` (another preset, a new share); a plain `prefill` change keeps what the user typed
-- Post presets ([@stufftr/posts](../posts/README.md#post-presets)): a post type and the composer's attributes under a name.
+- Post presets ([@stufftr/posts](../posts/README.md#post-presets)): a post type and `StrPost`'s properties under a name.
   `newPreset`, `duplicatePreset`, `validatePreset`, `presetFromForm`, `sharedFormData`, `presetFormData`, `settingsPresetStore(settings)` (on `localStorageSettings()` for this device, or a sync's `settings`), `presetSyncPart(label?)` (with `split/sync.js`)
-- `applyPreset(composer, preset?, shared?)`: sets a composer up as a preset says (none: back as it was): its post type, its attributes, and a new start with the preset's values and what was shared (not into fixed fields)
-- `composerOptionsManifest(postType?)`: the composer's attributes as a manifest, read from the component itself (an attribute added later shows up by itself): a checkbox per yes/no one, a text input per text one, a list one per line, and with a post type a "Fixed" and "Hidden" checkbox per field of it; per-post ones stay out (`NOT_PRESET_OPTIONS`).
-  Show it with `<str-post-fields>`; `composerOptionsFromForm(value)` and `composerOptionsToForm(options)` turn its values into a preset's `composer` and back.
-  Labels: `COMPOSER_OPTION_LABELS`, else the attribute's name.
+- `applyPreset(post, preset?, shared?)` (async): sets a `<str-post-form>` up as a preset says (none: back as it was, a kind 1 note): its post type, its properties, and a new start with the preset's values and what was shared (not into fixed fields)
+- `postOptionsManifest(postType?)`: `StrPost`'s properties as a manifest, read from the element itself (a property added later shows up by itself): a checkbox per yes/no one, a text input per text one, a list one per line, a "Hide" checkbox per part of `PRESET_PARTS` (`hideParts`), and with a post type a "Fixed" checkbox per field of it (`readonlyFields`); per-post ones stay out (`NOT_PRESET_OPTIONS`).
+  Show it with `<str-post-fields>`; `postOptionsFromForm(value)` and `postOptionsToForm(options)` turn its values into a preset's `composer` and back.
+  Labels: `POST_OPTION_LABELS`, else the property's name.
+  `presetPost(manifest)`: the post type a preset names, as headless code reads it (for its values form).
   `STANDARD_KIND1_POST_ENVELOPE`: the plain note's manifest; `STANDARD_KIND1_POST_MANIFEST`: its post, as headless code reads it
 
 **Installable app** (`split/pwa.js`; [@stufftr/pwa](../pwa/README.md))

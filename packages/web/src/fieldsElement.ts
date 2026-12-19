@@ -1,7 +1,7 @@
 /**
  * <str-post-fields>: a manifest's fields as a form, without publishing: the composer's inputs
  * (every field plugin), no submit, no sign-in. For settings and other data made with a manifest
- * (a post preset's values, the composer's options, `composerOptionsManifest`). `.value` holds what
+ * (a post preset's values, a post's options, `postOptionsManifest`). `.value` holds what
  * was entered (set it to start from values); each change fires `change` with `{ value }` as its
  * detail. `manifest`, or `manifestRef` (an address or id, fetched). Parts: as the composer's fields.
  */
