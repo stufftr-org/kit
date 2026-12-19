@@ -12,7 +12,7 @@ import type { RenderComponent } from '@stufftr/render/components';
 import type { RenderRuntime } from '@stufftr/render/runtime';
 import type { ActionBinding, ValidationCheck } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
-import { postPublisher, postPublishing, postSettings } from './postSettings';
+import { postPublisher, postPublishing, postSettings, type QueuedOutcome } from './postSettings';
 import type { RenderMessages } from './renderMessages';
 
 /** Fired on a `StrPost` element as publishing goes (it shows the state) */
@@ -21,9 +21,15 @@ export const POST_STATUS_EVENT = 'str-post-status';
 export const POST_PUBLISHED_EVENT = 'str-post-published';
 
 export interface PostStatusDetail {
-  state: 'publishing' | 'published' | 'refused';
+  /** `queued`: in the outbox, timed or uploading its files later; `saved`: as a draft */
+  state: 'publishing' | 'published' | 'queued' | 'refused' | 'saved';
   message?: string;
+  /** A timed post's time (unix seconds) */
+  sendAt?: number;
 }
+
+/** Fired (bubbling) from a `StrPost` element when its post was put in the outbox (the item) */
+export const POST_QUEUED_EVENT = 'str-post-queued';
 
 export interface PostPublishedDetail {
   events: SignedEvent[];
@@ -129,6 +135,17 @@ export async function runPublish(run: PublishRun): Promise<void> {
     if ('refused' in outcome) {
       run.showErrors(outcome.refused.errors);
       tell(element, { state: 'refused', message: outcome.refused.message ?? m.checkFields });
+      return;
+    }
+    if ('queued' in outcome) {
+      const { queued } = outcome as QueuedOutcome;
+      tell(element, {
+        state: 'queued',
+        ...(queued.sendAt !== undefined ? { sendAt: queued.sendAt } : {}),
+      });
+      element?.dispatchEvent(
+        new CustomEvent(POST_QUEUED_EVENT, { detail: queued, bubbles: true, composed: true })
+      );
       return;
     }
     tell(element, { state: 'published' });

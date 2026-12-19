@@ -15,6 +15,31 @@ vi.mock('@stufftr/posts', async (original) => ({
     requests.push(request);
     return { events: [], afterPublishErrors: [] };
   },
+  signedInPubkey: async () => 'b'.repeat(64),
+}));
+
+const queuedWith: { sendAt?: number; space?: string }[] = [];
+const drafts: { formData: unknown; draftId?: string }[] = [];
+vi.mock('../composerOutbox', async (original) => ({
+  ...(await original<typeof import('../composerOutbox')>()),
+  publishOrQueue: async (
+    composer: { space?: string },
+    _values: unknown,
+    _pubkey: string,
+    _publish: unknown,
+    { sendAt }: { sendAt?: number } = {}
+  ) => {
+    queuedWith.push({ sendAt, space: composer.space });
+    return {
+      published: { events: [], afterPublishErrors: [] },
+      queued: { id: 'item-1', sendAt },
+    };
+  },
+  saveComposerDraft: async (draft: { formData: unknown; draftId?: string }) => {
+    drafts.push(draft);
+    return { id: 'draft-2' };
+  },
+  removeDraft: async () => undefined,
 }));
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -81,6 +106,59 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     await publish(inner);
     expect(requests[0]?.replyTo).toEqual(replyTo);
     expect(requests[0]?.dTag).toBeUndefined();
+    el.remove();
+    unregister();
+  });
+
+  it('offers “Publish at” with schedule; a timed post waits in the outbox', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    queuedWith.length = 0;
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      schedule: true,
+      values: { rating: 3 },
+    });
+    await inner?.updateComplete;
+    for (let i = 0; i < 5; i++) await settle();
+    await inner?.updateComplete;
+    const input = inner?.shadowRoot?.querySelector<HTMLInputElement>(
+      'input[type="datetime-local"]'
+    );
+    expect(input).not.toBeNull();
+    const at = Math.floor(Date.now() / 1000) + 3600;
+    if (inner) inner.sendAt = at;
+    await publish(inner);
+    expect(queuedWith).toEqual([{ sendAt: at, space: '' }]);
+    await inner?.updateComplete;
+    expect(inner?.shadowRoot?.querySelector('[role="status"]')?.textContent).toContain(
+      'Saved to the outbox'
+    );
+    el.remove();
+    unregister();
+  });
+
+  it('saves a draft with drafts, replacing the one it was opened from', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    drafts.length = 0;
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      drafts: true,
+      draftId: 'draft-1',
+      values: { rating: 2 },
+    });
+    for (let i = 0; i < 5; i++) await settle();
+    await inner?.updateComplete;
+    const save = [...(inner?.shadowRoot?.querySelectorAll('button') ?? [])].find(
+      (b) => b.textContent?.trim() === 'Save draft'
+    );
+    save?.click();
+    for (let i = 0; i < 5; i++) await settle();
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]?.draftId).toBe('draft-1');
+    expect(drafts[0]?.formData).toEqual({ rating: 2 });
+    expect(el.draftId).toBe('draft-2');
     el.remove();
     unregister();
   });

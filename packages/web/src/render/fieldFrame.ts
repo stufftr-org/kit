@@ -26,6 +26,14 @@ import { renderEnumInput } from '../composerEnum';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
 
+/** What a field frame reads of the posts around it */
+interface PostAround {
+  hideEmpty?: boolean;
+  hideFields?: string[];
+  /** A file field offers "Upload later" (<str-post-form>'s `upload-later`) */
+  uploadLater?: boolean;
+}
+
 /** A value as a native input shows it */
 const shown = (value: unknown): string =>
   value === undefined || value === null ? '' : String(value);
@@ -40,12 +48,11 @@ export class StrFieldFrame extends StrElement {
   @property({ attribute: false }) mode: RenderMode = 'compose';
 
   /** The posts around the frame, across shadow roots (the page's and the host's) */
-  _posts(): { hideEmpty?: boolean; hideFields?: string[] }[] {
-    const found: { hideEmpty?: boolean; hideFields?: string[] }[] = [];
+  _posts(): PostAround[] {
+    const found: PostAround[] = [];
     let node: Element | null = this;
     while (node) {
-      const post: (Element & { hideEmpty?: boolean; hideFields?: string[] }) | null =
-        node.closest('str-post-form');
+      const post: (Element & PostAround) | null = node.closest('str-post-form');
       if (post) found.push(post);
       const root = (post ?? node).getRootNode();
       node = root instanceof ShadowRoot ? root.host : null;
@@ -80,7 +87,8 @@ export class StrFieldFrame extends StrElement {
     if (plugin?.inputTagName) {
       const tag = unsafeStatic(plugin.inputTagName);
       // Its `str-value-changed` bubbles out of the frame as the field's
-      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error}></${tag}>`;
+      const uploadLater = this._posts().some((post) => post.uploadLater);
+      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater}></${tag}>`;
     }
     const id = `input-${field.id}`;
     if (field.uiPlugin === 'textarea')

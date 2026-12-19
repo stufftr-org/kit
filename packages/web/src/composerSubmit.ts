@@ -45,7 +45,10 @@ const localInput = (seconds: number): string => {
 };
 
 /** "Publish at": a date and time, empty for now */
-const renderSendAt = (sendAt: NonNullable<SubmitAreaState['sendAt']>, m: ComposerMessages) =>
+export const renderSendAt = (
+  sendAt: NonNullable<SubmitAreaState['sendAt']>,
+  m: Pick<ComposerMessages, 'sendAt' | 'sendAtHint'>
+) =>
   html`<label class="send-at">
     ${m.sendAt}
     <input

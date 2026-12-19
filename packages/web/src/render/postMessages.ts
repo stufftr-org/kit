@@ -4,6 +4,8 @@
  */
 
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
+// The composer's outbox text, until <str-post-composer> is removed and it moves here (#698)
+import { DEFAULT_COMPOSER_MESSAGES } from '../composerMessages';
 
 export interface PostMessages {
   publish: string;
@@ -19,6 +21,16 @@ export interface PostMessages {
   postNotLoaded: string;
   /** What the post would publish that the NIPs don't define (a warning: it still publishes) */
   notStandard: (issue: EventStandardsIssue) => string;
+  /** Its files upload later: the post waits in the outbox */
+  queued: string;
+  /** "Publish at" (`schedule`), and once a timed post is queued */
+  sendAt: string;
+  sendAtHint: string;
+  scheduled: (date: Date) => string;
+  /** The button with `drafts`, and once it saved */
+  saveDraft: string;
+  draftSaved: string;
+  signInToSave: string;
 }
 
 const what: Record<EventStandardsIssue['code'], (at: string) => string> = {
@@ -37,4 +49,11 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   typeNotLoaded: 'This post type couldn’t be loaded.',
   postNotLoaded: 'This post couldn’t be loaded.',
   notStandard: (issue) => `Not standard Nostr (${issue.nip}): ${what[issue.code](issue.at)}`,
+  queued: DEFAULT_COMPOSER_MESSAGES.queued,
+  sendAt: DEFAULT_COMPOSER_MESSAGES.sendAt,
+  sendAtHint: DEFAULT_COMPOSER_MESSAGES.sendAtHint,
+  scheduled: DEFAULT_COMPOSER_MESSAGES.scheduled,
+  saveDraft: DEFAULT_COMPOSER_MESSAGES.saveDraft,
+  draftSaved: DEFAULT_COMPOSER_MESSAGES.draftSaved,
+  signInToSave: DEFAULT_COMPOSER_MESSAGES.signInToPublish,
 };

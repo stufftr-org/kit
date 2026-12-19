@@ -30,6 +30,7 @@ import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { composerDefaults } from '../composerDefaults';
 import type { PostMenuMessages } from '../postMenuMessages';
 import type { PostCardMessages } from './postCard';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
@@ -46,6 +47,12 @@ export const POST_SUBMIT_EVENT = 'str-post-submit';
  * registered): StrPost, StrDashboard, StrAggregate and the built-in fields
  */
 let renderer: Promise<unknown> | undefined;
+/** The outbox part of the publish area (Publish at, Save draft), loaded with the first form */
+let outbox: typeof import('./postOutbox') | undefined;
+const loadOutbox = (): Promise<unknown> =>
+  import('./postOutbox').then((module) => {
+    outbox = module;
+  });
 const loadRenderer = (): Promise<unknown> =>
   (renderer ??= Promise.all([
     import('./renderElement'),
@@ -71,6 +78,17 @@ export class StrPostForm extends StrElement {
   @property({ attribute: false }) replyTo?: ReplyTarget;
   /** The private space to publish to ('' for everyone; default: a private post's when replying) */
   @property() space?: string;
+  /** Offer "Publish at": a timed post waits in the outbox */
+  @property({ type: Boolean }) schedule = composerDefaults().schedule ?? false;
+  /** When to publish (unix seconds; undefined: now), as "Publish at" sets it */
+  @property({ attribute: false }) sendAt?: number;
+  /** Offer "Save draft": the values saved in the browser outbox */
+  @property({ type: Boolean }) drafts = composerDefaults().drafts ?? false;
+  /** The draft the post was opened from: saving replaces it, publishing removes it */
+  @property({ attribute: 'draft-id' }) draftId?: string;
+  /** Offer "Upload later" at file fields: the post waits in the outbox until they're uploaded */
+  @property({ type: Boolean, attribute: 'upload-later' }) uploadLater =
+    composerDefaults().uploadLater ?? false;
   /** In view mode, the post's versions as the app has them (instead of loading `address`) */
   @property({ attribute: false }) events?: SignedEvent[];
   /** The version shown (default the newest), e.g. the one a wiki's resolver picked */
@@ -135,6 +153,7 @@ export class StrPostForm extends StrElement {
     // The renderer (json-render's runtime) loads with the first post a page shows (Q15 on #698):
     // a page without posts loads none of it. `<str-render>` placed before then upgrades after
     void loadRenderer();
+    if (this.mode !== 'view' && !outbox) void loadOutbox().then(() => this.requestUpdate());
   }
 
   override disconnectedCallback(): void {
@@ -143,8 +162,26 @@ export class StrPostForm extends StrElement {
   }
 
   _onStatus = (event: Event): void => {
-    if (event.target === this) this._status = (event as CustomEvent<PostStatusDetail>).detail;
+    if (event.target !== this) return;
+    this._status = (event as CustomEvent<PostStatusDetail>).detail;
+    if (this._status.state === 'published' || this._status.state === 'queued')
+      outbox?.publishedFromDraft(this);
   };
+
+  get _busy(): boolean {
+    return this._status?.state === 'publishing';
+  }
+
+  /** What the status line says */
+  _said(status: PostStatusDetail | undefined): string | undefined {
+    if (status?.state === 'published') return this._m.published;
+    if (status?.state === 'publishing') return this._m.publishing;
+    if (status?.state === 'queued')
+      return status.sendAt === undefined
+        ? this._m.queued
+        : this._m.scheduled(new Date(status.sendAt * 1000));
+    return status?.message;
+  }
 
   /** In view mode with an address or versions and nothing placed inside: the post's page */
   get _isPage(): boolean {
@@ -262,14 +299,12 @@ export class StrPostForm extends StrElement {
 
   _publishPart() {
     const status = this._status;
-    const busy = status?.state === 'publishing';
-    const said =
-      status?.state === 'published'
-        ? this._m.published
-        : busy
-          ? this._m.publishing
-          : status?.message;
+    const busy = this._busy;
+    const said = this._said(status);
     const warnings = this.standardsWarnings;
+    const parts = outbox?.renderOutboxPart(this, (message) => {
+      this._status = { state: 'saved', message };
+    });
     return html`<div class="actions">
       ${
         warnings.length > 0
@@ -289,14 +324,18 @@ export class StrPostForm extends StrElement {
           </p>`
           : nothing
       }
-      <button
-        class="str-button str-filled"
-        part="button primary"
-        ?disabled=${busy}
-        @click=${() => this._submit()}
-      >
-        ${this.mode === 'edit' ? this._m.saveChanges : this._m.publish}
-      </button>
+      ${parts?.sendAt ?? nothing}
+      <div class="str-toolbar" part="actions">
+        <button
+          class="str-button str-filled"
+          part="button primary"
+          ?disabled=${busy}
+          @click=${() => this._submit()}
+        >
+          ${this.mode === 'edit' ? this._m.saveChanges : this._m.publish}
+        </button>
+        ${parts?.saveDraft ?? nothing}
+      </div>
     </div>`;
   }
 }
