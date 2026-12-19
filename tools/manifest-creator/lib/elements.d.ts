@@ -5,6 +5,7 @@
  * (`HTMLElementTagNameMap`).
  */
 
+import type {} from '@stufftr/ui/web/confirm-dialog';
 import type {} from '@stufftr/ui/web/copy';
 import type {} from '@stufftr/ui/web/segmented';
 import type {} from '@stufftr/ui/web/tabs';
@@ -18,7 +19,13 @@ type ElementProps<E extends HTMLElement> = Partial<Omit<E, keyof HTMLElement>> &
     [event: `on${string}-${string}`]: ((event: CustomEvent) => void) | undefined;
   };
 
-type Tags = 'str-copy' | 'str-segmented' | 'str-tabs' | 'str-tab' | 'str-theme-editor';
+type Tags =
+  | 'str-confirm-dialog'
+  | 'str-copy'
+  | 'str-segmented'
+  | 'str-tabs'
+  | 'str-tab'
+  | 'str-theme-editor';
 
 type UiElements = { [Tag in Tags]: ElementProps<HTMLElementTagNameMap[Tag]> };
 

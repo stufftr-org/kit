@@ -333,10 +333,11 @@ export const inputStyles = css`
     font-size: var(--str-text-xs);
   }
   .matches {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--str-space-1);
-    padding-bottom: var(--str-space-2);
+    max-height: 16em;
+    margin-bottom: var(--str-space-2);
+    overflow-y: auto;
+    border-radius: var(--str-radius-sm);
+    background: var(--str-color-surface-container);
   }
   input[type='file'] {
     display: none;

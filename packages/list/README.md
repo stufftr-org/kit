@@ -218,7 +218,7 @@ Fires `str-list-change` (`{ list }`) after a list was published.
 
 Registered as the kind view of lists (10003, 30003): a post linking a list (`nostr:naddr…`) shows it.
 Items show the title of their event (a wiki entity's newest version, by d-tag).
-The owner can remove items and delete sets.
+The owner can remove items and delete sets; deleting asks first, in a `<str-confirm-dialog>`.
 Fires `str-list-item-select` (`{ item, list, title }`) when an item is clicked and `str-list-change` (`{ list, deleted? }`) after a change.
 
 ### `<str-list-input>`

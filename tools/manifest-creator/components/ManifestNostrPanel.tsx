@@ -6,7 +6,10 @@ import { buildManifestATag, manifestDeleteEvent, NIP78_KIND } from '@stufftr/man
 import { NostrPostFeed } from '@stufftr/react';
 import type { SignedEvent } from '@stufftr/web';
 import { useCallback, useEffect, useState } from 'react';
+import { useDefined } from '../lib/useDefined';
 import { styles } from './ManifestNostrPanelStyles';
+
+const loadConfirmDialog = () => import('@stufftr/ui/web/confirm-dialog');
 
 interface ManifestNostrPanelProps {
   /** The manifest as written (undefined while the editor can't read it) */
@@ -175,6 +178,9 @@ export function ManifestNostrPanel({
   const [status, setStatus] = useState<StatusMessage>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [currentPubkey, setCurrentPubkey] = useState<string | undefined>();
+  /** Asking before the manifest is deleted */
+  const [askingDelete, setAskingDelete] = useState(false);
+  const dialogDefined = useDefined(loadConfirmDialog);
 
   useEffect(() => {
     void import('@stufftr/ui/web/tabs');
@@ -244,11 +250,8 @@ export function ManifestNostrPanel({
   }, [manifest, onManifestRef, showStatus]);
 
   const deleteManifest = useCallback(async () => {
-    if (
-      !manifest ||
-      !confirm(`Delete manifest "${manifest.id}" from relays? This publishes an empty replacement.`)
-    )
-      return;
+    setAskingDelete(false);
+    if (!manifest) return;
     setIsPublishing(true);
     try {
       const { signAndPublish, getPublicKey } = await import('@stufftr/signer');
@@ -274,7 +277,7 @@ export function ManifestNostrPanel({
         isPublishing={isPublishing}
         manifest={manifest}
         blocked={blocked}
-        onDelete={deleteManifest}
+        onDelete={() => setAskingDelete(true)}
         onPublish={publishManifest}
         status={status}
       />
@@ -307,6 +310,16 @@ export function ManifestNostrPanel({
           </str-tab>
         ))}
       </str-tabs>
+      {dialogDefined && (
+        <str-confirm-dialog
+          open={askingDelete && !!manifest}
+          variant="danger"
+          message={`Delete manifest "${manifest?.id ?? ''}" from relays? This publishes an empty replacement.`}
+          confirmLabel="Delete"
+          onstr-confirm={() => void deleteManifest()}
+          onstr-cancel={() => setAskingDelete(false)}
+        />
+      )}
     </div>
   );
 }

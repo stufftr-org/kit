@@ -35,7 +35,9 @@ export interface ListMessages extends ListTitleNames, MyListsMessages {
   noLists: string;
   remove: string;
   deleteList: string;
+  /** Asked before a list is deleted */
   confirmDelete: (title: string) => string;
+  cancel: string;
   /** An item whose event wasn't found */
   unknownItem: (value: string) => string;
   /** Under the list field's lists: when they're saved to */
@@ -70,6 +72,7 @@ export const DEFAULT_LIST_MESSAGES: ListMessages = {
   remove: 'Remove',
   deleteList: 'Delete list',
   confirmDelete: (title) => `Delete the list "${title}"?`,
+  cancel: 'Cancel',
   unknownItem: (value) => value,
   fieldHint: 'Saved to the lists you tick when you publish. Lists for its type come first.',
   titleWithType: (title, type) => `${title} (${type})`,

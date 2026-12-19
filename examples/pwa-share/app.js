@@ -176,11 +176,26 @@ $('duplicate').addEventListener(
   'click',
   () => current && void openDialog(duplicatePreset(current, `${current.name} (copy)`))
 );
-$('delete').addEventListener('click', async () => {
-  if (!current || !confirm(`Delete the preset “${current.name}”?`)) return;
-  await presets.remove(current.id);
+// Deleting asks first, about the preset chosen when Delete was clicked
+let deleting;
+$('delete').addEventListener('click', () => {
+  if (!current) return;
+  deleting = current;
+  const ask = $('delete-preset');
+  ask.message = `Delete the preset “${current.name}”?`;
+  ask.showModal();
+});
+$('delete-preset').addEventListener('str-confirm', async () => {
+  const preset = deleting;
+  deleting = undefined;
+  $('delete-preset').close();
+  if (!preset) return;
+  await presets.remove(preset.id);
   await showPresets('');
   apply(undefined);
+});
+$('delete-preset').addEventListener('str-cancel', () => {
+  deleting = undefined;
 });
 // The form as it is (without what was shared: it changes each time), with the preset's options
 $('save-as').addEventListener('click', () => {

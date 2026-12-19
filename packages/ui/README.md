@@ -447,6 +447,7 @@ html`<input id="q" class="str-input" .value=${query} @input=${search} />
   The field's own key handler sees the keys the list handled as `defaultPrevented`.
 - It shows while `open` and there is something to show.
 - Accessibility: the element is the `listbox`, each item an `option` (`aria-selected`); the field gets `aria-controls`, `aria-expanded`, `aria-activedescendant` and `aria-autocomplete="list"`, an `<input>` also `role="combobox"`.
+  A field that is an element with its editable area in a shadow root (`<str-markdown-wysiwyg>` of `@stufftr/plugin-markdown`) gets them on the element and passes them on to that area, as element references (`ariaActiveDescendantElement`, `ariaControlsElements`), which reach the options outside its shadow root.
 - It draws into the light DOM, so its options are in the same tree as the field (as `aria-activedescendant` needs) and the caller's styles reach them: the caller's classes and `part` on the element stay its own, `option-class` is added to each option, the active one has `str-active`.
   Its own few rules (`str-search-option`, `str-search-detail`) are added once to the document or shadow root it is in, in the primitives' layer, so the caller's rules win.
 - No text of its own: the labels come from the caller.

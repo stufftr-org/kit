@@ -1,5 +1,9 @@
-/** Dialogs inside the conversation (an action's view, adding people), and the offer to upgrade */
+/**
+ * Dialogs inside the conversation (an action's view, adding people, asking before an action), and
+ * the offer to upgrade
+ */
 
+import '@stufftr/ui/web/confirm-dialog';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/prompt-dialog';
 import { html, type TemplateResult } from 'lit';
@@ -10,6 +14,32 @@ import type { ChatMessages } from './chatMessages';
 
 export const actionDialog = (panel: { label: string; view: HTMLElement }, close: () => void) =>
   html`<str-dialog open heading=${panel.label} @close=${close}>${panel.view}</str-dialog>`;
+
+/** What the chat asks before an action (leaving it, a less secure transport) */
+export interface ChatQuestion {
+  message: string;
+  /** The primary button's text */
+  confirm: string;
+  /** The action destroys something */
+  danger?: boolean;
+  /** Runs once the user confirms */
+  run: () => void;
+}
+
+/** Asks `question`; `close` forgets it, also before the action runs */
+export const questionDialog = (question: ChatQuestion, m: ChatMessages, close: () => void) =>
+  html`<str-confirm-dialog
+    open
+    message=${question.message}
+    confirm-label=${question.confirm}
+    cancel-label=${m.cancel}
+    variant=${question.danger ? 'danger' : 'default'}
+    @str-confirm=${() => {
+      close();
+      question.run();
+    }}
+    @str-cancel=${close}
+  ></str-confirm-dialog>`;
 
 export const inviteDialog = (
   m: ChatMessages,
