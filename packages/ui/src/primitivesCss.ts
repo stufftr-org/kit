@@ -386,6 +386,7 @@ ${dialogRules()}
   display: inline-flex;
   align-self: flex-start;
   width: fit-content;
+  max-inline-size: 100%;
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -394,6 +395,12 @@ ${dialogRules()}
   overflow: hidden;
 }
 .${c.segment} {
+  /* In a narrow container the segments shrink, then cut their label, rather than overflow */
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: 2.25em;
   padding: 0 var(--str-space-4);
   border: 0;

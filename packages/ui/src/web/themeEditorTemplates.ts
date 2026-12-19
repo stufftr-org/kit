@@ -95,7 +95,7 @@ export const controlsTemplate = (
       )}
     </select>
   </label>
-  <div class="str-field">
+  <div class="str-field wide">
     <span class="str-label" part="label">${m.scheme}</span>
     <str-segmented
       label=${m.scheme}

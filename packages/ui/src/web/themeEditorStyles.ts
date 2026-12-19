@@ -23,6 +23,11 @@ export const themeEditorStyles = css`
     align-items: start;
   }
 
+  /* Four options don't fit one column: the light/dark switch gets its own row */
+  .wide {
+    grid-column: 1 / -1;
+  }
+
   .colors {
     display: flex;
     flex-wrap: wrap;
