@@ -12,8 +12,8 @@ import { describe, expect, it, vi } from 'vitest';
 import './postElement';
 import type { StrPostForm } from './postElement';
 import './renderElement';
+import { POST_PUBLISHED_EVENT } from './postEvents';
 import type { StrRender } from './renderElement';
-import { POST_PUBLISHED_EVENT } from './renderPost';
 
 /** A test field: `.value`, `.field`, `.errors`, `str-value-changed` with `{ value }` */
 class PostTestField extends HTMLElement {

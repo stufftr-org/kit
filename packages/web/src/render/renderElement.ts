@@ -52,6 +52,7 @@ import type {
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import type { Publisher, PublishSettings } from './postEvents';
 import { placeNodes, sameValue, setAttribute } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart } from './renderParts';
@@ -60,9 +61,7 @@ import {
   fieldChecks,
   fieldErrors,
   loadedField,
-  type Publisher,
   type PublishRun,
-  type PublishSettings,
   runPublish,
 } from './renderPost';
 import { renderStyles } from './renderStyles';

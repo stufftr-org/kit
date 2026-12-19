@@ -14,7 +14,7 @@ import { signedInPubkey } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/signer';
 import { publishOrQueue } from '../composerOutbox';
 import { composerSpace } from '../composerSpace';
-import type { Publisher, PublishSettings } from './renderPost';
+import type { Publisher, PublishSettings } from './postEvents';
 
 /** A post published later: put in the outbox (timed, or its files upload later) */
 export type QueuedOutcome = Extract<PublishOutcome, { events: SignedEvent[] }> & {
@@ -33,6 +33,8 @@ export interface PostPublishing {
   space?: string;
   /** When to publish (unix seconds; undefined: now) */
   sendAt?: number;
+  /** Publishes instead of the `<str-render>`'s publisher (e.g. as an update comment) */
+  publisher?: Publisher;
 }
 
 /**
@@ -47,7 +49,15 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
   while (node) {
     const post = node.closest('str-post-form') as (Element & PostPublishing) | null;
     if (post) {
-      for (const key of ['mode', 'event', 'format', 'replyTo', 'space', 'sendAt'] as const) {
+      for (const key of [
+        'mode',
+        'event',
+        'format',
+        'replyTo',
+        'space',
+        'sendAt',
+        'publisher',
+      ] as const) {
         if (found[key] === undefined && post[key] !== undefined)
           (found as Record<string, unknown>)[key] = post[key];
       }
@@ -93,7 +103,8 @@ async function published(publisher: Publisher, request: PublishRequest) {
  * is timed or its files upload later (signed now, or later for a file not yet signed for); else
  * the app's
  */
-export function postPublisher(post: PostPublishing | undefined, publisher: Publisher): Publisher {
+export function postPublisher(post: PostPublishing | undefined, fallback: Publisher): Publisher {
+  const publisher = post?.publisher ?? fallback;
   const space = composerSpace({
     space: post?.space,
     replyToEventId: post?.replyTo?.replyToEventId,

@@ -7,40 +7,22 @@
 
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { type PublishOutcome, type PublishRequest, postValues } from '@stufftr/posts';
+import { postValues } from '@stufftr/posts';
 import type { RenderComponent } from '@stufftr/render/components';
 import type { RenderRuntime } from '@stufftr/render/runtime';
 import type { ActionBinding, ValidationCheck } from '@stufftr/render/specTypes';
-import type { SignedEvent } from '@stufftr/signer';
 import { type ConsentPost, postConsent } from './postConsent';
+import {
+  POST_PUBLISHED_EVENT,
+  POST_QUEUED_EVENT,
+  POST_STATUS_EVENT,
+  type PostPublishedDetail,
+  type PostStatusDetail,
+  type Publisher,
+  type PublishSettings,
+} from './postEvents';
 import { postPublisher, postPublishing, postSettings, type QueuedOutcome } from './postSettings';
 import type { RenderMessages } from './renderMessages';
-
-/** Fired on a `StrPost` element as publishing goes (it shows the state) */
-export const POST_STATUS_EVENT = 'str-post-status';
-/** Fired (bubbling) from a `StrPost` element after its post was published */
-export const POST_PUBLISHED_EVENT = 'str-post-published';
-
-export interface PostStatusDetail {
-  /** `queued`: in the outbox, timed or uploading its files later; `saved`: as a draft */
-  state: 'publishing' | 'published' | 'queued' | 'refused' | 'saved';
-  message?: string;
-  /** A timed post's time (unix seconds) */
-  sendAt?: number;
-}
-
-/** Fired (bubbling) from a `StrPost` element when its post was put in the outbox (the item) */
-export const POST_QUEUED_EVENT = 'str-post-queued';
-
-export interface PostPublishedDetail {
-  events: SignedEvent[];
-  afterPublishErrors: Error[];
-}
-
-/** What the app gives for publishing: all of `PublishRequest` but the post and its values */
-export type PublishSettings = Omit<PublishRequest, 'post' | 'values' | 'output'>;
-
-export type Publisher = (request: PublishRequest) => Promise<PublishOutcome>;
 
 /**
  * A post's `rule` checks with its values as their `values` (json-render passes checks only the

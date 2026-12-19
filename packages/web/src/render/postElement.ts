@@ -33,10 +33,10 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { composerDefaults } from '../composerDefaults';
 import type { PostMenuMessages } from '../postMenuMessages';
 import type { PostCardMessages } from './postCard';
+import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart } from './postPagePart';
 import { postStyles } from './postStyles';
-import { POST_STATUS_EVENT, type PostStatusDetail } from './renderPost';
 
 /** What `<str-post-form>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
@@ -83,6 +83,8 @@ export class StrPostForm extends StrElement {
   @property({ attribute: false }) replyTo?: ReplyTarget;
   /** The private space to publish to ('' for everyone; default: a private post's when replying) */
   @property() space?: string;
+  /** Publishes the post's values instead of `publishPost` (as `<str-render>`'s `publisher`) */
+  @property({ attribute: false }) publisher?: Publisher;
   /** Offer "Publish at": a timed post waits in the outbox */
   @property({ type: Boolean }) schedule = composerDefaults().schedule ?? false;
   /** When to publish (unix seconds; undefined: now), as "Publish at" sets it */

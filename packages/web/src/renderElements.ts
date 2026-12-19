@@ -23,9 +23,6 @@ export {
 export { StrFieldFrame } from './render/fieldFrame';
 export { defaultLookup, setDefaultLookup } from './render/lookup';
 export { POST_SUBMIT_EVENT, StrPostForm } from './render/postElement';
-export { DEFAULT_POST_MESSAGES, type PostMessages } from './render/postMessages';
-export { StrRender } from './render/renderElement';
-export { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './render/renderMessages';
 export {
   POST_PUBLISHED_EVENT,
   POST_STATUS_EVENT,
@@ -33,7 +30,10 @@ export {
   type PostStatusDetail,
   type Publisher,
   type PublishSettings,
-} from './render/renderPost';
+} from './render/postEvents';
+export { DEFAULT_POST_MESSAGES, type PostMessages } from './render/postMessages';
+export { StrRender } from './render/renderElement';
+export { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './render/renderMessages';
 export type { StateChangeDetail } from './render/renderTypes';
 export { StrSpecEditor } from './render/specEditor';
 export { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './render/specEditorMessages';
