@@ -9,6 +9,7 @@ import { type ReplyTarget, updateReplyTargetValue } from '@stufftr/posts';
 import { nothing } from 'lit';
 import { initialPublishFormatId, renderPublishFormatPicker } from '../composerFormatPicker';
 import { renderReplyTargetPanel } from '../composerReply';
+import { postHiddenParts } from './postHidden';
 import type { PostMessages } from './postMessages';
 import { postPublishing } from './postSettings';
 
@@ -21,7 +22,7 @@ interface PickingPost extends Element {
 export function renderFormatPicker(post: PickingPost, messages: PostMessages) {
   const formats = (post.publishFormats ?? []) as PublishFormat[];
   const selectable = formats.filter((format) => format.userSelectable !== false);
-  if (selectable.length <= 1) return nothing;
+  if (selectable.length <= 1 || postHiddenParts(post).has('format')) return nothing;
   const manifest = { publishFormats: formats } as NostrPostManifest;
   const selected = initialPublishFormatId(manifest, postPublishing(post)?.format, false);
   return renderPublishFormatPicker(

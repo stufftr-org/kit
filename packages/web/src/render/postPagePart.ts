@@ -12,6 +12,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { PostMenuMessages } from '../postMenuMessages';
 import './postCard';
 import type { PostCardMessages } from './postCard';
+import { postHiddenParts } from './postHidden';
 import type { PostMessages } from './postMessages';
 
 /** What the page part reads of `StrPost` */
@@ -30,7 +31,7 @@ export interface PagePost extends HTMLElement {
   linkedEvents?: SignedEvent[];
   showTags: boolean;
   showKind: boolean;
-  hideMenu: boolean;
+  hideParts?: string[];
   menuMessages?: Partial<PostMenuMessages>;
   messages: Partial<PostMessages & PostCardMessages>;
 }
@@ -50,8 +51,15 @@ function threadPart(post: PagePost): TemplateResult | typeof nothing {
   ></str-post-address>`;
 }
 
+/** The manifest's own `hideParts`: its post type's `StrPost` props */
+const manifestHideParts = (page: PostPage | null | undefined): unknown =>
+  page
+    ? (page.spec.elements[page.spec.root]?.props as { hideParts?: unknown })?.hideParts
+    : undefined;
+
 export function renderPagePart(post: PagePost): TemplateResult | typeof nothing {
-  if (post.thread) return threadPart(post);
+  const hidden = postHiddenParts(post, manifestHideParts(post._page));
+  if (post.thread && !hidden.has('comments')) return threadPart(post);
   const loaded = post._page;
   if (loaded === null)
     return html`<p class="str-message str-error" part="error">${post._m.postNotLoaded}</p>`;
@@ -61,6 +69,17 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
     trustedEditors: post.trustedEditors,
     accepted: post._accepted,
   });
+  const body = html`<str-compose-linked .relays=${post.relays}>
+    <str-render
+      .spec=${page.spec}
+      .post=${page.post}
+      .output=${page.output}
+      .host=${{ mode: 'view', event: page.view.event }}
+      .state=${{ post: page.view.values }}
+    ></str-render>
+  </str-compose-linked>`;
+  // Inside another page's layout: the post's body without its frame
+  if (hidden.has('card')) return body;
   return html`<str-post-card
     exportparts="card, header, avatar, badge, content"
     .event=${page.shown}
@@ -75,19 +94,11 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
     ?editable=${post.editable}
     .showTags=${post.showTags}
     .showKind=${post.showKind}
-    .hideMenu=${post.hideMenu}
+    .hiddenParts=${hidden}
     @str-post-suggestions=${(e: CustomEvent<{ accepted: ReadonlySet<string> }>) => {
       post._accepted = e.detail.accepted;
     }}
   >
-    <str-compose-linked .relays=${post.relays}>
-      <str-render
-        .spec=${page.spec}
-        .post=${page.post}
-        .output=${page.output}
-        .host=${{ mode: 'view', event: page.view.event }}
-        .state=${{ post: page.view.values }}
-      ></str-render>
-    </str-compose-linked>
+    ${body}
   </str-post-card>`;
 }

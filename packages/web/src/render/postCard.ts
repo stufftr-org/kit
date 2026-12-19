@@ -67,7 +67,8 @@ export class StrPostCard extends NostrPostElement {
   @property({ type: Boolean }) showTags = false;
   /** The kind as a badge, and the raw data */
   @property({ type: Boolean }) showKind = false;
-  @property({ type: Boolean }) hideMenu = false;
+  /** The parts left out (`hideParts` of the `StrPost` around it: `author`, `menu`, …) */
+  @property({ attribute: false }) hiddenParts: ReadonlySet<string> = new Set();
   @property({ attribute: false }) menuMessages?: Partial<PostMenuMessages>;
   @property({ attribute: false }) messages?: Partial<PostCardMessages>;
   /** The update comments shown applied */
@@ -144,23 +145,28 @@ export class StrPostCard extends NostrPostElement {
     }
   }
 
-  _header(event: DisplayableEvent) {
-    const { kind, created_at, pubkey } = event;
+  _author(event: DisplayableEvent) {
+    const { created_at, pubkey } = event;
     const technical = this.showKind || this.showTags;
     const picture = this._profile?.picture;
-    return html`<div class="view-header" part="header">
-      ${this.showKind ? html`<span class="str-badge str-primary" part="badge">Kind ${kind}</span>` : nothing}
-      ${
-        picture
-          ? html`<img class="view-avatar str-avatar" part="avatar" src=${picture} alt="" loading="lazy" referrerpolicy="no-referrer" />`
-          : nothing
-      }
+    return html`${
+      picture
+        ? html`<img class="view-avatar str-avatar" part="avatar" src=${picture} alt="" loading="lazy" referrerpolicy="no-referrer" />`
+        : nothing
+    }
       <span class="view-author" title=${pubkey}>${authorDisplayName(this._profile, pubkey)}</span>
       ${technical ? html`<span class="view-pubkey" title=${pubkey}>${truncatePubkey(pubkey)}</span>` : nothing}
-      <span class="view-timestamp">${new Date(created_at * 1000).toLocaleString()}</span>
-      <str-post-private .event=${event}></str-post-private>
-      ${renderEventActions(event, this.post)}
-      ${this.hideMenu ? nothing : renderPostMenu(event, this.menuMessages)}
+      <span class="view-timestamp">${new Date(created_at * 1000).toLocaleString()}</span>`;
+  }
+
+  _header(event: DisplayableEvent) {
+    const shows = (part: string) => !this.hiddenParts.has(part);
+    return html`<div class="view-header" part="header">
+      ${this.showKind ? html`<span class="str-badge str-primary" part="badge">Kind ${event.kind}</span>` : nothing}
+      ${shows('author') ? this._author(event) : nothing}
+      ${shows('private') ? html`<str-post-private .event=${event}></str-post-private>` : nothing}
+      ${shows('actions') ? renderEventActions(event, this.post) : nothing}
+      ${shows('menu') ? renderPostMenu(event, this.menuMessages) : nothing}
     </div>`;
   }
 
@@ -170,20 +176,31 @@ export class StrPostCard extends NostrPostElement {
     const original = this.original ?? event;
     const m = this._m;
     const linked = this.linkedEvents ?? this._fetchedLinked ?? [];
+    const shows = (part: string) => !this.hiddenParts.has(part);
     return html`<div class="view str-card str-outlined" part="card">
       ${this._header(event)}
       <div class="view-content" part="content">
         <slot></slot>
-        ${renderSource(event.tags, m)}
+        ${shows('source') ? renderSource(event.tags, m) : nothing}
       </div>
-      ${this.post ? renderLinkedEvents(linked, this.post) : nothing}
-      ${renderUpdateComments(this.interactionEvents, eventEditors(original, this.trustedEditors))}
-      ${renderSuggestions(suggestedUpdates(original, this.interactionEvents, this.trustedEditors), {
-        accepted: this.accepted,
-        onToggle: (id) => this._toggle(id),
-        messages: m,
-      })}
-      ${this.showKind || this.showTags ? renderRawData(event, m) : nothing}
+      ${this.post && shows('linked') ? renderLinkedEvents(linked, this.post) : nothing}
+      ${shows('updates') ? renderUpdateComments(this.interactionEvents, eventEditors(original, this.trustedEditors)) : nothing}
+      ${shows('suggestions') ? this._suggestions(original) : nothing}
+      ${(this.showKind || this.showTags) && shows('raw') ? renderRawData(event, m) : nothing}
+      ${shows('edit') ? this._edit(event) : nothing}
+    </div>`;
+  }
+
+  _suggestions(original: DisplayableEvent) {
+    return renderSuggestions(
+      suggestedUpdates(original, this.interactionEvents, this.trustedEditors),
+      { accepted: this.accepted, onToggle: (id) => this._toggle(id), messages: this._m }
+    );
+  }
+
+  _edit(event: DisplayableEvent) {
+    const m = this._m;
+    return html`
       ${renderEditButton(event, this.editable, this._editing, (ev) => this._editRequest(ev), m)}
       ${renderInlineComposer(event, {
         showInlineComposer: this._editing,
@@ -195,7 +212,7 @@ export class StrPostCard extends NostrPostElement {
         onError: (message) => this.showError(message),
         messages: m,
       })}
-    </div>`;
+    `;
   }
 }
 

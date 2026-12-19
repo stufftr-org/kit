@@ -91,6 +91,18 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     unregister();
   });
 
+  it('leaves the picker out with hideParts "format" (Q19)', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'two-formats',
+      hideParts: ['format'],
+    });
+    expect(inner?.shadowRoot?.querySelector('select')).toBeNull();
+    el.remove();
+    unregister();
+  });
+
   it('shows the reply context, and edits it with editable-reply-target', async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     const replyTo = { replyToEventId: 'e1', replyToPubkey: 'p1' };

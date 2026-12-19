@@ -93,14 +93,14 @@
         shown by <code>StrPost</code> (<code>&lt;str-post-form&gt;</code>) from values given here (nothing published).
         Without an author, the Lightning address pays with a plain invoice, not a zap.
       </p>
-      <str-post-form id="worldtrip" class="inline" mode="view" post-type="support-v1" hide-menu></str-post-form>
+      <str-post-form id="worldtrip" class="inline" mode="view" post-type="support-v1" hide-parts='["menu"]'></str-post-form>
     </section>
 
     <section>
       <h2>Behind a button</h2>
       <p><code>&lt;str-dialog-button&gt;</code> opens anything in a dialog, here the same page.</p>
       <str-dialog-button label="♥ Support WorldTrip" heading="Support WorldTrip">
-        <str-post-form id="worldtrip-dialog" class="inline" mode="view" post-type="support-v1" hide-menu></str-post-form>
+        <str-post-form id="worldtrip-dialog" class="inline" mode="view" post-type="support-v1" hide-parts='["menu"]'></str-post-form>
       </str-dialog-button>
     </section>
 

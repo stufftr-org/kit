@@ -12,6 +12,9 @@ import { isReplyComposerOpen, renderReplies } from './feedComments';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 
+/** `hideParts` without the ⋯ menu */
+const MENU = ['menu'];
+
 /** The post type of a comment: a kind 1 note, registered so `StrPost` finds it by id */
 const COMMENT_TYPE = kindPostType(1).id;
 
@@ -68,7 +71,7 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
         .showKind=${Boolean(ctx.showKind)}
         .showTags=${Boolean(ctx.showTags)}
         .trustedEditors=${ctx.trustedEditors}
-        .hideMenu=${Boolean(ctx.hideMenu)}
+        .hideParts=${ctx.hideMenu ? MENU : undefined}
         .menuMessages=${ctx.menuMessages}
       ></str-post-form>
       ${renderReactionSummary(reactionSummaryWithAuthors)}
@@ -84,7 +87,7 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
                 .relays=${ctx.relays}
                 .schedule=${false}
                 .drafts=${false}
-                .hideMenu=${true}
+                .hideParts=${MENU}
                 .messages=${ctx.sendComment ? { publish: ctx.sendComment } : {}}
                 .hideFields=${ctx.excludeFields}
                 @str-post-published=${ctx.onCommentPublished}

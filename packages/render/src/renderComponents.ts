@@ -16,6 +16,7 @@
 import { TEMPLATE_SCHEMA } from '@stufftr/manifest/template';
 import { registerAction } from '@stufftr/plugins/actions';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import { POST_PARTS } from './postParts';
 
 const text = { type: 'string' };
 const flag = { type: 'boolean' };
@@ -75,6 +76,8 @@ registerComponent({
       hideEmpty: flag,
       // Field ids whose views aren't drawn; still published and in the values (Q12 on #698)
       hideFields: texts,
+      // Parts of the card and the composer left out (Q18, Q19 on #698); the page's list wins
+      hideParts: { type: 'array', items: { enum: [...POST_PARTS] } },
       relays: texts,
       // The post's contract (#691): names of the envelope's rules, or rules written here
       rules: { type: 'array', items: { anyOf: [text, rule] } },

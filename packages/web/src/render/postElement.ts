@@ -125,7 +125,11 @@ export class StrPostForm extends StrElement {
   /** The kind as a badge, and the raw data */
   @property({ type: Boolean, attribute: 'show-kind' }) showKind = false;
   /** Without the ⋯ menu */
-  @property({ type: Boolean, attribute: 'hide-menu' }) hideMenu = false;
+  /**
+   * Parts left out (`card`, `author`, `menu`, `format`, … `POST_PARTS`); set by the page, it wins
+   * over `/host/hideParts` and the manifest's own
+   */
+  @property({ type: Array, attribute: 'hide-parts' }) hideParts?: string[];
   @property({ attribute: false }) menuMessages?: Partial<PostMenuMessages>;
   /** In view mode, leaves out fields without a value (default on; Q13) */
   @property({ attribute: false }) hideEmpty = true;

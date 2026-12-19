@@ -1014,7 +1014,7 @@ function UserFeed({ pubkey }: { pubkey: string }) {
 
 #### `<StrPost>` and the components' wrappers
 
-`StrPost` wraps `<str-post-form>` (`@stufftr/web/render`): a post composed, edited or shown with its card, with the element's properties as props (`mode`, `postType`, `event`, `values`, `replyTo`, `format`, `space`, `schedule`, `drafts`, `draftId`, `uploadLater`, `interactionEvents`, `editable`, `hideMenu`, `thread`, …) and its events as `onPublished`, `onQueued`, `onStatus`, `onEditRequest` and `onSuggestions` (each gets the DOM event).
+`StrPost` wraps `<str-post-form>` (`@stufftr/web/render`): a post composed, edited or shown with its card, with the element's properties as props (`mode`, `postType`, `event`, `values`, `replyTo`, `format`, `space`, `schedule`, `drafts`, `draftId`, `uploadLater`, `interactionEvents`, `editable`, `hideParts`, `thread`, …) and its events as `onPublished`, `onQueued`, `onStatus`, `onEditRequest` and `onSuggestions` (each gets the DOM event).
 It replaces `NostrPostComposer` and `NostrPostView` (#698).
 
 ```tsx

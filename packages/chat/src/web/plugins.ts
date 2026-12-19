@@ -40,6 +40,6 @@ export async function manifestView(
     postType: address,
     event,
     linkedEvents,
-    hideMenu: true,
+    hideParts: ['menu'],
   });
 }

@@ -113,7 +113,12 @@ function Preview({ draft }: { draft: GigDraft }) {
     <>
       <p className="str-hint">How it will look:</p>
       {preview.event ? (
-        <str-post-form mode="view" postType={GIG_MANIFEST.id} event={preview.event} hideMenu />
+        <str-post-form
+          mode="view"
+          postType={GIG_MANIFEST.id}
+          event={preview.event}
+          hideParts={['menu']}
+        />
       ) : (
         <p className="str-hint">Preview: {preview.error}</p>
       )}

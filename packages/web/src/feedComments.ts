@@ -51,7 +51,7 @@ export const renderReplies = (
               .mode=${'view'}
               .event=${reply}
               .hideFields=${excludeFields}
-              .hideMenu=${Boolean(menu.hideMenu)}
+              .hideParts=${menu.hideMenu ? ['menu'] : undefined}
               .menuMessages=${menu.menuMessages}
             ></str-post-form>
             ${renderEventActions(reply, root)}

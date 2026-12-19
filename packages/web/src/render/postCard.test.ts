@@ -90,15 +90,35 @@ describe('StrPost’s card in view mode (#698, Q14)', () => {
     unregister();
   });
 
-  it('leaves out the ⋯ menu with hideMenu', async () => {
-    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+  it('leaves out the parts hideParts names, the page’s list over the manifest’s (Q18)', async () => {
     const menu = (card: StrPostCard) =>
       card.shadowRoot?.querySelector('[part="header"] str-post-menu') ?? null;
-    const shownWith = await shown({ event: review });
-    expect(menu(shownWith.card)).not.toBeNull();
-    shownWith.el.remove();
-    const { el, card } = await shown({ event: review, hideMenu: true });
-    expect(menu(card)).toBeNull();
+    const author = (card: StrPostCard) =>
+      card.shadowRoot?.querySelector('[part="header"] .view-author') ?? null;
+    // The manifest's own list: no author
+    const own = structuredClone(reviewManifest) as typeof reviewManifest & {
+      body: { spec: { root: string; elements: Record<string, { props: object }> } }[];
+    };
+    const spec = own.body[0]?.spec;
+    if (spec) Object.assign(spec.elements[spec.root]?.props ?? {}, { hideParts: ['author'] });
+    const unregister = registerManifestAt('venue-review-page', own);
+    const byManifest = await shown({ event: review });
+    expect(author(byManifest.card)).toBeNull();
+    expect(menu(byManifest.card)).not.toBeNull();
+    byManifest.el.remove();
+    // The page's list wins: the menu out, the author back
+    const byPage = await shown({ event: review, hideParts: ['menu'] });
+    expect(menu(byPage.card)).toBeNull();
+    expect(author(byPage.card)).not.toBeNull();
+    byPage.el.remove();
+    unregister();
+  });
+
+  it('drops the whole frame with card, drawing only the post’s body', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, card } = await shown({ event: review, hideParts: ['card'] });
+    expect(card).toBeNull();
+    expect(el.shadowRoot?.querySelector('str-compose-linked str-render')).not.toBeNull();
     el.remove();
     unregister();
   });

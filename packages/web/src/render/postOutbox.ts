@@ -11,6 +11,7 @@ import { postValues } from '@stufftr/posts';
 import { html, nothing, type TemplateResult } from 'lit';
 import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
 import { renderSendAt } from '../composerSubmit';
+import { postHiddenParts } from './postHidden';
 import type { PostMessages } from './postMessages';
 
 /** What the outbox part reads and sets of a `StrPost` */
@@ -99,7 +100,7 @@ function menuComposer(post: OutboxPost) {
   const around = postsAround(post);
   const outer = around.find((p) => p.postType);
   return {
-    hideMenu: around.some((p) => (p as { hideMenu?: boolean }).hideMenu),
+    hideMenu: postHiddenParts(post).has('menu'),
     get manifest() {
       return drawnBy(post)?.post;
     },
