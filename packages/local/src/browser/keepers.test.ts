@@ -30,6 +30,13 @@ afterEach(() => {
 });
 
 describe('registered keepers', () => {
+  it('space:private keeps values as settings with a prefix', async () => {
+    const store = memorySettings();
+    stops.push(registerSettingsKeeper(store, 'space:private', 'kept:'));
+    await writeKept('space:private', 'theme', 'x');
+    expect(await store.all()).toEqual({ 'kept:theme': 'x' });
+  });
+
   it('space:private keeps values in the settings store it is given', async () => {
     const store = memorySettings();
     stops.push(registerSettingsKeeper(store));
@@ -41,7 +48,7 @@ describe('registered keepers', () => {
     });
   });
 
-  it("nostr keeps values with the page's signer, encrypted to the user", async () => {
+  it("nostr keeps values in the shared settings event with the page's signer", async () => {
     (globalThis as { nostr?: unknown }).nostr = {
       nip44: {
         encrypt: async (pubkey: string, text: string) => `${pubkey}:${btoa(text)}`,
@@ -49,18 +56,19 @@ describe('registered keepers', () => {
       },
     };
     stops.push(registerNostrKeeper());
-    expect((await writeKept('nostr', 'theme', { scheme: 'dark' })).success).toBe(true);
+    expect((await writeKept('nostr', 'theme', 'dark')).success).toBe(true);
     expect(relay[0]?.kind).toBe(30078);
+    expect(relay[0]?.tags).toEqual([['d', 'evolustr:settings:v1']]);
     expect(relay[0]?.content.startsWith('me:')).toBe(true);
-    expect(await readKept('nostr', 'theme')).toEqual({ success: true, data: { scheme: 'dark' } });
+    expect(await readKept('nostr', 'theme')).toEqual({ success: true, data: 'dark' });
     sent.success = 0;
-    expect((await writeKept('nostr', 'theme', {})).success).toBe(false);
+    expect((await writeKept('nostr', 'theme', 'light')).success).toBe(false);
   });
 
   it("nostr fails as a result when the signer can't encrypt", async () => {
     (globalThis as { nostr?: unknown }).nostr = {};
     stops.push(registerNostrKeeper());
-    const written = await writeKept('nostr', 'theme', {});
+    const written = await writeKept('nostr', 'theme', 'dark');
     expect(written.success ? '' : written.error.message).toContain('NIP-44');
   });
 });

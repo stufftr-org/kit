@@ -110,6 +110,14 @@
       "types": "./dist/web/themeEditor.d.ts",
       "import": "./dist/web/themeEditor.js"
     },
+    "./web/keep-prompt": {
+      "types": "./dist/web/keepPrompt.d.ts",
+      "import": "./dist/web/keepPrompt.js"
+    },
+    "./web/kept-data": {
+      "types": "./dist/web/keptData.d.ts",
+      "import": "./dist/web/keptData.js"
+    },
     "./tokens.css": "./dist/tokens.css",
     "./ui.css": "./dist/ui.css",
     "./web/tab": {

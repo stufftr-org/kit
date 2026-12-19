@@ -94,4 +94,12 @@ export const themeEditorStyles = css`
   .str-message {
     margin: 0;
   }
+
+  /* "Use for all apps" and what it did */
+  .share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--str-space-2);
+  }
 `;

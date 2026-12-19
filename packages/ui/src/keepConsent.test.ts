@@ -1,0 +1,189 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it } from 'vitest';
+import { type Keeper, readKept, registerKeeper } from './keep';
+import {
+  clearKeepChoices,
+  KEEP_CHOICES_KEY,
+  type KeepAnswer,
+  type KeepQuestion,
+  keepChoiceOf,
+  keepChoices,
+  keepPlace,
+  keepReach,
+  readKeptValue,
+  setKeepChoice,
+  setKeepPrompt,
+  shareKept,
+  writeKeptValue,
+} from './keepConsent';
+import { readKeptTheme, shareKeptTheme, themeFromSettings, themeSettings } from './themeKeep';
+
+const stops: (() => void)[] = [];
+afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
+  clearKeepChoices();
+  localStorage.clear();
+});
+
+/** A keeper in memory, recording what was written */
+function memoryKeeper(extra: Partial<Keeper> = {}) {
+  const values = new Map<string, unknown>();
+  const writes: Record<string, unknown>[] = [];
+  const keeper: Keeper = {
+    read: async (key) => ({ success: true, data: values.get(key) }),
+    write: async (key, value) => {
+      writes.push({ [key]: value });
+      values.set(key, value);
+      return { success: true, data: undefined };
+    },
+    ...extra,
+  };
+  return { keeper, values, writes };
+}
+
+/** A prompt that answers `answer` and records what it was asked */
+function prompt(answer: KeepAnswer | undefined) {
+  const asked: KeepQuestion[] = [];
+  stops.push(
+    setKeepPrompt(async (question) => {
+      asked.push(question);
+      return answer;
+    })
+  );
+  return asked;
+}
+
+describe('keepConsent', () => {
+  it('asks once before a value first leaves the device, and keeps the choice', async () => {
+    const { keeper, values } = memoryKeeper();
+    stops.push(registerKeeper('space:private', keeper));
+    const asked = prompt('target');
+    const first = await writeKeptValue('space:private', 'page#/genre', 'jazz', { label: 'Genre' });
+    expect(first).toEqual({ success: true, data: 'space:private' });
+    await writeKeptValue('space:private', 'page#/genre', 'blues');
+    expect(asked).toEqual([
+      {
+        kind: 'consent',
+        key: 'page#/genre',
+        target: 'space:private',
+        reach: 'devices',
+        label: 'Genre',
+      },
+    ]);
+    expect(values.get('page#/genre')).toBe('blues');
+    expect(keepChoiceOf('page#/genre')).toMatchObject({ target: 'space:private', keep: 'target' });
+    expect(JSON.parse(localStorage.getItem(KEEP_CHOICES_KEY) ?? '{}')['page#/genre'].keep).toBe(
+      'target'
+    );
+  });
+
+  it('asks one question for writes made while it waits', async () => {
+    stops.push(registerKeeper('space:private', memoryKeeper().keeper));
+    const asked = prompt('target');
+    await Promise.all([keepPlace('space:private', 'k'), keepPlace('space:private', 'k')]);
+    expect(asked).toHaveLength(1);
+  });
+
+  it('keeps it on this device when the user says so', async () => {
+    const { keeper, values } = memoryKeeper();
+    stops.push(registerKeeper('nostr', keeper));
+    const asked = prompt('device');
+    const written = await writeKeptValue('nostr', 'k', 1, { explicit: true });
+    expect(written).toEqual({ success: true, data: 'local' });
+    expect(asked[0]).toMatchObject({ reach: 'apps' });
+    expect(values.size).toBe(0);
+    expect(await readKept('local', 'k')).toEqual({ success: true, data: 1 });
+    expect(await readKeptValue('nostr', 'k')).toEqual({ success: true, data: 1 });
+  });
+
+  it('keeps it on this device without a prompt, and asks again later', async () => {
+    const { keeper, values } = memoryKeeper();
+    stops.push(registerKeeper('space:private', keeper));
+    expect((await writeKeptValue('space:private', 'k', 1)).success).toBe(true);
+    expect(values.size).toBe(0);
+    expect(keepChoices()).toEqual([]);
+    clearKeepChoices();
+    const asked = prompt(undefined);
+    expect(await keepPlace('space:private', 'k')).toBe('local');
+    expect(asked).toHaveLength(1);
+  });
+
+  it('never asks for local, and keeps space:community on this device', async () => {
+    const asked = prompt('target');
+    expect(await keepPlace('local', 'k')).toBe('local');
+    expect(await keepPlace('space:community', 'k')).toBe('local');
+    expect(asked).toEqual([]);
+    expect(keepReach('space:community')).toBe('community');
+    expect(keepReach('my-backend')).toBe('app');
+  });
+
+  it('writes an explicit target only on the user’s action', async () => {
+    const { keeper, writes } = memoryKeeper({ explicit: true });
+    stops.push(registerKeeper('nostr', keeper));
+    const asked = prompt('target');
+    expect(await writeKeptValue('nostr', 'k', 1)).toEqual({ success: true, data: 'local' });
+    expect(asked).toEqual([]);
+    expect(writes).toEqual([]);
+    expect(await shareKept('nostr', 'k', { 'x-app-k': 1 })).toEqual({
+      success: true,
+      data: 'nostr',
+    });
+    expect(writes).toEqual([{ 'x-app-k': 1 }]);
+    expect(asked).toHaveLength(1);
+  });
+
+  it('moves the value when the user changes their choice', async () => {
+    const { keeper, values } = memoryKeeper();
+    stops.push(registerKeeper('space:private', keeper));
+    prompt('target');
+    await writeKeptValue('space:private', 'k', 'v', { label: 'Mine' });
+    expect((await setKeepChoice('k', 'device')).success).toBe(true);
+    expect(await readKept('local', 'k')).toEqual({ success: true, data: 'v' });
+    expect(await keepPlace('space:private', 'k')).toBe('local');
+    values.clear();
+    expect((await setKeepChoice('k', 'target')).success).toBe(true);
+    expect(values.get('k')).toBe('v');
+    expect(keepChoices().map((c) => [c.label, c.keep])).toEqual([['Mine', 'target']]);
+  });
+
+  it('reads what was kept here before the user agreed', async () => {
+    stops.push(registerKeeper('space:private', memoryKeeper().keeper));
+    await writeKeptValue('space:private', 'k', 'here');
+    expect(await readKeptValue('space:private', 'k')).toEqual({ success: true, data: 'here' });
+  });
+});
+
+describe('themeKeep', () => {
+  it('keeps the theme as the standard theme and x-stufftr-theme', () => {
+    expect(themeSettings({ scheme: 'dark', roundness: 0 })).toEqual({
+      theme: 'dark',
+      'x-stufftr-theme': { scheme: 'dark', roundness: 0 },
+    });
+    expect(themeSettings({ scheme: 'auto' }).theme).toBe('system');
+    expect(themeFromSettings(undefined, 'light')).toEqual({ scheme: 'light' });
+    expect(themeFromSettings(undefined, 'system')).toEqual({ scheme: 'auto' });
+    expect(themeFromSettings(undefined, 'nope')).toBeUndefined();
+  });
+
+  it('shares it in one write and reads the full theme, else the scheme', async () => {
+    const { keeper, values, writes } = memoryKeeper({ explicit: true, shared: true });
+    keeper.writeAll = async (all) => {
+      writes.push({ ...all });
+      for (const [key, value] of Object.entries(all)) values.set(key, value);
+      return { success: true, data: undefined };
+    };
+    stops.push(registerKeeper('nostr', keeper));
+    prompt('target');
+    values.set('theme', 'dark');
+    expect(await readKeptTheme('nostr', 'theme')).toEqual({
+      success: true,
+      data: { scheme: 'dark' },
+    });
+    await shareKeptTheme('nostr', 'theme', { roundness: 1 });
+    expect(writes).toEqual([{ theme: 'system', 'x-stufftr-theme': { roundness: 1 } }]);
+    expect(await readKeptTheme('nostr', 'theme')).toEqual({
+      success: true,
+      data: { roundness: 1 },
+    });
+  });
+});

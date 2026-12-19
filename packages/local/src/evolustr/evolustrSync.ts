@@ -15,13 +15,22 @@ import { registerSettingsKeeper } from '../browser/keepers';
 import { localStorageSettings, moveLocalSettings } from '../browser/localSettings';
 import { setBrowserOutboxItems } from '../browser/runner';
 import { setRunningParts } from '../browser/running';
+import { KEPT_SETTING_PREFIX } from '../keepers';
 import { type SettingsStore, type SyncsSetting, splitSettings } from '../settings';
 import type { OutboxItemStore } from '../storage';
 import { type SyncsItem, splitItemStore } from '../sync';
-import { DEFAULT_SYNC_PARTS, partList, type SyncParts, secretLabel, syncRules } from '../syncParts';
+import {
+  DEFAULT_SYNC_PARTS,
+  isPartOn,
+  partList,
+  type SyncParts,
+  secretLabel,
+  syncRules,
+} from '../syncParts';
 import type { ConnectStep } from './connectSteps';
 import { deferredSettings } from './deferredSettings';
 import type { evoluItemStore, SyncEvolu } from './evoluStores';
+import { askToMoveKept, isKeptSetting, KEPT_SYNC_PART, withKeptPart } from './keptSettings';
 import type { Opened } from './open';
 import { type SignedIn, watchSignIn } from './signIn';
 import {
@@ -96,6 +105,14 @@ export interface EvolustrSyncOptions {
    * `[]` keeps it on this device)
    */
   evolu?: Omit<Parameters<typeof createEvolu>[1], 'appName' | 'appOwner'>;
+  /**
+   * What components keep in `space:private` (`@stufftr/ui`'s keepers) goes to these settings
+   * (`kept:<key>`), synced in the part "Kept settings" the user can turn off; default true.
+   * `false`: no `space:private` keeper is registered (the app may register its own)
+   */
+  keepSettings?: boolean;
+  /** The label of the "Kept settings" part (e.g. translated) */
+  keptLabel?: string;
 }
 
 export interface EvolustrSync {
@@ -151,10 +168,16 @@ const SYNCED_PREFIX = 'stufftr:synced-setting:';
 
 export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSync {
   const device = deviceId();
-  const parts = options.parts ?? DEFAULT_SYNC_PARTS;
+  const keep = options.keepSettings !== false;
+  const appParts = options.parts ?? DEFAULT_SYNC_PARTS;
+  const parts = keep ? withKeptPart(appParts, options.keptLabel) : appParts;
   let choices = readChoices();
   let localOnly = readLocalOnly();
-  let rules = syncRules(parts, choices, localOnly);
+  /** The user didn't say whether kept settings move: they stay on this device this page */
+  let held = false;
+  const ruleSet = () =>
+    syncRules(parts, held ? { ...choices, [KEPT_SYNC_PART]: false } : choices, localOnly);
+  let rules = ruleSet();
   const syncsItem: SyncsItem = (item) => rules.item(item);
   const syncsSetting: SyncsSetting = (name) => rules.setting(name);
   const listeners = new Set<(state: SyncState) => void>();
@@ -189,10 +212,11 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   // Settings a part syncs that this device kept before (the app added the part): moved first,
   // so they're found where the synced store reads them; switching parts later moves them (resync)
   moveLocalSettings(LOCAL_PREFIX, SYNCED_PREFIX, syncsSetting);
-  const settingsBridge = deferredSettings(localStorageSettings(SYNCED_PREFIX));
+  const waitingSettings = localStorageSettings(SYNCED_PREFIX);
+  const settingsBridge = deferredSettings(waitingSettings);
   const combinedSettings = splitSettings(localSettings, settingsBridge.store, syncsSetting);
   // What components keep in `space:private` (`@stufftr/ui`'s keepers): these settings
-  registerSettingsKeeper(combinedSettings);
+  if (keep) registerSettingsKeeper(combinedSettings, undefined, KEPT_SETTING_PREFIX);
 
   let opened: Extract<Opened, { ok: true }> | undefined;
   const syncEvolu = (): SyncEvolu | null => opened?.evolu() ?? null;
@@ -212,6 +236,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     }
     synced.onChange(notifyOutboxChanged);
     notifyOutboxChanged();
+    if (keep) await moveKept();
     await settingsBridge.attach(stores.evoluSettingsStore(evolu), syncsSetting);
     remember(true);
     return put({ state: 'ready', status: client?.status() ?? null });
@@ -327,6 +352,23 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     }
   };
 
+  /**
+   * Sync became active: kept settings waiting on this device move to the private space only if
+   * the user says so (asked once; their answer is the "Kept settings" part's choice)
+   */
+  const moveKept = async () => {
+    if (choices[KEPT_SYNC_PART] !== undefined || !isPartOn(parts, choices, KEPT_SYNC_PART)) return;
+    const waiting = Object.keys(await waitingSettings.all()).filter(isKeptSetting);
+    if (waiting.length === 0) return;
+    const answer = await askToMoveKept(waiting.length);
+    if (answer) {
+      choices = { ...choices, [KEPT_SYNC_PART]: answer === 'target' };
+      saveChoices(choices);
+    } else held = true;
+    rules = ruleSet();
+    await resync();
+  };
+
   /** After the parts changed: what syncs now moves over, what doesn't comes back */
   const resync = async () => {
     // Items move once sync is ready; settings also before (the bridge keeps them meanwhile)
@@ -387,7 +429,8 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     setPart: async (name, on) => {
       choices = { ...choices, [name]: on };
       saveChoices(choices);
-      rules = syncRules(parts, choices, localOnly);
+      if (name === KEPT_SYNC_PART) held = false;
+      rules = ruleSet();
       await resync();
       set(current);
     },
@@ -408,7 +451,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       if (synced) localOnly.delete(name);
       else localOnly.add(name);
       saveLocalOnly(localOnly);
-      rules = syncRules(parts, choices, localOnly);
+      rules = ruleSet();
       await resync();
       set(current);
     },

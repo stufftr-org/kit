@@ -80,11 +80,18 @@ With two kinds at once (`kinds: [1, 30078]`), the note (kind 1) is signed first 
 The link has no NIP-10 marker and never goes on a note, so no client shows an event as a reply to its own copy.
 Events published before had `["e", <id>, "", "root"]`; it's read the same way.
 
-## A user's own settings (kind 30078)
+## A user's settings shared by their apps (kind 30078)
 
-A value an app keeps for the user on Nostr (`nostr` keeper of `@stufftr/local`, e.g. `<str-theme-editor keep="nostr">`'s theme) is NIP-78 app data: kind 30078, `["d", "stufftr.setting:<key>"]`, an `alt` tag, and the value as JSON encrypted to the user's own key with NIP-44, so only they read it.
-The newest event is the setting; writing it again replaces it.
-The prefix keeps settings apart from manifests and posts (`stufftr:<id>`); proposed in [ADR-0025](adr/0025-keeping-values.md).
+We write no settings events of our own: a value an app keeps for the user on Nostr (the `nostr` keeper of `@stufftr/local`, e.g. `<str-theme-editor keep="nostr">`'s theme, a page's `persist` entry with `nostr`) goes into [evolustr](https://github.com/saintego/evolustr)'s shared settings event (its SPEC §9): one kind 30078 event per user, `["d", "evolustr:settings:v1"]`, its content `{ "v": 1, "values": { "<key>": { "value": …, "at": <unix seconds> } } }` encrypted to the user's own key with NIP-44.
+
+- Its standard keys where they exist (`theme`: `light`, `dark` or `system`; `language`, `locale`, `timeZone`, `reducedMotion`, `fontScale`, `density`), ours under a namespace, as the spec says for new keys: `x-stufftr-<name>`, e.g. `x-stufftr-theme` for the full theme (design system, colours, roundness) beside the standard `theme`.
+  A page's kept value is `x-stufftr-<page>#<pointer>`.
+- Merged per key, last write wins: before writing we fetch the event from every relay, decrypt it, set our keys (`at`: now, after the event's own time), keep every other app's keys, and publish it signed and encrypted again; an event we can't read is never overwritten.
+- Written only on an explicit user action ("Use for all apps"): each write needs a signature and an encryption, which may prompt (signers never auto-approve `evolustr:` `d` tags), and it reaches every app the user signs in to.
+- **Any app the user lets decrypt reads it** ("harmless preferences only", by design): never anything private.
+  The user is told so before the first write, and may keep the value on this device instead.
+
+Proposed in [ADR-0025](adr/0025-keeping-values.md).
 
 ## Roles in plain text
 

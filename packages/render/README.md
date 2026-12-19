@@ -23,6 +23,10 @@ json-render and Zod are dependencies of this package only: `core`, `manifest`, p
 
   Only the app sets it.
   A spec's `setState`, `pushState`, `removeState` and `$bindState` can't write there, and a spec's own `state.host` is ignored.
+- **Kept between visits (`persist`, #713).** The state at each pointer of the manifest's `persist` (MANIFEST.md) is read back when the page starts and written half a second (`PERSIST_DELAY_MS`) after it last changed, and when the page goes: `keepState(runtime, { persist, page, keeping, label?, delayMs? })` returns that stop.
+  `keeping` is the app's `{ read(target, key), write(target, key, value, label) }` (`PersistKeeping`; `@stufftr/web` keeps it with `@stufftr/ui`'s keepers, through the user's choices); a value the user changed before the kept one came isn't replaced, and what was read back isn't written again.
+  Each value is kept under `<page>#<pointer>` (`persistKey`): the page is the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
+  `mergePersist(manifest, app)`: the app's entries over the manifest's (the app overrides, as with `hideParts`), `null` taking one out; the app may name its own targets, but no pointer into `/host` or a post's fields.
 
 ## Main entry: `@stufftr/render`
 

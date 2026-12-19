@@ -199,3 +199,27 @@ export const codeTemplate = (
   </div>
   <pre part="content">${code.css || m.cssEmpty}</pre>
 </div>`;
+
+/**
+ * "Use for all apps" (a target written only on request, `keep="nostr"`), and what it did: there
+ * (`all`), or on this device (`here`, the user's choice)
+ */
+export function shareTemplate(
+  shared: 'busy' | 'all' | 'here' | undefined,
+  m: ThemeEditorMessages,
+  share: () => void
+): TemplateResult {
+  const done = shared === 'all' ? m.sharedAll : shared === 'here' ? m.sharedHere : '';
+  return html`<div class="share" part="actions">
+    <button
+      type="button"
+      class="str-button str-tonal"
+      part="button"
+      ?disabled=${shared === 'busy'}
+      @click=${share}
+    >
+      ${m.shareAll}
+    </button>
+    ${done ? html`<span class="str-message" part="hint" role="status">${done}</span>` : ''}
+  </div>`;
+}

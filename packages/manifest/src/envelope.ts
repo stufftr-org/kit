@@ -5,6 +5,7 @@
  * ```json
  * { "$schema": "stufftr:manifest@0.1.0", "id": "venue-review", "version": "0.1.0",
  *   "metadata": { "name": "Venue review" }, "extends": "…", "fields": [ … ], "rules": [ … ],
+ *   "persist": { "/theme": "space:private" },
  *   "body": [{ "format": "json-render@0.24", "spec": { "root": "post", "elements": { … } } }] }
  * ```
  *
@@ -12,6 +13,9 @@
  * written in its element's props, or in `fields` under the element's id; the loader spreads it
  * into the props. With more than one body, contracts go in `fields`, so every body publishes the
  * same events.
+ *
+ * `persist` says where a reader's state is kept between visits (#713): by JSON Pointer into the
+ * body's state, a target each (`envelopePersist`).
  */
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
@@ -74,6 +78,8 @@ export interface Envelope {
   extends?: string | string[];
   fields?: FieldContract[];
   rules?: EnvelopeRule[];
+  /** Where the reader's state is kept, by JSON Pointer into the body's state (`envelopePersist`) */
+  persist?: Record<string, string>;
   body: BodyEntry[];
 }
 
@@ -144,6 +150,11 @@ export const ENVELOPE_JSON_SCHEMA: JsonSchema = {
         },
       },
     },
+    persist: {
+      type: 'object',
+      maxProperties: 50,
+      additionalProperties: { type: 'string', minLength: 1 },
+    },
     body: {
       type: 'array',
       minItems: 1,
@@ -181,6 +192,8 @@ export const PARTIAL_ENVELOPE_JSON_SCHEMA: JsonSchema = (() => {
     required: ['id'],
     properties: {
       ...whole.properties,
+      // `null` takes a parent's entry out
+      persist: { type: 'object', additionalProperties: { type: ['string', 'null'] } },
       body: {
         type: 'array',
         items: {

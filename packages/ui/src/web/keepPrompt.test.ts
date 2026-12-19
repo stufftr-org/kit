@@ -1,0 +1,154 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Keeper, readKept, registerKeeper } from '../keep';
+import { clearKeepChoices, hasKeepPrompt, keepChoiceOf, writeKeptValue } from '../keepConsent';
+import './keepPrompt';
+import './keptData';
+import './themeEditor';
+import { THEME_KEEP_DELAY_MS } from './themeEditor';
+
+const stops: (() => void)[] = [];
+afterEach(() => {
+  document.body.replaceChildren();
+  for (const stop of stops.splice(0)) stop();
+  clearKeepChoices();
+  localStorage.clear();
+  vi.useRealTimers();
+});
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** The open question's dialog, once the prompt shows one */
+async function dialog() {
+  const prompt = document.querySelector('str-keep-prompt');
+  await prompt?.updateComplete;
+  const confirm = prompt?.shadowRoot?.querySelector('str-confirm-dialog');
+  await confirm?.updateComplete;
+  return confirm ?? undefined;
+}
+
+const button = (el: Element | undefined, text: string) =>
+  [...(el?.shadowRoot?.querySelectorAll('button') ?? [])].find(
+    (b) => b.textContent?.trim() === text
+  );
+
+function sharedKeeper() {
+  const written: Record<string, unknown>[] = [];
+  const keeper: Keeper = {
+    read: async () => ({ success: true, data: undefined }),
+    write: async () => ({ success: false, error: new Error('one write: writeAll') }),
+    writeAll: async (values) => {
+      written.push({ ...values });
+      return { success: true, data: undefined };
+    },
+    explicit: true,
+    shared: true,
+  };
+  return { keeper, written };
+}
+
+describe('<str-keep-prompt>', () => {
+  it('asks where the value goes and who can read it; "Only on this device" keeps it here', async () => {
+    const values = new Map<string, unknown>();
+    stops.push(
+      registerKeeper('space:private', {
+        read: async (key) => ({ success: true, data: values.get(key) }),
+        write: async (key, value) => {
+          values.set(key, value);
+          return { success: true, data: undefined };
+        },
+      })
+    );
+    document.body.append(document.createElement('str-keep-prompt'));
+    expect(hasKeepPrompt()).toBe(true);
+    const writing = writeKeptValue('space:private', 'k', 1, { label: 'Your genre' });
+    const confirm = await dialog();
+    expect(confirm?.heading).toBe('Keep this outside this device?');
+    expect(confirm?.message).toContain('Your genre would be kept in your private space');
+    expect(confirm?.message).toContain('Only you can read it');
+    button(confirm, 'Only on this device')?.click();
+    expect(await writing).toEqual({ success: true, data: 'local' });
+    expect(values.size).toBe(0);
+    expect(keepChoiceOf('k')?.keep).toBe('device');
+    // Asked once: the choice holds
+    expect(await writeKeptValue('space:private', 'k', 2)).toEqual({ success: true, data: 'local' });
+    expect(await dialog()).toBeUndefined();
+  });
+});
+
+describe('<str-theme-editor keep="nostr">', () => {
+  it('keeps changes on this device and writes the shared settings only on "Use for all apps"', async () => {
+    const { keeper, written } = sharedKeeper();
+    stops.push(registerKeeper('nostr', keeper));
+    vi.useFakeTimers();
+    const el = document.createElement('str-theme-editor');
+    el.keep = 'nostr';
+    document.body.append(el);
+    await el.updateComplete;
+    await vi.advanceTimersByTimeAsync(0);
+    el.theme = { scheme: 'dark', roundness: 0.5 };
+    await el.updateComplete;
+    await vi.advanceTimersByTimeAsync(THEME_KEEP_DELAY_MS);
+    expect(written).toEqual([]);
+    expect(await readKept('local', 'theme')).toEqual({
+      success: true,
+      data: { scheme: 'dark', roundness: 0.5 },
+    });
+    expect(await dialog()).toBeUndefined();
+    vi.useRealTimers();
+
+    button(el, 'Use for all apps')?.click();
+    await settle();
+    const confirm = await dialog();
+    expect(confirm?.message).toContain('Any app you let decrypt your data can read it');
+    button(confirm, 'Keep it there')?.click();
+    await settle();
+    expect(written).toEqual([
+      { theme: 'dark', 'x-stufftr-theme': { scheme: 'dark', roundness: 0.5 } },
+    ]);
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('.share [role="status"]')?.textContent).toContain(
+      'Your other apps get this theme'
+    );
+  });
+
+  it('shows no "Use for all apps" for a target written as values change', async () => {
+    const el = document.createElement('str-theme-editor');
+    el.keep = 'local';
+    document.body.append(el);
+    await el.updateComplete;
+    expect(button(el, 'Use for all apps')).toBeUndefined();
+  });
+});
+
+describe('<str-kept-data>', () => {
+  it('lists the user’s choices; switching one off keeps the value on this device', async () => {
+    const values = new Map<string, unknown>([['page#/genre', 'jazz']]);
+    stops.push(
+      registerKeeper('space:private', {
+        read: async (key) => ({ success: true, data: values.get(key) }),
+        write: async (key, value) => {
+          values.set(key, value);
+          return { success: true, data: undefined };
+        },
+      })
+    );
+    document.body.append(document.createElement('str-keep-prompt'));
+    const writing = writeKeptValue('space:private', 'page#/genre', 'jazz', { label: 'Genre' });
+    button(await dialog(), 'Keep it there')?.click();
+    await writing;
+
+    const list = document.createElement('str-kept-data');
+    document.body.append(list);
+    await list.updateComplete;
+    const box = list.shadowRoot?.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    expect(list.shadowRoot?.textContent).toContain('Genre');
+    expect(list.shadowRoot?.textContent).toContain('Synced to your devices');
+    expect(box.checked).toBe(true);
+    box.checked = false;
+    box.dispatchEvent(new Event('change'));
+    await settle();
+    expect(keepChoiceOf('page#/genre')?.keep).toBe('device');
+    expect(await readKept('local', 'page#/genre')).toEqual({ success: true, data: 'jazz' });
+  });
+});

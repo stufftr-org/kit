@@ -41,6 +41,8 @@ import '@stufftr/ui/web/prompt-dialog';
 import '@stufftr/ui/web/search-list';
 import '@stufftr/ui/web/segmented';
 import '@stufftr/ui/web/theme-editor';
+import '@stufftr/ui/web/keep-prompt';
+import '@stufftr/ui/web/kept-data';
 // Layout and controls; the library behind them loads when one is on the page (#645)
 import '@stufftr/ui/web/combo';
 import '@stufftr/ui/web/date-picker';
@@ -362,29 +364,43 @@ export {
   designSystems,
   getLocale,
   iconSvg,
+  type KeepChoice,
   type Keeper,
+  type KeepQuestion,
+  keepChoices,
   keeperOf,
+  keepPlace,
   NP_ICON_VIEW_BOX,
   parseTheme,
   parseThemeJson,
   primitivesCss,
   readKept,
+  readKeptTheme,
+  readKeptValue,
   registerKeeper,
   registerStyles,
   resolveTokens,
   type StrTheme,
+  setKeepChoice,
+  setKeepPrompt,
   setLocale,
+  shareKept,
+  shareKeptTheme,
   strClass,
   strIcons,
   strPart,
   themeCss,
   themeJson,
+  themeSettings,
   tokensCss,
   uiCss,
   unstyled,
   writeKept,
+  writeKeptAll,
+  writeKeptValue,
 } from '@stufftr/ui';
 export { installTokens } from '@stufftr/ui/web';
+export { ensureKeepPrompt } from '@stufftr/ui/web/keep-prompt';
 export { applyPageTheme, applyTheme } from '@stufftr/ui/web/theme';
 // Publishing a submitted post yourself (composer without auto-publish): plugin hooks
 // Composer text (submit button, steps, errors) for overriding via its `messages` property

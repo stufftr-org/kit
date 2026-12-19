@@ -48,6 +48,14 @@ export interface ThemeEditorMessages {
   copyCss: string;
   /** Instead of the CSS of a theme that sets nothing */
   cssEmpty: string;
+  /** What is kept, when the user is asked where (`<str-keep-prompt>`, `<str-kept-data>`) */
+  keepLabel: string;
+  /** Writes the theme to a target written only on request (`keep="nostr"`): every app reads it */
+  shareAll: string;
+  /** After `shareAll` */
+  sharedAll: string;
+  /** After `shareAll`, when the user chose to keep it on this device */
+  sharedHere: string;
 }
 
 export const DEFAULT_THEME_EDITOR_MESSAGES: ThemeEditorMessages = {
@@ -84,4 +92,8 @@ export const DEFAULT_THEME_EDITOR_MESSAGES: ThemeEditorMessages = {
   css: 'CSS',
   copyCss: 'Copy CSS',
   cssEmpty: '/* Change a setting above */',
+  keepLabel: 'Your theme',
+  shareAll: 'Use for all apps',
+  sharedAll: 'Your other apps get this theme',
+  sharedHere: 'Kept on this device only',
 };

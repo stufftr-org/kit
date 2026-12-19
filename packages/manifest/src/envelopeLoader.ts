@@ -38,6 +38,7 @@ import {
   spreadFields,
 } from './envelopeFields';
 import { mergeEnvelopes } from './envelopeMerge';
+import { type Persist, persistIssues, validPersist } from './envelopePersist';
 import { type LoadOptions, loadManifest, type ManifestIssue } from './loader';
 import { composeLinkedRefIssues, isBareRef } from './manifestRefs';
 import { validateValue } from './schemaValidation';
@@ -64,6 +65,8 @@ export interface LoadedEnvelope {
   output?: ActionOutput;
   /** The post's fields (`post.fields`); empty for a dashboard */
   fields: readonly PostField[];
+  /** Where the reader's state is kept (`persist`, its entries without issues), merged */
+  persist?: Persist;
   issues: ManifestIssue[];
 }
 
@@ -294,7 +297,8 @@ export function loadEnvelope(raw: unknown, options: EnvelopeOptions = {}): Loade
   if (!merged) return { fields: [], issues };
   const spread = spreadFields(merged);
   const envelope = spread.envelope;
-  issues.push(...spread.issues);
+  issues.push(...spread.issues, ...persistIssues(merged));
+  const persist = merged.persist ? { persist: validPersist(merged.persist) } : {};
   envelope.body.forEach((entry, b) => {
     issues.push(...limitIssues(entry.spec, `/body/${b}/spec`));
     issues.push(...composeLinkedRefIssues(entry.spec, `/body/${b}/spec/elements`));
@@ -306,15 +310,15 @@ export function loadEnvelope(raw: unknown, options: EnvelopeOptions = {}): Loade
     : { entry: envelope.body[0] as BodyEntry, index: 0 };
   if (!body) {
     issues.push({ severity: 'fatal', code: 'body-format', path: '/body' });
-    return { merged, envelope, fields: [], issues };
+    return { merged, envelope, fields: [], issues, ...persist };
   }
   const { spec } = body.entry;
   const base = `/body/${body.index}/spec/elements`;
   issues.push(...ruleNameIssues(envelope, spec, base));
   if (spec.elements[spec.root]?.type !== POST_TYPE)
-    return { merged, envelope, body, fields: [], issues };
+    return { merged, envelope, body, fields: [], issues, ...persist };
   const { issues: postIssues, ...post } = postResult(envelope, spec, base, options);
-  return { merged, envelope, body, ...post, issues: [...issues, ...postIssues] };
+  return { merged, envelope, body, ...post, issues: [...issues, ...postIssues], ...persist };
 }
 
 /** A warning for each parent named by bare id (`bare-ref`): it isn't pinned to an author */

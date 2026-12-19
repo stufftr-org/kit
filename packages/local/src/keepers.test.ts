@@ -1,8 +1,10 @@
+import { mergeSettings, parseSettings } from '@evolustr/core';
 import { matchesFilter, type SignedEvent } from '@stufftr/signer';
 import * as nip44 from 'nostr-tools/nip44';
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { describe, expect, it } from 'vitest';
-import { type NostrKeeperOptions, nostrKeeper, nostrSettingDTag, settingsKeeper } from './keepers';
+import { mergeSettingsDocs, settingsKey } from './evolustrSettings';
+import { type NostrKeeperOptions, nostrKeeper, settingsKeeper } from './keepers';
 import { memorySettings } from './settings';
 
 /** A user with a key in memory, and relays that keep what they get */
@@ -26,7 +28,7 @@ function nostrUser() {
     },
     now: () => 1_700_000_000 + relay.length,
   };
-  return { pubkey, relay, options };
+  return { pubkey, secret, relay, options };
 }
 
 describe('settingsKeeper', () => {
@@ -40,22 +42,134 @@ describe('settingsKeeper', () => {
   });
 });
 
-describe('nostrKeeper', () => {
-  it('writes NIP-78 app data encrypted to the user, and reads the newest back', async () => {
-    const { pubkey, relay, options } = nostrUser();
-    const keeper = nostrKeeper(options);
-    expect(await keeper.read('theme')).toEqual({ success: true, data: undefined });
+describe('settingsKeeper with a prefix', () => {
+  it('keeps each key as a setting named prefix + key', async () => {
+    const store = memorySettings();
+    const keeper = settingsKeeper(store, 'kept:');
     await keeper.write('theme', { scheme: 'dark' });
-    await keeper.write('theme', { scheme: 'light' });
+    expect(await store.all()).toEqual({ 'kept:theme': { scheme: 'dark' } });
+    expect(await keeper.read('theme')).toEqual({ success: true, data: { scheme: 'dark' } });
+  });
+});
 
+/** The settings document of the event, decrypted as any app with the user's key would */
+async function decrypted(user: ReturnType<typeof nostrUser>, event: SignedEvent) {
+  return JSON.parse(await user.options.signer.nip44.decrypt(user.pubkey, event.content));
+}
+
+describe('nostrKeeper: evolustr’s shared settings event', () => {
+  it('reads, merges and writes the one event, keeping other apps’ fields', async () => {
+    const user = nostrUser();
+    const { pubkey, relay, options } = user;
+    // Another app wrote language and its own key before
+    const before = {
+      v: 1,
+      values: {
+        language: { value: 'cs', at: 1_600_000_000 },
+        'x-other-zoom': { value: 2, at: 1_600_000_001 },
+      },
+    };
+    relay.push(
+      finalizeEvent(
+        {
+          kind: 30078,
+          created_at: 1_600_000_001,
+          tags: [['d', 'evolustr:settings:v1']],
+          content: await options.signer.nip44.encrypt(pubkey, JSON.stringify(before)),
+        },
+        user.secret
+      ) as unknown as SignedEvent
+    );
+    const keeper = nostrKeeper(options);
+    expect(keeper.explicit).toBe(true);
+    expect(keeper.shared).toBe(true);
+    expect(await keeper.read('language')).toEqual({ success: true, data: 'cs' });
+    expect(await keeper.read('theme')).toEqual({ success: true, data: undefined });
+
+    await keeper.writeAll?.({ theme: 'dark', 'x-stufftr-theme': { scheme: 'dark' } });
     expect(relay).toHaveLength(2);
     const event = relay[1] as SignedEvent;
     expect(event.kind).toBe(30078);
     expect(event.pubkey).toBe(pubkey);
-    expect(event.tags).toContainEqual(['d', nostrSettingDTag('theme')]);
-    expect(nostrSettingDTag('theme')).toBe('stufftr.setting:theme');
-    expect(event.content).not.toContain('light');
-    expect(await keeper.read('theme')).toEqual({ success: true, data: { scheme: 'light' } });
+    expect(event.tags).toEqual([['d', 'evolustr:settings:v1']]);
+    expect(event.content).not.toContain('dark');
+    const doc = await decrypted(user, event);
+    expect(doc.v).toBe(1);
+    expect(doc.values.language).toEqual(before.values.language);
+    expect(doc.values['x-other-zoom']).toEqual(before.values['x-other-zoom']);
+    expect(doc.values.theme).toEqual({ value: 'dark', at: event.created_at });
+    expect(doc.values['x-stufftr-theme'].value).toEqual({ scheme: 'dark' });
+
+    // evolustr's own reader takes it as its settings
+    const parsed = parseSettings(JSON.stringify(doc));
+    expect(parsed.ok && parsed.value.values.theme?.value).toBe('dark');
+    expect(await keeper.read('x-stufftr-theme')).toEqual({
+      success: true,
+      data: { scheme: 'dark' },
+    });
+  });
+
+  it('names other keys x-stufftr-<key> and refuses a standard key’s bad value', async () => {
+    const user = nostrUser();
+    const keeper = nostrKeeper(user.options);
+    await keeper.write('page#/genre', 'jazz');
+    const doc = await decrypted(user, user.relay[0] as SignedEvent);
+    expect(Object.keys(doc.values)).toEqual(['x-stufftr-page#/genre']);
+    expect(await keeper.read('page#/genre')).toEqual({ success: true, data: 'jazz' });
+    const bad = await keeper.write('theme', { scheme: 'dark' });
+    expect(bad.success).toBe(false);
+    expect(user.relay).toHaveLength(1);
+  });
+
+  it('never overwrites settings it can’t read', async () => {
+    const user = nostrUser();
+    user.relay.push(
+      finalizeEvent(
+        { kind: 30078, created_at: 1, tags: [['d', 'evolustr:settings:v1']], content: 'garbled' },
+        user.secret
+      ) as unknown as SignedEvent
+    );
+    const keeper = nostrKeeper(user.options);
+    expect((await keeper.write('theme', 'dark')).success).toBe(false);
+    expect(user.relay).toHaveLength(1);
+  });
+
+  it('decrypts an event once, until a newer one comes', async () => {
+    const user = nostrUser();
+    let decrypts = 0;
+    const decrypt = user.options.signer.nip44.decrypt;
+    const keeper = nostrKeeper({
+      ...user.options,
+      signer: {
+        ...user.options.signer,
+        nip44: {
+          ...user.options.signer.nip44,
+          decrypt: (pubkey, text) => {
+            decrypts++;
+            return decrypt(pubkey, text);
+          },
+        },
+      },
+    });
+    await keeper.write('language', 'en');
+    await keeper.read('language');
+    await keeper.read('theme');
+    expect(decrypts).toBe(0);
+  });
+
+  it('merges per field as evolustr does', () => {
+    const a = {
+      v: 1 as const,
+      values: { theme: { value: 'dark', at: 2 }, language: { value: 'cs', at: 1 } },
+    };
+    const b = {
+      v: 1 as const,
+      values: { theme: { value: 'light', at: 1 }, language: { value: 'en', at: 3 } },
+    };
+    expect(mergeSettingsDocs(a, b)).toEqual(mergeSettings(a, b));
+    expect(settingsKey('fontScale')).toBe('fontScale');
+    expect(settingsKey('x-app-k')).toBe('x-app-k');
+    expect(settingsKey('theme-full')).toBe('x-stufftr-theme-full');
   });
 
   it("fails as a result without a signer, or when it can't publish", async () => {
@@ -70,6 +184,6 @@ describe('nostrKeeper', () => {
       ...options,
       publish: () => Promise.reject(new Error('No relay accepted the setting')),
     });
-    expect((await offline.write('theme', {})).success).toBe(false);
+    expect((await offline.write('theme', 'dark')).success).toBe(false);
   });
 });

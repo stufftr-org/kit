@@ -34,6 +34,8 @@ export interface RenderMessages {
   afterPublishFailed: (errors: string[]) => string;
   /** A synced draft's files are on another device */
   filesElsewhere: string;
+  /** A kept value (`persist`), when the user is asked where it goes: the page's name and pointer */
+  keptValue: (page: string, pointer: string) => string;
 }
 
 export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
@@ -55,4 +57,5 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   afterPublishFailed: (errors) => `Published, but: ${errors.join('; ')}`,
   filesElsewhere:
     'Photos of this draft are on another device: publish it there, or remove those photos to publish it here.',
+  keptValue: (page, pointer) => `${page}: ${pointer.slice(1).split('/').join(' › ')}`,
 };

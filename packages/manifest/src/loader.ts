@@ -43,7 +43,9 @@ export interface ManifestIssue {
    * `schema-ref` (a field's schema has a `$ref` cycle or one to nothing, `schemaRefs`),
    * `schema-pattern` (a `pattern` too long, not compiling or backtracking badly, `schemaPatterns`;
    * `detail`: the problem), `standard-content`, `standard-tag`, `standard-tag-value`, `standard-id`
-   * (warnings: a mapping the NIPs don't define, `standardsCheck`; `detail`: what and which NIP)
+   * (warnings: a mapping the NIPs don't define, `standardsCheck`; `detail`: what and which NIP),
+   * `persist-pointer`, `persist-host`, `persist-post`, `persist-target` (an envelope's `persist`
+   * entry left out, `envelopePersist`)
    */
   code: string;
   /** Where, as a JSON pointer into the manifest (`/fields/2/mapTo`) */

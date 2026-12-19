@@ -48,13 +48,26 @@ export {
 } from './keepPlan';
 export {
   APP_DATA_KIND,
-  NOSTR_SETTING_PREFIX,
+  emptySettingsDoc,
+  isStandardSetting,
+  isValidSetting,
+  mergeSettingsDocs,
+  parseSettingsDoc,
+  SETTINGS_D_TAG,
+  SETTINGS_NAMESPACE,
+  type SettingEntry,
+  type SettingsDoc,
+  setSettings,
+  settingsKey,
+  settingValue,
+} from './evolustrSettings';
+export {
+  KEPT_SETTING_PREFIX,
   type NostrKeeperOptions,
-  newestNostrSetting,
+  newestSettingsEvent,
   nostrKeeper,
-  nostrSettingDTag,
-  nostrSettingEvent,
-  nostrSettingFilter,
+  settingsEvent,
+  settingsEventFilter,
   settingsKeeper,
   type ValueKeeper,
 } from './keepers';

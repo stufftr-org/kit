@@ -13,6 +13,7 @@ import {
   DEFAULT_PUBLISH_MESSAGES,
   hiddenRequiredFields,
   postValues,
+  standardsWarnings,
   waitForUploads,
 } from '@stufftr/posts';
 import type { RenderComponent } from '@stufftr/render/components';
@@ -244,4 +245,19 @@ export async function runPublish(run: PublishRun): Promise<void> {
   } finally {
     signing.stop();
   }
+}
+
+/** Tells the root post's element what its values would publish that the NIPs don't define */
+export function warnStandards(
+  element: Element | undefined,
+  post: NostrPostManifest,
+  runtime: RenderRuntime,
+  format: PublishSettings['format']
+): void {
+  if (!element || !('standardsWarnings' in element)) return;
+  (element as { standardsWarnings?: unknown }).standardsWarnings = standardsWarnings(
+    post,
+    postValues(runtime.state()),
+    format
+  );
 }

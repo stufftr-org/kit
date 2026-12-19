@@ -36,6 +36,7 @@ export {
   StrDatePicker,
   StrDrawer,
   StrGrid,
+  StrKeptData,
   StrPost,
   StrRender,
   StrSpecEditor,

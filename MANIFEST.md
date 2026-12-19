@@ -86,6 +86,7 @@ A venue review (#691's first example):
 | `extends`  | A parent's address or bare id, or an array of them, see [merging](#merging-extends) |
 | `fields`   | Field contracts shared by several bodies, by element id, see [fields](#fields) |
 | `rules`    | JSON Logic checks by id, named by the post and its fields, see [rules](#rules) |
+| `persist`  | Where a reader's state is kept between visits, a target by JSON Pointer into the body's state, see [keeping state](#keeping-state-persist) |
 | `body`     | Specs by format: `[{ "format": "json-render@0.24", "spec": { "root", "elements", "state"? } }]`. An app renders the body in its most preferred format, in the version its renderer lists first, else the next one it lists as readable (`pickBody`) |
 
 The spec is json-render's: `root` names an element, `elements` holds them by id, each with `type` (the component), `props`, `children` (element ids), and optionally `visible`, `on` (actions by event), `repeat`, `slots`.
@@ -162,7 +163,7 @@ Several parents merge left to right, the rightmost winning; the child merges ove
 One way for everything:
 
 - Objects merge per key; `null` removes (an element, a prop).
-- `body` entries merge by `format`; `fields` and `rules` by `id`.
+- `body` entries merge by `format`; `fields` and `rules` by `id`; `persist` per pointer (`null` takes one out).
 - A rule's `check` and an element's `visible` replace the parent's whole.
 - In `children` and slots, `"..."` stands for the parent's ids, e.g. `["...", "price"]` adds a field after the parent's; without it the child's list replaces the parent's.
   Other arrays replace the parent's.
@@ -1003,9 +1004,32 @@ It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were n
 - **Cards side by side** are a `StrGrid`: its children in responsive columns, each drawn as a card (format 2's `view.layout: "cards"`), e.g. a support page's ways to pay and links under its intro.
 - **Tabs** are `StrTabs` with `StrTab` children (`label`, `icon`, `disabled`); each tab can have `visible` and be changed by `extends`; `selected` is the shown tab's element id.
 - **A theme editor** is a `StrThemeEditor` (`<str-theme-editor>` of `@stufftr/ui`), e.g. on a settings page: `theme` (a [theme](packages/ui/README.md#themes): `design`, `scheme`, `seeds`, `darkSeeds`, `font`, `fontSize`, `roundness`, `elevation`, `size`, `spacing`, `parts`), `presets` (`{ label, theme }`), `fonts`, `mode` (`full`, the default: everything; `compact`: a switch of auto, light, dark and the presets, with Customize opening the full editor), `apply` (`preview` or `true`: the theme on the page while the editor is, as a live preview; `page`: it stays when the editor leaves) and `hideCode` (no JSON and CSS to copy).
-  Where the theme is kept (`keep`) is the app's choice, set on the element; a manifest can't declare it yet (Q28 on #713).
-  Its output `theme` changes on `str-theme-change`: bind it to the page's state (`$bindState`) and let the app keep it.
+  Its output `theme` changes on `str-theme-change`: bind it to the page's state (`$bindState`), and keep it with [`persist`](#keeping-state-persist) (e.g. `"/theme": "space:private"`); the element's own `keep` is the app's, set on the element.
 - **`StrDashboard`** places another page by its address (`src`); `StrPost` places a post type (`postType`), or one post by its `address` ([the page](#lists-on-an-entity-page)).
+
+### Keeping state (`persist`)
+
+A reader's state (a filter, a selection, a theme) lives in the page, unless the envelope's `persist` says where it's kept between visits (#713), by JSON Pointer into the body's state:
+
+```json
+"persist": { "/theme": "space:private", "/genre": "local" }
+```
+
+| Target | Where | Who can read it |
+| ------ | ----- | --------------- |
+| `local` | This device's storage (`stufftr:kept:<key>`) | Only this device |
+| `space:private` | The user's private space (`@stufftr/local`'s sync): on this device while sync isn't active, synced between their devices while it is and its "Kept settings" are on | Only the user, on their devices |
+| `space:community` | A community's space: in the format, but not available yet (its consent and conflicts are open on #713): kept on this device | (Its members, later) |
+| `nostr` | The settings all the user's apps share on Nostr (evolustr's settings event, encrypted to them), written only when the user asks ("Use for all apps"); otherwise on this device | Any app the user lets decrypt their data: harmless preferences only, never anything private |
+
+- It is in the envelope, not the spec: the spec is json-render's, and a key of ours there could clash with a later one of theirs; pointers also fit other body formats.
+- A pointer must be a JSON Pointer to a value in the body's state, not into `/host` (read-only, the host's) nor a post's field values (`/post…`: a post keeps them by publishing, its drafts in the outbox).
+  An entry that breaks this, or names another target, is left out with a `presentation` issue (`persist-pointer`, `persist-host`, `persist-post`, `persist-target`), and that state stays in the page.
+- `extends` changes it per pointer, like the rest of the envelope; `null` takes a parent's entry out.
+- **Who decides, last wins:** the manifest proposes, the app may override per pointer (`<str-dashboard>`'s `persist`, any target it registered, `null` keeping one in the page only), and the user has the final say for their own data.
+  The first time a value would be kept outside this device, they are asked where it goes and who can read it, and may keep it on this device instead (`local` is never asked); their choices are kept on the device, and `<str-kept-data>` lists them to change.
+- Each value is kept under `<page>#<pointer>`: the page's address (`30078:<pubkey>:stufftr:<id>`) when it was loaded by address, else the manifest's `id`.
+  It is read back when the page starts (unless the reader changed it first) and written half a second after it last changed.
 
 A page is published as kind 30078 with the `d` tag `stufftr:<id>` and the label `dashboard` (see [which manifest](#which-manifest-an-event-was-made-with)).
 It is loaded like any manifest (`loadForRender`, `loadManifestAt`): its `extends` are merged; its spec is checked against the registered components' contracts where it is written (`checkManifest`).

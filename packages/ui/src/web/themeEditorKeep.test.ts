@@ -1,12 +1,18 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Keeper, registerKeeper } from '../keep';
+import { clearKeepChoices, setKeepPrompt } from '../keepConsent';
 import type { StrTheme } from '../theme';
 import './themeEditor';
 import { type StrThemeEditor, THEME_KEEP_DELAY_MS } from './themeEditor';
 
 const stops: (() => void)[] = [];
+// The user agrees whenever asked (`keepConsent.test.ts` asks otherwise)
+beforeEach(() => {
+  stops.push(setKeepPrompt(async () => 'target'));
+});
 afterEach(() => {
+  clearKeepChoices();
   document.body.replaceChildren();
   for (const stop of stops.splice(0)) stop();
   for (const style of document.querySelectorAll('style[data-str-theme]')) style.remove();

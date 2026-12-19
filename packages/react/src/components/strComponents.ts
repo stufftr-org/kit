@@ -9,6 +9,7 @@ import type { StrCombo as StrComboElement } from '@stufftr/ui/web/combo';
 import type { StrDatePicker as StrDatePickerElement } from '@stufftr/ui/web/date-picker';
 import type { StrDrawer as StrDrawerElement } from '@stufftr/ui/web/drawer';
 import type { StrGrid as StrGridElement } from '@stufftr/ui/web/grid';
+import type { StrKeptData as StrKeptDataElement } from '@stufftr/ui/web/kept-data';
 import type { StrSplit as StrSplitElement } from '@stufftr/ui/web/split';
 import type { StrTab as StrTabElement } from '@stufftr/ui/web/tab';
 import type { StrTabs as StrTabsElement } from '@stufftr/ui/web/tabs';
@@ -87,6 +88,11 @@ export const StrDatePicker = strComponent<StrDatePickerElement, { onChange: stri
   'str-date-picker',
   'str-date-picker',
   { onChange: 'str-change' }
+);
+/** Where the user keeps their data, page by page: a switch per choice (`setKeepChoice`) */
+export const StrKeptData = strComponent<StrKeptDataElement>(
+  'str-kept-data',
+  () => import('@stufftr/ui/web/kept-data')
 );
 /**
  * Edits a theme (`StrTheme`; `mode`, `apply`, `keep`, `keepKey` as the element's); `onThemeChange`

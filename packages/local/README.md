@@ -140,23 +140,29 @@ The synced side is any store (`/evolustr`: an Evolu database through evolustr).
 
 ## Keepers
 
-Where `@stufftr/ui`'s components keep a value (`<str-theme-editor keep="…">`; later a dashboard's state, [#713](https://github.com/stufftr-org/kit/issues/713)) is a target name with a keeper, `{ read(key), write(key, value) }`, async, returning a `Result` (`ValueKeeper`, the shape of `@stufftr/ui`'s `Keeper`).
+Where `@stufftr/ui`'s components keep a value (`<str-theme-editor keep="…">`, a dashboard's `persist`, [#713](https://github.com/stufftr-org/kit/issues/713)) is a target name with a keeper, `{ read(key), write(key, value) }`, async, returning a `Result` (`ValueKeeper`, the shape of `@stufftr/ui`'s `Keeper`).
 This package makes the two it can reach; `/browser` registers them (`@stufftr/ui`'s `registerKeeper`), so the main entry stays free of `@stufftr/ui`.
+Components write through the user's choices (`@stufftr/ui`'s `writeKeptValue`): nothing goes to either before the user agreed.
+Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
 
-- `settingsKeeper(store)`: each key a setting of a `SettingsStore`, the value as JSON.
-  Over `startEvolustrSync()`'s `settings` it is the user's private space (`space:private`): a setting syncs between their devices when a sync part names it (e.g. `{ label: 'Theme', settings: (name) => name === 'theme' }`), else it stays on this device.
-- `nostrKeeper({ signer, fetch, publish, now? })`: each key the user's own NIP-78 app data on Nostr (kind 30078, `d` tag `stufftr.setting:<key>`, `nostrSettingDTag`), the value as JSON encrypted to themselves with NIP-44, so only they read it, in any app they sign in to.
-  `signer` is any account's (`getPublicKey`, `signEvent`, `nip44`: `AccountSigner` of `@stufftr/signer`), `fetch(filter, pubkey)` reads their relays, `publish(event)` sends to them and rejects when none took it.
-  Reading takes the newest event; writing replaces it.
+- `settingsKeeper(store, prefix = '')`: each key the setting `prefix + key` of a `SettingsStore`, the value as JSON (`reach: 'devices'`).
+  Over `startEvolustrSync()`'s `settings` (prefix `kept:`, `KEPT_SETTING_PREFIX`) it is the user's private space (`space:private`): on this device while sync isn't active, synced between their devices while it is and the part "Kept settings" is on (see [`/evolustr`](#evolustr)).
+- `nostrKeeper({ signer, fetch, publish, now? })`: the settings all the user's apps share, in evolustr's settings event (its SPEC §9): one kind 30078 event per user, `["d", "evolustr:settings:v1"]` (`SETTINGS_D_TAG`), its content the document `{ v: 1, values: { <key>: { value, at } } }` encrypted to themselves with NIP-44.
+  A key is a setting: evolustr's standard ones as they are (`theme`: `light`, `dark` or `system`; `language`, `locale`, `timeZone`, `reducedMotion`, `fontScale` 0.75–2, `density`: `compact` or `comfortable`; a value they don't take fails), any other in our namespace, `x-stufftr-<key>` (`settingsKey`; `x-` keys as they are).
+  Reading decrypts the newest event (once per event) and takes the key's value.
+  Writing (`write`, or `writeAll(values)` for several keys in one event) reads the event from every relay, decrypts it, sets the keys at the time now (after the event's own), keeps every other app's keys, and publishes it signed and encrypted again; an event it can't decrypt or read is never overwritten (a failed `Result`).
+  It is `explicit`: written only on the user's action ("Use for all apps"), since each write signs and encrypts and may prompt; and `shared` (`reach: 'apps'`).
+  **Any app the user lets decrypt reads it**: harmless preferences only, never anything private.
+  `signer` is any account's (`getPublicKey`, `signEvent`, `nip44`: `AccountSigner` of `@stufftr/signer`), `fetch(filter, pubkey)` reads their relays (all of them: a write builds on it), `publish(event)` sends to them and rejects when none took it.
   Signed out, a signer without NIP-44, or no relay taking it: a failed `Result`.
-  `nostrSettingFilter`, `newestNostrSetting`, `nostrSettingEvent`, `APP_DATA_KIND`, `NOSTR_SETTING_PREFIX` are its parts.
+  `settingsEventFilter`, `newestSettingsEvent`, `settingsEvent` are its parts; `parseSettingsDoc`, `mergeSettingsDocs` (per key the newer `at`), `setSettings`, `settingValue`, `isStandardSetting`, `isValidSetting`, `emptySettingsDoc`, `APP_DATA_KIND`, `SETTINGS_NAMESPACE` the document's, written to match `@evolustr/core`'s without depending on it.
 
 ## `/evolustr`
 
 Needs `@evolustr/client`, `@evolustr/core`, `@evolu/common` and `@evolu/web` (optional peer dependencies, installed by apps that sync).
 They load only when the user turns sync on.
 
-- `startEvolustrSync({ parts?, autoStart?, appSchema?, appId?, gateways?, relayUrls?, passkeyName?, outbox?, signer?, relays?, cache?, evolu? })`: call it at app start, before the outbox is first used.
+- `startEvolustrSync({ parts?, autoStart?, appSchema?, appId?, gateways?, relayUrls?, passkeyName?, outbox?, keepSettings?, keptLabel?, signer?, relays?, cache?, evolu? })`: call it at app start, before the outbox is first used.
   - `autoStart`: sync from the start, without the user turning it on (once signed in, the signer is asked to open the synced data, or the first time anywhere to create it); default off until the user turns it on (`turnOn()`, `<str-post-sync>`).
     The user's choice, on or off, is remembered on the device and wins over `autoStart`; once unlocked, later starts don't prompt (the database secret is cached there).
     Sync follows who is signed in (`watchSignIn`): the key the app reports (`setKnownPublicKey` of `@stufftr/signer`), else the nostr-shard-signer widget's own state (`NostrBridge`: its `window.nostr` exists before anyone signs in, so it alone doesn't count), else any `window.nostr` (an extension); nostr-login's `nlAuth` is heard too.
@@ -168,13 +174,17 @@ They load only when the user turns sync on.
     A part the app adds takes the settings it names that the device kept before, when sync starts.
     `secrets()` lists the secret settings there are, with their label and whether they sync; `setSynced(name, false)` keeps one on this device (remembered), `true` syncs it again.
   - `appSchema`: the app's own Evolu tables, so an app that keeps its data in evolustr has one database with the sync tables (`localSyncSchema`: `strOutboxItem`, `strSetting`).
+  - `keepSettings` (default true): registers `settings` as the `space:private` [keeper](#keepers), each value the setting `kept:<key>`, with the built-in part "Kept settings" (`KEPT_SYNC_PART` `kept`, label `keptLabel` or `KEPT_SYNC_LABEL`; `keptSyncPart`, `withKeptPart`, `isKeptSetting`), on by default and listed in `<str-post-sync>` so the user can turn it off.
+    While sync isn't active, kept settings stay on this device.
+    When it becomes active and some wait here, the user is asked once (`@stufftr/ui`'s `askKeep`, a `move` question, shown by `<str-keep-prompt>`) whether they move to the private space: yes turns the part on, "Only on this device" off (remembered, changeable in the sync settings); without an answer they stay here for the page and the question comes again next time.
+    `false`: no keeper is registered (the app may register its own, `registerSettingsKeeper`) and there is no such part.
   - The signer is the user's NIP-07 one by default; `signer`, `relays`, `cache` and `evolu` (Evolu's config, e.g. `transports`) are for other signers (NIP-46) and tests.
 
   Returns `{ state(), subscribe(listener), turnOn(), parts(), setPart(name, on), secrets(), setSynced(name, synced), unlock(recoveryPhrase?), resolveVaultChange(choice, recoveryPhrase?), turnOff(deleteLocalData?), items, settings, client(), evolu() }`.
   `state()` is `off`, `signedOut` (on, waiting for a sign-in), `connecting` (`step`: what it waits on, a request to the signer (`publicKey`, `signerInfo`, `signerKey`, `signature`, `encryption`, `passkey`: each may wait for the user to approve it there) or evolustr's step (`lookingUpVault`, `creatingVault`, `publishingVault`, `openingDatabase`), type `ConnectStep`, shown by `<str-post-sync>`; `slow`: still connecting after 20 s, the signer may be waiting for the user; `otherTab`: waiting while sync runs in another tab of the app that doesn't share its worker, from the CDN; it takes over when that closes), `ready` (with evolustr's `status`), `needsUserAction` (`confirmWeak`, `signerUnlock`, `passkey`, `recoveryPhrase`, `setupStrong`), `vaultChanged` (its `reason`: `replaced`, `ambiguous`, `missing`, or `unreachable` when relays didn't all answer even after automatic retries; `relayLookup` with per-relay counts; and the user's `options`, omitting `restorePhrase` when no phrase was set and omitting `startNew` on relay failure) or `error` (its `message`; also when the database can't start here, e.g. its SQLite file didn't load, instead of waiting at Unlock, and when sync couldn't start at all, e.g. its code didn't load, instead of waiting at Connecting; Retry turns it on again).
   `unlock` and `resolveVaultChange` show `connecting` (with its steps, and `slow`) while the signer or passkey answers, and `error` when they fail or throw.
   `items` is the outbox's item store (set as the browser outbox's, unless `outbox: false`); `settings` the app's settings, synced and local.
-  `settings` is also the `space:private` [keeper](#keepers) (registered when sync starts), so components keep values there.
+  `settings` is also the `space:private` [keeper](#keepers) (registered when sync starts, unless `keepSettings: false`), so components keep values there.
   What was kept here while sync was off moves over when it's ready; turning it off keeps the synced items on the device, local only.
 - `evoluItemStore(evolu)`, `evoluSettingsStore(evolu)`: the stores over any Evolu database whose schema includes `localSyncSchema`.
   Settings follow the shard signer's model: a row per setting, its name and JSON value.
@@ -316,7 +326,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   `keptData()`, `onKeptDataChange(listener)`.
   `indexedDbUsage(prefixes, counted?)`: the records and about the size of the IndexedDB databases whose name starts with one of `prefixes` (with `counted`, only those object stores' records are counted).
 - `storageEstimate()`: how much this site stores here, and how much it may.
-- [Keepers](#keepers) in `@stufftr/ui`'s registry: `registerSettingsKeeper(store, target = 'space:private')` (`startEvolustrSync()` registers its `settings` so), `registerNostrKeeper(options?, target = 'nostr')` (default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`).
+- [Keepers](#keepers) in `@stufftr/ui`'s registry: `registerSettingsKeeper(store, target = 'space:private', prefix = '')` (`startEvolustrSync()` registers its `settings` so, with the prefix `kept:`), `registerNostrKeeper(options?, target = 'nostr')` (evolustr's shared settings; default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`).
   Each returns the function that takes it out again.
   `PRIVATE_SPACE_KEEPER`, `NOSTR_KEEPER`: the targets' names.
 
@@ -341,7 +351,8 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 
 - `<str-post-sync>` (`@stufftr/local/web/sync`): syncing drafts and settings between the user's devices.
   Give it `.sync` from `startEvolustrSync()`.
-  It shows where sync is and asks what evolustr needs: "Turn sync on", the first-time confirmation on a device, Unlock (signer, passkey, or the recovery phrase it asks for), the choices when the vault on the relays changed (restore this device's copy, use the relays' version, recovery phrase, start over), "Turn sync off on this device", and, when the app has more than one part (or one is off), "What syncs" with a checkbox per part.
+  It shows where sync is and asks what evolustr needs: "Turn sync on", the first-time confirmation on a device, Unlock (signer, passkey, or the recovery phrase it asks for), the choices when the vault on the relays changed (restore this device's copy, use the relays' version, recovery phrase, start over), "Turn sync off on this device", and, when the app has more than one part (or one is off), "What syncs" with a checkbox per part ("Kept settings" among them).
+  It adds a `<str-keep-prompt>` (`@stufftr/ui`) to the page when there is none, for the question whether kept settings move when sync becomes active.
   Secret settings (API keys, passwords) are listed under "Keys and passwords" with what syncing them means (in strict mode only the user can read them; otherwise anything with their signer could), each with "This device" / "All devices".
   Properties: `sync`, `messages` (`DEFAULT_SYNC_MESSAGES`).
   Parts: `container`, `title`, `label`, `input`, `hint`, `error`, `actions`, `button`, `primary`.

@@ -8,7 +8,10 @@
  * `apply` (or `apply="preview"`): the theme is on the page while the editor is (a live preview);
  * `apply="page"`: it stays when the editor leaves. `keep` names where the theme is kept (a target
  * of `registerKeeper`: `local`, `space:private`, `nostr`, an app's own) under `keep-key`: read back
- * when the editor connects, written (shortly after) when it changes. Fires `str-theme-change`
+ * when the editor connects, written (shortly after) when it changes, through the user's choices
+ * (`keepConsent`: asked before it first leaves this device). A target written only on request
+ * (`nostr`) keeps changes on this device and shows "Use for all apps", which writes it there
+ * (`shareKeptTheme`: the standard `theme` and `x-stufftr-theme`). Fires `str-theme-change`
  * (`{ theme }`) on each change and when the kept theme was read back; `str-theme-keep-error`
  * (`{ error }`) when keeping failed. Parts: `container`, `actions`, `button`, `label`, `input`,
  * `hint`, `error`, `content`, `card` (the compact form's panel).
@@ -16,7 +19,8 @@
 
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { keeperOf, onKeepersChange, readKept, writeKept } from '../keep';
+import { keeperOf, LOCAL_KEEPER, onKeepersChange } from '../keep';
+import { writeKeptValue } from '../keepConsent';
 import type { SeedName } from '../palette';
 import { parseTheme, type StrTheme, themeCss } from '../theme';
 import {
@@ -28,8 +32,10 @@ import {
   themeFonts,
   themeJson,
 } from '../themeEdit';
+import { readKeptTheme, shareKeptTheme } from '../themeKeep';
 import { applyPageTheme, applyTheme } from './applyTheme';
 import './copy';
+import { ensureKeepPrompt } from './keepPrompt';
 import './popoverPanel';
 import './segmented';
 import { StrElement } from './strElement';
@@ -42,6 +48,7 @@ import {
   colorsTemplate,
   controlsTemplate,
   presetsTemplate,
+  shareTemplate,
   type ThemeEditorHandlers,
   type ThemePreset,
 } from './themeEditorTemplates';
@@ -105,6 +112,8 @@ export class StrThemeEditor extends StrElement {
   @state() _jsonError?: 'json' | 'object';
   /** The compact form's full editor is open */
   @state() _open = false;
+  /** Where "Use for all apps" put the theme: there, or on this device; `busy` while it writes */
+  @state() _shared?: 'busy' | 'all' | 'here';
 
   _remove?: () => void;
   readonly _listId = `str-theme-fonts-${++editors}`;
@@ -202,7 +211,7 @@ export class StrThemeEditor extends StrElement {
       return;
     }
     const edits = this._edits;
-    const result = await readKept(keep, keepKey);
+    const result = await readKeptTheme(keep, keepKey);
     if (read !== this._reads) return;
     this._reading = false;
     if (!result.success) {
@@ -210,7 +219,7 @@ export class StrThemeEditor extends StrElement {
       return;
     }
     if (result.data !== undefined && edits === this._edits) {
-      const theme = parseTheme(result.data);
+      const theme = result.data;
       this._kept = themeJson(theme);
       this._set(theme);
     } else {
@@ -232,10 +241,24 @@ export class StrThemeEditor extends StrElement {
     const json = themeJson(this.theme);
     if (!keep || this._reading || json === this._kept) return;
     this._kept = json;
-    const written = await writeKept(keep, keepKey, JSON.parse(json));
+    if (keep !== LOCAL_KEEPER) ensureKeepPrompt();
+    const label = this._m.keepLabel;
+    const written = await writeKeptValue(keep, keepKey, JSON.parse(json), { label });
     if (written.success) return;
     if (this._kept === json) this._kept = undefined;
     this._keepError(written.error);
+  }
+
+  /** "Use for all apps": the theme to the explicit target, after the user agreed */
+  async _shareAll(): Promise<void> {
+    const { keep, keepKey } = this;
+    if (!keep) return;
+    ensureKeepPrompt();
+    this._shared = 'busy';
+    const label = this._m.keepLabel;
+    const shared = await shareKeptTheme(keep, keepKey, this.theme, { label });
+    this._shared = shared.success ? (shared.data === LOCAL_KEEPER ? 'here' : 'all') : undefined;
+    if (!shared.success) this._keepError(shared.error);
   }
 
   override connectedCallback(): void {
@@ -253,6 +276,10 @@ export class StrThemeEditor extends StrElement {
     this._reads++;
     this._remove?.();
     this._remove = undefined;
+  }
+
+  override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('theme') && this._shared !== 'busy') this._shared = undefined;
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -291,6 +318,11 @@ export class StrThemeEditor extends StrElement {
       ${presetsTemplate(this.presets, m, this._on)}
       ${controlsTemplate(values, this.fonts, this._listId, m, this._on)}
       ${colorsTemplate(values.seeds, m, this._on)}
+      ${
+        this.keep && keeperOf(this.keep)?.explicit
+          ? shareTemplate(this._shared, m, () => void this._shareAll())
+          : nothing
+      }
       ${
         this.hideCode
           ? nothing

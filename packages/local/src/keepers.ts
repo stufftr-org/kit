@@ -1,13 +1,23 @@
 /**
  * Keepers: where a value is kept by key (`{ read, write }`), the shape `@stufftr/ui`'s
  * `registerKeeper` takes (#713). Here the two this package can reach: a settings store (the user's
- * private space, synced between their devices by evolustr) and the user's own app data on Nostr
- * (NIP-78, encrypted to themselves with NIP-44). Built on what they're given, no browser and no
- * UI; `/browser` registers them with the page's signer and stores.
+ * private space, synced between their devices by evolustr) and the settings all the user's apps
+ * share on Nostr (evolustr's settings event, `evolustrSettings`). Built on what they're given, no
+ * browser and no UI; `/browser` registers them with the page's signer and stores.
  */
 
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { AccountSigner, FetchFilter, SignedEvent } from '@stufftr/signer';
+import {
+  APP_DATA_KIND,
+  emptySettingsDoc,
+  parseSettingsDoc,
+  SETTINGS_D_TAG,
+  type SettingsDoc,
+  setSettings,
+  settingsKey,
+  settingValue,
+} from './evolustrSettings';
 import type { SettingsStore, SettingValue } from './settings';
 import { fail, ok, type Result } from './store';
 
@@ -15,6 +25,14 @@ import { fail, ok, type Result } from './store';
 export interface ValueKeeper {
   read: (key: string) => Promise<Result<unknown>>;
   write: (key: string, value: unknown) => Promise<Result<void>>;
+  /** Several keys in one write (one event) */
+  writeAll?: (values: Readonly<Record<string, unknown>>) => Promise<Result<void>>;
+  /** Written only on the user's explicit action (each write signs and encrypts) */
+  explicit?: boolean;
+  /** Its keys are the settings all the user's apps share */
+  shared?: boolean;
+  /** Who can read it (`@stufftr/ui`'s `KeepReach`) */
+  reach?: 'device' | 'devices' | 'community' | 'apps' | 'app';
 }
 
 const failed = (error: unknown): Result<never> =>
@@ -23,61 +41,52 @@ const failed = (error: unknown): Result<never> =>
 /** The value as JSON data (what JSON keeps of it) */
 const asJson = (value: unknown): SettingValue => JSON.parse(JSON.stringify(value)) as SettingValue;
 
+/** The settings a keeper over a sync's settings keeps values under: `kept:<key>` */
+export const KEPT_SETTING_PREFIX = 'kept:';
+
 /**
- * A keeper over a settings store, each key a setting: `startEvolustrSync()`'s `settings` keeps
- * it in the user's private space (synced when a sync part names the setting, else on this device)
+ * A keeper over a settings store, each key a setting named `prefix + key`:
+ * `startEvolustrSync()`'s `settings` keeps them in the user's private space (synced while its
+ * "Kept settings" part is on and sync is active, else on this device)
  */
-export function settingsKeeper(store: SettingsStore): ValueKeeper {
+export function settingsKeeper(store: SettingsStore, prefix = ''): ValueKeeper {
   return {
     read: async (key) => {
       try {
-        return ok(await store.get(key));
+        return ok(await store.get(prefix + key));
       } catch (error) {
         return failed(error);
       }
     },
     write: async (key, value) => {
       try {
-        return await store.set(key, asJson(value));
+        return await store.set(prefix + key, asJson(value));
       } catch (error) {
         return failed(error);
       }
     },
+    reach: 'devices',
   };
 }
 
-/** Kind of NIP-78 app data */
-export const APP_DATA_KIND = 30078;
-
-/**
- * The `d` tag prefix of a user's own settings on Nostr: `stufftr.setting:<key>`, apart from
- * manifests and posts (`stufftr:<id>`)
- */
-export const NOSTR_SETTING_PREFIX = 'stufftr.setting:';
-
-/** The `d` tag a setting is kept under */
-export const nostrSettingDTag = (key: string): string => `${NOSTR_SETTING_PREFIX}${key}`;
-
-/** The relay filter for the user's setting */
-export const nostrSettingFilter = (pubkey: string, key: string): FetchFilter => ({
+/** The relay filter for the user's shared settings event */
+export const settingsEventFilter = (pubkey: string): FetchFilter => ({
   kinds: [APP_DATA_KIND],
   authors: [pubkey],
-  '#d': [nostrSettingDTag(key)],
+  '#d': [SETTINGS_D_TAG],
 });
 
-/** The newest of `events` that is the user's setting under `key` */
-export function newestNostrSetting(
+/** The newest of `events` that is the user's shared settings event */
+export function newestSettingsEvent(
   events: readonly SignedEvent[],
-  pubkey: string,
-  key: string
+  pubkey: string
 ): SignedEvent | undefined {
-  const dTag = nostrSettingDTag(key);
   return events
     .filter(
       (event) =>
         event.kind === APP_DATA_KIND &&
         event.pubkey === pubkey &&
-        event.tags.some((tag) => tag[0] === 'd' && tag[1] === dTag)
+        event.tags.some((tag) => tag[0] === 'd' && tag[1] === SETTINGS_D_TAG)
     )
     .reduce<SignedEvent | undefined>(
       (newest, event) => (!newest || event.created_at > newest.created_at ? event : newest),
@@ -85,25 +94,21 @@ export function newestNostrSetting(
     );
 }
 
-/** The unsigned event of a setting: its value encrypted to the user (`content`) */
-export const nostrSettingEvent = (
-  key: string,
+/** The unsigned settings event: the document encrypted to the user (`content`) */
+export const settingsEvent = (
   content: string,
   createdAt: number
 ): Omit<UnsignedNostrEvent, 'pubkey'> => ({
   kind: APP_DATA_KIND,
   created_at: createdAt,
-  tags: [
-    ['d', nostrSettingDTag(key)],
-    ['alt', 'An app setting, encrypted to its author'],
-  ],
+  tags: [['d', SETTINGS_D_TAG]],
   content,
 });
 
 /** What the Nostr keeper needs: the user's signer, and reading and publishing on their relays */
 export interface NostrKeeperOptions {
   signer: Pick<AccountSigner, 'getPublicKey' | 'signEvent' | 'nip44'>;
-  /** The user's events matching `filter` (from their relays) */
+  /** The user's events matching `filter` (from every one of their relays: a write builds on it) */
   fetch: (filter: FetchFilter, pubkey: string) => Promise<SignedEvent[]>;
   /** Publishes the signed event to the user's relays; rejects when none took it */
   publish: (event: SignedEvent) => Promise<void>;
@@ -112,33 +117,66 @@ export interface NostrKeeperOptions {
 }
 
 /**
- * A keeper on Nostr: each key the user's NIP-78 app data (kind 30078, `stufftr.setting:<key>`),
- * the value as JSON encrypted to themselves (NIP-44), so only they read it, in any app they sign
- * in to
+ * A keeper on Nostr: the settings all the user's apps share, in evolustr's settings event (kind
+ * 30078, `d` `evolustr:settings:v1`, NIP-44 encrypted to the user). A key is a setting: the
+ * standard ones (`theme`, `language`, `fontScale`, `density`, …) as they are, any other as
+ * `x-stufftr-<key>` (`settingsKey`). Writing reads the event, sets the keys over the other apps'
+ * (newest wins per key) and publishes it signed: only on the user's explicit action (`explicit`).
+ * Any app they let decrypt reads it: never keep anything private there
  */
 export function nostrKeeper(options: NostrKeeperOptions): ValueKeeper {
   const { signer, now = () => Math.floor(Date.now() / 1000) } = options;
+  /** The last event decrypted: read again only when a newer one came */
+  let cache: { id: string; doc: SettingsDoc } | undefined;
+
+  const current = async (
+    pubkey: string
+  ): Promise<Result<{ doc: SettingsDoc; event?: SignedEvent }>> => {
+    const event = newestSettingsEvent(
+      await options.fetch(settingsEventFilter(pubkey), pubkey),
+      pubkey
+    );
+    if (!event) return ok({ doc: emptySettingsDoc });
+    if (cache?.id === event.id) return ok({ doc: cache.doc, event });
+    const doc = parseSettingsDoc(await signer.nip44.decrypt(pubkey, event.content));
+    if (!doc.success) return doc;
+    cache = { id: event.id, doc: doc.data };
+    return ok({ doc: doc.data, event });
+  };
+
+  const writeAll = async (values: Readonly<Record<string, unknown>>): Promise<Result<void>> => {
+    try {
+      const pubkey = await signer.getPublicKey();
+      const read = await current(pubkey);
+      // Another app's settings we can't read are never overwritten
+      if (!read.success) return read;
+      const at = Math.max(now(), (read.data.event?.created_at ?? 0) + 1);
+      const named = Object.entries(values).map(([key, value]) => [settingsKey(key), asJson(value)]);
+      const next = setSettings(read.data.doc, Object.fromEntries(named), at);
+      if (!next.success) return next;
+      const content = await signer.nip44.encrypt(pubkey, JSON.stringify(next.data));
+      const event = await signer.signEvent(settingsEvent(content, at));
+      await options.publish(event);
+      cache = { id: event.id, doc: next.data };
+      return ok(undefined);
+    } catch (error) {
+      return failed(error);
+    }
+  };
+
   return {
     read: async (key) => {
       try {
-        const pubkey = await signer.getPublicKey();
-        const events = await options.fetch(nostrSettingFilter(pubkey, key), pubkey);
-        const event = newestNostrSetting(events, pubkey, key);
-        if (!event) return ok(undefined);
-        return ok(JSON.parse(await signer.nip44.decrypt(pubkey, event.content)) as unknown);
+        const read = await current(await signer.getPublicKey());
+        return read.success ? ok(settingValue(read.data.doc, settingsKey(key))) : read;
       } catch (error) {
         return failed(error);
       }
     },
-    write: async (key, value) => {
-      try {
-        const pubkey = await signer.getPublicKey();
-        const content = await signer.nip44.encrypt(pubkey, JSON.stringify(value));
-        await options.publish(await signer.signEvent(nostrSettingEvent(key, content, now())));
-        return ok(undefined);
-      } catch (error) {
-        return failed(error);
-      }
-    },
+    write: (key, value) => writeAll({ [key]: value }),
+    writeAll,
+    explicit: true,
+    shared: true,
+    reach: 'apps',
   };
 }

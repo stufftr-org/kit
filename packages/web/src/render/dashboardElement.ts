@@ -3,12 +3,16 @@
  * inline (`.manifest`, or JSON in the `manifest` attribute) or published (`src`: `30078:…` or
  * `naddr1…`). Drawn by `<str-render>` with its own state, and the host's context kept current
  * (`/host/user`, `/host/signedIn`, `/host/screen`; `host` adds to it). `StrDashboard` in a spec
- * places one. `str-state-change` comes from it when the page's state changed. `.messages`
- * (`DashboardMessages`) overrides its text. Parts: `container`, `message`, `error`.
+ * places one. `str-state-change` comes from it when the page's state changed. The state at the
+ * manifest's `persist` pointers is kept between visits (#713), the app's `persist` over it, under
+ * the page's address (`src`) or the manifest's id; the user is asked before anything leaves the
+ * device. `.messages` (`DashboardMessages`) overrides its text. Parts: `container`, `message`,
+ * `error`.
  */
 
-import { fetchManifestAt, loadManifestAt } from '@stufftr/render/byAddress';
+import { addressParts, fetchManifestAt, loadManifestAt } from '@stufftr/render/byAddress';
 import { type LoadedRender, loadForRender } from '@stufftr/render/load';
+import { mergePersist } from '@stufftr/render/persist';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -48,6 +52,11 @@ export class StrDashboard extends StrElement {
   /** The page itself, as JSON (checked and loaded: `loadForRender`) */
   @property({ converter: parsed }) manifest?: unknown;
   @property({ type: Array }) relays?: string[];
+  /**
+   * Where the page's state is kept, over the manifest's `persist`: a target by JSON Pointer
+   * (any registered target), `null` keeps a pointer in the page only
+   */
+  @property({ attribute: false }) persist?: Readonly<Record<string, string | null>>;
   /** Adds to or replaces the host's context the page gets */
   @property({ attribute: false }) host?: HostState;
   @property({ attribute: false }) messages?: Partial<DashboardMessages>;
@@ -55,6 +64,8 @@ export class StrDashboard extends StrElement {
   @state() _loaded?: LoadedRender;
   @state() _status: 'loading' | 'ready' | 'missing' = 'loading';
   @state() _host: HostState = pageHost();
+  _keepPage?: { key: string; name?: string };
+  _persist: Readonly<Record<string, string>> = {};
   _loads = 0;
   _stop?: () => void;
 
@@ -82,6 +93,7 @@ export class StrDashboard extends StrElement {
   override willUpdate(changed: PropertyValues): void {
     if (changed.has('host')) this._host = pageHost(this.host);
     if (changed.has('manifest') || changed.has('src')) void this._load();
+    if (changed.has('_loaded') || changed.has('persist')) this._keeping();
   }
 
   async _load(): Promise<void> {
@@ -102,6 +114,16 @@ export class StrDashboard extends StrElement {
   _show(loaded: LoadedRender | undefined): void {
     this._loaded = loaded;
     this._status = loaded?.spec ? 'ready' : 'missing';
+  }
+
+  /** What is kept, and for which page: its address (`src`), else the manifest's id */
+  _keeping(): void {
+    const loaded = this._loaded;
+    const parts = this.src ? addressParts(this.src) : undefined;
+    const key = parts ? `${parts.kind}:${parts.pubkey}:${parts.d}` : loaded?.merged?.id;
+    const name = loaded?.merged?.metadata?.name;
+    this._keepPage = key ? { key, ...(name ? { name } : {}) } : undefined;
+    this._persist = mergePersist(loaded?.persist, this.persist);
   }
 
   _problems() {
@@ -129,6 +151,8 @@ export class StrDashboard extends StrElement {
       .post=${loaded.post}
       .output=${loaded.output}
       .host=${this._host}
+      .persist=${this._persist}
+      .keepPage=${this._keepPage}
     ></str-render>`;
   }
 }

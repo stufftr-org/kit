@@ -141,3 +141,11 @@ export {
   type PropsForm,
   propsForm,
 } from './propsForm';
+export {
+  type KeepStateOptions,
+  keepState,
+  mergePersist,
+  PERSIST_DELAY_MS,
+  type PersistKeeping,
+  persistKey,
+} from './persist';

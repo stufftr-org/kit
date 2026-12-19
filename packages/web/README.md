@@ -48,7 +48,9 @@ document.body.append(el);
   - an action that failed or was refused;
   - a loop of state changes that was stopped.
 
-Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `registryLookup`, the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`), `post` and `output` (from `loadForRender`), `publishing` (`PublishSettings`: `PublishRequest` without the post, its values and `output`), `publisher` (default `publishPost`).
+- **Kept state** (`persist`, #713): with `persist` (a target by JSON Pointer, e.g. `mergePersist`'s) and `keepPage` (`{ key, name? }`: the manifest's address or id, and its name for the user), the root state at those pointers is read back and kept (`keepState` of `@stufftr/render`) through `@stufftr/ui`'s keepers and the user's choices (`readKeptValue`, `writeKeptValue`): the first time a value would leave this device the user is asked, in a `<str-keep-prompt>` added to the page when there is none, naming it `messages.keptValue(page, pointer)`.
+
+Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `registryLookup`, the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`), `post` and `output` (from `loadForRender`), `publishing` (`PublishSettings`: `PublishRequest` without the post, its values and `output`), `publisher` (default `publishPost`), `persist`, `keepPage`.
 `runtime` is the root scope's `createRuntime` result; `scopeRuntime(key)` is a post's or dashboard's.
 Event: `str-state-change` with `{ changes, state, scope }` after a scope's state changed (`scope`: the tree key of a post or dashboard, `''` for the root).
 Parts: `container`, `error`, `button`, `primary`.
@@ -98,7 +100,9 @@ A page of components, given inline (`.manifest`, or JSON in the `manifest` attri
 The host's context is kept current: `/host/user`, `/host/signedIn` (the signer's known key) and `/host/screen` (the window's size); `host` adds to it (`mode` is `view` unless it says otherwise).
 `pageHost(given)` and `watchPageHost(changed)` are that part, for an app's own renderer.
 
-Properties: `src`, `manifest`, `relays`, `host`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
+The state at the manifest's `persist` pointers is kept between visits (MANIFEST.md), under the page's address (`src`) or, inline, the manifest's id; `persist` set on the element (any registered target by pointer, `null` keeping one in the page only) wins over the manifest's per pointer, and the user has the final say: asked before anything leaves the device, they may keep it on this device, and `<str-kept-data>` (`@stufftr/ui`) lists their choices to change.
+
+Properties: `src`, `manifest`, `relays`, `host`, `persist`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
 `.state` is the page's state now; `str-state-change` comes from it when it changed.
 Parts: `container`, `message`, `error`.
 

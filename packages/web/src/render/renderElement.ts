@@ -15,7 +15,7 @@
 
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { publishPost, standardsWarnings, postValues as stateValues } from '@stufftr/posts';
+import { publishPost } from '@stufftr/posts';
 import {
   type ComponentLookup,
   outputValue,
@@ -56,7 +56,14 @@ import type { Publisher, PublishSettings } from './postEvents';
 import { placeNodes } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart } from './renderParts';
-import { eventBindings, loadedField, type PublishRun, runPublish } from './renderPost';
+import { keepRenderState } from './renderPersist';
+import {
+  eventBindings,
+  loadedField,
+  type PublishRun,
+  runPublish,
+  warnStandards,
+} from './renderPost';
 import { type PropertiesContext, setElementProperties } from './renderProperties';
 import { renderStyles } from './renderStyles';
 import './fieldFrame';
@@ -86,6 +93,10 @@ export class StrRender extends StrElement {
   @property({ attribute: false }) post?: NostrPostManifest;
   /** What publishing the root post may produce (`loadForRender`'s `output`) */
   @property({ attribute: false }) output?: ActionOutput;
+  /** Where the root state is kept, by pointer (`mergePersist`: the manifest's, the app's over it) */
+  @property({ attribute: false }) persist?: Readonly<Record<string, string>>;
+  /** The page it's kept for: the manifest's address, else its id (`persistKey`); its name */
+  @property({ attribute: false }) keepPage?: { key: string; name?: string };
   /** How posts publish: relays, the manifest's address, an edited post's `d` tag, … */
   @property({ attribute: false }) publishing: PublishSettings = {};
   /** Publishes a post's values (default `publishPost`) */
@@ -134,10 +145,8 @@ export class StrRender extends StrElement {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    const restart = ['spec', 'handlers', 'checks', 'functions', 'post'].some((name) =>
-      changed.has(name)
-    );
-    if (restart || !this._runtime) {
+    const restart = ['spec', 'handlers', 'checks', 'functions', 'post', 'persist', 'keepPage'];
+    if (restart.some((name) => changed.has(name)) || !this._runtime) {
       this._start();
       return;
     }
@@ -163,6 +172,8 @@ export class StrRender extends StrElement {
     this._loopReported = false;
     this._runtime = this._createRuntime(this.state, () => `/${this.spec?.root ?? ''}`, this.post);
     this._listen(this._runtime, '');
+    const keeping = keepRenderState(this._runtime, this.persist, this.keepPage, this._m);
+    if (keeping) this._unsubscribes.push(keeping);
   }
 
   /** A scope's runtime; a post's `publish` publishes the post of the element at `elementKey` */
@@ -198,15 +209,7 @@ export class StrRender extends StrElement {
   _warnStandards(): void {
     const { post, spec, _runtime: runtime } = this;
     if (!post || !spec || !runtime || this._mode === 'view') return;
-    const element = this._elements.get(`/${spec.root}`) as
-      | { standardsWarnings?: unknown }
-      | undefined;
-    if (!element || !('standardsWarnings' in element)) return;
-    element.standardsWarnings = standardsWarnings(
-      post,
-      stateValues(runtime.state()),
-      this.publishing.format
-    );
+    warnStandards(this._elements.get(`/${spec.root}`), post, runtime, this.publishing.format);
   }
 
   _publishRun(

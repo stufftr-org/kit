@@ -2,7 +2,8 @@
  * Registers this package's keepers with `@stufftr/ui`'s registry (`registerKeeper`), so a
  * component that keeps something (`<str-theme-editor keep="nostr">`) finds them by name:
  * `space:private` (a settings store; `startEvolustrSync()` registers its own) and `nostr` (the
- * page's signer and the user's relays).
+ * settings all the user's apps share, evolustr's settings event, with the page's signer and the
+ * user's relays; written only on the user's explicit action).
  */
 
 import {
@@ -24,13 +25,14 @@ export const PRIVATE_SPACE_KEEPER = 'space:private';
 export const NOSTR_KEEPER = 'nostr';
 
 /**
- * Keeps values in `store` as `target` (default `space:private`); returns the function that takes
- * it out again
+ * Keeps values in `store` as `target` (default `space:private`), each as the setting `prefix +
+ * key`; returns the function that takes it out again
  */
 export const registerSettingsKeeper = (
   store: SettingsStore,
-  target = PRIVATE_SPACE_KEEPER
-): (() => void) => registerKeeper(target, settingsKeeper(store));
+  target = PRIVATE_SPACE_KEEPER,
+  prefix = ''
+): (() => void) => registerKeeper(target, settingsKeeper(store, prefix));
 
 interface Nip44 {
   encrypt: (pubkey: string, plaintext: string) => Promise<string>;
@@ -63,9 +65,9 @@ export const pageNostrKeeperOptions = (): NostrKeeperOptions => ({
 });
 
 /**
- * Keeps values on Nostr as `nostr`: the user's app data, encrypted to themselves. Default the
- * page's signer (NIP-07) and relays; any signer (a bunker's account) with `options`. Returns the
- * function that takes it out again
+ * Keeps values on Nostr as `nostr`: the settings all the user's apps share (evolustr's settings
+ * event, encrypted to themselves). Default the page's signer (NIP-07) and relays; any signer (a
+ * bunker's account) with `options`. Returns the function that takes it out again
  */
 export const registerNostrKeeper = (
   options: NostrKeeperOptions = pageNostrKeeperOptions(),
