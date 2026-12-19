@@ -1,5 +1,6 @@
 /**
- * @stufftr/render - Fields left out in view mode: empty ones (#698, Q13), and those `hideFields` names (Q12).
+ * @stufftr/render - Fields left out: empty ones in view mode (#698, Q13), and those `hideFields`
+ * names in every mode (Q12, Q22).
  * Empty fields (Q13): while a `StrPost`'s `hideEmpty` is on
  * (the default), a field without a value isn't drawn when the post is viewed. A manifest's `StrPost`
  * or the host (the element's property) sets `hideEmpty: false` to show every field.
@@ -8,14 +9,16 @@
 import type { RenderMode } from './components';
 
 /**
- * Whether a field's view is left out where its post is shown: in view mode, a post around it lists
- * it in `hideFields` (Q12 on #698). It is still published and still in the post's values
+ * Whether a field is left out: a post around it lists it in `hideFields`, in any mode (Q12, Q22
+ * on #698): its view isn't drawn, nor its input when composing or editing. It is still published
+ * and still in the post's values (`hiddenRequiredFields` of `@stufftr/posts` finds a required one
+ * hidden with no value)
  */
 export const hidesField = (
-  mode: RenderMode,
+  _mode: RenderMode,
   id: string,
   hideFields: readonly (readonly string[] | undefined)[]
-): boolean => mode === 'view' && hideFields.some((ids) => ids?.includes(id) === true);
+): boolean => hideFields.some((ids) => ids?.includes(id) === true);
 
 /** Whether a value counts as empty: none, `''` or `[]` */
 export const isEmptyValue = (value: unknown): boolean =>

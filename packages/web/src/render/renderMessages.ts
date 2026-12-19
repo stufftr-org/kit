@@ -17,6 +17,8 @@ export interface RenderMessages {
   cancel: string;
   /** Publishing waits: a field's value isn't right */
   checkFields: string;
+  /** Required fields the page or preset hides with no value (Q22 on #698), by label */
+  hiddenRequired: (labels: string[]) => string;
   /** A post with no post type to publish (its fields weren't loaded) */
   noPost: string;
   /** While publishing waits for the signer to approve */
@@ -37,6 +39,8 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   confirm: 'OK',
   cancel: 'Cancel',
   checkFields: 'Check the marked fields.',
+  hiddenRequired: (labels) =>
+    `${labels.join(', ')} ${labels.length > 1 ? 'are' : 'is'} required but hidden and ${labels.length > 1 ? 'have' : 'has'} no value.`,
   noPost: 'This post can’t be published here: its post type isn’t loaded.',
   stepSigning: 'Waiting for your signer to approve…',
   doneWithoutPost: 'Done!',

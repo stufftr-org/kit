@@ -54,6 +54,7 @@ export const POST_OPTION_LABELS: Readonly<Record<string, { label: string; descri
     uploadLater: { label: 'Offer “Upload later” for photos' },
     format: { label: 'Publish format', description: 'Its id, chosen first' },
     readonlyFields: { label: 'Fixed' },
+    hideFields: { label: 'Hidden' },
     hideParts: { label: 'Hide' },
     'hideParts.format': { label: 'the publish format choice' },
     'hideParts.menu': { label: 'the ⋯ menu' },
@@ -99,6 +100,7 @@ const optionField = (
 /** Properties that list items: a checkbox per item, `<name>.<item>` */
 const CHOICE_LISTS: Readonly<Record<string, (post?: NostrPostManifest) => string[][]>> = {
   readonlyFields: (post) => (post?.fields ?? []).map((field) => [field.id, fieldLabel(field)]),
+  hideFields: (post) => (post?.fields ?? []).map((field) => [field.id, fieldLabel(field)]),
   hideParts: () =>
     PRESET_PARTS.map((part) => [part, POST_OPTION_LABELS[`hideParts.${part}`]?.label ?? part]),
 };
@@ -112,8 +114,8 @@ const choiceFields = (name: string, post: NostrPostManifest | undefined): PostFi
 
 /**
  * `StrPost`'s options as a manifest, for `<str-post-fields>`: a checkbox for each yes/no
- * property, a text input for each text one, a list one item per line; "Fixed" per field of `post`
- * (the preset's post type) and "Hide" per part
+ * property, a text input for each text one, a list one item per line; "Fixed" and "Hidden" per
+ * field of `post` (the preset's post type) and "Hide" per part
  */
 export function postOptionsManifest(post?: NostrPostManifest): NostrPostManifest {
   const fields = presetOptions().flatMap(({ name, kind }): PostField[] => {

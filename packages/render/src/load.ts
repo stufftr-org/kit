@@ -21,6 +21,7 @@ import {
 import { mergeEnvelope } from '@stufftr/manifest/envelopeMerge';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
 import type { BuiltCatalog } from './catalog';
+import { hiddenRequiredIssues } from './hiddenChecks';
 import { registeredCatalog } from './registry';
 import { RENDER_FORMAT, RENDER_VERSIONS } from './schema';
 import { loadSpecTypes, specIssues } from './validate';
@@ -86,5 +87,9 @@ export async function loadForRender(
       detail: issue.detail ? `${issue.detail}: ${issue.message}` : issue.message,
     })
   );
-  return { ...loaded, spec, issues: [...loaded.issues, ...found] };
+  return {
+    ...loaded,
+    spec,
+    issues: [...loaded.issues, ...found, ...hiddenRequiredIssues(spec, at)],
+  };
 }

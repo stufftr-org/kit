@@ -355,7 +355,7 @@ An app with its own `publisher` that publishes itself runs the actions with `run
 - `hideParts: ["menu"]` - Without the "⋯" menu in the header.
   The menu copies the author's npub, the post's naddr (addressable) or nevent (with the relays it was found on) and its JSON, and opens a raw-data panel: author, kind, d tag, every tag, the naddr/nevent, the relays, the JSON and the signature (`<str-post-menu>`, its data from `rawEventData` in `@stufftr/posts`).
   `menuMessages` (property) overrides its text (`DEFAULT_POST_MENU_MESSAGES`)
-- `hideFields` (property) - Field ids whose views aren't drawn (e.g. what the page around it shows already)
+- `hide-fields` (`hideFields`) - Field ids not drawn in any mode, neither view nor input (e.g. what the page around it shows already, or a value a preset fills); still published with their value
 - `interactionEvents` (property) - Update-comment replies merged into the displayed event (see [Inline Editing](#inline-editing)); `trustedEditors`
 
 The post type is `postType`, else the one the event names (its manifest's `a` tag, else its manifest label), else its kind's: a note is drawn with the standard kind 1 post type.
@@ -612,7 +612,7 @@ export function ReviewForm() {
 
 - `readonlyFields: string[]` - Make fields read-only (displayed but not editable)
 - `values: Record<string, unknown>` - Pre-populate field values
-- `hideFields: string[]` - In view mode, field ids whose views aren't drawn
+- `hideFields: string[]` - Field ids not drawn in any mode; still published with their value
 
 ##### When to Use Each Approach
 
@@ -621,7 +621,7 @@ export function ReviewForm() {
 | Draft-only fields   | Manifest `visible: { "$state": "/host/mode", "neq": "view" }` | Permanent business rule                    |
 | Admin/system fields | Component `readonlyFields` + `values`                       | Shown, not editable                          |
 | OSM-derived data    | Manifest `visible: false` + Component `values`              | User doesn't enter; filled programmatically  |
-| Conditional display | Component `readonly-fields`, `hideFields` (view)            | Runtime decision (user role, context)        |
+| Conditional display | Component `readonly-fields`, `hideFields`                   | Runtime decision (user role, context)        |
 | Default values      | The value schema's `default` in manifest                   | Static defaults                              |
 | Dynamic pre-fill    | Component `values`                                          | Data from context (OSM, previous post, etc.) |
 

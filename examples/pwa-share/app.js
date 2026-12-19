@@ -18,6 +18,7 @@ import {
   postOptionsManifest,
   postOptionsToForm,
   presetFromForm,
+  presetHiddenRequired,
   presetPost,
   presetSyncPart,
   requestSignIn,
@@ -152,6 +153,9 @@ $('preset-form').addEventListener('submit', async (event) => {
       },
     };
     if (!preset.manifest) delete preset.manifest;
+    // A required field hidden with no value can't be filled in later (Q22 on #698)
+    const unfilled = presetHiddenRequired(valuesForm.manifest, preset.composer);
+    if (unfilled.length) throw new Error(`Give ${unfilled.join(', ')} a value, or don't hide it`);
     const valid = validatePreset(preset);
     if (!valid.success) throw valid.error;
     const saved = await presets.put(valid.data);

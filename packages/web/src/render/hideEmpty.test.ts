@@ -30,9 +30,11 @@ describe('empty fields in view mode, at the field frames (hideEmpty, Q13 on #698
     expect(frame.hasAttribute('omitted')).toBe(false);
   });
 
-  it('leaves out the fields a post around them names in hideFields, in view mode only', async () => {
+  it('leaves out the fields a post around them names in hideFields, in every mode', async () => {
     expect(hidesField('view', 'geo', [undefined, ['geo']])).toBe(true);
-    expect(hidesField('compose', 'geo', [['geo']])).toBe(false);
+    // In every mode (Q22 on #698): its input isn't drawn either
+    expect(hidesField('compose', 'geo', [['geo']])).toBe(true);
+    expect(hidesField('edit', 'geo', [['other']])).toBe(false);
     const post = document.createElement('str-post-form') as StrPostForm;
     post.mode = 'view';
     post.hideFields = ['geo'];

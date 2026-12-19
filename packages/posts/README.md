@@ -124,7 +124,7 @@ A switch for it warns before turning it on: a manifest could then replace the pr
 
 ## Post presets
 
-A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…
+A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideFields` (hidden fields: not drawn, their `prefill` still published), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…
 Posts link the post type itself: a preset is never a manifest of its own.
 `@stufftr/web` applies one to a `<str-post-form>` (`applyPreset`) and makes the form of its options from its properties (`postOptionsManifest`, Q19 on #698).
 Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_PREFIX` + id), so the last write wins per preset when they sync.
@@ -133,6 +133,7 @@ Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_P
 | --- | --- |
 | `newPreset(name, { manifest?, composer? })`, `duplicatePreset(preset, name)` | A preset with a new id (stable across devices) |
 | `validatePreset(value)` | A preset as kept or from another device, or why not (`Result`) |
+| `presetHiddenRequired(postType, composer)`, `hiddenRequiredFields(fields, hideFields lists, values)` | The required fields a preset or page hides with no value: the setup's mistake, said where it is made; `StrPost` refuses to publish with them (Q22 on #698) |
 | `presetFromForm(name, formData, { manifest?, composer?, skip? })` | "Save as preset": the form's values as `prefill`, without the empty ones and those in `skip` (what was shared), with the other attributes in `composer` |
 | `sharedFormData(manifest, { text?, url? })` | Shared content as form values: in the fields whose `sources` say `share: 'text'` / `'url'` ([MANIFEST.md](../../MANIFEST.md#fields)); without one, the text (and the link) in `content` |
 | `presetFormData(preset, shared?, edits?)` | A form's start: the preset's `prefill`, then the shared content, then the user's edits (empty ones don't override) |

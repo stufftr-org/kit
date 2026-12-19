@@ -44,7 +44,7 @@ const components: Record<string, RenderComponent> = {
   StrPost: {
     type: 'StrPost',
     tagName: () => 'str-post-form',
-    props: ['rules', 'output', 'postType', 'address'],
+    props: ['rules', 'output', 'postType', 'address', 'hideFields'],
     slots: ['default'],
     scope: 'post',
     events: { submit: 'str-post-submit' },
@@ -150,6 +150,24 @@ describe('<str-post-form> in <str-render>', () => {
     expect(request?.output).toEqual({ events: [{ kind: 30078, requiredTags: ['d', 'a'] }] });
     expect(published).toHaveBeenCalledTimes(1);
     expect(postOf(el).shadowRoot?.textContent).toContain('Published.');
+  });
+
+  it('refuses at the post when a hidden required field has no value (Q22)', async () => {
+    const publisher = vi.fn(
+      async (): Promise<PublishOutcome> => ({ events: [], afterPublishErrors: [] })
+    );
+    const hiding = JSON.parse(JSON.stringify(reviewManifest));
+    const elements = hiding.body[0].spec.elements;
+    const postId = Object.keys(elements).find((id) => elements[id].type === 'StrPost') as string;
+    elements[postId].props.hideFields = ['rating'];
+    const el = await draw(hiding, publisher);
+    fieldOf(el, 'venue')?.type(['30818:x:garage']);
+    await el.updateComplete;
+    await press(el);
+    expect(publisher).not.toHaveBeenCalled();
+    expect(postOf(el).shadowRoot?.textContent).toContain(
+      'Rating is required but hidden and has no value.'
+    );
   });
 
   it('checks a rule at its field before publishing', async () => {

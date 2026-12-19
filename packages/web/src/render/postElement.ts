@@ -138,8 +138,11 @@ export class StrPostForm extends StrElement {
   @property({ attribute: false }) menuMessages?: Partial<PostMenuMessages>;
   /** In view mode, leaves out fields without a value (default on; Q13) */
   @property({ attribute: false }) hideEmpty = true;
-  /** Field ids whose views aren't drawn here (still published, still in its values; Q12) */
-  @property({ attribute: false }) hideFields?: string[];
+  /**
+   * Field ids not drawn here, in any mode (Q12, Q22): neither their view nor their input; still
+   * published with their value (`values`, a preset's), still in its values
+   */
+  @property({ type: Array, attribute: 'hide-fields' }) hideFields?: string[];
   @property({ type: Array }) relays?: string[];
   // The post's contract: read by the loader and publishing, not by the element
   @property({ attribute: false }) rules?: unknown[];

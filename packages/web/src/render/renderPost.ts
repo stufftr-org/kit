@@ -7,8 +7,14 @@
 
 import { missingUploadsIn } from '@stufftr/local';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import { fieldLabel } from '@stufftr/manifest/manifest';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { DEFAULT_PUBLISH_MESSAGES, postValues, waitForUploads } from '@stufftr/posts';
+import {
+  DEFAULT_PUBLISH_MESSAGES,
+  hiddenRequiredFields,
+  postValues,
+  waitForUploads,
+} from '@stufftr/posts';
 import type { RenderComponent } from '@stufftr/render/components';
 import type { RenderRuntime } from '@stufftr/render/runtime';
 import type { ActionBinding, ValidationCheck } from '@stufftr/render/specTypes';
@@ -24,6 +30,7 @@ import {
   type PublishSettings,
 } from './postEvents';
 import { postPublisher, postPublishing, postSettings, type QueuedOutcome } from './postSettings';
+import { postsAround } from './postsAround';
 import type { RenderMessages } from './renderMessages';
 
 /**
@@ -168,6 +175,17 @@ export async function runPublish(run: PublishRun): Promise<void> {
   const { runtime, element, messages: m } = run;
   if (!run.post) throw new Error(m.noPost);
   run.showErrors({});
+  // A required field the page or preset hides with no value: said at the post (Q22 on #698)
+  const hidden = element ? postsAround<Element & { hideFields?: string[] }>(element) : [];
+  const unfilled = hiddenRequiredFields(
+    run.post.fields,
+    hidden.map((post) => post.hideFields),
+    postValues(runtime.state())
+  );
+  if (unfilled.length > 0) {
+    tell(element, { state: 'refused', message: m.hiddenRequired(unfilled.map(fieldLabel)) });
+    return;
+  }
   if (!runtime.validateAll().valid) {
     tell(element, { state: 'refused', message: m.checkFields });
     return;

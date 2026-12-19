@@ -188,6 +188,8 @@ export {
   sharedFormData,
   validatePreset,
 } from './presets';
+// Hidden fields: a required one hidden with no value is the setup's mistake (Q22 on #698)
+export { hiddenRequiredFields, presetHiddenRequired } from './hiddenFields';
 // The text of an advanced mode switch, its warning included (#671)
 export {
   type AdvancedModeMessages,

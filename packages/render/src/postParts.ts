@@ -22,7 +22,6 @@ export const POST_PARTS = [
   // The reply context, shown whenever `replyTo` is set (Q21)
   'reply',
   'format',
-  'advanced',
 ] as const;
 
 export type PostPart = (typeof POST_PARTS)[number];

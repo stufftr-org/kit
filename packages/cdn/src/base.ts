@@ -266,6 +266,8 @@ export {
   type PublishMessages,
   presetFormData,
   presetFromForm,
+  // A preset that hides a required field without a value (Q22 on #698)
+  presetHiddenRequired,
   presetSyncPart,
   publishReaction,
   publishWithHooks,

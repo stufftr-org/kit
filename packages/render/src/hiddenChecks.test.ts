@@ -1,0 +1,41 @@
+import type { Spec } from '@json-render/core';
+import { describe, expect, it } from 'vitest';
+import { hiddenRequiredIssues } from './hiddenChecks';
+
+const spec = (postProps: Record<string, unknown>, venue: Record<string, unknown>): Spec =>
+  ({
+    root: 'post',
+    elements: {
+      post: { type: 'StrPost', props: postProps, children: ['venue', 'text'] },
+      venue: { type: 'StrVenue', props: { label: 'Venue', ...venue }, children: [] },
+      text: { type: 'StrText', props: { label: 'Text' }, children: [] },
+    },
+  }) as unknown as Spec;
+
+describe('hiddenRequiredIssues (Q22 on #698)', () => {
+  it('warns about a required field a StrPost hides with no value', () => {
+    const issues = hiddenRequiredIssues(
+      spec({ hideFields: ['venue'] }, { required: true }),
+      '/body/0/spec'
+    );
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({
+      severity: 'warning',
+      code: 'hidden-required',
+      path: '/body/0/spec/elements/post/props/hideFields',
+    });
+  });
+
+  it('is quiet when the field has a default or a value, or is optional', () => {
+    expect(
+      hiddenRequiredIssues(spec({ hideFields: ['venue'] }, { required: true, default: 'x' }), '')
+    ).toEqual([]);
+    expect(
+      hiddenRequiredIssues(
+        spec({ hideFields: ['venue'], values: { venue: 'x' } }, { required: true }),
+        ''
+      )
+    ).toEqual([]);
+    expect(hiddenRequiredIssues(spec({ hideFields: ['venue'] }, {}), '')).toEqual([]);
+  });
+});
