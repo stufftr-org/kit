@@ -38,3 +38,4 @@ Small points stay in their issues.
 | [0022](0022-dashboard-syntax.md) | The syntax of dashboards: `root`, `state`, `$bind`, `output`, `visible`; no values per screen size | Accepted |
 | [0023](0023-manifest-format-json-render.md) | Manifests as an envelope around json-render bodies: `StrPost`, field elements, `/host`, the catalog from our contracts, `@stufftr/render`; supersedes 0022's syntax and parts of 0019 | Proposed |
 | [0024](0024-component-changes.md) | Changing components that published manifests use: compatible changes free, breaking ones migrated or renamed, tolerant drawing, checking where written, compatibility tests | Proposed |
+| [0025](0025-keeping-values.md) | Keeping values by target: a keeper registry in `@stufftr/ui` (`local` built in, `space:private` and `nostr` from `@stufftr/local/browser`), settings on Nostr as `stufftr.setting:<key>` encrypted to the user | Proposed |

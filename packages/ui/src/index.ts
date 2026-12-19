@@ -11,6 +11,20 @@ export {
   isDarkScheme,
   parseColorScheme,
 } from './colorScheme';
+export {
+  type Keeper,
+  type KeepResult,
+  type KeepStorage,
+  keeperOf,
+  keeperTargets,
+  LOCAL_KEEP_PREFIX,
+  LOCAL_KEEPER,
+  localKeeper,
+  onKeepersChange,
+  readKept,
+  registerKeeper,
+  writeKept,
+} from './keep';
 export { iconSvg, NP_ICON_VIEW_BOX, type StrIconName, strIcons } from './icons';
 export { strClass, strExportParts, strModifier, type StrPart, strPart } from './names';
 export { getLocale, onLocaleChange, setLocale } from './locale';
@@ -65,6 +79,7 @@ export {
   themeControls,
   themeDefaults,
   themeFonts,
+  themeIndex,
   themeJson,
 } from './themeEdit';
 export {

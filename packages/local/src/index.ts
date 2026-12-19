@@ -47,6 +47,18 @@ export {
   referencesIn,
 } from './keepPlan';
 export {
+  APP_DATA_KIND,
+  NOSTR_SETTING_PREFIX,
+  type NostrKeeperOptions,
+  newestNostrSetting,
+  nostrKeeper,
+  nostrSettingDTag,
+  nostrSettingEvent,
+  nostrSettingFilter,
+  settingsKeeper,
+  type ValueKeeper,
+} from './keepers';
+export {
   PRECACHE_OVERLAP_SECONDS,
   type PrecacheCoverage,
   type PrecacheOptions,

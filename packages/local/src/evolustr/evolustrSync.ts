@@ -11,6 +11,7 @@ import type { Nip07, Relays, Signer } from '@evolustr/core';
 import { DEFAULT_RELAYS } from '@stufftr/signer';
 import { deviceId, notifyOutboxChanged } from '../browser/device';
 import { indexedDbStorage } from '../browser/indexedDb';
+import { registerSettingsKeeper } from '../browser/keepers';
 import { localStorageSettings, moveLocalSettings } from '../browser/localSettings';
 import { setBrowserOutboxItems } from '../browser/runner';
 import { setRunningParts } from '../browser/running';
@@ -190,6 +191,8 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   moveLocalSettings(LOCAL_PREFIX, SYNCED_PREFIX, syncsSetting);
   const settingsBridge = deferredSettings(localStorageSettings(SYNCED_PREFIX));
   const combinedSettings = splitSettings(localSettings, settingsBridge.store, syncsSetting);
+  // What components keep in `space:private` (`@stufftr/ui`'s keepers): these settings
+  registerSettingsKeeper(combinedSettings);
 
   let opened: Extract<Opened, { ok: true }> | undefined;
   const syncEvolu = (): SyncEvolu | null => opened?.evolu() ?? null;

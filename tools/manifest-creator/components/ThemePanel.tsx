@@ -2,12 +2,13 @@
 
 /**
  * Theme: try @stufftr/ui's customization live on the previews, and copy it.
- * A theme (`<str-theme-editor>`: tokens, and parts in its JSON), then what no theme can carry:
+ * A theme (`<str-theme-editor>`: tokens, and parts in its JSON; the page's theme, which the
+ * header's switch edits and applies too), then what no theme can carry:
  * a full override (registerStyles) and unstyled components.
  * Below them, every shared primitive, as the visual reference.
  */
 
-import { registerStyles, unstyled } from '@stufftr/ui';
+import { registerStyles, type StrTheme, unstyled } from '@stufftr/ui';
 import { useEffect, useState } from 'react';
 import { useDefined } from '../lib/useDefined';
 
@@ -18,7 +19,13 @@ const EXAMPLE_OVERRIDE = `.str-button {
 
 const loadThemeEditor = () => import('@stufftr/ui/web/theme-editor');
 
-export function ThemePanel() {
+export function ThemePanel({
+  theme,
+  onThemeChange,
+}: {
+  theme: StrTheme;
+  onThemeChange: (theme: StrTheme) => void;
+}) {
   const defined = useDefined(loadThemeEditor);
   const [override, setOverride] = useState('');
   const [bare, setBare] = useState(false);
@@ -35,7 +42,14 @@ export function ThemePanel() {
 
       <section className="theme-level">
         <h3 className="str-label">1. Theme (tokens, and parts in its JSON)</h3>
-        {defined ? <str-theme-editor apply /> : null}
+        {defined ? (
+          <str-theme-editor
+            theme={theme}
+            onstr-theme-change={(e: CustomEvent<{ theme: StrTheme }>) =>
+              onThemeChange(e.detail.theme)
+            }
+          />
+        ) : null}
       </section>
 
       <section className="theme-level">

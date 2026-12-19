@@ -119,3 +119,9 @@ export function parseThemeJson(text: string): ThemeJsonResult {
   }
   return { ok: true, theme: parseTheme(value) };
 }
+
+/** Which of `themes` is the same theme as `theme` (as checked JSON); -1 when none is */
+export const themeIndex = (theme: StrTheme, themes: readonly StrTheme[]): number => {
+  const json = themeJson(theme);
+  return themes.findIndex((other) => themeJson(other) === json);
+};

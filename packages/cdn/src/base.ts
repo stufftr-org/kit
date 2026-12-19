@@ -125,7 +125,9 @@ export {
   ensureOutboxRunner,
   indexedDbStorage,
   localStorageSettings,
+  registerNostrKeeper,
   registerOutboxJobs,
+  registerSettingsKeeper,
   requestPersistentStorage,
   setBrowserOutboxItems,
   startOutboxRunner,
@@ -360,10 +362,14 @@ export {
   designSystems,
   getLocale,
   iconSvg,
+  type Keeper,
+  keeperOf,
   NP_ICON_VIEW_BOX,
   parseTheme,
   parseThemeJson,
   primitivesCss,
+  readKept,
+  registerKeeper,
   registerStyles,
   resolveTokens,
   type StrTheme,
@@ -376,9 +382,10 @@ export {
   tokensCss,
   uiCss,
   unstyled,
+  writeKept,
 } from '@stufftr/ui';
 export { installTokens } from '@stufftr/ui/web';
-export { applyTheme } from '@stufftr/ui/web/theme';
+export { applyPageTheme, applyTheme } from '@stufftr/ui/web/theme';
 // Publishing a submitted post yourself (composer without auto-publish): plugin hooks
 // Composer text (submit button, steps, errors) for overriding via its `messages` property
 // Drafts and queued posts in the browser outbox (the composer's `drafts`, `schedule`,

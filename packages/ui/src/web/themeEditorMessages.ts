@@ -7,6 +7,10 @@ import type { SeedName } from '../palette';
 import type { DesignSystem, ThemeSize } from '../theme';
 
 export interface ThemeEditorMessages {
+  /** The compact form's switch: light, dark, auto and the presets */
+  theme: string;
+  /** The compact form's button that opens the full editor */
+  customize: string;
   design: string;
   /** Each design system's name */
   designs: Record<DesignSystem, string>;
@@ -47,6 +51,8 @@ export interface ThemeEditorMessages {
 }
 
 export const DEFAULT_THEME_EDITOR_MESSAGES: ThemeEditorMessages = {
+  theme: 'Theme',
+  customize: 'Customize',
   design: 'Design system',
   designs: { material: 'Material', fluent: 'Fluent', bootstrap: 'Bootstrap', indigo: 'Indigo' },
   scheme: 'Light or dark',

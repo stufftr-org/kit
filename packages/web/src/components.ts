@@ -192,7 +192,16 @@ registerComponent({
     theme,
     presets: { type: 'array', items: object({ label: text, theme }, ['label', 'theme']) },
     fonts: texts,
-    apply: { ...flag, description: 'Puts the theme on the page while the editor is on it' },
+    mode: {
+      enum: ['compact', 'full'],
+      description:
+        '`full` (default): everything; `compact`: a switch of auto, light, dark and the presets, and Customize opening the full editor',
+    },
+    apply: {
+      anyOf: [{ enum: ['preview', 'page'] }, { type: 'boolean' }],
+      description:
+        '`preview` (or `true`): the theme is on the page while the editor is; `page`: it stays when the editor leaves',
+    },
     hideCode: { ...flag, description: 'Leaves out the theme as JSON and CSS' },
   }),
   output: object({ theme }),

@@ -8,7 +8,7 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 
 | Entry | Contents |
 |---|---|
-| `@stufftr/ui` | Tokens as data and as CSS, the primitives as CSS, class and part names, the style overrides registry, color scheme choice, where a panel opens beside its button (`placePanel`). No Lit, React or DOM. |
+| `@stufftr/ui` | Tokens as data and as CSS, the primitives as CSS, class and part names, the style overrides registry, color scheme choice, where a panel opens beside its button (`placePanel`), [keeping values](#keeping-values) (`registerKeeper`, `readKept`, `writeKept`; `local` built in). No Lit, React or DOM. |
 | `@stufftr/ui/web` | Lit styles for shadow DOM (`strStyles`), `StrElement` (the components' base class), `installTokens`, `followColorScheme`, `setSignerColorScheme`. |
 | `@stufftr/ui/web/dialog` | `<str-dialog>`: a modal dialog with a title, Close and its content. |
 | `@stufftr/ui/web/confirm-dialog` | `<str-confirm-dialog>`: asks before an action: a message, Cancel and the primary action (`variant="danger"`); fires `str-confirm` and `str-cancel`. |
@@ -30,8 +30,8 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui/web/grid` | `<str-grid>`: its children side by side in responsive columns (about 16rem wide at least, one on a phone), each drawn as a card (it gives each the `str-card` class). |
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
 | `@stufftr/ui/web/combo` | `<str-combo>`: one or more options, found by typing. |
-| `@stufftr/ui/web/theme` | `applyTheme(theme, target?)`: a [theme](#themes) on the page or a part of it. |
-| `@stufftr/ui/web/theme-editor` | `<str-theme-editor>`: edits a [theme](#themes), copies it as JSON and CSS, `apply` shows it live on the page; fires `str-theme-change` (`{ theme }`). |
+| `@stufftr/ui/web/theme` | `applyTheme(theme, target?)`: a [theme](#themes) on the page or a part of it; `applyPageTheme(theme)`: the page's theme, one at a time. |
+| `@stufftr/ui/web/theme-editor` | `<str-theme-editor>`: edits a [theme](#themes), copies it as JSON and CSS; `mode="compact"` is a light/dark/presets switch with Customize; `apply` puts it on the page (`preview` or `page`), `keep` keeps it; fires `str-theme-change` (`{ theme }`). |
 | `@stufftr/ui/tokens.css` | The tokens, for any page. |
 | `@stufftr/ui/ui.css` | Tokens and primitives, for apps and plain HTML. |
 
@@ -131,6 +131,8 @@ const remove = applyTheme({
 ```
 
 `applyTheme(theme, element)` themes only that element and what's in it.
+Taken off, a theme that set light or dark leaves the `dark` class as it found it.
+`applyPageTheme(theme)` puts on the page's theme: the one that stays (`<str-theme-editor apply="page">`); it replaces the page theme put on before.
 Error, warning, success and info colors stay fixed.
 A theme may come from anyone: `parseTheme(value)` keeps only valid values (hex colors, font names, numbers in range, part styles that can't load files or move over the page), and `applyTheme` and `themeCss(theme, selector?)` (the same as CSS text, e.g. for a server) check it themselves.
 
@@ -245,6 +247,30 @@ const stop = followColorScheme(parseColorScheme(localStorage.getItem('theme')));
 
 With nostr-shard-signer on the page, its sign-in widget follows the scheme too.
 If its script loads after `followColorScheme` ran, call `setSignerColorScheme(scheme)` once it has loaded.
+
+## Keeping values
+
+Where a value is kept (a reader's theme, later a dashboard's state, #713) is the app's choice, by a target's name; a component that keeps something only names it.
+
+```ts
+import { readKept, registerKeeper, writeKept } from '@stufftr/ui';
+
+await writeKept('local', 'theme', { scheme: 'dark' }); // { success: true, data: undefined }
+const kept = await readKept('local', 'theme'); // { success: true, data: { scheme: 'dark' } }
+
+// An app's own place: anything with read and write by key
+registerKeeper('my-server', {
+  read: async (key) => ({ success: true, data: await myApi.get(key) }),
+  write: async (key, value) => ({ success: true, data: await myApi.put(key, value) }),
+});
+```
+
+- A keeper is `{ read(key), write(key, value) }`, async, with results (`{ success, data }` or `{ success: false, error }`, the shape of `@stufftr/core`'s `Result`); values are JSON.
+  `readKept` and `writeKept` fail as a result when no keeper has the target, or when it throws.
+- `local`: built in, this device's `localStorage`, each value as JSON under `stufftr:kept:<key>` (`localKeeper(storage?, prefix?)` makes another); without storage it reads nothing and writing fails.
+- `space:private` and `nostr` are registered by `@stufftr/local/browser` (the user's private space synced between their devices, and their own app data on Nostr, encrypted to themselves): see its README.
+- `registerKeeper(target, keeper)` replaces the target's keeper and returns the function that takes it out; `keeperOf`, `keeperTargets`, `onKeepersChange(listener)`.
+- How a manifest would declare where its state is kept is still open (Q28 on #713): only apps choose a target for now.
 
 ## `/web`: building a component
 
@@ -476,14 +502,28 @@ import '@stufftr/ui/web/theme-editor';
 html`<str-theme-editor apply .theme=${saved}
   .presets=${[{ label: 'Zine', theme: { design: 'bootstrap', roundness: 0 } }]}
   @str-theme-change=${(e) => save(e.detail.theme)}></str-theme-editor>`;
+
+// A reader's switch in a header: kept on this device, on the page after the editor leaves
+html`<str-theme-editor mode="compact" apply="page" keep="local"></str-theme-editor>`;
 ```
 
 - Edits a [theme](#themes): design system, light or dark (`<str-segmented>`: the app's, auto, light, dark), size, font (suggesting `.fonts`, default `themeFonts`), font size, roundness, shadows, spacing, the five seed colors, and the whole theme as JSON (for parts and dark seeds; text that isn't a theme shows an error and changes nothing).
 - `.theme` (`StrTheme`, default `{}`); `.presets` (`{ label, theme }`): a button each to start from; Reset clears the theme.
 - Copies the theme as JSON and as CSS (`themeCss`) with `<str-copy>`; `hide-code` leaves both out (e.g. a settings page for everyone).
-- `apply`: the theme is on the page (`applyTheme`) while the editor is, as a live preview; it comes off when the editor leaves the page, so the caller applies the kept theme itself.
-- Fires `str-theme-change` (`{ theme }`, checked) on each change; `.theme` follows it.
-- Parts: `container`, `actions` (the presets and Reset), `button`, `label`, `input`, `hint`, `error`, `content` (the CSS).
+- `mode`: `full` (the default) shows everything; `compact` only one `<str-segmented>` of Auto, Light, Dark and the presets (the preset the theme is, else its light or dark; Auto also when the theme leaves it to the app), and Customize, which opens the full editor in a `<str-popover-panel>` beside it.
+  Light or dark is set on the theme as it is; a preset replaces it.
+- `apply`: where the theme goes.
+  `preview` (also `apply` without a value, or `true`): on the page (`applyTheme`) while the editor is, a live preview; it comes off when the editor leaves.
+  `page`: on the page as its theme (`applyPageTheme`), and it stays when the editor leaves, until another page theme replaces it.
+  Without it, the caller applies the theme.
+- `keep`: where the theme is kept, a [keeper](#keeping-values)'s target (`local`, `space:private`, `nostr`, an app's own), under `keep-key` (default `theme`); the app chooses it, the editor never does.
+  When the editor connects it reads the kept theme back (waiting for the target's keeper to be registered) and shows and applies it, unless the user changed the theme meanwhile; the app's `.theme` until then is only the start.
+  It writes the theme half a second (`THEME_KEEP_DELAY_MS`) after it last changed, by the user or by the app's `.theme`, and at once when the editor leaves; an unchanged theme isn't written again.
+  `keep` works with any `apply`.
+  Without `keep` the app keeps the theme itself: from `str-theme-change`, setting `.theme` on load (a custom handler).
+- Fires `str-theme-change` (`{ theme }`, checked) on each change and when the kept theme was read back; `.theme` follows it.
+  `str-theme-keep-error` (`{ error }`): reading or writing the kept theme failed (no keeper, signed out, offline); the theme stays as it is.
+- Parts: `container`, `actions` (the presets and Reset), `button`, `label`, `input`, `hint`, `error`, `content` (the CSS), `card` (the compact form's panel).
 - Messages: `ThemeEditorMessages` (`DEFAULT_THEME_EDITOR_MESSAGES`).
 - A dashboard places it as `StrThemeEditor` (registered by `@stufftr/web/components`).
 

@@ -4,9 +4,9 @@ import type { Envelope } from '@stufftr/manifest/envelope';
 import { resolveEnvelope } from '@stufftr/manifest/envelopeLoader';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { StrTheme } from '@stufftr/ui';
 import { useEffect, useState } from 'react';
 import { AdvancedModeToggle } from '../components/AdvancedModeToggle';
-import { ColorSchemeSwitch } from '../components/ColorSchemeSwitch';
 import { EmbedPanel } from '../components/EmbedPanel';
 import { ExamplePicker } from '../components/ExamplePicker';
 import { ManifestComposer } from '../components/ManifestComposer';
@@ -14,6 +14,7 @@ import { ManifestNostrPanel } from '../components/ManifestNostrPanel';
 import { PreviewPane } from '../components/PreviewPane';
 import { TestModeLog, TestModeToggle } from '../components/TestModePanel';
 import { ThemePanel } from '../components/ThemePanel';
+import { DEFAULT_THEME, ThemeSwitch } from '../components/ThemeSwitch';
 import { WikiPreviewPanel } from '../components/WikiPreviewPanel';
 import { EXAMPLES, exampleByRef } from '../lib/examples';
 import '../lib/localParts';
@@ -89,6 +90,8 @@ export default function Home() {
   /** The `a` tag reference to the currently active manifest on Nostr */
   const [manifestRef, setManifestRef] = useState<string | undefined>();
   const { post, resolving } = usePost(written);
+  /** The page's theme: the header's switch and the Theme panel edit this one */
+  const [theme, setTheme] = useState<StrTheme>(DEFAULT_THEME);
 
   const open = (manifest: Envelope, ref?: string) => {
     setOpened(structuredClone(manifest));
@@ -107,14 +110,14 @@ export default function Home() {
           <div className="header-actions">
             <TestModeToggle />
             <AdvancedModeToggle />
-            <ColorSchemeSwitch />
+            <ThemeSwitch theme={theme} onChange={setTheme} />
           </div>
         </div>
         <TestModeLog />
       </header>
 
       <div className="creator-container">
-        <ThemePanel />
+        <ThemePanel theme={theme} onThemeChange={setTheme} />
         {post ? <EmbedPanel manifest={post} manifestRef={manifestRef} /> : null}
         <div className="creator-grid">
           <div>

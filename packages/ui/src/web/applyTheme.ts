@@ -36,16 +36,40 @@ export function applyTheme(
   const nested = whole && theme.parts ? themeCss({ parts: theme.parts }) : '';
   const removeNested = nested ? registerStyles('*', nested) : undefined;
 
+  // Taken off, the theme leaves light or dark as it found it
+  const wasDark = target.classList.contains('dark');
   const stopScheme = theme.scheme
     ? followColorScheme(theme.scheme === 'auto' ? 'system' : theme.scheme, target)
     : undefined;
   refreshIgnite();
 
   return () => {
-    stopScheme?.();
+    if (stopScheme) {
+      stopScheme();
+      target.classList.toggle('dark', wasDark);
+    }
     removeNested?.();
     style.remove();
     target.classList.remove(marker);
     refreshIgnite();
   };
+}
+
+const pageThemes = new WeakMap<Document, () => void>();
+
+/**
+ * Puts the page's theme on: the one that stays when the editor that set it leaves
+ * (`<str-theme-editor apply="page">`). One per document: it replaces the page theme put on before.
+ * Returns the function that takes it off, while it is still the page's.
+ */
+export function applyPageTheme(input: StrTheme, doc: Document = document): () => void {
+  pageThemes.get(doc)?.();
+  const remove = applyTheme(input, doc.documentElement);
+  const off = (): void => {
+    if (pageThemes.get(doc) !== off) return;
+    pageThemes.delete(doc);
+    remove();
+  };
+  pageThemes.set(doc, off);
+  return off;
 }

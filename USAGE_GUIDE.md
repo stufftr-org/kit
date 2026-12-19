@@ -959,7 +959,7 @@ import { StrPost } from "@stufftr/react";
 <StrPost mode="view" event={event} interactionEvents={replies} editable />
 ```
 
-Every registered component has its wrapper in the same way: `StrDashboard`, `StrAggregate` (`onChange`), `StrRender` (`onStateChange`), `StrComposeLinked`, `StrSpecEditor` (`onSpecChange`), and the layout and controls `StrSplit` (`onResize`, `onCollapse`), `StrTabs` (`onSelect`), `StrTab`, `StrGrid`, `StrDrawer` (`onToggle`, `onSelect`), `StrButton`, `StrCombo` (`onChange`), `StrDatePicker` (`onChange`) and `StrThemeEditor` (`onThemeChange`).
+Every registered component has its wrapper in the same way: `StrDashboard`, `StrAggregate` (`onChange`), `StrRender` (`onStateChange`), `StrComposeLinked`, `StrSpecEditor` (`onSpecChange`), and the layout and controls `StrSplit` (`onResize`, `onCollapse`), `StrTabs` (`onSelect`), `StrTab`, `StrGrid`, `StrDrawer` (`onToggle`, `onSelect`), `StrButton`, `StrCombo` (`onChange`), `StrDatePicker` (`onChange`) and `StrThemeEditor` (`onThemeChange`, `onKeepError`).
 A wrapper loads its element on first use (by its component id, `loadComponent`), sets its props as the element's properties (objects and arrays too), and keeps `className`, `slot`, `id`, `style` and `children` as React's.
 `strComponent(tagName, componentIdOrLoader, events)` makes one for another element, e.g. a domain's.
 

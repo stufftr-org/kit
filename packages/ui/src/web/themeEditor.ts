@@ -2,13 +2,21 @@
  * <str-theme-editor>: edits a theme (`StrTheme`): design system, light or dark, size, font, font
  * size, roundness, shadows, spacing, the seed colors, and the whole theme as JSON (parts, dark
  * seeds); `presets` are themes to start from, Reset clears it. Copies the theme as JSON and as
- * CSS. With `apply` the theme is on the page while the editor is (a live preview). Fires
- * `str-theme-change` (`{ theme }`) on each change: the caller applies or keeps it. Parts:
- * `container`, `actions`, `button`, `label`, `input`, `hint`, `error`, `content`.
+ * CSS. `mode="compact"`: only a switch of auto, light, dark and the presets, and Customize, which
+ * opens the full editor in a panel.
+ *
+ * `apply` (or `apply="preview"`): the theme is on the page while the editor is (a live preview);
+ * `apply="page"`: it stays when the editor leaves. `keep` names where the theme is kept (a target
+ * of `registerKeeper`: `local`, `space:private`, `nostr`, an app's own) under `keep-key`: read back
+ * when the editor connects, written (shortly after) when it changes. Fires `str-theme-change`
+ * (`{ theme }`) on each change and when the kept theme was read back; `str-theme-keep-error`
+ * (`{ error }`) when keeping failed. Parts: `container`, `actions`, `button`, `label`, `input`,
+ * `hint`, `error`, `content`, `card` (the compact form's panel).
  */
 
-import { html, nothing, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { keeperOf, onKeepersChange, readKept, writeKept } from '../keep';
 import type { SeedName } from '../palette';
 import { parseTheme, type StrTheme, themeCss } from '../theme';
 import {
@@ -20,11 +28,13 @@ import {
   themeFonts,
   themeJson,
 } from '../themeEdit';
-import { applyTheme } from './applyTheme';
+import { applyPageTheme, applyTheme } from './applyTheme';
 import './copy';
+import './popoverPanel';
 import './segmented';
 import { StrElement } from './strElement';
 import { strStyles } from './styles';
+import { compactChoice, compactPick, compactTemplate } from './themeEditorCompact';
 import { DEFAULT_THEME_EDITOR_MESSAGES, type ThemeEditorMessages } from './themeEditorMessages';
 import { themeEditorStyles } from './themeEditorStyles';
 import {
@@ -44,6 +54,26 @@ export interface ThemeChangeDetail {
   theme: StrTheme;
 }
 
+/** `detail` of `str-theme-keep-error` */
+export interface ThemeKeepErrorDetail {
+  error: Error;
+}
+
+/** Where the theme goes: on the page while the editor is (`preview`), or to stay (`page`) */
+export type ThemeApply = 'preview' | 'page';
+
+/** The compact switch, or everything */
+export type ThemeEditorMode = 'compact' | 'full';
+
+/** How long the theme stays unchanged before it is kept (ms): a slider's moves are kept once */
+export const THEME_KEEP_DELAY_MS = 500;
+
+/** `apply` as written: without a value (or `true`) it is `preview` */
+const applyConverter = {
+  fromAttribute: (value: string | null): ThemeApply | false =>
+    value === null ? false : value === 'page' ? 'page' : 'preview',
+};
+
 let editors = 0;
 
 @customElement('str-theme-editor')
@@ -55,8 +85,17 @@ export class StrThemeEditor extends StrElement {
   @property({ attribute: false }) presets: readonly ThemePreset[] = [];
   /** Font family lists the font field suggests */
   @property({ attribute: false }) fonts: readonly string[] = themeFonts;
-  /** Puts the theme on the page while the editor is on it (`applyTheme`) */
-  @property({ type: Boolean }) apply = false;
+  /** `full` (default): everything; `compact`: the switch and Customize */
+  @property() mode: ThemeEditorMode = 'full';
+  /**
+   * `preview` (or `true`): the theme is on the page while the editor is; `page`: it stays when the
+   * editor leaves (`applyPageTheme`); `false`: the caller applies it
+   */
+  @property({ converter: applyConverter }) apply: ThemeApply | boolean = false;
+  /** Where the theme is kept: a keeper's target (`registerKeeper`); none: the app keeps it */
+  @property() keep?: string;
+  /** The key the theme is kept under */
+  @property({ attribute: 'keep-key' }) keepKey = 'theme';
   /** Leaves out the theme as JSON and CSS */
   @property({ type: Boolean, attribute: 'hide-code' }) hideCode = false;
   @property({ attribute: false }) messages?: Partial<ThemeEditorMessages>;
@@ -64,9 +103,20 @@ export class StrThemeEditor extends StrElement {
   /** The JSON as typed, while it is being edited */
   @state() _json?: string;
   @state() _jsonError?: 'json' | 'object';
+  /** The compact form's full editor is open */
+  @state() _open = false;
 
   _remove?: () => void;
   readonly _listId = `str-theme-fonts-${++editors}`;
+  /** The user's changes, counted: a kept theme read back doesn't replace one made meanwhile */
+  _edits = 0;
+  _reads = 0;
+  /** Reading the kept theme (or waiting for its keeper): nothing is written meanwhile */
+  _reading = false;
+  /** The theme as last kept (JSON), not written again */
+  _kept?: string;
+  _keepTimer?: ReturnType<typeof setTimeout>;
+  _stopWaiting?: () => void;
 
   readonly _on: ThemeEditorHandlers = {
     value: (key: ThemeValueKey, value: string | number | undefined) =>
@@ -80,6 +130,11 @@ export class StrThemeEditor extends StrElement {
   }
 
   _change(theme: StrTheme, fromJson = false): void {
+    this._edits++;
+    this._set(theme, fromJson);
+  }
+
+  _set(theme: StrTheme, fromJson = false): void {
     this.theme = theme;
     if (!fromJson) {
       this._json = undefined;
@@ -106,30 +161,133 @@ export class StrThemeEditor extends StrElement {
     if (!this._jsonError) this._json = undefined;
   }
 
+  get _applyMode(): ThemeApply | undefined {
+    if (this.apply === 'page') return 'page';
+    return this.apply ? 'preview' : undefined;
+  }
+
   _applyTheme(): void {
     this._remove?.();
-    this._remove = this.apply && this.isConnected ? applyTheme(this.theme) : undefined;
+    this._remove = undefined;
+    if (!this.isConnected) return;
+    const mode = this._applyMode;
+    if (mode === 'preview') this._remove = applyTheme(this.theme);
+    // The page's theme: it stays, until another one replaces it
+    if (mode === 'page') applyPageTheme(this.theme);
+  }
+
+  _keepError(error: Error): void {
+    this.dispatchEvent(
+      new CustomEvent<ThemeKeepErrorDetail>('str-theme-keep-error', {
+        detail: { error },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  /** Reads the kept theme back (waiting for its keeper to be registered) */
+  async _readKept(): Promise<void> {
+    this._stopWaiting?.();
+    this._stopWaiting = undefined;
+    const { keep, keepKey } = this;
+    const read = ++this._reads;
+    this._reading = !!keep;
+    this._kept = undefined;
+    if (!keep || !this.isConnected) return;
+    if (!keeperOf(keep)) {
+      this._stopWaiting = onKeepersChange(() => {
+        if (keeperOf(keep)) void this._readKept();
+      });
+      return;
+    }
+    const edits = this._edits;
+    const result = await readKept(keep, keepKey);
+    if (read !== this._reads) return;
+    this._reading = false;
+    if (!result.success) {
+      this._keepError(result.error);
+      return;
+    }
+    if (result.data !== undefined && edits === this._edits) {
+      const theme = parseTheme(result.data);
+      this._kept = themeJson(theme);
+      this._set(theme);
+    } else {
+      this._keepSoon();
+    }
+  }
+
+  /** Keeps the theme once it stays unchanged a moment */
+  _keepSoon(): void {
+    if (!this.keep || this._reading || themeJson(this.theme) === this._kept) return;
+    clearTimeout(this._keepTimer);
+    this._keepTimer = setTimeout(() => void this._writeKept(), THEME_KEEP_DELAY_MS);
+  }
+
+  async _writeKept(): Promise<void> {
+    clearTimeout(this._keepTimer);
+    this._keepTimer = undefined;
+    const { keep, keepKey } = this;
+    const json = themeJson(this.theme);
+    if (!keep || this._reading || json === this._kept) return;
+    this._kept = json;
+    const written = await writeKept(keep, keepKey, JSON.parse(json));
+    if (written.success) return;
+    if (this._kept === json) this._kept = undefined;
+    this._keepError(written.error);
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
-    if (this.hasUpdated) this._applyTheme();
+    if (!this.hasUpdated) return;
+    this._applyTheme();
+    void this._readKept();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    if (this._keepTimer !== undefined) void this._writeKept();
+    this._stopWaiting?.();
+    this._stopWaiting = undefined;
+    this._reads++;
     this._remove?.();
     this._remove = undefined;
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('theme') || changed.has('apply')) this._applyTheme();
+    if (changed.has('keep') || changed.has('keepKey')) void this._readKept();
+    else if (changed.has('theme')) this._keepSoon();
   }
 
   override render() {
+    if (this.mode !== 'compact') {
+      return html`<div class="str-theme-editor" part="container">${this._full()}</div>`;
+    }
+    return compactTemplate(
+      {
+        choice: compactChoice(this.theme, themeControls(this.theme).scheme, this.presets),
+        presets: this.presets,
+        open: this._open,
+        id: `${this._listId}-customize`,
+      },
+      () => html`<div class="str-theme-editor">${this._full()}</div>`,
+      this._m,
+      {
+        pick: (choice) => this._change(compactPick(this.theme, choice, this.presets)),
+        toggle: (open) => {
+          this._open = open;
+        },
+      }
+    );
+  }
+
+  /** Everything the editor has: the presets, the controls, the colors and the code */
+  _full(): TemplateResult {
     const m = this._m;
     const values = themeControls(this.theme);
-    return html`<div class="str-theme-editor" part="container">
+    return html`
       ${presetsTemplate(this.presets, m, this._on)}
       ${controlsTemplate(values, this.fonts, this._listId, m, this._on)}
       ${colorsTemplate(values.seeds, m, this._on)}
@@ -147,7 +305,7 @@ export class StrThemeEditor extends StrElement {
               { input: (text) => this._jsonInput(text), done: () => this._jsonDone() }
             )
       }
-    </div>`;
+    `;
   }
 }
 
@@ -157,5 +315,6 @@ declare global {
   }
   interface HTMLElementEventMap {
     'str-theme-change': CustomEvent<ThemeChangeDetail>;
+    'str-theme-keep-error': CustomEvent<ThemeKeepErrorDetail>;
   }
 }

@@ -80,6 +80,12 @@ With two kinds at once (`kinds: [1, 30078]`), the note (kind 1) is signed first 
 The link has no NIP-10 marker and never goes on a note, so no client shows an event as a reply to its own copy.
 Events published before had `["e", <id>, "", "root"]`; it's read the same way.
 
+## A user's own settings (kind 30078)
+
+A value an app keeps for the user on Nostr (`nostr` keeper of `@stufftr/local`, e.g. `<str-theme-editor keep="nostr">`'s theme) is NIP-78 app data: kind 30078, `["d", "stufftr.setting:<key>"]`, an `alt` tag, and the value as JSON encrypted to the user's own key with NIP-44, so only they read it.
+The newest event is the setting; writing it again replaces it.
+The prefix keeps settings apart from manifests and posts (`stufftr:<id>`); proposed in [ADR-0025](adr/0025-keeping-values.md).
+
 ## Roles in plain text
 
 A reference field mapped to an `a` tag and to the content of a plain-text kind (kind 1, NIP-52 calendar events) appends one line per entity after the text, `<field label>: nostr:naddr1…` (NIP-27), e.g. a gig's `Performers: nostr:naddr1…`.

@@ -2,7 +2,7 @@ import { css } from 'lit';
 
 /**
  * Styles of <str-theme-editor>: the controls in responsive columns, the colors in a row, the theme
- * as code below. Its own look comes from the tokens (the theme it edits changes them too).
+ * as code below; the compact form in a row. Its own look comes from the tokens (the theme it edits changes them too).
  */
 export const themeEditorStyles = css`
   :host {
@@ -14,6 +14,20 @@ export const themeEditorStyles = css`
     display: flex;
     flex-direction: column;
     gap: var(--str-space-3);
+  }
+
+  /* The compact form: the switch and Customize in a row; the full editor in a panel beside them */
+  .compact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--str-space-2);
+  }
+
+  .customize {
+    box-sizing: border-box;
+    width: min(40rem, calc(100vw - var(--str-space-4) * 2));
+    padding: var(--str-space-4);
   }
 
   .controls {

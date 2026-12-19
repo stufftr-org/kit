@@ -88,9 +88,14 @@ export const StrDatePicker = strComponent<StrDatePickerElement, { onChange: stri
   'str-date-picker',
   { onChange: 'str-change' }
 );
-/** Edits a theme (`StrTheme`); `onThemeChange` gets each change (`detail.theme`) */
-export const StrThemeEditor = strComponent<StrThemeEditorElement, { onThemeChange: string }>(
-  'str-theme-editor',
-  'str-theme-editor',
-  { onThemeChange: 'str-theme-change' }
-);
+/**
+ * Edits a theme (`StrTheme`; `mode`, `apply`, `keep`, `keepKey` as the element's); `onThemeChange`
+ * gets each change (`detail.theme`), `onKeepError` a failure to keep it (`detail.error`)
+ */
+export const StrThemeEditor = strComponent<
+  StrThemeEditorElement,
+  { onThemeChange: string; onKeepError: string }
+>('str-theme-editor', 'str-theme-editor', {
+  onThemeChange: 'str-theme-change',
+  onKeepError: 'str-theme-keep-error',
+});
