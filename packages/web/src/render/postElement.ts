@@ -185,6 +185,11 @@ export class StrPostForm extends StrElement {
     if (this.mode !== 'view') this.requestUpdate();
   };
 
+  /** Starts again with these values (the composer's `restart`: AI fill, an opened draft) */
+  restart(values: Record<string, unknown> = {}): void {
+    outbox?.restartPost(this, values);
+  }
+
   get _busy(): boolean {
     return this._status?.state === 'publishing';
   }
@@ -363,6 +368,7 @@ export class StrPostForm extends StrElement {
           ${this.mode === 'edit' ? this._m.saveChanges : this._m.publish}
         </button>
         ${parts?.saveDraft ?? nothing}
+        ${outbox?.renderComposeMenu(this) ?? nothing}
       </div>
     </div>`;
   }

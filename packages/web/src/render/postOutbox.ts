@@ -9,7 +9,7 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { postValues } from '@stufftr/posts';
 import { html, nothing, type TemplateResult } from 'lit';
-import { removeDraft, saveComposerDraft } from '../composerOutbox';
+import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
 import { renderSendAt } from '../composerSubmit';
 import type { PostMessages } from './postMessages';
 
@@ -74,6 +74,58 @@ export function publishedFromDraft(post: OutboxPost): void {
     p.sendAt = undefined;
   }
 }
+
+/** The drawing `<str-render>`'s runtime, to set the post's values */
+const runtimeOf = (post: Element) => {
+  const root = post.getRootNode();
+  const drawing = root instanceof ShadowRoot ? root.host : undefined;
+  return (drawing as { _runtime?: { set(path: string, value: unknown): unknown } } | undefined)
+    ?._runtime;
+};
+
+/** Starts the post again with these values (AI fill sets them, an opened draft too) */
+export function restartPost(post: Element, values: Record<string, unknown> = {}): void {
+  runtimeOf(post)?.set('/post', { ...values });
+}
+
+/**
+ * The post as the composer's "⋯" menu takes it (`MenuComposer`): its post type, `restart` for
+ * its `composer-menu` items (AI fill), and a draft opened from its queue (`outbox-edit`) as its
+ * post type and values. A draft of an inline manifest isn't opened (`StrPost` draws post types
+ * by address or id)
+ */
+function menuComposer(post: OutboxPost) {
+  const around = postsAround(post);
+  const outer = around.find((p) => p.postType);
+  return {
+    hideMenu: around.some((p) => (p as { hideMenu?: boolean }).hideMenu),
+    get manifest() {
+      return drawnBy(post)?.post;
+    },
+    set manifest(_value: unknown) {
+      // An inline manifest of a draft: not drawn by StrPost
+    },
+    get manifestRef() {
+      return outer?.postType;
+    },
+    set manifestRef(ref: string | undefined) {
+      if (ref && outer) outer.postType = ref;
+    },
+    set prefill(values: Record<string, unknown> | undefined) {
+      restartPost(post, values);
+    },
+    set draftId(id: string | undefined) {
+      for (const p of around) p.draftId = id;
+    },
+    set dTag(_value: string | undefined) {
+      // A draft of an edited post: StrPost edits an `event`
+    },
+    restart: (values?: Record<string, unknown>) => restartPost(post, values),
+  };
+}
+
+/** The "⋯" menu of a post composed or edited: its queue, drafts, Embed / Share, AI fill */
+export const renderComposeMenu = (post: OutboxPost) => renderComposerMenu(menuComposer(post));
 
 /** "Publish at" and "Save draft", where the posts around it ask for them */
 export function renderOutboxPart(

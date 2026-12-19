@@ -183,4 +183,31 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     el.remove();
     unregister();
   });
+
+  it('has the composer’s ⋯ menu, whose items restart it with values (AI fill)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, render, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      values: { rating: 3 },
+    });
+    for (let i = 0; i < 5; i++) await settle();
+    await inner?.updateComplete;
+    const menu = inner?.shadowRoot?.querySelector('str-post-menu') as
+      | (HTMLElement & {
+          composer?: {
+            manifest?: { id?: string };
+            manifestRef?: string;
+            restart(values: Record<string, unknown>): void;
+          };
+        })
+      | null;
+    expect(menu?.composer?.manifestRef).toBe('venue-review-page');
+    expect(menu?.composer?.manifest?.id).toBe('venue-review');
+    menu?.composer?.restart({ rating: 1 });
+    const runtime = (render as unknown as { _runtime: { state(): { post: unknown } } })._runtime;
+    expect(runtime.state().post).toEqual({ rating: 1 });
+    el.remove();
+    unregister();
+  });
 });

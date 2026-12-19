@@ -55,7 +55,7 @@ A provider with heavy dependencies gets a package of its own (`@stufftr/ai-routs
 (the provider's `keySteps` and what the key is), the text and an image; fills
 `composer` (`restart(prefill)`), fires `str-ai-filled` (detail: the parsed form data) and
 `str-action-done`. Importing `/web` registers it as the `ai-fill` action at `composer-menu`, so
-`<str-post-composer>`'s "⋯" menu offers "Fill with AI". `messages` overrides its text
+`<str-post-composer>`'s and a composed `StrPost`'s "⋯" menu offers "Fill with AI". `messages` overrides its text
 (`DEFAULT_AI_FILL_MESSAGES`). Parts: `input`, `button`, `primary`.
 
 ## License
