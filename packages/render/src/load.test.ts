@@ -46,8 +46,16 @@ describe('loading for rendering', () => {
     ['scene', sceneManifest],
   ])('loads and validates the %s example of #691', async (_name, manifest) => {
     const loaded = await load(copy(manifest));
-    expect(loaded.issues).toEqual([]);
+    expect(loaded.issues.filter((issue) => issue.severity !== 'warning')).toEqual([]);
     expect(loaded.spec?.root).toBeDefined();
+  });
+
+  it('warns where an example leaves the NIPs: NIP-52 has no price', async () => {
+    const loaded = await load(copy(gigManifest));
+    expect(loaded.issues.map((issue) => [issue.severity, issue.code, issue.path])).toEqual([
+      ['warning', 'standard-tag', '/body/0/spec/elements/price'],
+      ['warning', 'standard-tag', '/body/0/spec/elements/currency'],
+    ]);
   });
 
   it('checks the spec with the envelope’s contracts spread in', async () => {

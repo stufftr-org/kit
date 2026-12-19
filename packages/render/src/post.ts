@@ -13,6 +13,7 @@ import type { ValidationFunction } from '@json-render/core';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import { eventFits } from '@stufftr/manifest/manifestActions';
 import { evaluateRule, truthy } from '@stufftr/manifest/rules';
+import { type EventStandardsIssue, eventStandardsIssues } from '@stufftr/manifest/standardsCheck';
 import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
 import {
   DEFAULT_PUBLISH_MESSAGES,
@@ -110,6 +111,33 @@ export function outputRefusal(
     }
   }
   return undefined;
+}
+
+/** Stands in for the author while the events are only looked at, not signed */
+const NOBODY = '0'.repeat(64);
+
+/**
+ * What the post's values would publish that the NIPs don't define (#698): Markdown in a plain-text
+ * content, a tag the kind doesn't define, a tag of several lines, an identifier NIP-73 doesn't
+ * list. Warnings only; none while the values don't pass their checks yet
+ */
+export function standardsWarnings(
+  post: NostrPostManifest,
+  values: Record<string, unknown>,
+  format = ''
+): EventStandardsIssue[] {
+  const coordinated = validateAndCoordinate(post, values, {
+    pubkey: NOBODY,
+    selectedFormatId: format,
+  });
+  if ('validationError' in coordinated) return [];
+  const seen = new Set<string>();
+  return coordinated.bundle.events.flatMap(eventStandardsIssues).filter((issue) => {
+    const key = `${issue.code} ${issue.at}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /** Publishes a post's values: checked, mapped, within its output, signed (see the module's notes) */

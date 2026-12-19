@@ -42,7 +42,8 @@ export interface ManifestIssue {
    * `rule-object` (a rule compares an object-valued field as a whole, `ruleWarnings`),
    * `schema-ref` (a field's schema has a `$ref` cycle or one to nothing, `schemaRefs`),
    * `schema-pattern` (a `pattern` too long, not compiling or backtracking badly, `schemaPatterns`;
-   * `detail`: the problem)
+   * `detail`: the problem), `standard-content`, `standard-tag`, `standard-tag-value`, `standard-id`
+   * (warnings: a mapping the NIPs don't define, `standardsCheck`; `detail`: what and which NIP)
    */
   code: string;
   /** Where, as a JSON pointer into the manifest (`/fields/2/mapTo`) */

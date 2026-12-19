@@ -16,6 +16,7 @@
 
 import type { Spec } from '@json-render/core';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
@@ -71,6 +72,8 @@ export class StrPostForm extends StrElement {
   @property({ attribute: false }) alt?: Template;
   @property({ attribute: false }) messages: Partial<PostMessages> = {};
 
+  /** What the values would publish that the NIPs don't define (set by `<str-render>`) */
+  @property({ attribute: false }) standardsWarnings: readonly EventStandardsIssue[] = [];
   @state() _status?: PostStatusDetail;
   @state() _type?: { spec: Spec; post?: NostrPostManifest; output?: ActionOutput };
   @state() _typeError?: string;
@@ -229,7 +232,15 @@ export class StrPostForm extends StrElement {
         : busy
           ? this._m.publishing
           : status?.message;
+    const warnings = this.standardsWarnings;
     return html`<div class="actions">
+      ${
+        warnings.length > 0
+          ? html`<ul class="str-message str-warning" part="message">
+            ${warnings.map((issue) => html`<li>${this._m.notStandard(issue)}</li>`)}
+          </ul>`
+          : nothing
+      }
       ${
         said
           ? html`<p

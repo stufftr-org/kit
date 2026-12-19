@@ -56,7 +56,6 @@
     "@stufftr/plugin-stars": "workspace:*",
     "@stufftr/plugin-venue": "workspace:*",
     "@stufftr/plugin-wiki-entity": "workspace:*",
-    "@stufftr/wiki": "workspace:*",
     "typescript": "^7.0.2"
   }
 }

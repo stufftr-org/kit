@@ -26,7 +26,7 @@ import {
   type RenderComponent,
   type RenderMode,
 } from '../components';
-import { publishPost, ruleCheck } from '../post';
+import { publishPost, ruleCheck, standardsWarnings, postValues as stateValues } from '../post';
 import { fieldPath, type Placed, type ResolvedElement, resolveElement } from '../resolve';
 import { type Confirmation, createRuntime, type HostState, type RenderRuntime } from '../runtime';
 import { MAX_SPEC_DEPTH, postFieldIds, postState, postValues, startValue } from '../scopes';
@@ -184,6 +184,21 @@ export class StrRender extends StrElement {
     return holder.runtime;
   }
 
+  /** Tells the root post's element what its values would publish that the NIPs don't define */
+  _warnStandards(): void {
+    const { post, spec, _runtime: runtime } = this;
+    if (!post || !spec || !runtime || this._mode === 'view') return;
+    const element = this._elements.get(`/${spec.root}`) as
+      | { standardsWarnings?: unknown }
+      | undefined;
+    if (!element || !('standardsWarnings' in element)) return;
+    element.standardsWarnings = standardsWarnings(
+      post,
+      stateValues(runtime.state()),
+      this.publishing.format
+    );
+  }
+
   _publishRun(
     runtime: RenderRuntime,
     post?: NostrPostManifest,
@@ -208,6 +223,7 @@ export class StrRender extends StrElement {
     this._unsubscribes.push(
       runtime.subscribe((changes) => {
         this.requestUpdate();
+        if (runtime === this._runtime) this._warnStandards();
         this.dispatchEvent(
           new CustomEvent<StateChangeDetail>('str-state-change', {
             detail: { changes, state: runtime.state(), scope },

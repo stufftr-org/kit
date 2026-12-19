@@ -132,7 +132,16 @@ What it finds is a list of issues, each with a JSON pointer into the envelope (`
 Codes of the envelope: `contract-twice` (a contract both inline and in `fields`), `field-unused` (a `fields` entry with no element of that id), `contract-inline` (inline contracts with several bodies), `rule-unknown` (a rule name nothing defines), `removed-in-use` (an element a child removes that is still named), `parent-missing` (a parent that wasn't found: `event`), `extends-cycle`, `too-large`, `too-deep` (fatal).
 Other `event` issues: `structure` (a field the merged manifest leaves incomplete), `schema-ref` (a value schema whose `$ref` points nowhere or back to itself) and `schema-pattern` (a `pattern`, or a `patternProperties` key, that is over 512 characters, doesn't compile as a `u` regex, or repeats a group that repeats inside, like `(a+)+`, which can freeze the page; `detail` says which).
 Such a pattern never runs: the value fails with a `pattern` issue instead.
-Other warnings: `bare-ref` (`extends`, a field's manifest reference or an "Add"'s `composeLinked` `params.manifest` given as a bare id, which only resolves where an app registered it or at the same author; publish with its `30078:` address) and `rule-object` (a rule comparing a field that holds an object or a list with `==`, `<` and the like: JSON Logic compares those by identity, so the rule never holds as meant) and `component-fit` (a component placed in a post type that publishes none of the kinds it is meant for, e.g. a wiki page's part in a gig: it is still drawn).
+Other warnings: `bare-ref` (`extends`, a field's manifest reference or an "Add"'s `composeLinked` `params.manifest` given as a bare id, which only resolves where an app registered it or at the same author; publish with its `30078:` address) and `rule-object` (a rule comparing a field that holds an object or a list with `==`, `<` and the like: JSON Logic compares those by identity, so the rule never holds as meant).
+
+**Standard Nostr.**
+A mapping the NIPs don't define is a `warning`, never an error: it still publishes, "not standard Nostr".
+The loader checks each field's `mapTo` against a table taken from the NIPs (`@stufftr/manifest/nostrStandards`): each kind's content format (kind 1, 20, 21, 22, 1111 and the calendar events plain text, 30023 Markdown, 30818 Djot, 30078 anything), the tags each kind defines, the tags any kind may carry (`e`, `p`, `a`, `r`, `i`, `t`, `L`, `l`, `proxy`, `imeta`, `alt`, `expiration`, `content-warning`, `k`, `client`; `d` on addressable kinds), and NIP-73's identifier types for `i` tags.
+Its codes: `standard-content` (a field writing Markdown into a plain-text content, or other than Djot into a wiki page's), `standard-tag` (a tag the kind doesn't define), `standard-tag-value` (a field of several lines or formatted text into a tag) and `standard-id` (an `i` field whose `prefix` NIP-73 doesn't list, e.g. `gtin`); `detail` names the NIP.
+What a field plugin writes comes from its id: `textarea` several lines of plain text, `markdown` Markdown, `wiki-article` Djot, any other one line (`registerFieldTextFormat` for a plugin's own).
+Kinds the table doesn't list aren't checked.
+The composer (`StrPost`) checks the events the values would publish the same way, and lists what it finds above Publish.
+An intended extension, ours or an app's, is marked with `registerNostrExtension({ id, tags?, idTypes?, content? })` and doesn't warn.
 
 Kinds outside the [normal mode](#kinds-in-normal-mode) allowlist (`kind-restricted`) and a custom `d` tag on kind 30078 (`d-restricted`) are `event` issues that an app's advanced mode lifts.
 Declared [actions](#actions) give `action-trigger`, `action-input`, `action-output` (`event`) and `action-unavailable` (a `warning`: shown as unavailable).
@@ -742,10 +751,9 @@ An entity's page lists what its post type's [lists](#lists-on-an-entity-page) sa
 An extending manifest can add fields and lists, and create pages: they stay pages of the same type as long as it keeps the parent's title and d-tag templates, and a viewer using the parent shows the added fields among "all data".
 An app can also define an extension in its code, unpublished, just to view pages its way.
 
-**The page's parts** are components a wiki post type places in its spec (`@stufftr/wiki/components`, each meant for wiki pages: elsewhere they warn `component-fit`):
+**The page's parts** are components a wiki post type places in its spec (`@stufftr/wiki/components`):
 - `StrWikiArticle`: the field mapped to the page's `content`, drawn as its article (formatted, without a label; the lead already stripped), where the spec places it, normally after the infobox fields and before the lists.
   Nothing else draws the text, so it never shows twice.
-  It also fits long-form articles (30023).
 - `StrWikiHeader`: the title, how many people wrote the versions, plugins' controls and the "⋯" menu.
 - `StrWikiInfobox`: a box beside the article (above it on a phone) around the fields placed in it.
 - `StrWikiLinks`: links to the entity's external pages and who its data comes from.

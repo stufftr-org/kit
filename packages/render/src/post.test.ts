@@ -3,7 +3,7 @@ import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
 import { reviewManifest } from '@stufftr/manifest/formatExamples';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { describe, expect, it } from 'vitest';
-import { outputRefusal, postValues, ruleCheck, valuesFromEvents } from './post';
+import { outputRefusal, postValues, ruleCheck, standardsWarnings, valuesFromEvents } from './post';
 
 const post = loadEnvelope(JSON.parse(JSON.stringify(reviewManifest))).post as NostrPostManifest;
 const venue = `30818:${'b'.repeat(64)}:the-garage`;
@@ -92,5 +92,30 @@ describe('the post’s output', () => {
     expect(
       outputRefusal(bundle as never, { events: [{ kind: 30078, requiredTags: ['t'] }] })
     ).toBeDefined();
+  });
+});
+
+describe('standardsWarnings', () => {
+  const post = {
+    id: 'note',
+    version: '1.0.0',
+    fields: [
+      { id: 'text', type: 'string', uiPlugin: 'markdown', mapTo: [{ kind: 1, target: 'content' }] },
+      {
+        id: 'venue',
+        type: 'string',
+        uiPlugin: 'text',
+        mapTo: [{ kind: 1, target: 'tag', tagName: 'venue' }],
+      },
+    ],
+  } as unknown as NostrPostManifest;
+
+  it('says what the values would publish that the NIPs don’t define', () => {
+    const warnings = standardsWarnings(post, { text: '## Heading', venue: 'Pub' });
+    expect(warnings.map((w) => [w.code, w.at, w.nip])).toEqual([
+      ['standard-content', 'content', 'NIP-10'],
+      ['standard-tag', 'venue', 'NIP-10'],
+    ]);
+    expect(standardsWarnings(post, { text: 'Plain', venue: '' })).toEqual([]);
   });
 });

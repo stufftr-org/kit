@@ -414,11 +414,11 @@ While the signer has a pending request (e.g. an approval in a remote signer like
 
 ### The page's parts (#698)
 
-`@stufftr/wiki/components` registers what a wiki post type's spec places (see [MANIFEST.md](../../MANIFEST.md#wiki-entity-manifests)), each with `fits: { kinds: [30818] }` and its element in `@stufftr/wiki/web`:
+`@stufftr/wiki/components` registers what a wiki post type's spec places (see [MANIFEST.md](../../MANIFEST.md#wiki-entity-manifests)), each with its element in `@stufftr/wiki/web`:
 
 | Type | Element | What it draws |
 | --- | --- | --- |
-| `StrWikiArticle` (field `wiki-article`) | `<str-wiki-article>` (view), the Markdown editor (input) | The page's text as its article, without the field's label; also fits 30023 |
+| `StrWikiArticle` (field `wiki-article`) | `<str-wiki-article>` (view), the Markdown editor (input) | The page's text as its article, without the field's label |
 | `StrWikiHeader` | `<str-wiki-header>` | Title, contributors, plugins' `event-header` controls, the `<str-post-menu>` (`hideMenu`) |
 | `StrWikiInfobox` | `<str-wiki-infobox>` | A box around its children, beside the article on wide screens |
 | `StrWikiLinks` | `<str-wiki-links>` | External links (`i`, `r`, the post type's links) and `source` attributions |

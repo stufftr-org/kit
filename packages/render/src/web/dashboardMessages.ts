@@ -50,6 +50,10 @@ const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
   'extends-cycle': () => 'it extends itself',
   'schema-ref': () => 'a $ref that leads nowhere or in a circle',
   'schema-pattern': () => 'a pattern that can’t be used',
+  'standard-content': (i) => `not standard Nostr: ${i.detail}`,
+  'standard-tag': (i) => `not standard Nostr: ${i.detail}`,
+  'standard-tag-value': (i) => `not standard Nostr: ${i.detail}`,
+  'standard-id': (i) => `not standard Nostr: ${i.detail}`,
 };
 
 const wrongValue = ({ code, keyword, limit, detail }: ManifestIssue): string => {

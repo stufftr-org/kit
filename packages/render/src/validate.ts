@@ -18,15 +18,14 @@ import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { CONTRACT_PROPS, isBindable } from '@stufftr/manifest/fieldProps';
 import { z } from 'zod';
 import type { BuiltCatalog } from './catalog';
-import { fitIssues } from './fitChecks';
 import { BUILT_IN_ACTIONS } from './schema';
 import { conditionIssues } from './specChecks';
 
 export interface SpecIssue {
-  severity: 'event' | 'presentation' | 'warning';
+  severity: 'event' | 'presentation';
   /**
    * `catalog` (json-render's catalog), `structure` (`validateSpec`'s code in `detail`), `bound`,
-   * `event`, `params`, `visible`, `visible-path`, `check-type`, `component-fit` (a warning)
+   * `event`, `params`, `visible`, `visible-path`, `check-type`
    */
   code: string;
   /** JSON Pointer into the spec, e.g. `/elements/rating/props/mapTo` */
@@ -176,7 +175,6 @@ export function specIssues(
     ...catalogIssues(spec, built),
     ...structureIssues(spec),
     ...conditionIssues(spec, options.checks),
-    ...fitIssues(spec, built),
     ...Object.entries(spec.elements ?? {}).flatMap(([id, element]) =>
       elementIssues(id, element, built)
     ),

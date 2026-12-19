@@ -73,6 +73,7 @@ export {
   publishPost,
   postValues,
   ruleCheck,
+  standardsWarnings,
   valuesFromEvents,
 } from './post';
 export {

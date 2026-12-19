@@ -8,22 +8,20 @@ import { STANDARD_WIKI_ENVELOPE, WIKI_KIND } from './nip54';
 import { wikiDTagOf } from './wikiPageAt';
 
 describe("the wiki page's parts (#698, Q12)", () => {
-  it('are components meant for wiki pages, loaded on demand', () => {
+  it('are components loaded on demand', () => {
     for (const id of [
       'str-wiki-header',
       'str-wiki-infobox',
       'str-wiki-links',
       'str-wiki-versions',
     ]) {
-      expect(getComponent(id)?.fits).toEqual({ kinds: [WIKI_KIND] });
       expect(getComponent(id)?.load).toBeTypeOf('function');
     }
   });
 
-  it('has the article as a field for wiki pages and articles, its view without a label', () => {
+  it('has the article as a field, its view without a label', () => {
     expect(getField('wiki-article')).toMatchObject({
       type: 'string',
-      fits: { kinds: [30818, 30023] },
       viewWithoutLabel: true,
     });
   });

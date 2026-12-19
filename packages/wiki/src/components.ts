@@ -3,7 +3,7 @@
  * stubs: their elements (`/web`) load when a spec places them. `StrWikiPage`, a page;
  * `StrEntities`, wiki pages of one type linking the viewed page (#698). The parts of a wiki
  * page's spec (#698, Q12): `StrWikiHeader`, `StrWikiInfobox`, `StrWikiLinks`, `StrWikiVersions`
- * and the article field `StrWikiArticle`, each meant for wiki pages (`fits`). Also the wiki's
+ * and the article field `StrWikiArticle`. Also the wiki's
  * post type for pages without one, and its reader of pages (every author's version).
  */
 
@@ -43,7 +43,6 @@ const page = {
   },
   relays: texts,
 };
-const fitsWiki = { kinds: [WIKI_KIND] };
 
 registerComponent({
   id: 'str-wiki-header',
@@ -51,7 +50,6 @@ registerComponent({
   load: () => import('./web/wikiHeader'),
   input: strictInput({ ...page, hideMenu: { type: 'boolean' } }),
   viewOnly: true,
-  fits: fitsWiki,
 });
 
 registerComponent({
@@ -61,7 +59,6 @@ registerComponent({
   // The fields it shows are its children
   slots: ['default'],
   input: strictInput({}),
-  fits: fitsWiki,
 });
 
 registerComponent({
@@ -70,7 +67,6 @@ registerComponent({
   load: () => import('./web/wikiLinks'),
   input: strictInput(page),
   viewOnly: true,
-  fits: fitsWiki,
 });
 
 registerComponent({
@@ -79,7 +75,6 @@ registerComponent({
   load: () => import('./web/wikiVersions'),
   input: strictInput(page),
   viewOnly: true,
-  fits: fitsWiki,
 });
 
 // The article: the page's text, without a label in view mode

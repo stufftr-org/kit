@@ -269,3 +269,18 @@ describe('<str-post-form> with an address: an entity page (#698)', () => {
     );
   });
 });
+
+describe('<str-post-form> standards warnings', () => {
+  it('lists what the values would publish that the NIPs don’t define, above Publish', async () => {
+    const form = document.createElement('str-post-form') as StrPostForm;
+    form.mode = 'compose';
+    document.body.append(form);
+    form.standardsWarnings = [{ code: 'standard-tag', at: 'venue', nip: 'NIP-10' }];
+    await form.updateComplete;
+    const items = [...(form.shadowRoot?.querySelectorAll('.str-warning li') ?? [])];
+    expect(items.map((li) => li.textContent?.trim())).toEqual([
+      'Not standard Nostr (NIP-10): the tag “venue”, which this kind doesn’t define',
+    ]);
+    form.remove();
+  });
+});

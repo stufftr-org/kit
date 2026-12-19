@@ -41,6 +41,7 @@ import { mergeEnvelopes } from './envelopeMerge';
 import { type LoadOptions, loadManifest, type ManifestIssue } from './loader';
 import { composeLinkedRefIssues, isBareRef } from './manifestRefs';
 import { validateValue } from './schemaValidation';
+import { standardsIssues } from './standardsCheck';
 import type { NostrPostManifest, PostField } from './types';
 
 export interface EnvelopeOptions extends LoadOptions {
@@ -262,12 +263,19 @@ function postResult(
   base: string,
   options: LoadOptions
 ): Pick<LoadedEnvelope, 'post' | 'fields' | 'output'> & { issues: ManifestIssue[] } {
-  const fields = fieldList(spec).map((placed) => placed.field);
+  const placed = fieldList(spec, spec.root, base);
+  const fields = placed.map((one) => one.field);
   const checked = checkedPost(postOf(envelope, spec, fields), base, spec.root, options);
   // A `type` the loader derived (a group's rows) isn't written beside the schema
   const derived = (path: string) =>
     spec.elements[path.split('/')[5] ?? '']?.props?.type === undefined;
   const issues = checked.issues.filter((i) => i.code !== 'type-and-schema' || !derived(i.path));
+  issues.push(
+    ...standardsIssues(
+      fields,
+      placed.map((one) => one.path)
+    )
+  );
   const output = spec.elements[spec.root]?.props?.output as ActionOutput | undefined;
   return { post: checked.post, fields: checked.post.fields, ...(output ? { output } : {}), issues };
 }

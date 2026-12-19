@@ -43,12 +43,6 @@ export interface Component {
   scope?: 'post' | 'dashboard';
   /** It shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode */
   viewOnly?: boolean;
-  /**
-   * The posts it is meant for, by the kinds they publish (e.g. a wiki page's parts: 30818). Placed
-   * in a post type that publishes none of them, the spec gets a warning (`component-fit`, #698);
-   * it is still drawn. Without `fits` a component fits anywhere
-   */
-  fits?: { kinds: readonly number[] };
   load?: () => Promise<unknown>;
 }
 
