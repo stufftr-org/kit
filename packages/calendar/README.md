@@ -168,7 +168,7 @@ It is the kind view of 31922/31923, so a post linking an event (`nostr:naddr…`
 | `thread`             | The event's own page: also its comments, reactions and update comments (a `<str-post-feed>` of the one event) |
 | `editable`           | An Edit button: the author republishes the event, anyone else suggests the changes as an update comment (applied for the event's editors) |
 
-An event's page with lists (its photos and videos, its performers' other gigs) is a `StrPost` with the event's `address` in a manifest's body (`<str-post-form>` of `@stufftr/render/web`, see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)): the post type's fields and lists, then, with `thread`, this card without its fields.
+An event's page with lists (its photos and videos, its performers' other gigs) is a `StrPost` with the event's `address` in a manifest's body (`<str-post-form>` of `@stufftr/web/render`, see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)): the post type's fields and lists, then, with `thread`, this card without its fields.
 
 ### Event actions
 

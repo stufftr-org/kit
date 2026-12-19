@@ -2,8 +2,8 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { typeProp } from './propsForm.testHelpers';
-import '../renderComponents';
-import '@stufftr/web/components';
+import '@stufftr/render/renderComponents';
+import '../components';
 import './dashboardComposer';
 import type { StrDashboardComposer } from './dashboardComposer';
 
@@ -94,7 +94,7 @@ describe('<str-dashboard-composer> element by element (#697)', () => {
     const { event } = (await sent).detail;
     // Loaded back from the event, it renders
     const { eventToEnvelope } = await import('@stufftr/manifest/envelopeNostr');
-    const { loadForRender } = await import('../load');
+    const { loadForRender } = await import('@stufftr/render/load');
     const back = eventToEnvelope({ ...event, id: 'x', sig: 'y' });
     const loaded = await loadForRender(back);
     expect(loaded.issues.filter((i) => i.severity === 'fatal')).toEqual([]);

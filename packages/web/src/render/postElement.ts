@@ -1,5 +1,5 @@
 /**
- * @stufftr/render/web - <str-post-form>: the element of `StrPost` (#695). `<str-render>` places
+ * @stufftr/web/render - <str-post-form>: the element of `StrPost` (#695). `<str-render>` places
  * the post's fields inside it and keeps their values in the post's scope; this element adds what
  * a post has around them:
  *
@@ -14,18 +14,18 @@
  * - with `postType`, that post type's body, loaded and drawn in its own `<str-render>`.
  */
 
-import type { Spec } from '@json-render/core';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { loadManifestAt } from '@stufftr/render/byAddress';
+import type { RenderMode } from '@stufftr/render/components';
+import { loadPostPage, type PostPage } from '@stufftr/render/postPage';
+import type { Spec } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { loadManifestAt } from '../byAddress';
-import type { RenderMode } from '../components';
-import { loadPostPage, type PostPage } from '../postPage';
 import './composeLinked';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { postStyles } from './postStyles';

@@ -11,15 +11,12 @@
 import type { Envelope, Spec } from '@stufftr/manifest/envelope';
 import { mergeEnvelope } from '@stufftr/manifest/envelopeMerge';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
-import { StrElement, strStyles } from '@stufftr/ui/web';
-import { html, nothing } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
-import type { BuiltCatalog, CatalogEntry } from '../catalog';
-import { type ControlKind, parseControl } from '../propControls';
-import { formProps, type PropProblem, type PropsForm, propsForm } from '../propsForm';
-import { newElementProps, registeredCatalog } from '../registry';
-import { RENDER_FORMAT } from '../schema';
-import { issuesByElement } from '../specContracts';
+import type { BuiltCatalog, CatalogEntry } from '@stufftr/render/catalog';
+import { type ControlKind, parseControl } from '@stufftr/render/propControls';
+import { formProps, type PropProblem, type PropsForm, propsForm } from '@stufftr/render/propsForm';
+import { newElementProps, registeredCatalog } from '@stufftr/render/registry';
+import { RENDER_FORMAT } from '@stufftr/render/schema';
+import { issuesByElement } from '@stufftr/render/specContracts';
 import {
   addElement,
   type EditResult,
@@ -30,7 +27,7 @@ import {
   removeElement,
   setElementKey,
   setProp,
-} from '../specEdit';
+} from '@stufftr/render/specEdit';
 import {
   type ElementOrigin,
   elementOrigins,
@@ -38,7 +35,10 @@ import {
   inheritWarnings,
   ownChanges,
   sameValue,
-} from '../specInherit';
+} from '@stufftr/render/specInherit';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import { html, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
 import './renderElement';
 import { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './specEditorMessages';
 import { movedIndex, renderForm, renderTree } from './specEditorParts';

@@ -1,17 +1,17 @@
 /**
- * @stufftr/render/web - Publishing a post drawn by `<str-render>` (#695): the default `publish`
+ * @stufftr/web/render - Publishing a post drawn by `<str-render>` (#695): the default `publish`
  * of a `StrPost`'s scope. The fields' checks run first; then the post's values go to the publisher
  * (`publishPost` by default). Field errors it reports are shown at the fields; the `StrPost`
  * element hears how it went (`str-post-status`), and `str-post-published` bubbles from it after.
  */
 
-import type { ActionBinding, ValidationCheck } from '@json-render/core';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { type PublishOutcome, type PublishRequest, postValues } from '@stufftr/posts';
+import type { RenderComponent } from '@stufftr/render/components';
+import type { RenderRuntime } from '@stufftr/render/runtime';
+import type { ActionBinding, ValidationCheck } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
-import type { RenderComponent } from '../components';
-import { type PublishOutcome, type PublishRequest, postValues } from '../post';
-import type { RenderRuntime } from '../runtime';
 import type { RenderMessages } from './renderMessages';
 
 /** Fired on a `StrPost` element as publishing goes (it shows the state) */

@@ -1,11 +1,11 @@
 /**
- * @stufftr/render/web - The types `<str-render>` keeps while drawing: what it drew, one drawing
+ * @stufftr/web/render - The types `<str-render>` keeps while drawing: what it drew, one drawing
  * pass, and the detail of its `str-state-change`
  */
 
-import type { Spec } from '@json-render/core';
-import type { RenderComponent } from '../components';
-import type { RenderRuntime, RepeatScope, StateChange } from '../runtime';
+import type { RenderComponent } from '@stufftr/render/components';
+import type { RenderRuntime, RepeatScope, StateChange } from '@stufftr/render/runtime';
+import type { Spec } from '@stufftr/render/specTypes';
 
 /** What a drawn element answers its events with: its spec element as last drawn */
 export interface Drawn {

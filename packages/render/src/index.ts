@@ -65,17 +65,8 @@ export {
   type RenderLoadOptions,
 } from './load';
 export { CHECK_TYPES, conditionIssues, conditionPaths, inPost } from './specChecks';
-export {
-  outputRefusal,
-  type PublishOutcome,
-  type PublishRefusal,
-  type PublishRequest,
-  publishPost,
-  postValues,
-  ruleCheck,
-  standardsWarnings,
-  valuesFromEvents,
-} from './post';
+// A post's `rule` check; publishing a post is `@stufftr/posts`'s (`publishPost`)
+export { ruleCheck } from './post';
 export {
   COMPOSE_LINKED_EVENT,
   type ComposeLinkedRequest,

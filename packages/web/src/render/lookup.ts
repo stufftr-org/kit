@@ -1,6 +1,6 @@
 /** The component lookup of `<str-render>` without its `components` property (#693) */
 
-import type { ComponentLookup } from '../components';
+import type { ComponentLookup } from '@stufftr/render/components';
 
 let fallbackLookup: ComponentLookup = () => undefined;
 

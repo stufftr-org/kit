@@ -1,7 +1,7 @@
+import { elementProperties } from '@stufftr/render/components';
+import { registryLookup } from '@stufftr/render/registry';
 import { describe, expect, it } from 'vitest';
-import { elementProperties } from './components';
-import { registryLookup } from './registry';
-import '@stufftr/web/components';
+import '../components';
 import '@stufftr/calendar/components';
 
 const ctx = (host: Record<string, unknown>) => ({
@@ -35,7 +35,7 @@ describe('lists’ removable filters on a page (#700)', () => {
 describe('newElementProps (#697)', () => {
   it('starts a field plugin’s element as a field, other elements empty', async () => {
     const { registerField } = await import('@stufftr/plugins/fields');
-    const { newElementProps } = await import('./registry');
+    const { newElementProps } = await import('@stufftr/render/registry');
     registerField({ id: 'flow-test', type: ['number', 'string'] } as never);
     expect(newElementProps('StrFlowTest')).toEqual({ type: 'number', mapTo: [] });
     expect(newElementProps('StrFeed')).toEqual({});

@@ -1,5 +1,5 @@
 /**
- * @stufftr/render/web - <str-render>: draws a json-render spec with stufftr's components (#692).
+ * @stufftr/web/render - <str-render>: draws a json-render spec with stufftr's components (#692).
  * Each element becomes the custom element its type's component names, with its resolved props
  * set as properties (or attributes, where the component says so); `children` and named `slots`
  * are placed inside it (`slot` attribute); a bound prop is written back when the component's
@@ -13,23 +13,45 @@
  * fields are the loader's field list (`post`); publishing goes through `publisher`.
  */
 
-import type { ActionHandler, ComputedFunction, Spec, ValidationFunction } from '@json-render/core';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { StrElement, strStyles } from '@stufftr/ui/web';
-import { html, nothing } from 'lit';
-import { customElement, property, query, state } from 'lit/decorators.js';
+import { publishPost, standardsWarnings, postValues as stateValues } from '@stufftr/posts';
 import {
   type ComponentLookup,
   elementProperties,
   outputValue,
   type RenderComponent,
   type RenderMode,
-} from '../components';
-import { publishPost, ruleCheck, standardsWarnings, postValues as stateValues } from '../post';
-import { fieldPath, type Placed, type ResolvedElement, resolveElement } from '../resolve';
-import { type Confirmation, createRuntime, type HostState, type RenderRuntime } from '../runtime';
-import { MAX_SPEC_DEPTH, postFieldIds, postState, postValues, startValue } from '../scopes';
+} from '@stufftr/render/components';
+import { ruleCheck } from '@stufftr/render/post';
+import {
+  fieldPath,
+  type Placed,
+  type ResolvedElement,
+  resolveElement,
+} from '@stufftr/render/resolve';
+import {
+  type Confirmation,
+  createRuntime,
+  type HostState,
+  type RenderRuntime,
+} from '@stufftr/render/runtime';
+import {
+  MAX_SPEC_DEPTH,
+  postFieldIds,
+  postState,
+  postValues,
+  startValue,
+} from '@stufftr/render/scopes';
+import type {
+  ActionHandler,
+  ComputedFunction,
+  Spec,
+  ValidationFunction,
+} from '@stufftr/render/specTypes';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import { html, nothing } from 'lit';
+import { customElement, property, query, state } from 'lit/decorators.js';
 import { placeNodes, sameValue, setAttribute } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart } from './renderParts';

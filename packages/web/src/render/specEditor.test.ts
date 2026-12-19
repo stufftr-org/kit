@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { afterEach, describe, expect, it } from 'vitest';
-import '../renderComponents';
-import '@stufftr/web/components';
+import '@stufftr/render/renderComponents';
+import '../components';
 import './specEditor';
 import type { StrSpecEditor } from './specEditor';
 
@@ -58,7 +58,7 @@ async function open(manifest: Envelope, parent?: Envelope) {
       ?.click();
     await el.updateComplete;
   };
-  const spec = () => (changes.at(-1) ?? manifest).body[0]?.spec;
+  const spec = () => (changes.slice(-1)[0] ?? manifest).body[0]?.spec;
   /** Sets a prop through its field in the generated props form */
   const set = async (label: string, value: unknown) => {
     const form = root.querySelector('str-render.props-form') as
@@ -137,7 +137,7 @@ describe('<str-spec-editor> (#697)', () => {
     expect(root.textContent).toContain('inherited');
     await pick('topic');
     await set('label', 'Genre');
-    expect(changes.at(-1)).toEqual({
+    expect(changes.slice(-1)[0]).toEqual({
       id: 'my-scene',
       version: '1.0.0',
       extends: '30078:pk:stufftr:scene',

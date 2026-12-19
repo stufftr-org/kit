@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import '@stufftr/calendar/components';
 import { sceneManifest } from '@stufftr/manifest/formatExamples';
-import '@stufftr/web/components';
+import '../components';
 import { afterEach, describe, expect, it } from 'vitest';
-import '../renderComponents';
-import { registryLookup } from '../registry';
+import '@stufftr/render/renderComponents';
+import { registryLookup } from '@stufftr/render/registry';
 import './dashboardElement';
 import type { StrDashboard } from './dashboardElement';
 import { setDefaultLookup } from './lookup';

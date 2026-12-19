@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-import type { Spec } from '@json-render/core';
+
 import { registerManifest } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { RenderComponent } from '@stufftr/render/components';
+import type { Spec } from '@stufftr/render/specTypes';
 import { describe, expect, it } from 'vitest';
-import type { RenderComponent } from '../components';
 import './composeLinked';
 import type { StrComposeLinked } from './composeLinked';
 import './renderElement';

@@ -1,4 +1,3 @@
-import type { Spec } from '@json-render/core';
 import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
 import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/manifest/formatExamples';
 import { groupPlugin } from '@stufftr/plugin-group';
@@ -7,13 +6,14 @@ import { starsPlugin } from '@stufftr/plugin-stars';
 import { venuePlugin } from '@stufftr/plugin-venue';
 import { wikiEntityPickerPlugin } from '@stufftr/plugin-wiki-entity';
 import { listComponents } from '@stufftr/plugins/components';
-import { BUILT_IN_FIELDS } from '@stufftr/web/built-in-fields';
+import { type BuiltCatalog, buildCatalog } from '@stufftr/render/catalog';
+import type { Spec } from '@stufftr/render/specTypes';
+import { specIssues } from '@stufftr/render/validate';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { type BuiltCatalog, buildCatalog } from './catalog';
-import { specIssues } from './validate';
-import '@stufftr/web/components';
+import { BUILT_IN_FIELDS } from '../builtInFields';
+import '../components';
 import '@stufftr/calendar/components';
-import './renderComponents';
+import './renderLoaders';
 
 type Manifest = Parameters<typeof loadEnvelope>[0];
 

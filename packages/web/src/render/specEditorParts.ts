@@ -2,14 +2,14 @@
 
 import type { Spec } from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
+import type { CatalogEntry } from '@stufftr/render/catalog';
+import type { ComponentLookup, RenderComponent } from '@stufftr/render/components';
+import { type ControlKind, controlKind, controlText } from '@stufftr/render/propControls';
+import type { PropProblem, PropsForm } from '@stufftr/render/propsForm';
+import { registryLookup } from '@stufftr/render/registry';
+import { ELEMENT_KEYS, type ElementKey, placeOf } from '@stufftr/render/specEdit';
+import type { ElementOrigin } from '@stufftr/render/specInherit';
 import { html, nothing, type TemplateResult } from 'lit';
-import type { CatalogEntry } from '../catalog';
-import type { ComponentLookup, RenderComponent } from '../components';
-import { type ControlKind, controlKind, controlText } from '../propControls';
-import type { PropProblem, PropsForm } from '../propsForm';
-import { registryLookup } from '../registry';
-import { ELEMENT_KEYS, type ElementKey, placeOf } from '../specEdit';
-import type { ElementOrigin } from '../specInherit';
 import type { SpecEditorMessages } from './specEditorMessages';
 
 export interface TreeContext {

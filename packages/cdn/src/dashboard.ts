@@ -9,9 +9,8 @@ import '@stufftr/calendar/components';
 import '@stufftr/list/components';
 import '@stufftr/wiki/components';
 import '@stufftr/web/components';
-import '@stufftr/render/components';
-import '@stufftr/render/web';
-import '@stufftr/render/web/dashboard-composer';
+import '@stufftr/web/render';
+import '@stufftr/web/dashboard-composer';
 
 // Publishing and reading pages (kind 30078, labelled `dashboard`)
 export { envelopeToEvent, eventToEnvelope, isPostType } from '@stufftr/manifest/envelopeNostr';
@@ -28,4 +27,4 @@ export {
   type DashboardMessages,
   DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
   DEFAULT_DASHBOARD_MESSAGES,
-} from '@stufftr/render/web';
+} from '@stufftr/web/render';

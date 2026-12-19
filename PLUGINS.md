@@ -664,7 +664,7 @@ registerComponent({
 | Registered by | Ids |
 | --- | --- |
 | `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-tab`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-gallery`, `str-composer` |
-| `@stufftr/render/components` | `str-post` (`StrPost`, element `<str-post-form>`), `str-dashboard`, `str-aggregate` |
+| `@stufftr/render/renderComponents` (contracts) and `@stufftr/web/components` (their elements) | `str-post` (`StrPost`, element `<str-post-form>`), `str-dashboard`, `str-aggregate` |
 | `@stufftr/web/built-in-fields` | The built-in inputs as fields: `text`, `number`, `select` (`options` `[{ value, label }]`), `checkbox` (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`); `BUILT_IN_FIELDS` |
 | `@stufftr/calendar/components` | `str-agenda`, `str-event` |
 | `@stufftr/article/components` | `str-article` |

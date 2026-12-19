@@ -9,6 +9,8 @@ import { type ListSource, listLinkFilters, listTagFilters } from '@stufftr/manif
 import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import './builtInFields';
+// The renderer's own components (StrPost, StrDashboard, StrAggregate) with their elements' loads
+import './render/renderLoaders';
 
 const text = { type: 'string' };
 const flag = { type: 'boolean' };

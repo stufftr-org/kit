@@ -360,7 +360,7 @@ export class NostrWikiView extends StrElement {
 
   /**
    * The page's post type drawn with its values (#698): its fields with their views and its lists
-   * (posts linking the page, with "Add"), by `<str-post-form>` of `@stufftr/render/web`, which the
+   * (posts linking the page, with "Add"), by `<str-post-form>` of `@stufftr/web/render`, which the
    * app loads (the wiki doesn't depend on it). Not for the standard type: its only field is the
    * article text
    */

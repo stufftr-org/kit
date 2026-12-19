@@ -1,13 +1,25 @@
 // @vitest-environment happy-dom
-import type { Spec } from '@json-render/core';
+
 import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/manifest/formatExamples';
+import type { RenderComponent } from '@stufftr/render/components';
+import type { HostState } from '@stufftr/render/runtime';
+import type { Spec } from '@stufftr/render/specTypes';
 import { describe, expect, it, vi } from 'vitest';
-import type { RenderComponent } from '../components';
-import type { HostState } from '../runtime';
-import { twoPostsSpec } from '../twoPosts.fixture';
 import './renderElement';
 import type { StrRender } from './renderElement';
 import type { StateChangeDetail } from './renderTypes';
+
+/** A dashboard with two posts side by side: each has its own `/post` */
+const twoPostsSpec = {
+  root: 'page',
+  elements: {
+    page: { type: 'StrSplit', props: {}, slots: { start: ['first'], end: ['second'] } },
+    first: { type: 'StrPost', props: {}, children: ['title'] },
+    second: { type: 'StrPost', props: {}, children: ['title'] },
+    title: { type: 'StrText', props: { label: 'Title' } },
+  },
+  state: {},
+};
 
 /** A test field: `.value` and `.label`, `str-value-changed` with `{ value }` */
 class TestField extends HTMLElement {

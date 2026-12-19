@@ -11,16 +11,16 @@
 
 import type { AggregateValue } from '@stufftr/manifest/aggregate';
 import type { Aggregation, NostrPostManifest } from '@stufftr/manifest/types';
-import { StrElement, strStyles } from '@stufftr/ui/web';
-import { html, nothing, type PropertyValues } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
 import {
   type AggregateOutcome,
   type AggregateSource,
   fetchAggregate,
   maxEventsOf,
-} from '../aggregateSource';
-import { loadManifestAt } from '../byAddress';
+} from '@stufftr/render/aggregateSource';
+import { loadManifestAt } from '@stufftr/render/byAddress';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import { html, nothing, type PropertyValues } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
 import { type AggregateMessages, DEFAULT_AGGREGATE_MESSAGES } from './aggregateMessages';
 import { aggregateStyles } from './aggregateStyles';
 

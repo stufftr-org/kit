@@ -1,20 +1,18 @@
 /**
- * @stufftr/render/web - `composeLinked` (#698) in the browser: `<str-render>`'s default handler
+ * @stufftr/web/render - `composeLinked` (#698) in the browser: `<str-render>`'s default handler
  * dispatches `str-compose-linked` with what to compose; `<str-compose-linked>`, around the lists
  * of an entity page, opens that post type's composer in a dialog: pages with a field (`to`) fill
  * it, ticked or not as `checked` says (the author changes them in the form); pages without one are
  * checkboxes, each ticked one an `a` tag.
  */
 
-import type { ActionHandler } from '@json-render/core';
 import { resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { loadPageNames } from '@stufftr/posts';
+import type { ActionHandler } from '@stufftr/render/specTypes';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/web/composer';
-import { html, nothing } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
 import {
   COMPOSE_LINKED_EVENT,
   type ComposeLinkedRequest,
@@ -22,8 +20,10 @@ import {
   composeLinkedRequest,
   composeLinkedTags,
   type LinkedPage,
-} from '../composeLinked';
-import type { HostState } from '../runtime';
+} from '@stufftr/render/composeLinked';
+import type { HostState } from '@stufftr/render/runtime';
+import { html, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
 import {
   type ComposeLinkedMessages,
   DEFAULT_COMPOSE_LINKED_MESSAGES,

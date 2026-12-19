@@ -14,14 +14,14 @@ import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import type { PostField } from '@stufftr/manifest/types';
 import { getField } from '@stufftr/plugins/fields';
+import type { RenderMode } from '@stufftr/render/components';
+import { hidesEmptyField, hidesField } from '@stufftr/render/hideEmpty';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import { renderEnumInput } from '@stufftr/web/composer-enum';
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
-import type { RenderMode } from '../components';
-import { hidesEmptyField, hidesField } from '../hideEmpty';
+import { renderEnumInput } from '../composerEnum';
 import { fieldFrameStyles } from './fieldFrameStyles';
 
 /** A value as a native input shows it */

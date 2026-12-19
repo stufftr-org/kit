@@ -629,7 +629,7 @@ A venue entity's photos, reviews with their numbers, and events, each with "Add"
 
 Each page is offered once, the viewed page first.
 A page with `to` fills its field when ticked, and the author changes it in the form; pages without `to` are checkboxes ("Also show on"), each ticked one an `a` tag on the new post, so it shows on that page's lists too.
-`<str-render>` dispatches it as `str-compose-linked`, and `<str-compose-linked>` around the page opens the composer (`@stufftr/render/web`).
+`<str-render>` dispatches it as `str-compose-linked`, and `<str-compose-linked>` around the page opens the composer (`@stufftr/web/render`).
 
 ## Aggregations
 
@@ -939,7 +939,7 @@ The manifest creator's `venue-entity-v1` example does both.
 
 A page of components (#696) is a manifest whose body is a json-render spec without a `StrPost` at its root.
 It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were never published.
-`<str-dashboard>` (`@stufftr/render/web`) draws one given inline (`.manifest`) or by its address (`src`), with its own state.
+`<str-dashboard>` (`@stufftr/web/render`) draws one given inline (`.manifest`) or by its address (`src`), with its own state.
 
 ```json
 {

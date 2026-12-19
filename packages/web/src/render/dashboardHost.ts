@@ -1,10 +1,10 @@
 /**
- * @stufftr/render/web - The host's context a page is drawn with (#696): the signed-in user and the
+ * @stufftr/web/render - The host's context a page is drawn with (#696): the signed-in user and the
  * screen, kept current (`/host/user`, `/host/signedIn`, `/host/screen`), under what the app gives.
  */
 
+import type { HostState } from '@stufftr/render/runtime';
 import { knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
-import type { HostState } from '../runtime';
 
 /** The context now: view mode, the user known to be signed in, the window's size */
 export function pageHost(given: HostState = {}): HostState {

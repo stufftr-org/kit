@@ -7,13 +7,13 @@
  * (`DashboardMessages`) overrides its text. Parts: `container`, `message`, `error`.
  */
 
-import type { Spec } from '@json-render/core';
+import { fetchManifestAt, loadManifestAt } from '@stufftr/render/byAddress';
+import { type LoadedRender, loadForRender } from '@stufftr/render/load';
+import type { HostState } from '@stufftr/render/runtime';
+import type { Spec } from '@stufftr/render/specTypes';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { fetchManifestAt, loadManifestAt } from '../byAddress';
-import { type LoadedRender, loadForRender } from '../load';
-import type { HostState } from '../runtime';
 import { pageHost, watchPageHost } from './dashboardHost';
 import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
 import './renderElement';

@@ -299,7 +299,7 @@ export const BEER_REVIEW_ENVELOPE: Envelope = {
 
 ---
 
-`<str-wiki-view>` draws the page's post type with its values (#698): `<str-post-form mode="view">` from `@stufftr/render/web`, which the app loads (the CDN bundle does; the wiki package doesn't depend on render), with the page's versions as `/host/event`.
+`<str-wiki-view>` draws the page's post type with its values (#698): `<str-post-form mode="view">` from `@stufftr/web/render`, which the app loads (the CDN bundle does; the wiki package doesn't depend on render), with the page's versions as `/host/event`.
 So its fields show with their view elements, and its lists (see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, list the posts linking the page, with "Add" (`composeLinked`) linking it.
 The standard wiki type has no post view: its only field is the article text.
 
@@ -351,7 +351,7 @@ const reviews = await fetchEvents({ "#a": aTags });
 ### `<str-wiki-view>`
 
 Displays a resolved wiki entity and its article, with:
-- its post type's fields and lists, drawn by `<str-post-form mode="view">` (`@stufftr/render/web`, loaded by the app) with the winning version's values: each field by its view element (links as players, a venue with its map, stars, hashtags);
+- its post type's fields and lists, drawn by `<str-post-form mode="view">` (`@stufftr/web/render`, loaded by the app) with the winning version's values: each field by its view element (links as players, a venue with its map, stars, hashtags);
 - a Links row: external IDs (OpenStreetMap, Google Maps, …), `r` URL tags and the manifest's [derived links](../../MANIFEST.md#derived-links);
 - the attribution line from a `source` tag;
 - contributors and all versions;

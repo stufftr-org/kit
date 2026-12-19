@@ -59,6 +59,14 @@
     "./composer-enum": {
       "types": "./dist/composerEnum.d.ts",
       "import": "./dist/composerEnum.js"
+    },
+    "./render": {
+      "types": "./dist/renderElements.d.ts",
+      "import": "./dist/renderElements.js"
+    },
+    "./dashboard-composer": {
+      "types": "./dist/render/dashboardComposer.d.ts",
+      "import": "./dist/render/dashboardComposer.js"
     }
   },
   "scripts": {
@@ -88,12 +96,19 @@
     "@stufftr/plugin-reference": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/posts": "workspace:*",
+    "@stufftr/render": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "lit": "^3.3.3"
   },
   "devDependencies": {
+    "@stufftr/calendar": "workspace:*",
     "@stufftr/list": "workspace:*",
+    "@stufftr/plugin-group": "workspace:*",
+    "@stufftr/plugin-markdown": "workspace:*",
+    "@stufftr/plugin-stars": "workspace:*",
+    "@stufftr/plugin-venue": "workspace:*",
+    "@stufftr/plugin-wiki-entity": "workspace:*",
     "typescript": "^7.0.2"
   }
 }

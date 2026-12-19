@@ -55,7 +55,7 @@ describe('<str-wiki-view> without a manifest', () => {
       ],
     };
     document.body.appendChild(view);
-    // The post type is drawn by <str-post-form> (`@stufftr/render/web`, loaded by the app, #698):
+    // The post type is drawn by <str-post-form> (`@stufftr/web/render`, loaded by the app, #698):
     // the wiki gives it the type's id and the page's values read with it
     await vi.waitFor(
       () => {

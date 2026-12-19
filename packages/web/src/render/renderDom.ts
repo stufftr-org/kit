@@ -1,4 +1,4 @@
-/** @stufftr/render/web - DOM helpers of <str-render>: setting values, placing drawn elements */
+/** @stufftr/web/render - DOM helpers of <str-render>: setting values, placing drawn elements */
 
 /** Whether a property's new value is the one set before (objects by their JSON) */
 export const sameValue = (a: unknown, b: unknown): boolean =>

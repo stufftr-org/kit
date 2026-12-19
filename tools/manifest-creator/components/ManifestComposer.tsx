@@ -10,7 +10,7 @@
 
 import type { Envelope } from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
-import type { StrDashboardComposer } from '@stufftr/render/web/dashboard-composer';
+import type { StrDashboardComposer } from '@stufftr/web/dashboard-composer';
 import { useEffect, useRef } from 'react';
 import { exampleByRef } from '../lib/examples';
 
@@ -28,8 +28,8 @@ const resolve = async (ref: string) => exampleByRef(ref);
 /** The components and fields a manifest may place, registered before the editor checks it */
 async function loadParts(): Promise<void> {
   await Promise.all([
-    import('@stufftr/render/web'),
-    import('@stufftr/render/web/dashboard-composer'),
+    import('@stufftr/web/render'),
+    import('@stufftr/web/dashboard-composer'),
     import('@stufftr/web/built-in-fields'),
     import('@stufftr/web/components'),
     import('@stufftr/calendar/components'),

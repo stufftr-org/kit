@@ -7,7 +7,7 @@
  * (`nostr:naddr…`) shows it like this. With `thread`, an event's own page: its comments,
  * reactions and update comments too (a <str-post-feed> of the one event). An event's page
  * with lists (its photos, its performers' other gigs) is a `StrPost` with its `address`
- * (`<str-post-form>` of `@stufftr/render/web`, #698).
+ * (`<str-post-form>` of `@stufftr/web/render`, #698).
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';

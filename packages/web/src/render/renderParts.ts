@@ -1,7 +1,7 @@
 /** Template parts of <str-render>: its issues and an action's confirmation */
 
+import type { Confirmation } from '@stufftr/render/runtime';
 import { html, nothing, type TemplateResult } from 'lit';
-import type { Confirmation } from '../runtime';
 import type { RenderMessages } from './renderMessages';
 
 export const issuesPart = (issues: readonly string[]): TemplateResult | typeof nothing =>

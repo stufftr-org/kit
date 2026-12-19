@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fetchAggregate = vi.fn();
-vi.mock('../aggregateSource', async (original) => ({
-  ...(await original<typeof import('../aggregateSource')>()),
+vi.mock('@stufftr/render/aggregateSource', async (original) => ({
+  ...(await original<typeof import('@stufftr/render/aggregateSource')>()),
   fetchAggregate,
 }));
 

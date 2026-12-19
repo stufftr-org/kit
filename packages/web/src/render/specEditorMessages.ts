@@ -3,7 +3,7 @@
  * with its `messages` property (e.g. translations).
  */
 
-import type { EditCode } from '../specEdit';
+import type { EditCode } from '@stufftr/render/specEdit';
 
 export interface SpecEditorMessages {
   elements: string;

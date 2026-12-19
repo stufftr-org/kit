@@ -8,17 +8,9 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./web": {
-      "types": "./dist/web.d.ts",
-      "import": "./dist/web.js"
-    },
-    "./components": {
-      "types": "./dist/renderComponents.d.ts",
-      "import": "./dist/renderComponents.js"
-    },
-    "./web/dashboard-composer": {
-      "types": "./dist/web/dashboardComposer.d.ts",
-      "import": "./dist/web/dashboardComposer.js"
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
     }
   },
   "scripts": {
@@ -31,8 +23,6 @@
   "keywords": [
     "nostr",
     "json-render",
-    "lit",
-    "web-components",
     "manifest"
   ],
   "author": "",
@@ -44,18 +34,9 @@
     "@stufftr/plugins": "workspace:*",
     "@stufftr/posts": "workspace:*",
     "@stufftr/signer": "workspace:*",
-    "@stufftr/ui": "workspace:*",
-    "@stufftr/web": "workspace:*",
-    "lit": "^3.3.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@stufftr/calendar": "workspace:*",
-    "@stufftr/plugin-group": "workspace:*",
-    "@stufftr/plugin-markdown": "workspace:*",
-    "@stufftr/plugin-stars": "workspace:*",
-    "@stufftr/plugin-venue": "workspace:*",
-    "@stufftr/plugin-wiki-entity": "workspace:*",
     "typescript": "^7.0.2"
   }
 }

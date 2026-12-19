@@ -2,7 +2,6 @@
 import '@stufftr/article/components';
 import '@stufftr/calendar/components';
 import '@stufftr/list/components';
-import '@stufftr/render/components';
 import '@stufftr/web/components';
 import '@stufftr/wiki/components';
 import { getComponent, listComponents, loadComponent } from '@stufftr/plugins/components';

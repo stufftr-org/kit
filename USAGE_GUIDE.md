@@ -566,8 +566,8 @@ Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, an
 
 #### `<str-dashboard>`
 
-A page of components ([MANIFEST.md](./MANIFEST.md#dashboards)), from `@stufftr/render/web`.
-Import the components it may place (`@stufftr/web/components`, `@stufftr/calendar/components`, …: [PLUGINS.md](./PLUGINS.md#components)) and `@stufftr/render/components`.
+A page of components ([MANIFEST.md](./MANIFEST.md#dashboards)), from `@stufftr/web/render`.
+Import the components it may place (`@stufftr/web/components`, `@stufftr/calendar/components`, …: [PLUGINS.md](./PLUGINS.md#components)); `@stufftr/web/components` also registers `StrPost`, `StrDashboard` and `StrAggregate`.
 
 - `src` (a published page, `30078:…` or `naddr1…`) or `.manifest` (the object; JSON in the attribute), `relays`, `.host` (adds to the host's context: the user, `signedIn` and the screen are kept current), `.messages` (`DashboardMessages`)
 - `.state`: the page's state now; `str-state-change` (detail `{ changes, state, scope }`) comes from it when it changed
@@ -575,7 +575,7 @@ Import the components it may place (`@stufftr/web/components`, `@stufftr/calenda
 
 #### `<str-dashboard-composer>`
 
-Writes a page, or any manifest, element by element (`<str-spec-editor>`: the elements as a tree, each one's props as a form from its contract) or as raw JSON, from `@stufftr/render/web/dashboard-composer`: checked while typing, with a preview beside it (below it on a narrow screen) as a new post's form, a post edited, or shown.
+Writes a page, or any manifest, element by element (`<str-spec-editor>`: the elements as a tree, each one's props as a form from its contract) or as raw JSON, from `@stufftr/web/dashboard-composer`: checked while typing, with a preview beside it (below it on a narrow screen) as a new post's form, a post edited, or shown.
 Text around the JSON is ignored, so an AI's answer can be pasted whole.
 
 - `.manifest` or `src`: the one to start from; `relays`, `pubkey`, `auto-publish`, `.messages` (`DashboardComposerMessages`)

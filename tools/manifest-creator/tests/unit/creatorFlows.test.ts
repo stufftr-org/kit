@@ -4,15 +4,15 @@
  * add fields, add sections (StrFeed, StrGallery, StrAgenda, StrAggregate), publish. Each step
  * goes through the editor's own controls, and what's published loads back as the same post type.
  */
-import '@stufftr/render/web';
-import '@stufftr/render/web/dashboard-composer';
+import '@stufftr/web/render';
+import '@stufftr/web/dashboard-composer';
 import '@stufftr/web/built-in-fields';
 import '@stufftr/web/components';
 import '@stufftr/calendar/components';
 import '@stufftr/plugin-stars/stub';
 import { eventToEnvelope } from '@stufftr/manifest/envelopeNostr';
 import { loadForRender } from '@stufftr/render';
-import type { StrDashboardComposer } from '@stufftr/render/web/dashboard-composer';
+import type { StrDashboardComposer } from '@stufftr/web/dashboard-composer';
 import { afterEach, describe, expect, it } from 'vitest';
 import { exampleByRef, NEW_POST_TYPE } from '../../lib/examples';
 

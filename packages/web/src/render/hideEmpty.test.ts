@@ -1,0 +1,52 @@
+// @vitest-environment happy-dom
+
+import { hidesField } from '@stufftr/render/hideEmpty';
+import { describe, expect, it } from 'vitest';
+import './fieldFrame';
+import type { StrFieldFrame } from './fieldFrame';
+import './postElement';
+import type { StrPostForm } from './postElement';
+
+describe('empty fields in view mode, at the field frames (hideEmpty, Q13 on #698)', () => {
+  it('hides the frame of an empty field, and shows it once the post sets hideEmpty false', async () => {
+    const post = document.createElement('str-post-form') as StrPostForm;
+    post.mode = 'view';
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.mode = 'view';
+    frame.field = { id: 'genres', type: 'string', uiPlugin: 'text', mapTo: [] };
+    frame.value = [];
+    post.append(frame);
+    document.body.append(post);
+    await frame.updateComplete;
+    expect(frame.hasAttribute('omitted')).toBe(true);
+    post.hideEmpty = false;
+    await post.updateComplete;
+    await frame.updateComplete;
+    expect(frame.hasAttribute('omitted')).toBe(false);
+    frame.value = 'punk';
+    post.hideEmpty = true;
+    await post.updateComplete;
+    await frame.updateComplete;
+    expect(frame.hasAttribute('omitted')).toBe(false);
+  });
+
+  it('leaves out the fields a post around them names in hideFields, in view mode only', async () => {
+    expect(hidesField('view', 'geo', [undefined, ['geo']])).toBe(true);
+    expect(hidesField('compose', 'geo', [['geo']])).toBe(false);
+    const post = document.createElement('str-post-form') as StrPostForm;
+    post.mode = 'view';
+    post.hideFields = ['geo'];
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.mode = 'view';
+    frame.field = { id: 'geo', type: 'string', uiPlugin: 'text', mapTo: [] };
+    frame.value = 'u2edk';
+    post.append(frame);
+    document.body.append(post);
+    await frame.updateComplete;
+    expect(frame.hasAttribute('omitted')).toBe(true);
+    post.hideFields = [];
+    await post.updateComplete;
+    await frame.updateComplete;
+    expect(frame.hasAttribute('omitted')).toBe(false);
+  });
+});

@@ -1197,37 +1197,10 @@ importers:
       '@stufftr/signer':
         specifier: workspace:*
         version: link:../signer
-      '@stufftr/ui':
-        specifier: workspace:*
-        version: link:../ui
-      '@stufftr/web':
-        specifier: workspace:*
-        version: link:../web
-      lit:
-        specifier: ^3.3.3
-        version: 3.3.3
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@stufftr/calendar':
-        specifier: workspace:*
-        version: link:../calendar
-      '@stufftr/plugin-group':
-        specifier: workspace:*
-        version: link:../plugin-group
-      '@stufftr/plugin-markdown':
-        specifier: workspace:*
-        version: link:../plugin-markdown
-      '@stufftr/plugin-stars':
-        specifier: workspace:*
-        version: link:../plugin-stars
-      '@stufftr/plugin-venue':
-        specifier: workspace:*
-        version: link:../plugin-venue
-      '@stufftr/plugin-wiki-entity':
-        specifier: workspace:*
-        version: link:../plugin-wiki-entity
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1296,6 +1269,9 @@ importers:
       '@stufftr/posts':
         specifier: workspace:*
         version: link:../posts
+      '@stufftr/render':
+        specifier: workspace:*
+        version: link:../render
       '@stufftr/signer':
         specifier: workspace:*
         version: link:../signer
@@ -1306,9 +1282,27 @@ importers:
         specifier: ^3.3.3
         version: 3.3.3
     devDependencies:
+      '@stufftr/calendar':
+        specifier: workspace:*
+        version: link:../calendar
       '@stufftr/list':
         specifier: workspace:*
         version: link:../list
+      '@stufftr/plugin-group':
+        specifier: workspace:*
+        version: link:../plugin-group
+      '@stufftr/plugin-markdown':
+        specifier: workspace:*
+        version: link:../plugin-markdown
+      '@stufftr/plugin-stars':
+        specifier: workspace:*
+        version: link:../plugin-stars
+      '@stufftr/plugin-venue':
+        specifier: workspace:*
+        version: link:../plugin-venue
+      '@stufftr/plugin-wiki-entity':
+        specifier: workspace:*
+        version: link:../plugin-wiki-entity
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

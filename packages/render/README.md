@@ -2,7 +2,7 @@
 
 Renders stufftr's manifests and dashboards with stufftr's components.
 A manifest's body is a [json-render](https://github.com/vercel-labs/json-render) spec (#691): a flat map of elements by id, each with a component `type`, `props`, `children`, named `slots`, `visible`, `repeat` and `on`, plus the spec's `state`.
-State, prop expressions, visibility, repeat, actions and validation are json-render's own (`@json-render/core`, pinned to 0.24.0); this package adds what json-render has no Lit renderer for.
+State, prop expressions, visibility, repeat, actions and validation are json-render's own (`@json-render/core`, pinned to 0.24.0); this package adds what json-render doesn't have: the catalog from registered contracts, stufftr's state scopes and `/host`, loading and checking a manifest, publishing a post.
 
 json-render and Zod are dependencies of this package only: `core`, `manifest`, plugins and domains don't get them.
 
@@ -108,22 +108,18 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 
 ## Posts (`StrPost`)
 
-A `StrPost` (registry id `str-post`, registered by `@stufftr/render/components`) is a post's scope: its field children hold the post's values at `/post/<id>`.
+A `StrPost` (registry id `str-post`, its contract in `@stufftr/render/renderComponents`, registered when the catalog is first read; `@stufftr/web/components` adds its element) is a post's scope: its field children hold the post's values at `/post/<id>`.
 Headless code (publishing, AI filling, drafts) reads the post as the loader gives it, `loaded.post` (a `NostrPostManifest`): the one field list and the rules, each post-wide (#694).
 The post's `rules` name the envelope's rules, or are rules written whole.
 
-- `postValues(state)`: a post scope's values, unset fields (`null`) left out.
-- `valuesFromEvents(post, events)`: the values read back from the events published with them, for view and edit mode (`null` where an event has none).
+- Reading and publishing its values (`postValues`, `valuesFromEvents`, `publishPost`, `standardsWarnings`) is `@stufftr/posts`'s (see [its README](../posts/README.md#publishing)), so publishing needs neither json-render nor Zod.
 - `ruleCheck(post)`: the `rule` check (`{ "type": "rule", "args": { "name": "<rule id>" } }`); it holds when the post's rule holds for its values, also while the field is empty (the field only shows the rule).
-- `publishPost(request)`: publishes a post's values: signs in, checks the values and builds the events (`validateAndCoordinate` of `@stufftr/posts`), refuses events the post's `output` doesn't allow (`outputRefusal`), then publishes them with the post's actions.
-  It returns the events, or `{ refused: { errors, message? } }` with errors by field id.
-  `PublishRequest` takes the post, its values, `output`, and what the app knows: `format`, `dTag` (an edited post), `manifestRef`, `relays`, `choices`, `advanced`, `messages`, `onStep`, `isSigning`.
 - `loadManifestAt(address, relays?)`: a manifest (a post type, a page) by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), the newest version on relays, loaded with `loadForRender` once per address, its parents too; `registerManifestAt(address, manifest)` makes one known without relays (an app's own, a demo's); `fetchManifestAt` and `addressParts` are its parts.
 
 ## Pages and numbers
 
 A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([MANIFEST.md](../../MANIFEST.md#dashboards)).
-`@stufftr/render/components` registers, besides `str-post`, `str-dashboard` (`StrDashboard`: another page by its address, `src`) and `str-aggregate` (`StrAggregate`).
+`@stufftr/render/renderComponents` registers, besides `str-post`, `str-dashboard` (`StrDashboard`: another page by its address, `src`) and `str-aggregate` (`StrAggregate`).
 
 `StrAggregate`'s numbers, without a UI:
 
@@ -166,119 +162,7 @@ An element's props as a post type (`propsForm`), so a composer edits them with t
 
 `controlKind(schema, value)`, `controlText`, `parseControl` (`propControls`): the JSON control of a prop the form leaves out (and of every prop of a type without a contract), and what was typed read back.
 
-## `/web`: `<str-render>`
+## Elements
 
-```js
-import '@stufftr/render/web';
-
-const el = document.createElement('str-render');
-el.spec = manifestBody; // a json-render spec
-el.host = { mode: 'compose', signedIn: true };
-el.handlers = { publish: async ({ values }) => { /* … */ } };
-document.body.append(el);
-```
-
-- Each element becomes the custom element of its type's component, with its resolved props set as properties, or as attributes where the component lists them.
-  Its `children` go inside it, and its named `slots` too, with the `slot` attribute.
-- A bound prop (a field's value in a post, or `$bindState`, `$bindItem`) is written back when the component's event for that prop comes (a field's `str-value-changed`), and the field is checked again.
-- `on` runs actions: the component declares which DOM event each of its events comes with (a button's `press` is `click`).
-  `publish` and registered actions run only from `press` and `submit`.
-  An action with `confirm` asks first, in a `<str-dialog>`.
-- A field with `checks` and a bound `value` is registered for `validateForm`; its errors are passed to its element.
-- Props are checked against their component's contract when the spec is loaded (`specIssues`), not when they're drawn: a value a bound prop reads from state at runtime reaches the component as it is.
-  A field's value is checked against its `schema` when the post is published; other components must cope with a value of the wrong type (a list filter bound to state).
-  In a post, a `rule` check gets the post's values, and the rule's `message` where the check has none.
-- **Posts publish.** A `StrPost`'s `submit` runs `publish` unless its `on.submit` says otherwise.
-  The default `publish` checks the post's fields, then gives its values to `publisher` (default `publishPost`) with `publishing`; for the root post it passes `post` and `output` too.
-  What publishing refused is shown at the fields; the post element hears how it went (`str-post-status`, `{ state: 'publishing' | 'published' | 'refused', message? }`), and `str-post-published` (the events) bubbles from it after.
-  An app's own `handlers.publish` replaces the default.
-- **`composeLinked`** dispatches `str-compose-linked` (`COMPOSE_LINKED_EVENT`, bubbling and composed) with the `ComposeLinkedRequest`; without `/host/event` the action fails.
-  `<str-compose-linked>` around the element opens the composer; an app's own `handlers.composeLinked` replaces the default.
-- Every field is drawn in a `<str-field-frame>`: its label, description and error around the field plugin's input (compose, edit) or view, or a native input for a built-in field (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`; a list of an enum as checkboxes).
-  In view mode an empty field's frame isn't drawn while its post's `hideEmpty` is on, nor a field a post around it names in `hideFields` (attribute `omitted`); `isEmptyValue`, `hidesEmptyField` and `hidesField` (main entry) are those rules.
-  It takes `.field`, `.value`, `.error` and `.mode`, and fires the field's `str-value-changed`; parts `label`, `hint`, `input`, `error`.
-- The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
-- A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode.
-- A component registered as a stub is loaded before its first element is drawn.
-- Shown as errors in the element:
-  - an element type without a component;
-  - an element inside itself or nested too deep;
-  - an action that failed or was refused;
-  - a loop of state changes that was stopped.
-
-Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `registryLookup`, the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`), `post` and `output` (from `loadForRender`), `publishing` (`PublishSettings`: `PublishRequest` without the post, its values and `output`), `publisher` (default `publishPost`).
-`runtime` is the root scope's `createRuntime` result; `scopeRuntime(key)` is a post's or dashboard's.
-Event: `str-state-change` with `{ changes, state, scope }` after a scope's state changed (`scope`: the tree key of a post or dashboard, `''` for the root).
-Parts: `container`, `error`, `button`, `primary`.
-
-### `<str-post-form>`
-
-The element of `StrPost`.
-`<str-render>` places the post's children inside it; it adds:
-
-- in compose and edit mode, the Publish button (Save changes in edit mode), which fires `str-post-submit`, and how publishing went;
-- in view mode with an `address` (or the post's versions as `.events`) and nothing inside, the post at that address, an entity page (#698): its post type's body (`postType`, else the one the event names: its manifest's `a` tag, else its manifest label) drawn with the post's values in its scope (`/post/…`) and the page as `/host/event` (`hostEventOf`), so its fields show their views and its lists the posts linking the page, inside a `<str-compose-linked>` for their "Add".
-  With `thread`, the event's card follows (`<str-post-address>` of `@stufftr/web/address-view`, without the fields shown above): its author, menu, comments and reactions; `editable` adds its Edit button.
-  The same post type can show in several places of a page, each with its own state;
-- with `postType`, that post type's body, loaded with `loadManifestAt` and drawn in its own `<str-render>`.
-
-Properties: `mode`, `postType`, `address`, `events`, `thread`, `editable`, `hideEmpty` (default `true`: in view mode the field frames inside leave out empty fields; `false` shows them, as does the manifest's `hideEmpty: false`), `hideFields` (field ids whose views aren't drawn in view mode, e.g. what the page around it shows already; they are still published and in its values), `standardsWarnings` (set by `<str-render>` as the values change: what they would publish that the NIPs don't define, listed above Publish with `messages.notStandard`; `standardsWarnings(post, values, format?)` of the main entry), `relays`, the post's contract (`rules`, `output`, …, read by the loader and publishing), `messages` (`DEFAULT_POST_MESSAGES`).
-`loadPostAt(address, relays)`, `postView(events, post)` (its values and `/host/event`), `newestVersion(events)`, `postTypeRefOf(event)` (the post type it names) and `postTypeFor(event)` (that, else its kind's: `kindPostType` of `@stufftr/manifest/kindPostTypes`, so an event without a post type, a kind 1 note too, is drawn from a spec) are that part without the element (main entry).
-`loadPostPage({ address, events?, shown?, values?, postType?, relays? })` loads it all as the element does: the versions (a domain's kind reader's, `@stufftr/plugins/kindReaders`, e.g. every author's version of a wiki page), the shown one (the reader's pick, else the newest), its post type and its values; `null` when either can't be loaded.
-Parts: `container`, `button`, `primary`, `message`, `error`.
-
-### `<str-dashboard>`
-
-A page of components, given inline (`.manifest`, or JSON in the `manifest` attribute) or by its address (`src`: `30078:…` or `naddr1…`), drawn by a `<str-render>` of its own.
-The host's context is kept current: `/host/user`, `/host/signedIn` (the signer's known key) and `/host/screen` (the window's size); `host` adds to it (`mode` is `view` unless it says otherwise).
-`pageHost(given)` and `watchPageHost(changed)` are that part, for an app's own renderer.
-
-Properties: `src`, `manifest`, `relays`, `host`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
-`.state` is the page's state now; `str-state-change` comes from it when it changed.
-Parts: `container`, `message`, `error`.
-
-### `<str-dashboard-composer>`
-
-`@stufftr/render/web/dashboard-composer`: a page written as raw JSON, checked while typing with `loadForRender` (issues at their JSON pointers), with a live `<str-dashboard>` preview.
-Text around the JSON (an AI's answer) is ignored.
-It opens on "Elements", the page in `<str-spec-editor>`; "JSON" is the text itself, and the two follow each other.
-The preview draws it as a new post's form, a post being edited, or shown ("New post", "Editing", "Viewing": the host's `mode`).
-With `extends`, its parents are loaded (`loadParents`): the editor marks what's inherited, and the JSON keeps only the changes.
-Parents come from `resolve`, the app's own manifests by reference (an id or an address, e.g. its examples), then from relays.
-A page `loadForRender` can't load (a `fatal` issue) can't be published; spec issues (`presentation`) are shown and don't block it.
-
-Properties: `manifest` or `src` (where it starts), `resolve`, `relays`, `pubkey`, `auto-publish`, `messages` (`DEFAULT_DASHBOARD_COMPOSER_MESSAGES`).
-Events: `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`, the event from `envelopeToEvent`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`).
-`checked` is a promise of the current check.
-Parts: `container`, `input`, `error`, `button`, `primary`, `content`.
-
-### `<str-spec-editor>`
-
-A manifest's body edited element by element (#697), from `@stufftr/render/web`: the elements as a tree (pick one; Move up, Move down, Remove), a form to add an element of a registered type (a field plugin's too while only its stub is loaded) to the picked one (in a slot of its, with an id: by default `freeId`; a field starts with `newElementProps`: its plugin's value type and an empty `mapTo` to fill), and the picked element's props as a form from its catalog contract: a `<str-render>` of `propsForm`'s post, drawn with the field plugins, kept while it's typed into; the props it leaves out, and `visible`, `repeat` and `on`, as JSON. A value that doesn't parse stays in its control with the parser's message and changes nothing.
-Issues are shown at their element (a count in the tree, the list in its form), the others below the tree.
-
-Properties: `manifest` (as written), `parent` (the merged parents of its `extends`: elements are marked inherited, changed or added, and what's written is `ownChanges`), `issues` (from `loadForRender`), `issueText`, `catalog` (default the registered one), `messages` (`DEFAULT_SPEC_EDITOR_MESSAGES`).
-It fires `str-spec-change` (`{ manifest }`, the envelope as written) after each change.
-The renderer's body is edited; other bodies are kept.
-Parts: `container`, `button`, `input`, `error`.
-
-### `<str-compose-linked>`
-
-Opens the composer of a `composeLinked` request in a dialog: put it around the `<str-render>` (or `<str-post-form>`) of an entity page.
-It looks the post type up by id or address (`resolveManifestRef`: registered, else relays) and opens `<str-post-composer>` with the pages that have a field in it (`composeLinkedPrefill`); the pages without one are checkboxes above it ("Also show on", part `also`, named by their titles: `loadPageNames` of `@stufftr/posts`), each ticked one an `a` tag.
-Publishing closes it, and a post queued in the outbox (its files upload later) says so.
-`open(request)` opens it for a request from elsewhere; `composeLinkedHandler(target, host, values)` is `<str-render>`'s handler (`values`: the viewed post's), for an app that builds its own.
-
-Properties: `relays`, `messages` (`DEFAULT_COMPOSE_LINKED_MESSAGES`).
-Parts: `message`, `error`, and the dialog's `dialog`, `header`, `button`.
-
-### `<str-aggregate>`
-
-The element of `StrAggregate`: each of `aggregate`'s numbers by its `as`, from `fetchAggregate`.
-A count shows as "500+" when `maxEvents` was reached.
-It loads again `AGGREGATE_DELAY` (400 ms) after its source stopped changing (a bound filter being typed).
-`hideEmpty` hides it when there's nothing to count.
-After each load it fires `str-aggregate-change` (`{ result }`), which a spec writes to state with `"result": { "$bindState": "/stats" }`.
-
-Properties: `aggregate`, `postType`, `manifests`, `links`, `authors`, `kinds`, `tags`, `maxEvents`, `hideEmpty`, `relays`, `messages` (`DEFAULT_AGGREGATE_MESSAGES`); `result` (the numbers after a load).
-Parts: `container`, `message`, `error`.
+The Lit elements that draw a spec (`<str-render>`, `<str-post-form>`, `<str-field-frame>`, `<str-dashboard>`, `<str-dashboard-composer>`, `<str-spec-editor>`, `<str-compose-linked>`, `<str-aggregate>`) are `@stufftr/web`'s: see [its README](../web/README.md#rendering-a-spec-stufftrwebrender) (#698, Q15).
+`web` builds on this package's main entry; this package depends on no UI framework.

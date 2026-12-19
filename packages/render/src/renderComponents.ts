@@ -1,6 +1,7 @@
 /**
- * @stufftr/render/components - The components this package draws, registered as stubs: each
- * element loads when a spec places it.
+ * @stufftr/render/renderComponents - The contracts of the components the renderer itself places
+ * (registered when the catalog is first read). Their elements are `@stufftr/web`'s: its
+ * `/components` registers them again with how each loads (`load`), when a spec places it.
  *
  * `StrPost` (registry id `str-post`, #695): a post's scope. Its
  * field children hold the post's values (`/post/<id>`); in compose and edit mode it publishes
@@ -62,7 +63,6 @@ export const POST_CONTRACT_PROPS = [
 registerComponent({
   id: 'str-post',
   tagName: 'str-post-form',
-  load: () => import('./web/postElement'),
   scope: 'post',
   slots: ['default'],
   events: { submit: 'str-post-submit' },
@@ -97,7 +97,6 @@ registerComponent({
 registerComponent({
   id: 'str-dashboard',
   tagName: 'str-dashboard',
-  load: () => import('./web/dashboardElement'),
   scope: 'dashboard',
   input: strictInput(
     {
@@ -124,7 +123,6 @@ const aggregation = {
 registerComponent({
   id: 'str-aggregate',
   tagName: 'str-aggregate',
-  load: () => import('./web/aggregateElement'),
   viewOnly: true,
   input: strictInput(
     {

@@ -5,13 +5,13 @@ import { starsPlugin } from '@stufftr/plugin-stars';
 import { venuePlugin } from '@stufftr/plugin-venue';
 import { wikiEntityPickerPlugin } from '@stufftr/plugin-wiki-entity';
 import { listComponents } from '@stufftr/plugins/components';
-import { BUILT_IN_FIELDS } from '@stufftr/web/built-in-fields';
+import { type BuiltCatalog, buildCatalog } from '@stufftr/render/catalog';
+import { loadForRender } from '@stufftr/render/load';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { type BuiltCatalog, buildCatalog } from './catalog';
-import { loadForRender } from './load';
-import '@stufftr/web/components';
+import { BUILT_IN_FIELDS } from '../builtInFields';
+import '../components';
 import '@stufftr/calendar/components';
-import './renderComponents';
+import './renderLoaders';
 
 let built: BuiltCatalog;
 beforeAll(() => {
