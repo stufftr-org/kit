@@ -435,7 +435,7 @@ The text, the `@` mention list's "Searching…" and "Nothing found" included, co
 
 - `comments-enabled` (default `true`)
 - `reactions-enabled` (default `true`)
-- `commentManifest` (defaults to standard kind 1 manifest)
+- `commentManifest` (defaults to standard kind 1 manifest; the reply box is a `StrPost` drawing the post type with that id, so it must be registered or published under it)
 - `reactionOptions` (defaults to `['+', '❤️', '🔥', '😂']`)
 
 `<str-post-feed>` supports direct Nostr filtering (`authors`, `kinds`, `ids`, `since`, `until`, `limit`, `search`) plus universal tag filters via `tagFilters` / `filter-tags` (for example `#g` geohash and `#i` OSM identity tags).

@@ -2,6 +2,7 @@
  * One post of <str-post-feed> with its reactions, actions, reply composer and replies.
  */
 
+import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { type FeedThread, type ReplyTarget, summarizeReactionsWithAuthors } from '@stufftr/posts';
 import { strExportParts } from '@stufftr/ui';
@@ -10,6 +11,9 @@ import { renderReactionSummary } from './feedActions';
 import { isReplyComposerOpen, renderReplies } from './feedComments';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
+
+/** The post type of a comment: a kind 1 note, registered so `StrPost` finds it by id */
+const COMMENT_TYPE = kindPostType(1).id;
 
 export interface FeedThreadContext {
   manifest?: NostrPostManifest;
@@ -73,20 +77,18 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
         isReplyComposerVisible
           ? html`
             <div class="reply-composer">
-              <str-post-composer
-                auto-publish
-                hide-header
+              <str-post-form
+                .mode=${'compose'}
+                .postType=${ctx.commentManifest?.id ?? COMMENT_TYPE}
+                .replyTo=${ctx.activeReplyTarget}
+                .relays=${ctx.relays}
                 .schedule=${false}
-                .messages=${ctx.sendComment ? { submit: ctx.sendComment } : undefined}
-                .manifest=${ctx.commentManifest}
-                .excludeFields=${ctx.excludeFields}
-                .replyToEventId=${ctx.activeReplyTarget?.replyToEventId}
-                .replyToPubkey=${ctx.activeReplyTarget?.replyToPubkey}
-                .rootEventId=${ctx.activeReplyTarget?.rootEventId}
-                .rootPubkey=${ctx.activeReplyTarget?.rootPubkey}
-                .rootAddress=${ctx.activeReplyTarget?.rootAddress}
+                .drafts=${false}
+                .hideMenu=${true}
+                .messages=${ctx.sendComment ? { publish: ctx.sendComment } : {}}
+                .hideFields=${ctx.excludeFields}
                 @str-post-published=${ctx.onCommentPublished}
-              ></str-post-composer>
+              ></str-post-form>
             </div>
           `
           : ''

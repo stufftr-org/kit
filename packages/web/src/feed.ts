@@ -40,7 +40,6 @@ import type { ListFiltersMessages } from './listFiltersMessages';
 import { effectiveScope, listLabel, scopeBar, scopedEvents } from './listScopeBar';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
-import './composer';
 import './render/postElement';
 
 /** <str-post-feed> properties that change what it loads */
