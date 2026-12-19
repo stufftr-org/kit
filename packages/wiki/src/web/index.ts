@@ -8,6 +8,7 @@ import './wikiArticle';
 import './wikiHeader';
 import './wikiInfobox';
 import './wikiLinks';
+import './wikiSlug';
 import './wikiVersions';
 // What a dashboard can place
 import '../components';
@@ -23,6 +24,8 @@ export { StrWikiHeader } from './wikiHeader';
 export { StrWikiInfobox } from './wikiInfobox';
 export { StrWikiLinks } from './wikiLinks';
 export { DEFAULT_WIKI_PAGE_MESSAGES, type WikiPageMessages } from './wikiPageMessages';
+export { StrWikiSlug } from './wikiSlug';
+export { DEFAULT_WIKI_SLUG_MESSAGES, type WikiSlugMessages } from './wikiSlugMessages';
 export { StrWikiVersions } from './wikiVersions';
 export { NostrWikiComposer } from './wikiComposer';
 export {

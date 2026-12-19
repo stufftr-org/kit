@@ -40,6 +40,8 @@ export interface PostPublishing {
   dTag?: string;
   /** Tags added to every event, `tagname:value` comma separated (a preset's) */
   extraTags?: string;
+  /** The post type drawn: linked from its events when it is a published manifest's address */
+  postType?: string;
 }
 
 /**
@@ -64,6 +66,7 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
         'publisher',
         'dTag',
         'extraTags',
+        'postType',
       ] as const) {
         if (found[key] === undefined && post[key] !== undefined)
           (found as Record<string, unknown>)[key] = post[key];
@@ -74,6 +77,10 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
   }
   return found;
 }
+
+/** A published manifest's address (`30078:<pubkey>:<d>`, `naddr` aside), else undefined */
+export const publishedManifest = (ref: string | undefined): string | undefined =>
+  ref && /^30078:[0-9a-f]{64}:.+/.test(ref) ? ref : undefined;
 
 /** A `StrPost`'s own settings for publishing */
 export function postSettings(post: PostPublishing | undefined): PublishSettings {
@@ -89,6 +96,8 @@ export function postSettings(post: PostPublishing | undefined): PublishSettings 
     ...(post.replyTo ? { replyTo: post.replyTo } : {}),
     ...(dTag !== undefined ? { dTag } : {}),
     ...(post.extraTags ? { extraTags: post.extraTags } : {}),
+    // A published post type is linked (`a`); an app's own ids (previews, built-ins) aren't
+    ...(publishedManifest(post.postType) ? { manifestRef: publishedManifest(post.postType) } : {}),
     // The device's advanced mode (any kind), as the composer read it
     ...(advancedMode() ? { advanced: true } : {}),
   };

@@ -56,6 +56,7 @@
             "children": [
               "...",
               "wiki-header",
+              "wiki-slug",
               "title",
               "breweries",
               "brewed_at",
@@ -266,6 +267,11 @@
                 "$state": "/host/event/links"
               }
             },
+            "children": []
+          },
+          "wiki-slug": {
+            "type": "StrWikiSlug",
+            "props": {},
             "children": []
           },
           "wiki-header": {

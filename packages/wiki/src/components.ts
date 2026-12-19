@@ -2,8 +2,8 @@
  * @stufftr/wiki/components - The wiki's components for dashboards and pages (#458), registered as
  * stubs: their elements (`/web`) load when a spec places them. `StrWikiPage`, a page;
  * `StrEntities`, wiki pages of one type linking the viewed page (#698). The parts of a wiki
- * page's spec (#698, Q12): `StrWikiHeader`, `StrWikiInfobox`, `StrWikiLinks`, `StrWikiVersions`
- * and the article field `StrWikiArticle`. Also the wiki's
+ * page's spec (#698, Q12): `StrWikiHeader`, `StrWikiInfobox`, `StrWikiLinks`, `StrWikiVersions`,
+ * `StrWikiSlug` (Q20) and the article field `StrWikiArticle`. Also the wiki's
  * post type for pages without one, its reader of pages (every author's version) and its publisher
  * (a page's Djot content).
  */
@@ -75,12 +75,20 @@ registerComponent({
   viewOnly: true,
 });
 
+// In edit mode too: the edit can start from any version (Q20 on #698)
 registerComponent({
   id: 'str-wiki-versions',
   tagName: 'str-wiki-versions',
   load: () => import('./web/wikiVersions'),
   input: strictInput(page),
-  viewOnly: true,
+});
+
+// A new page's slug, while composing: free or taken, and the detail that tells entities apart
+registerComponent({
+  id: 'str-wiki-slug',
+  tagName: 'str-wiki-slug',
+  load: () => import('./web/wikiSlug'),
+  input: strictInput({ relays: texts }),
 });
 
 // The article: the page's text, without a label in view mode

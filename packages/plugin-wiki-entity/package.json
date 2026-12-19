@@ -39,6 +39,7 @@
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
+    "@stufftr/web": "workspace:*",
     "@stufftr/wiki": "workspace:*",
     "lit": "^3.3.3"
   },

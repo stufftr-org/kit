@@ -767,6 +767,9 @@ An app can also define an extension in its code, unpublished, just to view pages
 - `StrWikiInfobox`: a box beside the article (above it on a phone) around the fields placed in it.
 - `StrWikiLinks`: links to the entity's external pages and who its data comes from.
 - `StrWikiVersions`: every author's version, and everything the shown one contains, collapsed.
+  While editing, each version has "Edit from this version", which edits that one instead of the shown one.
+- `StrWikiSlug`: while composing a new page, whether its d-tag is free; when it's taken, it asks for a distinguishing detail (with suggestions from the fields), and the post publishes under the qualified d-tag.
+  For now it only warns: a page whose slug is taken can still be published (Q23 on #698).
 
 The header, links and versions read the page at `{ "$state": "/host/event/address" }` (prop `address`).
 A page is every author's version of its d-tag, the one the wiki's resolver picks shown (the wiki's kind reader, `@stufftr/plugins/kindReaders`).
@@ -782,7 +785,7 @@ Entity slugs share one namespace with every wiki article, so a beer called "Bitc
   Static text is kept, and the d-tag is normalized.
 - Without `dTagTemplate`, the d-tag is derived from the title.
 - The fixed text around the first placeholder is the entity type: pickers search only d-tags with it (e.g. ending in `-beer`).
-- When a new entity's slug is taken, the composer asks for a distinguishing detail.
+- When a new entity's slug is taken, `StrWikiSlug` asks for a distinguishing detail.
   The detail goes into the name part of both the title and the d-tag, e.g. "Bitcoin (Moonshine Beer)", `bitcoin-moonshine-beer`.
   Slugs are never changed automatically.
 
@@ -837,7 +840,7 @@ Give each role its own `ref[]` field (`StrEntity`, usually several) mapped to an
 - Other fields that write an `a` tag (e.g. a venue field linking its venue page) skip the `a` tags role rows claim, so a brewery's own location and its taprooms don't mix.
 - A picker on venue pages (an entity type with `sources.osm` fields) creates missing ones from OpenStreetMap: "+ Create" searches OSM and runs the [venue hub](#venue-hub).
 - Venues in a role can also be a `StrVenue` field of several venues with `linkOnly` and `wikiEntity` mapped to an `a` tag and the infobox (the brewery's `taprooms`): the author searches OSM for each venue, the venue hub creates or links their pages when publishing, and the row lists them.
-  The wiki composer builds the page again after its hooks, so the row names the linked pages.
+  The wiki's kind publisher builds the page after the hooks, so the row names the linked pages.
 
 ### References with a role in posts
 

@@ -2,16 +2,32 @@
  * <str-wiki-versions> (`StrWikiVersions`, #698): a wiki page's versions, placed in its post type's
  * spec: every author's version (who, when), and everything the shown one contains, collapsed
  * (infobox rows its post type doesn't read, all tags, the raw text), so nothing is hidden by the
- * post type's view. Props: `address` (`/host/event/address`), `relays`. Parts: `versions`, `data`.
+ * post type's view. In edit mode (Q20 on #698) each version can be the one the edit starts from:
+ * the `StrPost` being edited gets it as its `event`. Props: `address` (`/host/event/address`),
+ * `relays`. Parts: `versions`, `data`, `button`.
  */
 
 import { html, nothing } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { STANDARD_WIKI_MANIFEST, unmappedTableRows } from '../nip54';
+import type { WikiEvent } from '../resolver';
 import { WikiPagePart } from './wikiPagePart';
+import { drawingRender, drawnMode, postsAround } from './wikiPostContext';
 
 @customElement('str-wiki-versions')
 export class StrWikiVersions extends WikiPagePart {
+  /** The edit starts from this version: the post being edited gets it */
+  _editFrom(event: WikiEvent): void {
+    const edited = postsAround(this).find((post) => post.event !== undefined);
+    if (edited) edited.event = event;
+  }
+
+  _editButton(event: WikiEvent) {
+    if (drawnMode(drawingRender(this)) !== 'edit') return nothing;
+    return html`<button type="button" class="str-button str-small" part="button" @click=${() =>
+      this._editFrom(event)}>${this._m.editFromVersion}</button>`;
+  }
+
   override render() {
     const page = this._page;
     if (!page?.shown) return nothing;
@@ -37,6 +53,7 @@ export class StrWikiVersions extends WikiPagePart {
           (e) => html`<div class="wiki-contributor">
             <span>${e.pubkey.slice(0, 8)}…</span>
             <span>${new Date(e.created_at * 1000).toLocaleDateString()}</span>
+            ${this._editButton(e)}
           </div>`
         )}
       </details>`;

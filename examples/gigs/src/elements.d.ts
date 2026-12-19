@@ -31,7 +31,6 @@ type Tags =
   | 'str-post-storage'
   | 'str-post-sync'
   | 'str-post-update'
-  | 'str-wiki-composer'
   | 'str-wiki-view'
   | 'str-embed';
 

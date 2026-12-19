@@ -1,5 +1,5 @@
 import { html, nothing } from 'lit';
-import type { WikiComposerMessages } from './wikiComposerMessages';
+import type { WikiSlugMessages } from './wikiSlugMessages';
 
 /** Whether a new entity's d-tag is used by another entity */
 export type SlugStatus = 'idle' | 'checking' | 'free' | 'taken' | 'unknown';
@@ -11,7 +11,7 @@ interface SlugCheckProps {
   /** Values from other fields that could tell entities apart */
   suggestions: string[];
   placeholder: string;
-  messages: WikiComposerMessages;
+  messages: WikiSlugMessages;
   onQualifier: (qualifier: string) => void;
   onCheckAgain: () => void;
 }

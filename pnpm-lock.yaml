@@ -1051,6 +1051,9 @@ importers:
       '@stufftr/ui':
         specifier: workspace:*
         version: link:../ui
+      '@stufftr/web':
+        specifier: workspace:*
+        version: link:../web
       '@stufftr/wiki':
         specifier: workspace:*
         version: link:../wiki

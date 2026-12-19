@@ -30,6 +30,7 @@ export const ARTIST_ENVELOPE: Envelope = {
             },
             children: [
               'wiki-header',
+              'wiki-slug',
               'title',
               'genres',
               'media',
@@ -93,6 +94,7 @@ export const ARTIST_ENVELOPE: Envelope = {
             children: [],
           },
           // The wiki page's heading, links and versions (#698, Q12)
+          'wiki-slug': { type: 'StrWikiSlug', props: {}, children: [] },
           'wiki-header': {
             type: 'StrWikiHeader',
             props: { address: { $state: '/host/event/address' } },

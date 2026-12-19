@@ -32,8 +32,8 @@ import { validateWikiForm } from '../validate';
 import { type WikiConsent, wikiConsent } from './publishSummaries';
 import { renderNativeControl } from './wikiComposerControls';
 import { DEFAULT_WIKI_COMPOSER_MESSAGES, type WikiComposerMessages } from './wikiComposerMessages';
-import { renderSlugCheck, type SlugStatus } from './wikiComposerSlug';
 import { composerStyles } from './wikiComposerStyles';
+import { renderSlugCheck, type SlugStatus } from './wikiSlugCheck';
 
 @customElement('str-wiki-composer')
 export class NostrWikiComposer extends StrElement {

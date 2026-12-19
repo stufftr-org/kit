@@ -137,8 +137,8 @@ export default function Home() {
               onManifestRef={setManifestRef}
             />
           </div>
-          {post && isWikiManifest(post) ? (
-            <WikiPreviewPanel manifest={post} manifestRef={manifestRef} />
+          {post && written && isWikiManifest(post) ? (
+            <WikiPreviewPanel envelope={written} manifest={post} manifestRef={manifestRef} />
           ) : post && written ? (
             <PreviewPane
               envelope={written}

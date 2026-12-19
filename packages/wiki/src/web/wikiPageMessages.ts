@@ -8,6 +8,8 @@ export interface WikiPageMessages {
   notFound: string;
   contributors: (count: number) => string;
   allVersions: (count: number) => string;
+  /** In edit mode: start the edit from this version (an older one, or another author's) */
+  editFromVersion: string;
   /** Label of the row with links to external pages (OpenStreetMap, Google Maps, …) */
   links: string;
   /** Link text for an external page; `provider` is e.g. "OpenStreetMap" */
@@ -28,6 +30,7 @@ export const DEFAULT_WIKI_PAGE_MESSAGES: WikiPageMessages = {
   notFound: 'No entity found.',
   contributors: (count) => `${count} contributor(s)`,
   allVersions: (count) => `All versions (${count})`,
+  editFromVersion: 'Edit from this version',
   allData: 'All data',
   otherFields: 'Fields not in this post type',
   tags: 'Tags',

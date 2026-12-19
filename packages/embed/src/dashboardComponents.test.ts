@@ -40,6 +40,7 @@ describe('components for dashboards', () => {
         "str-wiki-infobox",
         "str-wiki-links",
         "str-wiki-page",
+        "str-wiki-slug",
         "str-wiki-versions",
       ]
     `);

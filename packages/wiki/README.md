@@ -310,8 +310,8 @@ The picker's props (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTag
 `pickedEntities(value)` lists the picked entities of a field (`ref[]`, one with `maxItems: 1`, or a single one read back).
 `takesSeveral(field)` says whether it takes several, `pickerValue(field, entities)` shapes them as the field holds them (a list for `ref[]`).
 
-"+ Create" (also "Create page" on a picked entity without one) opens a wiki composer for the entity type, prefilled with the name.
-It doesn't publish: its "Add" picks the filled-in page as an entity without a page yet, and the page is published together with the post (a checkbox next to the publish button, like the [venue hub](../../MANIFEST.md#venue-hub)'s), one more event to sign.
+"+ Create" (also "Create page" on a picked entity without one) opens `StrPost` composing the entity type, prefilled with the name (its `StrWikiSlug` asks for a detail when the name is taken).
+It doesn't publish: its `publisher` hands the page to the picker, so its "Add" picks the filled-in page as an entity without a page yet, and the page is published together with the post (a checkbox next to the publish button, like the [venue hub](../../MANIFEST.md#venue-hub)'s), one more event to sign.
 When the post then fails (a relay, the signer), publishing again links the pages already made instead of making them again: those made in this browser session, and after a reload the user's own page with the entity's name and links at its slug.
 That's unless a plugin registered its own form for that type as an action at the place `entity-create` (`registerAction({ id, place: 'entity-create', tagName, matches })`, `@stufftr/plugins/actions`): a custom element with `manifest`, `query` and `relays` properties that dispatches `wiki-entity-created` with `{ dTag, pubkey, displayName }` once the entity exists.
 `@stufftr/plugin-venue/web` registers one for venue pages (entity manifests with `sources.osm` fields): search OpenStreetMap, then create or link the page.
@@ -423,8 +423,10 @@ While the signer has a pending request (e.g. an approval in a remote signer like
 | `StrWikiHeader` | `<str-wiki-header>` | Title, contributors, plugins' `event-header` controls, the `<str-post-menu>` (`hideMenu`) |
 | `StrWikiInfobox` | `<str-wiki-infobox>` | A box around its children, beside the article on wide screens |
 | `StrWikiLinks` | `<str-wiki-links>` | External links (`i`, `r`, the post type's links) and `source` attributions |
-| `StrWikiVersions` | `<str-wiki-versions>` | Every author's version; all the shown one's data (other infobox rows, tags, source) |
+| `StrWikiVersions` | `<str-wiki-versions>` | Every author's version; all the shown one's data (other infobox rows, tags, source); while editing, "Edit from this version" sets the `StrPost`'s `event` to that version |
+| `StrWikiSlug` | `<str-wiki-slug>` | While composing: whether the page's d-tag is free; when taken, a distinguishing detail (suggestions from the fields) that sets the `StrPost`'s `dTag` to the qualified d-tag. Only warns for now (Q23 on #698); text in `DEFAULT_WIKI_SLUG_MESSAGES` (`messages`) |
 
+The slug reads the values of the `<str-render>` drawing it and checks with `checkEntitySlug` (main entry), taking `relays`.
 The header, links and versions take `address` (any version's, on a page `/host/event/address`) and `relays`, and read the page with `wikiPageAt(address, relays)` (main entry; `wikiPageOf(dTag, relays)` from a d-tag, e.g. an app's route): every author's version of its d-tag and the resolver's pick, fetched once per page while it is open (`forgetWikiPages()` after publishing).
 Their text is in `DEFAULT_WIKI_PAGE_MESSAGES` (`messages` property).
 The same entry registers the wiki's kind reader for 30818 (`registerKindReader`, so `StrPost` with a page's address shows that page) and `STANDARD_WIKI_ENVELOPE` as the post type of pages made without one (`registerKindPostType`).

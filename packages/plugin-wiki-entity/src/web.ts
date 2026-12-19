@@ -10,7 +10,8 @@
  *   4. On selection: runs resolver → creates WikiEntityData → dispatches 'str-value-changed'
  */
 
-import { getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
+import { isEnvelope } from '@stufftr/manifest/envelope';
+import { getManifest, registerManifest, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import './entityView';
 import './pagePublish';
@@ -21,6 +22,8 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { customElement, property, state } from 'lit/decorators.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import '@stufftr/wiki/web';
+import '@stufftr/web/post';
+import type { Publisher } from '@stufftr/web/render';
 import {
   type EntityTypeAffixes,
   type WikiEntityData,
@@ -41,7 +44,13 @@ import {
 } from './pickerMessages';
 import { needsPageLinks, withPageLinks } from './eventLinks';
 import { renderModal } from './modal';
-import { entityFromPageForm, type PageForm, plannedEntities, withEntity } from './pageDraft';
+import {
+  entityFromPageForm,
+  type PageForm,
+  pageTags,
+  plannedEntities,
+  withEntity,
+} from './pageDraft';
 import { renderPlanned, renderResult } from './pickerResults';
 import { confirmMatch, rejectMatch } from './entityMatch';
 import { isShown, renderMatchActions, renderPickedChip } from './pickedChip';
@@ -79,6 +88,8 @@ export class StrEntity extends StrElement {
   /** Entity being created in the dialog */
   @state() private _creating?: {
     manifest: NostrPostManifest;
+    /** Its post type for `StrPost`: the picker's `entityManifest` (an id or address) */
+    postType?: string;
     prefill: Record<string, unknown>;
     /** A plugin's create form for this type (e.g. venues from OpenStreetMap) */
     creatorTag?: string;
@@ -239,6 +250,7 @@ export class StrEntity extends StrElement {
     if (!manifest) return;
     this._creating = {
       manifest,
+      postType: this._entityPostType(),
       prefill: entity.prefill ?? entityPrefill(manifest, entity.displayName ?? ''),
       creatorTag: entityCreatorFor(manifest)?.tagName,
       replaces: entity,
@@ -273,6 +285,7 @@ export class StrEntity extends StrElement {
     if (manifest) {
       this._creating = {
         manifest,
+        postType: this._entityPostType(),
         prefill: entityPrefill(manifest, this._query),
         creatorTag: entityCreatorFor(manifest)?.tagName,
       };
@@ -321,11 +334,28 @@ export class StrEntity extends StrElement {
     this._creating = undefined;
   }
 
+  /** The entity type as `StrPost` draws it: its id or address, an inline envelope registered */
+  private _entityPostType(): string | undefined {
+    const ref = this._config.entityManifest;
+    if (typeof ref === 'string') return ref;
+    if (ref && isEnvelope(ref)) {
+      registerManifest(ref);
+      return ref.id;
+    }
+    return undefined;
+  }
+
+  /** The dialog's `StrPost` "publishes" by handing its page to the picker (Q20 on #698) */
+  private readonly _fillPage: Publisher = async ({ post, values }) => {
+    this._onPageFilled({ event: { tags: pageTags(post, values) }, formData: values });
+    return { events: [], afterPublishErrors: [] };
+  };
+
   /** The dialog's page, to publish with the post (`entityFromPageForm`): picked in its place */
-  private _onPageFilled(e: CustomEvent<PageForm>): void {
+  private _onPageFilled(form: PageForm): void {
     const creating = this._creating;
     if (!creating) return;
-    const entity = entityFromPageForm(creating.manifest, e.detail, creating.replaces);
+    const entity = entityFromPageForm(creating.manifest, form, creating.replaces);
     // Picked: the search that offered "+ Create" is done (#668)
     this._results = [];
     this._query = '';
@@ -353,13 +383,17 @@ export class StrEntity extends StrElement {
             @wiki-entity-created=${(e: CustomEvent<CreatedEntity>) => this._onEntityCreated(e)}
           ></${unsafeStatic(creating.creatorTag)}>`
         : html`
-        <str-wiki-composer
-          .manifest=${creating.manifest}
-          .prefill=${creating.prefill}
+        <str-post-form
+          mode="compose"
+          .postType=${creating.postType}
+          .values=${creating.prefill}
           .relays=${this._relays}
+          .drafts=${false}
+          .schedule=${false}
+          .hideParts=${['menu']}
           .messages=${{ publish: this._m.addWithPost }}
-          @str-wiki-submit=${(e: CustomEvent<PageForm>) => this._onPageFilled(e)}
-        ></str-wiki-composer>
+          .publisher=${this._fillPage}
+        ></str-post-form>
       `,
       () => {
         this._creating = undefined;

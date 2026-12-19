@@ -21,7 +21,8 @@ const wikiEvent = (d: string, title: string, pubkey = 'pk') => ({
 vi.mock('@stufftr/manifest/lookup', () => ({
   fetchManifestForEvent: vi.fn(async () => undefined),
 }));
-vi.mock('@stufftr/signer', () => ({
+vi.mock('@stufftr/signer', async (original) => ({
+  ...(await original<typeof import('@stufftr/signer')>()),
   fetchEvents: vi.fn(async () => [
     wikiEvent('bitcoin', 'Bitcoin'),
     wikiEvent('bitcoin-history', 'bitcoin-history'),
@@ -29,8 +30,6 @@ vi.mock('@stufftr/signer', () => ({
     wikiEvent('bitcoin-beer', 'Bitcoin (Beer)', 'pk2'),
     wikiEvent('bitcoin-brewery', 'Bitcoin (Brewery)'),
   ]),
-  // The wiki composer listens for it to show "Waiting for your signer…"
-  SIGNING_EVENT: 'stufftr:signing',
 }));
 
 import './web';
@@ -49,6 +48,12 @@ const breweryManifest = {
       required: true,
       mapTo: [{ kind: 30818, target: 'table' }],
     },
+    {
+      id: 'website',
+      type: 'string',
+      uiPlugin: 'text',
+      mapTo: [{ kind: 30818, target: 'tag', tagName: 'i' }],
+    },
   ],
   metadata: { name: 'Brewery' },
 } as never;
@@ -64,8 +69,14 @@ async function pickerWithQuery(query: string, metadata: Record<string, unknown>)
   return { picker, p };
 }
 
+type DialogPost = HTMLElement & {
+  postType?: string;
+  values?: Record<string, unknown>;
+  publisher?: (request: { post: unknown; values: Record<string, unknown> }) => Promise<unknown>;
+};
+
 describe('<str-entity> create', () => {
-  it('opens a prefilled composer whose page is picked, to publish with the post', async () => {
+  it('opens a prefilled StrPost whose page is picked, to publish with the post (Q20)', async () => {
     registerManifest(breweryManifest);
     const { picker, p } = await pickerWithQuery('Moonshine', {
       entityManifest: 'brewery-entity-test',
@@ -75,17 +86,13 @@ describe('<str-entity> create', () => {
 
     p._onCreateRequest();
     await picker.updateComplete;
-    const composer = picker.shadowRoot?.querySelector('str-wiki-composer') as HTMLElement & {
-      prefill?: Record<string, unknown>;
-      entityId?: string;
-    };
-    expect(composer).toBeTruthy();
-    expect(composer.prefill).toEqual({ name: 'Moonshine' });
-    // moonshine-brewery is free, so the d-tag comes from the manifest template
-    expect(composer.entityId).toBeUndefined();
+    const form = picker.shadowRoot?.querySelector('str-post-form') as DialogPost;
+    expect(form).toBeTruthy();
+    expect(form.postType).toBe('brewery-entity-test');
+    expect(form.values).toEqual({ name: 'Moonshine' });
 
     // A field change inside the dialog must not look like the picker's value
-    composer.dispatchEvent(
+    form.dispatchEvent(
       new CustomEvent('str-value-changed', {
         detail: { value: 'x' },
         bubbles: true,
@@ -94,23 +101,9 @@ describe('<str-entity> create', () => {
     );
     expect(outer).not.toHaveBeenCalled();
 
-    // The dialog doesn't publish: its form becomes the entity, created with the post
-    composer.dispatchEvent(
-      new CustomEvent('str-wiki-submit', {
-        detail: {
-          event: {
-            tags: [
-              ['d', 'moonshine-(brewery)'],
-              ['title', 'Moonshine (Brewery)'],
-              ['i', 'https://moonshine.example.com'],
-            ],
-          },
-          formData: { name: 'Moonshine', website: 'https://moonshine.example.com' },
-        },
-        bubbles: true,
-        composed: true,
-      })
-    );
+    // The dialog doesn't publish: its publisher hands the page to the picker, created with the post
+    const values = { name: 'Moonshine', website: 'https://moonshine.example.com' };
+    await form.publisher?.({ post: breweryManifest, values });
     await picker.updateComplete;
 
     expect(picker.value).toEqual({
@@ -119,26 +112,23 @@ describe('<str-entity> create', () => {
       externalIds: ['https://moonshine.example.com'],
       displayName: 'Moonshine',
       unlinked: true,
-      prefill: { name: 'Moonshine', website: 'https://moonshine.example.com' },
+      prefill: values,
       createPage: true,
       filled: true,
     });
     expect(outer).toHaveBeenCalledTimes(1);
-    expect(picker.shadowRoot?.querySelector('str-wiki-composer')).toBeNull();
+    expect(picker.shadowRoot?.querySelector('str-post-form')).toBeNull();
     document.body.removeEventListener('str-value-changed', outer);
   });
 
-  it('leaves a taken name to the composer to make distinct', async () => {
-    // The mocked relays have bitcoin-brewery; the composer asks for a distinct slug
-    const { picker, p } = await pickerWithQuery('bitcoin', { entityManifest: breweryManifest });
+  it('prefills the name searched for', async () => {
+    const { picker, p } = await pickerWithQuery('bitcoin', {
+      entityManifest: 'brewery-entity-test',
+    });
     p._onCreateRequest();
     await picker.updateComplete;
-    const composer = picker.shadowRoot?.querySelector('str-wiki-composer') as HTMLElement & {
-      entityId?: string;
-      prefill?: Record<string, unknown>;
-    };
-    expect(composer.entityId).toBeUndefined();
-    expect(composer.prefill).toEqual({ name: 'bitcoin' });
+    const form = picker.shadowRoot?.querySelector('str-post-form') as DialogPost;
+    expect(form.values).toEqual({ name: 'bitcoin' });
   });
 
   it('lets the host take over with preventDefault', async () => {
@@ -146,7 +136,7 @@ describe('<str-entity> create', () => {
     picker.addEventListener('wiki-entity-create', (e) => e.preventDefault());
     p._onCreateRequest();
     await picker.updateComplete;
-    expect(picker.shadowRoot?.querySelector('str-wiki-composer')).toBeNull();
+    expect(picker.shadowRoot?.querySelector('str-post-form')).toBeNull();
   });
 });
 

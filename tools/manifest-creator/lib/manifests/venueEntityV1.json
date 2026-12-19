@@ -58,6 +58,7 @@
             },
             "children": [
               "wiki-header",
+              "wiki-slug",
               "name",
               "category",
               "street",
@@ -444,6 +445,11 @@
                 }
               }
             }
+          },
+          "wiki-slug": {
+            "type": "StrWikiSlug",
+            "props": {},
+            "children": []
           },
           "wiki-header": {
             "type": "StrWikiHeader",

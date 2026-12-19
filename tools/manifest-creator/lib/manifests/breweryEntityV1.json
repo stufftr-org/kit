@@ -56,6 +56,7 @@
             },
             "children": [
               "wiki-header",
+              "wiki-slug",
               "name",
               "type",
               "location",
@@ -255,6 +256,11 @@
                 "$state": "/host/event/links"
               }
             },
+            "children": []
+          },
+          "wiki-slug": {
+            "type": "StrWikiSlug",
+            "props": {},
             "children": []
           },
           "wiki-header": {
