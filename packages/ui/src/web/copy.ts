@@ -1,7 +1,8 @@
 /**
  * <str-copy>: a button that copies `text` to the clipboard and says so ("Copied", or "Couldn't
- * copy" when the browser refuses) for a moment. `label` replaces its text (default "Copy").
- * Fires `str-copied` with `{ ok }`. Part: `button`.
+ * copy" when the browser refuses) for a moment. `label` replaces its text (default "Copy"),
+ * `variant` its look (`outlined` default, `filled`, `tonal`, `text`). Fires `str-copied` with
+ * `{ ok }`. Part: `button`.
  */
 
 import { html } from 'lit';
@@ -31,6 +32,8 @@ export class StrCopy extends StrElement {
   @property() text = '';
   /** The button's text instead of "Copy" */
   @property() label?: string;
+  /** The button's look */
+  @property() variant: 'outlined' | 'filled' | 'tonal' | 'text' = 'outlined';
   @property({ attribute: false }) messages?: Partial<CopyMessages>;
 
   @state() _result?: boolean;
@@ -63,7 +66,7 @@ export class StrCopy extends StrElement {
       this._result === undefined ? (this.label ?? m.copy) : this._result ? m.copied : m.failed;
     return html`<button
       type="button"
-      class="str-button str-small"
+      class="str-button str-small str-${this.variant}"
       part="button"
       aria-live="polite"
       ?disabled=${!this.text}

@@ -7,21 +7,6 @@ export const styles = {
     border: '1px solid var(--str-color-outline-variant)',
     overflow: 'hidden',
   },
-  tabs: {
-    display: 'flex',
-    borderBottom: '1px solid var(--str-color-outline-variant)',
-  },
-  tab: (active: boolean): CSSProperties => ({
-    padding: '0.75rem 1.25rem',
-    fontSize: 'var(--str-text-md)',
-    fontWeight: active ? 600 : 400,
-    color: active ? 'var(--str-color-primary)' : 'var(--str-color-on-surface-variant)',
-    borderBottom: active ? '2px solid var(--str-color-primary)' : '2px solid transparent',
-    cursor: 'pointer',
-    background: 'none',
-    border: 'none',
-    marginBottom: '-1px',
-  }),
   body: {
     padding: '1.25rem',
   },

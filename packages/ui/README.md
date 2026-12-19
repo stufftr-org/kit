@@ -11,16 +11,19 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui` | Tokens as data and as CSS, the primitives as CSS, class and part names, the style overrides registry, color scheme choice. No Lit, React or DOM. |
 | `@stufftr/ui/web` | Lit styles for shadow DOM (`strStyles`), `StrElement` (the components' base class), `installTokens`, `followColorScheme`, `setSignerColorScheme`. |
 | `@stufftr/ui/web/dialog` | `<str-dialog>`: a modal dialog with a title, Close and its content. |
+| `@stufftr/ui/web/confirm-dialog` | `<str-confirm-dialog>`: asks before an action: a message, Cancel and the primary action (`variant="danger"`); fires `str-confirm` and `str-cancel`. |
+| `@stufftr/ui/web/prompt-dialog` | `<str-prompt-dialog>`: asks for one value: a heading, one text input, Cancel and the primary action; fires `str-submit` (`{ value }`) and `str-cancel`. |
 | `@stufftr/ui/web/lightbox` | `<str-lightbox>`: photos and videos large, one at a time, with previous and next. |
 | `@stufftr/ui/web/event-data` | `<str-event-data>`: an event's data: `.facts` (`{ label, value, code?, copy? }`), `.tags`, `.json`, `.signature`. |
 | `@stufftr/ui/web/button` | `<str-button>`: the button primitive as an element, for components drawn from data (a manifest's `StrButton`). |
-| `@stufftr/ui/web/copy` | `<str-copy>`: a button that copies text and says so; `copyText(text)`. |
+| `@stufftr/ui/web/copy` | `<str-copy>`: a button that copies text and says so (`variant`: `outlined`, `filled`, `tonal`, `text`); `copyText(text)`. |
 | `@stufftr/ui/web/dialog-button` | `<str-dialog-button>`: a button that opens its children in a dialog. |
-| `@stufftr/ui/web/menu-button` | `<str-menu-button>`: a ⋯ button that opens a menu of its children. |
+| `@stufftr/ui/web/menu-button` | `<str-menu-button>`: a ⋯ button that opens a menu of its children; fires `str-open` when it opens; an item whose click calls `preventDefault()` keeps it open. |
 | `@stufftr/ui/web/account-switcher` | `<str-account-switcher>`: the active account, and a list to switch between them. |
 | `@stufftr/ui/web/snackbar` | `<str-snackbar>`: a transient status bar at the bottom of the screen with an optional action (e.g. Undo) and hover/focus-paused timeout. |
 | `@stufftr/ui/web/split` | `<str-split>`: two panes with a bar to resize them. |
 | `@stufftr/ui/web/drawer` | `<str-drawer>`: a navigation drawer, over the page or in it. |
+| `@stufftr/ui/web/segmented` | `<str-segmented>`: one of a few options as a row of buttons (`aria-pressed`): `.options` (`{ value, label }`), `value`, `label` (the group's name); fires `str-segmented-change` (`{ value }`). |
 | `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, and `<str-tab>`: one of them (`@stufftr/ui/web/tab`). |
 | `@stufftr/ui/web/grid` | `<str-grid>`: its children side by side in responsive columns (about 16rem wide at least, one on a phone), each drawn as a card (it gives each the `str-card` class). |
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
@@ -280,6 +283,39 @@ html`<str-dialog heading="Raw data" .messages=${{ close: 'Zavřít' }} @close=${
   Size it with `str-dialog::part(dialog) { width: … }`.
 - Messages (`DialogMessages`): `close`.
 
+### `<str-confirm-dialog>` (`@stufftr/ui/web/confirm-dialog`)
+
+```ts
+import '@stufftr/ui/web/confirm-dialog';
+
+html`<str-confirm-dialog open heading="Delete the draft?" message="It can't be undone."
+  confirm-label="Delete" variant="danger" @str-confirm=${remove} @str-cancel=${close}
+></str-confirm-dialog>`;
+```
+
+- A `<str-dialog>` asking before an action: `heading`, `message`, Cancel (`cancel-label`) and the primary action (`confirm-label`); `variant="danger"` for one that destroys something.
+  Its children show below the message (e.g. an error).
+- Opens like `<str-dialog>` (`open`, `showModal()`, `close()`).
+- Fires `str-confirm` on the primary action and stays open, so the caller can run the action and close it; fires `str-cancel` when it closes otherwise (Cancel, Close, Escape).
+- `busy`: the primary action is disabled and says `busy-label`; `done`: only the message shows, without the buttons (e.g. what the action did).
+- Parts: `dialog`, `header`, `content` (the message), `actions`, `button`, `primary`.
+- Messages (`ConfirmDialogMessages`): `confirm` ("OK"), `cancel`, `close`.
+
+### `<str-prompt-dialog>` (`@stufftr/ui/web/prompt-dialog`)
+
+```ts
+import '@stufftr/ui/web/prompt-dialog';
+
+html`<str-prompt-dialog open heading="Rename" label="Name" .value=${name} confirm-label="Save"
+  @str-submit=${(e) => save(e.detail.value)} @str-cancel=${close}
+></str-prompt-dialog>`;
+```
+
+- A `<str-dialog>` asking for one value: `heading`, one text input (`label`, default the heading; `hint`, `value`, `placeholder`, `required`), Cancel (`cancel-label`) and the primary action (`confirm-label`).
+- Fires `str-submit` (`{ value }`) on the primary action or Enter and stays open, so the caller closes it; fires `str-cancel` when it closes otherwise (Cancel, Close, Escape).
+- Parts: `dialog`, `header`, `label`, `input`, `hint`, `actions`, `button`, `primary`.
+- Messages (`PromptDialogMessages`): `confirm` ("OK"), `cancel`, `close`.
+
 ### `<str-lightbox>` (`@stufftr/ui/web/lightbox`)
 
 ```ts
@@ -306,6 +342,7 @@ html`<str-copy .text=${address}></str-copy>`;
 ```
 
 - `text`: what it copies; `label`: the button's text instead of "Copy".
+- `variant`: the button's look (`outlined` default, `filled`, `tonal`, `text`).
 - Says "Copied" (or "Couldn't copy" when the browser refuses) for a moment; fires `str-copied` with `{ ok }`.
   `copyText(text)` copies without the button (`Promise<boolean>`).
 - Part: `button`.
@@ -346,9 +383,27 @@ html`<str-menu-button>
 - A ⋯ button; its children (`str-menu-item` buttons or links, styled where they are written) are the menu.
 - It opens under the button, placed against the window, so a card or scrolling box around it doesn't cut it off.
 - It closes on a choice, a click elsewhere, Escape, scrolling and resizing.
+  An item whose click handler calls `preventDefault()` keeps it open (e.g. to say "Copied" in the item).
+- Fires `str-open` when it opens (e.g. to load numbers its items show).
 - `label`: the button's accessible name (default "More"); `icon`: its character (default ⋯), or an element in the `icon` slot (`<span slot="icon">${icon('add')}</span>`).
 - Parts: `button`, `menu`.
 - Messages (`MenuButtonMessages`): `more`.
+
+### `<str-segmented>` (`@stufftr/ui/web/segmented`)
+
+```ts
+import '@stufftr/ui/web/segmented';
+
+html`<str-segmented label="Theme" value="light"
+  .options=${[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]}
+  @str-segmented-change=${(e) => pick(e.detail.value)}></str-segmented>`;
+```
+
+- One of a few options as a row of buttons (the `str-segmented` primitive), the selected one `aria-pressed`: a view, a mode, a theme.
+- `.options` (`{ value, label }`), `value` (default the first option's), `label`: the group's accessible name.
+- Fires `str-segmented-change` (`{ value }`) when the user picks another option.
+- Parts: `container`, `button` (each option).
+- No text of its own: the labels come from the caller.
 
 ### `<str-drop-zone>` (`@stufftr/ui/web/drop-zone`)
 

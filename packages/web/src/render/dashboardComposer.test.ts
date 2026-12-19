@@ -106,7 +106,8 @@ describe('<str-dashboard-composer> element by element (#697)', () => {
   it('previews in compose, edit and view mode', async () => {
     const { el } = await open();
     const root = el.shadowRoot as ShadowRoot;
-    [...root.querySelectorAll<HTMLButtonElement>('button.str-segment')]
+    [...root.querySelectorAll('str-segmented')]
+      .flatMap((s) => [...(s.shadowRoot?.querySelectorAll<HTMLButtonElement>('button') ?? [])])
       .find((b) => b.textContent?.includes('New post'))
       ?.click();
     await el.updateComplete;

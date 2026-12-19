@@ -3,8 +3,10 @@
  * links, styled by the page or component they belong to). The menu opens under the button
  * (above it in the lower half of the window), placed against the window (fixed), so a card or a
  * scrolling box around it doesn't cut it off;
- * it closes on a choice, a click elsewhere, Escape, scrolling and resizing. `label` names the
- * button (default "More"), `icon` is what it shows (or an `icon` slot, e.g. an SVG). Parts: `button`, `menu`.
+ * it closes on a choice, a click elsewhere, Escape, scrolling and resizing. An item whose click
+ * calls `preventDefault()` keeps it open (e.g. to say "Copied" in it). `label` names the button
+ * (default "More"), `icon` is what it shows (or an `icon` slot, e.g. an SVG). Fires `str-open`
+ * when it opens (e.g. to load what its items show). Parts: `button`, `menu`.
  */
 
 import { css, html, nothing } from 'lit';
@@ -73,6 +75,7 @@ export class StrMenuButton extends StrElement {
     const box = button.getBoundingClientRect();
     this._place = menuPlace(box, window.innerWidth, window.innerHeight);
     this._open = !this._open;
+    if (this._open) this.dispatchEvent(new CustomEvent('str-open'));
   }
 
   override updated(changed: Map<string, unknown>): void {
@@ -121,8 +124,8 @@ export class StrMenuButton extends StrElement {
               part="menu"
               role="menu"
               style=${this._place}
-              @click=${() => {
-                this._open = false;
+              @click=${(e: Event) => {
+                if (!e.defaultPrevented) this._open = false;
               }}
             >
               <slot></slot>

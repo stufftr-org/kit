@@ -29,9 +29,14 @@ import '@stufftr/embed/web';
 import '@stufftr/local/web';
 import '@stufftr/local/web/relay-health';
 import '@stufftr/local/web/storage';
-// Shared components pages use directly: a button opening its content in a dialog, a ⋯ menu
+// Shared components pages use directly: a button opening its content in a dialog, a ⋯ menu,
+// a confirmation, a one-value dialog, a copy button, a row of options
+import '@stufftr/ui/web/confirm-dialog';
+import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/dialog-button';
 import '@stufftr/ui/web/menu-button';
+import '@stufftr/ui/web/prompt-dialog';
+import '@stufftr/ui/web/segmented';
 // Layout and controls; the library behind them loads when one is on the page (#645)
 import '@stufftr/ui/web/combo';
 import '@stufftr/ui/web/date-picker';

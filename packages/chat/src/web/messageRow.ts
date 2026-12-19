@@ -1,5 +1,6 @@
 /** A message in the conversation: its bubble, reactions and menu */
 
+import { copyText } from '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
 import { html, nothing } from 'lit';
 import { classMap } from 'lit/directives/class-map.js';
@@ -79,7 +80,7 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
             ${item(m.reply, () => on.reply(entry))}`
         : nothing
     }
-    ${text ? item(m.copy, () => void navigator.clipboard.writeText(text)) : nothing}
+    ${text ? item(m.copy, () => void copyText(text)) : nothing}
     ${on.select ? item(m.select, () => on.select?.(message.id)) : nothing}
     ${item(context.pinnedIds?.has(message.id) ? m.unpinMessage : m.pinMessage, () => on.togglePin(message))}
     ${messageItems(entry, context).map(({ label, run }) => item(label, run))}

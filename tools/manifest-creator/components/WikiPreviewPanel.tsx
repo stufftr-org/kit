@@ -51,6 +51,7 @@ export function WikiPreviewPanel({ envelope, manifest, manifestRef }: WikiPrevie
   // Load wiki web components client-side
   useEffect(() => {
     Promise.all([
+      import('@stufftr/ui/web/tabs'),
       import('@stufftr/web/render'),
       import('@stufftr/wiki/web'),
       import('@stufftr/plugin-wiki-entity/web'),
@@ -126,40 +127,38 @@ export function WikiPreviewPanel({ envelope, manifest, manifestRef }: WikiPrevie
           <div style={styles.entityHeader}>
             <h3 style={styles.entityTitle}>{dTag ?? 'New entity'}</h3>
           </div>
-          <div style={styles.tabs}>
+          <str-tabs
+            selected={activeTab}
+            onstr-select={(e: CustomEvent<{ selected: string }>) =>
+              setTab(tabs.find((t) => t === e.detail.selected) ?? 'edit')
+            }
+          >
             {tabs.map((t) => (
-              <button
-                key={t}
-                type="button"
-                style={styles.tab(activeTab === t)}
-                onClick={() => setTab(t)}
-              >
-                {TAB_LABELS[t]}
-              </button>
+              <str-tab key={t} tab-id={t} label={TAB_LABELS[t]}>
+                {activeTab === t && componentsLoaded && preview && (
+                  <div style={styles.body} key={preview.version}>
+                    {t === 'view' && dTag && <WikiPageView postType={preview.ref} dTag={dTag} />}
+
+                    {t === 'edit' && (
+                      <EntityEditor
+                        key={dTag ?? 'new'}
+                        postType={preview.ref}
+                        dTag={dTag}
+                        baseEvent={baseEvent}
+                        prefill={target.kind === 'new' ? target.prefill : undefined}
+                        onUseNewest={() => setBaseEvent(undefined)}
+                        onPublished={onPublished}
+                      />
+                    )}
+
+                    {t === 'versions' && dTag && (
+                      <EntityVersions postType={preview.ref} dTag={dTag} onEditFrom={editFrom} />
+                    )}
+                  </div>
+                )}
+              </str-tab>
             ))}
-          </div>
-
-          {componentsLoaded && preview && (
-            <div style={styles.body} key={preview.version}>
-              {activeTab === 'view' && dTag && <WikiPageView postType={preview.ref} dTag={dTag} />}
-
-              {activeTab === 'edit' && (
-                <EntityEditor
-                  key={dTag ?? 'new'}
-                  postType={preview.ref}
-                  dTag={dTag}
-                  baseEvent={baseEvent}
-                  prefill={target.kind === 'new' ? target.prefill : undefined}
-                  onUseNewest={() => setBaseEvent(undefined)}
-                  onPublished={onPublished}
-                />
-              )}
-
-              {activeTab === 'versions' && dTag && (
-                <EntityVersions postType={preview.ref} dTag={dTag} onEditFrom={editFrom} />
-              )}
-            </div>
-          )}
+          </str-tabs>
         </>
       )}
     </div>

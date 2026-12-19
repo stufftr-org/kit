@@ -5,6 +5,8 @@
  */
 
 import '@stufftr/ui/ui.css';
+import '@stufftr/ui/web/copy';
+import '@stufftr/ui/web/segmented';
 import './gigs.css';
 import '@stufftr/web';
 import '@stufftr/calendar/web';

@@ -157,6 +157,7 @@ export const TestModeLog = () => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    void import('@stufftr/ui/web/copy');
     setEnabled(isDryRun());
     setEntries(dryRunEvents());
     const onChange = (e: WindowEventMap['stufftr:dry-run']) => {
@@ -169,14 +170,14 @@ export const TestModeLog = () => {
 
   if (!enabled) return null;
 
-  const copyAll = () =>
-    void navigator.clipboard?.writeText(
-      JSON.stringify(
-        entries.map((entry) => entry.event),
-        null,
-        2
-      )
-    );
+  const json =
+    entries.length > 0
+      ? JSON.stringify(
+          entries.map((entry) => entry.event),
+          null,
+          2
+        )
+      : '';
 
   return (
     <div style={styles.banner}>
@@ -194,14 +195,7 @@ export const TestModeLog = () => {
           >
             {open ? 'Hide events' : 'Show events'}
           </button>
-          <button
-            type="button"
-            className="str-button str-filled"
-            onClick={copyAll}
-            disabled={entries.length === 0}
-          >
-            Copy JSON
-          </button>
+          <str-copy text={json} label="Copy JSON" variant="filled" />
           <button
             type="button"
             className="str-button str-filled"

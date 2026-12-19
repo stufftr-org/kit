@@ -37,7 +37,6 @@ export function ThemePanel() {
   const [parts, setParts] = useState('');
   const [override, setOverride] = useState('');
   const [bare, setBare] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const tokens = overridesCss({
     color: primary ? { primary } : undefined,
@@ -46,20 +45,14 @@ export function ThemePanel() {
   });
   const pageCss = [tokens, parts.trim()].filter(Boolean).join('\n');
 
+  useEffect(() => void import('@stufftr/ui/web/copy'), []);
   useEffect(() => applyPageCss(pageCss), [pageCss]);
   useEffect(() => (override.trim() ? registerStyles('*', override) : undefined), [override]);
   useEffect(() => (bare ? unstyled() : undefined), [bare]);
 
-  const copy = () => {
-    const all = [pageCss, override.trim() && `/* registerStyles('*', …) */\n${override}`]
-      .filter(Boolean)
-      .join('\n\n');
-    navigator.clipboard
-      ?.writeText(all)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
-    setTimeout(() => setCopied(false), 1500);
-  };
+  const all = [pageCss, override.trim() && `/* registerStyles('*', …) */\n${override}`]
+    .filter(Boolean)
+    .join('\n\n');
 
   return (
     <details className="str-card str-outlined theme-panel">
@@ -159,9 +152,7 @@ export function ThemePanel() {
         <div className="str-toolbar">
           <h3 className="str-label">Your CSS</h3>
           <span className="str-spacer" />
-          <button type="button" className="str-button str-small" onClick={copy}>
-            {copied ? 'Copied' : 'Copy'}
-          </button>
+          <str-copy text={all} />
         </div>
         <pre className="theme-code theme-output">{pageCss || '/* Change a setting above */'}</pre>
       </section>

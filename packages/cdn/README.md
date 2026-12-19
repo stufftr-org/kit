@@ -146,7 +146,7 @@ The plugins and their UI elements are also registered:
 - **QR** — `@stufftr/plugin-qr`: `<str-qr text="lightning:…">`, QR codes made locally
 - **Payment** — `@stufftr/plugin-payment`: `<str-lightning target="alice@getalby.com">` (zaps, NIP-57, and invoices, WebLN or a QR code), on-chain Bitcoin QR codes, methods apps add
 - **Links** — `@stufftr/plugin-links`: `<str-link url="…">`, links as players, sites' buttons, QR codes or links by JSON rules, with a ⋯ menu
-- **Shared components** — `<str-dialog-button label="…">` (its children in a dialog), `<str-menu-button>` (a ⋯ menu of its children), from `@stufftr/ui`
+- **Shared components** — `<str-dialog-button label="…">` (its children in a dialog), `<str-menu-button>` (a ⋯ menu of its children), `<str-confirm-dialog>` (asks before an action; `str-confirm`, `str-cancel`), `<str-prompt-dialog>` (asks for one value; `str-submit`, `str-cancel`), `<str-copy text="…">` (copies and says so), `<str-segmented>` (one of a few options as a row of buttons; `str-segmented-change`), from `@stufftr/ui` ([packages/ui](../ui/README.md#shared-components))
 - **Layout and controls** — `<str-split>`, `<str-drawer>`, `<str-tabs>`, `<str-grid>`, `<str-date-picker>`, `<str-combo>` ([packages/ui](../ui/README.md#layout-and-controls)).
   The library behind them loads from `ignite/` (or `split/chunks/`) next to the bundle when one is on the page
 - **Lists** — `@stufftr/list`: the `list` field, `<str-list-save target="30818:<pubkey>:<d-tag>">` (Save to the user's lists; also on events made with manifests that have `lists`) and `<str-list-view>` (the user's lists, or one list by `address`)

@@ -20,30 +20,6 @@ export const styles = {
     color: 'var(--str-color-on-surface-variant)',
     margin: 0,
   },
-  tabs: {
-    display: 'flex',
-    gap: '0.5rem',
-    marginBottom: '1rem',
-    borderBottom: '1px solid var(--str-color-outline-variant)',
-  },
-  tab: {
-    padding: '0.5rem 1rem',
-    background: 'none',
-    border: 'none',
-    borderBottom: '2px solid transparent',
-    cursor: 'pointer',
-    fontWeight: 500,
-    color: 'var(--str-color-on-surface-variant)',
-  },
-  activeTab: {
-    padding: '0.5rem 1rem',
-    background: 'none',
-    border: 'none',
-    borderBottom: '2px solid var(--str-color-primary)',
-    cursor: 'pointer',
-    fontWeight: 500,
-    color: 'var(--str-color-primary)',
-  },
   codeBlock: {
     background: 'var(--str-color-inverse-surface)',
     color: 'var(--str-color-on-surface-variant)',
@@ -79,9 +55,6 @@ export const styles = {
     justifyContent: 'space-between',
     flexWrap: 'wrap' as const,
     gap: '0.5rem',
-  },
-  hidden: {
-    display: 'none',
   },
   eventPreviewLabel: {
     fontSize: 'var(--str-text-sm)',

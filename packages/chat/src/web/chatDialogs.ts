@@ -1,6 +1,7 @@
 /** Dialogs inside the conversation (an action's view, adding people), and the offer to upgrade */
 
 import '@stufftr/ui/web/dialog';
+import '@stufftr/ui/web/prompt-dialog';
 import { html, type TemplateResult } from 'lit';
 import type { OpenedConversation } from '../openConversation';
 import type { TransportId } from '../types';
@@ -13,42 +14,39 @@ export const actionDialog = (panel: { label: string; view: HTMLElement }, close:
 export const inviteDialog = (
   m: ChatMessages,
   on: { add: (people: string) => void; close: () => void }
-) => html`<str-dialog open heading=${m.addPerson} @close=${on.close}>
-  <form
-    class="choice"
-    @submit=${(e: SubmitEvent) => {
-      e.preventDefault();
-      on.add(String(new FormData(e.target as HTMLFormElement).get('people') ?? ''));
-    }}
-  >
-    <label class="str-field">
-      <span class="str-label">${m.people}</span>
-      <input class="str-input" name="people" required />
-      <span class="str-hint">${m.peopleHint}</span>
-    </label>
-    <button type="submit" class="str-button str-filled">${m.add}</button>
-  </form>
-</str-dialog>`;
+) => html`<str-prompt-dialog
+  open
+  required
+  heading=${m.addPerson}
+  label=${m.people}
+  hint=${m.peopleHint}
+  confirm-label=${m.add}
+  cancel-label=${m.cancel}
+  @str-submit=${(e: CustomEvent<{ value: string }>) => on.add(e.detail.value)}
+  @str-cancel=${on.close}
+></str-prompt-dialog>`;
 
 export const renameDialog = (
-  options: { heading: string; label: string; hint: string; value: string; save: string },
+  options: {
+    heading: string;
+    label: string;
+    hint: string;
+    value: string;
+    save: string;
+    cancel: string;
+  },
   on: { save: (value: string) => void; close: () => void }
-) => html`<str-dialog open heading=${options.heading} @close=${on.close}>
-  <form
-    class="choice"
-    @submit=${(e: SubmitEvent) => {
-      e.preventDefault();
-      on.save(String(new FormData(e.target as HTMLFormElement).get('name') ?? ''));
-    }}
-  >
-    <label class="str-field">
-      <span class="str-label">${options.label}</span>
-      <input class="str-input" name="name" .value=${options.value} />
-      <span class="str-hint">${options.hint}</span>
-    </label>
-    <button type="submit" class="str-button str-filled">${options.save}</button>
-  </form>
-</str-dialog>`;
+) => html`<str-prompt-dialog
+  open
+  heading=${options.heading}
+  label=${options.label}
+  hint=${options.hint}
+  .value=${options.value}
+  confirm-label=${options.save}
+  cancel-label=${options.cancel}
+  @str-submit=${(e: CustomEvent<{ value: string }>) => on.save(e.detail.value)}
+  @str-cancel=${on.close}
+></str-prompt-dialog>`;
 
 export type RenameTarget = { kind: 'chat' } | { kind: 'nickname'; pubkey: string };
 
@@ -66,6 +64,7 @@ export const chatRenameDialog = (
       hint: m.chatNameHint,
       value: currentValue,
       save: m.saveName,
+      cancel: m.cancel,
     },
     on
   );
@@ -85,7 +84,7 @@ export const withoutConversation = (
   opening: boolean,
   guestNeedsSignIn: boolean,
   m: ChatMessages,
-  on: { signIn: () => TemplateResult; invite: () => void; use: (transport: TransportId) => void }
+  on: { signIn: () => TemplateResult; invited: () => void; use: (transport: TransportId) => void }
 ) => {
   if (opened.type === 'choose') return securityChoice(opened, m, on);
   if (opening) return html`<div class="str-loading">${m.loading}</div>`;

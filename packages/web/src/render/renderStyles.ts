@@ -16,10 +16,4 @@ export const renderStyles = css`
     flex-direction: column;
     gap: var(--str-space-2);
   }
-  .confirm-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--str-space-2);
-    margin-top: var(--str-space-3);
-  }
 `;

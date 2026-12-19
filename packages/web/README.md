@@ -24,7 +24,7 @@ document.body.append(el);
 - A bound prop (a field's value in a post, or `$bindState`, `$bindItem`) is written back when the component's event for that prop comes (a field's `str-value-changed`), and the field is checked again.
 - `on` runs actions: the component declares which DOM event each of its events comes with (a button's `press` is `click`).
   `publish` and registered actions run only from `press` and `submit`.
-  An action with `confirm` asks first, in a `<str-dialog>`.
+  An action with `confirm` asks first, in a `<str-confirm-dialog>` (parts `dialog`, `header`, `button`, `primary`).
 - A field with `checks` and a bound `value` is registered for `validateForm`; its errors are passed to its element.
 - Props are checked against their component's contract where the spec is written and published (`checkManifest`, `specIssues`), not when it is loaded to draw (Q24 on #698): drawing is tolerant, an element whose props its component can't take is left out with an issue (`messages.elementFailed`) and the others are drawn, and a value a bound prop reads from state at runtime reaches the component as it is.
   A field's value is checked against its `schema` when the post is published; other components must cope with a value of the wrong type (a list filter bound to state).

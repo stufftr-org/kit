@@ -90,6 +90,7 @@ export const PreviewPane = ({
 
   // Dynamically import web components and plugins (client-only, avoids SSR issues)
   useEffect(() => {
+    void import('@stufftr/ui/web/tabs');
     // Every composer, also the "Add" dialogs of page sections, offers the outbox
     void import('@stufftr/web').then(({ setComposerDefaults }) =>
       setComposerDefaults({ drafts: true, schedule: true, uploadLater: true })
@@ -225,151 +226,150 @@ export const PreviewPane = ({
         </div>
       )}
 
-      <div style={styles.tabs}>
-        <button
-          type="button"
-          style={activeTab === 'preview' ? styles.activeTab : styles.tab}
-          onClick={() => setActiveTab('preview')}
-        >
-          Live Preview
-        </button>
-        <button
-          type="button"
-          style={activeTab === 'events' ? styles.activeTab : styles.tab}
-          onClick={() => setActiveTab('events')}
-        >
-          Event JSON
-        </button>
-      </div>
-
       {/*
-        Composer is ALWAYS rendered but hidden when not on the preview tab.
-        This preserves its internal state (form values) across tab switches.
+        A tab's content stays in the page while another shows (<str-tab>), so the composer keeps
+        its state (form values) across tab switches.
       */}
-      <div style={activeTab !== 'preview' ? styles.hidden : undefined}>
-        <div className="composer-scroll">
-          <h3 style={styles.feedHeader}>Composer</h3>
-          <PreviewPost
-            preview={preview}
-            post={composerRef}
-            onStateChange={onStateChange}
-            onPublished={onPublished}
-          />
-        </div>
-
-        <div style={styles.divider}>
-          <NostrPostOutbox pubkey={currentPubkey || undefined} onEdit={(i) => void editDraft(i)} />
-        </div>
-
-        {!liveEventJson && previewValidationErrors.length > 0 && (
-          <div
-            style={{
-              marginTop: '2rem',
-              marginBottom: '2rem',
-              padding: '1rem',
-              background: 'var(--str-color-warning-container)',
-              borderRadius: 'var(--str-radius-sm)',
-              border: '1px solid color-mix(in srgb, var(--str-color-warning) 40%, transparent)',
-            }}
-          >
-            <p style={styles.eventPreviewLabel}>Preview pending. Fix these fields:</p>
-            <ul style={{ margin: '0.5rem 0 0 1.25rem', color: 'var(--str-color-warning)' }}>
-              {previewValidationErrors.slice(0, 6).map((error) => (
-                <li key={error}>{error}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <div style={styles.divider}>
-          <div style={styles.headerRow}>
-            <h3 style={styles.feedHeader}>Feed (Published events)</h3>
-          </div>
-          {!currentPubkey ? (
-            <div style={styles.emptyState}>
-              <p>Connect a signer to load your feed and enable comments/reactions.</p>
-              <button
-                type="button"
-                onClick={() => void reloadCurrentPubkey()}
-                style={{
-                  marginTop: '0.75rem',
-                  padding: '0.5rem 1.25rem',
-                  background: 'var(--str-color-primary)',
-                  color: 'var(--str-color-on-primary)',
-                  border: 'none',
-                  borderRadius: 'var(--str-radius-sm)',
-                  fontSize: 'var(--str-text-md)',
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                }}
-              >
-                Retry signer
-              </button>
-            </div>
-          ) : isLoadingEvents ? (
-            <div style={styles.emptyState}>
-              <p>Loading events from relays...</p>
-            </div>
-          ) : (
-            <NostrPostFeed
-              ref={feedRef}
-              authors={[currentPubkey]}
-              kinds={manifestKinds}
-              limit={20}
-              manifest={manifest}
-              commentsEnabled
-              reactionsEnabled
-              showKind
-              showTags
-              editable
+      <str-tabs
+        selected={activeTab}
+        onstr-select={(e: CustomEvent<{ selected: string }>) =>
+          setActiveTab(e.detail.selected === 'events' ? 'events' : 'preview')
+        }
+      >
+        <str-tab tab-id="preview" label="Live Preview">
+          <div className="composer-scroll">
+            <h3 style={styles.feedHeader}>Composer</h3>
+            <PreviewPost
+              preview={preview}
+              post={composerRef}
+              onStateChange={onStateChange}
+              onPublished={onPublished}
             />
-          )}
-        </div>
-      </div>
-
-      {activeTab === 'events' && (
-        <div>
-          <div style={{ marginBottom: '1.5rem' }}>
-            <div style={styles.headerRow}>
-              <h3 style={{ ...styles.feedHeader, marginBottom: '0.25rem' }}>Live Event Preview</h3>
-            </div>
-            <p style={styles.eventPreviewLabel}>
-              Updates as you type in the composer — shows what the unsigned event will look like
-            </p>
-            {liveEventJson ? (
-              <pre style={styles.codeBlock}>{liveEventJson}</pre>
-            ) : (
-              <div style={styles.emptyState}>
-                <p>
-                  {previewValidationErrors.length > 0
-                    ? 'Preview is waiting for valid values in required fields'
-                    : 'Start typing in the composer to see a live event preview'}
-                </p>
-              </div>
-            )}
-
-            {!liveEventJson && previewValidationErrors.length > 0 && (
-              <pre style={styles.codeBlock}>{JSON.stringify(previewValidationErrors, null, 2)}</pre>
-            )}
           </div>
 
-          {publishedEvents.length > 0 && (
-            <div>
-              <div style={styles.headerRow}>
-                <h3 style={styles.feedHeader}>Published Events ({publishedEvents.length})</h3>
+          <div style={styles.divider}>
+            <NostrPostOutbox
+              pubkey={currentPubkey || undefined}
+              onEdit={(i) => void editDraft(i)}
+            />
+          </div>
+
+          {!liveEventJson && previewValidationErrors.length > 0 && (
+            <div
+              style={{
+                marginTop: '2rem',
+                marginBottom: '2rem',
+                padding: '1rem',
+                background: 'var(--str-color-warning-container)',
+                borderRadius: 'var(--str-radius-sm)',
+                border: '1px solid color-mix(in srgb, var(--str-color-warning) 40%, transparent)',
+              }}
+            >
+              <p style={styles.eventPreviewLabel}>Preview pending. Fix these fields:</p>
+              <ul style={{ margin: '0.5rem 0 0 1.25rem', color: 'var(--str-color-warning)' }}>
+                {previewValidationErrors.slice(0, 6).map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div style={styles.divider}>
+            <div style={styles.headerRow}>
+              <h3 style={styles.feedHeader}>Feed (Published events)</h3>
+            </div>
+            {!currentPubkey ? (
+              <div style={styles.emptyState}>
+                <p>Connect a signer to load your feed and enable comments/reactions.</p>
                 <button
                   type="button"
-                  className="str-button str-text str-small"
-                  onClick={clearEvents}
+                  onClick={() => void reloadCurrentPubkey()}
+                  style={{
+                    marginTop: '0.75rem',
+                    padding: '0.5rem 1.25rem',
+                    background: 'var(--str-color-primary)',
+                    color: 'var(--str-color-on-primary)',
+                    border: 'none',
+                    borderRadius: 'var(--str-radius-sm)',
+                    fontSize: 'var(--str-text-md)',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                  }}
                 >
-                  Clear all
+                  Retry signer
                 </button>
               </div>
-              <pre style={styles.codeBlock}>{JSON.stringify(publishedEvents, null, 2)}</pre>
+            ) : isLoadingEvents ? (
+              <div style={styles.emptyState}>
+                <p>Loading events from relays...</p>
+              </div>
+            ) : (
+              <NostrPostFeed
+                ref={feedRef}
+                authors={[currentPubkey]}
+                kinds={manifestKinds}
+                limit={20}
+                manifest={manifest}
+                commentsEnabled
+                reactionsEnabled
+                showKind
+                showTags
+                editable
+              />
+            )}
+          </div>
+        </str-tab>
+
+        <str-tab tab-id="events" label="Event JSON">
+          {activeTab === 'events' && (
+            <div>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <div style={styles.headerRow}>
+                  <h3 style={{ ...styles.feedHeader, marginBottom: '0.25rem' }}>
+                    Live Event Preview
+                  </h3>
+                </div>
+                <p style={styles.eventPreviewLabel}>
+                  Updates as you type in the composer — shows what the unsigned event will look like
+                </p>
+                {liveEventJson ? (
+                  <pre style={styles.codeBlock}>{liveEventJson}</pre>
+                ) : (
+                  <div style={styles.emptyState}>
+                    <p>
+                      {previewValidationErrors.length > 0
+                        ? 'Preview is waiting for valid values in required fields'
+                        : 'Start typing in the composer to see a live event preview'}
+                    </p>
+                  </div>
+                )}
+
+                {!liveEventJson && previewValidationErrors.length > 0 && (
+                  <pre style={styles.codeBlock}>
+                    {JSON.stringify(previewValidationErrors, null, 2)}
+                  </pre>
+                )}
+              </div>
+
+              {publishedEvents.length > 0 && (
+                <div>
+                  <div style={styles.headerRow}>
+                    <h3 style={styles.feedHeader}>Published Events ({publishedEvents.length})</h3>
+                    <button
+                      type="button"
+                      className="str-button str-text str-small"
+                      onClick={clearEvents}
+                    >
+                      Clear all
+                    </button>
+                  </div>
+                  <pre style={styles.codeBlock}>{JSON.stringify(publishedEvents, null, 2)}</pre>
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
+        </str-tab>
+      </str-tabs>
     </div>
   );
 };

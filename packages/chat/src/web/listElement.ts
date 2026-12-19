@@ -215,7 +215,6 @@ export class NostrChatList extends ChatElement {
       return html`<str-dialog .open=${!this._starting} heading=${m.newChat} @close=${() => this._closed()}>
         ${this._error ? html`<div class="str-message str-error" role="alert">${this._error}</div>` : nothing}
         ${securityChoice(choice, m, {
-          invite: () => void navigator.clipboard.writeText(m.inviteText),
           use: (transport) => void this._startWith(() => this._use(transport, choice.members)),
         })}
       </str-dialog>`;

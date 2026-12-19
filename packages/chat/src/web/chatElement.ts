@@ -394,8 +394,7 @@ export class NostrChat extends ChatElement {
     const needsSignIn = guest && (!!this.members || this._opened.type === 'error');
     return withoutConversation(this._opened, this._opening, needsSignIn, this._m, {
       signIn: () => this._signIn(),
-      invite: () => {
-        void navigator.clipboard.writeText(this._m.inviteText);
+      invited: () => {
         this._notice = this._m.invited;
       },
       use: (transport) => {

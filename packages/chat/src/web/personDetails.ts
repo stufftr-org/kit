@@ -6,6 +6,7 @@
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fetchProfiles, getCachedProfile } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/copy';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Chat, ConversationSummary } from '../chat';
@@ -26,7 +27,6 @@ export class StrChatPerson extends StrElement {
 
   @state() _chats: readonly ConversationSummary[] = [];
   @state() _nickname = '';
-  @state() _copied = false;
 
   override async firstUpdated(): Promise<void> {
     if (!this.pubkey) return;
@@ -83,16 +83,12 @@ export class StrChatPerson extends StrElement {
       ${profile?.about ? html`<p class="about">${profile.about}</p>` : nothing}
       <div class="row">
         <span class="npub" title=${npub}>${npub}</span>
-        <button
-          type="button"
-          class="str-button str-tonal str-small"
-          @click=${() => {
-            void navigator.clipboard.writeText(npub);
-            this._copied = true;
-          }}
-        >
-          ${this._copied ? m.copied : m.copyNpub}
-        </button>
+        <str-copy
+          variant="tonal"
+          label=${m.copyNpub}
+          text=${npub}
+          .messages=${{ copied: m.copied, failed: m.copyFailed }}
+        ></str-copy>
       </div>
       ${
         chat && pubkey !== chat.pubkey

@@ -26,6 +26,14 @@
       "types": "./dist/web/dialog.d.ts",
       "import": "./dist/web/dialog.js"
     },
+    "./web/confirm-dialog": {
+      "types": "./dist/web/confirmDialog.d.ts",
+      "import": "./dist/web/confirmDialog.js"
+    },
+    "./web/prompt-dialog": {
+      "types": "./dist/web/promptDialog.d.ts",
+      "import": "./dist/web/promptDialog.js"
+    },
     "./web/lightbox": {
       "types": "./dist/web/lightbox.d.ts",
       "import": "./dist/web/lightbox.js"
@@ -69,6 +77,10 @@
     "./web/tabs": {
       "types": "./dist/web/tabs.d.ts",
       "import": "./dist/web/tabs.js"
+    },
+    "./web/segmented": {
+      "types": "./dist/web/segmented.d.ts",
+      "import": "./dist/web/segmented.js"
     },
     "./web/date-picker": {
       "types": "./dist/web/datePicker.d.ts",

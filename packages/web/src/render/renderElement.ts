@@ -51,6 +51,7 @@ import type {
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { composeLinkedHandler } from './composeLinked';
 import type { Publisher, PublishSettings } from './postEvents';
 import { placeNodes } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
@@ -58,8 +59,6 @@ import { confirmPart, issuesPart } from './renderParts';
 import { eventBindings, loadedField, type PublishRun, runPublish } from './renderPost';
 import { type PropertiesContext, setElementProperties } from './renderProperties';
 import { renderStyles } from './renderStyles';
-import '@stufftr/ui/web/dialog';
-import { composeLinkedHandler } from './composeLinked';
 import './fieldFrame';
 import { defaultLookup } from './lookup';
 import type { Drawn, StateChangeDetail, Walk } from './renderTypes';

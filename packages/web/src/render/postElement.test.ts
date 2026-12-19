@@ -183,14 +183,14 @@ describe('<str-post-form> in <str-render>', () => {
     const pressed = press(el);
     await settle();
     await el.updateComplete;
-    const dialog = el.shadowRoot?.querySelector('str-dialog');
-    expect(dialog?.textContent).toContain('A relay didn’t answer.');
-    const buttons = [...(dialog?.querySelectorAll('button') ?? [])];
+    const dialog = el.shadowRoot?.querySelector('str-confirm-dialog');
+    expect(dialog?.message).toContain('A relay didn’t answer.');
+    const buttons = [...(dialog?.shadowRoot?.querySelectorAll('button') ?? [])];
     buttons.find((b) => b.textContent?.includes('Publish anyway'))?.click();
     await pressed;
     await settle();
     expect(answered).toBe(true);
-    expect(el.shadowRoot?.querySelector('str-dialog')).toBeNull();
+    expect(el.shadowRoot?.querySelector('str-confirm-dialog')).toBeNull();
   });
 
   it('checks a rule at its field before publishing', async () => {

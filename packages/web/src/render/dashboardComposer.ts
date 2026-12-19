@@ -22,6 +22,7 @@ import { loadParents } from '@stufftr/render/load';
 import type { HostState } from '@stufftr/render/runtime';
 import { signAndPublish } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/segmented';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { dashboardComposerStyles } from './dashboardComposerStyles';
@@ -248,17 +249,15 @@ export class StrDashboardComposer extends StrElement {
     names: Record<T, string>,
     pick: (value: T) => void
   ) {
-    return html`<div class="str-segmented" role="group">
-      ${options.map(
-        (option) => html`<button
-          type="button"
-          class="str-segment ${option === current ? 'str-selected' : ''}"
-          part="button"
-          aria-pressed=${String(option === current)}
-          @click=${() => pick(option)}
-        >${names[option]}</button>`
-      )}
-    </div>`;
+    return html`<str-segmented
+      exportparts="button"
+      .options=${options.map((value) => ({ value, label: names[value] }))}
+      value=${current}
+      @str-segmented-change=${(e: CustomEvent<{ value: string }>) => {
+        const picked = options.find((option) => option === e.detail.value);
+        if (picked !== undefined) pick(picked);
+      }}
+    ></str-segmented>`;
   }
 
   _elements(m: DashboardComposerMessages) {

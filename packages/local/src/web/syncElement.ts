@@ -7,6 +7,7 @@
  */
 
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/segmented';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { EvolustrSync, SyncState, VaultChoice } from '../evolustr/evolustrSync';
@@ -115,29 +116,26 @@ export class NostrPostSync extends StrElement {
   _renderSecrets(strong: boolean) {
     if (this._secrets.length === 0) return nothing;
     const m = this._m;
-    const choice = (name: string, synced: boolean, label: string, on: boolean) =>
-      html`<button
-        type="button"
-        class="str-segment"
-        part="button"
-        aria-pressed=${on}
-        @click=${async () => {
-          await this.sync?.setSynced(name, synced);
-          await this._loadSecrets();
-        }}
-      >
-        ${label}
-      </button>`;
+    const options = [
+      { value: 'device', label: m.thisDevice },
+      { value: 'all', label: m.allDevices },
+    ];
     return html`<fieldset class="parts" part="content">
       <legend class="note" part="hint">${m.secretsHeading}</legend>
       <span class="str-message str-warning" part="hint">${m.secretsWarning(strong)}</span>
       ${this._secrets.map(
         (s) => html`<div class="secret">
           <span>${s.label}</span>
-          <div class="str-segmented" role="group" aria-label=${s.label}>
-            ${choice(s.name, false, m.thisDevice, !s.synced)}
-            ${choice(s.name, true, m.allDevices, s.synced)}
-          </div>
+          <str-segmented
+            exportparts="button"
+            label=${s.label}
+            .options=${options}
+            value=${s.synced ? 'all' : 'device'}
+            @str-segmented-change=${async (e: CustomEvent<{ value: string }>) => {
+              await this.sync?.setSynced(s.name, e.detail.value === 'all');
+              await this._loadSecrets();
+            }}
+          ></str-segmented>
         </div>`
       )}
     </fieldset>`;

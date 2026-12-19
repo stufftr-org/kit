@@ -1,5 +1,6 @@
 /** The conversation's header, and the choices about its security */
 
+import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
 import type { Action } from '@stufftr/plugins/actions';
 import { html, nothing } from 'lit';
@@ -145,17 +146,27 @@ export const chatHeader = (context: HeaderContext) => {
   </div>`;
 };
 
-/** Someone can't use the most secure chat: invite them, or continue with less, knowing it */
+/**
+ * Someone can't use the most secure chat: invite them (copies the invitation; `invited` after it
+ * was copied), or continue with less, knowing it
+ */
 export const securityChoice = (
   { choice }: Extract<OpenedConversation, { type: 'choose' }>,
   m: ChatMessages,
-  on: { invite: () => void; use: (transport: TransportId) => void }
+  on: { invited?: () => void; use: (transport: TransportId) => void }
 ) => html`<div class="choice" part="content">
   <h3 class="str-title">${m.missingTitle}</h3>
   <p>${m.missingText(choice.missing.map((p) => nameOf(p)).join(', '))}</p>
-  <button type="button" class="str-button str-filled" part="button primary" @click=${on.invite}>
-    ${m.invite}
-  </button>
+  <str-copy
+    exportparts="button, button: primary"
+    variant="filled"
+    label=${m.invite}
+    text=${m.inviteText}
+    .messages=${{ copied: m.invited, failed: m.copyFailed }}
+    @str-copied=${(e: CustomEvent<{ ok: boolean }>) => {
+      if (e.detail.ok) on.invited?.();
+    }}
+  ></str-copy>
   ${choice.alternatives.map(
     ({ id }) =>
       html`<button

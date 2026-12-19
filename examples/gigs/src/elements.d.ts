@@ -10,6 +10,8 @@ import type {} from '@stufftr/local/web/relay-health';
 import type {} from '@stufftr/local/web/storage';
 import type {} from '@stufftr/local/web/sync';
 import type {} from '@stufftr/pwa/web';
+import type {} from '@stufftr/ui/web/copy';
+import type {} from '@stufftr/ui/web/segmented';
 import type {} from '@stufftr/web/render';
 import type { HTMLAttributes, Ref } from 'react';
 
@@ -31,7 +33,9 @@ type Tags =
   | 'str-post-storage'
   | 'str-post-sync'
   | 'str-post-update'
-  | 'str-embed';
+  | 'str-embed'
+  | 'str-copy'
+  | 'str-segmented';
 
 type NostrPostElements = { [Tag in Tags]: ElementProps<HTMLElementTagNameMap[Tag]> };
 

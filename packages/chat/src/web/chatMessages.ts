@@ -92,6 +92,8 @@ export interface ChatMessages {
   copyLink: string;
   copyNpub: string;
   copied: string;
+  /** The clipboard refused (e.g. an insecure page) */
+  copyFailed: string;
   personDetails: string;
   openProfile: string;
   chatsWithPerson: string;
@@ -306,6 +308,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   copyLink: 'Copy link',
   copyNpub: 'Copy npub',
   copied: 'Copied',
+  copyFailed: "Couldn't copy",
   personDetails: 'Person details',
   openProfile: 'Open profile',
   chatsWithPerson: 'Chats',

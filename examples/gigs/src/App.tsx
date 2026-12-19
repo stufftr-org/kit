@@ -123,19 +123,14 @@ export function App() {
           Test mode
         </label>
         <str-post-install />
-        <fieldset className="str-segmented" aria-label="Theme">
-          {colorSchemes.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className="str-segment"
-              aria-pressed={scheme === s}
-              onClick={() => setScheme(s)}
-            >
-              {SCHEME_LABELS[s]}
-            </button>
-          ))}
-        </fieldset>
+        <str-segmented
+          label="Theme"
+          options={colorSchemes.map((value) => ({ value, label: SCHEME_LABELS[value] }))}
+          value={scheme}
+          onstr-segmented-change={(e: CustomEvent<{ value: string }>) =>
+            setScheme(parseColorScheme(e.detail.value))
+          }
+        />
       </header>
       {testMode && (
         <div className="banner" role="status">

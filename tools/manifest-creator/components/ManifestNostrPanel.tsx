@@ -21,6 +21,12 @@ interface ManifestNostrPanelProps {
 
 type StatusMessage = { type: 'success' | 'error'; text: string } | null;
 type PanelTab = 'publish' | 'my' | 'browse';
+const PANEL_TABS: readonly PanelTab[] = ['publish', 'my', 'browse'];
+const TAB_LABELS: Record<PanelTab, string> = {
+  publish: 'Publish',
+  my: 'My Manifests',
+  browse: 'Browse All',
+};
 
 const StatusBanner = ({ status }: { status: StatusMessage }) => {
   if (!status) return null;
@@ -171,6 +177,7 @@ export function ManifestNostrPanel({
   const [currentPubkey, setCurrentPubkey] = useState<string | undefined>();
 
   useEffect(() => {
+    void import('@stufftr/ui/web/tabs');
     const getPubkey = async () => {
       try {
         const { getPublicKey } = await import('@stufftr/signer');
@@ -288,19 +295,18 @@ export function ManifestNostrPanel({
   return (
     <div style={styles.panel}>
       <h2 style={styles.panelTitle}>🌐 Nostr Manifests (NIP-78)</h2>
-      <div style={styles.tabs}>
-        {(['publish', 'my', 'browse'] as PanelTab[]).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            style={activeTab === tab ? styles.activeTab : styles.tab}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tab === 'publish' ? 'Publish' : tab === 'my' ? 'My Manifests' : 'Browse All'}
-          </button>
+      <str-tabs
+        selected={activeTab}
+        onstr-select={(e: CustomEvent<{ selected: string }>) =>
+          setActiveTab(PANEL_TABS.find((tab) => tab === e.detail.selected) ?? 'publish')
+        }
+      >
+        {PANEL_TABS.map((tab) => (
+          <str-tab key={tab} tab-id={tab} label={TAB_LABELS[tab]}>
+            {activeTab === tab && activeTabContent}
+          </str-tab>
         ))}
-      </div>
-      {activeTabContent}
+      </str-tabs>
     </div>
   );
 }
