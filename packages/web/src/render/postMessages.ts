@@ -6,6 +6,7 @@
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 // The composer's outbox text, until <str-post-composer> is removed and it moves here (#698)
 import { DEFAULT_COMPOSER_MESSAGES } from '../composerMessages';
+import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from '../replyTargetMessages';
 
 export interface PostMessages {
   publish: string;
@@ -31,6 +32,10 @@ export interface PostMessages {
   saveDraft: string;
   draftSaved: string;
   signInToSave: string;
+  /** The publish format picker's label */
+  publishAs: string;
+  /** The reply context panel (`show-reply-target`) */
+  replyTarget: ReplyTargetMessages;
 }
 
 const what: Record<EventStandardsIssue['code'], (at: string) => string> = {
@@ -56,4 +61,6 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   saveDraft: DEFAULT_COMPOSER_MESSAGES.saveDraft,
   draftSaved: DEFAULT_COMPOSER_MESSAGES.draftSaved,
   signInToSave: DEFAULT_COMPOSER_MESSAGES.signInToPublish,
+  publishAs: 'Publish as',
+  replyTarget: DEFAULT_REPLY_TARGET_MESSAGES,
 };

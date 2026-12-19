@@ -1,34 +1,28 @@
 'use client';
 
-import { coordinateEvents } from '@stufftr/manifest/coordinator';
+import type { Envelope } from '@stufftr/manifest/envelope';
 import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { prepareFormData } from '@stufftr/plugins/attached';
-import { getField } from '@stufftr/plugins/fields';
 import { manifestPostsFilter } from '@stufftr/posts';
 import {
   NostrPostFeed,
   type NostrPostFeedRef,
   NostrPostOutbox,
   type OutboxItem,
-  openDraft,
   type SignedEvent,
+  StrPost,
 } from '@stufftr/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import type { StrPostForm } from '@stufftr/web/post';
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { registerEntityManifests } from '../lib/entityManifests';
-import { cacheEvents, loadCachedEvents } from './previewPaneHelpers';
+import { cacheEvents, liveEvents, loadCachedEvents } from './previewPaneHelpers';
 import { styles } from './previewPaneStyles';
-
-interface NostrPostComposerElement extends HTMLElement {
-  manifest: NostrPostManifest;
-  manifestRef?: string;
-  pubkey?: string;
-  prefill?: Record<string, unknown>;
-  dTag?: string;
-  draftId?: string;
-}
+import { openDraftIn, type Preview, usePreview } from './previewPost';
 
 interface PreviewPaneProps {
+  /** The manifest as written: the preview's StrPost draws it (its parents resolved as it loads) */
+  envelope: Envelope;
+  /** Its post, parents merged: what the live event preview and the feed read */
   manifest: NostrPostManifest;
   /** Optional `a` tag value referencing a manifest on Nostr */
   manifestRef?: string;
@@ -40,14 +34,51 @@ interface PreviewPaneProps {
 // Main component
 // ---------------------------------------------------------------------------
 
-export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: PreviewPaneProps) => {
+/** The preview's post, composed with the outbox and an editable reply context, once registered */
+function PreviewPost({
+  preview,
+  post,
+  onStateChange,
+  onPublished,
+}: {
+  preview: Preview | undefined;
+  post: RefObject<StrPostForm | null>;
+  onStateChange: (e: CustomEvent) => void;
+  onPublished: (e: CustomEvent) => void;
+}) {
+  if (!preview) return null;
+  return (
+    <StrPost
+      ref={post}
+      mode="compose"
+      postType={preview.ref}
+      values={preview.values}
+      onStateChange={onStateChange}
+      onPublished={onPublished}
+      drafts
+      schedule
+      uploadLater
+      editableReplyTarget
+    />
+  );
+}
+
+export const PreviewPane = ({
+  envelope,
+  manifest,
+  manifestRef,
+  isResolvingParents,
+}: PreviewPaneProps) => {
   const [activeTab, setActiveTab] = useState<'preview' | 'events'>('preview');
   const [publishedEvents, setPublishedEvents] = useState<SignedEvent[]>([]);
   const [isLoadingEvents, setIsLoadingEvents] = useState(false);
   const [currentPubkey, setCurrentPubkey] = useState<string>('');
   const [liveEventJson, setLiveEventJson] = useState<string>('');
   const [previewValidationErrors, setPreviewValidationErrors] = useState<string[]>([]);
-  const composerRef = useRef<NostrPostComposerElement>(null);
+  const composerRef = useRef<StrPostForm>(null);
+  // The values typed, kept when the manifest is edited and drawn again
+  const typed = useRef<Record<string, unknown>>({});
+  const preview = usePreview(envelope, typed);
   const feedRef = useRef<NostrPostFeedRef>(null);
   const manifestKinds = getManifestAvailableKinds(manifest);
   // The feed asks for this manifest's posts (its label), not every event of its kinds (#668)
@@ -87,11 +118,11 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
     void registerEntityManifests(manifest);
   }, [manifest]);
 
-  // Edit a draft from the outbox in the composer (its own manifest, if another)
+  // Edit a draft from the outbox in the preview (its own post type, if another)
   const editDraft = useCallback(async (item: OutboxItem) => {
     const composer = composerRef.current;
     if (!composer) return;
-    Object.assign(composer, await openDraft(item));
+    await openDraftIn(composer, item);
     setActiveTab('preview');
     composer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
@@ -147,96 +178,21 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
     cacheEvents(publishedEvents);
   }, [publishedEvents]);
 
-  // Listen to form changes on the composer for live event preview
-  useEffect(() => {
-    const composer = composerRef.current;
-    if (!composer) return;
+  // The live event preview, as the values are typed
+  const onStateChange = (e: CustomEvent) => {
+    const data = (e.detail as { state: { post?: Record<string, unknown> } }).state.post;
+    typed.current = { ...data };
+    const live = liveEvents(manifest, manifestRef, data);
+    if (live.json !== undefined) setLiveEventJson(live.json);
+    setPreviewValidationErrors(live.errors);
+  };
 
-    const handleFormChange = (e: Event) => {
-      const { formData: data } = (e as CustomEvent).detail;
-      if (!data || Object.keys(data).length === 0) {
-        setLiveEventJson('');
-        setPreviewValidationErrors([]);
-        return;
-      }
-
-      const enrichedData = prepareFormData(manifest, data);
-
-      const previewManifest: NostrPostManifest = {
-        ...manifest,
-        fields: manifest.fields.map((field) => ({ ...field, required: false })),
-      };
-
-      const result = coordinateEvents(previewManifest, enrichedData, {
-        pubkey: '<pubkey>',
-        createdAt: Math.floor(Date.now() / 1000),
-        manifestRef,
-        tagSerializer: (value, field) => {
-          const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
-          return plugin?.serializeValue?.(value, field);
-        },
-        extraTagsFn: (value, field) => {
-          const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
-          return plugin?.extraTags?.(value, field);
-        },
-      });
-
-      if (result.success) {
-        const previewEvents = result.data.events as SignedEvent[];
-        setLiveEventJson(JSON.stringify(previewEvents, null, 2));
-        setPreviewValidationErrors([]);
-        return;
-      }
-
-      const uniqueErrors = Array.from(
-        new Set(result.error.map((error) => `${error.field}: ${error.message}`))
-      );
-      setPreviewValidationErrors(uniqueErrors);
-    };
-
-    composer.addEventListener('str-post-form-change', handleFormChange);
-    return () => composer.removeEventListener('str-post-form-change', handleFormChange);
-  }, [manifest, manifestRef]);
-
-  const handlePublished = useCallback((eventDetail: unknown) => {
-    let events: SignedEvent[] = [];
-    if (Array.isArray(eventDetail)) {
-      events = eventDetail;
-    } else if (
-      eventDetail &&
-      typeof eventDetail === 'object' &&
-      'events' in eventDetail &&
-      Array.isArray((eventDetail as { events: unknown }).events)
-    ) {
-      events = (eventDetail as { events: SignedEvent[] }).events;
-    } else {
-      console.error('Unexpected event detail format:', eventDetail);
-      return;
-    }
+  const onPublished = (e: CustomEvent) => {
+    // StrPost's detail: the events published (none when publishing was refused)
+    const { events } = e.detail as { events: SignedEvent[] };
     setPublishedEvents((prev) => [...events, ...prev]);
     void feedRef.current?.refresh?.();
-  }, []);
-
-  // Sync manifest to composer element
-  useEffect(() => {
-    if (composerRef.current) {
-      composerRef.current.manifest = manifest;
-      composerRef.current.manifestRef = manifestRef;
-    }
-  }, [manifest, manifestRef]);
-
-  // The signed-in user, so the composer and its inputs (e.g. lists) don't ask the signer again
-  useEffect(() => {
-    if (composerRef.current) composerRef.current.pubkey = currentPubkey || undefined;
-  }, [currentPubkey]);
-
-  useEffect(() => {
-    const composer = composerRef.current;
-    if (!composer) return;
-    const handle = (e: Event) => handlePublished((e as CustomEvent).detail);
-    composer.addEventListener('str-post-published', handle);
-    return () => composer.removeEventListener('str-post-published', handle);
-  }, [handlePublished]);
+  };
 
   const clearEvents = () => {
     setPublishedEvents([]);
@@ -289,15 +245,11 @@ export const PreviewPane = ({ manifest, manifestRef, isResolvingParents }: Previ
       <div style={activeTab !== 'preview' ? styles.hidden : undefined}>
         <div className="composer-scroll">
           <h3 style={styles.feedHeader}>Composer</h3>
-          <str-post-composer
-            key={manifest.id}
-            ref={composerRef}
-            auto-publish
-            drafts
-            schedule
-            upload-later
-            show-reply-target
-            editable-reply-target
+          <PreviewPost
+            preview={preview}
+            post={composerRef}
+            onStateChange={onStateChange}
+            onPublished={onPublished}
           />
         </div>
 

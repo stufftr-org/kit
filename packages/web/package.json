@@ -64,6 +64,10 @@
       "types": "./dist/renderElements.d.ts",
       "import": "./dist/renderElements.js"
     },
+    "./post": {
+      "types": "./dist/render/postElement.d.ts",
+      "import": "./dist/render/postElement.js"
+    },
     "./dashboard-composer": {
       "types": "./dist/render/dashboardComposer.d.ts",
       "import": "./dist/render/dashboardComposer.js"

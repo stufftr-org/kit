@@ -30,6 +30,8 @@ const POST_EVENTS = {
   onStatus: 'str-post-status',
   onEditRequest: 'str-post-edit-request',
   onSuggestions: 'str-post-suggestions',
+  // Its values as they're typed (from the <str-render> drawing its post type)
+  onStateChange: 'str-state-change',
 } as const;
 export const StrPost: StrComponent<StrPostForm, typeof POST_EVENTS> = strComponent<
   StrPostForm,

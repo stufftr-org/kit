@@ -48,11 +48,14 @@ export type StrComponentProps<P, E extends Record<string, string>> = ElementProp
   EventHandlers<E> &
   StrComponentBaseProps;
 
-/** A wrapper as `strComponent` makes it */
+/** The element a wrapper's `ref` gets */
+type ElementOf<P> = P extends HTMLElement ? P : HTMLElement;
+
+/** A wrapper as `strComponent` makes it; its `ref` is the element */
 export type StrComponent<
   P,
   E extends Record<string, string> = Record<never, string>,
-> = ForwardRefExoticComponent<StrComponentProps<P, E> & RefAttributes<HTMLElement>>;
+> = ForwardRefExoticComponent<StrComponentProps<P, E> & RefAttributes<ElementOf<P>>>;
 
 const REACT_PROPS = new Set(['className', 'slot', 'id', 'style', 'children']);
 
@@ -68,10 +71,10 @@ export function strComponent<
   tagName: string,
   load: string | (() => Promise<unknown>),
   events: E = {} as E
-): ForwardRefExoticComponent<StrComponentProps<P, E> & RefAttributes<HTMLElement>> {
-  const component = forwardRef<HTMLElement, StrComponentProps<P, E>>((props, ref) => {
-    const element = useRef<HTMLElement>(null);
-    useImperativeHandle(ref, () => element.current as HTMLElement);
+): StrComponent<P, E> {
+  const component = forwardRef<ElementOf<P>, StrComponentProps<P, E>>((props, ref) => {
+    const element = useRef<ElementOf<P>>(null);
+    useImperativeHandle(ref, () => element.current as ElementOf<P>);
 
     useEffect(() => {
       void (typeof load === 'string' ? loadComponent(load) : load());
@@ -111,7 +114,5 @@ export function strComponent<
     );
   });
   component.displayName = tagName;
-  return component as ForwardRefExoticComponent<
-    StrComponentProps<P, E> & RefAttributes<HTMLElement>
-  >;
+  return component as StrComponent<P, E>;
 }

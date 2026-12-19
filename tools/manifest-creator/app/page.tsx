@@ -139,8 +139,13 @@ export default function Home() {
           </div>
           {post && isWikiManifest(post) ? (
             <WikiPreviewPanel manifest={post} manifestRef={manifestRef} />
-          ) : post ? (
-            <PreviewPane manifest={post} manifestRef={manifestRef} isResolvingParents={resolving} />
+          ) : post && written ? (
+            <PreviewPane
+              envelope={written}
+              manifest={post}
+              manifestRef={manifestRef}
+              isResolvingParents={resolving}
+            />
           ) : null}
         </div>
       </div>

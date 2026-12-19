@@ -93,6 +93,21 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     unregister();
   });
 
+  it('publishes an addressable post under its d-tag', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    requests.length = 0;
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      dTag: 'stufftr-support',
+      values: { rating: 3 },
+    });
+    await publish(inner);
+    expect(requests[0]?.dTag).toBe('stufftr-support');
+    el.remove();
+    unregister();
+  });
+
   it('publishes a reply with the event replied to', async () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     requests.length = 0;

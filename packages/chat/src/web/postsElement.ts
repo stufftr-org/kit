@@ -4,8 +4,8 @@
  * rows the app opens (`startChatHistory({ open })`). Parts: `error`, `button`.
  */
 
-import '@stufftr/web/composer';
-import '@stufftr/web/view';
+import '@stufftr/web/post';
+import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
@@ -20,6 +20,8 @@ import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 const spaces = new Map<string, GroupSpace>();
 
 const POSTS = [{ kinds: [1] }];
+/** What the group's composer writes: a kind 1 note */
+const COMPOSED = kindPostType(1).id;
 
 async function spaceOf(
   chat: Chat,
@@ -105,8 +107,8 @@ export class StrChatPosts extends StrElement {
         </button>`;
     }
     return html`<p>${m.postsAbout}</p>
-      <str-post-composer auto-publish hide-header .space=${this.conversation}></str-post-composer>
-      ${this._posts.length ? this._posts.map((event) => html`<str-post-view .event=${event}></str-post-view>`) : nothing}`;
+      <str-post-form .mode=${'compose'} .postType=${COMPOSED} .space=${this.conversation}></str-post-form>
+      ${this._posts.length ? this._posts.map((event) => html`<str-post-form .mode=${'view'} .event=${event}></str-post-form>`) : nothing}`;
   }
 }
 

@@ -1,5 +1,6 @@
 import { isDryRun } from '@stufftr/signer';
-import { addFilesToComposer, type NostrPostComposer } from '@stufftr/web';
+import { addFilesToComposer } from '@stufftr/web';
+import type { StrPostForm } from '@stufftr/web/post';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type GigDraft, unlinkedNames } from '../lib/ai';
 import { addressOf, type Duplicate, findDuplicates, previewEvent } from '../lib/draft';
@@ -112,7 +113,7 @@ function Preview({ draft }: { draft: GigDraft }) {
     <>
       <p className="str-hint">How it will look:</p>
       {preview.event ? (
-        <str-post-view manifest={GIG_MANIFEST} event={preview.event} />
+        <str-post-form mode="view" postType={GIG_MANIFEST.id} event={preview.event} hideMenu />
       ) : (
         <p className="str-hint">Preview: {preview.error}</p>
       )}
@@ -139,7 +140,7 @@ export function DraftReview({
 }) {
   const [published, setPublished] = useState<string>();
   const section = useRef<HTMLElement>(null);
-  const composer = useRef<NostrPostComposer>(null);
+  const composer = useRef<StrPostForm>(null);
   // Shown below the steps before it: brought into view (the key remounts it for each draft)
   useEffect(() => {
     section.current?.scrollIntoView({ behavior: 'smooth' });
@@ -153,8 +154,8 @@ export function DraftReview({
   }, [poster]);
   const onPublished = (e: CustomEvent) => {
     const event = (
-      e.detail as { kind: number; pubkey: string; tags: string[][] }[] | undefined
-    )?.[0];
+      e.detail as { events: { kind: number; pubkey: string; tags: string[][] }[] } | undefined
+    )?.events[0];
     setPublished(event && addressOf(event));
   };
   return (
@@ -175,16 +176,16 @@ export function DraftReview({
         </>
       )}
       <h3>{draft ? '4. Correct and publish' : 'Fill in the gig'}</h3>
-      <str-post-composer
+      <str-post-form
         ref={composer}
-        manifest={GIG_MANIFEST}
-        defaultFormatId={draft?.formatId}
-        prefill={draft?.formData ?? saved?.prefill ?? EMPTY_FORM}
+        mode="compose"
+        postType={GIG_MANIFEST.id}
+        format={draft?.formatId}
+        values={draft?.formData ?? saved?.prefill ?? EMPTY_FORM}
         draftId={saved?.draftId}
         drafts
         schedule
         uploadLater
-        autoPublish
         onstr-post-published={onPublished}
       />
       {published && (

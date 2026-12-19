@@ -1,5 +1,9 @@
 import type { NostrTag } from '@stufftr/core/nostr/event';
+import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { parseManifestATag } from '@stufftr/manifest/nip78';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { prepareFormData } from '@stufftr/plugins/attached';
+import { getField } from '@stufftr/plugins/fields';
 import type { SignedEvent } from '@stufftr/react';
 import { getDryRunEntries, moveLegacyKeys } from '@stufftr/signer';
 
@@ -127,3 +131,30 @@ export const groupEventPosts = (
 
 export const hasManifestATag = (event: SignedEvent): boolean =>
   event.tags.some((t) => t[0] === 'a' && parseManifestATag(t[1]) !== undefined);
+
+/**
+ * The events the values would make, for the live preview (required fields not yet asked), else
+ * what keeps them from it
+ */
+export function liveEvents(
+  manifest: NostrPostManifest,
+  manifestRef: string | undefined,
+  data: Record<string, unknown> | undefined
+): { json?: string; errors: string[] } {
+  if (!data || Object.keys(data).length === 0) return { json: '', errors: [] };
+  const previewManifest: NostrPostManifest = {
+    ...manifest,
+    fields: manifest.fields.map((field) => ({ ...field, required: false })),
+  };
+  const pluginOf = (uiPlugin?: string) => (uiPlugin ? getField(uiPlugin) : undefined);
+  const result = coordinateEvents(previewManifest, prepareFormData(manifest, data), {
+    pubkey: '<pubkey>',
+    createdAt: Math.floor(Date.now() / 1000),
+    manifestRef,
+    tagSerializer: (value, field) => pluginOf(field.uiPlugin)?.serializeValue?.(value, field),
+    extraTagsFn: (value, field) => pluginOf(field.uiPlugin)?.extraTags?.(value, field),
+  });
+  if (result.success) return { json: JSON.stringify(result.data.events, null, 2), errors: [] };
+  // The last events stay shown
+  return { errors: [...new Set(result.error.map((error) => `${error.field}: ${error.message}`))] };
+}

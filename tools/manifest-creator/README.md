@@ -117,12 +117,14 @@ A post type in the format:
 
 ## Integration
 
-Draw your manifest with `<str-render>` of `@stufftr/render`, or give its post to `<str-post-composer>` of `@stufftr/web`:
+Compose a post with your manifest in `StrPost` (`<str-post-form>` of `@stufftr/web`), by its address once published, or registered under its id:
 
 ```html
-<str-post-composer></str-post-composer>
+<str-post-form post-type="your-manifest-id"></str-post-form>
 <script type="module">
-  import { builtInPost } from "https://stufftr-org.github.io/kit/stufftr.js";
-  document.querySelector("str-post-composer").manifest = builtInPost(yourManifestJson);
+  import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
+  registerManifestAt(yourManifestJson.id, yourManifestJson);
 </script>
 ```
+
+The preview draws the manifest as written this way, with the outbox and an editable reply context.

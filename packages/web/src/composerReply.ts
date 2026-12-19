@@ -1,72 +1,45 @@
-/** The composer's reply context panel (the logic is `@stufftr/posts`' replies) */
+/** The reply context panel of `StrPost` and the composer (the logic is `@stufftr/posts`' replies) */
 
 import type { ReplyTarget } from '@stufftr/posts';
 import { html } from 'lit';
+import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from './replyTargetMessages';
+
+type TargetField = 'replyToEventId' | 'replyToPubkey' | 'rootEventId' | 'rootPubkey';
+const FIELDS: readonly TargetField[] = [
+  'replyToEventId',
+  'replyToPubkey',
+  'rootEventId',
+  'rootPubkey',
+];
 
 export const renderReplyTargetPanel = ({
   target,
   readonly,
   onUpdate,
+  messages: m = DEFAULT_REPLY_TARGET_MESSAGES,
 }: {
   target: ReplyTarget;
   readonly: boolean;
-  onUpdate: (field: keyof ReplyTarget, value: string) => void;
-}) => {
-  const label = readonly ? 'Reply Context' : 'Reply Context (editable)';
-
-  return html`
-    <div class="reply-target-panel str-card">
-      <div class="reply-target-title str-label">${label}</div>
-      <div class="reply-target-grid">
-        <label class="reply-target-field">
-          <span>Reply to event id</span>
+  onUpdate: (field: TargetField, value: string) => void;
+  messages?: ReplyTargetMessages;
+}) => html`
+  <div class="reply-target-panel str-card">
+    <div class="reply-target-title str-label">${readonly ? m.title : m.titleEditable}</div>
+    <div class="reply-target-grid">
+      ${FIELDS.map(
+        (field) => html`<label class="reply-target-field">
+          <span>${m[field]}</span>
           <input
             class="str-input"
             part="input"
             type="text"
-            .value=${target.replyToEventId ?? ''}
+            .value=${target[field] ?? ''}
             ?readonly=${readonly}
-            @input=${(e: Event) => onUpdate('replyToEventId', (e.target as HTMLInputElement).value)}
-            placeholder="Parent event id"
+            @input=${(e: Event) => onUpdate(field, (e.target as HTMLInputElement).value)}
+            placeholder=${m[`${field}Hint`]}
           />
-        </label>
-        <label class="reply-target-field">
-          <span>Reply to pubkey</span>
-          <input
-            class="str-input"
-            part="input"
-            type="text"
-            .value=${target.replyToPubkey ?? ''}
-            ?readonly=${readonly}
-            @input=${(e: Event) => onUpdate('replyToPubkey', (e.target as HTMLInputElement).value)}
-            placeholder="Parent author pubkey"
-          />
-        </label>
-        <label class="reply-target-field">
-          <span>Root event id</span>
-          <input
-            class="str-input"
-            part="input"
-            type="text"
-            .value=${target.rootEventId ?? ''}
-            ?readonly=${readonly}
-            @input=${(e: Event) => onUpdate('rootEventId', (e.target as HTMLInputElement).value)}
-            placeholder="Thread root event id"
-          />
-        </label>
-        <label class="reply-target-field">
-          <span>Root pubkey</span>
-          <input
-            class="str-input"
-            part="input"
-            type="text"
-            .value=${target.rootPubkey ?? ''}
-            ?readonly=${readonly}
-            @input=${(e: Event) => onUpdate('rootPubkey', (e.target as HTMLInputElement).value)}
-            placeholder="Thread root pubkey"
-          />
-        </label>
-      </div>
+        </label>`
+      )}
     </div>
-  `;
-};
+  </div>
+`;

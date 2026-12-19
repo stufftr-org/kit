@@ -1,6 +1,11 @@
 /** Wires the page: the CDN bundle is at the site's root, as for the other plain HTML examples */
 
-import { applyTheme, loadForRender, validateAndCoordinate } from '../../stufftr.js';
+import {
+  applyTheme,
+  loadForRender,
+  registerManifestAt,
+  validateAndCoordinate,
+} from '../../stufftr.js';
 import { DEFAULT_THEME, GIG, GIG_MANIFEST, SCENE, ZINE_THEME } from './data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -110,6 +115,8 @@ $('sample-post').event = unsigned({
 // ── 5. The gig ───────────────────────────────────────────────────────
 // The post type drawn by <str-render>; its post (the loader's) makes the event, as publishing would
 const gig = await loadForRender(GIG_MANIFEST);
+// The view below draws it by its id
+registerManifestAt(GIG_MANIFEST.id, GIG_MANIFEST);
 const gigForm = $('gig-form');
 gigForm.spec = gig.spec;
 gigForm.post = gig.post;
@@ -133,7 +140,6 @@ const showGig = (formData) => {
   const event = made.bundle.events[0];
   $('gig-content').textContent = event.content;
   $('gig-tags').textContent = event.tags.map((tag) => JSON.stringify(tag)).join('\n');
-  $('gig-view').manifest = gig.post;
   $('gig-view').event = unsigned(event);
 };
 gigForm.addEventListener('str-state-change', (e) => showGig(e.detail.state.post ?? {}));

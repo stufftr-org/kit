@@ -28,6 +28,7 @@ import { advancedMode } from '@stufftr/posts/browser';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from './baseComponent';
+import { composeFormStyles } from './composeFormStyles';
 import { type ComposerConsent, composerConsent, renderPublishConsent } from './composerConsent';
 import { composerDefaults as outboxDefaults } from './composerDefaults';
 import type { FieldRenderContext } from './composerField';
@@ -46,7 +47,7 @@ import { fetchManifestByATag, SIGNING_EVENT, type SignedEvent, type SigningDetai
 
 @customElement('str-post-composer')
 export class NostrPostComposer extends NostrPostElement {
-  static styles = [baseStyles, composerStyle];
+  static styles = [baseStyles, composerStyle, composeFormStyles];
 
   @property({ type: Object }) manifest?: NostrPostManifest;
 

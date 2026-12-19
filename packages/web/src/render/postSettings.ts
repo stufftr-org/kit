@@ -35,6 +35,8 @@ export interface PostPublishing {
   sendAt?: number;
   /** Publishes instead of the `<str-render>`'s publisher (e.g. as an update comment) */
   publisher?: Publisher;
+  /** The d-tag of an addressable event published (default: the edited event's) */
+  dTag?: string;
 }
 
 /**
@@ -57,6 +59,7 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
         'space',
         'sendAt',
         'publisher',
+        'dTag',
       ] as const) {
         if (found[key] === undefined && post[key] !== undefined)
           (found as Record<string, unknown>)[key] = post[key];
@@ -73,9 +76,10 @@ export function postSettings(post: PostPublishing | undefined): PublishSettings 
   if (!post) return {};
   const edited = post.mode === 'edit' ? post.event : undefined;
   const dTag =
-    edited && isAddressableKind(edited.kind)
+    post.dTag ??
+    (edited && isAddressableKind(edited.kind)
       ? edited.tags.find((tag) => tag[0] === 'd')?.[1]
-      : undefined;
+      : undefined);
   return {
     ...(post.format ? { format: post.format } : {}),
     ...(post.replyTo ? { replyTo: post.replyTo } : {}),

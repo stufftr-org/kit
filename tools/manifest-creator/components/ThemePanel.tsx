@@ -21,7 +21,7 @@ const applyPageCss = (css: string) => {
   if (!existing) document.head.append(style);
 };
 
-const EXAMPLE_PARTS = `str-post-view::part(card) {
+const EXAMPLE_PARTS = `str-post-form::part(card) {
   border-left: 4px solid var(--str-color-primary);
 }`;
 

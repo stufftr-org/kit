@@ -30,10 +30,12 @@ import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { composeFormStyles } from '../composeFormStyles';
 import { composerDefaults } from '../composerDefaults';
 import type { PostMenuMessages } from '../postMenuMessages';
 import type { PostCardMessages } from './postCard';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
+import { renderFormatPicker, renderReplyPart } from './postFormParts';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart } from './postPagePart';
 import { postStyles } from './postStyles';
@@ -68,11 +70,11 @@ const loadRenderer = (): Promise<unknown> =>
 
 @customElement('str-post-form')
 export class StrPostForm extends StrElement {
-  static override styles = [...strStyles, postStyles];
+  static override styles = [...strStyles, postStyles, composeFormStyles];
 
-  @property({ attribute: false }) mode: RenderMode = 'compose';
+  @property() mode: RenderMode = 'compose';
   /** A post type to load and draw (its manifest's address) */
-  @property() postType?: string;
+  @property({ attribute: 'post-type' }) postType?: string;
   /** In view mode, the post at this address (when nothing is placed inside) */
   @property() address?: string;
   /** In view mode, this event (instead of `address`); in edit mode, the event edited */
@@ -83,6 +85,11 @@ export class StrPostForm extends StrElement {
   @property({ attribute: false }) replyTo?: ReplyTarget;
   /** The private space to publish to ('' for everyone; default: a private post's when replying) */
   @property() space?: string;
+  /** Shows the reply context (`replyTo`) above the post; `editable-reply-target` lets it be edited */
+  @property({ type: Boolean, attribute: 'show-reply-target' }) showReplyTarget = false;
+  @property({ type: Boolean, attribute: 'editable-reply-target' }) editableReplyTarget = false;
+  /** The d-tag of the addressable event published (default: the edited event's; else new) */
+  @property({ attribute: 'd-tag' }) dTag?: string;
   /** Publishes the post's values instead of `publishPost` (as `<str-render>`'s `publisher`) */
   @property({ attribute: false }) publisher?: Publisher;
   /** Offer "Publish at": a timed post waits in the outbox */
@@ -216,6 +223,18 @@ export class StrPostForm extends StrElement {
     );
   }
 
+  /**
+   * Composing with no post type, event or fields inside: a kind 1 note, the composer's default.
+   * Never a `StrPost` a spec places (inside a `<str-render>`): its fields come as its children.
+   */
+  get _composesNote(): boolean {
+    const root = this.getRootNode();
+    const placed = root instanceof ShadowRoot && root.host.localName === 'str-render';
+    return (
+      !placed && this.mode !== 'view' && !this.postType && !this.event && this.children.length === 0
+    );
+  }
+
   override updated(changed: Map<string, unknown>): void {
     // The field frames inside read it (also those of a post page drawn inside this one)
     const was = (name: string) => changed.has(name) && changed.get(name) !== undefined;
@@ -254,7 +273,11 @@ export class StrPostForm extends StrElement {
   /** The post type to draw: `postType`; editing or composing from an `event`, the one it names */
   async _typeRef(): Promise<string | undefined> {
     if (this.postType) return this.postType;
-    if (!this.event || this.mode === 'view') return undefined;
+    if (this.mode === 'view') return undefined;
+    if (!this.event) {
+      if (!this._composesNote) return undefined;
+      return (await import('@stufftr/manifest/kindPostTypes')).kindPostType(1).id;
+    }
     const { postTypeFor } = await import('@stufftr/render/postAt');
     return postTypeFor(this.event);
   }
@@ -307,7 +330,8 @@ export class StrPostForm extends StrElement {
 
   override render() {
     if (this._isPage) return this._pagePart();
-    if (this.postType || (this.event && this.mode !== 'view')) return this._typePart();
+    if (this.postType || (this.event && this.mode !== 'view') || this._composesNote)
+      return this._typePart();
     return html`<div class="post" part="container">
       <slot></slot>
       ${this.mode === 'view' ? nothing : this._publishPart()}
@@ -322,7 +346,7 @@ export class StrPostForm extends StrElement {
     if (this._typeError)
       return html`<p class="str-message str-error" part="error">${this._typeError}</p>`;
     if (!this._type) return html`<p class="str-hint">${this._m.loading}</p>`;
-    return html`<str-render
+    return html`${renderReplyPart(this, this._m)}<str-render
       .spec=${this._type.spec}
       .post=${this._type.post}
       .output=${this._type.output}
@@ -358,6 +382,7 @@ export class StrPostForm extends StrElement {
           </p>`
           : nothing
       }
+      ${renderFormatPicker(this, this._m)}
       ${consent?.renderPostConsent(this) ?? nothing}
       ${parts?.sendAt ?? nothing}
       <div class="str-toolbar" part="actions">

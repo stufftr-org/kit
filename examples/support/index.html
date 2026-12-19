@@ -90,17 +90,17 @@
       <h2>WorldTrip's support page</h2>
       <p>
         The options of <a href="https://www.worldtrip.guide/support">worldtrip.guide/support</a>,
-        shown by <code>&lt;str-post-view&gt;</code> from values given here (nothing published).
+        shown by <code>StrPost</code> (<code>&lt;str-post-form&gt;</code>) from values given here (nothing published).
         Without an author, the Lightning address pays with a plain invoice, not a zap.
       </p>
-      <str-post-view id="worldtrip" class="inline" hide-menu></str-post-view>
+      <str-post-form id="worldtrip" class="inline" mode="view" post-type="support-v1" hide-menu></str-post-form>
     </section>
 
     <section>
       <h2>Behind a button</h2>
       <p><code>&lt;str-dialog-button&gt;</code> opens anything in a dialog, here the same page.</p>
       <str-dialog-button label="♥ Support WorldTrip" heading="Support WorldTrip">
-        <str-post-view id="worldtrip-dialog" class="inline" hide-menu></str-post-view>
+        <str-post-form id="worldtrip-dialog" class="inline" mode="view" post-type="support-v1" hide-menu></str-post-form>
       </str-dialog-button>
     </section>
 
@@ -109,7 +109,7 @@
       <p>
         Load a person's page by npub (<code>&lt;str-post-address&gt;</code>, d-tag
         <code>stufftr-support</code>, or <code>nostr-post-support</code> from before the rename). Signed in, set up or edit your own with
-        <code>&lt;str-post-composer&gt;</code> and this manifest.
+        <code>StrPost</code> and this manifest.
       </p>
       <div class="row">
         <input class="str-input" id="npub" placeholder="npub1…" aria-label="npub" />
@@ -117,7 +117,7 @@
         <button type="button" class="str-button str-filled" id="mine">Sign in: set up or edit mine</button>
       </div>
       <str-post-address id="by-npub" hidden></str-post-address>
-      <str-post-composer id="composer" auto-publish hide-header d-tag="stufftr-support" hidden></str-post-composer>
+      <str-post-form id="composer" post-type="support-v1" d-tag="stufftr-support" hidden></str-post-form>
     </section>
   </main>
 
@@ -131,6 +131,7 @@
       encodeNpub,
       fetchEvents,
       getPublicKey,
+      registerManifestAt,
     } from '../../stufftr.js';
 
     // The support page's manifest: plain data, here inline (it can also be published and used
@@ -182,7 +183,8 @@
         },
       ],
     };
-    // The post as composers and views take it
+    // Posts name it by its id; the post page by address reads its post
+    registerManifestAt(SUPPORT_ENVELOPE.id, SUPPORT_ENVELOPE);
     const SUPPORT_MANIFEST = builtInPost(SUPPORT_ENVELOPE);
     const D_TAG = 'stufftr-support';
     // Pages saved before the rename (#648): still shown, until the person saves theirs again
@@ -208,16 +210,13 @@
       }),
     };
     for (const id of ['worldtrip', 'worldtrip-dialog']) {
-      const view = document.getElementById(id);
-      view.manifest = SUPPORT_MANIFEST;
-      view.event = worldtrip;
+      document.getElementById(id).event = worldtrip;
     }
 
     const byNpub = document.getElementById('by-npub');
     const composer = document.getElementById('composer');
     const input = document.getElementById('npub');
     byNpub.manifest = SUPPORT_MANIFEST;
-    composer.manifest = SUPPORT_MANIFEST;
 
     const pubkeyOf = (text) => {
       const value = text.trim().replace(/^nostr:/, '');
@@ -241,7 +240,6 @@
       input.value = encodeNpub(pubkey) ?? pubkey;
       await load(input.value);
       byNpub.editable = true;
-      composer.pubkey = pubkey;
       composer.hidden = false;
     });
     composer.addEventListener('str-post-published', () => {

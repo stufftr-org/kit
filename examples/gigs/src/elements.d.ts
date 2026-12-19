@@ -22,7 +22,6 @@ type ElementProps<E extends HTMLElement> = Partial<Omit<E, keyof HTMLElement>> &
 type Tags =
   | 'str-calendar-agenda'
   | 'str-calendar-event'
-  | 'str-post-composer'
   | 'str-post-feed'
   | 'str-post-install'
   | 'str-post-form'
@@ -32,7 +31,6 @@ type Tags =
   | 'str-post-storage'
   | 'str-post-sync'
   | 'str-post-update'
-  | 'str-post-view'
   | 'str-wiki-composer'
   | 'str-wiki-view'
   | 'str-embed';

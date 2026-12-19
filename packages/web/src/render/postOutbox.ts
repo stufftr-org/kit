@@ -20,6 +20,7 @@ export interface OutboxPost extends HTMLElement {
   draftId?: string;
   sendAt?: number;
   postType?: string;
+  dTag?: string;
   _m: PostMessages;
   _busy: boolean;
 }
@@ -117,8 +118,9 @@ function menuComposer(post: OutboxPost) {
     set draftId(id: string | undefined) {
       for (const p of around) p.draftId = id;
     },
-    set dTag(_value: string | undefined) {
-      // A draft of an edited post: StrPost edits an `event`
+    set dTag(value: string | undefined) {
+      // A draft of an addressable post: published under its d-tag again
+      if (outer) outer.dTag = value;
     },
     restart: (values?: Record<string, unknown>) => restartPost(post, values),
   };

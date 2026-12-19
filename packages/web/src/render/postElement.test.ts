@@ -278,6 +278,8 @@ describe('<str-post-form> standards warnings', () => {
   it('lists what the values would publish that the NIPs don’t define, above Publish', async () => {
     const form = document.createElement('str-post-form') as StrPostForm;
     form.mode = 'compose';
+    // A field placed inside (an empty one composes a note)
+    form.append(document.createElement('span'));
     document.body.append(form);
     form.standardsWarnings = [{ code: 'standard-tag', at: 'venue', nip: 'NIP-10' }];
     await form.updateComplete;
