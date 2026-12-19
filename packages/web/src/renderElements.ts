@@ -3,11 +3,7 @@
  * components (#692); by default with the registered ones (#693)
  */
 
-import { registryLookup } from '@stufftr/render/registry';
-import { setDefaultLookup } from './render/lookup';
-
-// <str-render> draws the registered components unless given its own `components`
-setDefaultLookup(registryLookup);
+// <str-render> draws the registered components unless given its own `components` (./render/lookup)
 
 export { AGGREGATE_DELAY, StrAggregate } from './render/aggregateElement';
 export { type AggregateMessages, DEFAULT_AGGREGATE_MESSAGES } from './render/aggregateMessages';

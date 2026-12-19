@@ -36,10 +36,19 @@ import { POST_STATUS_EVENT, type PostStatusDetail } from './renderPost';
 /** What `<str-post-form>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
 
-/** `<str-render>` and `<str-compose-linked>`, loaded once, on first use */
+/**
+ * `<str-render>` and `<str-compose-linked>`, loaded once, on first use; with what a post type
+ * places wherever a post is drawn (a feed's card too, where no dashboard components are
+ * registered): StrPost, StrDashboard, StrAggregate and the built-in fields
+ */
 let renderer: Promise<unknown> | undefined;
 const loadRenderer = (): Promise<unknown> =>
-  (renderer ??= Promise.all([import('./renderElement'), import('./composeLinked')]));
+  (renderer ??= Promise.all([
+    import('./renderElement'),
+    import('./composeLinked'),
+    import('./renderLoaders'),
+    import('../builtInFields'),
+  ]));
 
 @customElement('str-post-form')
 export class StrPostForm extends StrElement {
