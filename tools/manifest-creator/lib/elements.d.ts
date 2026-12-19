@@ -8,6 +8,7 @@
 import type {} from '@stufftr/ui/web/copy';
 import type {} from '@stufftr/ui/web/segmented';
 import type {} from '@stufftr/ui/web/tabs';
+import type {} from '@stufftr/ui/web/theme-editor';
 import type { HTMLAttributes, Key, Ref } from 'react';
 
 type ElementProps<E extends HTMLElement> = Partial<Omit<E, keyof HTMLElement>> &
@@ -17,7 +18,7 @@ type ElementProps<E extends HTMLElement> = Partial<Omit<E, keyof HTMLElement>> &
     [event: `on${string}-${string}`]: ((event: CustomEvent) => void) | undefined;
   };
 
-type Tags = 'str-copy' | 'str-segmented' | 'str-tabs' | 'str-tab';
+type Tags = 'str-copy' | 'str-segmented' | 'str-tabs' | 'str-tab' | 'str-theme-editor';
 
 type UiElements = { [Tag in Tags]: ElementProps<HTMLElementTagNameMap[Tag]> };
 

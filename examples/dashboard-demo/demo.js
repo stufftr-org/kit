@@ -1,11 +1,6 @@
 /** Wires the page: the CDN bundle is at the site's root, as for the other plain HTML examples */
 
-import {
-  applyTheme,
-  loadForRender,
-  registerManifestAt,
-  validateAndCoordinate,
-} from '../../stufftr.js';
+import { loadForRender, registerManifestAt, validateAndCoordinate } from '../../stufftr.js';
 import { DEFAULT_THEME, GIG, GIG_MANIFEST, SCENE, ZINE_THEME } from './data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -74,36 +69,13 @@ for (const type of ['str-select', 'str-change', 'str-toggle', 'str-resize', 'str
 }
 
 // ── 4. The theme ─────────────────────────────────────────────────────
-const form = $('theme-form');
-let theme = DEFAULT_THEME;
-let removeTheme;
-
-const useTheme = (next) => {
-  theme = next;
-  removeTheme?.();
-  removeTheme = applyTheme(theme);
-  for (const name of ['design', 'scheme', 'font', 'roundness', 'elevation']) {
-    form.elements[name].value = theme[name];
-  }
-  form.elements.primary.value = theme.seeds.primary;
-  $('theme-json').textContent = json(theme);
-};
-form.addEventListener('input', () => {
-  const { design, scheme, font, primary, roundness, elevation } = form.elements;
-  useTheme({
-    ...theme,
-    design: design.value,
-    scheme: scheme.value,
-    font: font.value,
-    seeds: { ...theme.seeds, primary: primary.value },
-    roundness: Number(roundness.value),
-    elevation: Number(elevation.value),
-  });
-});
-form.addEventListener('submit', (e) => e.preventDefault());
-$('preset-zine').addEventListener('click', () => useTheme(ZINE_THEME));
-$('preset-default').addEventListener('click', () => useTheme(DEFAULT_THEME));
-useTheme(DEFAULT_THEME);
+// The editor puts the theme on the page itself (`apply`); a site would keep `e.detail.theme`
+const themeEditor = $('theme-editor');
+themeEditor.presets = [
+  { label: 'Zine', theme: ZINE_THEME },
+  { label: 'Default', theme: DEFAULT_THEME },
+];
+themeEditor.theme = DEFAULT_THEME;
 
 $('sample-post').event = unsigned({
   kind: 1,

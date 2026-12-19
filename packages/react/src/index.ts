@@ -42,6 +42,7 @@ export {
   StrSplit,
   StrTab,
   StrTabs,
+  StrThemeEditor,
   type StrComponentBaseProps,
   type StrComponentProps,
   strComponent,

@@ -23,6 +23,7 @@ export {
   StrSplit,
   StrTab,
   StrTabs,
+  StrThemeEditor,
 } from './strComponents';
 export {
   type StrComponentBaseProps,

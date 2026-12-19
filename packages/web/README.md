@@ -5,7 +5,7 @@ Their logic is in the framework-free packages below it (`@stufftr/posts`, `@stuf
 
 ## Rendering a spec: `@stufftr/web/render`
 
-`<str-render>` draws a json-render spec (`@stufftr/render`'s runtime, catalog and checks) with the registered components; `@stufftr/web/components` registers `StrPost`, `StrDashboard` and `StrAggregate` with their elements, each loaded where a spec places one.
+`<str-render>` draws a json-render spec (`@stufftr/render`'s runtime, catalog and checks) with the registered components; `@stufftr/web/components` registers `StrPost`, `StrDashboard` and `StrAggregate` with their elements, and `@stufftr/ui`'s layout and controls (`StrSplit`, `StrTabs`, `StrGrid`, `StrDrawer`, `StrButton`, `StrCombo`, `StrDatePicker`) and theme editor (`StrThemeEditor`), each loaded where a spec places one.
 
 ### `<str-render>`
 

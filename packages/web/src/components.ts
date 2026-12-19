@@ -147,6 +147,58 @@ registerComponent({
   events: { value: 'str-change' },
 });
 
+// ── Settings ─────────────────────────────────────────────────────────
+
+const hexColor = { type: 'string', pattern: '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$' };
+const seeds = object({
+  primary: hexColor,
+  secondary: hexColor,
+  tertiary: hexColor,
+  surface: hexColor,
+  gray: hexColor,
+});
+/** A theme (`StrTheme` of `@stufftr/ui`); the element checks it again (`parseTheme`) */
+const theme = {
+  ...object({
+    design: { enum: ['material', 'fluent', 'bootstrap', 'indigo'] },
+    scheme: { enum: ['light', 'dark', 'auto'] },
+    seeds,
+    darkSeeds: seeds,
+    font: text,
+    fontSize: { type: 'number', minimum: 10, maximum: 24 },
+    roundness: { type: 'number', minimum: 0, maximum: 1 },
+    elevation: { type: 'number', minimum: 0, maximum: 3 },
+    size: { enum: ['small', 'medium', 'large'] },
+    spacing: { type: 'number', minimum: 0.5, maximum: 2 },
+    parts: {
+      type: 'object',
+      description:
+        'CSS of parts by element (`*`: every one): {"str-post-form": {"media": {"filter": "grayscale(1)"}}}',
+      additionalProperties: {
+        type: 'object',
+        additionalProperties: { type: 'object', additionalProperties: text },
+      },
+    },
+  }),
+  description: 'A theme: design system, light or dark, seed colors, font, roundness, …',
+};
+
+registerComponent({
+  id: 'str-theme-editor',
+  tagName: 'str-theme-editor',
+  load: () => import('@stufftr/ui/web/theme-editor'),
+  // E.g. on a settings page: the theme it edits goes to the page's state, the page keeps it
+  input: strictInput({
+    theme,
+    presets: { type: 'array', items: object({ label: text, theme }, ['label', 'theme']) },
+    fonts: texts,
+    apply: { ...flag, description: 'Puts the theme on the page while the editor is on it' },
+    hideCode: { ...flag, description: 'Leaves out the theme as JSON and CSS' },
+  }),
+  output: object({ theme }),
+  events: { theme: 'str-theme-change' },
+});
+
 // ── Posts ────────────────────────────────────────────────────────────
 
 const manifest = { type: 'string', description: "A published manifest's address (30078:…)" };

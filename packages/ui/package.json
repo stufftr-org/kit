@@ -106,6 +106,10 @@
       "types": "./dist/web/applyTheme.d.ts",
       "import": "./dist/web/applyTheme.js"
     },
+    "./web/theme-editor": {
+      "types": "./dist/web/themeEditor.d.ts",
+      "import": "./dist/web/themeEditor.js"
+    },
     "./tokens.css": "./dist/tokens.css",
     "./ui.css": "./dist/ui.css",
     "./web/tab": {

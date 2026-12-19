@@ -1,58 +1,30 @@
 'use client';
 
 /**
- * Theme: try @stufftr/ui's customization live on the previews, and copy the CSS.
- * The three levels: tokens (a few variables), ::part() rules, and registerStyles overrides.
+ * Theme: try @stufftr/ui's customization live on the previews, and copy it.
+ * A theme (`<str-theme-editor>`: tokens, and parts in its JSON), then what no theme can carry:
+ * a full override (registerStyles) and unstyled components.
  * Below them, every shared primitive, as the visual reference.
  */
 
-import { overridesCss, registerStyles, unstyled } from '@stufftr/ui';
+import { registerStyles, unstyled } from '@stufftr/ui';
 import { useEffect, useState } from 'react';
-
-const DEFAULTS = { primary: '#4f46e5', fontSize: 14, radius: 8 };
-
-const STYLE_ID = 'manifest-creator-theme';
-
-/** Put the page CSS in a <style> of its own, replacing the previous one */
-const applyPageCss = (css: string) => {
-  const existing = document.getElementById(STYLE_ID);
-  const style = existing ?? Object.assign(document.createElement('style'), { id: STYLE_ID });
-  style.textContent = css;
-  if (!existing) document.head.append(style);
-};
-
-const EXAMPLE_PARTS = `str-post-form::part(card) {
-  border-left: 4px solid var(--str-color-primary);
-}`;
+import { useDefined } from '../lib/useDefined';
 
 const EXAMPLE_OVERRIDE = `.str-button {
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }`;
 
+const loadThemeEditor = () => import('@stufftr/ui/web/theme-editor');
+
 export function ThemePanel() {
-  const [primary, setPrimary] = useState<string | undefined>();
-  const [fontSize, setFontSize] = useState(DEFAULTS.fontSize);
-  const [radius, setRadius] = useState(DEFAULTS.radius);
-  const [parts, setParts] = useState('');
+  const defined = useDefined(loadThemeEditor);
   const [override, setOverride] = useState('');
   const [bare, setBare] = useState(false);
 
-  const tokens = overridesCss({
-    color: primary ? { primary } : undefined,
-    fontSize: fontSize === DEFAULTS.fontSize ? undefined : fontSize,
-    radius: radius === DEFAULTS.radius ? undefined : radius,
-  });
-  const pageCss = [tokens, parts.trim()].filter(Boolean).join('\n');
-
-  useEffect(() => void import('@stufftr/ui/web/copy'), []);
-  useEffect(() => applyPageCss(pageCss), [pageCss]);
   useEffect(() => (override.trim() ? registerStyles('*', override) : undefined), [override]);
   useEffect(() => (bare ? unstyled() : undefined), [bare]);
-
-  const all = [pageCss, override.trim() && `/* registerStyles('*', …) */\n${override}`]
-    .filter(Boolean)
-    .join('\n\n');
 
   return (
     <details className="str-card str-outlined theme-panel">
@@ -62,70 +34,12 @@ export function ThemePanel() {
       </p>
 
       <section className="theme-level">
-        <h3 className="str-label">1. Tokens</h3>
-        <div className="str-toolbar">
-          <label className="str-field theme-control">
-            <span className="str-label">Primary color</span>
-            <input
-              type="color"
-              value={primary ?? DEFAULTS.primary}
-              onChange={(e) => setPrimary(e.target.value)}
-            />
-          </label>
-          <label className="str-field theme-control">
-            <span className="str-label">Font size: {fontSize}px</span>
-            <input
-              type="range"
-              min={12}
-              max={18}
-              value={fontSize}
-              onChange={(e) => setFontSize(Number(e.target.value))}
-            />
-          </label>
-          <label className="str-field theme-control">
-            <span className="str-label">Corner radius: {radius}px</span>
-            <input
-              type="range"
-              min={0}
-              max={20}
-              value={radius}
-              onChange={(e) => setRadius(Number(e.target.value))}
-            />
-          </label>
-          <button
-            type="button"
-            className="str-button str-text str-small"
-            onClick={() => {
-              setPrimary(undefined);
-              setFontSize(DEFAULTS.fontSize);
-              setRadius(DEFAULTS.radius);
-            }}
-          >
-            Reset
-          </button>
-        </div>
+        <h3 className="str-label">1. Theme (tokens, and parts in its JSON)</h3>
+        {defined ? <str-theme-editor apply /> : null}
       </section>
 
       <section className="theme-level">
-        <h3 className="str-label">2. Parts</h3>
-        <textarea
-          className="str-input theme-code"
-          rows={3}
-          placeholder={EXAMPLE_PARTS}
-          value={parts}
-          onChange={(e) => setParts(e.target.value)}
-        />
-        <button
-          type="button"
-          className="str-button str-text str-small"
-          onClick={() => setParts(EXAMPLE_PARTS)}
-        >
-          Try the example
-        </button>
-      </section>
-
-      <section className="theme-level">
-        <h3 className="str-label">3. Full override (registerStyles)</h3>
+        <h3 className="str-label">2. Full override (registerStyles)</h3>
         <textarea
           className="str-input theme-code"
           rows={3}
@@ -146,15 +60,6 @@ export function ThemePanel() {
             Unstyled components
           </label>
         </div>
-      </section>
-
-      <section className="theme-level">
-        <div className="str-toolbar">
-          <h3 className="str-label">Your CSS</h3>
-          <span className="str-spacer" />
-          <str-copy text={all} />
-        </div>
-        <pre className="theme-code theme-output">{pageCss || '/* Change a setting above */'}</pre>
       </section>
 
       <section className="theme-level">

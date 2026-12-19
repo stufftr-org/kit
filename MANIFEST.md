@@ -1002,6 +1002,8 @@ It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were n
   The host app's lock (`/host/lockFilters`) wins over the manifest's `lockFilters`.
 - **Cards side by side** are a `StrGrid`: its children in responsive columns, each drawn as a card (format 2's `view.layout: "cards"`), e.g. a support page's ways to pay and links under its intro.
 - **Tabs** are `StrTabs` with `StrTab` children (`label`, `icon`, `disabled`); each tab can have `visible` and be changed by `extends`; `selected` is the shown tab's element id.
+- **A theme editor** is a `StrThemeEditor` (`<str-theme-editor>` of `@stufftr/ui`), e.g. on a settings page: `theme` (a [theme](packages/ui/README.md#themes): `design`, `scheme`, `seeds`, `darkSeeds`, `font`, `fontSize`, `roundness`, `elevation`, `size`, `spacing`, `parts`), `presets` (`{ label, theme }`), `fonts`, `apply` (the theme on the page while the editor is, as a live preview) and `hideCode` (no JSON and CSS to copy).
+  Its output `theme` changes on `str-theme-change`: bind it to the page's state (`$bindState`) and let the app keep it.
 - **`StrDashboard`** places another page by its address (`src`); `StrPost` places a post type (`postType`), or one post by its `address` ([the page](#lists-on-an-entity-page)).
 
 A page is published as kind 30078 with the `d` tag `stufftr:<id>` and the label `dashboard` (see [which manifest](#which-manifest-an-event-was-made-with)).

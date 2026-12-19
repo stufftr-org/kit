@@ -31,6 +31,7 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
 | `@stufftr/ui/web/combo` | `<str-combo>`: one or more options, found by typing. |
 | `@stufftr/ui/web/theme` | `applyTheme(theme, target?)`: a [theme](#themes) on the page or a part of it. |
+| `@stufftr/ui/web/theme-editor` | `<str-theme-editor>`: edits a [theme](#themes), copies it as JSON and CSS, `apply` shows it live on the page; fires `str-theme-change` (`{ theme }`). |
 | `@stufftr/ui/tokens.css` | The tokens, for any page. |
 | `@stufftr/ui/ui.css` | Tokens and primitives, for apps and plain HTML. |
 
@@ -132,6 +133,13 @@ const remove = applyTheme({
 `applyTheme(theme, element)` themes only that element and what's in it.
 Error, warning, success and info colors stay fixed.
 A theme may come from anyone: `parseTheme(value)` keeps only valid values (hex colors, font names, numbers in range, part styles that can't load files or move over the page), and `applyTheme` and `themeCss(theme, selector?)` (the same as CSS text, e.g. for a server) check it themselves.
+
+Editing a theme, for an editor in any UI library (`<str-theme-editor>` is one), with pure functions that return checked themes:
+
+- `themeControls(theme)`: the values its controls show, the defaults (`themeDefaults`) where the theme has none, seeds as `#rrggbb`.
+- `setThemeValue(theme, key, value)` (`design`, `scheme`, `font`, `fontSize`, `roundness`, `elevation`, `size`, `spacing`; `''` or `undefined` takes it out), `setThemeSeed(theme, name, color)`.
+- `themeJson(theme)` and `parseThemeJson(text)` (`{ ok: true, theme }`, or `{ ok: false, error: 'json' | 'object' }`): the theme as JSON text and back.
+- `themeFonts`: a few font family lists to offer.
 
 ### Locale
 
@@ -458,6 +466,25 @@ html`<str-segmented label="Theme" value="light"
 - Fires `str-segmented-change` (`{ value }`) when the user picks another option.
 - Parts: `container`, `button` (each option).
 - No text of its own: the labels come from the caller.
+
+### `<str-theme-editor>` (`@stufftr/ui/web/theme-editor`)
+
+```ts
+import '@stufftr/ui/web/theme-editor';
+
+html`<str-theme-editor apply .theme=${saved}
+  .presets=${[{ label: 'Zine', theme: { design: 'bootstrap', roundness: 0 } }]}
+  @str-theme-change=${(e) => save(e.detail.theme)}></str-theme-editor>`;
+```
+
+- Edits a [theme](#themes): design system, light or dark (`<str-segmented>`: the app's, auto, light, dark), size, font (suggesting `.fonts`, default `themeFonts`), font size, roundness, shadows, spacing, the five seed colors, and the whole theme as JSON (for parts and dark seeds; text that isn't a theme shows an error and changes nothing).
+- `.theme` (`StrTheme`, default `{}`); `.presets` (`{ label, theme }`): a button each to start from; Reset clears the theme.
+- Copies the theme as JSON and as CSS (`themeCss`) with `<str-copy>`; `hide-code` leaves both out (e.g. a settings page for everyone).
+- `apply`: the theme is on the page (`applyTheme`) while the editor is, as a live preview; it comes off when the editor leaves the page, so the caller applies the kept theme itself.
+- Fires `str-theme-change` (`{ theme }`, checked) on each change; `.theme` follows it.
+- Parts: `container`, `actions` (the presets and Reset), `button`, `label`, `input`, `hint`, `error`, `content` (the CSS).
+- Messages: `ThemeEditorMessages` (`DEFAULT_THEME_EDITOR_MESSAGES`).
+- A dashboard places it as `StrThemeEditor` (registered by `@stufftr/web/components`).
 
 ### `<str-drop-zone>` (`@stufftr/ui/web/drop-zone`)
 

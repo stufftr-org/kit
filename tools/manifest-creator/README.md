@@ -18,7 +18,7 @@ A visual tool for creating and testing stufftr manifests.
 - 🔎 Wiki panel for entity manifests: find an entity, view it, edit it (from the newest or any older version) and publish it with your signer (or into the test log in test mode), browse its versions and find its reviews
 - 🌗 Light, dark or the system's theme (header switch), for the page and every component in it
 - 🔗 Embed panel: the post type as a snippet for any website, or as a page to share
-- 🖌️ Theme and styling panel: try the three levels of customization of `@stufftr/ui` live on the previews (tokens, `::part()` rules, `registerStyles` overrides, unstyled components), copy the CSS, and see every shared primitive in light and dark
+- 🖌️ Theme and styling panel: try the customization of `@stufftr/ui` live on the previews: a theme in `<str-theme-editor>` (design system, light or dark, colors, font, roundness, …, and `::part()` styles in its JSON; copy it as JSON or CSS), `registerStyles` overrides and unstyled components, and see every shared primitive in light and dark
 - 🗂️ Lists on an event's page: `StrFeed`, `StrGallery`, `StrAgenda`, `StrEntities` and `StrAggregate` elements after the fields, e.g. its reviews, photos and videos, gigs, or wiki entities of another type in a role, each with an optional "Add" button
 
 ## Usage

@@ -12,6 +12,7 @@ import type { StrGrid as StrGridElement } from '@stufftr/ui/web/grid';
 import type { StrSplit as StrSplitElement } from '@stufftr/ui/web/split';
 import type { StrTab as StrTabElement } from '@stufftr/ui/web/tab';
 import type { StrTabs as StrTabsElement } from '@stufftr/ui/web/tabs';
+import type { StrThemeEditor as StrThemeEditorElement } from '@stufftr/ui/web/theme-editor';
 import type {
   StrAggregate as StrAggregateElement,
   StrComposeLinked as StrComposeLinkedElement,
@@ -86,4 +87,10 @@ export const StrDatePicker = strComponent<StrDatePickerElement, { onChange: stri
   'str-date-picker',
   'str-date-picker',
   { onChange: 'str-change' }
+);
+/** Edits a theme (`StrTheme`); `onThemeChange` gets each change (`detail.theme`) */
+export const StrThemeEditor = strComponent<StrThemeEditorElement, { onThemeChange: string }>(
+  'str-theme-editor',
+  'str-theme-editor',
+  { onThemeChange: 'str-theme-change' }
 );

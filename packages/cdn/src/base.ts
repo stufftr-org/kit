@@ -31,7 +31,7 @@ import '@stufftr/local/web/relay-health';
 import '@stufftr/local/web/storage';
 // Shared components pages use directly: a button opening its content in a dialog, a ⋯ menu,
 // a confirmation, a one-value dialog, a copy button, a row of options, a panel beside its
-// button, a search's results under a text field
+// button, a search's results under a text field, a theme editor
 import '@stufftr/ui/web/confirm-dialog';
 import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/dialog-button';
@@ -40,6 +40,7 @@ import '@stufftr/ui/web/popover-panel';
 import '@stufftr/ui/web/prompt-dialog';
 import '@stufftr/ui/web/search-list';
 import '@stufftr/ui/web/segmented';
+import '@stufftr/ui/web/theme-editor';
 // Layout and controls; the library behind them loads when one is on the page (#645)
 import '@stufftr/ui/web/combo';
 import '@stufftr/ui/web/date-picker';
@@ -361,6 +362,7 @@ export {
   iconSvg,
   NP_ICON_VIEW_BOX,
   parseTheme,
+  parseThemeJson,
   primitivesCss,
   registerStyles,
   resolveTokens,
@@ -370,6 +372,7 @@ export {
   strIcons,
   strPart,
   themeCss,
+  themeJson,
   tokensCss,
   uiCss,
   unstyled,

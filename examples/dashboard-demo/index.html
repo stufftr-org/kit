@@ -92,39 +92,9 @@
 
     <section id="theme" aria-labelledby="theme-title">
       <h2 id="theme-title">4. Theme</h2>
-      <p>Applies to the whole page. Try <strong>Zine</strong>, then look at the dashboard above and the form below.</p>
+      <p>One <code>&lt;str-theme-editor&gt;</code>, applied to the whole page. Try <strong>Zine</strong>, then look at the dashboard above and the form below; copy the theme as JSON or CSS.</p>
       <div class="beside even">
-        <form id="theme-form" class="str-card str-outlined stack">
-          <div class="row">
-            <button type="button" class="str-button str-filled" id="preset-zine">Zine</button>
-            <button type="button" class="str-button" id="preset-default">Default</button>
-          </div>
-          <label class="str-field"><span class="str-label">Design system</span>
-            <select class="str-input" name="design">
-              <option value="material">Material</option>
-              <option value="fluent">Fluent</option>
-              <option value="bootstrap">Bootstrap</option>
-              <option value="indigo">Indigo</option>
-            </select></label>
-          <label class="str-field"><span class="str-label">Light or dark</span>
-            <select class="str-input" name="scheme">
-              <option value="auto">Auto (the system's)</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select></label>
-          <label class="str-field"><span class="str-label">Seed colour</span>
-            <input type="color" class="str-input" name="primary" /></label>
-          <label class="str-field"><span class="str-label">Font</span>
-            <select class="str-input" name="font">
-              <option value="system-ui, sans-serif">System</option>
-              <option value="Georgia, serif">Serif</option>
-              <option value="Courier New, Courier, monospace">Typewriter</option>
-            </select></label>
-          <label class="str-field"><span class="str-label">Roundness</span>
-            <input type="range" name="roundness" min="0" max="1" step="0.05" /></label>
-          <label class="str-field"><span class="str-label">Elevation</span>
-            <input type="range" name="elevation" min="0" max="3" step="0.25" /></label>
-        </form>
+        <str-theme-editor id="theme-editor" class="str-card str-outlined" apply></str-theme-editor>
         <div class="stack">
           <div class="str-card str-elevated stack">
             <div class="row">
@@ -137,10 +107,6 @@
             <str-combo id="combo-theme" label="Genre" single></str-combo>
           </div>
           <str-post-form id="sample-post" mode="view"></str-post-form>
-          <div>
-            <p class="str-label">The theme</p>
-            <pre id="theme-json"></pre>
-          </div>
         </div>
       </div>
     </section>

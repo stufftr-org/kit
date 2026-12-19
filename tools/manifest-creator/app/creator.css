@@ -65,21 +65,9 @@ body {
   align-self: stretch;
 }
 
-.theme-control {
-  min-width: 10rem;
-}
-
 .theme-code {
   font-family: var(--str-font-family-mono);
   font-size: var(--str-text-sm);
-}
-
-.theme-output {
-  margin: 0;
-  padding: var(--str-space-3);
-  border-radius: var(--str-radius-sm);
-  background: var(--str-color-surface-container-high);
-  white-space: pre-wrap;
 }
 
 input[type="range"],

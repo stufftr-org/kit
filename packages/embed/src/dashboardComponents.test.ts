@@ -35,6 +35,7 @@ describe('components for dashboards', () => {
         "str-split",
         "str-tab",
         "str-tabs",
+        "str-theme-editor",
         "str-wiki-header",
         "str-wiki-infobox",
         "str-wiki-links",

@@ -56,6 +56,18 @@ export {
   themeSizes,
 } from './theme';
 export {
+  parseThemeJson,
+  setThemeSeed,
+  setThemeValue,
+  type ThemeControls,
+  type ThemeJsonResult,
+  type ThemeValueKey,
+  themeControls,
+  themeDefaults,
+  themeFonts,
+  themeJson,
+} from './themeEdit';
+export {
   type AccentRole,
   accentRoles,
   type BaseColorRole,

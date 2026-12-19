@@ -57,10 +57,6 @@ h3 {
   height: 10rem;
 }
 
-#theme-form input[type="color"] {
-  height: 3rem;
-}
-
 pre {
   margin: 0 0 var(--str-space-3);
   padding: var(--str-space-3);
