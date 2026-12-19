@@ -162,4 +162,25 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     el.remove();
     unregister();
   });
+
+  it('keeps what the author typed when the post redraws', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, render } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      values: { rating: 3 },
+    });
+    const runtime = (
+      render as unknown as {
+        _runtime: { set(p: string, v: unknown): void; state(): { post: { rating: unknown } } };
+      }
+    )._runtime;
+    runtime.set('/post/rating', 5);
+    el.schedule = !el.schedule;
+    await el.updateComplete;
+    await settle();
+    expect(runtime.state().post.rating).toBe(5);
+    el.remove();
+    unregister();
+  });
 });

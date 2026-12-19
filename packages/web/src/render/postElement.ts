@@ -238,6 +238,10 @@ export class StrPostForm extends StrElement {
     }
     if (changed.has('postType') || changed.has('event') || changed.has('mode'))
       void this._loadType();
+    if (['values', 'event', '_type'].some((name) => changed.has(name))) {
+      const values = this._typeValues;
+      this._typeState = values ? { post: values } : undefined;
+    }
   }
 
   /** The post type to draw: `postType`; editing or composing from an `event`, the one it names */
@@ -267,6 +271,12 @@ export class StrPostForm extends StrElement {
     const post = this._type?.post;
     return this.event && post ? valuesFromEvents(post, [this.event]) : undefined;
   }
+
+  /**
+   * The state its `<str-render>` starts with: a new object only when the values do (a new `state`
+   * is written into the post's scope, over what the author typed)
+   */
+  _typeState?: { post: Record<string, unknown> };
 
   /** Loads the post (unless given) and its post type, then its view */
   async _loadPage(): Promise<void> {
@@ -310,7 +320,7 @@ export class StrPostForm extends StrElement {
       .post=${this._type.post}
       .output=${this._type.output}
       .host=${{ mode: this.mode }}
-      .state=${this._typeValues ? { post: this._typeValues } : undefined}
+      .state=${this._typeState}
     ></str-render>`;
   }
 
