@@ -57,4 +57,8 @@ The decisions were made on #690 and #691 and corrected after a critique on 2026-
 - Cards side by side are a `StrGrid` (`@stufftr/ui/web`), a layout element whose children are drawn as cards (#698, Q10).
 - In view mode a `StrPost` leaves out empty fields (`hideEmpty`, default on; Q13).
 - One element, `StrPost`, draws a post in compose, edit and view mode; the older composer, view and the wiki's composer and view are to be replaced by it, without aliases, and a component may say which posts it fits (`fits: { kinds }`, a `component-fit` warning elsewhere; Q11).
-- Points still open on #698 when this was written: how events without a post type, the card around a post's fields, the composer's other features and the React wrapper move into `StrPost` (Q14), and the wiki view's parts (Q12).
+- Every event has a spec: an event without a post type is drawn with its kind's (the standard ones registered by their packages, else a generic one per kind; Q14).
+- `StrPost` in view mode draws the card around a post's fields itself (author, menu, comments, reactions and the rest), which a manifest or the host can turn off in parts; its compose and edit mode take over the composer's properties and publishing; one React wrapper replaces the two (Q14).
+- A wiki page's article is a field drawn by a wiki component (`StrWikiArticle`), and its header, infobox, links and versions are components in its spec, registered by `@stufftr/wiki` (Q12, Q14).
+- A field is hidden where a post is shown with an app's own variant (`extends` and `visible: false`) or `StrPost`'s `hideFields` and a list's `itemHide`; it is still published (Q12).
+- Point still open on #698 when this was written: which package the post-drawing elements live in, given that `web`'s feeds and threads draw posts and `render` depends on `web` (Q15).
