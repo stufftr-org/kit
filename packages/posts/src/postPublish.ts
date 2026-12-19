@@ -17,6 +17,7 @@ import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import { publishWithHooks, signedInPubkey, validateAndCoordinate } from './publish';
 import { DEFAULT_PUBLISH_MESSAGES, type PublishMessages } from './publishMessages';
+import type { ReplyTarget } from './replies';
 import { extractPrefillFromEvent } from './updates';
 
 /** A post's values in its scope (`/post`), without the unset ones (`null`) */
@@ -51,6 +52,8 @@ export interface PublishRequest {
   dTag?: string;
   /** The manifest's address, for the `a` tag of the post's events */
   manifestRef?: string;
+  /** The event the post replies to, and its thread's root (`buildReplyTarget`) */
+  replyTo?: ReplyTarget;
   relays?: string[];
   /** The author's choices for actions that sign events, by step id */
   choices?: Record<string, boolean>;
@@ -126,6 +129,7 @@ export async function publishPost(request: PublishRequest): Promise<PublishOutco
       selectedFormatId: request.format ?? '',
       ...(request.manifestRef ? { manifestRef: request.manifestRef } : {}),
       ...(request.dTag ? { dTag: request.dTag } : {}),
+      ...request.replyTo,
       ...(request.advanced ? { advanced: true } : {}),
     });
   const first = coordinate(request.values);

@@ -12,13 +12,17 @@
  *   the post's card (`<str-post-card>`: author and time, actions, the ⋯ menu, source, linked posts,
  *   update comments and suggestions, raw data, Edit). With `thread`, its comments and reactions
  *   too (`<str-post-address thread>`, which draws the post this way);
- * - with `postType`, that post type's body, loaded and drawn in its own `<str-render>`.
+ * - with `postType`, that post type's body, loaded and drawn in its own `<str-render>`; in compose
+ *   or edit mode with an `event` and no `postType`, the post type the event names, else its kind's.
+ *   Its values: `values`, else the edited `event`'s. Publishing reads `format`, `replyTo`, `space`
+ *   and, editing an addressable event, its `d` tag (`postSettings`).
  */
 
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { type ReplyTarget, valuesFromEvents } from '@stufftr/posts';
 import type { RenderMode } from '@stufftr/render/components';
 import type { PostPage } from '@stufftr/render/postPage';
 import type { Spec } from '@stufftr/render/specTypes';
@@ -59,8 +63,14 @@ export class StrPostForm extends StrElement {
   @property() postType?: string;
   /** In view mode, the post at this address (when nothing is placed inside) */
   @property() address?: string;
-  /** In view mode, this event (instead of `address`) */
+  /** In view mode, this event (instead of `address`); in edit mode, the event edited */
   @property({ attribute: false }) event?: SignedEvent;
+  /** The `publishFormats` entry to publish (default: the first) */
+  @property() format?: string;
+  /** The event the post replies to and its thread's root (`buildReplyTarget` of `@stufftr/posts`) */
+  @property({ attribute: false }) replyTo?: ReplyTarget;
+  /** The private space to publish to ('' for everyone; default: a private post's when replying) */
+  @property() space?: string;
   /** In view mode, the post's versions as the app has them (instead of loading `address`) */
   @property({ attribute: false }) events?: SignedEvent[];
   /** The version shown (default the newest), e.g. the one a wiki's resolver picked */
@@ -172,25 +182,36 @@ export class StrPostForm extends StrElement {
       void this._loadPage();
       return;
     }
-    if (changed.has('postType') && this.postType && this.postType !== this._loadedType) {
-      this._loadedType = this.postType;
-      this._type = undefined;
-      this._typeError = undefined;
-      const wanted = this.postType;
-      void import('@stufftr/render/byAddress')
-        .then(({ loadManifestAt }) => loadManifestAt(wanted, this.relays))
-        .then(
-          (loaded) => {
-            if (this.postType !== wanted) return;
-            if (loaded.spec)
-              this._type = { spec: loaded.spec, post: loaded.post, output: loaded.output };
-            else this._typeError = this._m.typeNotLoaded;
-          },
-          () => {
-            if (this.postType === wanted) this._typeError = this._m.typeNotLoaded;
-          }
-        );
-    }
+    if (changed.has('postType') || changed.has('event') || changed.has('mode'))
+      void this._loadType();
+  }
+
+  /** The post type to draw: `postType`; editing or composing from an `event`, the one it names */
+  async _typeRef(): Promise<string | undefined> {
+    if (this.postType) return this.postType;
+    if (!this.event || this.mode === 'view') return undefined;
+    const { postTypeFor } = await import('@stufftr/render/postAt');
+    return postTypeFor(this.event);
+  }
+
+  async _loadType(): Promise<void> {
+    const wanted = await this._typeRef();
+    if (!wanted || wanted === this._loadedType) return;
+    this._loadedType = wanted;
+    this._type = undefined;
+    this._typeError = undefined;
+    const { loadManifestAt } = await import('@stufftr/render/byAddress');
+    const loaded = await loadManifestAt(wanted, this.relays).catch(() => undefined);
+    if (this._loadedType !== wanted) return;
+    if (loaded?.spec) this._type = { spec: loaded.spec, post: loaded.post, output: loaded.output };
+    else this._typeError = this._m.typeNotLoaded;
+  }
+
+  /** The values the post type is drawn with: given, else the edited event's */
+  get _typeValues(): Record<string, unknown> | undefined {
+    if (this.values) return this.values;
+    const post = this._type?.post;
+    return this.event && post ? valuesFromEvents(post, [this.event]) : undefined;
   }
 
   /** Loads the post (unless given) and its post type, then its view */
@@ -215,7 +236,7 @@ export class StrPostForm extends StrElement {
 
   override render() {
     if (this._isPage) return this._pagePart();
-    if (this.postType) return this._typePart();
+    if (this.postType || (this.event && this.mode !== 'view')) return this._typePart();
     return html`<div class="post" part="container">
       <slot></slot>
       ${this.mode === 'view' ? nothing : this._publishPart()}
@@ -235,6 +256,7 @@ export class StrPostForm extends StrElement {
       .post=${this._type.post}
       .output=${this._type.output}
       .host=${{ mode: this.mode }}
+      .state=${this._typeValues ? { post: this._typeValues } : undefined}
     ></str-render>`;
   }
 

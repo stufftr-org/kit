@@ -38,7 +38,7 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 
 | Export | Does |
 | --- | --- |
-| `publishPost(request)` | Publishes a post's values: signs in, checks the values and builds the events (`validateAndCoordinate`), refuses events the post's `output` doesn't allow (`outputRefusal`), then publishes them with the post's actions (`publishWithHooks`); the events, or `{ refused: { errors, message? } }` with errors by field id. `PublishRequest` takes the post, its values, `output`, and what the app knows: `format`, `dTag` (an edited post), `manifestRef`, `relays`, `choices`, `advanced`, `messages`, `onStep`, `isSigning` |
+| `publishPost(request)` | Publishes a post's values: signs in, checks the values and builds the events (`validateAndCoordinate`), refuses events the post's `output` doesn't allow (`outputRefusal`), then publishes them with the post's actions (`publishWithHooks`); the events, or `{ refused: { errors, message? } }` with errors by field id. `PublishRequest` takes the post, its values, `output`, and what the app knows: `format`, `dTag` (an edited post), `manifestRef`, `replyTo` (the event replied to and its root, `buildReplyTarget`), `relays`, `choices`, `advanced`, `messages`, `onStep`, `isSigning` |
 | `postValues(state)` | A post scope's values (`/post`), unset fields (`null`) left out |
 | `valuesFromEvents(post, events)` | The values read back from the events published with them, for view and edit mode (`null` where an event has none) |
 | `standardsWarnings(post, values, format?)` | What the values would publish that the NIPs don't define (`eventStandardsIssues` of `@stufftr/manifest/standardsCheck`): the composer's warnings; none while the values don't pass their checks |

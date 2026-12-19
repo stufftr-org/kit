@@ -12,6 +12,7 @@ import type { RenderComponent } from '@stufftr/render/components';
 import type { RenderRuntime } from '@stufftr/render/runtime';
 import type { ActionBinding, ValidationCheck } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
+import { postPublisher, postPublishing, postSettings } from './postSettings';
 import type { RenderMessages } from './renderMessages';
 
 /** Fired on a `StrPost` element as publishing goes (it shows the state) */
@@ -113,9 +114,14 @@ export async function runPublish(run: PublishRun): Promise<void> {
     return;
   }
   tell(element, { state: 'publishing' });
+  const own = postPublishing(element);
   try {
-    const outcome = await run.publisher({
+    const outcome = await postPublisher(
+      own,
+      run.publisher
+    )({
       ...run.settings,
+      ...postSettings(own),
       post: run.post,
       values: postValues(runtime.state()),
       ...(run.output ? { output: run.output } : {}),
