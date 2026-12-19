@@ -424,7 +424,7 @@ While the signer has a pending request (e.g. an approval in a remote signer like
 | `StrWikiLinks` | `<str-wiki-links>` | External links (`i`, `r`, the post type's links) and `source` attributions |
 | `StrWikiVersions` | `<str-wiki-versions>` | Every author's version; all the shown one's data (other infobox rows, tags, source) |
 
-The header, links and versions take `address` (any version's, on a page `/host/event/address`) and `relays`, and read the page with `wikiPageAt(address, relays)` (main entry): every author's version of its d-tag and the resolver's pick, fetched once per address while the page is open (`forgetWikiPages()` after publishing).
+The header, links and versions take `address` (any version's, on a page `/host/event/address`) and `relays`, and read the page with `wikiPageAt(address, relays)` (main entry; `wikiPageOf(dTag, relays)` from a d-tag, e.g. an app's route): every author's version of its d-tag and the resolver's pick, fetched once per page while it is open (`forgetWikiPages()` after publishing).
 Their text is in `DEFAULT_WIKI_PAGE_MESSAGES` (`messages` property).
 The same entry registers the wiki's kind reader for 30818 (`registerKindReader`, so `StrPost` with a page's address shows that page) and `STANDARD_WIKI_ENVELOPE` as the post type of pages made without one (`registerKindPostType`).
 Parts: `header`, `title`, `badge`, `infobox`, `links`, `sources`, `data`, `versions`, `article`.

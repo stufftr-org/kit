@@ -22,11 +22,14 @@ const pages = new Map<string, Promise<WikiPage>>();
 export const wikiDTagOf = (address: string): string => address.split(':').slice(2).join(':');
 
 /** The page at an address: every version of its d-tag and the resolver's pick (cached) */
-export function wikiPageAt(
-  address: string,
+export const wikiPageAt = (address: string, relays?: string[]): Promise<WikiPage> =>
+  wikiPageOf(wikiDTagOf(address), relays);
+
+/** The page of an entity by its d-tag, e.g. from an app's route: as `wikiPageAt` (cached) */
+export function wikiPageOf(
+  dTag: string,
   relays: string[] = DEFAULT_WIKI_RELAYS
 ): Promise<WikiPage> {
-  const dTag = wikiDTagOf(address);
   const key = `${dTag}|${relays.join(',')}`;
   const known = pages.get(key);
   if (known) return known;

@@ -61,4 +61,10 @@ export {
   type WikiEventConfig,
 } from './nip54';
 export { publishWikiPage, type WikiPublishInput, type WikiPublishResult } from './publishPage';
-export { forgetWikiPages, type WikiPage, wikiDTagOf, wikiPageAt } from './wikiPageAt';
+export {
+  forgetWikiPages,
+  type WikiPage,
+  wikiDTagOf,
+  wikiPageAt,
+  wikiPageOf,
+} from './wikiPageAt';
