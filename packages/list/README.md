@@ -202,7 +202,7 @@ A signer that answers without a pubkey (nobody signed in) is an error with "Try 
 | `messages`           | `Partial<ListMessages>` | Overrides for the user-facing text (`DEFAULT_LIST_MESSAGES`)    |
 | `listKind`           | `ListKind`              | Which lists (default `BOOKMARK_LISTS`); `@stufftr/plugin-date`'s `<str-calendar-save>` is this with `CALENDAR_LISTS` |
 
-The panel opens in the page's top layer (a popover) next to the button, below it or above when there's more room, so a card or scrolling column around the button doesn't cut it off.
+The panel opens in the page's top layer (a popover, `<str-popover-panel>` of `@stufftr/ui`) next to the button, below it or above when it doesn't fit below and there's more room above, so a card or scrolling column around the button doesn't cut it off.
 Browsers without popovers show it under the button; in a view's header (class `view-action`) it then opens leftwards, since the button sits at the right edge.
 Lists load when it's first opened, since feeds show many.
 Typing the name of a list the user has saves to that list.

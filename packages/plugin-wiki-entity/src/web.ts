@@ -18,6 +18,8 @@ import { DEFAULT_WIKI_RELAYS, defaultResolver } from '@stufftr/wiki';
 import type { CreatedEntity, WikiEvent } from '@stufftr/wiki';
 import { html, nothing } from 'lit';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/search-list';
+import type { SearchListPick } from '@stufftr/ui/web/search-list';
 import { customElement, property, state } from 'lit/decorators.js';
 import '@stufftr/wiki/web';
 import '@stufftr/web/post';
@@ -40,7 +42,7 @@ import { DEFAULT_WIKI_ENTITY_MESSAGES, type WikiEntityMessages } from './pickerM
 import { needsPageLinks, withPageLinks } from './eventLinks';
 import { renderModal } from './modal';
 import { entityFromPageForm, type PageForm, plannedEntities, withEntity } from './pageDraft';
-import { renderPlanned, renderResult } from './pickerResults';
+import { plannedHeading, plannedOption, resultOption } from './pickerResults';
 import { confirmMatch, rejectMatch } from './entityMatch';
 import { isShown, renderMatchActions, renderPickedChip } from './pickedChip';
 import { type EntitySearchResult, searchEntities } from './search';
@@ -74,6 +76,8 @@ export class StrEntity extends StrElement {
   /** d-tag of the entity shown in the preview overlay */
   @state() private _previewDTag?: string;
   @state() private _searching = false;
+  /** The dropdown was closed with Escape; typing opens it again */
+  @state() private _dismissed = false;
   /** Entity being created in the dialog */
   @state() private _creating?: Creating;
   private _debounceTimer?: ReturnType<typeof setTimeout>;
@@ -116,6 +120,7 @@ export class StrEntity extends StrElement {
 
   private _onInput(e: InputEvent): void {
     this._query = (e.target as HTMLInputElement).value;
+    this._dismissed = false;
     clearTimeout(this._debounceTimer);
 
     if (this._query.length < this._minLen) {
@@ -212,6 +217,16 @@ export class StrEntity extends StrElement {
     this._results = [];
     this._query = '';
     this._emit(takesSeveral(this.field) ? [...this._picked, entity] : entity);
+  }
+
+  /** The dropdown's option picked (Enter or a click): a planned page, else a found one */
+  private _onPick(e: CustomEvent<SearchListPick>): void {
+    const planned = this._planned;
+    const { index } = e.detail;
+    const entity = planned[index];
+    const result = this._results[index - planned.length];
+    if (entity) this._pickPlanned(entity);
+    else if (result) this._onSelect(result.event);
   }
 
   /** Removes one picked entity (a list) or the selection */
@@ -403,15 +418,18 @@ export class StrEntity extends StrElement {
     }
 
     const showDropdown =
-      this._searching ||
-      this._results.length > 0 ||
-      (this._query.length >= this._minLen && !this._searching);
+      !this._dismissed &&
+      (this._searching ||
+        this._results.length > 0 ||
+        (this._query.length >= this._minLen && !this._searching));
+    const planned = this._planned;
 
     return html`
       <div class="picker">
         ${picked.filter(isShown).map((entity) => this._renderPicked(entity))}
         <input
           class="str-input" part="input"
+          id="search"
           type="search"
           placeholder=${this._m.searchPlaceholder}
           .value=${this._query}
@@ -419,29 +437,28 @@ export class StrEntity extends StrElement {
           aria-label=${this._m.searchLabel}
           autocomplete="off"
         />
-        ${
-          showDropdown
-            ? html`
-              <div class="dropdown str-menu" part="menu" role="listbox">
-                ${this._searching ? html`<div class="status-row">${this._m.searching}</div>` : nothing}
-                ${renderPlanned(this._planned, this._m, (e) => this._pickPlanned(e))}
-                ${this._results.map((r) =>
-                  renderResult(
-                    r,
-                    this._m,
-                    () => this._onSelect(r.event),
-                    (d) => this._previewButton(d)
-                  )
-                )}
-                ${
-                  !this._searching && this._query.length >= this._minLen
-                    ? this._renderCreateOption()
-                    : nothing
-                }
-              </div>
-            `
-            : nothing
-        }
+        <str-search-list
+          class="dropdown str-menu"
+          part="menu"
+          for="search"
+          option-class="result-item"
+          ?open=${showDropdown}
+          .items=${[
+            ...planned.map((entity, i) => plannedOption(entity, i, this._m)),
+            ...this._results.map((r) => resultOption(r, this._m, (d) => this._previewButton(d))),
+          ]}
+          .above=${html`${this._searching ? html`<div class="status-row">${this._m.searching}</div>` : nothing}
+            ${plannedHeading(planned, this._m)}`}
+          .below=${
+            !this._searching && this._query.length >= this._minLen
+              ? this._renderCreateOption()
+              : nothing
+          }
+          @str-search-list-pick=${this._onPick}
+          @str-search-list-close=${() => {
+            this._dismissed = true;
+          }}
+        ></str-search-list>
         ${this._renderCreateDialog()}
         ${this._renderPreview()}
       </div>

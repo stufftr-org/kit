@@ -8,7 +8,7 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 
 | Entry | Contents |
 |---|---|
-| `@stufftr/ui` | Tokens as data and as CSS, the primitives as CSS, class and part names, the style overrides registry, color scheme choice. No Lit, React or DOM. |
+| `@stufftr/ui` | Tokens as data and as CSS, the primitives as CSS, class and part names, the style overrides registry, color scheme choice, where a panel opens beside its button (`placePanel`). No Lit, React or DOM. |
 | `@stufftr/ui/web` | Lit styles for shadow DOM (`strStyles`), `StrElement` (the components' base class), `installTokens`, `followColorScheme`, `setSignerColorScheme`. |
 | `@stufftr/ui/web/dialog` | `<str-dialog>`: a modal dialog with a title, Close and its content. |
 | `@stufftr/ui/web/confirm-dialog` | `<str-confirm-dialog>`: asks before an action: a message, Cancel and the primary action (`variant="danger"`); fires `str-confirm` and `str-cancel`. |
@@ -19,6 +19,8 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui/web/copy` | `<str-copy>`: a button that copies text and says so (`variant`: `outlined`, `filled`, `tonal`, `text`); `copyText(text)`. |
 | `@stufftr/ui/web/dialog-button` | `<str-dialog-button>`: a button that opens its children in a dialog. |
 | `@stufftr/ui/web/menu-button` | `<str-menu-button>`: a ⋯ button that opens a menu of its children; fires `str-open` when it opens; an item whose click calls `preventDefault()` keeps it open. |
+| `@stufftr/ui/web/popover-panel` | `<str-popover-panel>`: a panel beside its button in the page's top layer (`anchor`, `open`, `align`, `light-dismiss`); fires `str-popover-panel-close`. |
+| `@stufftr/ui/web/search-list` | `<str-search-list>`: the results of a search as you type under a text field (`for`), with one keyboard behaviour (↑/↓, Enter, Escape); fires `str-search-list-pick` and `str-search-list-close`. |
 | `@stufftr/ui/web/account-switcher` | `<str-account-switcher>`: the active account, and a list to switch between them. |
 | `@stufftr/ui/web/snackbar` | `<str-snackbar>`: a transient status bar at the bottom of the screen with an optional action (e.g. Undo) and hover/focus-paused timeout. |
 | `@stufftr/ui/web/split` | `<str-split>`: two panes with a bar to resize them. |
@@ -381,13 +383,65 @@ html`<str-menu-button>
 ```
 
 - A ⋯ button; its children (`str-menu-item` buttons or links, styled where they are written) are the menu.
-- It opens under the button, placed against the window, so a card or scrolling box around it doesn't cut it off.
+- It opens under the button (above it when there's more room there, `placePanel`), placed against the window, so a card or scrolling box around it doesn't cut it off.
 - It closes on a choice, a click elsewhere, Escape, scrolling and resizing.
   An item whose click handler calls `preventDefault()` keeps it open (e.g. to say "Copied" in the item).
 - Fires `str-open` when it opens (e.g. to load numbers its items show).
 - `label`: the button's accessible name (default "More"); `icon`: its character (default ⋯), or an element in the `icon` slot (`<span slot="icon">${icon('add')}</span>`).
 - Parts: `button`, `menu`.
 - Messages (`MenuButtonMessages`): `more`.
+
+### `<str-popover-panel>` (`@stufftr/ui/web/popover-panel`)
+
+```ts
+import '@stufftr/ui/web/popover-panel';
+
+html`<button id="save" aria-expanded=${open} @click=${toggle}>Save</button>
+  <str-popover-panel class="panel" part="menu" role="dialog" anchor="save" align="start"
+    light-dismiss ?open=${open} @str-popover-panel-close=${close}>
+    ${content}
+  </str-popover-panel>`;
+```
+
+- A panel beside its button, in the page's top layer (a popover), so a card or a scrolling column around the button doesn't cut it off.
+  The element is the panel: its children are the content, and the caller's classes, `part` and `role` on it stay the caller's (it has no look of its own beyond its place).
+- `open` shows it; `anchor`: the id of its button, in the same document or shadow root.
+- It opens below the button, or above when it doesn't fit below and there's more room there, as tall as that room allows (then it scrolls), and follows the button when the page scrolls or the window is resized.
+  `align`: its right edge at the button's (`end`, default), its left edge (`start`), or towards the larger part of the window (`auto`); kept inside the window.
+- `light-dismiss`: Escape (focus then goes back to the button, if it was in the panel) and a click outside the panel and its button fire `str-popover-panel-close`; the caller sets `open` to false.
+  Without it, only the caller closes it.
+- `place()` puts it beside its button again (it does so itself when it opens, scrolls, resizes or its content changes size).
+- Browsers without popovers show it where the caller's styles put it.
+- No text of its own.
+
+The place comes from `placePanel(button, viewport, { align?, panel? })` of the main entry (`<str-menu-button>` uses it too): the offsets from the window's edges and the `maxHeight`; `panelPlaceCss(place)` writes them as inline CSS.
+
+### `<str-search-list>` (`@stufftr/ui/web/search-list`)
+
+```ts
+import '@stufftr/ui/web/search-list';
+
+html`<input id="q" class="str-input" .value=${query} @input=${search} />
+  <str-search-list for="q" class="results str-menu" part="menu" ?open=${open}
+    .items=${people.map((p) => ({ id: p.pubkey, label: p.name, detail: p.nip05 }))}
+    .below=${searching ? html`<div class="note">Searching…</div>` : nothing}
+    @str-search-list-pick=${(e) => pick(e.detail.item)} @str-search-list-close=${close}
+  ></str-search-list>`;
+```
+
+- The results of a search as you type, under the caller's text field (`for`: its id in the same document or shadow root, an input or a textarea).
+  The caller searches and maps its results to `.items` (`{ id, label, detail?, content? }`; `content`, e.g. a template with an avatar, is drawn instead of label and detail); `.above` and `.below` show above and below the options (a status, a heading, a Create button).
+- One keyboard behaviour everywhere, with focus staying in the field: ↑/↓ move the active option (wrapping), Enter picks it, Escape fires `str-search-list-close` (the caller sets `open` to false).
+  The first option is active until ↑/↓ choose another; with `no-preselect` none is, so Enter stays the field's (e.g. to search) until the user chooses one.
+  An option stays active while its `id` is listed.
+  A click picks too.
+- Fires `str-search-list-pick` (`{ item, index }`); `pickActive()` picks the active option (e.g. on Tab), returning whether there was one.
+  The field's own key handler sees the keys the list handled as `defaultPrevented`.
+- It shows while `open` and there is something to show.
+- Accessibility: the element is the `listbox`, each item an `option` (`aria-selected`); the field gets `aria-controls`, `aria-expanded`, `aria-activedescendant` and `aria-autocomplete="list"`, an `<input>` also `role="combobox"`.
+- It draws into the light DOM, so its options are in the same tree as the field (as `aria-activedescendant` needs) and the caller's styles reach them: the caller's classes and `part` on the element stay its own, `option-class` is added to each option, the active one has `str-active`.
+  Its own few rules (`str-search-option`, `str-search-detail`) are added once to the document or shadow root it is in, in the primitives' layer, so the caller's rules win.
+- No text of its own: the labels come from the caller.
 
 ### `<str-segmented>` (`@stufftr/ui/web/segmented`)
 

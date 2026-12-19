@@ -21,7 +21,7 @@ export const composerStyle = css`
     box-shadow: 0 4px 16px color-mix(in srgb, var(--str-color-shadow) 12%, transparent);
   }
 
-  .completions li {
+  .completions [role='option'] {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -31,7 +31,7 @@ export const composerStyle = css`
     color: var(--str-color-on-surface);
   }
 
-  .completions li.active {
+  .completions [role='option'].str-active {
     background: var(--str-color-primary-container);
   }
 

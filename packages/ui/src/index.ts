@@ -15,6 +15,14 @@ export { iconSvg, NP_ICON_VIEW_BOX, type StrIconName, strIcons } from './icons';
 export { strClass, strExportParts, strModifier, type StrPart, strPart } from './names';
 export { getLocale, onLocaleChange, setLocale } from './locale';
 export { overrideDeclarations, overridesCss } from './overridesCss';
+export {
+  type PanelAlign,
+  type PanelPlace,
+  panelPlaceCss,
+  type PlaceRect,
+  type PlaceSize,
+  placePanel,
+} from './panelPlace';
 export { primitiveRules, primitivesCss, primitivesLayer } from './primitivesCss';
 export { type SeedName, seedNames } from './palette';
 export { colorTokens, mixColors, roleColors } from './roleColors';

@@ -1,30 +1,54 @@
 /** Template parts of <str-venue-input>: OpenStreetMap's search results and the picked venue's card */
 
+import '@stufftr/ui/web/search-list';
+import type { SearchListItem, SearchListPick } from '@stufftr/ui/web/search-list';
 import { html, nothing } from 'lit';
 import { type NominatimResult, osmUrl, type VenueData } from '../core';
 import { resultLevel, type VenueLevel } from '../levels';
 import type { VenueInputMessages } from './venueMessages';
 
-/** OpenStreetMap's matches, with their level when the field offers several */
+/** The id of the venue search's text field, which the result lists belong to */
+export const VENUE_SEARCH_ID = 'venue-search';
+
+/** A Nominatim result as a search list option: its name, type and OSM id */
+export const osmOption = (
+  r: NominatimResult,
+  levels: VenueLevel[],
+  m: Pick<VenueInputMessages, 'levelLabel'>
+): SearchListItem => ({
+  id: `${r.osm_type}:${r.osm_id}`,
+  label: r.display_name,
+  content: html`${r.display_name}
+    <div class="result-type">
+      ${levels.length > 1 ? `${m.levelLabel[resultLevel(r)]} · ` : ''}${r.class}/${r.type} ·
+      ${r.osm_type}:${r.osm_id}
+    </div>`,
+});
+
+/**
+ * OpenStreetMap's matches, with their level when the field offers several, under the venue
+ * search's field (↑/↓ choose one, then Enter picks it; until then Enter searches)
+ */
 export const renderOsmResults = (
   results: NominatimResult[],
   levels: VenueLevel[],
-  m: VenueInputMessages,
-  onSelect: (result: NominatimResult) => void
+  m: Pick<VenueInputMessages, 'levelLabel'>,
+  open: boolean,
+  options: { onSelect: (result: NominatimResult) => void; onClose: () => void }
 ) =>
-  html`<div class="results">
-    ${results.map(
-      (r) => html`
-        <div class="result-item" @click=${() => onSelect(r)}>
-          ${r.display_name}
-          <div class="result-type">
-            ${levels.length > 1 ? `${m.levelLabel[resultLevel(r)]} · ` : ''}${r.class}/${r.type} ·
-            ${r.osm_type}:${r.osm_id}
-          </div>
-        </div>
-      `
-    )}
-  </div>`;
+  html`<str-search-list
+    class="results"
+    for=${VENUE_SEARCH_ID}
+    option-class="result-item"
+    no-preselect
+    ?open=${open}
+    .items=${results.map((r) => osmOption(r, levels, m))}
+    @str-search-list-pick=${(e: CustomEvent<SearchListPick>) => {
+      const result = results[e.detail.index];
+      if (result) options.onSelect(result);
+    }}
+    @str-search-list-close=${options.onClose}
+  ></str-search-list>`;
 
 /** The picked venue: its name, OSM link and Clear */
 export const renderVenueCard = (v: VenueData, m: VenueInputMessages, onClear: () => void) => html`

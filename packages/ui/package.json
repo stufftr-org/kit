@@ -42,6 +42,14 @@
       "types": "./dist/web/menuButton.d.ts",
       "import": "./dist/web/menuButton.js"
     },
+    "./web/popover-panel": {
+      "types": "./dist/web/popoverPanel.d.ts",
+      "import": "./dist/web/popoverPanel.js"
+    },
+    "./web/search-list": {
+      "types": "./dist/web/searchList.d.ts",
+      "import": "./dist/web/searchList.js"
+    },
     "./web/dialog-button": {
       "types": "./dist/web/dialogButton.d.ts",
       "import": "./dist/web/dialogButton.js"

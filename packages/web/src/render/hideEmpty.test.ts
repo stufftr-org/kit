@@ -6,6 +6,8 @@ import './fieldFrame';
 import type { StrFieldFrame } from './fieldFrame';
 import './postElement';
 import type { StrPostForm } from './postElement';
+// Loaded up front: StrPost loads it lazily, which could finish after the test ended
+import './renderElement';
 
 describe('empty fields in view mode, at the field frames (hideEmpty, Q13 on #698)', () => {
   it('hides the frame of an empty field, and shows it once the post sets hideEmpty false', async () => {
