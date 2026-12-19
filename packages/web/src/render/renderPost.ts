@@ -12,6 +12,7 @@ import type { RenderComponent } from '@stufftr/render/components';
 import type { RenderRuntime } from '@stufftr/render/runtime';
 import type { ActionBinding, ValidationCheck } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
+import { type ConsentPost, postConsent } from './postConsent';
 import { postPublisher, postPublishing, postSettings, type QueuedOutcome } from './postSettings';
 import type { RenderMessages } from './renderMessages';
 
@@ -121,6 +122,8 @@ export async function runPublish(run: PublishRun): Promise<void> {
   }
   tell(element, { state: 'publishing' });
   const own = postPublishing(element);
+  const consent =
+    element?.localName === 'str-post-form' ? postConsent(element as ConsentPost) : undefined;
   try {
     const outcome = await postPublisher(
       own,
@@ -128,7 +131,9 @@ export async function runPublish(run: PublishRun): Promise<void> {
     )({
       ...run.settings,
       ...postSettings(own),
-      post: run.post,
+      // The post type as the author agreed to it, and their choices (#598)
+      post: consent?.manifest ?? run.post,
+      ...(consent ? { choices: consent.choices } : {}),
       values: postValues(runtime.state()),
       ...(run.output ? { output: run.output } : {}),
     });

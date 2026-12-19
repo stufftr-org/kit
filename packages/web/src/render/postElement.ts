@@ -47,11 +47,16 @@ export const POST_SUBMIT_EVENT = 'str-post-submit';
  * registered): StrPost, StrDashboard, StrAggregate and the built-in fields
  */
 let renderer: Promise<unknown> | undefined;
-/** The outbox part of the publish area (Publish at, Save draft), loaded with the first form */
+/**
+ * The publish area's outbox part (Publish at, Save draft) and consent, loaded with the first form
+ * (a post composed or edited), not where posts are only shown
+ */
 let outbox: typeof import('./postOutbox') | undefined;
+let consent: typeof import('./postConsent') | undefined;
 const loadOutbox = (): Promise<unknown> =>
-  import('./postOutbox').then((module) => {
-    outbox = module;
+  Promise.all([import('./postOutbox'), import('./postConsent')]).then(([parts, agreed]) => {
+    outbox = parts;
+    consent = agreed;
   });
 const loadRenderer = (): Promise<unknown> =>
   (renderer ??= Promise.all([
@@ -139,6 +144,10 @@ export class StrPostForm extends StrElement {
   _loadedType?: string;
   /** The post shown by address: its type's body and its values */
   @state() _page?: PostPage | null;
+  /** The author's consent choices (#598): steps that sign events, data settings */
+  @state() _picked: Record<string, boolean> = {};
+  /** The `<str-render>` drawing this post, whose value changes redraw the consent */
+  _drawing?: Element;
   /** Others' suggested changes the viewer shows applied (update comment ids) */
   @state() _accepted: ReadonlySet<string> = new Set();
   _pageLoads = 0;
@@ -154,10 +163,14 @@ export class StrPostForm extends StrElement {
     // a page without posts loads none of it. `<str-render>` placed before then upgrades after
     void loadRenderer();
     if (this.mode !== 'view' && !outbox) void loadOutbox().then(() => this.requestUpdate());
+    const root = this.getRootNode();
+    this._drawing = root instanceof ShadowRoot ? root.host : undefined;
+    this._drawing?.addEventListener('str-state-change', this._onValues);
   }
 
   override disconnectedCallback(): void {
     this.removeEventListener(POST_STATUS_EVENT, this._onStatus);
+    this._drawing?.removeEventListener('str-state-change', this._onValues);
     super.disconnectedCallback();
   }
 
@@ -166,6 +179,10 @@ export class StrPostForm extends StrElement {
     this._status = (event as CustomEvent<PostStatusDetail>).detail;
     if (this._status.state === 'published' || this._status.state === 'queued')
       outbox?.publishedFromDraft(this);
+  };
+
+  _onValues = (): void => {
+    if (this.mode !== 'view') this.requestUpdate();
   };
 
   get _busy(): boolean {
@@ -324,6 +341,7 @@ export class StrPostForm extends StrElement {
           </p>`
           : nothing
       }
+      ${consent?.renderPostConsent(this) ?? nothing}
       ${parts?.sendAt ?? nothing}
       <div class="str-toolbar" part="actions">
         <button

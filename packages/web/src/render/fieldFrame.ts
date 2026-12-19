@@ -25,6 +25,7 @@ import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { renderEnumInput } from '../composerEnum';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
+import { renderFieldConsentOf } from './postConsent';
 
 /** What a field frame reads of the posts around it */
 interface PostAround {
@@ -163,6 +164,7 @@ export class StrFieldFrame extends StrElement {
       ${label}
       ${description && !view ? html`<span class="str-hint" part="hint">${description}</span>` : nothing}
       ${view ? this._view(field) : this._input(field)}
+      ${view ? nothing : renderFieldConsentOf(this, field.id)}
       ${this.error ? html`<span class="str-message str-error" part="error" role="alert">${this.error}</span>` : nothing}
     </div>`;
   }
