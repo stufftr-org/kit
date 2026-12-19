@@ -14,9 +14,8 @@ pnpm dev   # optional: VITE_WEB3AUTH_CLIENT_ID=<your client id> pnpm dev
 
 User sign-in uses [nostr-shard-signer](https://github.com/saintego/nostr-shard-signer).
 Without a client ID it offers Nostr-only sign-in (NIP-07 extension or NIP-46 bunker such as Amber).
-We recommend setting `VITE_WEB3AUTH_CLIENT_ID` to a Web3Auth client ID: it adds Google/Apple/X sign-in, so people
-without a Nostr key can start too. Register it for your origin in the
-[portal](https://saintego.github.io/nostr-shard-signer/portal/) (localhost cannot be registered).
+We recommend setting `VITE_WEB3AUTH_CLIENT_ID` to a Web3Auth client ID: it adds Google/Apple/X sign-in, so people without a Nostr key can start too.
+Register it for your origin in the [portal](https://saintego.github.io/nostr-shard-signer/portal/) (localhost cannot be registered).
 
 The app will be available at `http://localhost:3000`
 
@@ -25,8 +24,8 @@ The app will be available at `http://localhost:3000`
 This example demonstrates:
 
 - **Authentication** using [nostr-shard-signer](https://github.com/saintego/nostr-shard-signer) (Web3Auth social login, NIP-07 extension or NIP-46 bunker)
-- **Post Creation** with `<str-post-composer>` Web Component
-- **Post Viewing** with `<str-post-view>` Web Component
+- **Post Creation** with `StrPost` (`<str-post-form>`): with no post type it composes a kind 1 note
+- **Post Viewing** with `StrPost` in view mode, which `<str-post-feed>` uses for each post
 - **Search & Filter** functionality
 - **Live Updates** when creating posts
 
@@ -46,18 +45,11 @@ This example demonstrates:
 ```typescript
 import '@stufftr/web';
 
-// Composer for creating posts
-<str-post-composer
-  manifest={myManifest}
-  pubkey="..."
-/>
+// A post to compose: a post type by its address (or a registered id); none: a kind 1 note
+<str-post-form post-type="30078:<pubkey>:stufftr:my-post-type"></str-post-form>
 
-// Viewer for displaying posts
-<str-post-view
-  event={nostrEvent}
-  showTags={true}
-  showKind={true}
-/>
+// A post shown in its card
+<str-post-form mode="view" show-tags show-kind></str-post-form>  // .event = nostrEvent
 ```
 
 ### Integration with nostr-shard-signer
@@ -161,13 +153,14 @@ examples/basic/
 
 1. Create your manifest JSON
 2. Import it in `main.ts`
-3. Set it on the composer:
+3. Register it and name it on the post:
 
 ```typescript
-import myManifest from "./manifests/my-manifest.json";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
+import myPostType from "./manifests/my-post-type.json";
 
-const composer = document.getElementById("composer");
-composer.manifest = myManifest;
+registerEnvelope(myPostType);
+document.getElementById("composer").postType = myPostType.id;
 ```
 
 ### Customizing Styles
@@ -175,7 +168,7 @@ composer.manifest = myManifest;
 The Web Components use CSS variables for theming:
 
 ```css
-str-post-composer {
+str-post-form {
   --str-primary: #8b5cf6;
   --str-primary-hover: #7c3aed;
   --str-bg: white;

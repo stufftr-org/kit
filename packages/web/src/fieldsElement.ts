@@ -1,13 +1,14 @@
 /**
  * <str-post-fields>: a manifest's fields as a form, without publishing: the composer's inputs
  * (every field plugin), no submit, no sign-in. For settings and other data made with a manifest
- * (a post preset's values, the composer's options, `composerOptionsManifest`). `.value` holds what
+ * (a post preset's values, a post's options, `postOptionsManifest`). `.value` holds what
  * was entered (set it to start from values); each change fires `change` with `{ value }` as its
  * detail. `manifest`, or `manifestRef` (an address or id, fetched). Parts: as the composer's fields.
  */
 
 import { getActiveKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { visibleManifest } from '@stufftr/manifest/visibility';
 import { isFieldReadonly } from '@stufftr/posts';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -29,6 +30,9 @@ export class NostrPostFields extends NostrPostElement {
   @property({ attribute: false }) value: Record<string, unknown> = {};
   @property({ type: Array, attribute: 'readonly-fields' }) readonlyFields?: string[];
   @property({ type: Array, attribute: 'exclude-fields' }) excludeFields?: string[];
+
+  /** The author, for inputs that use the user's data */
+  @property() pubkey?: string;
 
   @state() _resolved?: NostrPostManifest;
   @state() _expanded: Set<string> = new Set();
@@ -56,13 +60,15 @@ export class NostrPostFields extends NostrPostElement {
   }
 
   override render() {
-    const manifest = this._manifest;
-    if (!manifest) return nothing;
+    const whole = this._manifest;
+    if (!whole) return nothing;
+    const manifest = visibleManifest(whole, this.value);
     const ctx: Omit<FieldRenderContext, 'attachedByTarget'> = {
       formData: this.value,
       errors: {},
       expandedFields: this._expanded,
       manifest,
+      pubkey: this.pubkey,
       activeKinds: getActiveKinds(manifest, {}),
       getFormData: () => this.value,
       isReadonly: (f) => isFieldReadonly(f, this.readonlyFields),

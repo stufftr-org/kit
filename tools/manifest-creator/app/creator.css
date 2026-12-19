@@ -65,21 +65,9 @@ body {
   align-self: stretch;
 }
 
-.theme-control {
-  min-width: 10rem;
-}
-
 .theme-code {
   font-family: var(--str-font-family-mono);
   font-size: var(--str-text-sm);
-}
-
-.theme-output {
-  margin: 0;
-  padding: var(--str-space-3);
-  border-radius: var(--str-radius-sm);
-  background: var(--str-color-surface-container-high);
-  white-space: pre-wrap;
 }
 
 input[type="range"],
@@ -139,4 +127,20 @@ input[type="checkbox"] {
   .creator-grid {
     gap: var(--str-space-4);
   }
+}
+
+.example-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--str-space-3);
+  margin-bottom: var(--str-space-4);
+}
+
+.example-picker .str-field {
+  flex: 1 1 16rem;
+}
+
+.manifest-composer {
+  margin-bottom: var(--str-space-6);
 }

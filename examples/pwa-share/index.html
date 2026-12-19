@@ -58,7 +58,7 @@
     </div>
   </section>
 
-  <str-post-composer id="composer" auto-publish></str-post-composer>
+  <str-post-form id="composer" mode="compose"></str-post-form>
   <div class="str-toolbar">
     <button id="save-as" type="button" class="str-button str-text">Save as preset</button>
   </div>
@@ -68,8 +68,8 @@
     <str-post-sync id="sync"></str-post-sync>
   </details>
 
-  <!-- A preset: a post type, the values filled in first (its own form) and the composer's options
-       (a form generated from the composer's attributes) -->
+  <!-- A preset: a post type, the values filled in first (its own form) and StrPost's options
+       (a form generated from StrPost's properties) -->
   <str-dialog id="preset-dialog" heading="Post preset">
     <form id="preset-form" class="preset-form" method="dialog">
       <label class="str-field">
@@ -90,6 +90,8 @@
       </div>
     </form>
   </str-dialog>
+
+  <str-confirm-dialog id="delete-preset" variant="danger" confirm-label="Delete"></str-confirm-dialog>
 
   <str-post-update></str-post-update>
   <script type="module" src="app.js"></script>

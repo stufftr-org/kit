@@ -9,7 +9,7 @@
 
 import { setSignerColorScheme } from '@stufftr/ui/web';
 import Script from 'next/script';
-import { storedColorScheme } from './ColorSchemeSwitch';
+import { keptColorScheme } from './ThemeSwitch';
 
 export function SignerScript() {
   return (
@@ -19,8 +19,8 @@ export function SignerScript() {
       data-permissions="posting,lists,uploads"
       data-client-id={process.env.NEXT_PUBLIC_WEB3AUTH_CLIENT_ID ?? ''}
       strategy="afterInteractive"
-      // The remembered theme: the switch applied it before this script was there
-      onReady={() => setSignerColorScheme(storedColorScheme())}
+      // The kept theme's light or dark: the header's editor applied it before this script was there
+      onReady={() => void keptColorScheme().then(setSignerColorScheme)}
     />
   );
 }

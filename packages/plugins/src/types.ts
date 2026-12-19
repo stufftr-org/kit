@@ -181,6 +181,9 @@ export interface FieldPlugin {
   /** A stub's loader: imports the module that registers the full field (its `/web` entry) */
   load?: () => Promise<unknown>;
 
+  /** Its view is shown without the field's label, e.g. a page's article text (#698) */
+  viewWithoutLabel?: boolean;
+
   /**
    * Its static input settings that send data elsewhere or lower privacy (a manifest's upload
    * servers, search relays, keeping a photo's location): the user agrees to each before it is

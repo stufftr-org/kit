@@ -8,17 +8,18 @@
 import './standardFields';
 
 // Components
-export { NostrPostComposer } from './composer';
 export { addFilesToComposer } from './composerFiles';
 export {
   applyPreset,
-  COMPOSER_OPTION_LABELS,
-  composerOptionsFromForm,
-  composerOptionsManifest,
-  composerOptionsToForm,
   NOT_PRESET_OPTIONS,
+  POST_OPTION_LABELS,
+  PRESET_PARTS,
+  postOptionsFromForm,
+  postOptionsManifest,
+  postOptionsToForm,
   presetOptions,
-} from './composerPresets';
+  presetPost,
+} from './render/postPresets';
 export { NostrPostFields } from './fieldsElement';
 export { StrActivity } from './activityPanel';
 export {
@@ -26,8 +27,6 @@ export {
   DEFAULT_ACTIVITY_MESSAGES,
   setActivityMessages,
 } from './activityMessages';
-export { type ComposerMessages, DEFAULT_COMPOSER_MESSAGES } from './composerMessages';
-export { NostrPostView } from './view';
 export { DEFAULT_EDIT_MESSAGES, type EditMessages } from './viewEdit';
 export { DEFAULT_SUGGESTION_MESSAGES, type SuggestionMessages } from './viewSuggestions';
 // The composer's outbox in the browser (drafts, queued posts); the logic is @stufftr/posts'
@@ -45,9 +44,7 @@ export {
 export { NostrPostMenu, renderPostMenu } from './postMenu';
 export { DEFAULT_POST_MENU_MESSAGES, type PostMenuMessages } from './postMenuMessages';
 export { NostrPostFeed } from './feed';
-export { NostrPostSections } from './sections';
 export { NostrPostAddress } from './addressView';
-export { DEFAULT_SECTIONS_MESSAGES, type SectionsMessages } from './sectionsMessages';
 export { DEFAULT_FEED_MESSAGES, type FeedMessages } from './feedMessages';
 // For feed layouts (`<str-post-feed .layout>`, e.g. @stufftr/calendar's agenda)
 export type { FeedThread } from '@stufftr/posts';
@@ -67,7 +64,7 @@ export { extractPrefillFromEvent } from '@stufftr/posts';
 export { ensurePluginsForManifest } from './pluginAutoLoad';
 
 // Standard manifests
-export { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/types';
+export { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 
 // Signer and relay utilities
 export {

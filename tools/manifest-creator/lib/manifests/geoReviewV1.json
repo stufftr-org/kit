@@ -1,0 +1,114 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "geo-review-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Location Review",
+    "description": "Review a place with star rating, map location, photos, and hashtags"
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {},
+            "children": ["rating", "review", "location", "photos", "tags"]
+          },
+          "review": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Review",
+              "placeholder": "What did you think of this place?",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "rating": {
+            "type": "StrStars",
+            "props": {
+              "label": "Rating",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "rating"
+                }
+              ],
+              "showNumber": true
+            },
+            "children": []
+          },
+          "location": {
+            "type": "StrGeo",
+            "props": {
+              "label": "Location",
+              "type": "geo",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "g"
+                }
+              ],
+              "precision": 6
+            },
+            "children": []
+          },
+          "photos": {
+            "type": "StrMedia",
+            "props": {
+              "label": "Photos",
+              "type": "string[]",
+              "schema": {
+                "maxItems": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "r"
+                }
+              ],
+              "attachTo": "review",
+              "accept": ["image/*"]
+            },
+            "children": []
+          },
+          "tags": {
+            "type": "StrHashtag",
+            "props": {
+              "label": "Tags",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "t"
+                }
+              ],
+              "attachTo": "review",
+              "suggestions": ["restaurant", "cafe", "bar", "park", "museum", "hotel"]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

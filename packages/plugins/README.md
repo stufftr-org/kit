@@ -1,18 +1,20 @@
 # @stufftr/plugins
 
-The plugin interface: fields, views, actions and components, registered by id, loaded on demand,
-with their contracts as JSON Schema. Framework-free; no DOM. How to write a plugin, the sorts and
-the field plugin hooks: [PLUGINS.md](../../PLUGINS.md).
+The plugin interface: fields, views, actions and components, registered by id, loaded on demand, with their contracts as JSON Schema.
+Framework-free; no DOM. How to write a plugin, the sorts and the field plugin hooks: [PLUGINS.md](../../PLUGINS.md).
 
 ## Entry points
 
 | Subpath | What it has |
 | --- | --- |
+| `/cells` | `pluginCells`: the field plugins' texts in a [group](../../MANIFEST.md#groups)'s table |
 | `/fields` | `registerField`, `getField`, `listFields`, `loadField`, `loadFieldsFor(manifest)`, `onFieldsChange`, `fieldsTaking(type)` |
-| `/views` | `registerView({ id, target, tagName?, render? })`, `viewForKind`, `viewForLink`, `viewForSection`, `viewForMessage`; `View`, `ViewTarget` |
-| `/actions` | `registerAction({ id, place?, trigger?, field?, … })`, `getAction`, `loadAction`, `actionsAt(place)`, `actionsFor(place, manifest)`, `fieldActions(pluginId, { trigger } \| { place })`; `Action` and its typed variants (`ExtractAction`, `PublishStepAction`, `ResolveAction`, `CompletionAction`, `TextEventAction`, `ToolbarAction`) |
+| `/views` | `registerView({ id, target, tagName?, render? })`, `viewForKind`, `viewForLink`, `viewForMessage`; `View`, `ViewTarget` |
+| `/kindReaders` | `registerKindReader({ id, kinds, versions?, pick?, values? })`, `readerForKind`: how a domain reads its kinds where `StrPost` shows a post by address (which versions, which one shows, its values; the wiki's: every author's version of a d-tag, its resolver, its table) |
+| `/kindPublishers` | `registerKindPublisher({ id, kinds, adjust, check })`, `publisherForKind`, `publishByKind`, `checkByKind` (the events' checks before publishing: a refusal, or what they couldn't tell; Q23 on #698): how a domain publishes its kinds: `publishPost` builds a post's events, then each event's kind publisher adjusts it or adds events before signing (the wiki's: a page's Djot content with its infobox) |
+| `/actions` | `registerAction({ id, place?, trigger?, field?, … })`, `getAction`, `loadAction`, `actionsAt(place)`, `actionsFor(place, manifest)`, `listActions`, `onActionsChange`, `fieldActions(pluginId, { trigger } \| { place })`; `Action` and its typed variants (`ExtractAction`, `PublishStepAction`, `ResolveAction`, `CompletionAction`, `TextEventAction`, `ToolbarAction`) |
 | `/attached` | `prepareFormData(manifest, formData)`: runs the fields' extraction (`input` field actions, `attachTo`); `attachedActions(manifest, textFieldId, when)` |
-| `/components` | `registerComponent`, `getComponent`, `loadComponent`, `listComponents`; `Component` |
+| `/components` | `registerComponent`, `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange`, `strictInput` (a strict input contract with `x-bindable` marks); `Component` |
 | `/registerAll` | `registerAll(plugins)`: plugins as data (`{ sort, id, … }`); `addSort(sort, register)` for a package's own sort; `SortedPlugin` |
 | `/types` | `FieldPlugin`, `PostField`, `FieldAction`, `JsonSchema` and the other field plugin types |
 | `/publish` | The publish runner (#598): `publishSteps`, `runBeforePublish`, `runAfterPublish`, `publishSummaries`, `stepEnabled`, `contractPublish` (events checked against output contracts before signing) |
@@ -20,10 +22,9 @@ the field plugin hooks: [PLUGINS.md](../../PLUGINS.md).
 | `/formJson` | `formJsonSchema(manifest)`, `parseFormJson(manifest, input)`: a post's form data as JSON |
 | `/activity` | `startActivity(label, options)` and the list `<str-activity>` shows |
 | `/signIn` | `requestSignIn(reason)`, `onSignInNeeded(listener)` |
-| `/panelPosition` | Where a field's panel opens |
 
-Every register function returns the function that removes the registration; a later registration
-with the same id wins until it's removed. Built on `createRegistry` of `@stufftr/core/helpers/registry`.
+Every register function returns the function that removes the registration; a later registration with the same id wins until it's removed.
+Built on `createRegistry` of `@stufftr/core/helpers/registry`.
 
 ## License
 

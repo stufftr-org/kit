@@ -3,11 +3,10 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { coordinateEvents } from '../../packages/manifest/src/coordinator';
-import {
-  buildManifestATag,
-  eventToManifest,
-  manifestToEvent,
-} from '../../packages/manifest/src/nip78';
+import { ENVELOPE_SCHEMA_ID, type Envelope } from '../../packages/manifest/src/envelope';
+import { loadEnvelope } from '../../packages/manifest/src/envelopeLoader';
+import { envelopeToEvent, eventToEnvelope } from '../../packages/manifest/src/envelopeNostr';
+import { buildManifestATag } from '../../packages/manifest/src/nip78';
 import type { FormData, NostrPostManifest } from '../../packages/manifest/src/types';
 import { generateMockKeypair, MockNostrRelay, mockSignEvent } from '../helpers/mock-relay';
 
@@ -21,36 +20,55 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
   });
 
   it('should publish a manifest to relay', async () => {
-    const manifest: NostrPostManifest = {
+    const envelope: Envelope = {
+      $schema: ENVELOPE_SCHEMA_ID,
       id: 'restaurant-review-v1',
       version: '1.0.0',
-      publishFormats: [{ id: 'default', label: 'Default', kinds: [1], default: true }],
-      fields: [
-        {
-          id: 'review',
-          type: 'string',
-          uiPlugin: 'textarea',
-          mapTo: [{ kind: 1, target: 'content' }],
-          required: true,
-        },
-        {
-          id: 'rating',
-          type: 'number',
-          uiPlugin: 'stars',
-          input: { value: { schema: { minimum: 1, maximum: 5 } } },
-          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
-          required: true,
-        },
-      ],
       metadata: {
         name: 'Restaurant Review',
         description: 'A manifest for restaurant reviews',
         tags: ['food', 'reviews'],
       },
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: {
+            root: 'post',
+            elements: {
+              post: {
+                type: 'StrPost',
+                props: {
+                  publishFormats: [{ id: 'default', label: 'Default', kinds: [1], default: true }],
+                },
+                children: ['review', 'rating'],
+              },
+              review: {
+                type: 'StrTextarea',
+                props: {
+                  type: 'string',
+                  required: true,
+                  mapTo: [{ kind: 1, target: 'content' }],
+                },
+                children: [],
+              },
+              rating: {
+                type: 'StrStars',
+                props: {
+                  type: 'number',
+                  schema: { minimum: 1, maximum: 5 },
+                  required: true,
+                  mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
+                },
+                children: [],
+              },
+            },
+          },
+        },
+      ],
     };
 
-    // Create manifest event
-    const unsignedEvent = manifestToEvent(manifest, keypair.pubkey);
+    // Create the manifest event (an envelope, #698)
+    const unsignedEvent = envelopeToEvent(envelope, keypair.pubkey);
     const signedEvent = mockSignEvent(unsignedEvent, keypair.privkey);
 
     // Publish to relay
@@ -61,14 +79,15 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
     const events = await relay.query([{ kinds: [30078], authors: [keypair.pubkey] }]);
 
     expect(events).toHaveLength(1);
-    const retrieved = eventToManifest(events[0]);
-    // Published as format 2 (#651), read back without issues
-    expect(retrieved?.manifest).toEqual({ format: 2, ...manifest });
-    expect(retrieved?.issues).toEqual([]);
+    const retrieved = eventToEnvelope(events[0]);
+    expect(retrieved).toEqual(envelope);
+    // Read back as its post type, without issues
+    const loaded = loadEnvelope(retrieved);
+    expect(loaded.issues).toEqual([]);
+    expect(loaded.post?.fields.map((f) => f.id)).toEqual(['review', 'rating']);
   });
 
   it('should publish a post using a manifest and link them', async () => {
-    // First, publish the manifest
     const manifest: NostrPostManifest = {
       id: 'simple-review',
       version: '1.0.0',
@@ -90,9 +109,6 @@ describe('E2E: Manifest Publishing and Retrieval', () => {
         },
       ],
     };
-
-    const manifestEvent = manifestToEvent(manifest, keypair.pubkey);
-    await relay.publish(mockSignEvent(manifestEvent, keypair.privkey));
 
     // Create form data
     const formData: FormData = {

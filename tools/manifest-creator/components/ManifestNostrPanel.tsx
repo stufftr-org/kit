@@ -1,27 +1,35 @@
 'use client';
 
-import {
-  buildManifestATag,
-  eventToManifest,
-  manifestDeleteEvent,
-  manifestToEvent,
-  NIP78_KIND,
-} from '@stufftr/manifest/nip78';
-import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { Envelope } from '@stufftr/manifest/envelope';
+import { envelopeToEvent, eventToEnvelope } from '@stufftr/manifest/envelopeNostr';
+import { buildManifestATag, manifestDeleteEvent, NIP78_KIND } from '@stufftr/manifest/nip78';
 import { NostrPostFeed } from '@stufftr/react';
 import type { SignedEvent } from '@stufftr/web';
 import { useCallback, useEffect, useState } from 'react';
+import { useDefined } from '../lib/useDefined';
 import { styles } from './ManifestNostrPanelStyles';
 
+const loadConfirmDialog = () => import('@stufftr/ui/web/confirm-dialog');
+
 interface ManifestNostrPanelProps {
-  manifest: NostrPostManifest;
-  onChange: (manifest: NostrPostManifest) => void;
+  /** The manifest as written (undefined while the editor can't read it) */
+  manifest?: Envelope;
+  /** It has a fatal issue: it can't be published */
+  blocked?: boolean;
+  /** Opens a published manifest in the editor, with its `a` tag ref */
+  onOpen: (manifest: Envelope, ref: string) => void;
   /** Called when a manifest is published, providing its `a` tag ref */
   onManifestRef?: (ref: string | undefined) => void;
 }
 
 type StatusMessage = { type: 'success' | 'error'; text: string } | null;
 type PanelTab = 'publish' | 'my' | 'browse';
+const PANEL_TABS: readonly PanelTab[] = ['publish', 'my', 'browse'];
+const TAB_LABELS: Record<PanelTab, string> = {
+  publish: 'Publish',
+  my: 'My Manifests',
+  browse: 'Browse All',
+};
 
 const StatusBanner = ({ status }: { status: StatusMessage }) => {
   if (!status) return null;
@@ -35,7 +43,8 @@ const StatusBanner = ({ status }: { status: StatusMessage }) => {
 interface PublishTabProps {
   currentPubkey?: string;
   isPublishing: boolean;
-  manifest: NostrPostManifest;
+  manifest?: Envelope;
+  blocked?: boolean;
   onDelete: () => void;
   onPublish: () => void;
   status: StatusMessage;
@@ -45,6 +54,7 @@ const PublishTab = ({
   currentPubkey,
   isPublishing,
   manifest,
+  blocked,
   onDelete,
   onPublish,
   status,
@@ -65,7 +75,7 @@ const PublishTab = ({
         type="button"
         className="str-button str-filled"
         onClick={onPublish}
-        disabled={isPublishing}
+        disabled={isPublishing || !manifest || blocked}
       >
         {isPublishing ? 'Publishing...' : '🚀 Publish Manifest'}
       </button>
@@ -73,7 +83,7 @@ const PublishTab = ({
         type="button"
         className="str-button str-text str-small str-danger"
         onClick={onDelete}
-        disabled={isPublishing}
+        disabled={isPublishing || !manifest}
       >
         🗑️ Delete from Relays
       </button>
@@ -106,7 +116,7 @@ const PublishTab = ({
         {JSON.stringify(
           // Fixed created_at: a live timestamp differs between server render and hydration
           {
-            ...manifestToEvent(manifest, currentPubkey || '<pubkey>'),
+            ...(manifest ? envelopeToEvent(manifest, currentPubkey || '<pubkey>') : {}),
             created_at: '<publish time>',
           },
           null,
@@ -158,13 +168,22 @@ const ManifestFeedTab = ({
   </div>
 );
 
-export function ManifestNostrPanel({ manifest, onChange, onManifestRef }: ManifestNostrPanelProps) {
+export function ManifestNostrPanel({
+  manifest,
+  blocked,
+  onOpen,
+  onManifestRef,
+}: ManifestNostrPanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('publish');
   const [status, setStatus] = useState<StatusMessage>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [currentPubkey, setCurrentPubkey] = useState<string | undefined>();
+  /** Asking before the manifest is deleted */
+  const [askingDelete, setAskingDelete] = useState(false);
+  const dialogDefined = useDefined(loadConfirmDialog);
 
   useEffect(() => {
+    void import('@stufftr/ui/web/tabs');
     const getPubkey = async () => {
       try {
         const { getPublicKey } = await import('@stufftr/signer');
@@ -188,24 +207,28 @@ export function ManifestNostrPanel({ manifest, onChange, onManifestRef }: Manife
 
   const handleEditRequest = useCallback(
     (event: SignedEvent) => {
-      const stored = eventToManifest(event);
-      if (!stored) return;
-      onChange(stored.manifest);
-      onManifestRef?.(`${NIP78_KIND}:${stored.pubkey}:${stored.dTag}`);
+      const stored = eventToEnvelope(event);
+      const dTag = event.tags.find((t) => t[0] === 'd')?.[1];
+      if (!stored || !dTag) {
+        showStatus('error', 'Not a manifest this version reads');
+        return;
+      }
+      onOpen(stored, `${NIP78_KIND}:${event.pubkey}:${dTag}`);
       setActiveTab('publish');
-      showStatus('success', `Loaded "${stored.manifest.metadata?.name || stored.manifest.id}"`);
+      showStatus('success', `Loaded "${String(stored.metadata?.name ?? stored.id)}"`);
     },
-    [onChange, onManifestRef, showStatus]
+    [onOpen, showStatus]
   );
 
   const publishManifest = useCallback(async () => {
+    if (!manifest) return;
     setIsPublishing(true);
     setStatus(null);
     try {
       const { signAndPublish, getPublicKey } = await import('@stufftr/signer');
       const pubkey = await getPublicKey();
       setCurrentPubkey(pubkey);
-      const event = manifestToEvent(manifest, pubkey);
+      const event = envelopeToEvent(manifest, pubkey);
       const { publishResults } = await signAndPublish(event);
       if (publishResults.success > 0) {
         onManifestRef?.(buildManifestATag(pubkey, manifest.id));
@@ -227,10 +250,8 @@ export function ManifestNostrPanel({ manifest, onChange, onManifestRef }: Manife
   }, [manifest, onManifestRef, showStatus]);
 
   const deleteManifest = useCallback(async () => {
-    if (
-      !confirm(`Delete manifest "${manifest.id}" from relays? This publishes an empty replacement.`)
-    )
-      return;
+    setAskingDelete(false);
+    if (!manifest) return;
     setIsPublishing(true);
     try {
       const { signAndPublish, getPublicKey } = await import('@stufftr/signer');
@@ -255,7 +276,8 @@ export function ManifestNostrPanel({ manifest, onChange, onManifestRef }: Manife
         currentPubkey={currentPubkey}
         isPublishing={isPublishing}
         manifest={manifest}
-        onDelete={deleteManifest}
+        blocked={blocked}
+        onDelete={() => setAskingDelete(true)}
         onPublish={publishManifest}
         status={status}
       />
@@ -276,19 +298,28 @@ export function ManifestNostrPanel({ manifest, onChange, onManifestRef }: Manife
   return (
     <div style={styles.panel}>
       <h2 style={styles.panelTitle}>🌐 Nostr Manifests (NIP-78)</h2>
-      <div style={styles.tabs}>
-        {(['publish', 'my', 'browse'] as PanelTab[]).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            style={activeTab === tab ? styles.activeTab : styles.tab}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tab === 'publish' ? 'Publish' : tab === 'my' ? 'My Manifests' : 'Browse All'}
-          </button>
+      <str-tabs
+        selected={activeTab}
+        onstr-select={(e: CustomEvent<{ selected: string }>) =>
+          setActiveTab(PANEL_TABS.find((tab) => tab === e.detail.selected) ?? 'publish')
+        }
+      >
+        {PANEL_TABS.map((tab) => (
+          <str-tab key={tab} tab-id={tab} label={TAB_LABELS[tab]}>
+            {activeTab === tab && activeTabContent}
+          </str-tab>
         ))}
-      </div>
-      {activeTabContent}
+      </str-tabs>
+      {dialogDefined && (
+        <str-confirm-dialog
+          open={askingDelete && !!manifest}
+          variant="danger"
+          message={`Delete manifest "${manifest?.id ?? ''}" from relays? This publishes an empty replacement.`}
+          confirmLabel="Delete"
+          onstr-confirm={() => void deleteManifest()}
+          onstr-cancel={() => setAskingDelete(false)}
+        />
+      )}
     </div>
   );
 }

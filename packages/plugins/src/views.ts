@@ -6,8 +6,6 @@
  *   `address` property (`kind:pubkey:d-tag`): it loads and shows the event itself.
  * - `{ link }`: an element for links in note text shown richer than a link (a player for YouTube),
  *   with a `url` property.
- * - `{ section }`: how a page section (`PostSection`) shows its items (`gallery`, `agenda`); an
- *   element with `items` (newest first), `section` and `relays`.
  * - `{ message }`: a chat's view of typed messages of that type (`@stufftr/chat`).
  *
  * A later registration wins, also between ids: an app can replace a package's view.
@@ -18,7 +16,6 @@ import { createRegistry } from '@stufftr/core/helpers/registry';
 export type ViewTarget =
   | { kinds: readonly number[] }
   | { link: (url: string) => boolean }
-  | { section: string }
   | { message: string };
 
 export interface View {
@@ -48,10 +45,6 @@ export const viewForKind = (kind: number): View | undefined =>
 /** The view registered for a link, if any */
 export const viewForLink = (url: string): View | undefined =>
   newest((t) => 'link' in t && t.link(url));
-
-/** The view registered for a section's `view` name, if any */
-export const viewForSection = (name: string): View | undefined =>
-  newest((t) => 'section' in t && t.section === name);
 
 /** The view registered for typed messages of `type`, if any */
 export const viewForMessage = (type: string): View | undefined =>

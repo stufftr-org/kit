@@ -1,19 +1,24 @@
 'use client';
 
+import type { Envelope } from '@stufftr/manifest/envelope';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { entityPrefill } from '@stufftr/plugin-wiki-entity';
 import type { WikiEvent } from '@stufftr/wiki';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { registerEntityManifests } from '../lib/entityManifests';
+import { usePreview } from './previewPost';
 import { EntityBrowser } from './wiki/EntityBrowser';
 import { EntityEditor } from './wiki/EntityEditor';
 import { EntityVersions } from './wiki/EntityVersions';
-import { WikiView } from './wiki/WikiElements';
+import { WikiPageView } from './wiki/WikiPost';
 import { styles } from './wiki/wikiPanelStyles';
 
 interface WikiPreviewPanelProps {
+  /** The manifest as written: `StrPost` draws its pages with it */
+  envelope: Envelope;
+  /** Its post, parents merged: what the entity search reads */
   manifest: NostrPostManifest;
-  /** The published manifest's address, when it is published: new pages link it */
+  /** The published manifest's address, when it is published: pages link it */
   manifestRef?: string;
 }
 
@@ -32,17 +37,25 @@ type Target = { kind: 'entity'; dTag: string } | { kind: 'new'; prefill: Record<
  * Find an entity of this manifest's type, then view it, edit it (from the
  * newest or any older version), browse its versions or find its reviews.
  */
-export function WikiPreviewPanel({ manifest, manifestRef }: WikiPreviewPanelProps) {
+export function WikiPreviewPanel({ envelope, manifest, manifestRef }: WikiPreviewPanelProps) {
   const [componentsLoaded, setComponentsLoaded] = useState(false);
   const [componentsError, setComponentsError] = useState(false);
   const [target, setTarget] = useState<Target>();
   const [tab, setTab] = useState<Tab>('view');
   /** Version the editor starts from; newest when unset */
   const [baseEvent, setBaseEvent] = useState<WikiEvent>();
+  // The manifest as StrPost's post type: under its address when published, so pages link it
+  const typed = useRef<Record<string, unknown>>({});
+  const preview = usePreview(envelope, typed, manifestRef);
 
   // Load wiki web components client-side
   useEffect(() => {
-    Promise.all([import('@stufftr/wiki/web'), import('@stufftr/plugin-wiki-entity/web')])
+    Promise.all([
+      import('@stufftr/ui/web/tabs'),
+      import('@stufftr/web/render'),
+      import('@stufftr/wiki/web'),
+      import('@stufftr/plugin-wiki-entity/web'),
+    ])
       .then(() => setComponentsLoaded(true))
       .catch(() => setComponentsError(true));
   }, []);
@@ -57,7 +70,7 @@ export function WikiPreviewPanel({ manifest, manifestRef }: WikiPreviewPanelProp
     setBaseEvent(undefined);
   };
 
-  // A taken name is handled by the composer, which asks for a distinct slug
+  // A taken name is handled by the post type's StrWikiSlug, which asks for a detail
   const startNew = (name: string) => {
     setTarget({ kind: 'new', prefill: name ? entityPrefill(manifest, name) : {} });
     setBaseEvent(undefined);
@@ -114,41 +127,38 @@ export function WikiPreviewPanel({ manifest, manifestRef }: WikiPreviewPanelProp
           <div style={styles.entityHeader}>
             <h3 style={styles.entityTitle}>{dTag ?? 'New entity'}</h3>
           </div>
-          <div style={styles.tabs}>
+          <str-tabs
+            selected={activeTab}
+            onstr-select={(e: CustomEvent<{ selected: string }>) =>
+              setTab(tabs.find((t) => t === e.detail.selected) ?? 'edit')
+            }
+          >
             {tabs.map((t) => (
-              <button
-                key={t}
-                type="button"
-                style={styles.tab(activeTab === t)}
-                onClick={() => setTab(t)}
-              >
-                {TAB_LABELS[t]}
-              </button>
+              <str-tab key={t} tab-id={t} label={TAB_LABELS[t]}>
+                {activeTab === t && componentsLoaded && preview && (
+                  <div style={styles.body} key={preview.version}>
+                    {t === 'view' && dTag && <WikiPageView postType={preview.ref} dTag={dTag} />}
+
+                    {t === 'edit' && (
+                      <EntityEditor
+                        key={dTag ?? 'new'}
+                        postType={preview.ref}
+                        dTag={dTag}
+                        baseEvent={baseEvent}
+                        prefill={target.kind === 'new' ? target.prefill : undefined}
+                        onUseNewest={() => setBaseEvent(undefined)}
+                        onPublished={onPublished}
+                      />
+                    )}
+
+                    {t === 'versions' && dTag && (
+                      <EntityVersions postType={preview.ref} dTag={dTag} onEditFrom={editFrom} />
+                    )}
+                  </div>
+                )}
+              </str-tab>
             ))}
-          </div>
-
-          {componentsLoaded && (
-            <div style={styles.body}>
-              {activeTab === 'view' && dTag && <WikiView manifest={manifest} entityId={dTag} />}
-
-              {activeTab === 'edit' && (
-                <EntityEditor
-                  key={dTag ?? 'new'}
-                  manifest={manifest}
-                  dTag={dTag}
-                  baseEvent={baseEvent}
-                  prefill={target.kind === 'new' ? target.prefill : undefined}
-                  manifestRef={manifestRef}
-                  onUseNewest={() => setBaseEvent(undefined)}
-                  onPublished={onPublished}
-                />
-              )}
-
-              {activeTab === 'versions' && dTag && (
-                <EntityVersions manifest={manifest} dTag={dTag} onEditFrom={editFrom} />
-              )}
-            </div>
-          )}
+          </str-tabs>
         </>
       )}
     </div>

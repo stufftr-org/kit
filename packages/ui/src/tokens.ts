@@ -7,6 +7,8 @@
  * React Native, another UI library's theme) read the values with `resolveTokens`.
  */
 
+import type { SeedName } from './palette';
+
 export type ColorMode = 'light' | 'dark';
 
 /** Base color roles: one value per mode */
@@ -63,74 +65,98 @@ export type ContainerRole = `${AccentRole}-container` | `on-${AccentRole}-contai
 
 export type ColorRole = BaseColorRole | ContainerRole;
 
+/** Where a color role's value comes from (`tokensCss` writes it as CSS, `roleColors` computes it) */
+export type ColorSource =
+  /** A seed, through the palette */
+  | { seed: Exclude<SeedName, 'gray'> }
+  /** Black or white, whichever reads on that seed's color */
+  | { on: 'primary' | 'secondary' | 'tertiary' }
+  /** Percent of the palette's darkest (in the dark theme lightest) gray on the surface */
+  | { neutral: number }
+  /** The surface's shade `50` or `700` */
+  | { surface: '50' | '700' }
+  /** A status color: fixed, and the palette's too */
+  | { status: StatusColor; value: string }
+  | { value: string };
+
+/** The palette's names of our status colors */
+export const statusColors = {
+  error: 'error',
+  success: 'success',
+  warning: 'warn',
+  info: 'info',
+} as const;
+export type StatusColor = keyof typeof statusColors;
+
 /**
- * Default palette: cool Material 3 neutrals with nostr-login's indigo as primary.
- * Pages override any of them through `--str-color-<role>` (`:root` for light, `.dark` for dark).
+ * The color roles: cool Material 3 neutrals and an indigo primary with the default seeds
+ * (`seedTokens`). Pages override any role through `--str-color-<role>` (`:root` for light, `.dark`
+ * for dark), or the seeds they come from through `--str-seed-<name>`.
  */
-export const colorTokens: Record<ColorMode, Record<BaseColorRole, string>> = {
+export const colorSources: Record<ColorMode, Record<BaseColorRole, ColorSource>> = {
   light: {
-    primary: '#4f46e5',
-    'on-primary': '#ffffff',
-    secondary: '#5c5d72',
-    'on-secondary': '#ffffff',
-    tertiary: '#7c3aed',
-    'on-tertiary': '#ffffff',
-    error: '#ba1a1a',
-    'on-error': '#ffffff',
-    success: '#146c2e',
-    'on-success': '#ffffff',
-    warning: '#8a5100',
-    'on-warning': '#ffffff',
-    info: '#0b57d0',
-    'on-info': '#ffffff',
-    rating: '#e8a200',
-    surface: '#fcfcff',
-    'on-surface': '#1b1b21',
-    'on-surface-variant': '#46464f',
-    'surface-container-lowest': '#ffffff',
-    'surface-container-low': '#f6f5fa',
-    'surface-container': '#f0eff4',
-    'surface-container-high': '#eae9ef',
-    'surface-container-highest': '#e4e3e9',
-    outline: '#777680',
-    'outline-variant': '#c7c5d0',
-    'inverse-surface': '#303036',
-    'inverse-on-surface': '#f3f0f7',
-    scrim: '#000000',
-    'on-scrim': '#ffffff',
-    shadow: '#000000',
+    primary: { seed: 'primary' },
+    'on-primary': { on: 'primary' },
+    secondary: { seed: 'secondary' },
+    'on-secondary': { on: 'secondary' },
+    tertiary: { seed: 'tertiary' },
+    'on-tertiary': { on: 'tertiary' },
+    error: { status: 'error', value: '#ba1a1a' },
+    'on-error': { value: '#ffffff' },
+    success: { status: 'success', value: '#146c2e' },
+    'on-success': { value: '#ffffff' },
+    warning: { status: 'warning', value: '#8a5100' },
+    'on-warning': { value: '#ffffff' },
+    info: { status: 'info', value: '#0b57d0' },
+    'on-info': { value: '#ffffff' },
+    rating: { value: '#e8a200' },
+    surface: { seed: 'surface' },
+    'on-surface': { neutral: 100 },
+    'on-surface-variant': { neutral: 82 },
+    'surface-container-lowest': { surface: '50' },
+    'surface-container-low': { neutral: 3 },
+    'surface-container': { neutral: 5.5 },
+    'surface-container-high': { neutral: 8 },
+    'surface-container-highest': { neutral: 11 },
+    outline: { neutral: 61 },
+    'outline-variant': { neutral: 24 },
+    'inverse-surface': { neutral: 93 },
+    'inverse-on-surface': { neutral: 4 },
+    scrim: { value: '#000000' },
+    'on-scrim': { value: '#ffffff' },
+    shadow: { value: '#000000' },
   },
   dark: {
-    primary: '#c3c0ff',
-    'on-primary': '#1e1a6d',
-    secondary: '#c4c4dd',
-    'on-secondary': '#2d2f42',
-    tertiary: '#d2bbff',
-    'on-tertiary': '#3b1a75',
-    error: '#ffb4ab',
-    'on-error': '#690005',
-    success: '#7fdc8f',
-    'on-success': '#003913',
-    warning: '#ffb95c',
-    'on-warning': '#472a00',
-    info: '#a8c7fa',
-    'on-info': '#062e6f',
-    rating: '#ffc94a',
-    surface: '#131318',
-    'on-surface': '#e4e1e9',
-    'on-surface-variant': '#c7c5d0',
-    'surface-container-lowest': '#0e0e13',
-    'surface-container-low': '#1b1b21',
-    'surface-container': '#1f1f25',
-    'surface-container-high': '#2a292f',
-    'surface-container-highest': '#35343a',
-    outline: '#918f9a',
-    'outline-variant': '#46464f',
-    'inverse-surface': '#e4e1e9',
-    'inverse-on-surface': '#303036',
-    scrim: '#000000',
-    'on-scrim': '#ffffff',
-    shadow: '#000000',
+    primary: { seed: 'primary' },
+    'on-primary': { on: 'primary' },
+    secondary: { seed: 'secondary' },
+    'on-secondary': { on: 'secondary' },
+    tertiary: { seed: 'tertiary' },
+    'on-tertiary': { on: 'tertiary' },
+    error: { status: 'error', value: '#ffb4ab' },
+    'on-error': { value: '#690005' },
+    success: { status: 'success', value: '#7fdc8f' },
+    'on-success': { value: '#003913' },
+    warning: { status: 'warning', value: '#ffb95c' },
+    'on-warning': { value: '#472a00' },
+    info: { status: 'info', value: '#a8c7fa' },
+    'on-info': { value: '#062e6f' },
+    rating: { value: '#ffc94a' },
+    surface: { seed: 'surface' },
+    'on-surface': { neutral: 91 },
+    'on-surface-variant': { neutral: 78 },
+    'surface-container-lowest': { surface: '700' },
+    'surface-container-low': { neutral: 3.5 },
+    'surface-container': { neutral: 5.5 },
+    'surface-container-high': { neutral: 10 },
+    'surface-container-highest': { neutral: 15 },
+    outline: { neutral: 55 },
+    'outline-variant': { neutral: 22 },
+    'inverse-surface': { neutral: 91 },
+    'inverse-on-surface': { neutral: 13 },
+    scrim: { value: '#000000' },
+    'on-scrim': { value: '#ffffff' },
+    shadow: { value: '#000000' },
   },
 };
 
@@ -143,19 +169,43 @@ export const containerMix: Record<ColorMode, { container: number; onContainer: n
   dark: { container: 26, onContainer: 62 },
 };
 
-/** Elevation shadows per mode (Material 3 levels 1-3) */
-export const elevationTokens: Record<ColorMode, Record<'1' | '2' | '3', string>> = {
-  light: {
-    '1': '0 1px 2px rgb(0 0 0 / 0.18), 0 1px 3px 1px rgb(0 0 0 / 0.08)',
-    '2': '0 1px 2px rgb(0 0 0 / 0.18), 0 2px 6px 2px rgb(0 0 0 / 0.1)',
-    '3': '0 4px 8px 3px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.18)',
-  },
-  dark: {
-    '1': '0 1px 2px rgb(0 0 0 / 0.5), 0 1px 3px 1px rgb(0 0 0 / 0.3)',
-    '2': '0 1px 2px rgb(0 0 0 / 0.5), 0 2px 6px 2px rgb(0 0 0 / 0.3)',
-    '3': '0 4px 8px 3px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.5)',
-  },
+/** Elevation shadows (Material 3 levels 1-3): y, blur and spread in px, and the black's opacity per mode */
+const shadows: Record<'1' | '2' | '3', readonly ShadowLayer[]> = {
+  '1': [
+    { y: 1, blur: 2, spread: 0, light: 0.18, dark: 0.5 },
+    { y: 1, blur: 3, spread: 1, light: 0.08, dark: 0.3 },
+  ],
+  '2': [
+    { y: 1, blur: 2, spread: 0, light: 0.18, dark: 0.5 },
+    { y: 2, blur: 6, spread: 2, light: 0.1, dark: 0.3 },
+  ],
+  '3': [
+    { y: 4, blur: 8, spread: 3, light: 0.1, dark: 0.3 },
+    { y: 1, blur: 3, spread: 0, light: 0.18, dark: 0.5 },
+  ],
 };
+type ShadowLayer = { y: number; blur: number; spread: number } & Record<ColorMode, number>;
+
+const shadowText = (mode: ColorMode, level: '1' | '2' | '3', px: (n: number) => string): string =>
+  shadows[level]
+    .map((s) => `0 ${px(s.y)} ${px(s.blur)} ${px(s.spread)} rgb(0 0 0 / ${s[mode]})`)
+    .join(', ');
+
+const levels = (text: (level: '1' | '2' | '3') => string): Record<'1' | '2' | '3', string> => ({
+  '1': text('1'),
+  '2': text('2'),
+  '3': text('3'),
+});
+
+/** Elevation shadows per mode */
+export const elevationTokens: Record<ColorMode, Record<'1' | '2' | '3', string>> = {
+  light: levels((level) => shadowText('light', level, (n) => `${n}px`)),
+  dark: levels((level) => shadowText('dark', level, (n) => `${n}px`)),
+};
+
+/** The same scaled by `--str-elevation` (0: flat) */
+export const elevationCss = (mode: ColorMode, level: '1' | '2' | '3'): string =>
+  shadowText(mode, level, (n) => (n === 0 ? '0' : `calc(var(--str-elevation) * ${n}px)`));
 
 /** Inputs of the type scale: one base size, and ratios for each step */
 export const typeTokens = {
@@ -178,8 +228,8 @@ export const typeScale: Record<TypeStep, number> = {
   '2xl': 1.714,
 };
 
-/** Inputs of shape and spacing: one base each, steps are multiples of it */
-export const shapeTokens = { radius: '8px', space: '4px' } as const;
+/** Inputs of shape and spacing: one base each, steps are multiples of it; elevation scales shadows */
+export const shapeTokens = { radius: '8px', space: '4px', elevation: '1' } as const;
 
 export const radiusSteps = ['xs', 'sm', 'md', 'lg'] as const;
 export type RadiusStep = (typeof radiusSteps)[number];

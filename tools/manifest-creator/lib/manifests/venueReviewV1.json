@@ -1,0 +1,241 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "venue-review-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Venue Review",
+    "description": "Review a venue as a public Kind 1 note, a structured NIP-78 review, or both using one form.",
+    "tags": ["venue", "review", "kind1", "nip78"]
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "publishFormats": [
+                {
+                  "id": "kind1-note",
+                  "label": "Kind 1 note",
+                  "description": "Publish a regular public note that works in any Nostr client.",
+                  "kinds": [1],
+                  "default": true,
+                  "userSelectable": true
+                },
+                {
+                  "id": "nip78-review",
+                  "label": "NIP-78 review",
+                  "description": "Publish only structured venue review data for richer clients and filtering.",
+                  "kinds": [30078],
+                  "userSelectable": true
+                },
+                {
+                  "id": "hybrid-review",
+                  "label": "Kind 1 + NIP-78",
+                  "description": "Publish both a public note and a structured companion review event.",
+                  "kinds": [1, 30078],
+                  "userSelectable": true
+                }
+              ],
+              "actions": [
+                {
+                  "id": "venue-page",
+                  "action": "create-venue-page",
+                  "trigger": "beforePublish",
+                  "input": {
+                    "field": "venue",
+                    "default": false
+                  }
+                }
+              ],
+              "lists": [
+                {
+                  "id": "saved",
+                  "label": "Saved reviews"
+                }
+              ],
+              "listType": "venue-review",
+              "alt": {
+                "pattern": "Venue Review: ${review}; Rating: ${rating}; Venue: ${venue}; Save the venue to lists: ${venue_lists}; Tags: ${tags}",
+                "mode": "text"
+              }
+            },
+            "children": ["rating", "review", "venue", "venue_lists", "photos", "refs", "tags"]
+          },
+          "review": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Review",
+              "placeholder": "What did you think of this venue?",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "content"
+                },
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "review"
+                }
+              ],
+              "mapBehavior": "all-active"
+            },
+            "children": []
+          },
+          "rating": {
+            "type": "StrStars",
+            "props": {
+              "label": "Rating",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "rating"
+                },
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "ratings.overall"
+                }
+              ],
+              "mapBehavior": "all-active",
+              "showNumber": true
+            },
+            "children": []
+          },
+          "venue": {
+            "type": "StrVenue",
+            "props": {
+              "label": "Venue",
+              "description": "Search OpenStreetMap for the place; its wiki page is created or updated when you publish",
+              "type": "geo[]",
+              "schema": {
+                "maxItems": 1
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "g"
+                },
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "venue"
+                }
+              ],
+              "mapBehavior": "all-active",
+              "precision": 6,
+              "providers": ["osm"],
+              "wikiEntity": "venue-entity-v1"
+            },
+            "children": []
+          },
+          "venue_lists": {
+            "type": "StrList",
+            "props": {
+              "label": "Save the venue to lists",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "lists"
+                }
+              ],
+              "saveField": "venue"
+            },
+            "children": []
+          },
+          "photos": {
+            "type": "StrMedia",
+            "props": {
+              "label": "Photos",
+              "type": "string[]",
+              "schema": {
+                "maxItems": 5
+              },
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "r"
+                },
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "media.photos"
+                }
+              ],
+              "mapBehavior": "all-active",
+              "attachTo": "review",
+              "accept": ["image/*"]
+            },
+            "children": []
+          },
+          "refs": {
+            "type": "StrReference",
+            "props": {
+              "label": "Links",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "r"
+                },
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "references"
+                }
+              ],
+              "mapBehavior": "all-active",
+              "attachTo": "review",
+              "expandable": true
+            },
+            "children": [],
+            "visible": {
+              "$state": "/host/mode",
+              "neq": "view"
+            }
+          },
+          "tags": {
+            "type": "StrHashtag",
+            "props": {
+              "label": "Tags",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "t"
+                },
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "hashtags"
+                }
+              ],
+              "mapBehavior": "all-active",
+              "attachTo": "review",
+              "suggestions": ["restaurant", "cafe", "bar", "park", "museum", "hotel"]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

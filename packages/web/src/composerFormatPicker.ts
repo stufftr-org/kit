@@ -9,7 +9,8 @@ export const renderPublishFormatPicker = (
   formats: PublishFormat[],
   selectedId: string,
   hide: boolean,
-  onChange: (id: string) => void
+  onChange: (id: string) => void,
+  label = 'Publish as'
 ) => {
   if (hide || formats.length <= 1) return '';
 
@@ -17,7 +18,7 @@ export const renderPublishFormatPicker = (
 
   return html`
     <div class="publish-format-panel str-field">
-      <label class="str-label" for="publish-format-select">Publish as</label>
+      <label class="str-label" for="publish-format-select">${label}</label>
       <select
         id="publish-format-select"
         class="str-input"

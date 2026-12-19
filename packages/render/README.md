@@ -1,0 +1,182 @@
+# @stufftr/render
+
+Renders stufftr's manifests and dashboards with stufftr's components.
+A manifest's body is a [json-render](https://github.com/vercel-labs/json-render) spec (#691): a flat map of elements by id, each with a component `type`, `props`, `children`, named `slots`, `visible`, `repeat` and `on`, plus the spec's `state`.
+State, prop expressions, visibility, repeat, actions and validation are json-render's own (`@json-render/core`, pinned to 0.24.0); this package adds what json-render doesn't have: the catalog from registered contracts, stufftr's state scopes and `/host`, loading and checking a manifest, publishing a post.
+
+json-render and Zod are dependencies of this package only: `core`, `manifest`, plugins and domains don't get them.
+
+## State
+
+- **Scopes.** Every `StrPost` and every `StrDashboard` (a component with `scope`) has its own state, so two posts on one page (a feed's items, two forms side by side) don't share values.
+  When the spec's root is a `StrPost`, the spec's state is the post's.
+- **Fields are bound by id.** Inside a post, a field (a component with `field`) is bound to `/post/<id>`, where `<id>` is its element id, with no `value` binding.
+  A post starts with each of its fields at `null` (while composing, at its schema's `default` when it has one), so "is set" is `{ "$state": "/post/x", "neq": null }` (a bare `$state` would hide a `0`).
+  A field's own children are its own: a group draws its rows and its Add and Remove itself.
+  Outside a post (a dashboard's filter), a field is bound like any component, with `$bindState`.
+- **The host's context is read-only at `/host`:**
+  - `mode` (`compose`, `edit`, `view`);
+  - `user` (`pubkey`) and `signedIn`;
+  - `screen` (`width`, `height`);
+  - `event` (the viewed post's `address` and `id`);
+  - `lockFilters`: the host app's lock of lists' removable filters (#700), `true` or names; a component with a `lockFilters` input gets it as `hostLockFilters`, which wins over the manifest's.
+
+  Only the app sets it.
+  A spec's `setState`, `pushState`, `removeState` and `$bindState` can't write there, and a spec's own `state.host` is ignored.
+- **Kept between visits (`persist`, #713).** The state at each pointer of the manifest's `persist` (MANIFEST.md) is read back when the page starts and written half a second (`PERSIST_DELAY_MS`) after it last changed, and when the page goes: `keepState(runtime, { persist, page, keeping, label?, delayMs? })` returns that stop.
+  `keeping` is the app's `{ read(target, key), write(target, key, value, label) }` (`PersistKeeping`; `@stufftr/web` keeps it with `@stufftr/ui`'s keepers, through the user's choices); a value the user changed before the kept one came isn't replaced, and what was read back isn't written again.
+  Each value is kept under `<page>#<pointer>` (`persistKey`): the page is the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
+  `mergePersist(manifest, app)`: the app's entries over the manifest's (the app overrides, as with `hideParts`), `null` taking one out; the app may name its own targets, but no pointer into `/host` or a post's fields.
+
+## Main entry: `@stufftr/render`
+
+No UI framework; usable by any renderer.
+
+- `renderSchema`: the spec and catalog shapes (`defineSchema`).
+  It is json-render's React schema with one change: **`children` may be left out** on an element without children (json-render's own `UIElement` type and `validateSpec` already treat it as optional; its React schema requires `[]`).
+  A spec that writes `"children": []` everywhere still validates.
+- `RENDER_FORMAT` (`json-render`) and `RENDER_VERSIONS` (`['0.24']`): the body format and the versions this renderer reads, most preferred first. json-render changes things in minor versions, so a body is read only in a listed version.
+- `BUILT_IN_ACTIONS`: `setState`, `pushState`, `removeState`, `validateForm`, which every spec may use without a catalog entry.
+- `createRuntime(spec, { state, host, handlers, functions, checks, confirm, now })`: the renderer's state and actions, for one scope.
+  - `state` is merged over the spec's own `state`.
+  - `host` is the host's context, at `/host` (`HostState`, `HOST_PATH`).
+  - `handlers` are the catalog's actions by name (`publish` and registered actions).
+  - `functions` are for `$computed` props.
+  - `checks` are check functions beside json-render's, such as `rule`.
+  - `confirm` asks the user before an action with `confirm` runs.
+  - `now` is the clock for the loop guard.
+
+  It returns `{ store, state(), set(path, value), setHost(host), context(scope?), execute(binding, scope?, trigger?), registerField(path, config), validate(path), validateAll(), results(), subscribe(listener) }`.
+  - `set` is how the spec and components write.
+    It returns `false` when it refuses a write: a path under `/host` (`isHostPath`), or the change after more than `MAX_PROPAGATION` (100) changes in a row without a 50 ms pause.
+    That breaks loops of components answering each other's values, as #684's dashboards did.
+  - `setHost` is the app's.
+  - `execute` resolves the binding's params (in a repeat's scope too), runs the built-in actions itself, and the rest through their handler, with json-render's `onSuccess`/`onError` chains, at most 64 steps per press.
+    **Actions other than the built-in ones run only from a gesture**: `trigger` is the element's event, and only `submit` and `press` (`GESTURES`) may run `publish` or a registered action.
+    From another event (`change`, …) it rejects with an error named `ACTION_REFUSED`.
+    A call without `trigger` is the app's own.
+- `resolveElement(spec, id, ctx, scope?, { field })`: one element now.
+  It gives `undefined` when the element is hidden or missing; otherwise its resolved `props`, its two-way `bindings` (prop → state path), and the elements placed in its `children` and named `slots`.
+  With `field`, its `value` is bound to `/post/<id>` (`fieldPath(id)`).
+  A `repeat` is expanded into one scope per item, and a `visible` condition over `$item` filters the items.
+- `postFieldIds(spec, id, lookup)`: the fields of the post `id` (not inside another post or a field); `postState(ids, spec?, compose?)`: a post scope's starting state, every field at its `startValue(spec, id, compose)` (its schema's `default` while composing, else `null`).
+- `MAX_SPEC_TEXT` (200 000 characters), `MAX_SPEC_ELEMENTS` (300) and `MAX_SPEC_DEPTH` (30): the limits for specs from anyone, carried over from #684's dashboards.
+  The renderer doesn't draw an element deeper than `MAX_SPEC_DEPTH`, or one placed inside itself.
+- `RenderComponent`, `ComponentLookup`: what the renderer needs of an element type:
+  - the tag that draws it per mode (`compose`, `edit`, `view`; none: nothing is drawn in that mode) and its `load`;
+  - the props it takes, and those set as `attributes` rather than properties;
+  - `field` (it holds a post value) and `scope` (`post` or `dashboard`);
+  - its slots, and the DOM event of each of its events and outputs.
+
+  Helpers:
+  - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element.
+  - `outputValue(component, output, event)` reads an output's value from its event (by default `detail[<output>]`).
+  - `typeName(id)` turns a registry id into a type: `Str` and the id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`, the field `stars` → `StrStars`).
+
+## The catalog
+
+The components and actions a spec may use, built from the contracts packages register as JSON Schema (`registerComponent`, `registerField`, `registerAction` of `@stufftr/plugins`); no Zod schema is written per component.
+The catalog's entries have no Zod: drawing reads them as they are (Q24 on #698).
+Only checking a spec compiles them with Zod's `z.fromJSONSchema` into json-render's catalog, so a page that only draws loads no Zod of ours (json-render's own still loads with it, #715).
+Zod runs `jitless`, so the catalog builds and validates under a CSP without `unsafe-eval`.
+
+- `buildCatalog({ components, fields, actions })` gives `{ entries, stubs, actions }`:
+  - `entries`: a `CatalogEntry` per type: its registry `id`, `kind` (`field` or `view`), strict `props`, `slots`, `events` and `scope`.
+    A field's props are those every field takes (`FIELD_PROPS` of `@stufftr/manifest/fieldProps`: `type`, `schema`, `required`, `mapTo`, `mapBehavior`, `attachTo`, `checks`, `label`, `placeholder`, `description`, `value`) and its plugin's own input; its event is `change`.
+    A component's props are its `input`.
+  - `stubs`: registered types whose contract comes when they load; `loadSpecTypes(spec, built)` loads those a spec uses, before it is checked.
+  - `actions`: `publish` and the registered actions that aren't a field's, with their params' contract.
+- `jsonRenderCatalog(built)` (`@stufftr/render/catalogCheck`, loads Zod): json-render's catalog of `built` (`defineCatalog` over `renderSchema`), compiled once per built catalog, with `validate(spec)` and `prompt()` (the components described for AI).
+- `registeredCatalog()`: the catalog of what's registered now (`registeredContracts()`), built again after a registration.
+- `newElementProps(type)`: the props a new element starts with in an editor: a field plugin's element its value type and an empty `mapTo`, others none.
+- `specIssues(spec, built)` (`@stufftr/render/validate`, loads Zod): every problem of a spec, as `SpecIssue { severity, code, path, message, detail? }`.
+  - `catalog`: json-render's catalog check (an unknown type, an undeclared prop, a wrong value, an unknown action).
+  - `structure`: json-render's `validateSpec` (a missing child, `visible` in the wrong place, …; the code in `detail`).
+  - `bound`: a prop bound to state that isn't marked `x-bindable` (contract props never are).
+  - `event`: an event the component doesn't have (json-render accepts any on a component without events).
+  - `params`: an action's params that don't fit its contract (json-render doesn't check them); params with an expression are checked when they run.
+
+  The severity is `event` for a field's contract prop (the post's events would change) and `presentation` otherwise.
+- Beside the catalog, `specIssues` checks `visible` (json-render's strict shape; JSON Pointers that parse; inside a post only `/post/…` and `/host/…`: `visible`, `visible-path`) and each check's `type` (json-render's functions, `rule`, and the app's own: `check-type`), with `conditionIssues` and `CHECK_TYPES` of `specChecks`.
+- `registryLookup`: the renderer's components from the catalog: a field's element is its plugin's `inputTagName` (`viewTagName` in view mode) with `.value`, `.field` (a `PostField` built from its props, `postFieldOf`) and `.error`; a component's is its `tagName`.
+  `/web` sets it as `<str-render>`'s default.
+
+## Loading a manifest
+
+`loadForRender(raw, { resolve?, catalog?, plugin?, action? })` loads a manifest to draw, in the order #690 settled:
+
+1. the envelope is read and its `extends` merged, with `resolve` finding the parents (`resolveEnvelope` of `@stufftr/manifest/envelopeLoader`);
+2. the `fields` entries are spread into their elements, and the body in this renderer's format is picked (`RENDER_FORMATS`: `json-render` in `RENDER_VERSIONS`);
+3. the stubs of the types its spec uses are loaded, so their contracts are in the catalog.
+
+It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spec` to render, with the setup warnings (`hidden-required`: a `StrPost` hiding a required field with no value).
+
+Drawing doesn't check the spec against the catalog (Q24 on #698): specs are checked fully where they are written and published.
+`checkManifest(raw, options)` (`@stufftr/render/checkManifest`; the manifest creator, the dashboard composer, an app or bot before publishing one) loads it the same way, then checks the spec (`specIssues`, with `checks`: the app's own check functions) and adds its issues with pointers into the envelope; Zod loads with the check.
+
+What drawing relies on still runs without Zod:
+- the envelope loader's limits (`MAX_SPEC_TEXT`, `MAX_SPEC_ELEMENTS`, `MAX_SPEC_DEPTH`; the renderer also stops at `MAX_SPEC_DEPTH` and at an element placed inside itself) and its `pattern` checks (too long, or open to catastrophic backtracking: `unsafePatterns` of `@stufftr/manifest/schemaPatterns`, wherever a pattern is read);
+- the runtime's read-only `/host`, its propagation breaker (`MAX_PROPAGATION`), and actions only on submit or a press, after consent;
+- a field's `pattern` check (json-render's, a regular expression from the spec run on what the user types) runs only when `patternProblem` allows it, else it never passes (`str-pattern`, `@stufftr/render/safePattern`);
+- an unknown type is shown as "can't be shown here", and an element whose props its component can't take is left out with an issue while the others are drawn (`messages.elementFailed` of `<str-render>`); components also take values resolved from state unchecked, so they defend themselves against wrong types.
+
+## Posts (`StrPost`)
+
+A `StrPost` (registry id `str-post`, its contract in `@stufftr/render/renderComponents`, registered when the catalog is first read; `@stufftr/web/components` adds its element) is a post's scope: its field children hold the post's values at `/post/<id>`.
+Headless code (publishing, AI filling, drafts) reads the post as the loader gives it, `loaded.post` (a `NostrPostManifest`): the one field list and the rules, each post-wide (#694).
+The post's `rules` name the envelope's rules, or are rules written whole.
+
+- Reading and publishing its values (`postValues`, `valuesFromEvents`, `publishPost`, `standardsWarnings`) is `@stufftr/posts`'s (see [its README](../posts/README.md#publishing)), so publishing needs neither json-render nor Zod.
+- `ruleCheck(post)`: the `rule` check (`{ "type": "rule", "args": { "name": "<rule id>" } }`); it holds when the post's rule holds for its values, also while the field is empty (the field only shows the rule).
+- `loadManifestAt(address, relays?)`: a manifest (a post type, a page) by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), the newest version on relays, loaded with `loadForRender` once per address, its parents too; `registerManifestAt(address, manifest)` makes one known without relays (an app's own, a demo's); `fetchManifestAt` and `addressParts` are its parts.
+
+## Pages and numbers
+
+A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([MANIFEST.md](../../MANIFEST.md#dashboards)).
+`@stufftr/render/renderComponents` registers, besides `str-post`, `str-dashboard` (`StrDashboard`: another page by its address, `src`) and `str-aggregate` (`StrAggregate`).
+
+`StrAggregate`'s numbers, without a UI:
+
+- `fetchAggregate(aggregations, source, post?)`: queries relays for all posts of its source (`postType`, `manifests`, `links`, `authors`, `kinds`, `tags`), at most `maxEvents` (`maxEventsOf`, default `DEFAULT_MAX_EVENTS`, 500), and computes the numbers: `{ result, count, capped }`.
+  Reads go through `fetchEvents`, so an app's local cache (`readThrough` of `@stufftr/local`) serves what it has and keeps what is loaded.
+  Without `authors` it counts anyone's posts; the community's authors or the reader's web of trust as the default comes with #571.
+- `aggregateFilter(source, authors)`, `aggregateRows(events, source, post)` (values read with the post type's `mapTo`, the newest version of each post), `aggregateOutcome(aggregations, rows, post, capped)` are its parts.
+
+"Add" beside a list on an entity page is the action `composeLinked` (`params: { manifest, links: [{ from, to?, checked? }] }`, #698): a post of another type linking the viewed post (`/host/event`, `from: "page"`) and the pages a field of it links ([MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)).
+Without a UI: `composeLinkedRequest(params, host, values)` (the `ComposeLinkedRequest`: `manifest`, `link`, the viewed post's address, else its id, and `pages`, each `LinkedPage` with its `link`, `from`, `to` and `checked`, from the viewed post's `values`; a reason as a string when it can't run), `composeLinkedPrefill(post, pages, ticked?)` (each ticked page in its field, a list for a field taking several) and `composeLinkedTags(pages, ticked)` (the composer's `extraTags`: an `a` tag for each ticked page without a field).
+
+## Editing a manifest (#697)
+
+Pure functions over a body's spec, for composers; each returns `{ success, data }` with the new spec, or `{ success: false, error: { code, id } }` (`bad-id`, `duplicate-id`, `unknown-element`, `unknown-parent`, `cycle`, `root`):
+
+- `addElement(spec, id, type, place, props?)`, where `place` is `{ parent, slot?, index? }` (no `slot`: `children`); `freeId(spec, type)` gives `stars`, `stars-2`, …; ids match `ELEMENT_ID_PATTERN`, since they are field ids too.
+- `removeElement(spec, id)`: with what's under it, unless something else places that too; never the root.
+- `moveElement(spec, id, place)`: to another place, or another index of the same one; never into itself.
+- `setProp(spec, id, name, value)` and `setElementKey(spec, id, 'visible' | 'repeat' | 'on', value)`; `undefined` removes it.
+- `placeOf`, `placedIn`, `subtree`: where an element is, what it places.
+
+With `extends` (`specInherit`):
+
+- `ownChanges(parents, edited, extendsRef)` writes a child as only its changes over its merged parents, so that `mergeEnvelope` gives back what was edited: `null` for what it removes, `"..."` for the parent's ids in `children` and slots, `body` entries by `format`, `fields` and `rules` by `id`.
+- `elementOrigins(parentSpec, spec)`: each element inherited, changed or added.
+- `inheritWarnings(parents, child)`: an id list without `"..."` that leaves out some of the parent's ids (`drops-inherited`), and `"..."` in an array where it means nothing (`dots-ignored`).
+- `loadParents(raw, resolve)`: the merged parents of a manifest's `extends`.
+
+Contracts and issues (`specContracts`):
+
+- A composer writes a field's contract inline; `addBody(envelope, entry)` adds a second body and moves every contract to `fields` under its element's id (`contractsToFields`), as #690 settled.
+- `issuesByElement(envelope, issues, body)`: the loader's issues by the element they are about (a `fields` entry's at its element), and the rest.
+
+An element's props as a post type (`propsForm`), so a composer edits them with the field plugins posts use rather than a form engine of its own:
+
+- `propsForm(properties, props)` makes each prop of a catalog contract a field of a generated `StrPost` (root `PROPS_FORM_ROOT`): a string a `StrText`, a number a `StrNumber`, an enum a `StrSelect` with `{ value, label }` options (a list of them for an array of an enum), a boolean a `StrCheckbox`, an object with properties a `StrGroup`, an array of such objects a repeating `StrGroup` (a field's `mapTo`, a select's `options`).
+  It returns the `spec`, the `post` to draw it with (the loader's field list), the starting `values` (`/post/<id>`), the `nodes` (generated element ids `p1`, `p2`, … back to prop names) and `json`, the props left to a JSON control: a value bound to state, a schema without a plain type, a value its field can't hold.
+  Inside a group, a column without a field is a `StrText` holding JSON.
+- `formProps(form, post)` reads the props back from the post's state, each by name (`undefined`: removed), or the columns whose JSON doesn't parse.
+
+`controlKind(schema, value)`, `controlText`, `parseControl` (`propControls`): the JSON control of a prop the form leaves out (and of every prop of a type without a contract), and what was typed read back.
+
+## Elements
+
+The Lit elements that draw a spec (`<str-render>`, `<str-post-form>`, `<str-field-frame>`, `<str-dashboard>`, `<str-dashboard-composer>`, `<str-spec-editor>`, `<str-compose-linked>`, `<str-aggregate>`) are `@stufftr/web`'s: see [its README](../web/README.md#rendering-a-spec-stufftrwebrender) (#698, Q15).
+`web` builds on this package's main entry; this package depends on no UI framework.

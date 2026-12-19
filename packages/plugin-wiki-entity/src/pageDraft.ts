@@ -7,18 +7,23 @@
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PostField } from '@stufftr/plugins/types';
+import { manifestToWikiEvent } from '@stufftr/wiki';
 import {
   entityNameField,
   pickedEntities,
+  type WikiEntityConfig,
   type WikiEntityData,
-  type WikiEntityPickerConfig,
 } from './core';
 
-/** What the create dialog's `<str-wiki-composer>` submits (`str-wiki-submit`) */
+/** What the create dialog's `StrPost` fills in: the page's tags and its values */
 export interface PageForm {
   event: { tags: string[][] };
   formData: Record<string, unknown>;
 }
+
+/** The tags the page would get (its title, its `i` ids), as the wiki writes it */
+export const pageTags = (post: NostrPostManifest, values: Record<string, unknown>): string[][] =>
+  manifestToWikiEvent(post, values).tags;
 
 /**
  * The unlinked entity a filled-in create form stands for: named by its name field, with the page's
@@ -67,7 +72,7 @@ export const withEntity = (
 
 /** The field's entity type: its `entityManifest` reference, or an inline manifest's id */
 const entityManifestOf = (field: PostField): string | undefined => {
-  const type = (field.input as WikiEntityPickerConfig | undefined)?.entityManifest;
+  const type = (field.input as WikiEntityConfig | undefined)?.entityManifest;
   return typeof type === 'object' ? type?.id : type;
 };
 

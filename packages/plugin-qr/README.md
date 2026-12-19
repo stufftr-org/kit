@@ -1,9 +1,7 @@
 # @stufftr/plugin-qr
 
-QR codes for stufftr: a `lightning:` invoice, a `bitcoin:` address, a `nostr:` link or an
-`https:` link as a QR code, made locally (no requests, no image service). Used by
-`@stufftr/plugin-payment` (invoices, Bitcoin addresses) and `@stufftr/plugin-links` (links' QR codes), and as
-the `qr` field plugin.
+QR codes for stufftr: a `lightning:` invoice, a `bitcoin:` address, a `nostr:` link or an `https:` link as a QR code, made locally (no requests, no image service).
+Used by `@stufftr/plugin-payment` (invoices, Bitcoin addresses) and `@stufftr/plugin-links` (links' QR codes), and as the `qr` field plugin.
 
 ## Main entry (no UI)
 
@@ -31,19 +29,13 @@ import '@stufftr/plugin-qr/web';
 html`<str-qr .text=${'bitcoin:bc1q…'}></str-qr>`;
 ```
 
-The composer and view load it for manifests with `uiPlugin: 'qr'` once its stub is registered
-(`import '@stufftr/plugin-qr/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
+The composer and view load it for manifests with a `StrQr` field (`uiPlugin: 'qr'` in the post they load) once its stub is registered (`import '@stufftr/plugin-qr/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
 
-- `<str-qr>`: the code, the text under it (long ones, like invoices, shortened in the middle; Copy
-  copies all of it), Copy (`<str-copy>` of `@stufftr/ui`) and a link that opens it: "Open in
-  wallet" for `lightning:`, `bitcoin:` and `nostr:` URIs, "Open link" for `https:` (new tab,
-  `rel="noopener noreferrer"`). A tap on the code opens it full screen (large, on white) for
-  scanning with another phone. Properties: `text`, `caption` (shown and copied instead of the
-  text, e.g. the address of a `bitcoin:` URI), `show-text`, `show-link` (default true), `messages`.
-  The image is a quarter rem a module, at least 12rem, so long invoices stay scannable, and never
-  wider than its container (it shrinks to fit a card).
+- `<str-qr>`: the code, the text under it (long ones, like invoices, shortened in the middle; Copy copies all of it), Copy (`<str-copy>` of `@stufftr/ui`) and a link that opens it: "Open in wallet" for `lightning:`, `bitcoin:` and `nostr:` URIs, "Open link" for `https:` (new tab, `rel="noopener noreferrer"`).
+  A tap on the code opens it full screen (large, on white) for scanning with another phone.
+  Properties: `text`, `caption` (shown and copied instead of the text, e.g. the address of a `bitcoin:` URI), `show-text`, `show-link` (default true), `messages`.
+  The image is a quarter rem a module, at least 12rem, so long invoices stay scannable, and never wider than its container (it shrinks to fit a card).
   Parts: `image`, `text`, `button`, `link`.
-- `<str-qr-view>`, `<str-qr-input>`: the `qr` field (`.value`, `.field`; `string[]`, several codes unless
-  `maxItems` is 1). The input shows each code under its text box.
-- Messages (`QrMessages`, defaults `DEFAULT_QR_MESSAGES`): `qrCode`, `fullScreen`, `openInApp`, `openLink`,
-  `tooLong`, `placeholder`, `add`, `remove`.
+- `<str-qr-view>`, `<str-qr-input>`: the `qr` field (`.value`, `.field`; `string[]`, several codes unless `maxItems` is 1).
+  The input shows each code under its text box.
+- Messages (`QrMessages`, defaults `DEFAULT_QR_MESSAGES`): `qrCode`, `fullScreen`, `openInApp`, `openLink`, `tooLong`, `placeholder`, `add`, `remove`.

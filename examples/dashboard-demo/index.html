@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stufftr dashboards and themes</title>
+  <link rel="stylesheet" href="../../ui.css" />
+  <link rel="stylesheet" href="./demo.css" />
+</head>
+<body class="str-app">
+  <header>
+    <h1>Dashboards and themes</h1>
+    <p class="str-hint">Everything here is data: pages, forms and themes as JSON. Nothing on this page is published.</p>
+    <nav aria-label="Sections">
+      <a href="#scene">Dashboard</a>
+      <a href="#editor">Editor</a>
+      <a href="#components">Components</a>
+      <a href="#theme">Theme</a>
+      <a href="#gig">Gig form</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="scene" aria-labelledby="scene-title">
+      <h2 id="scene-title">1. A scene dashboard</h2>
+      <p>The topics go into the dashboard's <code>state</code>; the agenda and the feed are bound to it. The feed's authors are the people on a public list on Nostr. Clear a topic to see both change.</p>
+      <div class="beside">
+        <div class="str-card str-outlined"><str-dashboard id="dashboard"></str-dashboard></div>
+        <div>
+          <p class="str-label">State now</p>
+          <pre id="state"></pre>
+          <p class="str-label">The dashboard</p>
+          <pre id="scene-json" class="tall"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="editor" aria-labelledby="editor-title">
+      <h2 id="editor-title">2. The dashboard editor</h2>
+      <p>The same dashboard as raw JSON. Change a label, or misspell a component, and watch the checks and the preview. Publish shows the event here instead of sending it.</p>
+      <str-dashboard-composer id="dashboard-composer"></str-dashboard-composer>
+      <pre id="dashboard-event" hidden></pre>
+    </section>
+
+    <section id="components" aria-labelledby="components-title">
+      <h2 id="components-title">3. Layout and controls</h2>
+      <div class="cards">
+        <div class="str-card str-outlined">
+          <h3>Tabs</h3>
+          <str-tabs id="tabs" selected="one">
+            <p slot="one">The first panel.</p>
+            <p slot="two">The second panel.</p>
+          </str-tabs>
+        </div>
+        <div class="str-card str-outlined">
+          <h3>Split</h3>
+          <str-split id="split" start-size="40%" collapsible>
+            <p slot="start">Drag the bar, or use the arrow keys on it.</p>
+            <p slot="end">The other pane.</p>
+          </str-split>
+        </div>
+        <div class="str-card str-outlined">
+          <h3>Drawer</h3>
+          <div class="row">
+            <button type="button" class="str-button str-filled" data-drawer="start">From the side</button>
+            <button type="button" class="str-button" data-drawer="bottom">From the bottom</button>
+          </div>
+          <p>Or standing in the page:</p>
+          <str-drawer id="drawer-inline" position="inline" open label="Demo menu" selected="home"></str-drawer>
+        </div>
+        <div class="str-card str-outlined">
+          <h3>Date picker</h3>
+          <div class="stack">
+            <str-date-picker label="Day" hint="Opens a calendar"></str-date-picker>
+            <str-date-picker label="Day, in a dialog" dialog></str-date-picker>
+          </div>
+        </div>
+        <div class="str-card str-outlined">
+          <h3>Combo</h3>
+          <div class="stack">
+            <str-combo id="combo-one" label="One genre" single></str-combo>
+            <str-combo id="combo-many" label="Several, in groups"></str-combo>
+          </div>
+        </div>
+        <div class="str-card str-outlined">
+          <h3>Last event</h3>
+          <pre id="last-event" aria-live="polite">Use a component to see what it fires.</pre>
+        </div>
+      </div>
+      <str-drawer id="drawer" label="Demo menu" selected="home"></str-drawer>
+    </section>
+
+    <section id="theme" aria-labelledby="theme-title">
+      <h2 id="theme-title">4. Theme</h2>
+      <p>One <code>&lt;str-theme-editor&gt;</code>, applied to the whole page. Try <strong>Zine</strong>, then look at the dashboard above and the form below; copy the theme as JSON or CSS.</p>
+      <div class="beside even">
+        <str-theme-editor id="theme-editor" class="str-card str-outlined" apply></str-theme-editor>
+        <div class="stack">
+          <div class="str-card str-elevated stack">
+            <div class="row">
+              <button type="button" class="str-button str-filled">Filled</button>
+              <button type="button" class="str-button">Outlined</button>
+              <span class="str-chip">Chip</span>
+              <span class="str-badge str-primary">Badge</span>
+            </div>
+            <p class="str-message str-error">Errors keep their colour in every theme.</p>
+            <str-combo id="combo-theme" label="Genre" single></str-combo>
+          </div>
+          <str-post-form id="sample-post" mode="view"></str-post-form>
+        </div>
+      </div>
+    </section>
+
+    <section id="gig" aria-labelledby="gig-title">
+      <h2 id="gig-title">5. A gig with a line-up</h2>
+      <p>The line-up is a list of rows: add, move and remove them. The price shows only when <strong>Paid entry</strong> is ticked. The event follows the form.</p>
+      <div class="beside even">
+        <str-render id="gig-form"></str-render>
+        <div>
+          <p id="gig-problem" class="str-message str-warning" role="status" hidden></p>
+          <p class="str-label">Content</p>
+          <pre id="gig-content"></pre>
+          <p class="str-label">Tags</p>
+          <pre id="gig-tags"></pre>
+          <p class="str-label">As readers see it</p>
+          <str-post-form id="gig-view" mode="view" post-type="demo-gig"></str-post-form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

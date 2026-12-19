@@ -74,7 +74,7 @@ const nullable = (schema: JsonSchema): JsonSchema => ({ anyOf: [schema, { type: 
 
 /** Whether a field is filled in by the composer's user (hidden and read-only ones aren't) */
 const isEditable = (field: PostField): boolean =>
-  (field.visibility?.edit ?? 'visible') === 'visible';
+  field.visibility?.edit !== 'hidden' && field.visibility?.edit !== 'readonly';
 
 /**
  * The JSON Schema of `manifest`'s form data: one property per editable field it can describe,

@@ -420,6 +420,14 @@ export {
 } from './publishSigned';
 
 export {
+  MAX_PEOPLE,
+  needsResolving,
+  type PeopleOptions,
+  type PeopleSource,
+  parsePeople,
+  resolvePeople,
+} from './people';
+export {
   INDEXER_RELAYS,
   fetchUserRelays,
   getPublishRelays,

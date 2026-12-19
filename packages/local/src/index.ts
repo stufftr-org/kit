@@ -47,6 +47,31 @@ export {
   referencesIn,
 } from './keepPlan';
 export {
+  APP_DATA_KIND,
+  emptySettingsDoc,
+  isStandardSetting,
+  isValidSetting,
+  mergeSettingsDocs,
+  parseSettingsDoc,
+  SETTINGS_D_TAG,
+  SETTINGS_NAMESPACE,
+  type SettingEntry,
+  type SettingsDoc,
+  setSettings,
+  settingsKey,
+  settingValue,
+} from './evolustrSettings';
+export {
+  KEPT_SETTING_PREFIX,
+  type NostrKeeperOptions,
+  newestSettingsEvent,
+  nostrKeeper,
+  settingsEvent,
+  settingsEventFilter,
+  settingsKeeper,
+  type ValueKeeper,
+} from './keepers';
+export {
   PRECACHE_OVERLAP_SECONDS,
   type PrecacheCoverage,
   type PrecacheOptions,

@@ -1,0 +1,90 @@
+/**
+ * @stufftr/render - What the renderer needs of a component type (#692): the element that draws
+ * it, how a spec's props become the element's properties, and which DOM event carries each of its
+ * events and outputs. The catalog (#693) builds these from the registered components and fields;
+ * tests and apps may give their own.
+ */
+import type { PostField } from '@stufftr/manifest/types';
+
+/** The page's mode: a post's form, the form of a post being edited, or a post shown */
+export type RenderMode = 'compose' | 'edit' | 'view';
+
+export interface RenderComponent {
+  /** The element `type`, e.g. `StrStars` */
+  type: string;
+  /** The custom element that draws it in `mode`; `undefined`: nothing is drawn in that mode */
+  tagName: (mode: RenderMode) => string | undefined;
+  /** Loads the element's code (a stub's `load`); called before the first one is drawn */
+  load?: () => Promise<unknown>;
+  /** The props it takes (its contract's property names); others never reach the element */
+  props: readonly string[];
+  /** Props set as attributes (from the contract); the others are set as properties */
+  attributes?: readonly string[];
+  /**
+   * A field holds a post value: it is bound to `/post/<id>` in its post's state scope, and the
+   * renderer doesn't draw its children (a group draws its own rows)
+   */
+  field?: boolean;
+  /** Opens a state scope for what is inside it: `post` (`StrPost`) or `dashboard` */
+  scope?: 'post' | 'dashboard';
+  /** Drawn as nothing in compose mode (a feed, an agenda: no part in composing a post) */
+  viewOnly?: boolean;
+  /** Its slots: `default` for `children`, others named */
+  slots: readonly string[];
+  /** The DOM event of each of its events and outputs, by name (`press` → `click`) */
+  events: Readonly<Record<string, string>>;
+  /** Where an output's value is in its event: default the event's `detail[<output>]` */
+  outputValue?: (output: string, event: Event) => unknown;
+  /** The element's properties for the props given (default: the same names) */
+  properties?: (
+    props: Readonly<Record<string, unknown>>,
+    ctx: PropertyContext
+  ) => Record<string, unknown>;
+}
+
+/** What `properties` may use besides the props */
+export interface PropertyContext {
+  /** The element's id in the spec */
+  id: string;
+  mode: RenderMode;
+  /** The state now (read only) */
+  state: Readonly<Record<string, unknown>>;
+  /** Its value's failed checks (`checks`), once checked, and what publishing refused */
+  errors?: readonly string[];
+  /** A field of the post being drawn: its entry in the loader's field list (#695) */
+  field?: PostField;
+}
+
+/** Finds the component of an element type */
+export type ComponentLookup = (type: string) => RenderComponent | undefined;
+
+/**
+ * An element type from a registry id (#693): `Str` and the id without `str-` in PascalCase
+ * (`str-date-picker` → `StrDatePicker`, `stars` → `StrStars`)
+ */
+export const typeName = (id: string): string =>
+  `Str${id
+    .replace(/^str-/, '')
+    .split(/[-_:]/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('')}`;
+
+/** The props of `props` the component takes, as element properties */
+export function elementProperties(
+  component: RenderComponent,
+  props: Readonly<Record<string, unknown>>,
+  ctx: PropertyContext
+): Record<string, unknown> {
+  const known = Object.fromEntries(
+    component.props.filter((name) => Object.hasOwn(props, name)).map((name) => [name, props[name]])
+  );
+  return component.properties ? component.properties(known, ctx) : known;
+}
+
+/** An output's value from its event: `detail[output]`, or the component's own reader */
+export function outputValue(component: RenderComponent, output: string, event: Event): unknown {
+  if (component.outputValue) return component.outputValue(output, event);
+  const detail: unknown = (event as CustomEvent).detail;
+  return detail !== null && typeof detail === 'object' ? Reflect.get(detail, output) : undefined;
+}

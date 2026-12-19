@@ -29,12 +29,12 @@ const date = (item: MediaItem) => new Date(item.event.created_at * 1000).toLocal
 
 const tile = (item: MediaItem, alt: string, m: MediaGalleryMessages) => {
   if (item.media === 'image') {
-    return html`<img src=${item.url} alt=${alt} loading="lazy" referrerpolicy="no-referrer" />`;
+    return html`<img part="media" src=${item.url} alt=${alt} loading="lazy" referrerpolicy="no-referrer" />`;
   }
   // A video: its thumbnail if the post has one, else its first frame
   const preview = item.image
-    ? html`<img src=${item.image} alt=${alt} loading="lazy" referrerpolicy="no-referrer" />`
-    : html`<video src=${item.url} preload="metadata" muted></video>`;
+    ? html`<img part="media" src=${item.image} alt=${alt} loading="lazy" referrerpolicy="no-referrer" />`
+    : html`<video part="media" src=${item.url} preload="metadata" muted></video>`;
   return html`${preview}<span class="badge" aria-label=${m.video}>▶</span>`;
 };
 

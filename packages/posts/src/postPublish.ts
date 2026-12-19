@@ -1,0 +1,216 @@
+/**
+ * @stufftr/posts - Publishing a post of a manifest's body (`StrPost`, #695): its values in its
+ * scope, reading them from its events (view, edit), the standards warnings of what it would
+ * publish, and publishing it. No UI and no json-render: a bot, a CLI or `@stufftr/ai` publishes
+ * an envelope's post with this alone; `@stufftr/web`'s `<str-post-form>` builds on it.
+ *
+ * Publishing runs what the composer runs: the values checked (schemas, `required`, the rules, the
+ * plugins'), mapped with `mapTo` and `attachTo` into events (`validateAndCoordinate`), checked
+ * against the post's `output` and the kinds allowlist, then the manifest's actions before and
+ * after, and the signer.
+ */
+
+import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import { eventFits } from '@stufftr/manifest/manifestActions';
+import { type EventStandardsIssue, eventStandardsIssues } from '@stufftr/manifest/standardsCheck';
+import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
+import { checkByKind } from '@stufftr/plugins/kindPublishers';
+import type { SignedEvent } from '@stufftr/signer';
+import { templateDTag, withTemplateTitle } from './postTemplates';
+import { publishWithHooks, signedInPubkey, validateAndCoordinate } from './publish';
+import { DEFAULT_PUBLISH_MESSAGES, type PublishMessages } from './publishMessages';
+import type { ReplyTarget } from './replies';
+import { extractPrefillFromEvent } from './updates';
+
+/** A post's values in its scope (`/post`), without the unset ones (`null`) */
+export function postValues(state: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const post = state.post;
+  if (post === null || typeof post !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(post).filter(([, value]) => value !== null && value !== undefined)
+  );
+}
+
+/** The values of a post's events (the post and those linked to it) by field id, for `/post` */
+export function valuesFromEvents(
+  post: NostrPostManifest,
+  events: readonly Parameters<typeof extractPrefillFromEvent>[0][]
+): Record<string, unknown> {
+  const values = Object.assign({}, ...events.map((event) => extractPrefillFromEvent(event, post)));
+  return Object.fromEntries(post.fields.map((field) => [field.id, values[field.id] ?? null]));
+}
+
+/** What publishing a post needs */
+export interface PublishRequest {
+  /** The post as headless code reads it (`loadEnvelope`'s `post`) */
+  post: NostrPostManifest;
+  /** Its values by field id (`postValues`) */
+  values: Record<string, unknown>;
+  /** What publishing may produce, narrowed by the post element's `output` */
+  output?: ActionOutput;
+  /** The `publishFormats` entry to publish (default: the first, or the fields' kinds) */
+  format?: string;
+  /** The post's own address to publish a new version of (edit); its `d` tag is kept */
+  dTag?: string;
+  /** A new version of a post that exists (edit), for the kind publishers' checks (Q23) */
+  editing?: boolean;
+  /**
+   * Asked when a kind publisher's check couldn't tell (a relay didn't answer), with what it
+   * says; resolves to whether to publish anyway. None: publish, with the messages in `warnings`
+   */
+  confirmUnchecked?: (messages: string[]) => Promise<boolean>;
+  /** The manifest's address, for the `a` tag of the post's events */
+  manifestRef?: string;
+  /** The event the post replies to, and its thread's root (`buildReplyTarget`) */
+  replyTo?: ReplyTarget;
+  /** Tags added to every event, `tagname:value` comma separated (a preset's, #427) */
+  extraTags?: string;
+  relays?: string[];
+  /** The author's choices for actions that sign events, by step id */
+  choices?: Record<string, boolean>;
+  advanced?: boolean;
+  messages?: PublishMessages;
+  /** Called with each step that starts (hooks, publishing, after publishing) */
+  onStep?: (step: string) => void;
+  isSigning?: () => boolean;
+}
+
+/** Field errors by id (and one for the whole post), when the values can't be published */
+export interface PublishRefusal {
+  errors: Record<string, string>;
+  message?: string;
+}
+
+export type PublishOutcome =
+  | {
+      events: SignedEvent[];
+      afterPublishErrors: Error[];
+      /** What the kind publishers' checks couldn't tell, published anyway (Q23) */
+      warnings?: string[];
+    }
+  | { refused: PublishRefusal };
+
+/** Each event of the bundle against the post's `output`; the first mismatch as a refusal */
+export function outputRefusal(
+  bundle: EventBundle,
+  output: ActionOutput | undefined
+): PublishRefusal | undefined {
+  if (!output) return undefined;
+  for (const event of bundle.events) {
+    const fits = eventFits(event, output);
+    if (!fits.success) {
+      return {
+        errors: {},
+        message: `Kind ${event.kind} isn't in the post's output (${JSON.stringify(fits.error)})`,
+      };
+    }
+  }
+  return undefined;
+}
+
+/** Stands in for the author while the events are only looked at, not signed */
+const NOBODY = '0'.repeat(64);
+
+/**
+ * What the post's values would publish that the NIPs don't define (#698): Markdown in a plain-text
+ * content, a tag the kind doesn't define, a tag of several lines, an identifier NIP-73 doesn't
+ * list. Warnings only; none while the values don't pass their checks yet
+ */
+export function standardsWarnings(
+  post: NostrPostManifest,
+  values: Record<string, unknown>,
+  format = ''
+): EventStandardsIssue[] {
+  const coordinated = validateAndCoordinate(post, values, {
+    pubkey: NOBODY,
+    selectedFormatId: format,
+  });
+  if ('validationError' in coordinated) return [];
+  const seen = new Set<string>();
+  return coordinated.bundle.events.flatMap(eventStandardsIssues).filter((issue) => {
+    const key = `${issue.code} ${issue.at}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+type Coordinated = ReturnType<typeof validateAndCoordinate>;
+
+/** Why the values can't be built into events, as a refusal */
+function refusalOf(
+  error: Extract<Coordinated, { validationError: unknown }>['validationError']
+): PublishRefusal {
+  if (!error) return { errors: {} };
+  return error.type === 'fields'
+    ? { errors: error.errors, ...(error.message ? { message: error.message } : {}) }
+    : { errors: {}, message: error.message };
+}
+
+/**
+ * The kind publishers' checks of a post's events, before any hook (Q23 on #698): a refusal, the
+ * author's no to what they couldn't tell, or what they couldn't tell
+ */
+async function kindChecks(
+  request: PublishRequest,
+  bundle: EventBundle,
+  pubkey: string
+): Promise<{ refused: PublishRefusal } | { unknown: string[] }> {
+  const checked = await checkByKind(bundle.events, {
+    post: request.post,
+    values: request.values,
+    pubkey,
+    editing: request.editing === true,
+    ...(request.relays ? { relays: request.relays } : {}),
+  });
+  if (checked.refused) return { refused: { errors: {}, message: checked.refused } };
+  const { unknown } = checked;
+  if (unknown.length > 0 && request.confirmUnchecked && !(await request.confirmUnchecked(unknown)))
+    return { refused: { errors: {}, message: unknown.join(' ') } };
+  return { unknown };
+}
+
+/** Publishes a post's values: checked, mapped, within its output, signed (see the module's notes) */
+export async function publishPost(request: PublishRequest): Promise<PublishOutcome> {
+  const pubkey = await signedInPubkey(undefined, true);
+  if (!pubkey) return { refused: { errors: {}, message: 'Sign in to publish' } };
+  const coordinate = (formData: Record<string, unknown>) => {
+    // The post's own d-tag (edit), else its template's (Q20)
+    const dTag = request.dTag || templateDTag(request.post, formData);
+    const built = validateAndCoordinate(request.post, formData, {
+      pubkey,
+      selectedFormatId: request.format ?? '',
+      ...(request.manifestRef ? { manifestRef: request.manifestRef } : {}),
+      ...(dTag ? { dTag } : {}),
+      ...request.replyTo,
+      ...(request.extraTags ? { extraTags: request.extraTags } : {}),
+      ...(request.advanced ? { advanced: true } : {}),
+    });
+    return 'bundle' in built
+      ? { ...built, bundle: withTemplateTitle(built.bundle, formData) }
+      : built;
+  };
+  const first = coordinate(request.values);
+  if ('validationError' in first) return { refused: refusalOf(first.validationError) };
+  const outside = outputRefusal(first.bundle, request.output);
+  if (outside) return { refused: outside };
+  const checked = await kindChecks(request, first.bundle, pubkey);
+  if ('refused' in checked) return checked;
+  const { unknown } = checked;
+  const outcome = await publishWithHooks({
+    manifest: request.post,
+    formData: request.values,
+    pubkey,
+    relays: request.relays,
+    coordinate,
+    messages: request.messages ?? DEFAULT_PUBLISH_MESSAGES,
+    onStep: request.onStep ?? (() => undefined),
+    isSigning: request.isSigning ?? (() => false),
+    ...(request.choices ? { choices: request.choices } : {}),
+    ...(request.advanced ? { advanced: true } : {}),
+  });
+  // Headless: published anyway, with what couldn't be checked
+  return unknown.length > 0 && !request.confirmUnchecked && 'events' in outcome
+    ? { ...outcome, warnings: unknown }
+    : outcome;
+}

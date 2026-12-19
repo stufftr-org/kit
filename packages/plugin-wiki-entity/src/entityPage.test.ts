@@ -26,7 +26,8 @@ const publish = async (event: unknown) => {
 const artist = {
   id: 'musician',
   version: '1',
-  wikiConfig: { titleTemplate: '{title} (musician)', dTagTemplate: '{title}-(musician)' },
+  titleTemplate: { pattern: '{title} (musician)', mode: 'raw' },
+  dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' },
   fields: [
     {
       id: 'title',
@@ -46,7 +47,7 @@ const artist = {
 const field = {
   id: 'performers',
   type: 'ref[]' as const,
-  uiPlugin: 'wiki-entity-picker',
+  uiPlugin: 'entity',
   input: { entityManifest: artist, relays: ['wss://relay'] },
   mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
 };

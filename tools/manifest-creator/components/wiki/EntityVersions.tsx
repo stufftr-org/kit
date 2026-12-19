@@ -1,21 +1,21 @@
 'use client';
 
-import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { entitySnippet } from '@stufftr/plugin-wiki-entity';
 import { defaultResolver, fetchEntityVersions, type WikiEvent } from '@stufftr/wiki';
 import { useEffect, useState } from 'react';
-import { WikiView } from './WikiElements';
+import { WikiPostView } from './WikiPost';
 import { styles } from './wikiPanelStyles';
 
 interface EntityVersionsProps {
-  manifest: NostrPostManifest;
+  /** The manifest's post type, as registered for the preview */
+  postType: string;
   dTag: string;
   /** Load this version into the editor */
   onEditFrom: (version: WikiEvent) => void;
 }
 
 /** Every published version of an entity; open one read-only or edit from it. */
-export function EntityVersions({ manifest, dTag, onEditFrom }: EntityVersionsProps) {
+export function EntityVersions({ postType, dTag, onEditFrom }: EntityVersionsProps) {
   const [versions, setVersions] = useState<WikiEvent[]>();
   const [opened, setOpened] = useState<WikiEvent>();
 
@@ -86,7 +86,7 @@ export function EntityVersions({ manifest, dTag, onEditFrom }: EntityVersionsPro
           );
         })}
       </div>
-      {opened && <WikiView manifest={manifest} event={opened} />}
+      {opened && <WikiPostView postType={postType} shown={opened} />}
     </div>
   );
 }

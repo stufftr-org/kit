@@ -1,0 +1,177 @@
+/**
+ * <str-field-frame>: one field of a post as `<str-render>` draws it (#695, #697): its label,
+ * description and error around its input (compose, edit) or its view. A field plugin's element
+ * (`inputTagName`, `viewTagName`) is drawn inside it; the built-in fields (`text`, `textarea`,
+ * `number`, `select`, `checkbox`, which have no element) as native inputs. Takes `.field` (the loader's
+ * `PostField`), `.value`, `.error` and `.mode`; fires `str-value-changed` (detail `{ value }`),
+ * the plugin's own or its native input's. Parts: `label`, `hint`, `input`, `error`.
+ *
+ * In view mode an empty field isn't drawn while the posts around it keep `hideEmpty` on (Q13);
+ * nor a field a post around it lists in `hideFields` (Q12). Either sets the attribute `omitted`.
+ * A field that fills the event's content is shown without its label, as a post's text is (#698).
+ */
+
+import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
+import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
+import type { PostField } from '@stufftr/manifest/types';
+import { getField } from '@stufftr/plugins/fields';
+import type { RenderMode } from '@stufftr/render/components';
+import { hidesEmptyField, hidesField } from '@stufftr/render/hideEmpty';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import { html, nothing, type TemplateResult } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
+import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
+import { renderEnumInput } from '../composerEnum';
+import { postsAround } from './postsAround';
+import '../noteText';
+import { fieldFrameStyles } from './fieldFrameStyles';
+import { renderFieldConsentOf } from './postConsent';
+
+/** What a field frame reads of the posts around it */
+interface PostAround {
+  hideEmpty?: boolean;
+  hideFields?: string[];
+  /** Fields shown with their value, not editable (a preset's "Fixed", Q19 on #698) */
+  readonlyFields?: string[];
+  /** A file field offers "Upload later" (<str-post-form>'s `upload-later`) */
+  uploadLater?: boolean;
+}
+
+/** A value as a native input shows it */
+const shown = (value: unknown): string =>
+  value === undefined || value === null ? '' : String(value);
+
+@customElement('str-field-frame')
+export class StrFieldFrame extends StrElement {
+  static override styles = [...strStyles, fieldFrameStyles];
+
+  @property({ attribute: false }) field?: PostField;
+  @property({ attribute: false }) value: unknown;
+  @property({ attribute: false }) error?: string;
+  @property({ attribute: false }) mode: RenderMode = 'compose';
+
+  /** The posts around the frame, across shadow roots (the page's and the host's) */
+  _posts(): PostAround[] {
+    return postsAround<Element & PostAround>(this);
+  }
+
+  override willUpdate(): void {
+    const posts = this._posts();
+    const hidden =
+      hidesField(
+        this.mode,
+        this.field?.id ?? '',
+        posts.map((post) => post.hideFields)
+      ) ||
+      hidesEmptyField(
+        this.mode,
+        this.value,
+        posts.map((post) => post.hideEmpty)
+      );
+    this.toggleAttribute('omitted', hidden);
+  }
+
+  _changed(value: unknown): void {
+    this.value = value;
+    this.dispatchEvent(new CustomEvent('str-value-changed', { detail: { value } }));
+  }
+
+  /** A plugin's element, or a native input for a built-in field */
+  _input(field: PostField): TemplateResult {
+    const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
+    if (plugin?.inputTagName) {
+      const tag = unsafeStatic(plugin.inputTagName);
+      // Its `str-value-changed` bubbles out of the frame as the field's
+      const uploadLater = this._posts().some((post) => post.uploadLater);
+      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater}></${tag}>`;
+    }
+    const id = `input-${field.id}`;
+    if (field.uiPlugin === 'textarea')
+      return html`<textarea id=${id} class="str-input" part="input" .value=${live(shown(this.value))} @change=${(
+        e: Event
+      ) => this._changed((e.target as HTMLTextAreaElement).value)}></textarea>`;
+    switch (field.type) {
+      case 'number':
+        return html`<input id=${id} class="str-input" part="input" type="number" .value=${live(shown(this.value))} @change=${(
+          e: Event
+        ) => {
+          const text = (e.target as HTMLInputElement).value.trim();
+          const number = Number(text);
+          this._changed(text === '' || !Number.isFinite(number) ? null : number);
+        }} />`;
+      case 'boolean':
+        return html`<input id=${id} type="checkbox" part="input" .checked=${live(this.value === true)} @change=${(
+          e: Event
+        ) => this._changed((e.target as HTMLInputElement).checked)} />`;
+      case 'enum':
+        return renderEnumInput(field, this.value, (value) =>
+          this._changed(value === '' ? null : value)
+        );
+      case 'enum[]':
+        return this._choices(field);
+      default:
+        return html`<input id=${id} class="str-input" part="input" type="text" .value=${live(shown(this.value))} @change=${(
+          e: Event
+        ) => this._changed((e.target as HTMLInputElement).value)} />`;
+    }
+  }
+
+  /** A list of an enum: a checkbox per option */
+  _choices(field: PostField): TemplateResult {
+    const picked = Array.isArray(this.value) ? (this.value as string[]) : [];
+    const toggle = (value: string, on: boolean) =>
+      this._changed(on ? [...picked, value] : picked.filter((v) => v !== value));
+    return html`<div class="choices" part="input">${fieldOptions(field).map(
+      (option) =>
+        html`<label class="choice"><input type="checkbox" .checked=${live(picked.includes(option.value))} @change=${(
+          e: Event
+        ) =>
+          toggle(
+            option.value,
+            (e.target as HTMLInputElement).checked
+          )} />${optionLabel(option)}</label>`
+    )}</div>`;
+  }
+
+  _view(field: PostField): TemplateResult {
+    const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
+    const tag = plugin?.viewTagName ?? plugin?.inputTagName;
+    if (tag) {
+      const name = unsafeStatic(tag);
+      return staticHtml`<${name} .value=${this.value} .field=${field}></${name}>`;
+    }
+    return html`<span class="value">${Array.isArray(this.value) ? this.value.join(', ') : shown(this.value)}</span>`;
+  }
+
+  /** A post around it fixes the field: shown, not editable */
+  _readonly(id: string): boolean {
+    return this._posts().some((post) => post.readonlyFields?.includes(id));
+  }
+
+  override render() {
+    const field = this.field;
+    if (!field) return nothing;
+    const view = this.mode === 'view' || this._readonly(field.id);
+    const description = fieldDescription(field);
+    const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
+    const isText = field.mapTo.some((target) => target.target === 'content');
+    const label =
+      view && (plugin?.viewWithoutLabel || isText)
+        ? nothing
+        : html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}</label>`;
+    return html`<div class="str-field">
+      ${label}
+      ${description && !view ? html`<span class="str-hint" part="hint">${description}</span>` : nothing}
+      ${view ? this._view(field) : this._input(field)}
+      ${view ? nothing : renderFieldConsentOf(this, field.id)}
+      ${this.error ? html`<span class="str-message str-error" part="error" role="alert">${this.error}</span>` : nothing}
+    </div>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-field-frame': StrFieldFrame;
+  }
+}

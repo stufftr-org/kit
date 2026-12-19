@@ -1,0 +1,422 @@
+/**
+ * @stufftr/web/render - <str-post-form>: the element of `StrPost` (#695). `<str-render>` places
+ * the post's fields inside it and keeps their values in the post's scope; this element adds what
+ * a post has around them:
+ *
+ * - in compose and edit mode, the Publish button (`str-post-submit`, which `<str-render>` turns
+ *   into the post's `submit`: `publish` unless `on.submit` says otherwise) and how publishing goes;
+ * - in view mode with an `event`, an `address` (or the app's `.events`) and nothing inside, the
+ *   post (#698): its post type's body (`postType`, else the one the event names, else its kind's)
+ *   drawn with the post's values and the page as `/host/event`, so its fields show their views
+ *   and its lists the posts linking it; inside a `<str-compose-linked>` for their "Add". Around it
+ *   the post's card (`<str-post-card>`: author and time, actions, the ⋯ menu, source, linked posts,
+ *   update comments and suggestions, raw data, Edit). With `thread`, its comments and reactions
+ *   too (`<str-post-address thread>`, which draws the post this way);
+ * - with `postType`, that post type's body, loaded and drawn in its own `<str-render>`; in compose
+ *   or edit mode with an `event` and no `postType`, the post type the event names, else its kind's.
+ *   Its values: `values`, else the edited `event`'s. Publishing reads `format`, `replyTo`, `space`
+ *   and, editing an addressable event, its `d` tag (`postSettings`).
+ */
+
+import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
+import type { Template } from '@stufftr/manifest/template';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { valuesFromEvents } from '@stufftr/posts';
+import type { RenderMode } from '@stufftr/render/components';
+import type { PostPage } from '@stufftr/render/postPage';
+import type { Spec } from '@stufftr/render/specTypes';
+import type { SignedEvent } from '@stufftr/signer';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import { html, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { composeFormStyles } from '../composeFormStyles';
+import { composerDefaults } from '../composerDefaults';
+import type { PostMenuMessages } from '../postMenuMessages';
+import type { PostCardMessages } from './postCard';
+import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
+import { renderFormatPicker, renderReplyPart } from './postFormParts';
+import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
+import { renderPagePart } from './postPagePart';
+import type { PostReplyTo } from './postSettings';
+import { postStyles } from './postStyles';
+
+/** What `<str-post-form>` fires when its Publish button is pressed */
+export const POST_SUBMIT_EVENT = 'str-post-submit';
+
+/**
+ * `<str-render>` and `<str-compose-linked>`, loaded once, on first use; with what a post type
+ * places wherever a post is drawn (a feed's card too, where no dashboard components are
+ * registered): StrPost, StrDashboard, StrAggregate and the built-in fields
+ */
+let renderer: Promise<unknown> | undefined;
+/**
+ * The publish area's outbox part (Publish at, Save draft) and consent, loaded with the first form
+ * (a post composed or edited), not where posts are only shown
+ */
+let outbox: typeof import('./postOutbox') | undefined;
+let consent: typeof import('./postConsent') | undefined;
+const loadOutbox = (): Promise<unknown> =>
+  Promise.all([import('./postOutbox'), import('./postConsent')]).then(([parts, agreed]) => {
+    outbox = parts;
+    consent = agreed;
+  });
+const loadRenderer = (): Promise<unknown> =>
+  (renderer ??= Promise.all([
+    import('./renderElement'),
+    import('./composeLinked'),
+    import('./renderLoaders'),
+    import('../builtInFields'),
+  ]));
+
+@customElement('str-post-form')
+export class StrPostForm extends StrElement {
+  static override styles = [...strStyles, postStyles, composeFormStyles];
+
+  @property() mode: RenderMode = 'compose';
+  /** A post type to load and draw (its manifest's address) */
+  @property({ attribute: 'post-type' }) postType?: string;
+  /** In view mode, the post at this address (when nothing is placed inside) */
+  @property() address?: string;
+  /** In view mode, this event (instead of `address`); in edit mode, the event edited */
+  @property({ attribute: false }) event?: SignedEvent;
+  /** The `publishFormats` entry to publish (default: the first) */
+  @property() format?: string;
+  /**
+   * The event the post replies to and its thread's root (`buildReplyTarget` of `@stufftr/posts`),
+   * shown above the post (the `reply` part); `editable: true` lets the author edit it (Q21)
+   */
+  @property({ attribute: false }) replyTo?: PostReplyTo;
+  /** The private space to publish to ('' for everyone; default: a private post's when replying) */
+  @property() space?: string;
+  /** Fields shown with their value, not editable (a preset's "Fixed") */
+  @property({ type: Array, attribute: 'readonly-fields' }) readonlyFields?: string[];
+  /** Tags added to every event published, `tagname:value` comma separated */
+  @property({ attribute: 'extra-tags' }) extraTags?: string;
+  /** The d-tag of the addressable event published (default: the edited event's; else new) */
+  @property({ attribute: 'd-tag' }) dTag?: string;
+  /** Publishes the post's values instead of `publishPost` (as `<str-render>`'s `publisher`) */
+  @property({ attribute: false }) publisher?: Publisher;
+  /** Offer "Publish at": a timed post waits in the outbox */
+  @property({ type: Boolean }) schedule = composerDefaults().schedule ?? false;
+  /** When to publish (unix seconds; undefined: now), as "Publish at" sets it */
+  @property({ attribute: false }) sendAt?: number;
+  /** Offer "Save draft": the values saved in the browser outbox */
+  @property({ type: Boolean }) drafts = composerDefaults().drafts ?? false;
+  /** The draft the post was opened from: saving replaces it, publishing removes it */
+  @property({ attribute: 'draft-id' }) draftId?: string;
+  /** Offer "Upload later" at file fields: the post waits in the outbox until they're uploaded */
+  @property({ type: Boolean, attribute: 'upload-later' }) uploadLater =
+    composerDefaults().uploadLater ?? false;
+  /** In view mode, the post's versions as the app has them (instead of loading `address`) */
+  @property({ attribute: false }) events?: SignedEvent[];
+  /** The version shown (default the newest), e.g. the one a wiki's resolver picked */
+  @property({ attribute: false }) shown?: SignedEvent;
+  /** Its values, when the app reads its kind itself (default read with the post type) */
+  @property({ attribute: false }) values?: Record<string, unknown>;
+  /** In view mode, after the post: its comments and reactions */
+  @property({ type: Boolean }) thread = false;
+  /** In view mode, an Edit button on its card */
+  @property({ type: Boolean }) editable = false;
+  // The card's, in view mode (<str-post-card>)
+  /** Replies of the event: update comments among them are applied or suggested */
+  @property({ attribute: false }) interactionEvents?: SignedEvent[];
+  /** Editors whose update comments apply besides the author and the event's organizers */
+  @property({ attribute: false }) trustedEditors?: string[];
+  /** Linked events of a multi-event post (default: fetched) */
+  @property({ attribute: false }) linkedEvents?: SignedEvent[];
+  /** The raw data ("All data") on the card */
+  @property({ type: Boolean, attribute: 'show-tags' }) showTags = false;
+  /** The kind as a badge, and the raw data */
+  @property({ type: Boolean, attribute: 'show-kind' }) showKind = false;
+  /** Without the ⋯ menu */
+  /**
+   * Parts left out (`card`, `author`, `menu`, `format`, … `POST_PARTS`); set by the page, it wins
+   * over `/host/hideParts` and the manifest's own
+   */
+  @property({ type: Array, attribute: 'hide-parts' }) hideParts?: string[];
+  @property({ attribute: false }) menuMessages?: Partial<PostMenuMessages>;
+  /** In view mode, leaves out fields without a value (default on; Q13) */
+  @property({ attribute: false }) hideEmpty = true;
+  /**
+   * Field ids not drawn here, in any mode (Q12, Q22): neither their view nor their input; still
+   * published with their value (`values`, a preset's), still in its values
+   */
+  @property({ type: Array, attribute: 'hide-fields' }) hideFields?: string[];
+  @property({ type: Array }) relays?: string[];
+  // The post's contract: read by the loader and publishing, not by the element
+  @property({ attribute: false }) rules?: unknown[];
+  @property({ attribute: false }) output?: unknown;
+  @property({ attribute: false }) publishFormats?: unknown[];
+  @property({ attribute: false }) actions?: unknown[];
+  @property({ type: Boolean }) linkManifest?: boolean;
+  @property({ attribute: false }) lists?: unknown[];
+  @property() listType?: string;
+  @property({ attribute: false }) wikiConfig?: unknown;
+  @property({ attribute: false }) constants?: unknown;
+  @property({ attribute: false }) alt?: Template;
+  @property({ attribute: false }) titleTemplate?: Template;
+  @property({ attribute: false }) dTagTemplate?: Template;
+  @property({ attribute: false }) messages: Partial<PostMessages & PostCardMessages> = {};
+
+  /** What the values would publish that the NIPs don't define (set by `<str-render>`) */
+  @property({ attribute: false }) standardsWarnings: readonly EventStandardsIssue[] = [];
+  @state() _status?: PostStatusDetail;
+  @state() _type?: { spec: Spec; post?: NostrPostManifest; output?: ActionOutput };
+  @state() _typeError?: string;
+  _loadedType?: string;
+  /** The post shown by address: its type's body and its values */
+  @state() _page?: PostPage | null;
+  /** The author's consent choices (#598): steps that sign events, data settings */
+  @state() _picked: Record<string, boolean> = {};
+  /** The `<str-render>` drawing this post, whose value changes redraw the consent */
+  _drawing?: Element;
+  /** Others' suggested changes the viewer shows applied (update comment ids) */
+  @state() _accepted: ReadonlySet<string> = new Set();
+  _pageLoads = 0;
+
+  get _m(): PostMessages {
+    return { ...DEFAULT_POST_MESSAGES, ...this.messages };
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener(POST_STATUS_EVENT, this._onStatus);
+    // The renderer (json-render's runtime) loads with the first post a page shows (Q15 on #698):
+    // a page without posts loads none of it. `<str-render>` placed before then upgrades after
+    void loadRenderer();
+    if (this.mode !== 'view' && !outbox) void loadOutbox().then(() => this.requestUpdate());
+    const root = this.getRootNode();
+    this._drawing = root instanceof ShadowRoot ? root.host : undefined;
+    this._drawing?.addEventListener('str-state-change', this._onValues);
+  }
+
+  override disconnectedCallback(): void {
+    this.removeEventListener(POST_STATUS_EVENT, this._onStatus);
+    this._drawing?.removeEventListener('str-state-change', this._onValues);
+    super.disconnectedCallback();
+  }
+
+  _onStatus = (event: Event): void => {
+    if (event.target !== this) return;
+    this._status = (event as CustomEvent<PostStatusDetail>).detail;
+    if (this._status.state === 'published' || this._status.state === 'queued')
+      outbox?.publishedFromDraft(this);
+  };
+
+  _onValues = (): void => {
+    if (this.mode !== 'view') this.requestUpdate();
+  };
+
+  /** Starts again with these values (the composer's `restart`: AI fill, an opened draft) */
+  restart(values: Record<string, unknown> = {}): void {
+    outbox?.restartPost(this, values);
+  }
+
+  get _busy(): boolean {
+    return this._status?.state === 'publishing';
+  }
+
+  /** What the status line says */
+  _said(status: PostStatusDetail | undefined): string | undefined {
+    if (status?.state === 'published') return status.message ?? this._m.published;
+    if (status?.state === 'publishing') return status.message ?? this._m.publishing;
+    if (status?.state === 'queued')
+      return status.sendAt === undefined
+        ? this._m.queued
+        : this._m.scheduled(new Date(status.sendAt * 1000));
+    return status?.message;
+  }
+
+  /** In view mode with an address or versions and nothing placed inside: the post's page */
+  get _isPage(): boolean {
+    return (
+      this.mode === 'view' &&
+      !!(this.address || this.events || this.event) &&
+      this.children.length === 0
+    );
+  }
+
+  /**
+   * Composing with no post type, event or fields inside: a kind 1 note, the composer's default.
+   * Never a `StrPost` a spec places (inside a `<str-render>`): its fields come as its children.
+   */
+  get _composesNote(): boolean {
+    const root = this.getRootNode();
+    const placed = root instanceof ShadowRoot && root.host.localName === 'str-render';
+    return (
+      !placed && this.mode !== 'view' && !this.postType && !this.event && this.children.length === 0
+    );
+  }
+
+  override updated(changed: Map<string, unknown>): void {
+    // The field frames inside read it (also those of a post page drawn inside this one)
+    const was = (name: string) => changed.has(name) && changed.get(name) !== undefined;
+    if (was('hideEmpty') || was('hideFields')) {
+      for (const frame of this._frames()) frame.requestUpdate();
+    }
+  }
+
+  /** The field frames drawn in this post, and in the post page it draws itself */
+  _frames(): (Element & { requestUpdate(): void })[] {
+    const inner = this.shadowRoot?.querySelector('str-render')?.shadowRoot;
+    return [
+      ...this.querySelectorAll('str-field-frame'),
+      ...(inner?.querySelectorAll('str-field-frame') ?? []),
+    ] as unknown as (Element & { requestUpdate(): void })[];
+  }
+
+  override willUpdate(changed: Map<string, unknown>): void {
+    if (
+      this._isPage &&
+      ['address', 'event', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>
+        changed.has(name)
+      )
+    ) {
+      void this._loadPage();
+      return;
+    }
+    if (changed.has('postType') || changed.has('event') || changed.has('mode'))
+      void this._loadType();
+    if (['values', 'event', '_type'].some((name) => changed.has(name))) {
+      const values = this._typeValues;
+      this._typeState = values ? { post: values } : undefined;
+    }
+  }
+
+  /** The post type to draw: `postType`; editing or composing from an `event`, the one it names */
+  async _typeRef(): Promise<string | undefined> {
+    if (this.postType) return this.postType;
+    if (this.mode === 'view') return undefined;
+    if (!this.event) {
+      if (!this._composesNote) return undefined;
+      return (await import('@stufftr/manifest/kindPostTypes')).kindPostType(1).id;
+    }
+    const { postTypeFor } = await import('@stufftr/render/postAt');
+    return postTypeFor(this.event);
+  }
+
+  async _loadType(): Promise<void> {
+    const wanted = await this._typeRef();
+    if (!wanted || wanted === this._loadedType) return;
+    this._loadedType = wanted;
+    this._type = undefined;
+    this._typeError = undefined;
+    const { loadManifestAt } = await import('@stufftr/render/byAddress');
+    const loaded = await loadManifestAt(wanted, this.relays).catch(() => undefined);
+    if (this._loadedType !== wanted) return;
+    if (loaded?.spec) this._type = { spec: loaded.spec, post: loaded.post, output: loaded.output };
+    else this._typeError = this._m.typeNotLoaded;
+  }
+
+  /** The values the post type is drawn with: given, else the edited event's */
+  get _typeValues(): Record<string, unknown> | undefined {
+    if (this.values) return this.values;
+    const post = this._type?.post;
+    return this.event && post ? valuesFromEvents(post, [this.event]) : undefined;
+  }
+
+  /**
+   * The state its `<str-render>` starts with: a new object only when the values do (a new `state`
+   * is written into the post's scope, over what the author typed)
+   */
+  _typeState?: { post: Record<string, unknown> };
+
+  /** Loads the post (unless given) and its post type, then its view */
+  async _loadPage(): Promise<void> {
+    const load = ++this._pageLoads;
+    this._page = undefined;
+    const { loadPostPage } = await import('@stufftr/render/postPage');
+    const page = await loadPostPage({
+      address: this.address,
+      events: this.events ?? (this.event ? [this.event] : undefined),
+      shown: this.shown ?? this.event,
+      values: this.values,
+      postType: this.postType,
+      relays: this.relays,
+    });
+    if (load === this._pageLoads) this._page = page;
+  }
+
+  _submit(): void {
+    this.dispatchEvent(new CustomEvent(POST_SUBMIT_EVENT));
+  }
+
+  override render() {
+    if (this._isPage) return this._pagePart();
+    if (this.postType || (this.event && this.mode !== 'view') || this._composesNote)
+      return this._typePart();
+    return html`<div class="post" part="container">
+      <slot></slot>
+      ${this.mode === 'view' ? nothing : this._publishPart()}
+    </div>`;
+  }
+
+  _pagePart() {
+    return renderPagePart(this);
+  }
+
+  _typePart() {
+    if (this._typeError)
+      return html`<p class="str-message str-error" part="error">${this._typeError}</p>`;
+    if (!this._type) return html`<p class="str-hint">${this._m.loading}</p>`;
+    return html`${renderReplyPart(this, this._m)}<str-render
+      .spec=${this._type.spec}
+      .post=${this._type.post}
+      .output=${this._type.output}
+      .host=${{ mode: this.mode }}
+      .state=${this._typeState}
+    ></str-render>`;
+  }
+
+  _publishPart() {
+    const status = this._status;
+    const busy = this._busy;
+    const said = this._said(status);
+    const warnings = this.standardsWarnings;
+    const parts = outbox?.renderOutboxPart(this, (message) => {
+      this._status = { state: 'saved', message };
+    });
+    return html`<div class="actions">
+      ${
+        warnings.length > 0
+          ? html`<ul class="str-message str-warning" part="message">
+            ${warnings.map((issue) => html`<li>${this._m.notStandard(issue)}</li>`)}
+          </ul>`
+          : nothing
+      }
+      ${
+        said
+          ? html`<p
+            class="str-message ${status?.state === 'refused' ? 'str-error' : ''}"
+            part=${status?.state === 'refused' ? 'error' : 'message'}
+            role="status"
+          >
+            ${said}
+          </p>`
+          : nothing
+      }
+      ${renderFormatPicker(this, this._m)}
+      ${consent?.renderPostConsent(this) ?? nothing}
+      ${parts?.sendAt ?? nothing}
+      <div class="str-toolbar" part="actions">
+        <button
+          class="str-button str-filled"
+          part="button primary"
+          ?disabled=${busy}
+          @click=${() => this._submit()}
+        >
+          ${this.mode === 'edit' ? this._m.saveChanges : this._m.publish}
+        </button>
+        ${parts?.saveDraft ?? nothing}
+        ${outbox?.renderComposeMenu(this) ?? nothing}
+      </div>
+    </div>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-post-form': StrPostForm;
+  }
+}

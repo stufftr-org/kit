@@ -1,5 +1,5 @@
 /**
- * What the user agrees to in <str-post-composer> (#598): next to Publish, the summaries of the
+ * What the user agrees to in `StrPost` (#598; render/postConsent): next to Publish, the summaries of the
  * actions that sign events of their own (a venue's page) and the tickboxes of the manifest's
  * settings that send data elsewhere; at a field, those of its settings that send data before
  * Publish (an upload server, search relays), shown before first use. The choices themselves are
@@ -7,6 +7,7 @@
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { visibleManifest } from '@stufftr/manifest/visibility';
 import {
   type ConsentState,
   type ConsentTick,
@@ -26,6 +27,8 @@ export interface ComposerConsent {
   choices: Record<string, boolean>;
   /** The manifest with unticked settings withheld: what the fields and publishing use */
   manifest: NostrPostManifest;
+  /** The same with the visibility rules answered for the form as it is: the fields to show */
+  shown: NostrPostManifest;
   disabled: Record<string, DataSetting>;
   /** The tickboxes at a field (its own settings and those of the fields attached to it) */
   ticksAt: (fieldId: string, attached?: readonly string[]) => ConsentTick[];
@@ -44,6 +47,7 @@ export function composerConsent(
   return {
     choices,
     manifest: agreed.manifest,
+    shown: visibleManifest(agreed.manifest, formData),
     disabled: agreed.disabled,
     ticksAt: (fieldId, attached = []) =>
       [fieldId, ...attached].flatMap((id) => consentTicks(manifest, choices, id)),

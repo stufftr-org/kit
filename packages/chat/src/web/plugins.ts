@@ -26,7 +26,7 @@ export async function manifestView(
   { data, manifest: address }: TypedContent
 ): Promise<HTMLElement | undefined> {
   if (!address || typeof data !== 'object' || data === null) return undefined;
-  await import('@stufftr/web');
+  await import('@stufftr/web/post');
   const manifest = (await fetchManifestByATag(address))?.manifest;
   if (!manifest) return undefined;
   const made = coordinateEvents(manifest, data as Record<string, unknown>);
@@ -34,6 +34,12 @@ export async function manifestView(
   const { id, pubkey, created_at } = message;
   const [event, ...linkedEvents] = made.data.events.map((e) => ({ ...e, id, pubkey, created_at }));
   if (!event) return undefined;
-  const view = document.createElement('str-post-view');
-  return Object.assign(view, { event, linkedEvents, manifest, hideMenu: true });
+  const view = document.createElement('str-post-form');
+  return Object.assign(view, {
+    mode: 'view',
+    postType: address,
+    event,
+    linkedEvents,
+    hideParts: ['menu'],
+  });
 }

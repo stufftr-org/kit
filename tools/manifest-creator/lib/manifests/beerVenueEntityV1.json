@@ -1,0 +1,49 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "beer-venue-entity-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Beer venue",
+    "description": "A venue page with beer reviews tasted or bought there and the breweries it is a taproom of"
+  },
+  "extends": "venue-entity-v1",
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {},
+            "children": ["...", "beer-reviews", "taproom-of"]
+          },
+          "beer-reviews": {
+            "type": "StrFeed",
+            "props": {
+              "label": "Beer reviews",
+              "kinds": [1, 30078],
+              "manifests": ["beer-review-v1"],
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          },
+          "taproom-of": {
+            "type": "StrEntities",
+            "props": {
+              "label": "Taproom of",
+              "dTagSuffix": "-brewery",
+              "role": "taprooms",
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

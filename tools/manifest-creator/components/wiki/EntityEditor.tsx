@@ -1,50 +1,53 @@
 'use client';
 
-import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { type SignedEvent, StrPost } from '@stufftr/react';
 import type { WikiEvent } from '@stufftr/wiki';
 import { useCallback, useState } from 'react';
-import { WikiComposer, type WikiComposerDetail } from './WikiElements';
+import { useWikiPage } from './WikiPost';
 import { styles } from './wikiPanelStyles';
 
 interface EntityEditorProps {
-  manifest: NostrPostManifest;
+  /** The manifest's post type, as registered for the preview */
+  postType: string;
   /** Entity to edit; unset for a new one */
   dTag?: string;
   /** Version to edit from; newest when unset */
   baseEvent?: WikiEvent;
   prefill?: Record<string, unknown>;
-  /** The published manifest's address: pages link it */
-  manifestRef?: string;
   onUseNewest: () => void;
   onPublished: (dTag: string) => void;
 }
 
-/** Wiki composer for an entity, noting which version it starts from, plus the event it produced. */
+type Published = CustomEvent<{ events?: SignedEvent[] } | undefined>;
+
+/**
+ * An entity's page composed or edited by `StrPost` with the manifest's post type (#698, Q20),
+ * noting which version it starts from, plus the event it published
+ */
 export function EntityEditor({
-  manifest,
+  postType,
   dTag,
   baseEvent,
   prefill,
-  manifestRef,
   onUseNewest,
   onPublished,
 }: EntityEditorProps) {
-  const [shownEvent, setShownEvent] = useState<{ title: string; event: unknown } | null>(null);
+  const [published, setPublished] = useState<SignedEvent>();
+  const page = useWikiPage(baseEvent ? undefined : dTag);
+  const event = baseEvent ?? page?.shown;
 
-  const handleSubmit = useCallback((detail: WikiComposerDetail) => {
-    setShownEvent({ title: 'Unsigned event', event: detail.event });
-  }, []);
   const handlePublished = useCallback(
-    (detail: WikiComposerDetail) => {
-      setShownEvent({
-        title: 'Published event',
-        event: detail.results?.signedEvent ?? detail.event,
-      });
-      if (detail.dTag) onPublished(detail.dTag);
+    (e: Published) => {
+      const signed = e.detail?.events?.[0];
+      setPublished(signed);
+      const d = signed?.tags.find((tag) => tag[0] === 'd')?.[1];
+      if (d) onPublished(d);
     },
     [onPublished]
   );
 
+  if (dTag && !event)
+    return <p style={styles.status}>{page === undefined ? 'Loading…' : 'No page found.'}</p>;
   return (
     <>
       {baseEvent && (
@@ -56,21 +59,18 @@ export function EntityEditor({
           </button>
         </div>
       )}
-      <WikiComposer
-        manifest={manifest}
-        entityId={dTag}
-        baseEvent={baseEvent}
-        prefill={prefill}
-        autoPublish
-        manifestRef={manifestRef}
-        onSubmit={handleSubmit}
+      <StrPost
+        mode={dTag ? 'edit' : 'compose'}
+        postType={postType}
+        event={event as SignedEvent | undefined}
+        values={dTag ? undefined : prefill}
         onPublished={handlePublished}
       />
-      {shownEvent ? (
+      {published ? (
         <div>
-          <p style={styles.sectionTitle}>{shownEvent.title}</p>
+          <p style={styles.sectionTitle}>Published event</p>
           <div style={styles.eventCard}>
-            <pre style={styles.eventJson}>{JSON.stringify(shownEvent.event, null, 2)}</pre>
+            <pre style={styles.eventJson}>{JSON.stringify(published, null, 2)}</pre>
           </div>
         </div>
       ) : null}

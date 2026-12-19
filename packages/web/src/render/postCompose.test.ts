@@ -1,0 +1,228 @@
+// @vitest-environment happy-dom
+import { reviewManifest } from '@stufftr/manifest/formatExamples';
+import type { PublishRequest } from '@stufftr/posts';
+import { registerManifestAt } from '@stufftr/render/byAddress';
+import type { SignedEvent } from '@stufftr/signer';
+import { describe, expect, it, vi } from 'vitest';
+import './postElement';
+import type { StrPostForm } from './postElement';
+import type { StrRender } from './renderElement';
+
+const requests: PublishRequest[] = [];
+vi.mock('@stufftr/posts', async (original) => ({
+  ...(await original<typeof import('@stufftr/posts')>()),
+  publishPost: async (request: PublishRequest) => {
+    requests.push(request);
+    return { events: [], afterPublishErrors: [] };
+  },
+  signedInPubkey: async () => 'b'.repeat(64),
+}));
+
+const queuedWith: { sendAt?: number; space?: string }[] = [];
+const drafts: { formData: unknown; draftId?: string }[] = [];
+vi.mock('../composerOutbox', async (original) => ({
+  ...(await original<typeof import('../composerOutbox')>()),
+  publishOrQueue: async (
+    composer: { space?: string },
+    _values: unknown,
+    _pubkey: string,
+    _publish: unknown,
+    { sendAt }: { sendAt?: number } = {}
+  ) => {
+    queuedWith.push({ sendAt, space: composer.space });
+    return {
+      published: { events: [], afterPublishErrors: [] },
+      queued: { id: 'item-1', sendAt },
+    };
+  },
+  saveComposerDraft: async (draft: { formData: unknown; draftId?: string }) => {
+    drafts.push(draft);
+    return { id: 'draft-2' };
+  },
+  removeDraft: async () => undefined,
+}));
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const pk = 'b'.repeat(64);
+const review: SignedEvent = {
+  id: '1'.padStart(64, '0'),
+  pubkey: pk,
+  sig: 's',
+  kind: 30078,
+  created_at: 10,
+  content: JSON.stringify({ rating: 4 }),
+  tags: [
+    ['d', 'review-1'],
+    ['l', 'venue-review-page', 'stufftr'],
+  ],
+};
+
+/** A StrPost drawn and its type's own StrPost (inside its <str-render>) */
+async function drawn(props: Partial<StrPostForm>) {
+  const el = document.createElement('str-post-form');
+  Object.assign(el, props);
+  document.body.append(el);
+  const inner = () =>
+    (el.shadowRoot?.querySelector('str-render') as StrRender | null)?.shadowRoot?.querySelector(
+      'str-post-form'
+    ) as StrPostForm | null;
+  for (let i = 0; i < 80 && !inner(); i++) {
+    await settle();
+    await el.updateComplete;
+  }
+  return { el, render: el.shadowRoot?.querySelector('str-render') as StrRender, inner: inner() };
+}
+
+async function publish(inner: StrPostForm | null) {
+  await inner?.updateComplete;
+  inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
+  for (let i = 0; i < 10; i++) await settle();
+}
+
+describe('StrPost composing and editing (#698, Q14)', () => {
+  it('edits an event with its post type, its values, and a new version of its address', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    requests.length = 0;
+    const { el, render, inner } = await drawn({ mode: 'edit', event: review, format: 'nip78' });
+    expect((render.state?.post as { rating?: unknown } | undefined)?.rating).toBe(4);
+    await publish(inner);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ dTag: 'review-1', format: 'nip78' });
+    expect(requests[0]?.values).toEqual({ rating: 4 });
+    el.remove();
+    unregister();
+  });
+
+  it('publishes an addressable post under its d-tag', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    requests.length = 0;
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      dTag: 'stufftr-support',
+      values: { rating: 3 },
+    });
+    await publish(inner);
+    expect(requests[0]?.dTag).toBe('stufftr-support');
+    el.remove();
+    unregister();
+  });
+
+  it('publishes a reply with the event replied to', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    requests.length = 0;
+    const replyTo = { replyToEventId: review.id, replyToPubkey: pk, rootEventId: review.id };
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      replyTo,
+      values: { rating: 3 },
+    });
+    await publish(inner);
+    expect(requests[0]?.replyTo).toEqual(replyTo);
+    expect(requests[0]?.dTag).toBeUndefined();
+    el.remove();
+    unregister();
+  });
+
+  it('offers “Publish at” with schedule; a timed post waits in the outbox', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    queuedWith.length = 0;
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      schedule: true,
+      values: { rating: 3 },
+    });
+    await inner?.updateComplete;
+    for (let i = 0; i < 5; i++) await settle();
+    await inner?.updateComplete;
+    const input = inner?.shadowRoot?.querySelector<HTMLInputElement>(
+      'input[type="datetime-local"]'
+    );
+    expect(input).not.toBeNull();
+    const at = Math.floor(Date.now() / 1000) + 3600;
+    if (inner) inner.sendAt = at;
+    await publish(inner);
+    expect(queuedWith).toEqual([{ sendAt: at, space: '' }]);
+    await inner?.updateComplete;
+    expect(inner?.shadowRoot?.querySelector('[role="status"]')?.textContent).toContain(
+      'Saved to the outbox'
+    );
+    el.remove();
+    unregister();
+  });
+
+  it('saves a draft with drafts, replacing the one it was opened from', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    drafts.length = 0;
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      drafts: true,
+      draftId: 'draft-1',
+      values: { rating: 2 },
+    });
+    for (let i = 0; i < 5; i++) await settle();
+    await inner?.updateComplete;
+    const save = [...(inner?.shadowRoot?.querySelectorAll('button') ?? [])].find(
+      (b) => b.textContent?.trim() === 'Save draft'
+    );
+    save?.click();
+    for (let i = 0; i < 5; i++) await settle();
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]?.draftId).toBe('draft-1');
+    expect(drafts[0]?.formData).toEqual({ rating: 2 });
+    expect(el.draftId).toBe('draft-2');
+    el.remove();
+    unregister();
+  });
+
+  it('keeps what the author typed when the post redraws', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, render } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      values: { rating: 3 },
+    });
+    const runtime = (
+      render as unknown as {
+        _runtime: { set(p: string, v: unknown): void; state(): { post: { rating: unknown } } };
+      }
+    )._runtime;
+    runtime.set('/post/rating', 5);
+    el.schedule = !el.schedule;
+    await el.updateComplete;
+    await settle();
+    expect(runtime.state().post.rating).toBe(5);
+    el.remove();
+    unregister();
+  });
+
+  it('has the composer’s ⋯ menu, whose items restart it with values (AI fill)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, render, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      values: { rating: 3 },
+    });
+    for (let i = 0; i < 5; i++) await settle();
+    await inner?.updateComplete;
+    const menu = inner?.shadowRoot?.querySelector('str-post-menu') as
+      | (HTMLElement & {
+          composer?: {
+            manifest?: { id?: string };
+            manifestRef?: string;
+            restart(values: Record<string, unknown>): void;
+          };
+        })
+      | null;
+    expect(menu?.composer?.manifestRef).toBe('venue-review-page');
+    expect(menu?.composer?.manifest?.id).toBe('venue-review');
+    menu?.composer?.restart({ rating: 1 });
+    const runtime = (render as unknown as { _runtime: { state(): { post: unknown } } })._runtime;
+    expect(runtime.state().post).toEqual({ rating: 1 });
+    el.remove();
+    unregister();
+  });
+});

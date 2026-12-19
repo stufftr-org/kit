@@ -1,0 +1,341 @@
+/**
+ * <str-dashboard-composer>: a page written as raw JSON (#458, #670, #696): a manifest whose body is
+ * a json-render spec, checked while typing (`checkManifest`: the envelope, its parents, the spec
+ * against the components registered on the page), with a live preview. `.manifest` or `src` (an
+ * address) starts from one. Publish signs and publishes it (`relays`, default the user's) and fires
+ * `str-post-published` (detail: the event); without `auto-publish` it fires `str-post-submit`
+ * (detail `{ event, manifest }`) for the app to publish. `str-post-form-change` (detail
+ * `{ manifest, issues }`) follows every check. `.resolve` gives the app's own manifests (parents
+ * by id, e.g. its examples) before relays. Parts: `container`, `input`, `error`, `button`,
+ * `primary`, `content`.
+ */
+
+import type { Envelope } from '@stufftr/manifest/envelope';
+import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
+import { findJsonObject } from '@stufftr/manifest/formJson';
+import type { ManifestIssue } from '@stufftr/manifest/loader';
+import { onComponentsChange } from '@stufftr/plugins/components';
+import { signedInPubkey } from '@stufftr/posts';
+import { fetchManifestAt } from '@stufftr/render/byAddress';
+import { checkManifest } from '@stufftr/render/checkManifest';
+import { loadParents } from '@stufftr/render/load';
+import type { HostState } from '@stufftr/render/runtime';
+import { signAndPublish } from '@stufftr/signer';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/segmented';
+import { html, nothing, type PropertyValues } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { dashboardComposerStyles } from './dashboardComposerStyles';
+import './dashboardElement';
+import './specEditor';
+import {
+  type DashboardComposerMessages,
+  DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
+} from './dashboardMessages';
+
+const EXAMPLE: Envelope = {
+  $schema: 'stufftr:manifest@0.1.0',
+  id: 'my-page',
+  version: '1.0.0',
+  metadata: { name: 'My page' },
+  body: [
+    {
+      format: 'json-render@0.24',
+      spec: {
+        root: 'page',
+        elements: {
+          page: {
+            type: 'StrSplit',
+            props: {},
+            children: [],
+            slots: { start: ['topic'], end: ['feed'] },
+          },
+          topic: {
+            type: 'StrSelect',
+            props: {
+              label: 'Topic',
+              value: { $bindState: '/topic' },
+              options: [
+                { value: 'music', label: 'Music' },
+                { value: 'art', label: 'Art' },
+              ],
+            },
+            children: [],
+          },
+          feed: {
+            type: 'StrFeed',
+            props: { kinds: [1], limit: 10, tags: { t: { $state: '/topic' } } },
+            children: [],
+          },
+        },
+        state: { topic: 'music' },
+      },
+    },
+  ],
+} as unknown as Envelope;
+
+const textOf = (manifest: unknown): string => JSON.stringify(manifest, null, 2);
+
+/** How long typing pauses before the text is checked and previewed (ms) */
+const CHECK_DELAY = 300;
+
+interface Checked {
+  /** The manifest written, when it can be drawn */
+  manifest?: unknown;
+  /** The merged parents of its `extends` */
+  parent?: Envelope;
+  issues: ManifestIssue[];
+  /** The text isn't JSON: the parser's message */
+  problem?: string;
+}
+
+/** The text's manifest and what's wrong with it; prose around the JSON is ignored */
+async function check(
+  text: string,
+  relays?: string[],
+  known?: (ref: string) => Promise<Envelope | undefined>
+): Promise<Checked> {
+  const found = findJsonObject(text);
+  if (!found.success) return { issues: [], problem: found.error.message };
+  const resolve = async (ref: string) =>
+    (await known?.(ref)) ?? (await fetchManifestAt(ref, relays));
+  const [loaded, parent] = await Promise.all([
+    checkManifest(found.data, { resolve }),
+    loadParents(found.data, resolve).catch(() => undefined),
+  ]);
+  return {
+    ...(loaded.spec ? { manifest: found.data } : {}),
+    ...(parent ? { parent } : {}),
+    issues: loaded.issues,
+  };
+}
+
+@customElement('str-dashboard-composer')
+export class StrDashboardComposer extends StrElement {
+  static override styles = [...strStyles, dashboardComposerStyles];
+
+  /** Starts from this manifest */
+  @property({ type: Object }) manifest?: unknown;
+  /** Starts from a published one (`30078:…`, `naddr1…`) */
+  @property() src = '';
+  @property({ type: Boolean, attribute: 'auto-publish' }) autoPublish = false;
+  @property() pubkey?: string;
+  @property({ type: Array }) relays?: string[];
+  @property({ attribute: false }) messages?: Partial<DashboardComposerMessages>;
+  /**
+   * The app's manifests by reference (an id or an address), before relays: parents of `extends`
+   * the app has itself, e.g. its examples
+   */
+  @property({ attribute: false }) resolve?: (ref: string) => Promise<Envelope | undefined>;
+
+  @state() _text = textOf(EXAMPLE);
+  @state() _checked: Checked = { issues: [] };
+  @state() _busy = false;
+  /** The page edited element by element, or as JSON */
+  @state() _view: 'elements' | 'json' = 'elements';
+  /** How the preview draws it */
+  @state() _mode: NonNullable<HostState['mode']> = 'view';
+  @state() _notice?: { text: string; tone: 'success' | 'error' };
+  _timer?: ReturnType<typeof setTimeout>;
+  _checks = 0;
+  _stop?: () => void;
+
+  get _m(): DashboardComposerMessages {
+    return { ...DEFAULT_DASHBOARD_COMPOSER_MESSAGES, ...this.messages };
+  }
+
+  /** The current check: resolves when the text written last has been checked */
+  checked: Promise<void> = Promise.resolve();
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._stop = onComponentsChange(() => this._check());
+    this._check();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearTimeout(this._timer);
+    this._stop?.();
+  }
+
+  override willUpdate(changed: PropertyValues): void {
+    if (changed.has('manifest') && this.manifest !== undefined)
+      this._setText(textOf(this.manifest));
+    if (changed.has('src') && this.src) void this._open(this.src);
+  }
+
+  async _open(src: string): Promise<void> {
+    const found = await fetchManifestAt(src, this.relays).catch(() => undefined);
+    if (src !== this.src) return;
+    if (found) this._setText(textOf(found));
+    else this._notice = { text: this._m.notFound, tone: 'error' };
+  }
+
+  _setText(text: string): void {
+    this._text = text;
+    this._notice = undefined;
+    this._check();
+  }
+
+  _onInput(e: InputEvent): void {
+    this._text = (e.target as HTMLTextAreaElement).value;
+    this._notice = undefined;
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => this._check(), CHECK_DELAY);
+  }
+
+  _check(): void {
+    clearTimeout(this._timer);
+    const run = ++this._checks;
+    this.checked = check(this._text, this.relays, this.resolve).then((checked) => {
+      if (run !== this._checks) return;
+      this._checked = checked;
+      this._emit('str-post-form-change', { manifest: checked.manifest, issues: checked.issues });
+    });
+  }
+
+  _emit(name: string, detail: unknown): void {
+    this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  async _publish(): Promise<void> {
+    const { manifest } = this._checked;
+    if (manifest === undefined || this._busy) return;
+    this._busy = true;
+    this._notice = undefined;
+    try {
+      const pubkey = await signedInPubkey(this.pubkey, this.autoPublish);
+      if (!pubkey) throw new Error(this._m.signIn);
+      // As written: keys this version doesn't know are kept
+      const event = envelopeToEvent(manifest as Envelope, pubkey);
+      if (!this.autoPublish) return this._emit('str-post-submit', { event, manifest });
+      const { signedEvent, publishResults } = await signAndPublish(event, this.relays);
+      if (publishResults.success === 0) throw new Error(this._m.failed);
+      this._notice = { text: this._m.published, tone: 'success' };
+      this._emit('str-post-published', signedEvent);
+    } catch (error) {
+      const text = error instanceof Error ? error.message : this._m.failed;
+      this._notice = { text, tone: 'error' };
+      this._emit('str-post-error', { message: text });
+    } finally {
+      this._busy = false;
+    }
+  }
+
+  _renderIssues(m: DashboardComposerMessages) {
+    const { issues, problem } = this._checked;
+    if (problem) {
+      return html`<p class="str-message str-error" part="error">${m.notJson(problem)}</p>`;
+    }
+    if (issues.length === 0) return html`<p class="str-hint">${m.noIssues}</p>`;
+    const tone = issues.some((i) => i.severity === 'fatal') ? 'str-error' : 'str-warning';
+    return html`<div class="str-message ${tone}" part="error">
+      <strong>${m.issues(issues.length)}</strong>
+      <ul>
+        ${issues.map((issue) => html`<li>${m.issue(issue)}</li>`)}
+      </ul>
+    </div>`;
+  }
+
+  _format(): void {
+    const found = findJsonObject(this._text);
+    if (found.success) this._setText(textOf(found.data));
+  }
+
+  _switch<T extends string>(
+    options: readonly T[],
+    current: T,
+    names: Record<T, string>,
+    pick: (value: T) => void
+  ) {
+    return html`<str-segmented
+      exportparts="button"
+      .options=${options.map((value) => ({ value, label: names[value] }))}
+      value=${current}
+      @str-segmented-change=${(e: CustomEvent<{ value: string }>) => {
+        const picked = options.find((option) => option === e.detail.value);
+        if (picked !== undefined) pick(picked);
+      }}
+    ></str-segmented>`;
+  }
+
+  _elements(m: DashboardComposerMessages) {
+    const { manifest, parent, issues } = this._checked;
+    if (manifest === undefined) return this._renderIssues(m);
+    return html`<str-spec-editor
+      exportparts="container: editor, button, input, error"
+      .manifest=${manifest as Envelope}
+      .parent=${parent}
+      .issues=${issues}
+      .issueText=${m.issue}
+      @str-spec-change=${(e: CustomEvent<{ manifest: unknown }>) => this._setText(textOf(e.detail.manifest))}
+    ></str-spec-editor>`;
+  }
+
+  override render() {
+    const m = this._m;
+    const { manifest } = this._checked;
+    const views = { elements: m.elements, json: m.json };
+    return html`<div class="composer" part="container">
+      ${this._switch(['elements', 'json'] as const, this._view, views, (view) => {
+        this._view = view;
+      })}
+      ${this._view === 'elements' ? this._elements(m) : nothing}
+      <div class="str-field" ?hidden=${this._view !== 'json'}>
+        <label class="str-label" for="json">${m.json}</label>
+        <textarea
+          id="json"
+          class="str-input"
+          part="input"
+          spellcheck="false"
+          autocomplete="off"
+          aria-describedby="hint issues"
+          .value=${this._text}
+          @input=${this._onInput}
+        ></textarea>
+        <span class="str-hint" id="hint">${m.hint}</span>
+        <div id="issues" role="status">${this._renderIssues(m)}</div>
+        ${
+          this._notice
+            ? html`<p class="str-message str-${this._notice.tone}" role="alert">${this._notice.text}</p>`
+            : nothing
+        }
+        <div class="actions">
+          <button
+            type="button"
+            class="str-button str-filled"
+            part="button primary"
+            ?disabled=${manifest === undefined || this._busy}
+            @click=${this._publish}
+          >${this._busy ? m.publishing : m.publish}</button>
+          <button type="button" class="str-button str-text" part="button" @click=${this._format}>
+            ${m.format}
+          </button>
+        </div>
+      </div>
+      <section aria-label=${m.preview} part="content">
+        <h3 class="str-label">${m.preview}</h3>
+        ${this._switch(['compose', 'edit', 'view'] as const, this._mode, m.modes, (mode) => {
+          this._mode = mode;
+        })}
+        ${
+          manifest === undefined
+            ? html`<p class="str-hint">${m.noPreview}</p>`
+            : html`<str-dashboard
+                .manifest=${manifest}
+                .host=${{ mode: this._mode }}
+                .relays=${this.relays}
+                .messages=${m}
+              ></str-dashboard>`
+        }
+      </section>
+    </div>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-dashboard-composer': StrDashboardComposer;
+  }
+}

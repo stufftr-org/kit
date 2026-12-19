@@ -21,7 +21,8 @@ const wikiEvent = (d: string, title: string, pubkey = 'pk') => ({
 vi.mock('@stufftr/manifest/lookup', () => ({
   fetchManifestForEvent: vi.fn(async () => undefined),
 }));
-vi.mock('@stufftr/signer', () => ({
+vi.mock('@stufftr/signer', async (original) => ({
+  ...(await original<typeof import('@stufftr/signer')>()),
   fetchEvents: vi.fn(async () => [
     wikiEvent('bitcoin', 'Bitcoin'),
     wikiEvent('bitcoin-history', 'bitcoin-history'),
@@ -29,17 +30,16 @@ vi.mock('@stufftr/signer', () => ({
     wikiEvent('bitcoin-beer', 'Bitcoin (Beer)', 'pk2'),
     wikiEvent('bitcoin-brewery', 'Bitcoin (Brewery)'),
   ]),
-  // The wiki composer listens for it to show "Waiting for your signer…"
-  SIGNING_EVENT: 'stufftr:signing',
 }));
 
 import './web';
-import type { WikiEntityPicker } from './web';
+import type { StrEntity } from './web';
 
 const breweryManifest = {
   id: 'brewery-entity-test',
   version: '1.0.0',
-  wikiConfig: { titleTemplate: '{name} (Brewery)', dTagTemplate: '{name}-(brewery)' },
+  titleTemplate: { pattern: '{name} (Brewery)', mode: 'raw' },
+  dTagTemplate: { pattern: '{name}-(brewery)', mode: 'raw' },
   fields: [
     {
       id: 'name',
@@ -48,12 +48,18 @@ const breweryManifest = {
       required: true,
       mapTo: [{ kind: 30818, target: 'table' }],
     },
+    {
+      id: 'website',
+      type: 'string',
+      uiPlugin: 'text',
+      mapTo: [{ kind: 30818, target: 'tag', tagName: 'i' }],
+    },
   ],
   metadata: { name: 'Brewery' },
 } as never;
 
 async function pickerWithQuery(query: string, metadata: Record<string, unknown>) {
-  const picker = document.createElement('wiki-entity-picker') as WikiEntityPicker;
+  const picker = document.createElement('str-entity') as StrEntity;
   picker.field = { id: 'brewery', input: metadata };
   document.body.appendChild(picker);
   await picker.updateComplete;
@@ -63,8 +69,14 @@ async function pickerWithQuery(query: string, metadata: Record<string, unknown>)
   return { picker, p };
 }
 
-describe('<wiki-entity-picker> create', () => {
-  it('opens a prefilled composer whose page is picked, to publish with the post', async () => {
+type DialogPost = HTMLElement & {
+  postType?: string;
+  values?: Record<string, unknown>;
+  publisher?: (request: { post: unknown; values: Record<string, unknown> }) => Promise<unknown>;
+};
+
+describe('<str-entity> create', () => {
+  it('opens a prefilled StrPost whose page is picked, to publish with the post (Q20)', async () => {
     registerManifest(breweryManifest);
     const { picker, p } = await pickerWithQuery('Moonshine', {
       entityManifest: 'brewery-entity-test',
@@ -74,17 +86,13 @@ describe('<wiki-entity-picker> create', () => {
 
     p._onCreateRequest();
     await picker.updateComplete;
-    const composer = picker.shadowRoot?.querySelector('str-wiki-composer') as HTMLElement & {
-      prefill?: Record<string, unknown>;
-      entityId?: string;
-    };
-    expect(composer).toBeTruthy();
-    expect(composer.prefill).toEqual({ name: 'Moonshine' });
-    // moonshine-brewery is free, so the d-tag comes from the manifest template
-    expect(composer.entityId).toBeUndefined();
+    const form = picker.shadowRoot?.querySelector('str-post-form') as DialogPost;
+    expect(form).toBeTruthy();
+    expect(form.postType).toBe('brewery-entity-test');
+    expect(form.values).toEqual({ name: 'Moonshine' });
 
     // A field change inside the dialog must not look like the picker's value
-    composer.dispatchEvent(
+    form.dispatchEvent(
       new CustomEvent('str-value-changed', {
         detail: { value: 'x' },
         bubbles: true,
@@ -93,23 +101,9 @@ describe('<wiki-entity-picker> create', () => {
     );
     expect(outer).not.toHaveBeenCalled();
 
-    // The dialog doesn't publish: its form becomes the entity, created with the post
-    composer.dispatchEvent(
-      new CustomEvent('str-wiki-submit', {
-        detail: {
-          event: {
-            tags: [
-              ['d', 'moonshine-(brewery)'],
-              ['title', 'Moonshine (Brewery)'],
-              ['i', 'https://moonshine.example.com'],
-            ],
-          },
-          formData: { name: 'Moonshine', website: 'https://moonshine.example.com' },
-        },
-        bubbles: true,
-        composed: true,
-      })
-    );
+    // The dialog doesn't publish: its publisher hands the page to the picker, created with the post
+    const values = { name: 'Moonshine', website: 'https://moonshine.example.com' };
+    await form.publisher?.({ post: breweryManifest, values });
     await picker.updateComplete;
 
     expect(picker.value).toEqual({
@@ -118,26 +112,23 @@ describe('<wiki-entity-picker> create', () => {
       externalIds: ['https://moonshine.example.com'],
       displayName: 'Moonshine',
       unlinked: true,
-      prefill: { name: 'Moonshine', website: 'https://moonshine.example.com' },
+      prefill: values,
       createPage: true,
       filled: true,
     });
     expect(outer).toHaveBeenCalledTimes(1);
-    expect(picker.shadowRoot?.querySelector('str-wiki-composer')).toBeNull();
+    expect(picker.shadowRoot?.querySelector('str-post-form')).toBeNull();
     document.body.removeEventListener('str-value-changed', outer);
   });
 
-  it('leaves a taken name to the composer to make distinct', async () => {
-    // The mocked relays have bitcoin-brewery; the composer asks for a distinct slug
-    const { picker, p } = await pickerWithQuery('bitcoin', { entityManifest: breweryManifest });
+  it('prefills the name searched for', async () => {
+    const { picker, p } = await pickerWithQuery('bitcoin', {
+      entityManifest: 'brewery-entity-test',
+    });
     p._onCreateRequest();
     await picker.updateComplete;
-    const composer = picker.shadowRoot?.querySelector('str-wiki-composer') as HTMLElement & {
-      entityId?: string;
-      prefill?: Record<string, unknown>;
-    };
-    expect(composer.entityId).toBeUndefined();
-    expect(composer.prefill).toEqual({ name: 'bitcoin' });
+    const form = picker.shadowRoot?.querySelector('str-post-form') as DialogPost;
+    expect(form.values).toEqual({ name: 'bitcoin' });
   });
 
   it('lets the host take over with preventDefault', async () => {
@@ -145,16 +136,17 @@ describe('<wiki-entity-picker> create', () => {
     picker.addEventListener('wiki-entity-create', (e) => e.preventDefault());
     p._onCreateRequest();
     await picker.updateComplete;
-    expect(picker.shadowRoot?.querySelector('str-wiki-composer')).toBeNull();
+    expect(picker.shadowRoot?.querySelector('str-post-form')).toBeNull();
   });
 });
 
-describe('<wiki-entity-picker> search', () => {
+describe('<str-entity> search', () => {
   it('lists only entities of the picked type', async () => {
     registerManifest({
       id: 'beer-entity-test',
       version: '1.0.0',
-      wikiConfig: { titleTemplate: '{title} (Beer)', dTagTemplate: '{title}-(beer)' },
+      titleTemplate: { pattern: '{title} (Beer)', mode: 'raw' },
+      dTagTemplate: { pattern: '{title}-(beer)', mode: 'raw' },
       fields: [],
     } as never);
     const { p } = await pickerWithQuery('bitcoin', { entityManifest: 'beer-entity-test' });
@@ -171,7 +163,7 @@ describe('<wiki-entity-picker> search', () => {
   });
 });
 
-describe('<wiki-entity-picker> result details and preview', () => {
+describe('<str-entity> result details and preview', () => {
   it('counts versions per entity and previews without selecting', async () => {
     const { picker, p } = await pickerWithQuery('bitcoin', { entityManifest: 'beer-entity-test' });
     await p._search();
@@ -186,23 +178,19 @@ describe('<wiki-entity-picker> result details and preview', () => {
     expect(rowPreview).toBeTruthy();
     rowPreview?.click();
     await picker.updateComplete;
-    const view = picker.shadowRoot?.querySelector('str-wiki-view') as HTMLElement & {
-      entityId?: string;
-      manifest?: { id: string };
-    };
+    const view = picker.shadowRoot?.querySelector('str-wiki-page');
     expect(view?.entityId).toBe('bitcoin-beer');
-    expect(view?.manifest?.id).toBe('beer-entity-test');
+    expect(view?.postType).toBe('beer-entity-test');
     expect(picker.value).toBeUndefined();
   });
 
-  it('leaves the manifest of unknown types to the view (article text)', async () => {
+  it('leaves the post type of unknown types to the page (article text)', async () => {
     const { picker, p } = await pickerWithQuery('bitcoin', { entityManifest: 'not-registered' });
     p._previewDTag = 'bitcoin';
     await picker.updateComplete;
-    const view = picker.shadowRoot?.querySelector('str-wiki-view') as HTMLElement & {
-      manifest?: { id: string };
-    };
-    expect(view?.manifest).toBeUndefined();
+    const view = picker.shadowRoot?.querySelector('str-wiki-page');
+    expect(view).toBeTruthy();
+    expect(view?.postType).toBeUndefined();
   });
 
   it('offers a preview of the selected entity', async () => {
@@ -219,10 +207,10 @@ describe('<wiki-entity-picker> result details and preview', () => {
   });
 });
 
-describe('<wiki-entity-picker> unlinked entities', () => {
+describe('<str-entity> unlinked entities', () => {
   it('shows them with "Create page"; the created page takes their place with their links', async () => {
     registerManifest(breweryManifest);
-    const picker = document.createElement('wiki-entity-picker') as WikiEntityPicker;
+    const picker = document.createElement('str-entity') as StrEntity;
     picker.field = {
       id: 'brewery',
       type: 'ref[]',
@@ -249,9 +237,7 @@ describe('<wiki-entity-picker> unlinked entities', () => {
     // biome-ignore lint/suspicious/noExplicitAny: driving private state in a test
     const p = picker as any;
     expect(p._creating.prefill).toEqual({ name: 'Moonshine' });
-    p._onEntityCreated(
-      new CustomEvent('created', { detail: { dTag: 'moonshine-brewery', pubkey: 'pk' } })
-    );
+    p._onEntityCreated({ dTag: 'moonshine-brewery', pubkey: 'pk' });
     expect(picker.value).toEqual([
       links,
       {
@@ -280,7 +266,7 @@ describe('<str-wiki-entity-view> page links', () => {
     view.field = {
       id: 'brewery',
       type: 'ref[]',
-      uiPlugin: 'wiki-entity-picker',
+      uiPlugin: 'entity',
       input: { value: { schema: { maxItems: 1 } }, entityManifest: 'brewery-entity-test' },
       mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
     };

@@ -1,0 +1,101 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "coffee-in-cafe",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Coffee-in-Cafe Review",
+    "description": "Review both the coffee and the cafe in one form. Extends venue-review-v1 (venue, location, rating, photos, kind1+nip78 publishing) and adds coffee-specific fields.",
+    "tags": ["coffee", "cafe", "review"]
+  },
+  "extends": "30078:6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d:stufftr:venue-review-v1",
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "alt": {
+                "pattern": "Coffee-in-Cafe Review: ${review}; Rating: ${rating}; Venue: ${venue}; Save the venue to lists: ${venue_lists}; Tags: ${tags}; Coffee Origin: ${origin}; Roast Level: ${roast}; Brew Method: ${brew}",
+                "mode": "text"
+              }
+            },
+            "children": ["...", "origin", "roast", "brew"]
+          },
+          "review": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Review",
+              "placeholder": "How was the coffee and the cafe?",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "content"
+                },
+                {
+                  "kind": 30078,
+                  "target": "content",
+                  "path": "review"
+                }
+              ],
+              "mapBehavior": "all-active"
+            },
+            "children": []
+          },
+          "origin": {
+            "type": "StrText",
+            "props": {
+              "label": "Coffee Origin",
+              "placeholder": "e.g. Ethiopia Yirgacheffe",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "origin"
+                }
+              ]
+            },
+            "children": []
+          },
+          "roast": {
+            "type": "StrText",
+            "props": {
+              "label": "Roast Level",
+              "placeholder": "e.g. Light / Medium / Dark",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "roast"
+                }
+              ]
+            },
+            "children": []
+          },
+          "brew": {
+            "type": "StrText",
+            "props": {
+              "label": "Brew Method",
+              "placeholder": "e.g. V60, Aeropress, Espresso",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "brew"
+                }
+              ]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

@@ -38,6 +38,7 @@ export {
 
 // Feeds: relay filters for posts and their interactions
 export {
+  asksForSomething,
   buildFeedFilters,
   buildFetchFilter,
   buildFetchFilters,
@@ -52,7 +53,9 @@ export {
 // Feeds: loading events from the right relays
 export {
   type FeedFetchOptions,
+  type FeedInteractionsOptions,
   fetchFeedEvents,
+  fetchFeedInteractions,
   MAX_AUTHOR_RELAY_LOOKUPS,
 } from './feedFetch';
 
@@ -105,6 +108,21 @@ export {
   withTimeout,
 } from './publish';
 
+// Publishing a post of a manifest's body (`StrPost`, #695): its values, reading them from its
+// events, what it would publish that the NIPs don't define
+export {
+  outputRefusal,
+  type PublishOutcome,
+  type PublishRefusal,
+  type PublishRequest,
+  publishPost,
+  postValues,
+  standardsWarnings,
+  valuesFromEvents,
+} from './postPublish';
+// A post's title and d-tag templates, filled when it is published (Q20 on #698)
+export { templateDTag, templateTitle, withTemplateTitle } from './postTemplates';
+
 // What publishing says
 export {
   DEFAULT_PUBLISH_MESSAGES,
@@ -114,19 +132,14 @@ export {
 // The publish format chosen by the files picked (`select` of a format)
 export { selectedFormatFor } from './formatSelect';
 
-// Linking a post to the pages a page or event links (a section's `add.also`)
-export {
-  type AlsoLink,
-  type AlsoLinkOption,
-  alsoLinkOptions,
-  alsoLinkTags,
-  loadAlsoLinks,
-} from './alsoLinks';
+// The names of the pages a new post can link (`composeLinked`, #698)
+export { loadPageNames } from './pageNames';
 
 // Editing a post with update comments
 export {
   appliedUpdates,
   extractPrefillFromEvent,
+  manifestForEvents,
   formatPrefillAsUpdateComment,
 } from './updates';
 export { publishUpdateComment, type UpdateCommentInput } from './updatePublish';
@@ -139,19 +152,7 @@ export {
   referenceFilters,
   targetFilters,
 } from './references';
-export {
-  fetchSection,
-  matchesSection,
-  newestItems,
-  postSnippet,
-  SECTION_READ_LIMIT,
-  type SectionTarget,
-  sectionFilters,
-  sectionReadLimit,
-  sectionAggregates,
-  sectionRows,
-  sectionTarget,
-} from './sections';
+export { type HostLinks, hostEventOf, hostLinks, newestItems } from './hostEvent';
 
 // Posts that wait in an outbox (@stufftr/local): queued, signed later, drafts
 export {
@@ -187,8 +188,11 @@ export {
   sharedFormData,
   validatePreset,
 } from './presets';
+// Hidden fields: a required one hidden with no value is the setup's mistake (Q22 on #698)
+export { hiddenRequiredFields, presetHiddenRequired } from './hiddenFields';
 // The text of an advanced mode switch, its warning included (#671)
 export {
   type AdvancedModeMessages,
   DEFAULT_ADVANCED_MODE_MESSAGES,
 } from './advancedModeMessages';
+export { filterSpam, registerSpamFilter } from './spamFilter';

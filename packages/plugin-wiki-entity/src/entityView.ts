@@ -1,7 +1,7 @@
 /**
  * @stufftr/plugin-wiki-entity - <str-wiki-entity-view>: the picker's value in a post's view,
  * e.g. a gig's performers. A row per linked page, named by the page's title; opening a row loads
- * the page (`<str-wiki-view>`) in place, so a view with many posts loads no pages up front.
+ * the page (`<str-wiki-page>`) in place, so a view with many posts loads no pages up front.
  * Entities without a page are listed by name with their links, or as their page when one of the
  * type created later has one of their links; the event's other links after them. A page the app
  * shows on its own (`setEntityPageHref`) is linked there too ("Open page").
@@ -15,7 +15,7 @@ import type { WikiEvent } from '@stufftr/wiki';
 import { DEFAULT_WIKI_RELAYS } from '@stufftr/wiki';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { entityTypeAffixes, type WikiEntityData, type WikiEntityPickerConfig } from './core';
+import { entityTypeAffixes, type WikiEntityConfig, type WikiEntityData } from './core';
 import { entityPageHref } from './entityPageHref';
 import { entityPages, entityRows, titlesOf } from './pageTitles';
 import { DEFAULT_WIKI_ENTITY_VIEW_MESSAGES, type WikiEntityViewMessages } from './pickerMessages';
@@ -54,8 +54,8 @@ export class StrWikiEntityView extends StrElement {
   /** The shown pages, once loaded: their titles, and their links apart from the event's others */
   @state() private _pages: WikiEvent[] = [];
 
-  private get _config(): WikiEntityPickerConfig {
-    return (this.field?.input as WikiEntityPickerConfig | undefined) ?? {};
+  private get _config(): WikiEntityConfig {
+    return (this.field?.input as WikiEntityConfig | undefined) ?? {};
   }
 
   override updated(changed: Map<string, unknown>): void {
@@ -69,14 +69,11 @@ export class StrWikiEntityView extends StrElement {
   /** Loads the page into its row when the row is first opened */
   private _open(e: Event, entity: WikiEntityData): void {
     const details = e.target as HTMLDetailsElement;
-    if (!details.open || details.querySelector('str-wiki-view')) return;
-    const view = document.createElement('str-wiki-view') as HTMLElement & {
-      entityId?: string;
-      manifest?: unknown;
-      relays?: string[];
-    };
+    if (!details.open || details.querySelector('str-wiki-page')) return;
+    const view = document.createElement('str-wiki-page');
     view.entityId = entity.dTag;
-    view.manifest = getManifest(this._config.entityManifest);
+    const ref = this._config.entityManifest;
+    if (typeof ref === 'string') view.postType = ref;
     if (this._config.relays) view.relays = this._config.relays;
     details.appendChild(view);
   }

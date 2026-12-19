@@ -1,9 +1,9 @@
 /**
- * User-facing text of <wiki-entity-picker>. Apps can override any of it with
+ * User-facing text of <str-entity>. Apps can override any of it with
  * the picker's `messages` property, e.g. from a translation library. Keep it
  * generic: the picker serves every entity type.
  */
-export interface WikiEntityPickerMessages {
+export interface WikiEntityMessages {
   searchPlaceholder: string;
   /** Accessible label of the search input */
   searchLabel: string;
@@ -48,7 +48,7 @@ export interface WikiEntityPickerMessages {
   checkFound: (name: string) => string;
 }
 
-export const DEFAULT_WIKI_ENTITY_PICKER_MESSAGES: WikiEntityPickerMessages = {
+export const DEFAULT_WIKI_ENTITY_MESSAGES: WikiEntityMessages = {
   searchPlaceholder: 'Search entities…',
   searchLabel: 'Search for an entity',
   searching: 'Searching…',

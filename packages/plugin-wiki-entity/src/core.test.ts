@@ -28,7 +28,7 @@ const makeField = (overrides: Partial<PostField> = {}): PostField =>
     id: 'beer',
     type: 'ref[]',
     input: { value: { schema: { maxItems: 1 } } },
-    uiPlugin: 'wiki-entity-picker',
+    uiPlugin: 'entity',
     mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
     required: false,
     ...overrides,
@@ -166,7 +166,7 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
     const artist = {
       id: 'musician-v1',
       version: '1',
-      wikiConfig: { dTagTemplate: '{title}-(musician)' },
+      dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' },
       fields: [],
     };
     const performers = makeField({
@@ -236,26 +236,35 @@ describe('matchesEntityQuery', () => {
 });
 
 describe('entity type scoping', () => {
-  const manifest = (wikiConfig: Record<string, string>) =>
-    ({ id: 'm', version: '1', fields: [], wikiConfig }) as never;
+  const manifest = (templates: Record<string, unknown>) =>
+    ({ id: 'm', version: '1', fields: [], ...templates }) as never;
 
   it('derives the suffix from dTagTemplate', () => {
     const affixes = entityTypeAffixes(
-      manifest({ titleTemplate: '{title} (Beer)', dTagTemplate: '{title}-(beer)' })
+      manifest({
+        titleTemplate: { pattern: '{title} (Beer)', mode: 'raw' },
+        dTagTemplate: { pattern: '{title}-(beer)', mode: 'raw' },
+      })
     );
     expect(affixes).toEqual({ prefix: '', suffix: '-beer' });
     expect(entityTypeDTag('Bitcoin', affixes)).toBe('bitcoin-beer');
   });
 
   it('falls back to titleTemplate and supports prefixes', () => {
-    expect(entityTypeAffixes(manifest({ titleTemplate: 'Brewery: {name}' }))).toEqual({
+    expect(
+      entityTypeAffixes(manifest({ titleTemplate: { pattern: 'Brewery: {name}', mode: 'raw' } }))
+    ).toEqual({
       prefix: 'brewery-',
       suffix: '',
     });
   });
 
   it('uses the text after the last placeholder', () => {
-    expect(entityTypeAffixes(manifest({ dTagTemplate: '{title}-{brewery}-beer' }))).toEqual({
+    expect(
+      entityTypeAffixes(
+        manifest({ dTagTemplate: { pattern: '{title}-{brewery}-beer', mode: 'raw' } })
+      )
+    ).toEqual({
       prefix: '',
       suffix: '-beer',
     });
@@ -263,7 +272,9 @@ describe('entity type scoping', () => {
 
   it('is unscoped without templates or placeholders', () => {
     expect(entityTypeAffixes(manifest({}))).toEqual({ prefix: '', suffix: '' });
-    expect(entityTypeAffixes(manifest({ dTagTemplate: 'fixed' }))).toEqual({
+    expect(
+      entityTypeAffixes(manifest({ dTagTemplate: { pattern: 'fixed', mode: 'raw' } }))
+    ).toEqual({
       prefix: '',
       suffix: '',
     });

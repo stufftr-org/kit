@@ -30,7 +30,7 @@ import { findVenuePage } from '../wikiSync';
 import { DEFAULT_VENUE_VIEW_MESSAGES, type VenueViewMessages } from './venueMessages';
 import { venueViewStyles } from './viewStyles';
 
-// Ensure <str-geo-view> and <str-wiki-view> are defined
+// Ensure <str-geo-view> and <str-wiki-page> are defined
 import '@stufftr/plugin-geo/web';
 import '@stufftr/wiki/web';
 import { actionsFor } from '@stufftr/plugins/actions';
@@ -142,7 +142,7 @@ export class StrVenueView extends StrElement {
 
   /**
    * Plugins' controls for the venue's entity type (`actionsFor` at `event-header`), like
-   * <str-wiki-view> shows them, e.g. Save to lists when the type has `wikiConfig.lists`
+   * a wiki page's header shows them, e.g. Save to lists when the type has `wikiConfig.lists`
    */
   private _renderActions(v: VenueData) {
     if (!v.wikiEntity) return nothing;
@@ -194,7 +194,10 @@ export class StrVenueView extends StrElement {
     const found = this._foundPage;
     const page = v.wikiEntity ?? (found && found !== 'looking' ? found : undefined);
     const body = page
-      ? html`<str-wiki-view .manifest=${known} .entityId=${page.dTag}></str-wiki-view>`
+      ? html`<str-wiki-page
+          .postType=${typeof ref === 'string' ? ref : undefined}
+          .entityId=${page.dTag}
+        ></str-wiki-page>`
       : html`<p class="str-hint">${found === 'looking' ? this.m.wikiPageLooking : this.m.wikiPageNone}</p>`;
     return html`
       <details

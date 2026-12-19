@@ -35,7 +35,7 @@ import { googleLinkFocus, searchGoogleLink, venueAtPoint } from '../googleSearch
 import { type VenueLevel, venueLevels } from '../levels';
 import { loadVenueFromPage, needsPage } from '../venuePage';
 import { renderGooglePlaces, renderShortLinkName } from './googleShortParts';
-import { renderOsmResults, renderVenueCard } from './inputParts';
+import { renderOsmResults, renderVenueCard, VENUE_SEARCH_ID } from './inputParts';
 import { venueInputStyles } from './inputStyles';
 import { DEFAULT_VENUE_INPUT_MESSAGES, type VenueInputMessages } from './venueMessages';
 
@@ -259,12 +259,11 @@ export class StrVenueInput extends StrElement {
   }
 
   private onSearchKeydown(e: KeyboardEvent) {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.defaultPrevented) {
       e.preventDefault();
       if (this.searchTimeout) clearTimeout(this.searchTimeout);
       this.doSearch();
     }
-    if (e.key === 'Escape') this.showResults = false;
   }
 
   private selectResult(result: NominatimResult) {
@@ -443,6 +442,7 @@ export class StrVenueInput extends StrElement {
       <div class="search-row">
         <input
           class="search-input str-input" part="input"
+          id=${VENUE_SEARCH_ID}
           type="text"
           placeholder=${this.m.searchPlaceholder(this.levels)}
           .value=${this.searchQuery}
@@ -465,11 +465,10 @@ export class StrVenueInput extends StrElement {
       ${this.isSearching ? html`<div class="loading">${this.m.searching}</div>` : nothing}
       ${this._googleNote ? html`<div class="loading">${this._googleNote}</div>` : nothing}
       ${this._renderShortLink()}
-      ${
-        this.showResults && this.searchResults.length > 0
-          ? renderOsmResults(this.searchResults, this.levels, this.m, (r) => this.selectResult(r))
-          : nothing
-      }
+      ${renderOsmResults(this.searchResults, this.levels, this.m, this.showResults, {
+        onSelect: (r) => this.selectResult(r),
+        onClose: () => (this.showResults = false),
+      })}
     `;
   }
 

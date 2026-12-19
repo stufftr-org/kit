@@ -1,0 +1,85 @@
+/**
+ * User-facing text of <str-dashboard> and <str-dashboard-composer>, with English defaults. Apps
+ * override any of it with their `messages` property (e.g. translations).
+ */
+
+import type { ManifestIssue } from '@stufftr/manifest/loader';
+
+export interface DashboardMessages {
+  loading: string;
+  /** The address has no page, or it can't be read */
+  notFound: string;
+  /** The page can't be drawn: its first problems follow */
+  cantShow: string;
+}
+
+export const DEFAULT_DASHBOARD_MESSAGES: DashboardMessages = {
+  loading: 'Loading…',
+  notFound: 'This page could not be loaded',
+  cantShow: 'This page can’t be shown:',
+};
+
+export interface DashboardComposerMessages extends DashboardMessages {
+  json: string;
+  /** The page edited element by element (#697) */
+  elements: string;
+  /** How the preview draws it: a new post's form, a post edited, a post or page shown */
+  modes: Record<'compose' | 'edit' | 'view', string>;
+  hint: string;
+  preview: string;
+  noPreview: string;
+  issues: (count: number) => string;
+  noIssues: string;
+  /** Text that isn't JSON; the parser's message follows */
+  notJson: (problem: string) => string;
+  /** What one issue says; `path` is a JSON pointer into the manifest */
+  issue: (issue: ManifestIssue) => string;
+  format: string;
+  publish: string;
+  publishing: string;
+  published: string;
+  signIn: string;
+  failed: string;
+}
+
+const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
+  format: () => 'not a manifest ("id", "version", and a "body" with a json-render spec)',
+  body: () => 'no body in a format this page can draw',
+  'too-large': () => 'too much: the rest is left out',
+  'parent-missing': (i) => `the page it extends (“${i.detail}”) wasn’t found`,
+  'extends-cycle': () => 'it extends itself',
+  'schema-ref': () => 'a $ref that leads nowhere or in a circle',
+  'schema-pattern': () => 'a pattern that can’t be used',
+  'standard-content': (i) => `not standard Nostr: ${i.detail}`,
+  'standard-tag': (i) => `not standard Nostr: ${i.detail}`,
+  'standard-tag-value': (i) => `not standard Nostr: ${i.detail}`,
+  'standard-id': (i) => `not standard Nostr: ${i.detail}`,
+};
+
+const wrongValue = ({ code, keyword, limit, detail }: ManifestIssue): string => {
+  if (detail) return detail;
+  if (!keyword) return code;
+  return limit === undefined || typeof limit === 'object'
+    ? `doesn’t fit (${keyword}${Array.isArray(limit) ? `: ${limit.join(', ')}` : ''})`
+    : `doesn’t fit (${keyword}: ${limit})`;
+};
+
+export const DEFAULT_DASHBOARD_COMPOSER_MESSAGES: DashboardComposerMessages = {
+  ...DEFAULT_DASHBOARD_MESSAGES,
+  json: 'JSON',
+  elements: 'Elements',
+  modes: { compose: 'New post', edit: 'Editing', view: 'Viewing' },
+  hint: 'The page as JSON: a manifest whose body is a json-render spec. Text around the JSON (an AI’s answer) is ignored.',
+  preview: 'Preview',
+  noPreview: 'Nothing to show yet',
+  issues: (count) => (count === 1 ? '1 thing to check' : `${count} things to check`),
+  noIssues: 'No problems found',
+  notJson: (problem) => `Not valid JSON: ${problem}`,
+  issue: (issue) => `${issue.path || '/'}: ${(issueTexts[issue.code] ?? wrongValue)(issue)}`,
+  format: 'Format',
+  publish: 'Publish',
+  publishing: 'Publishing…',
+  published: 'Published',
+  signIn: 'Sign in to publish',
+  failed: 'No relay took it',
+};

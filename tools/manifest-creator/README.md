@@ -6,31 +6,20 @@ A visual tool for creating and testing stufftr manifests.
 
 ## Features
 
-- 📝 Visual manifest builder with form UI
-- 🔍 Real-time JSON preview
-- ✅ Manifest validation
-- 💾 Import/Export manifests as JSON
-- 🎨 Live field configuration
-- 🔗 Automatic event coordination testing
-- 🧪 Test mode (header toggle): events are signed but not published (the log survives a reload);
-  the banner lists them as JSON, each with "Publish for real" (with the logged pages it created
-  or links), and feeds, pickers and the wiki panel include them (uses the signer's `setDryRun`)
-- 📤 Outbox (under the composer): drafts ("Save draft"), timed posts ("Publish at") and posts
-  whose photos upload later, kept in this browser; Edit reopens a draft in the composer
-- 📚 Example manifests (posts, reviews, beer/brewery/venue wiki entities)
-- 🧾 Wiki entity manifests: title/d-tag templates, the entity type of picker fields
-  (`entityManifest`) and of venue fields' wiki page (`wikiEntity`)
-- 🔎 Wiki panel for entity manifests: find an entity, view it, edit it (from the newest or any
-  older version) and publish it with your signer (or into the test log in test mode), browse its
-  versions and find its reviews
-- 🌗 Light, dark or the system's theme (header switch), for the page and every component in it
+- 📝 One editor for post types and pages (`<str-dashboard-composer>` of `@stufftr/render`, #697): the manifest's elements as a tree (add, remove and order children; `visible`, `repeat`, `on`), and each element's props as a form generated from its component's contract, drawn with the same field components posts use
+- 🔍 The manifest as JSON beside the tree, both ways
+- ✅ Issues while editing, shown at the element: the envelope's checks and the spec against the registered components' contracts
+- 🧬 `extends`: what a manifest inherits from its parents, and only its changes written
+- 👁️ Preview as a new post, an edited one and a shown one
+- 🧪 Test mode (header toggle): events are signed but not published (the log survives a reload); the banner lists them as JSON, each with "Publish for real" (with the logged pages it created or links), and feeds, pickers and the wiki panel include them (uses the signer's `setDryRun`)
+- 📤 Outbox (under the composer): drafts ("Save draft"), timed posts ("Publish at") and posts whose photos upload later, kept in this browser; Edit reopens a draft in the composer
+- 📚 Example manifests (`lib/manifests/*.json`: posts, reviews, beer/brewery/venue wiki entities, saving places to lists)
+- 🧾 Wiki entity manifests: `wikiConfig` on `StrPost`, and the entity type of picker fields (`entityManifest`) and of venue fields' wiki page (`wikiEntity`)
+- 🔎 Wiki panel for entity manifests: find an entity, view it, edit it (from the newest or any older version) and publish it with your signer (or into the test log in test mode), browse its versions and find its reviews
+- 🌗 Light, dark or the system's theme (the header's `<str-theme-editor mode="compact">`; Customize opens the full editor), for the page and every component in it, kept in this browser; the Theme panel edits the same theme
 - 🔗 Embed panel: the post type as a snippet for any website, or as a page to share
-- 🖌️ Theme and styling panel: try the three levels of customization of `@stufftr/ui` live on
-  the previews (tokens, `::part()` rules, `registerStyles` overrides, unstyled components), copy
-  the CSS, and see every shared primitive in light and dark
-- 🗂️ Sections editor (`view.sections`): what the page of an event made with the manifest lists, e.g. its
-  reviews by manifest, photos and videos, gigs, or wiki entities of another type in a role, each with
-  its view and an optional "Add"
+- 🖌️ Theme and styling panel: try the customization of `@stufftr/ui` live on the previews: a theme in `<str-theme-editor>` (design system, light or dark, colors, font, roundness, …, and `::part()` styles in its JSON; copy it as JSON or CSS), `registerStyles` overrides and unstyled components, and see every shared primitive in light and dark
+- 🗂️ Lists on an event's page: `StrFeed`, `StrGallery`, `StrAgenda`, `StrEntities` and `StrAggregate` elements after the fields, e.g. its reviews, photos and videos, gigs, or wiki entities of another type in a role, each with an optional "Add" button
 
 ## Usage
 
@@ -49,9 +38,8 @@ Visit http://localhost:3000/ to access the tool.
 
 User sign-in uses [nostr-shard-signer](https://github.com/saintego/nostr-shard-signer).
 Without a client ID it offers Nostr-only sign-in (NIP-07 extension or NIP-46 bunker such as Amber).
-We recommend setting `NEXT_PUBLIC_WEB3AUTH_CLIENT_ID` to a Web3Auth client ID: it adds Google/Apple/X sign-in, so people
-without a Nostr key can start too. Register it for your origin in the
-[portal](https://saintego.github.io/nostr-shard-signer/portal/) (localhost cannot be registered).
+We recommend setting `NEXT_PUBLIC_WEB3AUTH_CLIENT_ID` to a Web3Auth client ID: it adds Google/Apple/X sign-in, so people without a Nostr key can start too.
+Register it for your origin in the [portal](https://saintego.github.io/nostr-shard-signer/portal/) (localhost cannot be registered).
 
 ## Testing
 
@@ -76,8 +64,9 @@ pnpm test:coverage
 ### Test Structure
 
 - **Unit Tests**: Located in `tests/unit/`
-  - `examples.test.ts` - Validates example manifests
-  - `FieldEditor.test.tsx` - Component tests for field editor
+  - `examples.test.ts`: the example manifests load without issues
+  - `creatorFlows.test.ts`: the main flows: create a post type, add fields, add lists, publish
+  - `manifestEvents.test.ts`: every manifest converted from format 2 publishes the same events as before (#698), against `manifestEvents.fixture.json`
 
 - **E2E Tests**: Located in `tests/e2e/`
   - `manifestWorkflow.test.ts` - Complete manifest creation workflows
@@ -87,51 +76,40 @@ All tests use mocked Nostr functionality to avoid requiring a real Nostr extensi
 
 ## Creating a Manifest
 
-1. **Add Fields**: Click "Add Field" and configure:
-   - Field ID and type
-   - UI plugin to use
-   - Target event kind and location (content/tag)
-   - Validation rules (required, options)
+A manifest is an envelope around a json-render spec ([MANIFEST.md](../../MANIFEST.md)); a post type's spec has a `StrPost` at its root, with its fields as children.
 
-2. **Configure Metadata**: Set field-specific options like:
-   - Star ratings: min/max values
-   - Enums: available options
-   - Geo: default location
+1. **Start** from an example, or a new post type.
+2. **Add fields**: add a child to `StrPost` and pick its component (`StrText`, `StrStars`, `StrVenue`, …).
+3. **Set its props** in the form: its label, where it is stored (`mapTo`), its value's `schema`, `required`, and the component's own options.
+4. **Check** the issues and the preview, then publish the manifest (kind 30078) with your signer.
 
-3. **Preview**: See live JSON output as you build
-
-4. **Export**: Copy the JSON manifest for use in your app
-
-5. **Test**: The tool validates your manifest structure
-
-## Example Manifests
-
-The tool includes example manifests for:
-
-- Simple text posts (Kind 1)
-- Reviews with ratings
-- Location-based posts
-- Media posts with images
-
-## Manifest Structure
+A post type in the format:
 
 ```json
 {
+  "$schema": "stufftr:manifest@0.1.0",
   "id": "my-manifest",
-  "name": "My Post Type",
-  "description": "Description of what this creates",
   "version": "1.0.0",
-  "fields": [
+  "metadata": { "name": "My Post Type", "description": "Description of what this creates" },
+  "body": [
     {
-      "id": "title",
-      "type": "string",
-      "uiPlugin": "text",
-      "mapTo": [{
-        "kind": 1,
-        "target": "tag",
-        "tagName": "title"
-      }],
-      "required": true
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": { "type": "StrPost", "props": {}, "children": ["title"] },
+          "title": {
+            "type": "StrText",
+            "props": {
+              "label": "Title",
+              "type": "string",
+              "required": true,
+              "mapTo": [{ "kind": 1, "target": "tag", "tagName": "title" }]
+            },
+            "children": []
+          }
+        }
+      }
     }
   ]
 }
@@ -139,12 +117,14 @@ The tool includes example manifests for:
 
 ## Integration
 
-Export your manifest and use it with `@stufftr/web`:
+Compose a post with your manifest in `StrPost` (`<str-post-form>` of `@stufftr/web`), by its address once published, or registered under its id:
 
 ```html
-<str-post-composer></str-post-composer>
-<script>
-  const composer = document.querySelector("str-post-composer");
-  composer.manifest = yourManifestJson;
+<str-post-form post-type="your-manifest-id"></str-post-form>
+<script type="module">
+  import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
+  registerManifestAt(yourManifestJson.id, yourManifestJson);
 </script>
 ```
+
+The preview draws the manifest as written this way, with the outbox and an editable reply context.

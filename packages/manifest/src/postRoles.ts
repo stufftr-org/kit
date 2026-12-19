@@ -14,8 +14,20 @@
  */
 
 import { decodeNaddr, encodeNaddr } from '@stufftr/core/nostr/nip19';
+import type { CellCodec } from './groupCell';
+import { groupFields, groupRows, groupValue, isGroupField } from './groupFields';
+import { groupTable, readGroupTables } from './groupTable';
+import { withoutGroupTags, withTagDetails } from './groupTags';
 import { fieldLabel } from './manifest';
 import { isStructuredContentKind } from './manifestMappings';
+import {
+  entityFromAddress,
+  entityFromName,
+  type NamedRef,
+  namedRef,
+  refAddress,
+  refAddresses,
+} from './refValues';
 import type { PostField } from './types';
 import { allowsSeveral, baseType, isListField } from './valueSchema';
 
@@ -31,74 +43,6 @@ export const isPostRoleField = (field: PostField, kind: number): boolean =>
   !isStructuredContentKind(kind) &&
   targetsOf(field).some((t) => t.kind === kind && t.target === 'tag' && t.tagName === 'a') &&
   targetsOf(field).some((t) => t.kind === kind && t.target === 'content');
-
-type RefLike = {
-  dTag?: unknown;
-  resolvedPubkey?: unknown;
-  /** A venue's wiki page, set when the venue hub created or found it */
-  wikiEntity?: { pubkey?: unknown; dTag?: unknown };
-  /** An entity without a page: its name and its links (NIP-73 `i` values, web links among them) */
-  displayName?: unknown;
-  externalIds?: unknown;
-};
-
-/**
- * A reference value: an address, or entities (objects, e.g. `{ dTag, resolvedPubkey }`), also
- * ones without a page (yet). The field's plugin checks the entities themselves
- */
-export const isRefValue = (value: unknown): boolean => {
-  if (typeof value === 'string') return value.trim() !== '';
-  const items = Array.isArray(value) ? value : [value];
-  return (
-    items.length > 0 &&
-    items.every((v) => (typeof v === 'string' ? v.trim() !== '' : typeof v === 'object' && v))
-  );
-};
-
-/** The address of one referenced entity, if the value names one */
-const refAddress = (v: unknown): string | undefined => {
-  if (typeof v === 'string') return v.startsWith('30818:') ? v : undefined;
-  const ref = v as RefLike | null;
-  // An entity without a page has an empty d-tag and pubkey: its page, if publishing created one,
-  // is its `wikiEntity`
-  if (
-    ref &&
-    typeof ref.dTag === 'string' &&
-    ref.dTag &&
-    typeof ref.resolvedPubkey === 'string' &&
-    ref.resolvedPubkey
-  ) {
-    return `30818:${ref.resolvedPubkey}:${ref.dTag}`;
-  }
-  const page = ref?.wikiEntity;
-  if (page && typeof page.dTag === 'string' && typeof page.pubkey === 'string') {
-    return `30818:${page.pubkey}:${page.dTag}`;
-  }
-  return undefined;
-};
-
-/**
- * The addresses in a reference value: an entity (`{ dTag, resolvedPubkey }`),
- * a venue with its wiki page (`{ wikiEntity: { pubkey, dTag } }`), an address, or a list
- */
-export function refAddresses(value: unknown): string[] {
-  return (Array.isArray(value) ? value : [value]).flatMap((v) => refAddress(v) ?? []);
-}
-
-/** An entity without a page, by name, with its web links */
-export type NamedRef = { name: string; links: string[] };
-
-const isWebLink = (id: unknown): id is string =>
-  typeof id === 'string' && /^https?:\/\/[^\s(),]+$/.test(id);
-
-/** The name and web links of an entity without a page; undefined for a page or a nameless value */
-const namedRef = (v: unknown): NamedRef | undefined => {
-  if (refAddress(v) || typeof v !== 'object' || !v) return undefined;
-  const { displayName, externalIds } = v as RefLike;
-  const name = typeof displayName === 'string' ? displayName.replace(/\s+/g, ' ').trim() : '';
-  const links = Array.isArray(externalIds) ? externalIds.filter(isWebLink) : [];
-  return name ? { name, links } : undefined;
-};
 
 /**
  * The lines of a role field's value: `<label>: nostr:naddr1…` per entity with a page, and
@@ -170,8 +114,20 @@ export function parsePostRoles(
   return { text: lines.slice(0, start).join('\n').trimEnd(), roles, named };
 }
 
-/** Plain-text content (kind 1): the text fields, then the role fields' mention lines */
-export function plainTextContent(fields: PostField[], formData: Record<string, unknown>): string {
+/**
+ * Plain-text content (kind 1): the text fields, then the groups' tables (`groupTable`), then the
+ * role fields' mention lines
+ */
+export function plainTextContent(
+  allFields: PostField[],
+  formData: Record<string, unknown>,
+  codec?: CellCodec
+): string {
+  const fields = allFields.filter((field) => !isGroupField(field));
+  const tables = allFields
+    .filter(isGroupField)
+    .map((field) => groupTable(field, formData[field.id], codec))
+    .filter(Boolean);
   // References and venues hold objects (or lists of them), written as mention lines;
   // every other value is text, a list of values (e.g. tags) joined
   const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null;
@@ -189,7 +145,8 @@ export function plainTextContent(fields: PostField[], formData: Record<string, u
     .filter((value) => value !== undefined && value !== null && !isEmptyList(value))
     .map((value) => (Array.isArray(value) ? value.join(', ') : value));
   const lines = fields.filter(isRole).flatMap((field) => roleLines(field, formData[field.id]));
-  return [...text, ...lines].join('\n');
+  if (tables.length === 0) return [...text, ...lines].join('\n');
+  return [text.join('\n'), ...tables, lines.join('\n')].filter(Boolean).join('\n\n');
 }
 
 /**
@@ -198,6 +155,17 @@ export function plainTextContent(fields: PostField[], formData: Record<string, u
  * accept both (`listValue`).
  */
 export function structuredContentValue(field: PostField, value: unknown): unknown {
+  if (isGroupField(field)) {
+    const fields = groupFields(field);
+    const rows = groupRows(value).map((row) =>
+      Object.fromEntries(
+        fields.flatMap((sub) =>
+          row[sub.id] === undefined ? [] : [[sub.id, structuredContentValue(sub, row[sub.id])]]
+        )
+      )
+    );
+    return groupValue(field, rows);
+  }
   const isRef = baseType(field.type) === 'ref' || field.input?.linkOnly === true;
   const items = isRef ? refAddresses(value) : undefined;
   const stored = items && items.length > 0 ? items : value;
@@ -209,28 +177,6 @@ export function structuredContentValue(field: PostField, value: unknown): unknow
 /** A list field's value from the items read (the first only with `maxItems: 1`), else the first */
 const fieldValue = (field: PostField, items: unknown[]): unknown =>
   allowsSeveral(field) ? items : isListField(field) ? items.slice(0, 1) : items[0];
-
-/** A picked entity rebuilt from its address, as the wiki-entity picker stores it */
-const entityFromAddress = (address: string) => {
-  const [, pubkey = '', ...rest] = address.split(':');
-  const dTag = rest.join(':');
-  // Both shapes: a picked entity, and a venue's wiki page
-  return {
-    dTag,
-    resolvedPubkey: pubkey,
-    externalIds: [] as string[],
-    wikiEntity: { pubkey, dTag },
-  };
-};
-
-/** An entity without a page, as the wiki-entity picker stores it */
-const entityFromName = ({ name, links }: NamedRef) => ({
-  dTag: '',
-  resolvedPubkey: '',
-  externalIds: links,
-  displayName: name,
-  unlinked: true as const,
-});
 
 /**
  * The event's other `i` tags on a nameless value, for a field of several entities: links of
@@ -244,11 +190,31 @@ const otherLinks = (tags: string[][], named: NamedRef[]) => {
 };
 
 /**
- * Reads the roles of a plain-text post: the text without role lines, each role
- * field's entities (with and without a page), and the `a` tags without the ones
- * the roles claim (for the other reference fields, e.g. the reviewed beer).
+ * Reads the structure of a plain-text post: the text without role lines and groups' tables, each
+ * role field's entities (with and without a page) and each group's rows, and the tags without
+ * the ones those claim (for the other fields, e.g. the reviewed beer). `codec`: the plugins'
+ * reading of their texts (`pluginCells` of `@stufftr/plugins/cells`).
  */
 export function readPostRoles(
+  event: { kind: number; content: string; tags: string[][] },
+  fields: PostField[],
+  codec?: CellCodec
+): { text: string; values: Record<string, unknown>; tags: string[][] } {
+  const roles = readRoles(event, fields);
+  const groups = fields.filter(
+    (f) => isGroupField(f) && f.mapTo.some((t) => t.kind === event.kind && t.target === 'table')
+  );
+  if (groups.length === 0) return roles;
+  const { text, values } = readGroupTables(roles.text, groups, codec);
+  const found = groups.filter((f) => f.id in values);
+  return {
+    text,
+    values: { ...roles.values, ...withTagDetails(found, values, event) },
+    tags: withoutGroupTags(roles.tags, found, values, event.kind),
+  };
+}
+
+function readRoles(
   event: { kind: number; content: string; tags: string[][] },
   fields: PostField[]
 ): { text: string; values: Record<string, unknown>; tags: string[][] } {

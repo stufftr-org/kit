@@ -172,11 +172,24 @@ void update();
 
 switcher.addEventListener('account-select', (e) => accounts.switchTo(e.detail));
 switcher.addEventListener('account-add', () => $('add-account').showModal());
-switcher.addEventListener('account-remove', async (e) => {
-  const pubkey = e.detail;
-  if (!confirm(`Remove ${nameOf(pubkey)} from this device?`)) return;
+// Removing an account asks first; the account asked about waits for the answer
+let removing;
+switcher.addEventListener('account-remove', (e) => {
+  removing = e.detail;
+  const ask = $('remove-account');
+  ask.message = `Remove ${nameOf(removing)} from this device?`;
+  ask.showModal();
+});
+$('remove-account').addEventListener('str-confirm', async () => {
+  const pubkey = removing;
+  removing = undefined;
+  $('remove-account').close();
+  if (!pubkey) return;
   if (window.NostrBridge?.getAuthState().pubkey === pubkey) await window.NostrBridge.logout();
   accounts.remove(pubkey);
+});
+$('remove-account').addEventListener('str-cancel', () => {
+  removing = undefined;
 });
 
 $('get-chats').addEventListener('click', async () => {

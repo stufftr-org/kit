@@ -1,0 +1,121 @@
+/**
+ * @stufftr/render/persist - Keeping a page's state between visits (#713, Q28), without a UI
+ * framework: the state at each pointer of the manifest's `persist` (`@stufftr/manifest`'s
+ * `envelopePersist`) is read back when the page starts and written, shortly after it changes,
+ * through `keeping` (the app's: `@stufftr/web` keeps it with `@stufftr/ui`'s keepers, asking the
+ * user before anything leaves the device). Each value is kept under `<page>#<pointer>`: the page is
+ * the manifest's address (`30078:<pubkey>:<d>`) when it was published, else its id.
+ */
+
+import { persistProblem } from '@stufftr/manifest/envelopePersist';
+import type { RenderRuntime, StateChange } from './runtime';
+
+/** Reads and writes kept values by target and key (`@stufftr/ui`'s `readKeptValue`/`writeKeptValue`) */
+export interface PersistKeeping {
+  /** The value kept; `data` undefined when nothing is */
+  read: (target: string, key: string) => Promise<{ success: boolean; data?: unknown }>;
+  /** Keeps `value`; `label` names it for the user when they are asked */
+  write: (target: string, key: string, value: unknown, label: string) => Promise<unknown>;
+}
+
+export interface KeepStateOptions {
+  /** Where each pointer is kept (the manifest's `persist`, the app's over it: `mergePersist`) */
+  persist: Readonly<Record<string, string>>;
+  /** The page: the manifest's address, else its id */
+  page: string;
+  keeping: PersistKeeping;
+  /** Names a pointer's value for the user (default the page and the pointer) */
+  label?: (pointer: string) => string;
+  /** How long the state stays unchanged before it is written (ms) */
+  delayMs?: number;
+}
+
+/** How long a persisted value stays unchanged before it is written (ms) */
+export const PERSIST_DELAY_MS = 500;
+
+/** The key a page's value at `pointer` is kept under */
+export const persistKey = (page: string, pointer: string): string => `${page}#${pointer}`;
+
+/**
+ * The manifest's `persist` with the app's over it (the app overrides, as with `hideParts`): an
+ * entry replaces the manifest's, `null` takes it out. The app's own targets are allowed; its
+ * pointers are checked as the manifest's are (not `/host`, not a post's fields)
+ */
+export function mergePersist(
+  manifest: Readonly<Record<string, string>> = {},
+  app: Readonly<Record<string, string | null>> = {}
+): Record<string, string> {
+  const merged: Record<string, string> = { ...manifest };
+  for (const [pointer, target] of Object.entries(app)) {
+    if (target === null) delete merged[pointer];
+    else if (persistProblem(pointer, 'local') === undefined) {
+      merged[pointer] = target;
+    }
+  }
+  return merged;
+}
+
+/** Whether a change at `path` touches the value at `pointer` (it, inside it, or a parent of it) */
+const touches = (path: string, pointer: string): boolean =>
+  path === pointer || path.startsWith(`${pointer}/`) || pointer.startsWith(`${path}/`);
+
+/**
+ * Keeps the state of `runtime` at the persisted pointers: reads each back (unless the user changed
+ * it meanwhile), then writes it after it changed (`delayMs`). Returns the stop, which writes what
+ * is still waiting
+ */
+export function keepState(runtime: RenderRuntime, options: KeepStateOptions): () => void {
+  const { persist, page, keeping, delayMs = PERSIST_DELAY_MS } = options;
+  const label = options.label ?? ((pointer: string) => `${page} ${pointer}`);
+  const pointers = Object.keys(persist);
+  /** Changed since the page started: not replaced by what was kept */
+  const changed = new Set<string>();
+  const waiting = new Set<string>();
+  let restoring = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const flush = (): void => {
+    clearTimeout(timer);
+    timer = undefined;
+    for (const pointer of waiting) {
+      const target = persist[pointer];
+      if (target === undefined) continue;
+      const value = runtime.store.get(pointer);
+      void keeping.write(target, persistKey(page, pointer), value, label(pointer)).catch(() => {});
+    }
+    waiting.clear();
+  };
+
+  const stop = runtime.subscribe((changes: StateChange[]) => {
+    if (restoring) return;
+    for (const pointer of pointers) {
+      if (!changes.some((change) => touches(change.path, pointer))) continue;
+      changed.add(pointer);
+      waiting.add(pointer);
+    }
+    if (waiting.size === 0) return;
+    clearTimeout(timer);
+    timer = setTimeout(flush, delayMs);
+  });
+
+  for (const pointer of pointers) {
+    const target = persist[pointer] as string;
+    void keeping
+      .read(target, persistKey(page, pointer))
+      .then((kept) => {
+        if (!kept.success || kept.data === undefined || changed.has(pointer)) return;
+        restoring = true;
+        try {
+          runtime.set(pointer, kept.data);
+        } finally {
+          restoring = false;
+        }
+      })
+      .catch(() => {});
+  }
+
+  return () => {
+    stop();
+    flush();
+  };
+}

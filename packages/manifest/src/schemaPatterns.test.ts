@@ -77,7 +77,6 @@ describe('patterns from untrusted manifests (#651)', () => {
 
   it('are an event issue at the field when the manifest loads', () => {
     const { issues } = loadManifest({
-      format: 2,
       id: 'm',
       version: '1',
       fields: [

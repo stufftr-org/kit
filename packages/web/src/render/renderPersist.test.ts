@@ -1,0 +1,125 @@
+// @vitest-environment happy-dom
+
+import type { RenderComponent } from '@stufftr/render/components';
+import type { Spec } from '@stufftr/render/specTypes';
+import {
+  clearKeepChoices,
+  type Keeper,
+  readKept,
+  registerKeeper,
+  setKeepPrompt,
+} from '@stufftr/ui';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import './dashboardElement';
+import './renderElement';
+import type { StrRender } from './renderElement';
+
+const box: RenderComponent = {
+  type: 'StrBox',
+  tagName: () => 'test-persist-box',
+  props: [],
+  slots: ['default'],
+  events: {},
+};
+customElements.define('test-persist-box', class extends HTMLElement {});
+
+const spec = {
+  root: 'page',
+  elements: { page: { type: 'StrBox', props: {} } },
+  state: { genre: 'jazz', other: 1 },
+} as unknown as Spec;
+
+const stops: (() => void)[] = [];
+afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
+  document.body.replaceChildren();
+  clearKeepChoices();
+  localStorage.clear();
+  vi.useRealTimers();
+});
+
+function memoryKeeper() {
+  const values = new Map<string, unknown>();
+  const keeper: Keeper = {
+    read: async (key) => ({ success: true, data: values.get(key) }),
+    write: async (key, value) => {
+      values.set(key, value);
+      return { success: true, data: undefined };
+    },
+  };
+  return { keeper, values };
+}
+
+async function render(setup: (el: StrRender) => void) {
+  const el = document.createElement('str-render');
+  el.components = (type) => (type === 'StrBox' ? box : undefined);
+  el.spec = spec;
+  setup(el);
+  document.body.append(el);
+  await el.updateComplete;
+  return el;
+}
+
+describe('<str-render> persist', () => {
+  it('reads the kept state back and keeps changes on this device', async () => {
+    localStorage.setItem('stufftr:kept:genres#/genre', JSON.stringify('blues'));
+    vi.useFakeTimers();
+    const el = await render((el) => {
+      el.persist = { '/genre': 'local' };
+      el.keepPage = { key: 'genres', name: 'Genres' };
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(el.runtime?.store.get('/genre')).toBe('blues');
+    el.runtime?.set('/genre', 'ska');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(await readKept('local', 'genres#/genre')).toEqual({ success: true, data: 'ska' });
+  });
+
+  it('asks before keeping it in the private space, naming the page', async () => {
+    const { keeper, values } = memoryKeeper();
+    stops.push(registerKeeper('space:private', keeper));
+    const asked: unknown[] = [];
+    stops.push(
+      setKeepPrompt(async (question) => {
+        asked.push(question);
+        return 'target';
+      })
+    );
+    vi.useFakeTimers();
+    const el = await render((el) => {
+      el.persist = { '/genre': 'space:private' };
+      el.keepPage = { key: '30078:pk:genres', name: 'Genres' };
+    });
+    el.runtime?.set('/genre', 'punk');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(asked).toEqual([
+      {
+        kind: 'consent',
+        key: '30078:pk:genres#/genre',
+        target: 'space:private',
+        reach: 'devices',
+        label: 'Genres: genre',
+      },
+    ]);
+    expect(values.get('30078:pk:genres#/genre')).toBe('punk');
+  });
+});
+
+describe('<str-dashboard> persist', () => {
+  it('takes the manifest’s persist with the app’s over it, for the page’s id', async () => {
+    const el = document.createElement('str-dashboard');
+    el.persist = { '/other': 'local', '/theme': null };
+    el.manifest = {
+      id: 'genres',
+      version: '0.1.0',
+      metadata: { name: 'Genres' },
+      persist: { '/genre': 'space:private', '/theme': 'nostr' },
+      body: [{ format: 'json-render@0.24', spec }],
+    };
+    document.body.append(el);
+    await vi.waitFor(() => expect(el.shadowRoot?.querySelector('str-render')).toBeTruthy());
+    const drawn = el.shadowRoot?.querySelector('str-render') as StrRender;
+    expect(drawn.persist).toEqual({ '/genre': 'space:private', '/other': 'local' });
+    expect(drawn.keepPage).toEqual({ key: 'genres', name: 'Genres' });
+  });
+});

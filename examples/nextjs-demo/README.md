@@ -4,9 +4,8 @@ This is a demo application showing how to use `@stufftr/react` components in a N
 
 ## Features
 
-- **NostrPostComposer**: Create and publish Nostr posts with success notifications
+- **StrPost**: Compose and publish a post (a kind 1 note, with no post type) with success notifications
 - **NostrPostFeed**: Display a feed of Nostr events
-- **NostrPostView**: Display individual Nostr events
 - **useNostrAuth**: Authentication state hook with loading states
 - Login/Logout buttons driven by `NostrBridge.login()` / `NostrBridge.logout()`
 - Sign-in with [nostr-shard-signer](https://github.com/saintego/nostr-shard-signer)
@@ -33,9 +32,8 @@ This is a demo application showing how to use `@stufftr/react` components in a N
 
 User sign-in uses [nostr-shard-signer](https://github.com/saintego/nostr-shard-signer).
 Without a client ID it offers Nostr-only sign-in (NIP-07 extension or NIP-46 bunker such as Amber).
-We recommend setting `NEXT_PUBLIC_WEB3AUTH_CLIENT_ID` to a Web3Auth client ID: it adds Google/Apple/X sign-in, so people
-without a Nostr key can start too. Register it for your origin in the
-[portal](https://saintego.github.io/nostr-shard-signer/portal/) (localhost cannot be registered).
+We recommend setting `NEXT_PUBLIC_WEB3AUTH_CLIENT_ID` to a Web3Auth client ID: it adds Google/Apple/X sign-in, so people without a Nostr key can start too.
+Register it for your origin in the [portal](https://saintego.github.io/nostr-shard-signer/portal/) (localhost cannot be registered).
 
 
 ## Usage
@@ -50,9 +48,8 @@ The demo shows a complete Nostr posting interface:
 ## Components Used
 
 - `useNostrAuth`: Authentication hook providing login/logout functionality
-- `NostrPostComposer`: For creating posts with publish callbacks
+- `StrPost`: For composing posts, with `onPublished`
 - `NostrPostFeed`: For displaying a list of posts filtered by author
-- `NostrPostView`: Automatically used within the feed to display individual posts
 
 ## Configuration
 

@@ -8,6 +8,7 @@
 
 import type { RegisterOptions } from '@stufftr/core/helpers/registry';
 import { createRegistry } from '@stufftr/core/helpers/registry';
+import { flatFields } from '@stufftr/manifest/groupFields';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { FieldPlugin, FieldType } from './types';
 
@@ -40,6 +41,10 @@ export const fieldsTaking = (type: FieldType): FieldPlugin[] =>
  */
 export const loadFieldsFor = async (manifest: NostrPostManifest | undefined): Promise<void> => {
   if (!manifest) return;
-  const ids = new Set(manifest.fields.map((field) => field.uiPlugin).filter(Boolean));
+  const ids = new Set(
+    flatFields(manifest.fields)
+      .map((field) => field.uiPlugin)
+      .filter(Boolean)
+  );
   await Promise.all([...ids].map((id) => loadField(id).catch(() => undefined)));
 };

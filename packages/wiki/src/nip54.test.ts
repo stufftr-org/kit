@@ -260,7 +260,7 @@ describe('references with a role', () => {
   const refField = (id: string, label: string) => ({
     id,
     type: 'ref[]' as const,
-    uiPlugin: 'wiki-entity-picker',
+    uiPlugin: 'entity',
     mapTo: [
       { kind: WIKI_KIND, target: 'tag' as const, tagName: 'a' },
       { kind: WIKI_KIND, target: 'table' as const },
@@ -368,7 +368,7 @@ describe('a tags other fields skip', () => {
         {
           id: 'taprooms',
           type: 'ref[]',
-          uiPlugin: 'wiki-entity-picker',
+          uiPlugin: 'entity',
           mapTo: [
             { kind: WIKI_KIND, target: 'tag', tagName: 'a' },
             { kind: WIKI_KIND, target: 'table' },
@@ -532,10 +532,8 @@ describe('wikiConfig identity generation', () => {
   const templateManifest: WikiManifest = {
     id: 'beer-entity-v1',
     version: '1.0.0',
-    wikiConfig: {
-      titleTemplate: '{name} (Beer)',
-      dTagTemplate: '{name}-(beer)',
-    },
+    titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
+    dTagTemplate: { pattern: '{name}-(beer)', mode: 'raw' },
     fields: [
       {
         id: 'name',
@@ -562,7 +560,10 @@ describe('wikiConfig identity generation', () => {
   });
 
   it('falls back to titleTemplate for d-tag when dTagTemplate absent', () => {
-    const m: WikiManifest = { ...templateManifest, wikiConfig: { titleTemplate: '{name} (Beer)' } };
+    const m: WikiManifest = {
+      ...templateManifest,
+      titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
+    };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
     expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('bitcoin-beer');
   });
@@ -575,7 +576,8 @@ describe('wikiConfig identity generation', () => {
   it('dTagTemplate takes precedence over titleTemplate when both are set', () => {
     const m: WikiManifest = {
       ...templateManifest,
-      wikiConfig: { titleTemplate: '{name} (Beer)', dTagTemplate: 'beer-{name}' },
+      titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
+      dTagTemplate: { pattern: 'beer-{name}', mode: 'raw' },
     };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
     expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('beer-bitcoin');
@@ -585,7 +587,8 @@ describe('wikiConfig identity generation', () => {
   it('falls back to titleTemplate when dTagTemplate interpolates to empty', () => {
     const m: WikiManifest = {
       ...templateManifest,
-      wikiConfig: { titleTemplate: '{name} (Beer)', dTagTemplate: '{missing}' },
+      titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
+      dTagTemplate: { pattern: '{missing}', mode: 'raw' },
     };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
     expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('bitcoin-beer');

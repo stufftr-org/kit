@@ -124,7 +124,10 @@ export const agendaStyles = css`
     flex-direction: column;
   }
 
-  .agenda-title {
+  /* Both classes: more specific than the look plain buttons get (baseStyles) */
+  .agenda-row .agenda-title {
+    min-height: 0;
+    border-radius: 0;
     font: inherit;
     font-weight: 600;
     color: var(--str-color-on-surface);
@@ -154,6 +157,8 @@ export const agendaStyles = css`
 
   .agenda-topics {
     display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
     gap: 0.375rem;
   }
 

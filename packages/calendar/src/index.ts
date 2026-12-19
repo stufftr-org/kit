@@ -34,7 +34,7 @@ export {
   type SummaryDay,
 } from './agendaShare';
 export { AGENDA_LIMIT, type AgendaQuery, agendaFilters } from './agendaQuery';
-export { CALENDAR_EVENT_MANIFEST } from './calendarManifest';
+export { CALENDAR_EVENT_ENVELOPE, CALENDAR_EVENT_MANIFEST } from './calendarManifest';
 export {
   calendarEventFilters,
   fetchCalendarItems,

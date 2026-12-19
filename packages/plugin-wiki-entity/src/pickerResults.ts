@@ -1,40 +1,28 @@
 /**
- * @stufftr/plugin-wiki-entity - The rows of <wiki-entity-picker>'s dropdown: a page found on the
- * relays, and pages filled in in other fields of the same type, published with this post (#668)
+ * @stufftr/plugin-wiki-entity - The options of <str-entity>'s dropdown (a `<str-search-list>`):
+ * pages filled in in other fields of the same type, published with this post (#668), then pages
+ * found on the relays.
  */
 
+import type { SearchListItem } from '@stufftr/ui/web/search-list';
 import { html, nothing, type TemplateResult } from 'lit';
 import { entitySnippet, type WikiEntityData } from './core';
-import type { WikiEntityPickerMessages } from './pickerMessages';
+import type { WikiEntityMessages } from './pickerMessages';
 import type { EntitySearchResult } from './search';
 
-/** Picks a row by click, Space or Enter */
-const pickable = (onPick: () => void, body: unknown): TemplateResult => html`<div
-  role="option"
-  class="result-item"
-  tabindex="0"
-  @click=${onPick}
-  @keydown=${(e: KeyboardEvent) => {
-    if (e.key === ' ' || e.key === 'Enter') {
-      e.preventDefault();
-      onPick();
-    }
-  }}
->${body}</div>`;
-
 /** A page found on the relays, with its preview button */
-export function renderResult(
+export function resultOption(
   { event, versions }: EntitySearchResult,
-  m: WikiEntityPickerMessages,
-  onSelect: () => void,
+  m: WikiEntityMessages,
   preview: (dTag: string) => unknown
-): TemplateResult {
+): SearchListItem {
   const dTag = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
   const title = event.tags.find((t) => t[0] === 'title')?.[1] ?? dTag;
   const snippet = entitySnippet(event.tags, event.content);
-  return pickable(
-    onSelect,
-    html`<div class="result-main">
+  return {
+    id: `page:${event.id || dTag}`,
+    label: title,
+    content: html`<div class="result-main">
         <div class="result-line">
           <span class="result-title">${title}</span>
           <span class="result-meta">
@@ -46,27 +34,29 @@ export function renderResult(
           ${snippet ? html`<span class="result-snippet">${snippet}</span>` : nothing}
         </div>
       </div>
-      ${preview(dTag)}`
-  );
+      ${preview(dTag)}`,
+  };
 }
 
-/** Pages filled in in other fields of the type (`plannedEntities`), under their heading */
-export const renderPlanned = (
+/** A page filled in in another field of the type (`plannedEntities`) */
+export const plannedOption = (
+  entity: WikiEntityData,
+  index: number,
+  m: WikiEntityMessages
+): SearchListItem => ({
+  id: `planned:${index}:${entity.displayName ?? ''}`,
+  label: entity.displayName ?? '',
+  content: html`<div class="result-main">
+    <div class="result-line">
+      <span class="result-title">${entity.displayName}</span>
+      <span class="result-meta">${m.pageWithPost}</span>
+    </div>
+  </div>`,
+});
+
+/** The heading of the planned pages, above the options */
+export const plannedHeading = (
   entities: WikiEntityData[],
-  m: WikiEntityPickerMessages,
-  onPick: (entity: WikiEntityData) => void
+  m: WikiEntityMessages
 ): TemplateResult | typeof nothing =>
-  entities.length
-    ? html`<div class="status-row">${m.planned}</div>
-        ${entities.map((entity) =>
-          pickable(
-            () => onPick(entity),
-            html`<div class="result-main">
-              <div class="result-line">
-                <span class="result-title">${entity.displayName}</span>
-                <span class="result-meta">${m.pageWithPost}</span>
-              </div>
-            </div>`
-          )
-        )}`
-    : nothing;
+  entities.length ? html`<div class="status-row">${m.planned}</div>` : nothing;

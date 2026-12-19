@@ -2,10 +2,11 @@
  * @stufftr/web - <str-post-address>
  *
  * One addressable event by its address (`.address`, `kind:<pubkey>:<d-tag>`): loads its newest
- * version and shows it with `.manifest` (<str-post-view>). With `thread`, the event's own
- * page: its comments, reactions and update comments too (a <str-post-feed> of the one event),
- * and the manifest's `sections` (<str-post-sections>). Domain packages build their kind views
- * on it with their manifest (a calendar event, an article).
+ * version and shows it with `.manifest` (`StrPost` in view mode). With `thread`, the event's own
+ * page: its comments, reactions and update comments too (a <str-post-feed> of the one event).
+ * Domain packages build their kind views on it with their manifest (a calendar event, an
+ * article); an entity page (`<str-post-form>` of `@stufftr/web/render` with an `address`) shows its
+ * card after the post's fields, without them (`excludeFields`).
  */
 
 import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
@@ -18,8 +19,7 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import './feed';
 import { type FeedLayout, renderFeedThread } from './feedThread';
-import './sections';
-import './view';
+import './render/postElement';
 
 @customElement('str-post-address')
 export class NostrPostAddress extends StrElement {
@@ -44,8 +44,8 @@ export class NostrPostAddress extends StrElement {
    * update comment (applied for the event's editors)
    */
   @property({ type: Boolean }) editable = false;
-  /** Without the manifest's `sections` on the event's page (`thread`) */
-  @property({ type: Boolean, attribute: 'hide-sections' }) hideSections = false;
+  /** Fields left out of the card (e.g. shown by the page around it) */
+  @property({ type: Array, attribute: 'exclude-fields' }) excludeFields?: string[];
 
   @state() _event?: SignedEvent;
   /** The feed's filters: a new array only for a new address (the feed reloads on one) */
@@ -81,22 +81,7 @@ export class NostrPostAddress extends StrElement {
   }
 
   override render() {
-    return html`${this._renderEvent()}${this._renderSections()}`;
-  }
-
-  /** The manifest's sections, on the event's own page */
-  _renderSections() {
-    const sections = this.manifest?.view?.sections;
-    if (!sections?.length || !this.thread || this.hideSections) return nothing;
-    if (!isAddress(this.address)) return nothing;
-    return html`<str-post-sections
-      exportparts=${strExportParts}
-      .sections=${sections}
-      .target=${{ addresses: [this.address], ids: [], links: [] }}
-      .linkValue=${this.address}
-      .manifest=${this.manifest}
-      .relays=${this.relays ?? DEFAULT_RELAYS}
-    ></str-post-sections>`;
+    return this._renderEvent();
   }
 
   _renderEvent() {
@@ -109,16 +94,19 @@ export class NostrPostAddress extends StrElement {
             .manifest=${this.manifest}
             .layout=${this._layout}
             .editable=${this.editable}
+            .excludeFields=${this.excludeFields}
           ></str-post-feed>`
         : nothing;
     }
     return this._event
-      ? html`<str-post-view
+      ? html`<str-post-form
           exportparts=${strExportParts}
+          .mode=${'view'}
           .event=${this._event}
-          .manifest=${this.manifest}
+          .relays=${this.relays}
           .editable=${this.editable}
-        ></str-post-view>`
+          .hideFields=${this.excludeFields}
+        ></str-post-form>`
       : nothing;
   }
 }

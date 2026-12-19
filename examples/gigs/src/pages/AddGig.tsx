@@ -22,17 +22,11 @@ import { SuggestedLinks } from './SuggestedLinks';
 const messageOf = (error: unknown) => (error as Error | undefined)?.message ?? String(error);
 
 /** The prompt to copy to any AI, with a copy button */
-function PromptCopy({ prompt }: { prompt: string }) {
-  const [copied, setCopied] = useState('');
+function PromptCopy({ prompt, messages }: { prompt: string; messages: AddGigMessages }) {
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      setCopied('Copied: paste it into any AI.');
-    } catch {
-      textarea.current?.select();
-      setCopied("Couldn't copy: it's selected, copy it with Ctrl+C or ⌘C.");
-    }
+  // Where the clipboard is blocked, the prompt is selected for copying by hand
+  const copied = (e: CustomEvent<{ ok: boolean }>) => {
+    if (!e.detail.ok) textarea.current?.select();
   };
   return (
     <details>
@@ -50,12 +44,12 @@ function PromptCopy({ prompt }: { prompt: string }) {
         onFocus={(e) => e.target.select()}
       />
       <div className="row">
-        <button type="button" className="str-button" onClick={copy}>
-          Copy prompt
-        </button>
-        <span className="str-hint" role="status">
-          {copied}
-        </span>
+        <str-copy
+          text={prompt}
+          label={messages.copyPrompt}
+          messages={{ copied: messages.promptCopied, failed: messages.promptCopyFailed }}
+          onstr-copied={copied}
+        />
       </div>
     </details>
   );
@@ -400,7 +394,7 @@ export function AddGig({
           Using ChatGPT or another AI? Copy the prompt below into it and paste its answer back: the
           answer is checked the same way.
         </p>
-        {pluginsLoaded && <PromptCopy prompt={gigPrompt(text, { suggestLinks })} />}
+        {pluginsLoaded && <PromptCopy prompt={gigPrompt(text, { suggestLinks })} messages={m} />}
         <label>
           <input
             type="checkbox"

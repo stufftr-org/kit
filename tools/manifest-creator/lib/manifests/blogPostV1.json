@@ -1,0 +1,85 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "blog-post-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Blog Post",
+    "description": "Long-form blog post with header image and markdown editor"
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "publishFormats": [
+                {
+                  "id": "nip23-article",
+                  "label": "NIP-23 Article",
+                  "kinds": [30023],
+                  "default": true,
+                  "userSelectable": true
+                }
+              ]
+            },
+            "children": ["title", "image", "content"]
+          },
+          "title": {
+            "type": "StrText",
+            "props": {
+              "label": "Title",
+              "placeholder": "Post title...",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 30023,
+                  "target": "tag",
+                  "tagName": "title"
+                }
+              ]
+            },
+            "children": []
+          },
+          "image": {
+            "type": "StrMedia",
+            "props": {
+              "label": "Header Image",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 30023,
+                  "target": "tag",
+                  "tagName": "image"
+                }
+              ],
+              "accept": ["image/*"]
+            },
+            "children": []
+          },
+          "content": {
+            "type": "StrMarkdown",
+            "props": {
+              "label": "Content",
+              "placeholder": "Write your blog post...",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 30023,
+                  "target": "content"
+                }
+              ],
+              "defaultMode": "wysiwyg",
+              "minHeight": 300
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

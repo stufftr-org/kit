@@ -1,0 +1,67 @@
+/**
+ * User-facing text of `<str-keep-prompt>` and `<str-kept-data>`, with English defaults apps can
+ * override (`messages`): where a value would be kept and who can read it, by `KeepReach`.
+ */
+
+import type { KeepReach } from '../keep';
+
+export interface KeepPromptMessages {
+  /** The question before a value is first kept outside this device */
+  heading: string;
+  /** What is kept, when the component names nothing */
+  something: string;
+  /** Where `what` would go and who could read it */
+  where: Record<KeepReach, (what: string) => string>;
+  keepThere: string;
+  keepHere: string;
+  /** The question when values kept on this device could now move (sync became active) */
+  moveHeading: string;
+  move: (count: number) => string;
+  moveConfirm: string;
+}
+
+export const DEFAULT_KEEP_PROMPT_MESSAGES: KeepPromptMessages = {
+  heading: 'Keep this outside this device?',
+  something: 'Your data on this page',
+  where: {
+    device: (what) => `${what} stays on this device.`,
+    devices: (what) =>
+      `${what} would be kept in your private space and synced between your devices. Only you can read it.`,
+    community: (what) =>
+      `${what} would be shared with the members of a community, and they can read it.`,
+    apps: (what) =>
+      `${what} would be kept in your settings on Nostr, encrypted to you. Any app you let decrypt your data can read it, so keep only harmless preferences there.`,
+    app: (what) => `${what} would be sent to this app's own storage, and the app can read it.`,
+  },
+  keepThere: 'Keep it there',
+  keepHere: 'Only on this device',
+  moveHeading: 'Sync your kept settings?',
+  move: (count) =>
+    `${count === 1 ? 'A setting' : `${count} settings`} kept on this device can now sync between your devices. Only you can read them.`,
+  moveConfirm: 'Sync them',
+};
+
+/** User-facing text of `<str-kept-data>` */
+export interface KeptDataMessages {
+  /** Above the list */
+  heading: string;
+  /** Nothing is kept outside this device */
+  empty: string;
+  /** Where each entry is kept while its switch is on */
+  place: Record<KeepReach, string>;
+  /** What an entry is, when it has no label */
+  unnamed: (key: string) => string;
+}
+
+export const DEFAULT_KEPT_DATA_MESSAGES: KeptDataMessages = {
+  heading: 'Where your data is kept',
+  empty: 'Everything is kept on this device.',
+  place: {
+    device: 'On this device',
+    devices: 'Synced to your devices',
+    community: 'Shared with a community',
+    apps: 'In your settings for all apps (Nostr)',
+    app: "In the app's own storage",
+  },
+  unnamed: (key) => key,
+};

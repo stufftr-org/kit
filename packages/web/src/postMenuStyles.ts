@@ -10,12 +10,6 @@ export const postMenuStyles = css`
     display: inline-block;
     font-size: var(--str-text-sm);
   }
-  .menu {
-    position: absolute;
-    right: 0;
-    top: 100%;
-    z-index: 10;
-  }
   .item-dialog::part(dialog),
   .raw-dialog::part(dialog) {
     width: min(48rem, calc(100vw - 2 * var(--str-space-4)));

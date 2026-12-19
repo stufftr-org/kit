@@ -5,6 +5,7 @@ import type { JsonSchema } from '@stufftr/plugins/types';
 /** Lists to save to (NIP-51) */
 export const listInput: JsonSchema = {
   type: 'object',
+  additionalProperties: false,
   properties: {
     value: {
       type: 'array',

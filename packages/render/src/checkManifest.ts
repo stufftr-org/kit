@@ -1,0 +1,32 @@
+/**
+ * @stufftr/render - Checking a manifest where it is written and published (Q24 on #698): the
+ * manifest creator, the dashboard composer, an app or a bot before it publishes one. It loads the
+ * manifest as drawing does (`loadForRender`), then checks its spec against the catalog
+ * (`specIssues`: json-render's catalog compiled with Zod, the bound props, events, action params,
+ * `visible` and `checks`). Zod loads with the check, not before: drawing never needs it.
+ */
+
+import type { ManifestIssue } from '@stufftr/manifest/loader';
+import { type LoadedRender, loadForRender, type RenderLoadOptions, specPointer } from './load';
+import { registeredCatalog } from './registry';
+
+/** A manifest loaded and checked fully: `loadForRender`'s result with the spec's issues added */
+export async function checkManifest(
+  raw: unknown,
+  options: RenderLoadOptions = {}
+): Promise<LoadedRender> {
+  const loaded = await loadForRender(raw, options);
+  if (!loaded.spec) return loaded;
+  const { specIssues } = await import('./validate');
+  const catalog = (options.catalog ?? registeredCatalog)();
+  const at = specPointer(loaded);
+  const found: ManifestIssue[] = specIssues(loaded.spec, catalog, {
+    ...(options.checks ? { checks: options.checks } : {}),
+  }).map((issue) => ({
+    severity: issue.severity,
+    code: issue.code,
+    path: `${at}${issue.path}`,
+    detail: issue.detail ? `${issue.detail}: ${issue.message}` : issue.message,
+  }));
+  return { ...loaded, issues: [...loaded.issues, ...found] };
+}

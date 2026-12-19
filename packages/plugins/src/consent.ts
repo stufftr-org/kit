@@ -19,6 +19,7 @@
  * kinds aren't part of consent (`kindPolicy` of `@stufftr/manifest`).
  */
 
+import { groupFields, isGroupField } from '@stufftr/manifest/groupFields';
 import { derivedManifest } from '@stufftr/manifest/loader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { getField } from './fields';
@@ -80,9 +81,13 @@ export const trustsManifest = (manifest: NostrPostManifest, ref?: string): boole
 
 /** A field's setting that needs the user's consent */
 export interface DataSetting {
-  /** `<field id>:<setting id>` */
+  /** `<field id>:<setting id>`; a group's field by its path (`lineup.photo:upload-servers`) */
   id: string;
   field: PostField;
+  /** The field's path: its id, in a group after the group's */
+  path: string;
+  /** The manifest's field it is at: itself, or the group it's in */
+  at: string;
   setting: ConsentSetting;
 }
 
@@ -91,11 +96,16 @@ export function dataSettings(
   manifest: NostrPostManifest,
   pluginOf: (id: string) => FieldPlugin | undefined = getField
 ): DataSetting[] {
-  return manifest.fields.flatMap((field) =>
-    (pluginOf(field.uiPlugin)?.consent ?? [])
-      .filter((setting) => setting.uses(field.input ?? {}))
-      .map((setting) => ({ id: `${field.id}:${setting.id}`, field, setting }))
-  );
+  const settingsIn = (fields: readonly PostField[], group?: string): DataSetting[] =>
+    fields.flatMap((field) => {
+      const path = group === undefined ? field.id : `${group}.${field.id}`;
+      const at = path.split('.')[0] ?? path;
+      const own = (pluginOf(field.uiPlugin)?.consent ?? [])
+        .filter((setting) => setting.uses(field.input ?? {}))
+        .map((setting) => ({ id: `${path}:${setting.id}`, field, path, at, setting }));
+      return [...own, ...settingsIn(groupFields(field), path)];
+    });
+  return settingsIn(manifest.fields);
 }
 
 /** A short stable hash (FNV-1a) of a JSON value */
@@ -193,7 +203,7 @@ export function settingChoices(
 export interface ConsentedManifest {
   /** Fields with their unticked settings withheld (`ConsentSetting.withheld`) */
   manifest: NostrPostManifest;
-  /** Fields that can't work without an unticked setting, with that setting */
+  /** Fields that can't work without an unticked setting, with that setting (a group leaves its out) */
   disabled: Record<string, DataSetting>;
 }
 
@@ -206,15 +216,22 @@ export function withConsent(
   const disabled: Record<string, DataSetting> = {};
   const inputs = new Map<string, PostField['input']>();
   for (const d of dataSettings(manifest, pluginOf)) {
-    if (choices[d.id] === true || disabled[d.field.id]) continue;
-    const input = d.setting.withheld(inputs.get(d.field.id) ?? d.field.input ?? {});
-    if (input === undefined) disabled[d.field.id] = d;
-    else inputs.set(d.field.id, input);
+    if (choices[d.id] === true || disabled[d.path]) continue;
+    const input = d.setting.withheld(inputs.get(d.path) ?? d.field.input ?? {});
+    if (input === undefined) disabled[d.path] = d;
+    else inputs.set(d.path, input);
   }
-  if (inputs.size === 0) return { manifest, disabled };
-  const fields = manifest.fields.map((f) =>
-    inputs.has(f.id) ? { ...f, input: inputs.get(f.id) } : f
-  );
+  const inGroups = Object.values(disabled).some((d) => d.path !== d.at);
+  if (inputs.size === 0 && !inGroups) return { manifest, disabled };
+  const agreed = (field: PostField, path: string): PostField => {
+    const own = inputs.has(path) ? { ...field, input: inputs.get(path) } : field;
+    if (!isGroupField(own)) return own;
+    const fields = groupFields(own)
+      .filter((sub) => !disabled[`${path}.${sub.id}`])
+      .map((sub) => agreed(sub, `${path}.${sub.id}`));
+    return { ...own, input: { ...own.input, fields } };
+  };
+  const fields = manifest.fields.map((f) => agreed(f, f.id));
   return { manifest: derivedManifest(manifest, { ...manifest, fields }), disabled };
 }
 
@@ -286,7 +303,7 @@ export function consentTicks(
   field?: string
 ): ConsentTick[] {
   return dataSettings(manifest)
-    .filter((d) => field === undefined || (d.field.id === field && d.setting.beforePublish))
+    .filter((d) => field === undefined || (d.at === field && d.setting.beforePublish))
     .map((d) => {
       const messages = consentMessages(d.setting);
       return {

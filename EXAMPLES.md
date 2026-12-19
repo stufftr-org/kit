@@ -15,38 +15,48 @@ This document provides comprehensive examples for using stufftr across different
 
 The `@stufftr/manifest` package provides headless logic for manifest-driven event coordination.
 
+A manifest is an envelope around a json-render spec ([MANIFEST.md](./MANIFEST.md#the-envelope)): a `StrPost` at its root, with its fields as children, each an element whose type is its component (`StrText`, `StrStars`, …).
+`builtInPost(envelope)` (`@stufftr/manifest/envelopeLoader`) gives the post headless code and the elements read; it throws when the envelope doesn't load.
+
 ### Example 1: Simple Post (Kind 1)
 
 The simplest use case - creating a basic text post.
 
 ```typescript
 import { coordinateEvents } from "@stufftr/manifest/coordinator";
-import { validateManifest } from "@stufftr/manifest/manifest";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { Envelope } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
 
 // Define manifest
-const simplePostManifest: NostrPostManifest = {
+const simplePostEnvelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "simple-post-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [1], default: true },
-  ],
-  fields: [
+  metadata: { name: "Simple post" },
+  body: [
     {
-      id: "content",
-      type: "string",
-      uiPlugin: "textarea",
-      mapTo: [{ kind: 1, target: "content" }],
-      required: true,
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] },
+            children: ["content"],
+          },
+          content: {
+            type: "StrTextarea",
+            props: { label: "Post", type: "string", mapTo: [{ kind: 1, target: "content" }], required: true },
+            children: [],
+          },
+        },
+      },
     },
   ],
 };
 
-// Validate manifest
-const validation = validateManifest(simplePostManifest);
-if (!validation.success) {
-  throw new Error(`Invalid manifest: ${validation.error}`);
-}
+// Load it: the post, checked (throws when it doesn't load)
+const simplePostManifest = builtInPost(simplePostEnvelope);
 
 // Create post
 const formData = {
@@ -71,65 +81,68 @@ A complete example showing how to create a restaurant review that splits data ac
 
 ```typescript
 import { coordinateEvents } from "@stufftr/manifest/coordinator";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
 
-const restaurantReviewManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+
+const restaurantReviewEnvelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "restaurant-review-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [1, 30078], default: true },
-  ],
-  fields: [
+  metadata: { name: "Restaurant review" },
+  body: [
     {
-      id: "reviewText",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 1, target: "content" }],
-      required: true,
-    },
-    {
-      id: "rating",
-      type: "number",
-      uiPlugin: "stars",
-      input: { value: { schema: { minimum: 1, maximum: 5 } } },
-      mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
-      required: true,
-    },
-    {
-      id: "venueName",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30078, target: "content", path: "venue.name" }],
-      required: true,
-    },
-    {
-      id: "venueAddress",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30078, target: "content", path: "venue.address" }],
-    },
-    {
-      id: "location",
-      type: "geo",
-      uiPlugin: "map",
-      mapTo: [{ kind: 30078, target: "content", path: "venue.location" }],
-    },
-    {
-      id: "cuisine",
-      type: "enum",
-      uiPlugin: "select",
-      input: { options: [
-        "Italian",
-        "Japanese",
-        "Mexican",
-        "American",
-        "French",
-        "Other",
-      ] },
-      mapTo: [{ kind: 30078, target: "content", path: "venue.cuisine" }],
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [1, 30078], default: true }] },
+            children: ["reviewText", "rating", "venueName", "venueAddress", "location", "cuisine"],
+          },
+          reviewText: field("StrMarkdown", {
+            label: "Review",
+            type: "string",
+            mapTo: [{ kind: 1, target: "content" }],
+            required: true,
+          }),
+          rating: field("StrStars", {
+            label: "Rating",
+            type: "number",
+            schema: { minimum: 1, maximum: 5 },
+            mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
+            required: true,
+          }),
+          venueName: field("StrText", {
+            label: "Venue",
+            type: "string",
+            mapTo: [{ kind: 30078, target: "content", path: "venue.name" }],
+            required: true,
+          }),
+          venueAddress: field("StrText", {
+            label: "Address",
+            type: "string",
+            mapTo: [{ kind: 30078, target: "content", path: "venue.address" }],
+          }),
+          location: field("StrGeo", {
+            label: "Location",
+            type: "geo",
+            mapTo: [{ kind: 30078, target: "content", path: "venue.location" }],
+          }),
+          cuisine: field("StrSelect", {
+            label: "Cuisine",
+            type: "enum",
+            options: ["Italian", "Japanese", "Mexican", "American", "French", "Other"].map((c) => ({ value: c, label: c })),
+            mapTo: [{ kind: 30078, target: "content", path: "venue.cuisine" }],
+          }),
+        },
+      },
     },
   ],
 };
+const restaurantReviewManifest = builtInPost(restaurantReviewEnvelope);
 
 // Usage
 const formData = {
@@ -158,49 +171,64 @@ if (result.success) {
 ### Example 3: Long-Form Article (Kind 30023)
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
 
-const articleManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+
+const articleEnvelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "article-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [30023], default: true },
-  ],
-  fields: [
+  metadata: { name: "Article" },
+  body: [
     {
-      id: "title",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
-      required: true,
-    },
-    {
-      id: "summary",
-      type: "string",
-      uiPlugin: "textarea",
-      mapTo: [{ kind: 30023, target: "tag", tagName: "summary" }],
-    },
-    {
-      id: "content",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 30023, target: "content" }],
-      required: true,
-    },
-    {
-      id: "coverImage",
-      type: "string",
-      uiPlugin: "media",
-      mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
-    },
-    {
-      id: "publishedAt",
-      type: "number",
-      uiPlugin: "datetime",
-      mapTo: [{ kind: 30023, target: "tag", tagName: "published_at" }],
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [30023], default: true }] },
+            children: ["title", "summary", "content", "coverImage", "publishedAt"],
+          },
+          title: field("StrText", {
+            label: "Title",
+            type: "string",
+            mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
+            required: true,
+          }),
+          summary: field("StrTextarea", {
+            label: "Summary",
+            type: "string",
+            mapTo: [{ kind: 30023, target: "tag", tagName: "summary" }],
+          }),
+          content: field("StrMarkdown", {
+            label: "Text",
+            type: "string",
+            mapTo: [{ kind: 30023, target: "content" }],
+            required: true,
+          }),
+          coverImage: field("StrMedia", {
+            label: "Cover image",
+            type: "string[]",
+            schema: { maxItems: 1 },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
+          }),
+          // Left empty: the time of the first publishing
+          publishedAt: field("StrDate", {
+            label: "Published",
+            type: "date",
+            precision: "time",
+            defaultNow: true,
+            mapTo: [{ kind: 30023, target: "tag", tagName: "published_at" }],
+          }),
+        },
+      },
     },
   ],
 };
+const articleManifest = builtInPost(articleEnvelope);
 ```
 
 ---
@@ -209,30 +237,21 @@ const articleManifest: NostrPostManifest = {
 
 The `@stufftr/web` package provides framework-independent Web Components.
 
-Built-in plugins are lazy-loaded when a manifest uses them, so manifests using `media`, `hashtag`, `reference`, `stars`, `geo`, `venue`, `markdown`, or `list` work without separate plugin imports and stay SSR-safe.
+Built-in plugins are lazy-loaded when a manifest uses them, so manifests using `StrMedia`, `StrHashtag`, `StrReference`, `StrStars`, `StrGeo`, `StrVenue`, `StrMarkdown`, or `StrList` work without separate plugin imports and stay SSR-safe.
 
 ### Example 1: Basic Composer in HTML
 
-````html
+```html
 <!DOCTYPE html>
 <html lang="en">
-  ## PWA Web Share Target Example This repository includes a small PWA example
-  that demonstrates using the Web Share Target API with stufftr's CDN
-  bundle. The example registers a share target, receives shared text/files, and
-  forwards the payload into a `str-post-composer` instance (you can save a
-  manifest id or paste manifest JSON which will be stored locally and used by
-  the composer). Run locally: ```bash npx serve examples/pwa-share -l 8080 #
-  open http://localhost:8080/examples/pwa-share/ ``` The example also
-  demonstrates signing in with
-  [nostr-shard-signer](https://github.com/saintego/nostr-shard-signer), which
-  provides the `window.nostr` signer the composer uses.
   <head>
     <meta charset="UTF-8" />
     <title>Nostr Post Demo</title>
   </head>
   <body>
     <h1>Create a Post</h1>
-    <str-post-composer></str-post-composer>
+    <!-- no post type: a kind 1 note -->
+    <str-post-form mode="compose"></str-post-form>
 
     <h1>View Posts</h1>
     <str-post-feed kinds="[1]" limit="10"></str-post-feed>
@@ -240,53 +259,53 @@ Built-in plugins are lazy-loaded when a manifest uses them, so manifests using `
     <script type="module">
       import "@stufftr/web";
 
-      const composer = document.querySelector("str-post-composer");
+      const composer = document.querySelector("str-post-form");
 
-      // Listen for published events
-      composer.addEventListener("str-post-submit", (e) => {
+      // Its button signs and publishes the post (publishPost of @stufftr/posts)
+      composer.addEventListener("str-post-published", (e) => {
         console.log("Published events:", e.detail.events);
-        alert("Post published successfully!");
-      });
-
-      // Listen for errors
-      composer.addEventListener("str-post-error", (e) => {
-        console.error("Error:", e.detail.error);
-        alert("Error: " + e.detail.error);
+        // after-publish steps that failed; the post stays published
+        console.log("Failed after publishing:", e.detail.afterPublishErrors);
       });
     </script>
   </body>
 </html>
+```
 
-### Example: Using `manifestRef` (NIP-78 `a` tag) You can point a composer or
-feed at a manifest stored on Nostr by providing an `a`-tag-style manifest
-reference. ```html
-<!-- a manifestRef is the NIP-01 `a` tag: <kind>:<pubkey>:<d-tag> -->
-<str-post-composer
-  manifest-ref="30078:abcdef...:stufftr:my-manifest-id"
-></str-post-composer>
+The PWA example in `examples/pwa-share/` uses the Web Share Target API with the CDN bundle: shared text and files go into a `<str-post-form>`.
+Run it with `npx serve examples/pwa-share -l 8080`.
+
+### Example: A published post type
+
+Point a post or a feed at a manifest stored on Nostr by its address (the NIP-01 `a` tag: `<kind>:<pubkey>:<d-tag>`):
+
+```html
+<str-post-form
+  mode="compose"
+  post-type="30078:abcdef...:stufftr:my-manifest-id"
+></str-post-form>
 
 <str-post-feed
   manifest-ref="30078:abcdef...:stufftr:my-manifest-id"
   kinds="[1]"
   limit="10"
 ></str-post-feed>
-````
+```
 
 Or set it from JavaScript:
 
 ```js
 import "@stufftr/web";
 
-const composer = document.querySelector("str-post-composer");
-composer.manifestRef = "30078:abcdef...:stufftr:my-manifest-id";
+const composer = document.querySelector("str-post-form");
+composer.postType = "30078:abcdef...:stufftr:my-manifest-id";
 
 const feed = document.querySelector("str-post-feed");
 feed.manifestRef = "30078:abcdef...:stufftr:my-manifest-id";
 ```
 
-When a `manifestRef` is provided the components will fetch the manifest (once, centrally cached) and use it to render fields and plugins. Pass `relays` if you want to override relay list.
-
-````
+The manifest is fetched once (cached) and draws the post's fields with their plugins; the events published link it with an `a` tag.
+Pass `relays` to override the relay list.
 
 ### Example 2: Composer with Custom Theme
 
@@ -298,34 +317,45 @@ When a `manifestRef` is provided the components will fetch the manifest (once, c
     --str-radius: 12px;
   }
 </style>
-<str-post-composer id="my-composer"></str-post-composer>
+<str-post-form id="my-composer" mode="compose"></str-post-form>
 
 <script type="module">
-  import "@stufftr/web";
+  import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
 
   const composer = document.getElementById("my-composer");
 
-  // Set manifest programmatically
-  const manifest = {
+  // An app's own post type, known by its id without relays
+  const envelope = {
+    $schema: "stufftr:manifest@0.1.0",
     id: "custom-post-v1",
     version: "1.0.0",
-    publishFormats: [
-      { id: "default", label: "Default", kinds: [1], default: true },
-    ],
-    fields: [
+    metadata: { name: "Post" },
+    body: [
       {
-        id: "content",
-        type: "string",
-        uiPlugin: "textarea",
-        mapTo: [{ kind: 1, target: "content" }],
-        required: true,
+        format: "json-render@0.24",
+        spec: {
+          root: "post",
+          elements: {
+            post: {
+              type: "StrPost",
+              props: { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] },
+              children: ["content"],
+            },
+            content: {
+              type: "StrTextarea",
+              props: { type: "string", mapTo: [{ kind: 1, target: "content" }], required: true },
+              children: [],
+            },
+          },
+        },
       },
     ],
   };
 
-  composer.manifest = manifest;
+  registerManifestAt(envelope.id, envelope);
+  composer.postType = envelope.id;
 </script>
-````
+```
 
 ### Example 3: Feed Component
 
@@ -376,18 +406,14 @@ Notes:
 ### Example 4: View Single Event
 
 ```html
-<str-post-view
-  id="event-viewer"
-  show-tags="true"
-  show-kind="true"
-></str-post-view>
+<str-post-form id="event-viewer" mode="view"></str-post-form>
 
 <script type="module">
   import "@stufftr/web";
 
   const viewer = document.getElementById("event-viewer");
 
-  // Set event to display
+  // The event to show (or set `address` to load it from relays)
   viewer.event = {
     id: "event-id-hex",
     kind: 1,
@@ -405,21 +431,29 @@ Notes:
 </script>
 ```
 
-### Example 5: Composer reply context panel
+### Example 5: Reply context panel
 
 ```html
-<str-post-composer
-  auto-publish
-  show-reply-target
-  editable-reply-target
-  reply-to-event-id="<parent-event-id>"
-  reply-to-pubkey="<parent-pubkey>"
-  root-event-id="<root-event-id>"
-  root-pubkey="<root-pubkey>"
-></str-post-composer>
+<str-post-form
+  id="reply"
+  mode="compose"
+></str-post-form>
+
+<script type="module">
+  import "@stufftr/web";
+
+  document.getElementById("reply").replyTo = {
+    replyToEventId: "<parent-event-id>",
+    replyToPubkey: "<parent-pubkey>",
+    rootEventId: "<root-event-id>",
+    rootPubkey: "<root-pubkey>",
+    // The author may edit the context shown above the post; dropped before publishing
+    editable: true,
+  };
+</script>
 ```
 
-When no `manifest` is set, composer defaults to `STANDARD_KIND1_POST_MANIFEST`.
+Without a `postType`, an `event` or anything placed inside, it composes a kind 1 note.
 
 ---
 
@@ -430,7 +464,7 @@ The `@stufftr/react` package provides React hooks and components.
 ### Example 1: Basic Authentication and Posting
 
 ```tsx
-import { NostrPostComposer, useNostrAuth } from "@stufftr/react";
+import { StrPost, useNostrAuth } from "@stufftr/react";
 
 function App() {
   const { pubkey, login, logout, isLoading } = useNostrAuth();
@@ -450,15 +484,11 @@ function App() {
           <p>Connected as: {pubkey.slice(0, 8)}...</p>
           <button onClick={logout}>Logout</button>
 
-          <NostrPostComposer
-            pubkey={pubkey}
-            onPublish={(events) => {
-              console.log("Published:", events);
+          <StrPost
+            mode="compose"
+            onPublished={(e) => {
+              console.log("Published:", e.detail.events);
               alert("Post published successfully!");
-            }}
-            onError={(error) => {
-              console.error("Error:", error);
-              alert("Error: " + error);
             }}
           />
         </>
@@ -473,39 +503,56 @@ export default App;
 ### Example 2: Feed with Custom Manifest
 
 ```tsx
-import { NostrPostFeed, NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import { NostrPostFeed, StrPost } from "@stufftr/react";
+import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
-const customManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+
+const blogEnvelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "blog-post-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [1], default: true },
-  ],
-  fields: [
+  metadata: { name: "Blog post" },
+  body: [
     {
-      id: "title",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 1, target: "tag", tagName: "title" }],
-      required: true,
-    },
-    {
-      id: "content",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 1, target: "content" }],
-      required: true,
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] },
+            children: ["title", "content"],
+          },
+          title: field("StrText", {
+            label: "Title",
+            type: "string",
+            mapTo: [{ kind: 1, target: "tag", tagName: "title" }],
+            required: true,
+          }),
+          content: field("StrMarkdown", {
+            label: "Text",
+            type: "string",
+            mapTo: [{ kind: 1, target: "content" }],
+            required: true,
+          }),
+        },
+      },
     },
   ],
 };
+// StrPost takes the post type by id (registered) or address (published); the feed takes the post
+registerEnvelope(blogEnvelope);
+const customManifest = builtInPost(blogEnvelope);
 
 function BlogApp({ pubkey }: { pubkey: string }) {
   return (
     <div>
       <section>
         <h2>Create Blog Post</h2>
-        <NostrPostComposer pubkey={pubkey} manifest={customManifest} />
+        <StrPost mode="compose" postType={blogEnvelope.id} />
       </section>
 
       <section>
@@ -525,14 +572,14 @@ function BlogApp({ pubkey }: { pubkey: string }) {
 ### Example 3: Custom Styling
 
 ```tsx
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 
 // Colors, type and shape come from the --str-* tokens: set them in your CSS
 // (:root { --str-color-primary: #8b5cf6; --str-radius: 12px; })
 function StyledComposer({ pubkey }: { pubkey: string }) {
   return (
-    <NostrPostComposer
-      pubkey={pubkey}
+    <StrPost
+      mode="compose"
       style={{
         maxWidth: "600px",
         margin: "0 auto",
@@ -548,6 +595,7 @@ function StyledComposer({ pubkey }: { pubkey: string }) {
 ```tsx
 import { useNostrAuth, useNostrSigner } from "@stufftr/react";
 import { coordinateEvents } from "@stufftr/manifest/coordinator";
+import { STANDARD_KIND1_POST_MANIFEST } from "@stufftr/manifest/standardPost";
 
 function CustomPostForm() {
   const { pubkey } = useNostrAuth();
@@ -562,23 +610,8 @@ function CustomPostForm() {
     setIsPublishing(true);
 
     try {
-      // Create unsigned event
-      const manifest = {
-        id: "simple-post-v1",
-        version: "1.0.0",
-        publishFormats: [
-          { id: "default", label: "Default", kinds: [1], default: true },
-        ],
-        fields: [
-          {
-            id: "content",
-            type: "string",
-            uiPlugin: "textarea",
-            mapTo: [{ kind: 1, target: "content" }],
-            required: true,
-          },
-        ],
-      };
+      // Create unsigned event, with the standard kind 1 post type
+      const manifest = STANDARD_KIND1_POST_MANIFEST;
 
       const result = coordinateEvents(
         manifest,
@@ -633,43 +666,58 @@ function CustomPostForm() {
 // ReviewApp.tsx
 import { useState } from "react";
 import {
-  NostrPostComposer,
+  StrPost,
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
-const reviewManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+
+const reviewEnvelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "product-review-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [1, 30078], default: true },
-  ],
-  fields: [
+  metadata: { name: "Product review" },
+  body: [
     {
-      id: "reviewText",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 1, target: "content" }],
-      required: true,
-    },
-    {
-      id: "rating",
-      type: "number",
-      uiPlugin: "stars",
-      input: { value: { schema: { minimum: 1, maximum: 5 } } },
-      mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
-      required: true,
-    },
-    {
-      id: "productName",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30078, target: "content", path: "product.name" }],
-      required: true,
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [1, 30078], default: true }] },
+            children: ["reviewText", "rating", "productName"],
+          },
+          reviewText: field("StrMarkdown", {
+            label: "Review",
+            type: "string",
+            mapTo: [{ kind: 1, target: "content" }],
+            required: true,
+          }),
+          rating: field("StrStars", {
+            label: "Rating",
+            type: "number",
+            schema: { minimum: 1, maximum: 5 },
+            mapTo: [{ kind: 1, target: "tag", tagName: "r" }],
+            required: true,
+          }),
+          productName: field("StrText", {
+            label: "Product",
+            type: "string",
+            mapTo: [{ kind: 30078, target: "content", path: "product.name" }],
+            required: true,
+          }),
+        },
+      },
     },
   ],
 };
+registerEnvelope(reviewEnvelope);
+const reviewManifest = builtInPost(reviewEnvelope);
 
 export function ReviewApp() {
   const { pubkey, login, logout } = useNostrAuth();
@@ -697,10 +745,10 @@ export function ReviewApp() {
 
       <main>
         {view === "create" ? (
-          <NostrPostComposer
-            pubkey={pubkey}
-            manifest={reviewManifest}
-            onPublish={() => {
+          <StrPost
+            mode="compose"
+            postType={reviewEnvelope.id}
+            onPublished={() => {
               alert("Review published!");
               setView("browse");
             }}
@@ -723,54 +771,61 @@ export function ReviewApp() {
 ```tsx
 // App.tsx
 import { useState } from "react";
-import { NostrPostComposer, useNostrAuth } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import { StrPost, useNostrAuth } from "@stufftr/react";
+import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
-const manifests: Record<string, NostrPostManifest> = {
-  simplePost: {
-    id: "simple-post-v1",
-    version: "1.0.0",
-    publishFormats: [
-      { id: "default", label: "Default", kinds: [1], default: true },
-    ],
-    fields: [
-      {
-        id: "content",
-        type: "string",
-        uiPlugin: "textarea",
-        mapTo: [{ kind: 1, target: "content" }],
-        required: true,
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+
+// An envelope of one body whose StrPost has these props and fields
+const postType = (
+  id: string,
+  name: string,
+  postProps: Record<string, unknown>,
+  fields: Record<string, SpecElement>,
+): Envelope => ({
+  $schema: "stufftr:manifest@0.1.0",
+  id,
+  version: "1.0.0",
+  metadata: { name },
+  body: [
+    {
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: { type: "StrPost", props: postProps, children: Object.keys(fields) },
+          ...fields,
+        },
       },
-    ],
-  },
-  article: {
-    id: "article-v1",
-    version: "1.0.0",
-    publishFormats: [
-      { id: "default", label: "Default", kinds: [30023], default: true },
-    ],
-    fields: [
-      {
-        id: "title",
-        type: "string",
-        uiPlugin: "text",
-        mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
-        required: true,
-      },
-      {
-        id: "content",
-        type: "string",
-        uiPlugin: "markdown",
-        mapTo: [{ kind: 30023, target: "content" }],
-        required: true,
-      },
-    ],
-  },
-};
+    },
+  ],
+});
+
+const postTypes: Envelope[] = [
+  postType("simple-post-v1", "Simple post", { publishFormats: [{ id: "default", label: "Default", kinds: [1], default: true }] }, {
+    content: field("StrTextarea", { type: "string", mapTo: [{ kind: 1, target: "content" }], required: true }),
+  }),
+  postType("article-v1", "Article", { publishFormats: [{ id: "default", label: "Default", kinds: [30023], default: true }] }, {
+    title: field("StrText", {
+      label: "Title",
+      type: "string",
+      mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
+      required: true,
+    }),
+    content: field("StrMarkdown", {
+      label: "Text",
+      type: "string",
+      mapTo: [{ kind: 30023, target: "content" }],
+      required: true,
+    }),
+  }),
+];
+for (const envelope of postTypes) registerEnvelope(envelope);
 
 export function App() {
   const { pubkey, login } = useNostrAuth();
-  const [selectedManifest, setSelectedManifest] = useState("simplePost");
+  const [selectedManifest, setSelectedManifest] = useState("simple-post-v1");
 
   if (!pubkey) {
     return <button onClick={login}>Login</button>;
@@ -782,14 +837,11 @@ export function App() {
         value={selectedManifest}
         onChange={(e) => setSelectedManifest(e.target.value)}
       >
-        <option value="simplePost">Simple Post</option>
-        <option value="article">Article</option>
+        <option value="simple-post-v1">Simple Post</option>
+        <option value="article-v1">Article</option>
       </select>
 
-      <NostrPostComposer
-        pubkey={pubkey}
-        manifest={manifests[selectedManifest]}
-      />
+      <StrPost mode="compose" postType={selectedManifest} />
     </div>
   );
 }
@@ -799,6 +851,7 @@ export function App() {
 
 ## Utility Functions Examples
 
+```typescript
 // 3. Coordinate events
 const result = coordinateEvents(restaurantReviewManifest, formData, {
 pubkey: "YOUR_PUBLIC_KEY_HERE",
@@ -837,8 +890,7 @@ console.log(JSON.stringify(events, null, 2));
 // 5. Sign and publish (using your preferred Nostr library)
 // const signedEvents = await signEvents(events, privateKey);
 // await publishEvents(signedEvents, relays);
-
-````
+```
 
 ## Example 2: Simple Article
 
@@ -847,50 +899,62 @@ A simpler example using just Kind 30023 (long-form content).
 ### Manifest
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
 
-export const articleManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+
+export const articleEnvelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "article-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [30023], default: true },
-  ],
-  fields: [
-    {
-      id: "title",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
-      required: true,
-    },
-    {
-      id: "summary",
-      type: "string",
-      uiPlugin: "textarea",
-      mapTo: [{ kind: 30023, target: "tag", tagName: "summary" }],
-    },
-    {
-      id: "content",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 30023, target: "content" }],
-      required: true,
-    },
-    {
-      id: "coverImage",
-      type: "string",
-      uiPlugin: "media",
-      mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
-    },
-  ],
   metadata: {
     name: "Article",
     description: "Long-form content using NIP-23",
     author: "stufftr",
     tags: ["article", "blog", "writing"],
   },
+  body: [
+    {
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [30023], default: true }] },
+            children: ["title", "summary", "content", "coverImage"],
+          },
+          title: field("StrText", {
+            label: "Title",
+            type: "string",
+            mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
+            required: true,
+          }),
+          summary: field("StrTextarea", {
+            label: "Summary",
+            type: "string",
+            mapTo: [{ kind: 30023, target: "tag", tagName: "summary" }],
+          }),
+          content: field("StrMarkdown", {
+            label: "Text",
+            type: "string",
+            mapTo: [{ kind: 30023, target: "content" }],
+            required: true,
+          }),
+          coverImage: field("StrMedia", {
+            label: "Cover image",
+            type: "string[]",
+            schema: { maxItems: 1 },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
+          }),
+        },
+      },
+    },
+  ],
 };
-````
+export const articleManifest = builtInPost(articleEnvelope);
+```
 
 ### Usage
 
@@ -902,7 +966,7 @@ const formData = {
   title: "My First Nostr Article",
   summary: "An introduction to structured content on Nostr",
   content: "# Introduction\n\nThis is my first article using stufftr...",
-  coverImage: "https://example.com/cover.jpg",
+  coverImage: ["https://example.com/cover.jpg"],
 };
 
 const result = coordinateEvents(articleManifest, formData);
@@ -917,81 +981,54 @@ if (result.success) {
 A manifest for storing venue information (restaurants, cafes, etc.).
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { Envelope, SpecElement } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
 
-export const venueManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>): SpecElement => ({ type, props, children: [] });
+const content = (path: string) => [{ kind: 30078, target: "content", path }];
+
+export const venueEnvelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "venue-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "default", label: "Default", kinds: [30078], default: true },
-  ],
-  fields: [
-    {
-      id: "name",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30078, target: "content", path: "name" }],
-      required: true,
-    },
-    {
-      id: "description",
-      type: "string",
-      uiPlugin: "textarea",
-      mapTo: [{ kind: 30078, target: "content", path: "description" }],
-    },
-    {
-      id: "category",
-      type: "enum",
-      uiPlugin: "select",
-      input: { options: ["Restaurant", "Cafe", "Bar", "Shop", "Park", "Museum", "Other"] },
-      mapTo: [{ kind: 30078, target: "content", path: "category" }],
-      required: true,
-    },
-    {
-      id: "address",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30078, target: "content", path: "address.street" }],
-    },
-    {
-      id: "city",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30078, target: "content", path: "address.city" }],
-    },
-    {
-      id: "country",
-      type: "string",
-      uiPlugin: "text",
-      mapTo: [{ kind: 30078, target: "content", path: "address.country" }],
-    },
-    {
-      id: "location",
-      type: "geo",
-      uiPlugin: "map",
-      mapTo: [{ kind: 30078, target: "content", path: "coordinates" }],
-      required: true,
-    },
-    {
-      id: "website",
-      type: "string",
-      uiPlugin: "url",
-      mapTo: [{ kind: 30078, target: "content", path: "website" }],
-    },
-    {
-      id: "phone",
-      type: "string",
-      uiPlugin: "tel",
-      mapTo: [{ kind: 30078, target: "content", path: "contact.phone" }],
-    },
-  ],
   metadata: {
     name: "Venue",
     description: "Structured venue/location data",
     author: "stufftr",
     tags: ["venue", "location", "poi"],
   },
+  body: [
+    {
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "default", label: "Default", kinds: [30078], default: true }] },
+            children: ["name", "description", "category", "address", "city", "country", "location", "website", "phone"],
+          },
+          name: field("StrText", { label: "Name", type: "string", mapTo: content("name"), required: true }),
+          description: field("StrTextarea", { label: "Description", type: "string", mapTo: content("description") }),
+          category: field("StrSelect", {
+            label: "Category",
+            type: "enum",
+            options: ["Restaurant", "Cafe", "Bar", "Shop", "Park", "Museum", "Other"].map((c) => ({ value: c, label: c })),
+            mapTo: content("category"),
+            required: true,
+          }),
+          address: field("StrText", { label: "Street", type: "string", mapTo: content("address.street") }),
+          city: field("StrText", { label: "City", type: "string", mapTo: content("address.city") }),
+          country: field("StrText", { label: "Country", type: "string", mapTo: content("address.country") }),
+          location: field("StrGeo", { label: "Location", type: "geo", mapTo: content("coordinates"), required: true }),
+          website: field("StrText", { label: "Website", type: "string", mapTo: content("website") }),
+          phone: field("StrText", { label: "Phone", type: "string", mapTo: content("contact.phone") }),
+        },
+      },
+    },
+  ],
 };
+export const venueManifest = builtInPost(venueEnvelope);
 ```
 
 ## Utility Functions Examples
@@ -999,12 +1036,14 @@ export const venueManifest: NostrPostManifest = {
 ### Helper: Validate Manifest
 
 ```typescript
-import { validateManifest } from "@stufftr/manifest/manifest";
+import { loadEnvelope } from "@stufftr/manifest/envelopeLoader";
 
-const validation = validateManifest(myManifest);
+const { post, issues } = loadEnvelope(myEnvelope);
+// `fatal`: not loaded; `event`: changes the events, composers won't publish with it
+const blocking = issues.filter((i) => i.severity === "fatal" || i.severity === "event");
 
-if (!validation.success) {
-  console.error("Validation errors:", validation.error);
+if (!post || blocking.length > 0) {
+  console.error("Manifest issues:", blocking.map((i) => `${i.code} at ${i.path}`));
   // Handle validation failure
 } else {
   console.log("Manifest is valid!");
@@ -1093,7 +1132,7 @@ Features:
 
 - React with Vite
 - useNostrAuth hook
-- NostrPostComposer and NostrPostFeed components
+- StrPost and NostrPostFeed components
 - Responsive design
 
 Run it:
@@ -1171,41 +1210,17 @@ function MultiStepForm({ pubkey }: { pubkey: string }) {
 
 ### Pattern 2: Draft Saving
 
+`drafts` offers "Save draft": the values are saved in the browser's outbox, and `draftId` names the draft a post was opened from (replaced when saved, removed once published).
+
 ```tsx
-import { useState, useEffect } from "react";
-import { NostrPostComposer } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 
-function DraftComposer({ pubkey }: { pubkey: string }) {
-  const [draft, setDraft] = useState<Record<string, unknown>>({});
-
-  // Load draft from localStorage
-  useEffect(() => {
-    const saved = localStorage.getItem("nostr-draft");
-    if (saved) {
-      setDraft(JSON.parse(saved));
-    }
-  }, []);
-
-  // Save draft periodically
-  const handleChange = (data: Record<string, unknown>) => {
-    setDraft(data);
-    localStorage.setItem("nostr-draft", JSON.stringify(data));
-  };
-
-  const handlePublish = () => {
-    localStorage.removeItem("nostr-draft");
-  };
-
-  return (
-    <NostrPostComposer
-      pubkey={pubkey}
-      initialData={draft}
-      onChange={handleChange}
-      onPublish={handlePublish}
-    />
-  );
+function DraftComposer() {
+  return <StrPost mode="compose" drafts />;
 }
 ```
+
+`setComposerDefaults({ drafts: true })` turns it on for every post.
 
 ### Pattern 3: Event Validation Before Publishing
 

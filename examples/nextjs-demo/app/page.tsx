@@ -2,12 +2,7 @@
 
 import '@stufftr/chat-marmot/register';
 import { NostrChatPanel } from '@stufftr/chat/react';
-import {
-  NostrPostComposer,
-  NostrPostFeed,
-  type NostrPostFeedRef,
-  useNostrAuth,
-} from '@stufftr/react';
+import { NostrPostFeed, type NostrPostFeedRef, StrPost, useNostrAuth } from '@stufftr/react';
 import { useEffect, useRef, useState } from 'react';
 
 const styles = {
@@ -116,11 +111,12 @@ export default function Home() {
         )}
       </header>
 
-      {/* Composer - works without manifest for simple Kind 1 notes */}
+      {/* A post to compose (StrPost) - with no post type, a kind 1 note */}
       <div style={{ marginBottom: '40px' }}>
-        <NostrPostComposer
-          dark={isDark}
-          onPublished={async (events) => {
+        <StrPost
+          className={isDark ? 'dark' : ''}
+          onPublished={async (e) => {
+            const { events } = (e as CustomEvent<{ events: unknown[] }>).detail;
             console.log('Published events:', events);
             // Refresh the feed to show the new post
             if (feedRef.current?.refresh) {

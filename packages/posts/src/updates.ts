@@ -12,11 +12,14 @@ import {
   parseUpdateComment,
   tryParseJsonObject,
 } from '@stufftr/manifest/eventUpdates';
+import { isGroupField } from '@stufftr/manifest/groupFields';
 import { getFieldsByKind, isStructuredContentKind } from '@stufftr/manifest/manifestMappings';
 import { valueAtPath } from '@stufftr/manifest/objectPath';
 import { readPostRoles } from '@stufftr/manifest/postRoles';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { hasVisibilityRules, visibleManifest } from '@stufftr/manifest/visibility';
+import { pluginCells } from '@stufftr/plugins/cells';
 import { getField } from '@stufftr/plugins/fields';
 
 /**
@@ -76,6 +79,8 @@ export function formatPrefillAsUpdateComment(
     // Skip enrichment/attachment fields — their values are derived from other fields
     // and should not be independently diffed or emitted as update lines.
     if (field.attachTo) continue;
+    // A group's rows have no one-line form
+    if (isGroupField(field)) continue;
     const newSerialized = serializeFieldValue(field, newValues[field.id]);
     if (!newSerialized) continue;
     const origSerialized = serializeFieldValue(field, originalValues[field.id]) ?? '';
@@ -133,6 +138,19 @@ const tagValue = (field: PostField, tagName: string, tags: string[][]): unknown 
 };
 
 /**
+ * A manifest with its visibility rules answered for the values of a post's events (the post and
+ * the ones linked to it), for showing them
+ */
+export function manifestForEvents<T extends NostrPostManifest | undefined>(
+  manifest: T,
+  events: readonly DisplayableEvent[]
+): T {
+  if (!manifest || !hasVisibilityRules(manifest)) return manifest;
+  const values = Object.assign({}, ...events.map((e) => extractPrefillFromEvent(e, manifest)));
+  return visibleManifest(manifest, values) as T;
+}
+
+/**
  * Extract current field values from a Nostr event for use as composer prefill.
  * Iterates over manifest fields and reads values from event content / tags
  * according to each field's mapTo configuration.
@@ -143,7 +161,7 @@ export function extractPrefillFromEvent(
 ): Record<string, unknown> {
   const parsedContent = parseStructuredContent(event);
   // Plain-text posts: role lines (`Tasted at: nostr:naddr1…`) are their fields' values, not text
-  const roles = readPostRoles(event, manifest.fields);
+  const roles = readPostRoles(event, manifest.fields, pluginCells);
   const prefill: Record<string, unknown> = { ...roles.values };
 
   for (const field of getFieldsByKind(manifest, event.kind, [event.kind])) {

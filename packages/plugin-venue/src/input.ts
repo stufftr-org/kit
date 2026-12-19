@@ -5,6 +5,7 @@ import type { JsonSchema } from '@stufftr/plugins/types';
 /** A venue: a place, its name and links */
 export const venueInput: JsonSchema = {
   type: 'object',
+  additionalProperties: false,
   properties: {
     value: {
       type: 'array',
@@ -34,6 +35,10 @@ export const venueInput: JsonSchema = {
     },
     linkOnly: {
       type: 'boolean',
+    },
+    wikiEntity: {
+      anyOf: [{ type: 'string' }, { type: 'object' }],
+      description: "The venue pages' manifest: a registered id, a 30078: address or the manifest",
     },
   },
 };

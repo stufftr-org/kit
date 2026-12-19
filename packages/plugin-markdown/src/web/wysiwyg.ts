@@ -6,6 +6,12 @@
  * and pasted Markdown is shown formatted. With `names`, mentions (`nostr:npub1…`) show as @Name.
  * Fires `input` (composed) when the value changes; Enter makes a new line unless a listener
  * prevents it (e.g. to send). Part: `input`.
+ *
+ * As a combobox's text field (`<str-search-list for>` pointing at it), the ARIA attributes the list
+ * sets on the element (`aria-activedescendant`, `aria-controls`, `aria-expanded`,
+ * `aria-autocomplete`) go to its editable area, which has the focus: the ids are looked up where
+ * the element is and set as element references (`ariaActiveDescendantElement`,
+ * `ariaControlsElements`), which may point out of its shadow root.
  */
 
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -56,6 +62,14 @@ const asMentions = (text: string): string =>
 const exec = (command: string, value?: string): boolean =>
   document.execCommand(command, false, value);
 
+/** A combobox's attributes set on the element, which belong to its editable area */
+const COMBOBOX_ARIA = [
+  'aria-activedescendant',
+  'aria-controls',
+  'aria-expanded',
+  'aria-autocomplete',
+];
+
 @customElement('str-markdown-wysiwyg')
 export class StrMarkdownWysiwyg extends StrElement {
   static override styles = [...strStyles, markdownWysiwygStyles];
@@ -72,6 +86,42 @@ export class StrMarkdownWysiwyg extends StrElement {
   @query('.box') _box?: HTMLDivElement;
   /** The value the box shows; another one set from outside is painted */
   _shown?: string;
+  _aria?: MutationObserver;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._aria = new MutationObserver(() => this._forwardAria());
+    this._aria.observe(this, { attributes: true, attributeFilter: COMBOBOX_ARIA });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._aria?.disconnect();
+  }
+
+  override firstUpdated(): void {
+    this._forwardAria();
+  }
+
+  /** The combobox attributes set on the element, on the box (ids as element references) */
+  _forwardAria(): void {
+    const box = this._box;
+    if (!box) return;
+    for (const name of ['aria-expanded', 'aria-autocomplete']) {
+      const value = this.getAttribute(name);
+      if (value === null) box.removeAttribute(name);
+      else box.setAttribute(name, value);
+    }
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const byId = (id: string): Element[] => {
+      const found = id && 'getElementById' in root ? root.getElementById(id) : null;
+      return found ? [found] : [];
+    };
+    box.ariaActiveDescendantElement =
+      byId(this.getAttribute('aria-activedescendant') ?? '')[0] ?? null;
+    const controls = (this.getAttribute('aria-controls') ?? '').split(/\s+/).flatMap(byId);
+    box.ariaControlsElements = controls.length > 0 ? controls : null;
+  }
 
   override updated(changed: Map<string, unknown>): void {
     const box = this._box;

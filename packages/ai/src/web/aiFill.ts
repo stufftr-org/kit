@@ -14,7 +14,7 @@ import { aiFillStyles } from '../aiFillStyles';
 import { imageOfFile, rememberedKey, rememberKey } from '../browser';
 import { type AiProvider, aiProvider, aiProviders, fillWithAi } from '../index';
 
-/** The composer it fills (`<str-post-composer>` has this) */
+/** The composer it fills (a composed `StrPost`'s menu gives this) */
 export interface FillableComposer {
   manifest?: unknown;
   restart: (prefill?: Record<string, unknown>) => void;

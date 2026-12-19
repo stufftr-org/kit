@@ -6,7 +6,10 @@ import { wikiLead, withoutLead } from './wikiLead';
 const manifest: WikiManifest = {
   id: 'artist-v1',
   version: '1.0.0',
-  wikiConfig: { titleTemplate: '{title} (musician)', lead: ['genres', 'links', 'title', 'about'] },
+  titleTemplate: { pattern: '{title} (musician)', mode: 'raw' },
+  wikiConfig: {
+    lead: ['genres', 'links', 'title', 'about'],
+  },
   fields: [
     {
       id: 'title',

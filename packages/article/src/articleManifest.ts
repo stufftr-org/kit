@@ -3,96 +3,165 @@
  *
  * A long-form article as other long-form clients read it: `title`, `summary`, `image`,
  * `published_at` (the first publishing, kept by edits), `t` topics and the Markdown text as the
- * content. The d-tag is generated once and kept, so edits replace the article.
+ * content. The d-tag is generated once and kept, so edits replace the article. The header image
+ * comes under the title, then the summary and the text; topics and the date after them.
+ * `ARTICLE_ENVELOPE` is the manifest; `ARTICLE_MANIFEST` its post, as headless code reads it.
  */
 
-import type { NostrPostManifest, NostrTarget } from '@stufftr/manifest/types';
+import { ENVELOPE_SCHEMA_ID, type Envelope } from '@stufftr/manifest/envelope';
+import { builtInPost } from '@stufftr/manifest/envelopeLoader';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 /** NIP-23 long-form content */
 export const ARTICLE_KIND = 30023;
 
-const target = (tagName?: string): NostrTarget[] => [
-  tagName
-    ? { kind: ARTICLE_KIND, target: 'tag', tagName }
-    : { kind: ARTICLE_KIND, target: 'content' },
-];
-
-export const ARTICLE_MANIFEST: NostrPostManifest = {
+export const ARTICLE_ENVELOPE: Envelope = {
+  $schema: ENVELOPE_SCHEMA_ID,
   id: 'article-v1',
   version: '1.0.0',
-  publishFormats: [
-    {
-      id: 'article',
-      label: 'Article',
-      description: 'A long-form article (NIP-23, kind 30023)',
-      kinds: [ARTICLE_KIND],
-      default: true,
-    },
-  ],
-  fields: [
-    {
-      id: 'title',
-      type: 'string',
-      uiPlugin: 'text',
-      mapTo: target('title'),
-      required: true,
-      metadata: { label: 'Title', description: "The article's title" },
-    },
-    {
-      id: 'summary',
-      type: 'string',
-      uiPlugin: 'textarea',
-      mapTo: target('summary'),
-      metadata: {
-        label: 'Summary',
-        description: 'A few sentences about the article, shown in lists and link previews',
-      },
-    },
-    {
-      id: 'image',
-      type: 'string[]',
-      uiPlugin: 'media',
-      input: { value: { schema: { maxItems: 1 } }, accept: ['image/*'], expandable: true },
-      mapTo: target('image'),
-      metadata: { label: 'Image', description: 'A header image' },
-    },
-    {
-      id: 'body',
-      type: 'string',
-      uiPlugin: 'markdown',
-      input: { minHeight: 320 },
-      mapTo: target(),
-      required: true,
-      metadata: {
-        label: 'Text',
-        description: 'The article, in Markdown: headings, lists, links, images, quotes',
-      },
-    },
-    {
-      id: 'tags',
-      type: 'string[]',
-      uiPlugin: 'hashtag',
-      attachTo: 'body',
-      mapTo: target('t'),
-      metadata: { label: 'Topics', description: 'Topics, so readers find the article' },
-    },
-    {
-      id: 'published',
-      type: 'date',
-      uiPlugin: 'date',
-      input: { precision: 'time', defaultNow: true, expandable: true },
-      mapTo: target('published_at'),
-      metadata: {
-        label: 'Published',
-        description: 'When it was first published; empty: when you publish it. Edits keep it',
-      },
-    },
-  ],
-  // The header image under the title, then the text; topics and the date after it
-  view: { order: ['image', 'summary', 'body'] },
   metadata: {
     name: 'Article',
     description:
       'A long-form article (NIP-23, kind 30023): interviews, reports, essays, in Markdown, readable in other long-form clients',
   },
+  body: [
+    {
+      format: 'json-render@0.24',
+      spec: {
+        root: 'post',
+        elements: {
+          post: {
+            type: 'StrPost',
+            props: {
+              alt: {
+                pattern:
+                  // biome-ignore lint/suspicious/noTemplateCurlyInString: the manifest's template syntax, as data
+                  'Article: ${title}; Summary: ${summary}; Text: ${body}; Topics: ${tags}; Published: ${published}',
+                mode: 'text',
+              },
+              publishFormats: [
+                {
+                  id: 'article',
+                  label: 'Article',
+                  description: 'A long-form article (NIP-23, kind 30023)',
+                  kinds: [30023],
+                  default: true,
+                },
+              ],
+            },
+            children: ['image', 'summary', 'body', 'title', 'tags', 'published'],
+          },
+          title: {
+            type: 'StrText',
+            props: {
+              label: 'Title',
+              description: "The article's title",
+              type: 'string',
+              required: true,
+              mapTo: [
+                {
+                  kind: 30023,
+                  target: 'tag',
+                  tagName: 'title',
+                },
+              ],
+            },
+            children: [],
+          },
+          summary: {
+            type: 'StrTextarea',
+            props: {
+              label: 'Summary',
+              description: 'A few sentences about the article, shown in lists and link previews',
+              type: 'string',
+              mapTo: [
+                {
+                  kind: 30023,
+                  target: 'tag',
+                  tagName: 'summary',
+                },
+              ],
+            },
+            children: [],
+          },
+          image: {
+            type: 'StrMedia',
+            props: {
+              label: 'Image',
+              description: 'A header image',
+              type: 'string[]',
+              schema: {
+                maxItems: 1,
+              },
+              mapTo: [
+                {
+                  kind: 30023,
+                  target: 'tag',
+                  tagName: 'image',
+                },
+              ],
+              accept: ['image/*'],
+              expandable: true,
+            },
+            children: [],
+          },
+          body: {
+            type: 'StrMarkdown',
+            props: {
+              label: 'Text',
+              description: 'The article, in Markdown: headings, lists, links, images, quotes',
+              type: 'string',
+              required: true,
+              mapTo: [
+                {
+                  kind: 30023,
+                  target: 'content',
+                },
+              ],
+              minHeight: 320,
+            },
+            children: [],
+          },
+          tags: {
+            type: 'StrHashtag',
+            props: {
+              label: 'Topics',
+              description: 'Topics, so readers find the article',
+              type: 'string[]',
+              mapTo: [
+                {
+                  kind: 30023,
+                  target: 'tag',
+                  tagName: 't',
+                },
+              ],
+              attachTo: 'body',
+            },
+            children: [],
+          },
+          published: {
+            type: 'StrDate',
+            props: {
+              label: 'Published',
+              description: 'When it was first published; empty: when you publish it. Edits keep it',
+              type: 'date',
+              mapTo: [
+                {
+                  kind: 30023,
+                  target: 'tag',
+                  tagName: 'published_at',
+                },
+              ],
+              precision: 'time',
+              defaultNow: true,
+              expandable: true,
+            },
+            children: [],
+          },
+        },
+      },
+    },
+  ],
 };
+
+export const ARTICLE_MANIFEST: NostrPostManifest = builtInPost(ARTICLE_ENVELOPE);

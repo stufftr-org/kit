@@ -1,0 +1,270 @@
+/**
+ * @stufftr/render - An element's props as a post type (#697): its catalog contract made into
+ * fields of a generated `StrPost`, so a composer edits props with the same field plugins posts
+ * use (contracts → fields → `StrPost`), not with a form engine of its own. A string prop is a
+ * `StrText`, a number a `StrNumber`, an enum a `StrSelect` (`{ value, label }` options, a list of
+ * them for an array of an enum), a boolean a `StrCheckbox`, an object with properties a `StrGroup`,
+ * an array of such objects a repeating `StrGroup`.
+ *
+ * What has no field (a value bound to state, a schema without a plain type) is left to the
+ * composer's JSON control at the top level (`json`), and is a `StrText` holding JSON inside a
+ * group. Element ids are generated (`p1`, `p2`, …); `nodes` maps them back to prop names.
+ */
+
+import type { Result } from '@stufftr/core/helpers/result';
+import type { Spec, SpecElement } from '@stufftr/manifest/envelope';
+import { fieldList } from '@stufftr/manifest/envelopeFields';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+
+type Schema = Record<string, unknown>;
+
+/** How one prop (or a group's column) is edited */
+export type PropNodeKind =
+  | 'text'
+  | 'number'
+  | 'select'
+  | 'choices'
+  | 'checkbox'
+  | 'group'
+  | 'rows'
+  | 'json';
+
+export interface PropNode {
+  /** Its element's id in the form */
+  id: string;
+  /** The prop's (or the column's) name */
+  name: string;
+  kind: PropNodeKind;
+  /** A group's columns */
+  columns?: PropNode[];
+}
+
+export interface PropsForm {
+  spec: Spec;
+  /** The post type the renderer draws it with (its fields, a group's with its columns) */
+  post: NostrPostManifest;
+  /** The post's starting state (`/post/<id>`) */
+  values: Record<string, unknown>;
+  /** The props it edits, in order */
+  nodes: PropNode[];
+  /** Props edited as JSON outside the form */
+  json: string[];
+}
+
+/** The id of the form's post element */
+export const PROPS_FORM_ROOT = 'props';
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const stringEnum = (schema: Schema): string[] | undefined =>
+  Array.isArray(schema.enum) &&
+  schema.enum.length > 0 &&
+  schema.enum.every((v) => typeof v === 'string')
+    ? (schema.enum as string[])
+    : undefined;
+
+/** A schema's one plain type (`["string", "null"]` is a string) */
+function plainType(schema: Schema): string | undefined {
+  const types = [schema.type]
+    .flat()
+    .filter((t): t is string => typeof t === 'string' && t !== 'null');
+  return types.length === 1 ? types[0] : undefined;
+}
+
+const objectProperties = (schema: Schema): Record<string, Schema> | undefined =>
+  isObject(schema.properties) && Object.keys(schema.properties).length > 0
+    ? (schema.properties as Record<string, Schema>)
+    : undefined;
+
+/** How a value of this schema is edited (`json`: no field fits) */
+function kindOf(schema: Schema): PropNodeKind {
+  if (stringEnum(schema)) return 'select';
+  const type = plainType(schema);
+  if (type === 'string') return 'text';
+  if (type === 'number' || type === 'integer') return 'number';
+  if (type === 'boolean') return 'checkbox';
+  if (type === 'object' && objectProperties(schema)) return 'group';
+  if (type !== 'array' || !isObject(schema.items)) return 'json';
+  const items = schema.items as Schema;
+  if (stringEnum(items)) return 'choices';
+  return plainType(items) === 'object' && objectProperties(items) ? 'rows' : 'json';
+}
+
+/** A value its field can't hold (a `$state` binding, a number in a text) goes to JSON */
+function fits(kind: PropNodeKind, value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  switch (kind) {
+    case 'text':
+    case 'select':
+      return typeof value === 'string';
+    case 'number':
+      return typeof value === 'number';
+    case 'checkbox':
+      return typeof value === 'boolean';
+    case 'choices':
+      return Array.isArray(value) && value.every((v) => typeof v === 'string');
+    case 'group':
+      return isObject(value) && !Object.keys(value).some((key) => key.startsWith('$'));
+    case 'rows':
+      return Array.isArray(value) && value.every(isObject);
+    default:
+      return true;
+  }
+}
+
+/** The field type and element type of each kind */
+const FIELDS: Record<PropNodeKind, { type: string; element: string }> = {
+  text: { type: 'string', element: 'StrText' },
+  json: { type: 'string', element: 'StrText' },
+  number: { type: 'number', element: 'StrNumber' },
+  checkbox: { type: 'boolean', element: 'StrCheckbox' },
+  select: { type: 'enum', element: 'StrSelect' },
+  choices: { type: 'enum[]', element: 'StrSelect' },
+  group: { type: 'object', element: 'StrGroup' },
+  rows: { type: 'object[]', element: 'StrGroup' },
+};
+
+/** The schema of one row of a group (`rows`: its items), or of a select's values */
+const inner = (schema: Schema, kind: PropNodeKind): Schema =>
+  kind === 'rows' || kind === 'choices' ? (schema.items as Schema) : schema;
+
+interface Builder {
+  elements: Record<string, SpecElement>;
+  next: number;
+}
+
+const options = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
+
+/** The node and its element (and its columns') for one prop */
+function build(b: Builder, name: string, schema: Schema, kind: PropNodeKind): PropNode {
+  b.next += 1;
+  const id = `p${b.next}`;
+  const description =
+    typeof schema.description === 'string' ? { description: schema.description } : {};
+  const own = inner(schema, kind);
+  const columnsOf = kind === 'group' || kind === 'rows' ? objectProperties(own) : undefined;
+  const columns = Object.entries(columnsOf ?? {}).map(([column, sub]) =>
+    build(b, column, sub, kindOf(sub))
+  );
+  const choices = kind === 'select' || kind === 'choices' ? stringEnum(own) : undefined;
+  b.elements[id] = {
+    type: FIELDS[kind].element,
+    props: {
+      label: name,
+      type: FIELDS[kind].type,
+      ...description,
+      ...(choices ? { options: options(choices) } : {}),
+    },
+    children: columns.map((column) => column.id),
+  };
+  return { id, name, kind, ...(columns.length > 0 ? { columns } : {}) };
+}
+
+/** A prop's value as its field holds it */
+function toField(node: PropNode, value: unknown): unknown {
+  if (value === undefined || value === null) return null;
+  if (node.kind === 'json') return JSON.stringify(value);
+  const row = (given: unknown) =>
+    Object.fromEntries(
+      (node.columns ?? []).map((column) => [
+        column.id,
+        toField(column, (given as Record<string, unknown>)[column.name]),
+      ])
+    );
+  if (node.kind === 'group') return row(value);
+  if (node.kind === 'rows') return (value as unknown[]).map(row);
+  return value;
+}
+
+/** The form of an element's props, from its contract's `properties` */
+export function propsForm(
+  properties: Readonly<Record<string, unknown>>,
+  props: Readonly<Record<string, unknown>> = {}
+): PropsForm {
+  const b: Builder = { elements: {}, next: 0 };
+  const nodes: PropNode[] = [];
+  const json: string[] = [];
+  const names = [...new Set([...Object.keys(properties), ...Object.keys(props)])];
+  for (const name of names) {
+    const schema = isObject(properties[name]) ? (properties[name] as Schema) : {};
+    const kind = kindOf(schema);
+    if (kind === 'json' || !fits(kind, props[name])) json.push(name);
+    else nodes.push(build(b, name, schema, kind));
+  }
+  const spec: Spec = {
+    root: PROPS_FORM_ROOT,
+    elements: {
+      [PROPS_FORM_ROOT]: { type: 'StrPost', props: {}, children: nodes.map((node) => node.id) },
+      ...b.elements,
+    },
+  };
+  const post = {
+    id: 'props-form',
+    version: '1.0.0',
+    fields: fieldList(spec).map((placed) => placed.field),
+  } as NostrPostManifest;
+  const values = Object.fromEntries(
+    nodes.map((node) => [node.id, toField(node, props[node.name])])
+  );
+  return { spec, post, values, nodes, json };
+}
+
+/** A column's text that isn't JSON */
+export interface PropProblem {
+  name: string;
+  text: string;
+  problem: string;
+}
+
+const isEmpty = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  value === '' ||
+  (Array.isArray(value) && value.length === 0);
+
+/** A field's value as the prop's (`undefined`: unset) */
+function fromField(node: PropNode, value: unknown, problems: PropProblem[]): unknown {
+  if (isEmpty(value)) return undefined;
+  if (node.kind === 'json') {
+    try {
+      return JSON.parse(String(value)) as unknown;
+    } catch (error) {
+      problems.push({
+        name: node.name,
+        text: String(value),
+        problem: error instanceof Error ? error.message : '',
+      });
+      return undefined;
+    }
+  }
+  const row = (given: unknown) => {
+    const entries = (node.columns ?? []).flatMap((column) => {
+      const v = fromField(column, (given as Record<string, unknown> | null)?.[column.id], problems);
+      return v === undefined ? [] : [[column.name, v] as const];
+    });
+    return Object.fromEntries(entries);
+  };
+  if (node.kind === 'group') {
+    const result = row(value);
+    return Object.keys(result).length > 0 ? result : undefined;
+  }
+  if (node.kind === 'rows') return (value as unknown[]).map(row);
+  if (node.kind === 'checkbox') return value === true ? true : undefined;
+  return value;
+}
+
+/**
+ * The props the form's state holds (`/post`), each by name (`undefined`: removed), or the
+ * columns whose JSON doesn't parse
+ */
+export function formProps(
+  form: Pick<PropsForm, 'nodes'>,
+  post: Readonly<Record<string, unknown>>
+): Result<Record<string, unknown>, PropProblem[]> {
+  const problems: PropProblem[] = [];
+  const props = Object.fromEntries(
+    form.nodes.map((node) => [node.name, fromField(node, post[node.id], problems)])
+  );
+  return problems.length > 0 ? { success: false, error: problems } : { success: true, data: props };
+}

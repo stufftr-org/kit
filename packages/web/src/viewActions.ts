@@ -1,6 +1,6 @@
 /**
  * Plugins' controls for a post (actions at `event-header`, `@stufftr/plugins/actions`), shown in
- * <str-post-view>'s header, e.g. the list plugin's Save for manifests with `lists`
+ * `StrPost`'s card header, e.g. the list plugin's Save for manifests with `lists`
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';

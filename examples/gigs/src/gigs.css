@@ -18,12 +18,12 @@
 }
 
 /* ── Structural customization: ::part() reaches inside the components ── */
-str-post-view::part(card),
+str-post-form::part(card),
 str-calendar-event::part(card) {
   border-left: 4px solid var(--str-color-primary);
 }
 
-str-post-composer::part(primary) {
+str-post-form::part(primary) {
   letter-spacing: 0.02em;
 }
 

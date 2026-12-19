@@ -1,7 +1,6 @@
 /**
  * @stufftr/posts - What publishing says while it runs and when it fails, with English
- * defaults. Apps override any of it (e.g. translations); `<str-post-composer>`'s `messages`
- * include these.
+ * defaults. Apps override any of it (e.g. translations): `publishPost`'s `messages`.
  */
 
 export interface PublishMessages {

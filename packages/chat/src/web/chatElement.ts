@@ -29,7 +29,13 @@ import type {
 } from '../types';
 import { ChatElement } from './chatBase';
 import { type ChatConfig, configProperties } from './chatConfig';
-import { type RenameTarget, upgradeOffer, withoutConversation } from './chatDialogs';
+import {
+  type ChatQuestion,
+  questionDialog,
+  type RenameTarget,
+  upgradeOffer,
+  withoutConversation,
+} from './chatDialogs';
 import { chatHeader, transportName } from './chatHeader';
 import { lowerTransports, menuItems, menuItemView } from './chatMenu';
 import {
@@ -92,6 +98,8 @@ export class NostrChat extends ChatElement {
   @state() _upgrade?: TransportId;
   @state() _inviting = false;
   @state() _renaming?: RenameTarget;
+  /** What the chat asks before an action */
+  @state() _asking?: ChatQuestion;
   @state() _pinIndex = 0;
   @state() _navId?: string;
   @state() _selected?: Set<string>;
@@ -306,12 +314,15 @@ export class NostrChat extends ChatElement {
     await this._show({ type: 'open', conversation: created.data });
   }
 
+  /** Asks, then continues over a less secure transport */
   _switchDown(transport: TransportId): void {
-    if (
-      confirm(`${this._m.continueWith(transportName(transport, this._m))}? ${this._m.lessWarning}`)
-    ) {
-      void this._switchTo(transport, this._open?.members ?? [], true);
-    }
+    const m = this._m;
+    const continueWith = m.continueWith(transportName(transport, m));
+    this._asking = {
+      message: `${continueWith}? ${m.lessWarning}`,
+      confirm: continueWith,
+      run: () => void this._switchTo(transport, this._open?.members ?? [], true),
+    };
   }
 
   async _configure(change: ChatSettings): Promise<void> {
@@ -321,9 +332,23 @@ export class NostrChat extends ChatElement {
     this._settings = await chat.settings(open.id);
   }
 
-  async _leave(): Promise<void> {
-    const { _chat: chat, _open: open } = this;
-    if (!chat || !open || !confirm(this._m.leaveConfirm)) return;
+  _answered(): void {
+    this._asking = undefined;
+  }
+
+  /** Asks, then leaves the open chat */
+  _leave(): void {
+    const { _chat: chat, _open: open, _m: m } = this;
+    if (!chat || !open) return;
+    this._asking = {
+      message: m.leaveConfirm,
+      confirm: m.leave,
+      danger: true,
+      run: () => void this._leaveNow(chat, open),
+    };
+  }
+
+  async _leaveNow(chat: Chat, open: Conversation): Promise<void> {
     const left = await chat.leave(open.id);
     this._report(left);
     if (!left.success) return;
@@ -394,8 +419,7 @@ export class NostrChat extends ChatElement {
     const needsSignIn = guest && (!!this.members || this._opened.type === 'error');
     return withoutConversation(this._opened, this._opening, needsSignIn, this._m, {
       signIn: () => this._signIn(),
-      invite: () => {
-        void navigator.clipboard.writeText(this._m.inviteText);
+      invited: () => {
         this._notice = this._m.invited;
       },
       use: (transport) => {
@@ -440,7 +464,7 @@ export class NostrChat extends ChatElement {
         },
         switchTo: (id) => this._switchDown(id),
         show: (item) => void this._showItem(item, chat, conversation),
-        leave: () => void this._leave(),
+        leave: () => this._leave(),
       },
     })}
       ${this._upgrade ? upgradeOffer(m, () => void this._switchTo(this._upgrade ?? '', conversation.members)) : nothing}
@@ -457,7 +481,8 @@ export class NostrChat extends ChatElement {
             ? nothing
             : chatInputView(this, conversation, level)
       }
-      ${renderChatDialogs(this)}${deleteUndoSnackbar(this)}`;
+      ${renderChatDialogs(this)}${deleteUndoSnackbar(this)}
+      ${this._asking ? questionDialog(this._asking, m, () => this._answered()) : nothing}`;
   }
 }
 

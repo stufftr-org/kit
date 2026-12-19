@@ -1,0 +1,42 @@
+{
+  "name": "@stufftr/render",
+  "version": "0.1.0",
+  "description": "Renders stufftr manifests and dashboards (json-render specs) with stufftr's components: the catalog built from registered contracts, and a Lit renderer",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir src",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "nostr",
+    "json-render",
+    "manifest"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@json-render/core": "0.24.0",
+    "@stufftr/core": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugins": "workspace:*",
+    "@stufftr/posts": "workspace:*",
+    "@stufftr/signer": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

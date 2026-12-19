@@ -67,7 +67,7 @@
     button:hover { background: #6d28d9; }
     button.tag:hover { background: #ddd6fe; }
 
-    str-wiki-view, str-wiki-composer {
+    str-wiki-page, str-post-form {
       display: block;
       margin-top: 1rem;
     }
@@ -168,7 +168,7 @@
         <button type="button" class="tag" onclick="setAndLoad('nostr')">nostr</button>
       </div>
 
-      <str-wiki-view id="wiki-view"></str-wiki-view>
+      <str-wiki-page id="wiki-view" post-type="beer-entity-v1"></str-wiki-page>
     </div>
 
     <!-- Compose panel -->
@@ -181,15 +181,15 @@
       <input type="text" id="compose-entity-id" placeholder="e.g. pliny-the-elder" />
       <button type="button" onclick="loadComposer()">Load composer</button>
 
-      <str-wiki-composer id="wiki-composer"></str-wiki-composer>
+      <str-post-form id="wiki-composer" mode="compose" post-type="beer-entity-v1"></str-post-form>
     </div>
 
     <!-- Unsigned event preview -->
     <div class="card full-width">
       <h2>📋 Unsigned event (live preview)</h2>
       <p style="font-size:0.85rem;color:#6b7280;margin-bottom:0.75rem">
-        When you click Publish, the composer emits <code>str-wiki-submit</code>. 
-        The raw unsigned event is shown below (sign &amp; send with your own relay client if not using <code>auto-publish</code>).
+        The composer here has a <code>publisher</code> that shows the page's unsigned event instead of publishing it.
+        Without one, Publish signs it and sends it to your relays.
       </p>
       <div id="event-output">
         <pre id="event-json"></pre>
@@ -205,34 +205,42 @@
   src="https://stufftr-org.github.io/kit/stufftr.js"&gt;
 &lt;/script&gt;
 
-&lt;!-- 2. Define your entity manifest --&gt;
-&lt;script&gt;
-const BEER_MANIFEST = {
-  format: 2,
+&lt;!-- 2. Define your entity manifest: an envelope around a json-render spec --&gt;
+&lt;script type="module"&gt;
+import { registerManifest } from "https://stufftr-org.github.io/kit/stufftr.js";
+
+const field = (type, props) =&gt; ({ type, props, children: [] });
+const BEER = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "beer-entity-v1",
   version: "1.0.0",
-  fields: [
-    { id: 'title',       type: 'string', uiPlugin: 'text',   required: true,
-      mapTo: [{ kind: 30818, target: "tag",     tagName: "title" }] },
-    { id: 'style',       type: 'string', uiPlugin: 'text',
-      mapTo: [{ kind: 30818, target: "tag",     tagName: "t" }] },
-    { id: 'abv',         type: 'number', uiPlugin: 'number',
-      mapTo: [{ kind: 30818, target: "table" }] },
-    { id: 'description', type: 'string', uiPlugin: 'textarea',
-      mapTo: [{ kind: 30818, target: "content" }] }
-  ]
+  metadata: { name: "Beer" },
+  body: [{
+    format: "json-render@0.24",
+    spec: {
+      root: "post",
+      elements: {
+        post: { type: "StrPost", props: {}, children: ["title", "style", "abv", "description"] },
+        title: field("StrText", { label: "Name", type: "string", required: true,
+          mapTo: [{ kind: 30818, target: "tag", tagName: "title" }] }),
+        style: field("StrText", { label: "Style", type: "string",
+          mapTo: [{ kind: 30818, target: "tag", tagName: "t" }] }),
+        abv: field("StrNumber", { label: "ABV %", type: "number",
+          mapTo: [{ kind: 30818, target: "table" }] }),
+        description: field("StrTextarea", { label: "Description", type: "string",
+          mapTo: [{ kind: 30818, target: "content" }] })
+      }
+    }
+  }]
 };
+
+// Register the post type by its id
+registerManifest(BEER);
 &lt;/script&gt;
 
 &lt;!-- 3. Drop in the elements --&gt;
-&lt;str-wiki-view   id="view"   entity-id="pliny-the-elder"&gt;&lt;/str-wiki-view&gt;
-&lt;str-wiki-composer id="composer" auto-publish&gt;&lt;/str-wiki-composer&gt;
-
-&lt;script type="module"&gt;
-  // Wire the manifest (can't use HTML attributes for objects)
-  document.getElementById('view').manifest     = BEER_MANIFEST;
-  document.getElementById('composer').manifest = BEER_MANIFEST;
-&lt;/script&gt;</pre>
+&lt;str-wiki-page entity-id="pliny-the-elder" post-type="beer-entity-v1"&gt;&lt;/str-wiki-page&gt;
+&lt;str-post-form mode="compose" post-type="beer-entity-v1"&gt;&lt;/str-post-form&gt;</pre>
     </div>
   </div><!-- /grid -->
 
@@ -240,36 +248,60 @@ const BEER_MANIFEST = {
   <script type="module">
     // The CDN bundle is at the Pages root — resolves to /stufftr.js on GitHub Pages
     // and to .pages-local/stufftr.js when running `pnpm preview:pages` locally.
-    import '../../stufftr.js';
+    import {
+      defaultResolver,
+      fetchEntityVersions,
+      manifestToWikiEvent,
+      registerManifest,
+    } from '../../stufftr.js';
 
-    // ── Beer entity manifest ─────────────────────────────────────────────────
-    const BEER_MANIFEST = {
-      format: 2,
+    // ── Beer entity manifest: an envelope around a json-render spec (MANIFEST.md) ──
+    const field = (type, label, valueType, mapTo) => ({
+      type,
+      props: { label, type: valueType, mapTo: [{ kind: 30818, ...mapTo }] },
+      children: [],
+    });
+    const BEER_ENVELOPE = {
+      $schema: 'stufftr:manifest@0.1.0',
       id: 'beer-entity-v1',
       version: '1.0.0',
-      fields: [
-        { id: 'title',       type: 'string', uiPlugin: 'text',    required: true,
-          mapTo: [{ kind: 30818, target: 'tag',     tagName: 'title' }] },
-        { id: 'style',       type: 'string', uiPlugin: 'text',
-          mapTo: [{ kind: 30818, target: 'tag',     tagName: 't' }] },
-        { id: 'abv',         type: 'number', uiPlugin: 'number',
-          mapTo: [{ kind: 30818, target: 'table' }] },
-        { id: 'ibu',         type: 'number', uiPlugin: 'number',
-          mapTo: [{ kind: 30818, target: 'table' }] },
-        { id: 'external_ids', type: 'string', uiPlugin: 'text',
-          mapTo: [{ kind: 30818, target: 'tag',     tagName: 'i' }] },
-        { id: 'description', type: 'string', uiPlugin: 'textarea',
-          mapTo: [{ kind: 30818, target: 'content' }] },
+      metadata: { name: 'Beer' },
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: {
+            root: 'post',
+            elements: {
+              post: {
+                type: 'StrPost',
+                props: {},
+                children: ['title', 'style', 'abv', 'ibu', 'external_ids', 'description'],
+              },
+              title: {
+                ...field('StrText', 'Name', 'string', { target: 'tag', tagName: 'title' }),
+                props: {
+                  label: 'Name',
+                  type: 'string',
+                  required: true,
+                  mapTo: [{ kind: 30818, target: 'tag', tagName: 'title' }],
+                },
+              },
+              style: field('StrText', 'Style', 'string', { target: 'tag', tagName: 't' }),
+              abv: field('StrNumber', 'ABV %', 'number', { target: 'table' }),
+              ibu: field('StrNumber', 'IBU', 'number', { target: 'table' }),
+              external_ids: field('StrText', 'External IDs', 'string', { target: 'tag', tagName: 'i' }),
+              description: field('StrTextarea', 'Description', 'string', { target: 'content' }),
+            },
+          },
+        },
       ],
     };
+    registerManifest(BEER_ENVELOPE);
 
-    // Wire manifests onto the web components
     const view     = document.getElementById('wiki-view');
     const composer = document.getElementById('wiki-composer');
-    view.manifest     = BEER_MANIFEST;
-    composer.manifest = BEER_MANIFEST;
 
-    // ── Helper: load entity into view component ──────────────────────────────
+    // ── Helper: load entity into the page view ───────────────────────────────
     window.loadEntity = () => {
       const id = document.getElementById('view-entity-id').value.trim();
       if (!id) return;
@@ -280,22 +312,24 @@ const BEER_MANIFEST = {
       view.entityId = slug;
     };
 
-    // ── Helper: load entity into composer component ──────────────────────────
-    window.loadComposer = () => {
+    // ── Helper: edit an entity's shown version, or compose a new one ─────────
+    window.loadComposer = async () => {
       const id = document.getElementById('compose-entity-id').value.trim();
-      composer.entityId = id || undefined;
+      const shown = id ? defaultResolver(await fetchEntityVersions(id)) : undefined;
+      composer.event = shown;
+      composer.mode = shown ? 'edit' : 'compose';
     };
 
-    // ── Intercept str-wiki-submit to show event JSON ───────────────────────
-    // (composer runs without auto-publish so you can inspect the event first)
-    composer.addEventListener('str-wiki-submit', (e) => {
+    // ── Show the unsigned event instead of publishing it ────────────────────
+    composer.publisher = async ({ post, values }) => {
       const output = document.getElementById('event-output');
       const json   = document.getElementById('event-json');
       const placeholder = document.getElementById('event-placeholder');
-      json.textContent  = JSON.stringify(e.detail.event, null, 2);
+      json.textContent  = JSON.stringify(manifestToWikiEvent(post, values), null, 2);
       output.classList.add('visible');
       placeholder.style.display = 'none';
-    });
+      return { events: [], afterPublishErrors: [] };
+    };
 
     // ── Sign-in via nostr-shard-signer widget ───────────────────────────────
     window.addEventListener('nostr-bridge:auth', (e) => {

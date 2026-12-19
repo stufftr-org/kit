@@ -16,6 +16,10 @@
       "types": "./dist/publish.d.ts",
       "import": "./dist/publish.js"
     },
+    "./cells": {
+      "types": "./dist/cells.d.ts",
+      "import": "./dist/cells.js"
+    },
     "./consent": {
       "types": "./dist/consent.d.ts",
       "import": "./dist/consent.js"
@@ -32,10 +36,6 @@
       "types": "./dist/signIn.d.ts",
       "import": "./dist/signIn.js"
     },
-    "./panelPosition": {
-      "types": "./dist/panelPosition.d.ts",
-      "import": "./dist/panelPosition.js"
-    },
     "./fields": {
       "types": "./dist/fields.d.ts",
       "import": "./dist/fields.js"
@@ -43,6 +43,14 @@
     "./views": {
       "types": "./dist/views.d.ts",
       "import": "./dist/views.js"
+    },
+    "./kindReaders": {
+      "types": "./dist/kindReaders.d.ts",
+      "import": "./dist/kindReaders.js"
+    },
+    "./kindPublishers": {
+      "types": "./dist/kindPublishers.d.ts",
+      "import": "./dist/kindPublishers.js"
     },
     "./actions": {
       "types": "./dist/actions.d.ts",

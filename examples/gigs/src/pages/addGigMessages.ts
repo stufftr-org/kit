@@ -13,6 +13,10 @@ export interface AddGigMessages {
   readFailed: (reason: string) => string;
   preview: string;
   reading: string;
+  copyPrompt: string;
+  promptCopied: string;
+  /** The clipboard refused: the prompt is selected for copying by hand */
+  promptCopyFailed: string;
 }
 
 export const DEFAULT_ADD_GIG_MESSAGES: AddGigMessages = {
@@ -28,4 +32,7 @@ export const DEFAULT_ADD_GIG_MESSAGES: AddGigMessages = {
   readFailed: (reason) => `Couldn't read the answer: ${reason}`,
   preview: 'Preview',
   reading: 'Reading…',
+  copyPrompt: 'Copy prompt',
+  promptCopied: 'Copied: paste it into any AI.',
+  promptCopyFailed: "Couldn't copy: it's selected, copy it with Ctrl+C or ⌘C.",
 };

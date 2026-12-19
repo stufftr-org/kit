@@ -26,7 +26,7 @@ registerField({
 const MUSICIAN = {
   id: 'musician-v1',
   version: '1.0.0',
-  wikiConfig: { dTagTemplate: '{title}-(musician)' },
+  dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' },
   fields: [
     {
       id: 'title',
@@ -163,7 +163,7 @@ describe('wikiEntityPickerPlugin', () => {
   const field = {
     id: 'performers',
     type: 'ref[]' as const,
-    uiPlugin: 'wiki-entity-picker',
+    uiPlugin: 'entity',
     input: { entityManifest: MUSICIAN },
     mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
   };

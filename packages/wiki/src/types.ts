@@ -1,3 +1,4 @@
+import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 /**
@@ -16,31 +17,6 @@ import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 export interface WikiConfig {
   /**
-   * Template for the `["title", ...]` tag.
-   *
-   * e.g. `"{name} (Beer)"` → title tag becomes "Bitcoin (Beer)"
-   *
-   * The {fieldId} tokens must match field IDs in the manifest. The raw value
-   * the user types feeds this template; the rendered result is what is stored
-   * on the Nostr event. When this is set, no field should have
-   * `mapTo: { tagName: 'title' }` — the template is the sole source of the
-   * title tag.
-   */
-  titleTemplate?: string;
-
-  /**
-   * Template for the `["d", ...]` tag.
-   *
-   * e.g. `"{name}-(beer)"` → normalized to "bitcoin-beer"
-   *
-   * If omitted but `titleTemplate` is present, the d-tag is derived from the
-   * computed title via normalizeDTag (so "Bitcoin (Beer)" → "bitcoin-beer").
-   * If neither template is present the existing field-based / manifest-id
-   * fallback applies.
-   */
-  dTagTemplate?: string;
-
-  /**
    * Links to external pages derived from the entity's data, shown next to the
    * links from its `i` tags. Derived when shown, never stored on the event.
    */
@@ -56,7 +32,7 @@ export interface WikiConfig {
 
 /**
  * A link derived from an entity, e.g. a venue's BTC Map page:
- * `{ label: 'BTC Map', url: 'https://btcmap.org/merchant/{i:osm}', when: { field: 'bitcoin', equals: 'yes' } }`
+ * `{ label: 'BTC Map', url: { pattern: 'https://btcmap.org/merchant/{i:osm}', mode: 'raw' }, when: { field: 'bitcoin', equals: 'yes' } }`
  */
 export interface WikiLinkTemplate {
   /**
@@ -70,9 +46,10 @@ export interface WikiLinkTemplate {
    * URL template: `{i:<namespace>}` is the entity's `i` tag value without that
    * prefix (`i:osm` → `node:123`), `{fieldId}` a field's value, `{fieldId.key}`
    * a key of the option selected in an enum field (`{style.code}`). The link is
-   * left out when a placeholder has no value.
+   * left out when a placeholder has no value. Values are URL-encoded; `raw` mode writes them as
+   * stored, `text` readably (`@stufftr/manifest/templateFill`).
    */
-  url: string;
+  url: Template;
   /** Show only when this field's value equals `equals` (case-insensitive) */
   when?: { field: string; equals: string };
 }

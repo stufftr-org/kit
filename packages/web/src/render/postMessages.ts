@@ -1,0 +1,68 @@
+/**
+ * User-facing text of <str-post-form>, with English defaults. Apps override any of it through its
+ * `messages` property (e.g. translations).
+ */
+
+import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
+import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from '../replyTargetMessages';
+
+export interface PostMessages {
+  publish: string;
+  /** The button in edit mode */
+  saveChanges: string;
+  publishing: string;
+  published: string;
+  /** A post type (`postType`) is loading */
+  loading: string;
+  /** A post type couldn't be loaded, or can't be shown */
+  typeNotLoaded: string;
+  /** A post shown by its address couldn't be found, or its post type couldn't be loaded */
+  postNotLoaded: string;
+  /** What the post would publish that the NIPs don't define (a warning: it still publishes) */
+  notStandard: (issue: EventStandardsIssue) => string;
+  /** Its files upload later: the post waits in the outbox */
+  queued: string;
+  /** "Publish at" (`schedule`), and once a timed post is queued */
+  sendAt: string;
+  sendAtHint: string;
+  scheduled: (date: Date) => string;
+  /** The button with `drafts`, and once it saved */
+  saveDraft: string;
+  draftSaved: string;
+  signInToSave: string;
+  /** The publish format picker's label */
+  publishAs: string;
+  /** A post in a private space with a time or files to upload later: it publishes now instead */
+  notLaterInSpace: string;
+  /** The reply context (the `reply` part) */
+  replyTarget: ReplyTargetMessages;
+}
+
+const what: Record<EventStandardsIssue['code'], (at: string) => string> = {
+  'standard-content': () => 'formatted text (Markdown) where plain text is expected',
+  'standard-tag': (at) => `the tag “${at}”, which this kind doesn’t define`,
+  'standard-tag-value': (at) => `several lines in the tag “${at}”`,
+  'standard-id': (at) => `the identifier “${at}”, of a type NIP-73 doesn’t list`,
+};
+
+export const DEFAULT_POST_MESSAGES: PostMessages = {
+  publish: 'Publish',
+  saveChanges: 'Save changes',
+  publishing: 'Publishing…',
+  published: 'Published.',
+  loading: 'Loading…',
+  typeNotLoaded: 'This post type couldn’t be loaded.',
+  postNotLoaded: 'This post couldn’t be loaded.',
+  notStandard: (issue) => `Not standard Nostr (${issue.nip}): ${what[issue.code](issue.at)}`,
+  queued:
+    'Saved to the outbox: the photos upload on wifi or when you choose, then the post is published',
+  sendAt: 'Publish at',
+  sendAtHint: 'Empty: now. Signed now, sent at that time while the app is open, else when it opens',
+  scheduled: (date) => `Saved to the outbox: published at ${date.toLocaleString()}`,
+  saveDraft: 'Save draft',
+  draftSaved: 'Draft saved in the outbox',
+  signInToSave: 'Sign in to publish: posts are signed with your Nostr key.',
+  publishAs: 'Publish as',
+  notLaterInSpace: 'Posts in a private space are published now, with their files uploaded first.',
+  replyTarget: DEFAULT_REPLY_TARGET_MESSAGES,
+};

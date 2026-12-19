@@ -25,8 +25,8 @@ import {
   entityDataOf,
   entityTypeDTag,
   matchesEntityType,
+  type WikiEntityConfig,
   type WikiEntityData,
-  type WikiEntityPickerConfig,
 } from './core';
 import { type EntityItem, linkFields } from './entityJson';
 
@@ -62,7 +62,7 @@ const missingLinks = (
  */
 export async function resolveEntities(
   items: EntityItem[],
-  config: Pick<WikiEntityPickerConfig, 'entityManifest' | 'relays'> = {}
+  config: Pick<WikiEntityConfig, 'entityManifest' | 'relays'> = {}
 ): Promise<{ entities: WikiEntityData[]; suggestions: FormJsonSuggestion[] }> {
   const manifest = await resolveManifestRef(config.entityManifest, config.relays);
   const affixes = manifest ? entityTypeAffixes(manifest) : { prefix: '', suffix: '' };

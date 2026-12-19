@@ -78,9 +78,8 @@
       <p>
         A support page is a post like any other: one event of its owner (kind 30078) made with a
         manifest, here <code>support-v1</code> below. Its fields are plugins: a Markdown intro,
-        <code>payment</code> (Lightning zaps and invoices, on-chain Bitcoin) and <code>links</code>
-        (tip pages as their own buttons). <code>viewLayout: 'cards'</code> shows the ways to pay as
-        one grid of cards. Every link and code has a ⋯ menu (QR, copy, share, open).
+        <code>StrPayment</code> (Lightning zaps and invoices, on-chain Bitcoin) and <code>StrLinks</code>
+        (tip pages as their own buttons). Every link and code has a ⋯ menu (QR, copy, share, open).
       </p>
       <div class="row">
         <button type="button" class="str-button str-outlined" id="theme">Dark / light</button>
@@ -91,17 +90,17 @@
       <h2>WorldTrip's support page</h2>
       <p>
         The options of <a href="https://www.worldtrip.guide/support">worldtrip.guide/support</a>,
-        shown by <code>&lt;str-post-view&gt;</code> from values given here (nothing published).
+        shown by <code>StrPost</code> (<code>&lt;str-post-form&gt;</code>) from values given here (nothing published).
         Without an author, the Lightning address pays with a plain invoice, not a zap.
       </p>
-      <str-post-view id="worldtrip" class="inline" hide-menu></str-post-view>
+      <str-post-form id="worldtrip" class="inline" mode="view" post-type="support-v1" hide-parts='["menu"]'></str-post-form>
     </section>
 
     <section>
       <h2>Behind a button</h2>
       <p><code>&lt;str-dialog-button&gt;</code> opens anything in a dialog, here the same page.</p>
       <str-dialog-button label="♥ Support WorldTrip" heading="Support WorldTrip">
-        <str-post-view id="worldtrip-dialog" class="inline" hide-menu></str-post-view>
+        <str-post-form id="worldtrip-dialog" class="inline" mode="view" post-type="support-v1" hide-parts='["menu"]'></str-post-form>
       </str-dialog-button>
     </section>
 
@@ -110,7 +109,7 @@
       <p>
         Load a person's page by npub (<code>&lt;str-post-address&gt;</code>, d-tag
         <code>stufftr-support</code>, or <code>nostr-post-support</code> from before the rename). Signed in, set up or edit your own with
-        <code>&lt;str-post-composer&gt;</code> and this manifest.
+        <code>StrPost</code> and this manifest.
       </p>
       <div class="row">
         <input class="str-input" id="npub" placeholder="npub1…" aria-label="npub" />
@@ -118,7 +117,7 @@
         <button type="button" class="str-button str-filled" id="mine">Sign in: set up or edit mine</button>
       </div>
       <str-post-address id="by-npub" hidden></str-post-address>
-      <str-post-composer id="composer" auto-publish hide-header d-tag="stufftr-support" hidden></str-post-composer>
+      <str-post-form id="composer" post-type="support-v1" d-tag="stufftr-support" hidden></str-post-form>
     </section>
   </main>
 
@@ -126,48 +125,67 @@
   <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="lists" data-layout="floating" data-theme="light"></script>
   <script type="module">
     // The CDN bundle at the Pages root; use https://stufftr-org.github.io/kit/stufftr.js elsewhere
-    import { decodeProfile, encodeNpub, fetchEvents, getPublicKey } from '../../stufftr.js';
+    import {
+      builtInPost,
+      decodeProfile,
+      encodeNpub,
+      fetchEvents,
+      getPublicKey,
+      registerManifestAt,
+    } from '../../stufftr.js';
 
     // The support page's manifest: plain data, here inline (it can also be published and used
-    // by its address)
+    // by its address). An envelope around a json-render spec, see MANIFEST.md
     const content = (path) => [{ kind: 30078, target: 'content', path }];
-    const SUPPORT_MANIFEST = {
-      format: 2,
+    const field = (type, props) => ({ type, props, children: [] });
+    const SUPPORT_ENVELOPE = {
+      $schema: 'stufftr:manifest@0.1.0',
       id: 'support-v1',
       version: '1.0.0',
-      publishFormats: [{ id: 'support', label: 'Support page', kinds: [30078], default: true }],
-      view: { layout: 'cards' },
-      fields: [
+      metadata: { name: 'Support', description: 'How to support a person or project' },
+      body: [
         {
-          id: 'intro',
-          type: 'string',
-          uiPlugin: 'markdown',
-          mapTo: content('intro'),
-          metadata: { label: 'Intro', description: 'A few words on what support makes possible' },
-        },
-        {
-          id: 'pay',
-          type: 'string[]',
-          uiPlugin: 'payment',
-          mapTo: content('pay'),
-          metadata: {
-            label: 'Ways to pay',
-            description: 'Lightning addresses (name@wallet.com), npubs, Bitcoin addresses',
-          },
-        },
-        {
-          id: 'links',
-          type: 'object[]',
-          uiPlugin: 'links',
-          mapTo: content('links'),
-          metadata: {
-            label: 'Tip pages',
-            description: 'Buy Me a Coffee, GitHub Sponsors, Ko-fi or any link',
+          format: 'json-render@0.24',
+          spec: {
+            root: 'post',
+            elements: {
+              post: {
+                type: 'StrPost',
+                props: {
+                  publishFormats: [
+                    { id: 'support', label: 'Support page', kinds: [30078], default: true },
+                  ],
+                },
+                children: ['intro', 'cards'],
+              },
+              // The ways to pay and the tip pages side by side as cards, under the intro
+              cards: { type: 'StrGrid', props: {}, children: ['pay', 'links'] },
+              intro: field('StrMarkdown', {
+                label: 'Intro',
+                description: 'A few words on what support makes possible',
+                type: 'string',
+                mapTo: content('intro'),
+              }),
+              pay: field('StrPayment', {
+                label: 'Ways to pay',
+                description: 'Lightning addresses (name@wallet.com), npubs, Bitcoin addresses',
+                type: 'string[]',
+                mapTo: content('pay'),
+              }),
+              links: field('StrLinks', {
+                label: 'Tip pages',
+                description: 'Buy Me a Coffee, GitHub Sponsors, Ko-fi or any link',
+                type: 'object[]',
+                mapTo: content('links'),
+              }),
+            },
           },
         },
       ],
-      metadata: { name: 'Support', description: 'How to support a person or project' },
     };
+    // Posts name it by its id; the post page by address reads its post
+    registerManifestAt(SUPPORT_ENVELOPE.id, SUPPORT_ENVELOPE);
+    const SUPPORT_MANIFEST = builtInPost(SUPPORT_ENVELOPE);
     const D_TAG = 'stufftr-support';
     // Pages saved before the rename (#648): still shown, until the person saves theirs again
     const LEGACY_D_TAG = 'nostr-post-support';
@@ -192,16 +210,13 @@
       }),
     };
     for (const id of ['worldtrip', 'worldtrip-dialog']) {
-      const view = document.getElementById(id);
-      view.manifest = SUPPORT_MANIFEST;
-      view.event = worldtrip;
+      document.getElementById(id).event = worldtrip;
     }
 
     const byNpub = document.getElementById('by-npub');
     const composer = document.getElementById('composer');
     const input = document.getElementById('npub');
     byNpub.manifest = SUPPORT_MANIFEST;
-    composer.manifest = SUPPORT_MANIFEST;
 
     const pubkeyOf = (text) => {
       const value = text.trim().replace(/^nostr:/, '');
@@ -225,7 +240,6 @@
       input.value = encodeNpub(pubkey) ?? pubkey;
       await load(input.value);
       byNpub.editable = true;
-      composer.pubkey = pubkey;
       composer.hidden = false;
     });
     composer.addEventListener('str-post-published', () => {

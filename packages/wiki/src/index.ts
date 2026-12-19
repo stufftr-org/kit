@@ -2,6 +2,12 @@ export { WIKI_CONFIG_SCHEMA } from './wikiPart';
 export { normalizeDTag } from './normalizeDTag';
 export { pageLinkValue } from './pageLink';
 export {
+  type EntityListRule,
+  entityListFilters,
+  entityListMatches,
+  linkedPageTags,
+} from './entityList';
+export {
   type CreatedEntity,
   entityCreatorFor,
 } from './creators';
@@ -30,6 +36,12 @@ export {
   type DTagAvailability,
   fetchEntityVersions,
 } from './fetch';
+// The check before publishing a wiki page: a new page's d not taken (Q23 on #698)
+export {
+  DEFAULT_WIKI_CHECK_MESSAGES,
+  type WikiCheckMessages,
+  wikiPageCheck,
+} from './wikiPageCheck';
 export {
   type EntityTypeAffixes,
   entityTypeAffixes,
@@ -45,6 +57,7 @@ export { addToFormData } from './formMerge';
 export {
   WIKI_KIND,
   DEFAULT_WIKI_RELAYS,
+  STANDARD_WIKI_ENVELOPE,
   STANDARD_WIKI_MANIFEST,
   manifestToWikiEvent,
   wikiEventToManifestData,
@@ -54,3 +67,10 @@ export {
   type WikiEventConfig,
 } from './nip54';
 export { publishWikiPage, type WikiPublishInput, type WikiPublishResult } from './publishPage';
+export {
+  forgetWikiPages,
+  type WikiPage,
+  wikiDTagOf,
+  wikiPageAt,
+  wikiPageOf,
+} from './wikiPageAt';

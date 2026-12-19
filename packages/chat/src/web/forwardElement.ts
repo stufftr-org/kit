@@ -1,9 +1,10 @@
 /**
- * <str-chat-forward>: the chats a message can be forwarded to. Fires `close` once it's sent.
- * Parts: `card`, `error`, `input`.
+ * <str-chat-forward>: the chats a message can be forwarded to; a chat that protects less than the
+ * message's own asks first. Fires `close` once it's sent. Parts: `card`, `error`, `input`.
  */
 
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/confirm-dialog';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { forwardMessages } from '../browser/forward';
@@ -32,6 +33,8 @@ export class StrChatForward extends StrElement {
   @state() _query = '';
   @state() _busy = false;
   @state() _error = '';
+  /** The less secure chat the user is asked about */
+  @state() _asking?: ConversationSummary;
 
   override async firstUpdated(): Promise<void> {
     this._list = (await this.chat?.list()) ?? [];
@@ -40,11 +43,22 @@ export class StrChatForward extends StrElement {
   /** Messages already forwarded, by the chat they went to: trying again sends only the rest */
   _sent = new Map<string, ReadonlySet<string>>();
 
-  async _forward({ conversation, level }: ConversationSummary): Promise<void> {
+  /** Forwards to `summary`'s chat; one that protects less asks first */
+  _choose(summary: ConversationSummary): void {
+    if (isAtLeast(summary.level, this.level)) void this._forward(summary);
+    else this._asking = summary;
+  }
+
+  _answer(yes: boolean): void {
+    const summary = this._asking;
+    this._asking = undefined;
+    if (yes && summary) void this._forward(summary);
+  }
+
+  async _forward({ conversation }: ConversationSummary): Promise<void> {
     const { chat, entry, entries, messages: m } = this;
     const list = entries?.length ? entries : entry ? [entry] : [];
     if (!chat || list.length === 0) return;
-    if (!isAtLeast(level, this.level) && !confirm(m.forwardLess)) return;
     this._busy = true;
     this._error = '';
     const { sent, result } = await forwardMessages(
@@ -93,12 +107,24 @@ export class StrChatForward extends StrElement {
           part="card"
           aria-label=${m.forwardTo(name)}
           ?disabled=${this._busy}
-          @click=${() => void this._forward(summary)}
+          @click=${() => this._choose(summary)}
         >
           ${avatar(name, conversationPicture(conversation, chat.pubkey))}
           <span>${name}<br /><span class="str-hint">${m.levels[level]}</span></span>
         </button>`;
-      })}`;
+      })}
+      ${
+        this._asking
+          ? html`<str-confirm-dialog
+              open
+              message=${m.forwardLess}
+              confirm-label=${m.forward}
+              cancel-label=${m.cancel}
+              @str-confirm=${() => this._answer(true)}
+              @str-cancel=${() => this._answer(false)}
+            ></str-confirm-dialog>`
+          : nothing
+      }`;
   }
 }
 

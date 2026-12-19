@@ -1,24 +1,25 @@
 // Share into a post: the app (plain JavaScript, stufftr's split modules from this site's root:
 // GitHub Pages, PR previews; elsewhere https://stufftr-org.github.io/kit/split/…).
 // - Post presets (@stufftr/posts, /web): a composer's setup under a name: its post type, the
-//   values filled in first and the composer's options (fixed and hidden fields, relays, "Upload
-//   later"…), picked here and when something is shared into the app; synced between the user's
-//   devices with the drafts (split/sync.js), or kept on this one. The options form is generated
-//   from the composer's attributes, so a new attribute shows up here by itself.
+//   values filled in first and StrPost's options (fixed fields, relays, "Upload later", parts
+//   left out…), picked here and when something is shared into the app; synced between the
+//   user's devices with the drafts (split/sync.js), or kept on this one. The options form is
+//   generated from StrPost's properties, so a new property shows up here by itself.
 // - Shares (@stufftr/pwa): the shared text and link go into the preset's fields, photos into
 //   its media field.
 import {
   addFilesToComposer,
   applyPreset,
-  composerOptionsFromForm,
-  composerOptionsManifest,
-  composerOptionsToForm,
   duplicatePreset,
-  fetchManifestByATag,
   knownPublicKey,
   newPreset,
   onSignInNeeded,
+  postOptionsFromForm,
+  postOptionsManifest,
+  postOptionsToForm,
   presetFromForm,
+  presetHiddenRequired,
+  presetPost,
   presetSyncPart,
   requestSignIn,
   STANDARD_KIND1_POST_MANIFEST,
@@ -57,10 +58,14 @@ const presets = settingsPresetStore(sync.settings);
 
 let current; // the preset in use (none: a plain note)
 let shared = {}; // what was shared last ({ text, url }), kept when the preset changes
+let values = {}; // the post's values as the user has them
+composer.addEventListener('str-state-change', (event) => {
+  values = event.detail.state.post ?? {};
+});
 
 function apply(preset) {
   current = preset;
-  applyPreset(composer, preset, shared);
+  void applyPreset(composer, preset, shared);
   for (const id of ['edit', 'duplicate', 'delete']) $(id).disabled = !preset;
 }
 
@@ -95,20 +100,18 @@ function parseManifest(text) {
     : { id: value };
 }
 
-/** The post type's manifest, to show its form (a published one is fetched) */
+/** The post type, to show its form (a published one is fetched) */
 async function postTypeOf(manifest) {
   if (!manifest) return STANDARD_KIND1_POST_MANIFEST;
-  if (manifest.json) return manifest.json;
-  return (await fetchManifestByATag(manifest.address ?? manifest.id).catch(() => undefined))
-    ?.manifest;
+  return presetPost(manifest).catch(() => undefined);
 }
 
 async function showForms(manifest, prefill, options) {
   const post = await postTypeOf(manifest);
   valuesForm.manifest = post;
   valuesForm.value = prefill ?? {};
-  optionsForm.manifest = composerOptionsManifest(post);
-  optionsForm.value = composerOptionsToForm(options ?? {});
+  optionsForm.manifest = postOptionsManifest(post);
+  optionsForm.value = postOptionsToForm(options ?? {});
 }
 
 let editing;
@@ -124,7 +127,7 @@ async function openDialog(preset) {
 // Another post type: its form, keeping the values and options entered so far
 $('p-manifest').addEventListener('change', async () => {
   try {
-    const options = composerOptionsFromForm(optionsForm.value);
+    const options = postOptionsFromForm(optionsForm.value);
     await showForms(parseManifest($('p-manifest').value), valuesForm.value, options);
     $('p-error').hidden = true;
   } catch (e) {
@@ -145,11 +148,14 @@ $('preset-form').addEventListener('submit', async (event) => {
       name: $('p-name').value.trim(),
       manifest: parseManifest($('p-manifest').value),
       composer: {
-        ...composerOptionsFromForm(optionsForm.value),
+        ...postOptionsFromForm(optionsForm.value),
         ...(Object.keys(prefill).length ? { prefill } : {}),
       },
     };
     if (!preset.manifest) delete preset.manifest;
+    // A required field hidden with no value can't be filled in later (Q22 on #698)
+    const unfilled = presetHiddenRequired(valuesForm.manifest, preset.composer);
+    if (unfilled.length) throw new Error(`Give ${unfilled.join(', ')} a value, or don't hide it`);
     const valid = validatePreset(preset);
     if (!valid.success) throw valid.error;
     const saved = await presets.put(valid.data);
@@ -170,22 +176,38 @@ $('duplicate').addEventListener(
   'click',
   () => current && void openDialog(duplicatePreset(current, `${current.name} (copy)`))
 );
-$('delete').addEventListener('click', async () => {
-  if (!current || !confirm(`Delete the preset “${current.name}”?`)) return;
-  await presets.remove(current.id);
+// Deleting asks first, about the preset chosen when Delete was clicked
+let deleting;
+$('delete').addEventListener('click', () => {
+  if (!current) return;
+  deleting = current;
+  const ask = $('delete-preset');
+  ask.message = `Delete the preset “${current.name}”?`;
+  ask.showModal();
+});
+$('delete-preset').addEventListener('str-confirm', async () => {
+  const preset = deleting;
+  deleting = undefined;
+  $('delete-preset').close();
+  if (!preset) return;
+  await presets.remove(preset.id);
   await showPresets('');
   apply(undefined);
 });
+$('delete-preset').addEventListener('str-cancel', () => {
+  deleting = undefined;
+});
 // The form as it is (without what was shared: it changes each time), with the preset's options
 $('save-as').addEventListener('click', () => {
-  const json = current?.manifest?.json;
   const { prefill: _prefill, ...options } = current?.composer ?? {};
-  void openDialog(
-    presetFromForm(current ? `${current.name} (copy)` : 'My preset', composer.formData, {
-      manifest: current?.manifest,
-      composer: options,
-      skip: Object.keys(sharedFormData(json, shared)),
-    })
+  void postTypeOf(current?.manifest).then((post) =>
+    openDialog(
+      presetFromForm(current ? `${current.name} (copy)` : 'My preset', values, {
+        manifest: current?.manifest,
+        composer: options,
+        skip: Object.keys(sharedFormData(post, shared)),
+      })
+    )
   );
 });
 

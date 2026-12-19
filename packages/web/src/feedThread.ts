@@ -2,6 +2,7 @@
  * One post of <str-post-feed> with its reactions, actions, reply composer and replies.
  */
 
+import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { type FeedThread, type ReplyTarget, summarizeReactionsWithAuthors } from '@stufftr/posts';
 import { strExportParts } from '@stufftr/ui';
@@ -11,8 +12,17 @@ import { isReplyComposerOpen, renderReplies } from './feedComments';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 
+/** `hideParts` without the ⋯ menu */
+// The reply box leaves out its menu and the reply context, which the thread shows (Q21)
+const MENU = ['menu', 'reply'];
+
+/** The post type of a comment: a kind 1 note, registered so `StrPost` finds it by id */
+const COMMENT_TYPE = kindPostType(1).id;
+
 export interface FeedThreadContext {
   manifest?: NostrPostManifest;
+  /** Where the feed reads from: its posts' post types and linked events are loaded there too */
+  relays?: string[];
   commentManifest?: NostrPostManifest;
   excludeFields?: string[];
   editable?: boolean;
@@ -51,51 +61,43 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
 
   return html`
     <div class="event-item">
-      <str-post-view
+      <str-post-form
         exportparts=${strExportParts}
+        .mode=${'view'}
         .event=${thread.root}
-        .manifest=${ctx.manifest}
+        .relays=${ctx.relays}
         .interactionEvents=${thread.replies}
-        .excludeFields=${ctx.excludeFields}
+        .hideFields=${ctx.excludeFields}
         ?editable=${ctx.editable}
-        .showKind=${ctx.showKind}
-        .showTags=${ctx.showTags}
+        .showKind=${Boolean(ctx.showKind)}
+        .showTags=${Boolean(ctx.showTags)}
         .trustedEditors=${ctx.trustedEditors}
-        ?hide-menu=${ctx.hideMenu}
+        .hideParts=${ctx.hideMenu ? MENU : undefined}
         .menuMessages=${ctx.menuMessages}
-      ></str-post-view>
+      ></str-post-form>
       ${renderReactionSummary(reactionSummaryWithAuthors)}
       ${ctx.renderEventActions(thread.root, thread.root)}
       ${
         isReplyComposerVisible
           ? html`
             <div class="reply-composer">
-              <str-post-composer
-                auto-publish
-                hide-header
+              <str-post-form
+                .mode=${'compose'}
+                .postType=${ctx.commentManifest?.id ?? COMMENT_TYPE}
+                .replyTo=${ctx.activeReplyTarget}
+                .relays=${ctx.relays}
                 .schedule=${false}
-                .messages=${ctx.sendComment ? { submit: ctx.sendComment } : undefined}
-                .manifest=${ctx.commentManifest}
-                .excludeFields=${ctx.excludeFields}
-                .replyToEventId=${ctx.activeReplyTarget?.replyToEventId}
-                .replyToPubkey=${ctx.activeReplyTarget?.replyToPubkey}
-                .rootEventId=${ctx.activeReplyTarget?.rootEventId}
-                .rootPubkey=${ctx.activeReplyTarget?.rootPubkey}
-                .rootAddress=${ctx.activeReplyTarget?.rootAddress}
+                .drafts=${false}
+                .hideParts=${MENU}
+                .messages=${ctx.sendComment ? { publish: ctx.sendComment } : {}}
+                .hideFields=${ctx.excludeFields}
                 @str-post-published=${ctx.onCommentPublished}
-              ></str-post-composer>
+              ></str-post-form>
             </div>
           `
           : ''
       }
-      ${renderReplies(
-        thread.root,
-        thread.replies,
-        ctx.commentManifest,
-        ctx.excludeFields,
-        ctx.renderEventActions,
-        ctx
-      )}
+      ${renderReplies(thread.root, thread.replies, ctx.excludeFields, ctx.renderEventActions, ctx)}
     </div>
   `;
 };

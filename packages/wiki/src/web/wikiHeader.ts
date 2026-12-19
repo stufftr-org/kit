@@ -1,0 +1,57 @@
+/**
+ * <str-wiki-header> (`StrWikiHeader`, #698): a wiki page's heading, placed in its post type's spec:
+ * its title, how many people wrote its versions (or who wrote the one shown), the controls plugins
+ * add for its type (actions at `event-header`, e.g. Save to a list) and its "⋯" menu
+ * (`<str-post-menu>` of `@stufftr/web`, which the app loads; without it no menu shows).
+ * Props: `address` (`/host/event/address`), `relays`, `hideMenu`. Parts: `header`, `title`, `badge`.
+ */
+
+import { actionsFor } from '@stufftr/plugins/actions';
+import { html, nothing } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
+import { WIKI_KIND } from '../nip54';
+import { countContributors } from '../resolver';
+import { WikiPagePart } from './wikiPagePart';
+
+@customElement('str-wiki-header')
+export class StrWikiHeader extends WikiPagePart {
+  /** Leaves out the "⋯" menu */
+  @property({ type: Boolean, attribute: 'hide-menu' }) hideMenu = false;
+
+  _actions() {
+    const shown = this._page?.shown;
+    const dTag = shown?.tags.find((t) => t[0] === 'd')?.[1];
+    const manifest = this._found?.manifest;
+    if (!shown || !dTag || !manifest) return nothing;
+    const target = `${WIKI_KIND}:${shown.pubkey}:${dTag}`;
+    return actionsFor('event-header', manifest).flatMap((action) => {
+      if (!action.tagName) return [];
+      const tag = unsafeStatic(action.tagName);
+      return staticHtml`<${tag} .target=${target} .manifest=${manifest}></${tag}>`;
+    });
+  }
+
+  override render() {
+    const page = this._page;
+    if (page === undefined) return html`<p class="str-hint">${this._m.loading}</p>`;
+    if (!page?.shown) return html`<p class="str-hint">${this._m.notFound}</p>`;
+    const { shown, events } = page;
+    const title =
+      shown.tags.find((t) => t[0] === 'title')?.[1] ??
+      shown.tags.find((t) => t[0] === 'd')?.[1] ??
+      '';
+    return html`<header class="wiki-header" part="header">
+      <h2 part="title">${title}</h2>
+      <span class="str-badge" part="badge">${this._m.contributors(countContributors(events))}</span>
+      ${this._actions()}
+      ${this.hideMenu || !shown.sig ? nothing : html`<str-post-menu .event=${shown}></str-post-menu>`}
+    </header>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-wiki-header': StrWikiHeader;
+  }
+}

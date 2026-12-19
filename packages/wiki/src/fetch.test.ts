@@ -63,7 +63,7 @@ describe('checkEntitySlug', () => {
   const manifest = {
     id: 'musician',
     version: '1',
-    wikiConfig: { dTagTemplate: '{title}-(musician)' },
+    dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' },
     fields: [],
   } as never;
 

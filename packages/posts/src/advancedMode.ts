@@ -3,9 +3,9 @@
  *
  * In normal mode a manifest may only publish the allowed kinds, and no custom `d` tag on 30078
  * (`kindPolicy`). Advanced mode lifts both, for people who build manifests. It is a setting of
- * this device (`localStorage`, `stufftr:advanced-mode`), so every composer on the site follows it;
- * an app can also turn it on for one composer (its `advanced` property). Without `localStorage`
- * (a server, a test) it is off.
+ * this device (`localStorage`, `stufftr:advanced-mode`), so every `StrPost` on the site follows it.
+ * Only the user turns it on: a page or a preset (data) can't, since it lifts a safety check (Q22 on
+ * #698). Without `localStorage` (a server, a test) it is off.
  */
 
 const KEY = 'stufftr:advanced-mode';

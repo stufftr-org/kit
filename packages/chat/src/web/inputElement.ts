@@ -2,14 +2,21 @@
  * <str-chat-input>: writes a message from the chat's form (`ChatForm`): text with mentions of the
  * chat's people, photos and files kept until Send, values of field plugins, and the reply or edit
  * it's for. Fires `chat-send` (`{ draft }`, or `{ text, files }`), `chat-text` (the draft text as
- * it changes) and `chat-cancel` (reply or edit given up). Parts: `input`, `button`, `hint`, `chip`.
+ * it changes) and `chat-cancel` (reply or edit given up). Parts: `input`, `button`, `hint`, `chip`,
+ * `menu` (the people matching an `@`).
+ *
+ * Keys: while people match a name typed after `@` (`<str-search-list>`), ↑/↓ move through them,
+ * Enter picks one and Escape closes the list; otherwise ↑/↓ move through the chat's messages
+ * (`chat-nav`) and Enter sends.
  */
 
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/menu-button';
+import '@stufftr/ui/web/search-list';
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fetchProfiles } from '@stufftr/signer';
+import type { SearchListPick } from '@stufftr/ui/web/search-list';
 import '@stufftr/plugin-markdown/web/wysiwyg';
 import type { StrMarkdownWysiwyg } from '@stufftr/plugin-markdown/web/wysiwyg';
 import { type MediaPluginConfig, maxFiles } from '@stufftr/plugin-media';
@@ -37,6 +44,12 @@ import { loadPlugin } from './plugins';
 
 /** The name being typed after an `@` at the cursor */
 const typedName = (text: string): string | undefined => /(?:^|\s)@([^\s@]*)$/.exec(text)?.[1];
+
+/** The text box's id: the list of matches refers to it */
+const TEXT_ID = 'text';
+
+/** Keys the list of matches handles while it shows */
+const LIST_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Enter', 'Escape']);
 
 const hasKeyboard = (): boolean => matchMedia('(hover: hover)').matches;
 
@@ -83,6 +96,8 @@ export class StrChatInput extends StrElement {
   @state() _fileError = '';
   /** Photos and files to send with the message (their local URLs, `deferFile`) */
   @state() _staged: readonly string[] = [];
+  /** The text when Escape closed the list of matches: it stays closed until the text changes */
+  @state() _dismissed?: string;
   /** The text box: formatted as it's typed when the text field writes Markdown, else plain */
   @query('.text') _box?: HTMLTextAreaElement | StrMarkdownWysiwyg;
 
@@ -143,7 +158,9 @@ export class StrChatInput extends StrElement {
   }
 
   _onKey(e: KeyboardEvent): void {
-    if (e.isComposing || !hasKeyboard()) return;
+    if (e.isComposing || e.defaultPrevented || !hasKeyboard()) return;
+    // The list of matches has them (it may see them after this handler)
+    if (LIST_KEYS.has(e.key) && this._found().length > 0) return;
     if (this._navKey(e)) {
       e.preventDefault();
       return;
@@ -201,27 +218,33 @@ export class StrChatInput extends StrElement {
     this._box?.focus();
   }
 
-  _matches() {
+  /** The people whose names match the one typed after `@`, while the list of them shows */
+  _found(): readonly string[] {
     const typed = this.mentions ? typedName(this.text) : undefined;
-    if (typed === undefined) return nothing;
-    const found = this.people
+    if (typed === undefined || this.text === this._dismissed) return [];
+    return this.people
       .filter((p) => nameOf(p).toLowerCase().includes(typed.toLowerCase()))
       .slice(0, 6);
-    return found.length === 0
-      ? nothing
-      : html`<div class="matches">
-          ${found.map(
-            (p) =>
-              html`<button
-                type="button"
-                class="str-chip"
-                part="chip"
-                @click=${() => this._mention(p, typed)}
-              >
-                @${nameOf(p)}
-              </button>`
-          )}
-        </div>`;
+  }
+
+  _onPick(e: CustomEvent<SearchListPick>): void {
+    const typed = typedName(this.text);
+    if (typed !== undefined) this._mention(e.detail.item.id, typed);
+  }
+
+  _matches() {
+    const found = this._found();
+    return html`<str-search-list
+      class="matches"
+      part="menu"
+      for=${TEXT_ID}
+      ?open=${found.length > 0}
+      .items=${found.map((p) => ({ id: p, label: `@${nameOf(p)}` }))}
+      @str-search-list-pick=${this._onPick}
+      @str-search-list-close=${() => {
+        this._dismissed = this.text;
+      }}
+    ></str-search-list>`;
   }
 
   _textBox() {
@@ -231,6 +254,7 @@ export class StrChatInput extends StrElement {
     const onPaste = (e: ClipboardEvent) => this._onPaste(e);
     return writesMarkdown(this.form)
       ? html`<str-markdown-wysiwyg
+          id=${TEXT_ID}
           class="text"
           exportparts="input"
           .placeholder=${m.placeholder}
@@ -241,6 +265,7 @@ export class StrChatInput extends StrElement {
           @paste=${onPaste}
         ></str-markdown-wysiwyg>`
       : html`<textarea
+          id=${TEXT_ID}
           class="text str-input"
           part="input"
           rows="1"

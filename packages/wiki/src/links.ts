@@ -1,40 +1,31 @@
-import { matchFieldOption } from '@stufftr/manifest/enumOptions';
-import { templateText } from '@stufftr/manifest/template';
+import { altValue } from '@stufftr/manifest/altValue';
+import { storedKey, type TemplateMode, templateText } from '@stufftr/manifest/template';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import type { ExternalIdLink } from './externalIds';
 import type { WikiLinkTemplate, WikiManifest } from './types';
 
 const encode = (value: string): string => encodeURIComponent(value).replace(/%3A/gi, ':');
 
-/** `{fieldId.key}`: a key of the option selected in an enum field, e.g. its `code` */
-function optionKeyValue(
-  name: string,
-  formData: Record<string, unknown>,
-  fields: PostField[]
-): string | undefined {
-  const dot = name.indexOf('.');
-  const field = fields.find((f) => f.id === name.slice(0, dot));
-  const value = formData[name.slice(0, dot)];
-  if (!field || typeof value !== 'string') return undefined;
-  return matchFieldOption(field, value)?.[name.slice(dot + 1)] || undefined;
-}
-
 /**
- * A placeholder's value: `i:<namespace>` from the `i` tags, `fieldId.key` from
- * the selected enum option, otherwise a field of `formData`
+ * A placeholder's value: `i:<namespace>` from the `i` tags, `fieldId.key` a stored key (the
+ * selected enum option's), otherwise a field of `formData`, as stored or (`text`) readably
  */
 function placeholderValue(
   name: string,
   tags: string[][],
   formData: Record<string, unknown>,
-  fields: PostField[]
+  fields: PostField[],
+  mode: TemplateMode
 ): string | undefined {
   if (name.startsWith('i:')) {
     const prefix = `${name.slice(2)}:`;
     return tags.find((t) => t[0] === 'i' && t[1]?.startsWith(prefix))?.[1]?.slice(prefix.length);
   }
-  if (name.includes('.')) return optionKeyValue(name, formData, fields);
-  return templateText(formData[name]) || undefined;
+  if (name.includes('.')) return storedKey(name, formData, fields);
+  const field = fields.find((f) => f.id === name);
+  const text =
+    mode === 'text' && field ? altValue(field, formData[name]) : templateText(formData[name]);
+  return text || undefined;
 }
 
 /** The link a template gives for an entity, if its condition holds and every placeholder has a value */
@@ -49,8 +40,8 @@ export function linkFromTemplate(
     return undefined;
   }
   let missing = false;
-  const url = template.url.replace(/\{([^}]+)\}/g, (_, name: string) => {
-    const value = placeholderValue(name.trim(), tags, formData, fields);
+  const url = template.url.pattern.replace(/\{([^}]+)\}/g, (_, name: string) => {
+    const value = placeholderValue(name.trim(), tags, formData, fields, template.url.mode);
     if (value === undefined) missing = true;
     return encode(value ?? '');
   });

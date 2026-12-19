@@ -9,6 +9,7 @@ import { type Deployment, type DeployStep, deploySite, SITE_EXISTS } from '@stuf
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/copy';
+import '@stufftr/ui/web/segmented';
 import '@stufftr/web';
 import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -279,17 +280,6 @@ export class NostrPostEmbed extends StrElement {
 
   override render() {
     const m = this._m;
-    const tab = (name: 'snippet' | 'page') => html`<button
-      type="button"
-      class="str-segment"
-      part="button"
-      aria-pressed=${this._tab === name}
-      @click=${() => {
-        this._tab = name;
-      }}
-    >
-      ${m[name]}
-    </button>`;
     return html`<div class="body" part="container">
       ${
         this.event
@@ -314,7 +304,14 @@ export class NostrPostEmbed extends StrElement {
       <fieldset class="group">
         ${this._switch('signIn')} ${this._switch('offline')} ${this._switch('sync')}
       </fieldset>
-      <div class="str-segmented" role="group">${tab('snippet')} ${tab('page')}</div>
+      <str-segmented
+        exportparts="button"
+        .options=${[{ value: 'snippet', label: m.snippet }, { value: 'page', label: m.page }]}
+        value=${this._tab}
+        @str-segmented-change=${(e: CustomEvent<{ value: string }>) => {
+          this._tab = e.detail.value === 'page' ? 'page' : 'snippet';
+        }}
+      ></str-segmented>
       ${this._tab === 'snippet' ? this._renderSnippet() : this._renderPage()}
       ${
         this.preview

@@ -22,17 +22,9 @@ import { uploadPrepared } from './browser/uploadLater';
 // The outbox uploads files prepared to upload later (`prepareUploadLater`)
 registerOutboxJobs({ upload: uploadPrepared });
 
-// A page section's `gallery` view (`sections` of a manifest)
-registerView({
-  id: 'str-media-gallery',
-  target: { section: 'gallery' },
-  tagName: 'str-media-gallery',
-});
-
 import { mediaTextActions } from './browser/textActions';
 import { registerAction } from '@stufftr/plugins/actions';
 import { registerField } from '@stufftr/plugins/fields';
-import { registerView } from '@stufftr/plugins/views';
 
 // Register the plugin with its web component tag names, and its field actions
 registerField({

@@ -17,10 +17,12 @@ import type {
   FormData as NostrFormData,
   NostrPostManifest,
 } from '@stufftr/manifest/types';
+import { publishedFormData } from '@stufftr/manifest/visibility';
 import { getAction } from '@stufftr/plugins/actions';
 import { publishBlockers, waitForPublishBlockers } from '@stufftr/plugins/activity';
 import { prepareFormData } from '@stufftr/plugins/attached';
 import { getField } from '@stufftr/plugins/fields';
+import { publishByKind } from '@stufftr/plugins/kindPublishers';
 import { runAfterPublish, runBeforePublish } from '@stufftr/plugins/publish';
 import { requestSignIn } from '@stufftr/plugins/signIn';
 import {
@@ -144,7 +146,7 @@ export const validateAndCoordinate = (
     return { validationError: { type: 'manifest', message: `Invalid manifest: ${where}` } };
   }
 
-  const enrichedData = prepareFormData(manifest, formData);
+  const enrichedData = publishedFormData(manifest, prepareFormData(manifest, formData));
 
   const pluginErrors = validateWithPlugins(manifest, enrichedData, opts.selectedFormatId);
   if (Object.keys(pluginErrors).length > 0) {
@@ -257,7 +259,7 @@ export const bundleSigningOrder = (events: readonly BundleEvent[]): BundleEvent[
 /**
  * An event of a bundle (e.g. the kind-30078 copy of a note) linked to the bundle's first event:
  * `["e", <id>]` without a NIP-10 marker, and never on a note, so no client shows it as a reply.
- * `<str-post-view>` finds an event's copies by it (`#e`)
+ * `StrPost`'s card finds an event's copies by it (`#e`)
  */
 export const linkToPrimary = (event: BundleEvent, primaryEventId: string): BundleEvent =>
   event.kind === 1 ? event : { ...event, tags: [...event.tags, ['e', primaryEventId]] };
@@ -297,6 +299,8 @@ export const signAndPublishBundle = async (
   options: { advanced?: boolean } = {}
 ): Promise<SignedEvent[]> => {
   checkPublishOutput(bundle, options);
+  // A format without kinds: nothing to sign, no relays to look up
+  if (bundle.events.length === 0) return [];
   const resolvedRelays = relays ?? (await getUserRelays());
   const signedEvents: SignedEvent[] = [];
   let primaryEventId: string | undefined;
@@ -402,7 +406,17 @@ export const publishWithHooks = async (
   const outcome = input.coordinate(before.formData);
   if ('validationError' in outcome) throw new Error('The post is invalid after publish hooks');
   input.onStep(m.stepPublish);
-  const events = await signAndPublishBundle(withTags(outcome.bundle, before.tags), input.relays, {
+  // Each event's kind publisher adjusts it or adds events (a wiki page's content; Q20 on #698)
+  const tagged = withTags(outcome.bundle, before.tags);
+  const bundle = {
+    ...tagged,
+    events: await publishByKind(tagged.events, {
+      post: input.manifest,
+      values: before.formData,
+      pubkey: input.pubkey,
+    }),
+  };
+  const events = await signAndPublishBundle(bundle, input.relays, {
     advanced: input.advanced === true,
   });
   input.onStep(m.stepAfterPublish);

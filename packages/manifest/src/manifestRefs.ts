@@ -1,6 +1,6 @@
 /**
- * References from one manifest to another: `extends`, a field's `input.wikiEntity` and
- * `input.entityManifest`, a section's `add.manifest` (#651).
+ * References from a post to other manifests: a field's `input.wikiEntity` and
+ * `input.entityManifest` (#651).
  *
  * A reference is a published manifest's `30078:<pubkey>:stufftr:<id>` address (pinned to its
  * author) or a bare id. A bare id stays allowed: lookups try the referencing manifest's author
@@ -30,20 +30,10 @@ export function manifestRefs(manifest: NostrPostManifest): ManifestRef[] {
   const add = (value: unknown, path: string) => {
     if (typeof value === 'string') refs.push({ ref: value, path });
   };
-  const parents = manifest.extends;
-  if (Array.isArray(parents)) {
-    parents.forEach((ref, i) => {
-      add(ref, `/extends/${i}`);
-    });
-  } else add(parents, '/extends');
   asList(manifest.fields).forEach((field, i) => {
     const input = (field as { input?: Record<string, unknown> } | undefined)?.input;
     add(input?.wikiEntity, `/fields/${i}/input/wikiEntity`);
     add(input?.entityManifest, `/fields/${i}/input/entityManifest`);
-  });
-  asList(manifest.view?.sections).forEach((section, i) => {
-    const sectionAdd = (section as { add?: { manifest?: unknown } } | undefined)?.add;
-    add(sectionAdd?.manifest, `/view/sections/${i}/add/manifest`);
   });
   return refs;
 }
@@ -58,3 +48,30 @@ export const bareRefIssues = (manifest: NostrPostManifest) =>
       path,
       detail: ref,
     }));
+
+/** An element's action bindings, as a spec writes them: one, or a list, per event */
+type Bindings = Record<string, unknown>;
+
+/**
+ * A warning for each "Add" naming its post type by bare id (`composeLinked`'s `params.manifest`,
+ * #698; format 2 warned at a section's `add.manifest` the same way), at its JSON pointer
+ */
+export function composeLinkedRefIssues(
+  spec: { elements: Readonly<Record<string, unknown>> },
+  base: string
+) {
+  return Object.entries(spec.elements).flatMap(([id, element]) =>
+    Object.entries((element as { on?: Bindings } | undefined)?.on ?? {}).flatMap(
+      ([event, written]) => {
+        const list = Array.isArray(written);
+        return [written].flat().flatMap((binding, i) => {
+          const { action, params } = (binding ?? {}) as { action?: unknown; params?: Bindings };
+          const ref = params?.manifest;
+          if (action !== 'composeLinked' || typeof ref !== 'string' || !isBareRef(ref)) return [];
+          const at = `${base}/${id}/on/${event}${list ? `/${i}` : ''}/params/manifest`;
+          return [{ severity: 'warning' as const, code: 'bare-ref', path: at, detail: ref }];
+        });
+      }
+    )
+  );
+}

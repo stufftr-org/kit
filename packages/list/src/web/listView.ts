@@ -3,7 +3,7 @@
  *
  * Shows a list (`address`: `30003:<pubkey>:<d-tag>` or `10003:<pubkey>:`), or without it
  * the signed-in user's lists, with the title of each item. The owner can remove items
- * and delete sets.
+ * and delete sets (asked first, in a `<str-confirm-dialog>`).
  *
  * Dispatches 'str-list-item-select' with { detail: { item, list, title } } when an item is
  * clicked (the app decides what opening it means), and 'str-list-change' with
@@ -12,6 +12,7 @@
 
 import { getPublicKey, hasNostrSigner } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/confirm-dialog';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { fetchItemTitles } from '../itemTitles';
@@ -36,6 +37,8 @@ export class StrListView extends StrElement {
   @state() _me = '';
   @state() _busy = false;
   @state() _error = '';
+  /** The list the user is asked to delete */
+  @state() _deleting?: BookmarkList;
 
   get _m(): ListMessages {
     return { ...DEFAULT_LIST_MESSAGES, ...this.messages };
@@ -88,8 +91,11 @@ export class StrListView extends StrElement {
     else this._error = this._m.failed(result.error.message);
   }
 
-  async _delete(list: BookmarkList): Promise<void> {
-    if (!confirm(this._m.confirmDelete(listTitle(list, this._m)))) return;
+  /** Deletes `_deleting`, which the user confirmed */
+  async _delete(): Promise<void> {
+    const list = this._deleting;
+    this._deleting = undefined;
+    if (!list) return;
     this._busy = true;
     const result = await deleteList(list, { relays: this.relays });
     this._busy = false;
@@ -117,7 +123,9 @@ export class StrListView extends StrElement {
           <span class="count str-badge" part="badge">${m.itemCount(list.items.length)}</span>
           ${
             own && list.kind === BOOKMARK_SET_KIND
-              ? html`<button class="str-button str-text str-small str-danger" part="button" ?disabled=${this._busy} @click=${() => this._delete(list)}>
+              ? html`<button class="str-button str-text str-small str-danger" part="button" ?disabled=${this._busy} @click=${() => {
+                  this._deleting = list;
+                }}>
                   ${m.deleteList}
                 </button>`
               : nothing
@@ -164,7 +172,25 @@ export class StrListView extends StrElement {
     return html`
       ${this._error ? html`<div class="str-message str-error" part="error">${this._error}</div>` : nothing}
       ${shown.length === 0 ? html`<div class="str-hint">${m.noLists}</div>` : shown.map((l) => this._renderList(l))}
+      ${this._renderAsk()}
     `;
+  }
+
+  _renderAsk() {
+    const list = this._deleting;
+    if (!list) return nothing;
+    const m = this._m;
+    return html`<str-confirm-dialog
+      open
+      variant="danger"
+      message=${m.confirmDelete(listTitle(list, m))}
+      confirm-label=${m.deleteList}
+      cancel-label=${m.cancel}
+      @str-confirm=${() => void this._delete()}
+      @str-cancel=${() => {
+        this._deleting = undefined;
+      }}
+    ></str-confirm-dialog>`;
   }
 }
 

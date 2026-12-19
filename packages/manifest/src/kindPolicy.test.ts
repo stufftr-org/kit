@@ -5,7 +5,6 @@ import type { NostrPostManifest } from './types';
 
 const manifest = (kind: number, extra: Partial<NostrPostManifest['fields'][number]> = {}) =>
   ({
-    format: 2,
     id: 'm',
     version: '1',
     publishFormats: [{ id: 'default', label: 'Default', kinds: [kind], default: true }],

@@ -1,5 +1,5 @@
 /**
- * @stufftr/cdn - wiki: NIP-54 wiki pages (<str-wiki-view>, <str-wiki-composer>), the
+ * @stufftr/cdn - wiki: NIP-54 wiki pages (<str-wiki-page> and the page's parts), the
  * wiki entity picker and venues (the venue hub).
  */
 
@@ -54,6 +54,7 @@ export {
   normalizeDTag,
   // A value linking a wiki page (a section's "Add")
   pageLinkValue,
+  STANDARD_WIKI_ENVELOPE,
   STANDARD_WIKI_MANIFEST,
   unmappedTableRows,
   WIKI_KIND,

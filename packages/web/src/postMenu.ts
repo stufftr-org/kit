@@ -3,7 +3,7 @@
  *
  * A post's "⋯" menu (also a composer's, with only packages' items): copy the author's npub, the post's naddr or nevent (with the relays it was
  * found on) and its JSON, or open the raw-data panel (`rawEventData`, `@stufftr/posts`).
- * <str-post-view> shows it in every post's header; `hide-menu` there turns it off. A post in
+ * `StrPost`'s card shows it in every post's header; `hideParts` with `menu` turns it off. A post in
  * the test-mode log also gets "Publish for real", which opens <str-dry-run-publish>. Packages
  * add items of their own (`registerAction` at `event-menu`); "On this device" is one.
  * `no-<id>` on the menu or anything around it leaves an item out (`no-embed`, `no-local`).
@@ -13,12 +13,14 @@ import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { type RawEventData, rawEventData } from '@stufftr/posts';
 import { DRY_RUN_CHANGE_EVENT, getDryRunEntries, type SignedEvent } from '@stufftr/signer';
 import { isWithin, StrElement, strStyles } from '@stufftr/ui/web';
+import { copyText as copyToClipboard } from '@stufftr/ui/web/copy';
 import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { ref } from 'lit/directives/ref.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import '@stufftr/ui/web/dialog';
 import type { StrDialog } from '@stufftr/ui/web/dialog';
+import '@stufftr/ui/web/menu-button';
 import './dryRunPublish';
 import './localMenuItem';
 import { type Action, actionsAt } from '@stufftr/plugins/actions';
@@ -75,7 +77,6 @@ export class NostrPostMenu extends StrElement {
   @property({ type: Object, attribute: false })
   publishMessages: Partial<DryRunPublishMessages> = {};
 
-  @state() _open = false;
   @state() _copied?: { target: CopyTarget; ok: boolean };
   /** Whether the post is in the test-mode log */
   @state() _logged = false;
@@ -96,19 +97,12 @@ export class NostrPostMenu extends StrElement {
     if (changed.has('event')) this._onDryRunChange();
   }
 
-  /** Closes the menu on a click outside it */
-  _onDocumentClick = (event: MouseEvent) => {
-    if (!event.composedPath().includes(this)) this._open = false;
-  };
-
   override connectedCallback(): void {
     super.connectedCallback();
-    document.addEventListener('click', this._onDocumentClick);
     window.addEventListener(DRY_RUN_CHANGE_EVENT, this._onDryRunChange);
   }
 
   override disconnectedCallback(): void {
-    document.removeEventListener('click', this._onDocumentClick);
     window.removeEventListener(DRY_RUN_CHANGE_EVENT, this._onDryRunChange);
     super.disconnectedCallback();
   }
@@ -123,19 +117,15 @@ export class NostrPostMenu extends StrElement {
 
   async _copy(target: CopyTarget): Promise<void> {
     if (!this.event) return;
-    const ok = await navigator.clipboard
-      ?.writeText(copyText(this._raw(this.event), target))
-      .then(() => true)
-      .catch(() => false);
-    this._copied = { target, ok: ok ?? false };
+    const ok = await copyToClipboard(copyText(this._raw(this.event), target));
+    this._copied = { target, ok };
     setTimeout(() => {
       if (this._copied?.target === target) this._copied = undefined;
     }, 1500);
   }
 
-  _toggle(): void {
-    this._open = !this._open;
-    if (!this._open) return;
+  /** The menu opened: the packages' items' numbers */
+  _onOpen(): void {
     for (const { id, count } of actionsAt('event-menu')) {
       void count?.().then(
         (n) => {
@@ -147,7 +137,6 @@ export class NostrPostMenu extends StrElement {
   }
 
   async _showItem(item: Action): Promise<void> {
-    this._open = false;
     await item.load?.();
     this._item = item;
   }
@@ -162,7 +151,6 @@ export class NostrPostMenu extends StrElement {
   }
 
   _showRaw(): void {
-    this._open = false;
     this._dialog?.showModal();
   }
 
@@ -172,39 +160,28 @@ export class NostrPostMenu extends StrElement {
     const m = this._messages;
     const raw = event && this._raw(event);
     return html`
-      <button
-        type="button"
-        class="str-icon-button"
-        part="button"
-        aria-label=${m.menu}
-        title=${m.menu}
-        aria-haspopup="menu"
-        aria-expanded=${this._open ? 'true' : 'false'}
-        @click=${() => this._toggle()}
+      <str-menu-button
+        exportparts="button, menu"
+        label=${m.menu}
+        @str-open=${() => this._onOpen()}
       >
-        ⋯
-      </button>
-      ${
-        this._open
-          ? renderMenuItems({
-              raw,
-              messages: m,
-              copied: this._copied,
-              onCopy: (target) => void this._copy(target),
-              onRaw: () => this._showRaw(),
-              items: this._items(),
-              onItem: (item) => void this._showItem(item),
-              counts: this._counts,
-              onPublish: this._logged
-                ? () => {
-                    this._open = false;
-                    this._publishOpen = true;
-                    this._publishDialog?.showModal();
-                  }
-                : undefined,
-            })
-          : nothing
-      }
+        ${renderMenuItems({
+          raw,
+          messages: m,
+          copied: this._copied,
+          onCopy: (target) => void this._copy(target),
+          onRaw: () => this._showRaw(),
+          items: this._items(),
+          onItem: (item) => void this._showItem(item),
+          counts: this._counts,
+          onPublish: this._logged
+            ? () => {
+                this._publishOpen = true;
+                this._publishDialog?.showModal();
+              }
+            : undefined,
+        })}
+      </str-menu-button>
       <str-dialog
         class="publish-dialog"
         exportparts="dialog, header, button"

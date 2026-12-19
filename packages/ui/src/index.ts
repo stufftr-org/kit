@@ -11,12 +11,64 @@ export {
   isDarkScheme,
   parseColorScheme,
 } from './colorScheme';
+export {
+  type Keeper,
+  type KeepReach,
+  type KeepResult,
+  type KeepStorage,
+  keeperOf,
+  keeperTargets,
+  LOCAL_KEEP_PREFIX,
+  LOCAL_KEEPER,
+  localKeeper,
+  onKeepersChange,
+  readKept,
+  registerKeeper,
+  writeKept,
+  writeKeptAll,
+} from './keep';
+export {
+  askKeep,
+  clearKeepChoices,
+  hasKeepPrompt,
+  KEEP_CHOICES_KEY,
+  KEEP_TARGETS,
+  type KeepAnswer,
+  type KeepChoice,
+  type KeepConsentQuestion,
+  type KeepMoveQuestion,
+  type KeepPrompt,
+  type KeepQuestion,
+  type KeepTarget,
+  keepChoiceOf,
+  keepChoices,
+  keepPlace,
+  keepReach,
+  knownKeepPlace,
+  onKeepChoicesChange,
+  readKeptValue,
+  setKeepChoice,
+  setKeepPrompt,
+  shareKept,
+  UNAVAILABLE_KEEP_TARGETS,
+  writeKeptValue,
+} from './keepConsent';
 export { iconSvg, NP_ICON_VIEW_BOX, type StrIconName, strIcons } from './icons';
 export { strClass, strExportParts, strModifier, type StrPart, strPart } from './names';
+export { getLocale, onLocaleChange, setLocale } from './locale';
 export { overrideDeclarations, overridesCss } from './overridesCss';
-export { primitiveRules, primitivesCss, primitivesLayer } from './primitivesCss';
 export {
-  mixColors,
+  type PanelAlign,
+  type PanelPlace,
+  panelPlaceCss,
+  type PlaceRect,
+  type PlaceSize,
+  placePanel,
+} from './panelPlace';
+export { primitiveRules, primitivesCss, primitivesLayer } from './primitivesCss';
+export { type SeedName, seedNames } from './palette';
+export { colorTokens, mixColors, roleColors } from './roleColors';
+export {
   type ResolvedTokens,
   resolveTokens,
   type TokenOverrides,
@@ -34,6 +86,39 @@ export {
   unstyled,
 } from './styleOverrides';
 export {
+  type DesignSystem,
+  defaultSeeds,
+  designSystems,
+  parseTheme,
+  type StrTheme,
+  type ThemeParts,
+  type ThemeSize,
+  themeCss,
+  themeSeeds,
+  themeSizes,
+} from './theme';
+export {
+  parseThemeJson,
+  setThemeSeed,
+  setThemeValue,
+  type ThemeControls,
+  type ThemeJsonResult,
+  type ThemeValueKey,
+  themeControls,
+  themeDefaults,
+  themeFonts,
+  themeIndex,
+  themeJson,
+} from './themeEdit';
+export {
+  readKeptTheme,
+  SHARED_SCHEME_KEY,
+  SHARED_THEME_KEY,
+  shareKeptTheme,
+  themeFromSettings,
+  themeSettings,
+} from './themeKeep';
+export {
   type AccentRole,
   accentRoles,
   type BaseColorRole,
@@ -41,7 +126,6 @@ export {
   type ColorMode,
   type ColorRole,
   type ContainerRole,
-  colorTokens,
   containerMix,
   elevationTokens,
   motionTokens,

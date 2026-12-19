@@ -26,6 +26,14 @@
       "types": "./dist/web/dialog.d.ts",
       "import": "./dist/web/dialog.js"
     },
+    "./web/confirm-dialog": {
+      "types": "./dist/web/confirmDialog.d.ts",
+      "import": "./dist/web/confirmDialog.js"
+    },
+    "./web/prompt-dialog": {
+      "types": "./dist/web/promptDialog.d.ts",
+      "import": "./dist/web/promptDialog.js"
+    },
     "./web/lightbox": {
       "types": "./dist/web/lightbox.d.ts",
       "import": "./dist/web/lightbox.js"
@@ -33,6 +41,14 @@
     "./web/menu-button": {
       "types": "./dist/web/menuButton.d.ts",
       "import": "./dist/web/menuButton.js"
+    },
+    "./web/popover-panel": {
+      "types": "./dist/web/popoverPanel.d.ts",
+      "import": "./dist/web/popoverPanel.js"
+    },
+    "./web/search-list": {
+      "types": "./dist/web/searchList.d.ts",
+      "import": "./dist/web/searchList.js"
     },
     "./web/dialog-button": {
       "types": "./dist/web/dialogButton.d.ts",
@@ -58,8 +74,60 @@
       "types": "./dist/web/snackbar.d.ts",
       "import": "./dist/web/snackbar.js"
     },
+    "./web/split": {
+      "types": "./dist/web/split.d.ts",
+      "import": "./dist/web/split.js"
+    },
+    "./web/drawer": {
+      "types": "./dist/web/drawer.d.ts",
+      "import": "./dist/web/drawer.js"
+    },
+    "./web/tabs": {
+      "types": "./dist/web/tabs.d.ts",
+      "import": "./dist/web/tabs.js"
+    },
+    "./web/segmented": {
+      "types": "./dist/web/segmented.d.ts",
+      "import": "./dist/web/segmented.js"
+    },
+    "./web/date-picker": {
+      "types": "./dist/web/datePicker.d.ts",
+      "import": "./dist/web/datePicker.js"
+    },
+    "./web/combo": {
+      "types": "./dist/web/combo.d.ts",
+      "import": "./dist/web/combo.js"
+    },
+    "./web/button": {
+      "types": "./dist/web/button.d.ts",
+      "import": "./dist/web/button.js"
+    },
+    "./web/theme": {
+      "types": "./dist/web/applyTheme.d.ts",
+      "import": "./dist/web/applyTheme.js"
+    },
+    "./web/theme-editor": {
+      "types": "./dist/web/themeEditor.d.ts",
+      "import": "./dist/web/themeEditor.js"
+    },
+    "./web/keep-prompt": {
+      "types": "./dist/web/keepPrompt.d.ts",
+      "import": "./dist/web/keepPrompt.js"
+    },
+    "./web/kept-data": {
+      "types": "./dist/web/keptData.d.ts",
+      "import": "./dist/web/keptData.js"
+    },
     "./tokens.css": "./dist/tokens.css",
-    "./ui.css": "./dist/ui.css"
+    "./ui.css": "./dist/ui.css",
+    "./web/tab": {
+      "types": "./dist/web/tab.d.ts",
+      "import": "./dist/web/tab.js"
+    },
+    "./web/grid": {
+      "types": "./dist/web/grid.d.ts",
+      "import": "./dist/web/grid.js"
+    }
   },
   "files": [
     "dist"
@@ -67,6 +135,7 @@
   "sideEffects": [
     "./dist/web.js",
     "./dist/web/*.js",
+    "./dist/web/ignite/*.js",
     "*.css"
   ],
   "scripts": {
@@ -77,7 +146,8 @@
     "test": "vitest run --dir src && node scripts/releases.mjs --check",
     "release": "pnpm build && node scripts/releases.mjs",
     "test:watch": "vitest --dir src",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "ignite": "node scripts/igniteSystems.mjs"
   },
   "keywords": [
     "nostr",
@@ -90,6 +160,7 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "igniteui-webcomponents": "7.5.0",
     "lit": "^3.3.3"
   },
   "devDependencies": {

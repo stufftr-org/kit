@@ -1,0 +1,485 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "venue-entity-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Venue Entity (NIP-54 wiki)",
+    "description": "Venue hub — kind:30818, filled from OpenStreetMap when a venue review is published; reviews link to it."
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "lists": [
+                {
+                  "id": "want-to-go",
+                  "label": "Want to go"
+                },
+                {
+                  "id": "visited",
+                  "label": "Visited"
+                },
+                {
+                  "id": "favourites",
+                  "label": "Favourites",
+                  "dTag": "stufftr:favourites"
+                }
+              ],
+              "listType": "venue",
+              "titleTemplate": {
+                "pattern": "${name} (${city})",
+                "mode": "raw"
+              },
+              "dTagTemplate": {
+                "pattern": "${name}-${city}-(venue)",
+                "mode": "raw"
+              },
+              "wikiConfig": {
+                "links": [
+                  {
+                    "id": "btc-map",
+                    "label": "BTC Map",
+                    "url": {
+                      "pattern": "https://btcmap.org/merchant/${i:osm}",
+                      "mode": "raw"
+                    },
+                    "when": {
+                      "field": "bitcoin",
+                      "equals": "yes"
+                    }
+                  }
+                ]
+              }
+            },
+            "children": [
+              "wiki-header",
+              "wiki-slug",
+              "name",
+              "category",
+              "street",
+              "city",
+              "opening_hours",
+              "website",
+              "phone",
+              "bitcoin",
+              "lightning",
+              "lightning_contactless",
+              "onchain",
+              "bitcoin_checked",
+              "description",
+              "wiki-links",
+              "wiki-versions",
+              "media",
+              "media-add",
+              "reviews",
+              "reviews-numbers",
+              "reviews-add",
+              "events",
+              "events-add"
+            ]
+          },
+          "name": {
+            "type": "StrText",
+            "props": {
+              "label": "Name",
+              "description": "From OpenStreetMap (name)",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "@name"
+              }
+            },
+            "children": []
+          },
+          "category": {
+            "type": "StrText",
+            "props": {
+              "label": "Category",
+              "description": "Kind of place, from OpenStreetMap (amenity, shop, craft, tourism or leisure)",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "t"
+                }
+              ],
+              "sources": {
+                "osm": "amenity|shop|craft|tourism|leisure"
+              }
+            },
+            "children": []
+          },
+          "street": {
+            "type": "StrText",
+            "props": {
+              "label": "Street",
+              "description": "Street and house number, from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "@street"
+              }
+            },
+            "children": []
+          },
+          "city": {
+            "type": "StrText",
+            "props": {
+              "label": "City",
+              "description": "From OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "@city"
+              }
+            },
+            "children": []
+          },
+          "opening_hours": {
+            "type": "StrText",
+            "props": {
+              "label": "Opening hours",
+              "description": "In OpenStreetMap opening_hours syntax",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "opening_hours"
+              }
+            },
+            "children": []
+          },
+          "website": {
+            "type": "StrText",
+            "props": {
+              "label": "Website",
+              "description": "From OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "website|contact:website"
+              }
+            },
+            "children": []
+          },
+          "phone": {
+            "type": "StrText",
+            "props": {
+              "label": "Phone",
+              "description": "From OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "phone|contact:phone"
+              }
+            },
+            "children": []
+          },
+          "bitcoin": {
+            "type": "StrText",
+            "props": {
+              "label": "Bitcoin accepted",
+              "description": "yes/no: the place accepts bitcoin, from OpenStreetMap currency:XBT (the data BTC Map shows)",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "currency:XBT|payment:bitcoin"
+              }
+            },
+            "children": []
+          },
+          "lightning": {
+            "type": "StrText",
+            "props": {
+              "label": "Lightning",
+              "description": "yes/no: Lightning payments, from OpenStreetMap payment:lightning",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "payment:lightning"
+              }
+            },
+            "children": []
+          },
+          "lightning_contactless": {
+            "type": "StrText",
+            "props": {
+              "label": "Contactless Lightning",
+              "description": "yes/no: tap-to-pay Lightning cards (e.g. Bolt Card), from OpenStreetMap payment:lightning_contactless",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "payment:lightning_contactless"
+              }
+            },
+            "children": []
+          },
+          "onchain": {
+            "type": "StrText",
+            "props": {
+              "label": "On-chain",
+              "description": "yes/no: on-chain bitcoin payments, from OpenStreetMap payment:onchain",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "payment:onchain"
+              }
+            },
+            "children": []
+          },
+          "bitcoin_checked": {
+            "type": "StrText",
+            "props": {
+              "label": "Bitcoin payments checked on",
+              "description": "When someone last confirmed the bitcoin payment data on OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "sources": {
+                "osm": "check_date:currency:XBT|survey:date|check_date"
+              }
+            },
+            "children": []
+          },
+          "description": {
+            "type": "StrWikiArticle",
+            "props": {
+              "label": "About",
+              "placeholder": "What the community knows about this place…",
+              "description": "Written by the community; never overwritten from OpenStreetMap",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "media": {
+            "type": "StrGallery",
+            "props": {
+              "label": "Photos and videos",
+              "self": {
+                "$state": "/host/event/address"
+              },
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          },
+          "media-add": {
+            "type": "StrButton",
+            "props": {
+              "label": "Add",
+              "variant": "outlined"
+            },
+            "children": [],
+            "on": {
+              "press": {
+                "action": "composeLinked",
+                "params": {
+                  "manifest": "venue-media-v1",
+                  "links": [
+                    {
+                      "from": "page",
+                      "to": "venue",
+                      "checked": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "reviews": {
+            "type": "StrFeed",
+            "props": {
+              "label": "Reviews",
+              "kinds": [1, 30078],
+              "manifests": ["venue-review-v1"],
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          },
+          "reviews-numbers": {
+            "type": "StrAggregate",
+            "props": {
+              "postType": "venue-review-v1",
+              "manifests": ["venue-review-v1"],
+              "kinds": [1, 30078],
+              "links": {
+                "$state": "/host/event/links"
+              },
+              "aggregate": [
+                {
+                  "op": "count",
+                  "as": "reviewsCount"
+                },
+                {
+                  "op": "mean",
+                  "field": "rating",
+                  "as": "reviewsMean"
+                }
+              ],
+              "hideEmpty": true
+            },
+            "children": []
+          },
+          "reviews-add": {
+            "type": "StrButton",
+            "props": {
+              "label": "Add",
+              "variant": "outlined"
+            },
+            "children": [],
+            "on": {
+              "press": {
+                "action": "composeLinked",
+                "params": {
+                  "manifest": "venue-review-v1",
+                  "links": [
+                    {
+                      "from": "page",
+                      "to": "venue",
+                      "checked": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "events": {
+            "type": "StrAgenda",
+            "props": {
+              "label": "Upcoming events",
+              "kinds": [31922, 31923],
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          },
+          "events-add": {
+            "type": "StrButton",
+            "props": {
+              "label": "Add",
+              "variant": "outlined"
+            },
+            "children": [],
+            "on": {
+              "press": {
+                "action": "composeLinked",
+                "params": {
+                  "manifest": "calendar-event-venue-v1",
+                  "links": [
+                    {
+                      "from": "page",
+                      "to": "location",
+                      "checked": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "wiki-slug": {
+            "type": "StrWikiSlug",
+            "props": {},
+            "children": []
+          },
+          "wiki-header": {
+            "type": "StrWikiHeader",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          },
+          "wiki-links": {
+            "type": "StrWikiLinks",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          },
+          "wiki-versions": {
+            "type": "StrWikiVersions",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

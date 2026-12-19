@@ -1,4 +1,4 @@
-/** Template parts of <str-post-menu>: the menu's items and the raw-data panel */
+/** Template parts of <str-post-menu>: the menu's items (in its <str-menu-button>) and the raw-data panel */
 
 import type { RawEventData } from '@stufftr/posts';
 import type { EventFact } from '@stufftr/ui/web/event-data';
@@ -22,6 +22,7 @@ export interface MenuItemsOptions {
   messages: PostMenuMessages;
   /** The copy that just ran, and how it went */
   copied?: { target: CopyTarget; ok: boolean };
+  /** Copies, keeping the menu open to say how it went */
   onCopy: (target: CopyTarget) => void;
   onRaw: () => void;
   /** Set when the post is in the test-mode log: publishes it for real */
@@ -48,7 +49,10 @@ export const renderMenuItems = ({
     type="button"
     class="str-menu-item"
     role="menuitem"
-    @click=${() => onCopy(target)}
+    @click=${(e: Event) => {
+      e.preventDefault();
+      onCopy(target);
+    }}
   >
     ${label}${
       copied?.target === target
@@ -56,16 +60,15 @@ export const renderMenuItems = ({
         : nothing
     }
   </button>`;
-  return html`<div class="menu str-menu" part="menu" role="menu">
-    ${
-      raw
-        ? html`${item('npub', m.copyNpub)} ${item('pointer', m.copyPointer(pointerPrefix(raw)))}
+  return html`${
+    raw
+      ? html`${item('npub', m.copyNpub)} ${item('pointer', m.copyPointer(pointerPrefix(raw)))}
             ${item('json', m.copyJson)}
             <button type="button" class="str-menu-item" role="menuitem" @click=${onRaw}>
               ${m.rawData}
             </button>`
-        : nothing
-    }
+      : nothing
+  }
     ${
       onPublish
         ? html`<button type="button" class="str-menu-item" role="menuitem" @click=${onPublish}>
@@ -79,8 +82,7 @@ export const renderMenuItems = ({
       ) => html`<button type="button" class="str-menu-item" role="menuitem" @click=${() => onItem(i)}>
         ${counts[i.id] ? `${i.label} (${counts[i.id]})` : i.label}
       </button>`
-    )}
-  </div>`;
+    )}`;
 };
 
 /** The raw-data panel: who, what, where it was found, every tag, the JSON and the signature */

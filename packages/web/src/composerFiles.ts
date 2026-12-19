@@ -1,6 +1,6 @@
 /**
- * Files into a composer from outside it: shared from another app (`@stufftr/pwa`), or the
- * page's own drop zone. They go to the composer's first field that takes files (a field input
+ * Files into a composer or a composed `StrPost` from outside it: shared from another app
+ * (`@stufftr/pwa`), or the page's own drop zone. They go to the composer's first field that takes files (a field input
  * with an `addFiles` method, like the media field's), as if the user dropped them there.
  */
 
@@ -33,10 +33,13 @@ export async function addFilesToComposer(
 ): Promise<boolean> {
   if (files.length === 0) return false;
   await (composer as HTMLElement & { updateComplete?: Promise<unknown> }).updateComplete;
-  let taker = findFileTaker(composer.shadowRoot ?? composer);
+  // Its own form, else fields placed inside it (a `StrPost` in a spec)
+  const find = () =>
+    (composer.shadowRoot && findFileTaker(composer.shadowRoot)) || findFileTaker(composer);
+  let taker = find();
   for (let waited = 0; !taker && waited < waitMs; waited += 100) {
     await pause(100);
-    taker = findFileTaker(composer.shadowRoot ?? composer);
+    taker = find();
   }
   if (!taker) return false;
   await taker.addFiles(files);

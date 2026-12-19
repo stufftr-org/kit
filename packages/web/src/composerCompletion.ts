@@ -1,7 +1,8 @@
 /**
  * <str-completing-textarea>: the composer's text field when attached plugins offer completions
  * while typing (`textareaCompletion`, e.g. `@name` mentions). Typing after a trigger shows
- * what the plugin finds; ↑/↓ choose, Enter or Tab inserts, Esc closes.
+ * what the plugin finds (`<str-search-list>` of `@stufftr/ui`); ↑/↓ choose, Enter or Tab inserts,
+ * Esc closes.
  *
  * A picked mention shows by its name (`showAs`, e.g. `@Alice`) while the field's value keeps
  * what it inserts (`nostr:npub1…`); editing the name by hand leaves it as plain text. While the
@@ -23,6 +24,8 @@ import {
 } from '@stufftr/core/helpers/textCompletion';
 import type { PostField, TextCompletion } from '@stufftr/plugins/types';
 import { StrElement } from '@stufftr/ui/web';
+import '@stufftr/ui/web/search-list';
+import type { SearchListPick, StrSearchList } from '@stufftr/ui/web/search-list';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
@@ -39,6 +42,9 @@ export interface Completer {
 const SEARCH_DELAY_MS = 300;
 const MIN_QUERY = 2;
 
+/** Numbers the text fields, for their ids (the list refers to its field) */
+let fields = 0;
+
 @customElement('str-completing-textarea')
 export class StrCompletingTextarea extends StrElement {
   @property({ attribute: false }) value = '';
@@ -49,7 +55,6 @@ export class StrCompletingTextarea extends StrElement {
   @property({ attribute: false }) messages: Partial<CompletionMessages> = {};
 
   @state() _items: TextCompletion[] = [];
-  @state() _active = 0;
   /** What the list says when it has no items: searching for `_query`, or nothing found */
   @state() _status?: 'searching' | 'none';
   @state() _query = '';
@@ -62,6 +67,7 @@ export class StrCompletingTextarea extends StrElement {
   _timer?: ReturnType<typeof setTimeout>;
   /** Counts searches, so an older, slower one doesn't replace a newer one's results */
   _searches = 0;
+  _fieldId = `str-completing-${++fields}`;
 
   override createRenderRoot() {
     return this;
@@ -130,7 +136,6 @@ export class StrCompletingTextarea extends StrElement {
     if (search !== this._searches) return;
     this._items = items.slice(0, 8);
     this._status = items.length ? undefined : 'none';
-    this._active = 0;
   }
 
   _pick(item: TextCompletion): void {
@@ -151,25 +156,35 @@ export class StrCompletingTextarea extends StrElement {
     this._caretMoved();
   }
 
+  /** The list handles ↑/↓, Enter and Esc; Tab inserts too, and Esc closes the note */
   _onKeydown(e: KeyboardEvent): void {
+    if (e.defaultPrevented) return;
     if (e.key === 'Escape' && this._status) {
       e.preventDefault();
       this._close();
-      return;
+    } else if (
+      e.key === 'Tab' &&
+      this.querySelector<StrSearchList>('str-search-list')?.pickActive()
+    ) {
+      e.preventDefault();
     }
-    if (this._items.length === 0) return;
-    const count = this._items.length;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      this._active = (this._active + (e.key === 'ArrowDown' ? 1 : count - 1)) % count;
-    } else if (e.key === 'Enter' || e.key === 'Tab') {
-      e.preventDefault();
-      const item = this._items[this._active];
-      if (item) this._pick(item);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      this._close();
-    }
+  }
+
+  _onPick(e: CustomEvent<SearchListPick>): void {
+    const item = this._items[e.detail.index];
+    if (item) this._pick(item);
+  }
+
+  /** A completion as the list's option: its picture, label and detail */
+  _option(item: TextCompletion, index: number) {
+    return {
+      // A new search's options: the first is active again
+      id: `${this._searches}:${index}`,
+      label: item.label,
+      content: html`${item.image ? html`<img src=${item.image} alt="" />` : html`<span class="no-image"></span>`}
+        <span class="label">${item.label}</span>
+        ${item.detail ? html`<span class="detail">${item.detail}</span>` : nothing}`,
+    };
   }
 
   override render() {
@@ -188,31 +203,17 @@ export class StrCompletingTextarea extends StrElement {
           @paste=${(e: ClipboardEvent) => this.onPaste?.(e)}
           @drop=${(e: DragEvent) => this.onDrop?.(e)}
           @dragover=${(e: DragEvent) => e.preventDefault()}
-          aria-autocomplete="list"
-          aria-expanded=${this._items.length > 0 ? 'true' : 'false'}
+          id=${this._fieldId}
         ></textarea>
-        ${
-          this._items.length > 0
-            ? html`<ul class="completions" role="listbox">
-                ${this._items.map(
-                  (item, index) => html`<li
-                    role="option"
-                    class=${index === this._active ? 'active' : ''}
-                    aria-selected=${index === this._active ? 'true' : 'false'}
-                    @mousedown=${(e: MouseEvent) => {
-                      // Keep the textarea focused: the click inserts instead of closing
-                      e.preventDefault();
-                      this._pick(item);
-                    }}
-                  >
-                    ${item.image ? html`<img src=${item.image} alt="" />` : html`<span class="no-image"></span>`}
-                    <span class="label">${item.label}</span>
-                    ${item.detail ? html`<span class="detail">${item.detail}</span>` : nothing}
-                  </li>`
-                )}
-              </ul>`
-            : this._renderNote()
-        }
+        <str-search-list
+          class="completions"
+          for=${this._fieldId}
+          ?open=${this._items.length > 0}
+          .items=${this._items.map((item, index) => this._option(item, index))}
+          @str-search-list-pick=${this._onPick}
+          @str-search-list-close=${() => this._close()}
+        ></str-search-list>
+        ${this._items.length > 0 ? nothing : this._renderNote()}
       </div>
     `;
   }

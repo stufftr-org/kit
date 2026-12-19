@@ -1,0 +1,138 @@
+// @vitest-environment happy-dom
+import type { PublishRequest } from '@stufftr/posts';
+import { registerManifestAt } from '@stufftr/render/byAddress';
+import { describe, expect, it, vi } from 'vitest';
+import './postElement';
+import '../builtInFields';
+import './renderLoaders';
+import type { StrPostForm } from './postElement';
+import type { StrRender } from './renderElement';
+
+const requests: PublishRequest[] = [];
+vi.mock('@stufftr/posts', async (original) => ({
+  ...(await original<typeof import('@stufftr/posts')>()),
+  publishPost: async (request: PublishRequest) => {
+    requests.push(request);
+    return { events: [], afterPublishErrors: [] };
+  },
+  signedInPubkey: async () => 'b'.repeat(64),
+}));
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const TWO_FORMATS = {
+  $schema: 'stufftr:manifest@0.1.0',
+  id: 'two-formats',
+  version: '1.0.0',
+  body: [
+    {
+      format: 'json-render@0.24',
+      spec: {
+        root: 'post',
+        elements: {
+          post: {
+            type: 'StrPost',
+            props: {
+              publishFormats: [
+                { id: 'note', label: 'Note', kinds: [1], default: true },
+                { id: 'app', label: 'App data', kinds: [30078] },
+              ],
+            },
+            children: ['text'],
+          },
+          text: {
+            type: 'StrTextarea',
+            props: {
+              label: 'Text',
+              type: 'string',
+              mapTo: [
+                { kind: 1, target: 'content' },
+                { kind: 30078, target: 'content', path: 'text' },
+              ],
+            },
+            children: [],
+          },
+        },
+      },
+    },
+  ],
+};
+
+async function drawn(props: Partial<StrPostForm>) {
+  const el = document.createElement('str-post-form');
+  Object.assign(el, props);
+  document.body.append(el);
+  const inner = () =>
+    (el.shadowRoot?.querySelector('str-render') as StrRender | null)?.shadowRoot?.querySelector(
+      'str-post-form'
+    ) as StrPostForm | null;
+  for (let i = 0; i < 80 && !inner()?.shadowRoot?.querySelector('button.str-filled'); i++) {
+    await settle();
+    await el.updateComplete;
+  }
+  return { el, inner: inner() };
+}
+
+describe('StrPost’s parts from the composer (#698, Q14)', () => {
+  it('picks the format to publish, the default first', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    requests.length = 0;
+    const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
+    const select = inner?.shadowRoot?.querySelector('select') as HTMLSelectElement;
+    expect([...select.options].map((o) => o.value)).toEqual(['note', 'app']);
+    expect(select.value).toBe('note');
+    select.value = 'app';
+    select.dispatchEvent(new Event('change'));
+    await inner?.updateComplete;
+    inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
+    for (let i = 0; i < 10; i++) await settle();
+    expect(requests[0]?.format).toBe('app');
+    el.remove();
+    unregister();
+  });
+
+  it('leaves the picker out with hideParts "format" (Q19)', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'two-formats',
+      hideParts: ['format'],
+    });
+    expect(inner?.shadowRoot?.querySelector('select')).toBeNull();
+    el.remove();
+    unregister();
+  });
+
+  it('shows the reply context whenever replyTo is set, unless hideParts has reply', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    const replyTo = { replyToEventId: 'e1', replyToPubkey: 'p1' };
+    const shown = await drawn({ mode: 'compose', postType: 'two-formats', replyTo });
+    const panel = shown.el.shadowRoot?.querySelector('.reply-target-panel');
+    expect(panel).not.toBeNull();
+    expect(panel?.querySelector<HTMLInputElement>('input')?.readOnly).toBe(true);
+    shown.el.remove();
+    const hidden = await drawn({
+      mode: 'compose',
+      postType: 'two-formats',
+      replyTo,
+      hideParts: ['reply'],
+    });
+    expect(hidden.el.shadowRoot?.querySelector('.reply-target-panel')).toBeNull();
+    hidden.el.remove();
+    unregister();
+  });
+
+  it('lets the author edit the reply context with replyTo.editable', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    const replyTo = { replyToEventId: 'e1', replyToPubkey: 'p1', editable: true };
+    const { el } = await drawn({ mode: 'compose', postType: 'two-formats', replyTo });
+    const inputs = [...(el.shadowRoot?.querySelectorAll('.reply-target-panel input') ?? [])];
+    expect(inputs.map((input) => (input as HTMLInputElement).value)).toEqual(['e1', 'p1', '', '']);
+    const root = inputs[2] as HTMLInputElement;
+    root.value = 'r1';
+    root.dispatchEvent(new Event('input'));
+    expect((el as StrPostForm).replyTo).toEqual({ ...replyTo, rootEventId: 'r1' });
+    el.remove();
+    unregister();
+  });
+});

@@ -14,7 +14,7 @@ interface RawEvent {
 
 /**
  * User-facing text of a post's "All data" section. Apps can override it with
- * <str-post-view>'s `messages` property (e.g. from a translation library).
+ * `StrPost`'s `messages` property (e.g. from a translation library).
  */
 export interface RawDataMessages {
   /** Summary of the collapsed section with everything the event contains */

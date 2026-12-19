@@ -21,7 +21,7 @@ export const composerStyle = css`
     box-shadow: 0 4px 16px color-mix(in srgb, var(--str-color-shadow) 12%, transparent);
   }
 
-  .completions li {
+  .completions [role='option'] {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -31,7 +31,7 @@ export const composerStyle = css`
     color: var(--str-color-on-surface);
   }
 
-  .completions li.active {
+  .completions [role='option'].str-active {
     background: var(--str-color-primary-container);
   }
 
@@ -107,42 +107,6 @@ export const composerStyle = css`
     gap: 0.5rem;
     margin-top: 1rem;
     font-size: var(--str-text-md);
-  }
-
-  .reply-target-panel {
-    margin-bottom: var(--str-space-4);
-  }
-
-  .reply-target-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-  }
-
-  .reply-target-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: var(--str-text-sm);
-    color: var(--str-color-on-surface-variant);
-  }
-
-  .reply-target-field input[readonly] {
-    background: var(--str-color-surface-container);
-    color: var(--str-color-on-surface-variant);
-  }
-
-  @media (max-width: 640px) {
-    .reply-target-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .publish-format-panel {
-    margin-bottom: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
   }
 
   .hidden-field-errors {

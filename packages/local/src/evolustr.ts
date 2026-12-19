@@ -14,6 +14,13 @@ export {
   startEvolustrSync,
   type VaultChoice,
 } from './evolustr/evolustrSync';
+export {
+  isKeptSetting,
+  KEPT_SYNC_LABEL,
+  KEPT_SYNC_PART,
+  keptSyncPart,
+  withKeptPart,
+} from './evolustr/keptSettings';
 export { type LocalSyncSchema, localSyncSchema } from './evolustr/schema';
 export { type SignedIn, watchSignIn, whoIsSignedIn } from './evolustr/signIn';
 export type { VaultChange, VaultLookup } from './evolustr/vaultLookup';
