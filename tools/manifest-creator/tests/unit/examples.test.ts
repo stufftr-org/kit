@@ -22,7 +22,7 @@ import '@stufftr/web/built-in-fields';
 import '@stufftr/web/components';
 import '@stufftr/calendar/components';
 import '@stufftr/wiki/components';
-import { loadForRender } from '@stufftr/render';
+import { checkManifest } from '@stufftr/render';
 import { describe, expect, it } from 'vitest';
 import { loadExample } from '../../lib/exampleLoad';
 import { EXAMPLES, exampleByRef, NEW_POST_TYPE } from '../../lib/examples';
@@ -38,7 +38,7 @@ const problems = (issues: readonly { code: string; path: string; detail?: string
 describe('the examples', () => {
   for (const [key, example] of Object.entries({ ...EXAMPLES, new: NEW_POST_TYPE })) {
     it(`${key} loads as a post type and validates`, async () => {
-      const loaded = await loadForRender(structuredClone(example), { resolve });
+      const loaded = await checkManifest(structuredClone(example), { resolve });
       expect(problems(loaded.issues)).toEqual([]);
       expect(loaded.post?.id).toBe(example.id);
       expect(loadExample(example).post?.fields.length).toBe(loaded.post?.fields.length);

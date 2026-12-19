@@ -94,9 +94,9 @@ describe('<str-dashboard-composer> element by element (#697)', () => {
     const { event } = (await sent).detail;
     // Loaded back from the event, it renders
     const { eventToEnvelope } = await import('@stufftr/manifest/envelopeNostr');
-    const { loadForRender } = await import('@stufftr/render/load');
+    const { checkManifest } = await import('@stufftr/render/checkManifest');
     const back = eventToEnvelope({ ...event, id: 'x', sig: 'y' });
-    const loaded = await loadForRender(back);
+    const loaded = await checkManifest(back);
     expect(loaded.issues.filter((i) => i.severity === 'fatal')).toEqual([]);
     expect(loaded.spec?.elements.feed?.props).toMatchObject({ limit: 25 });
     const dashboard = root.querySelector('str-dashboard') as HTMLElement & { manifest?: unknown };

@@ -7,6 +7,7 @@ import { venuePlugin } from '@stufftr/plugin-venue';
 import { wikiEntityPickerPlugin } from '@stufftr/plugin-wiki-entity';
 import { listComponents } from '@stufftr/plugins/components';
 import { type BuiltCatalog, buildCatalog } from '@stufftr/render/catalog';
+import { jsonRenderCatalog } from '@stufftr/render/catalogCheck';
 import type { Spec } from '@stufftr/render/specTypes';
 import { specIssues } from '@stufftr/render/validate';
 import { BUILT_IN_FIELDS } from '@stufftr/web/built-in-fields';
@@ -68,7 +69,7 @@ describe('the catalog', () => {
   });
 
   it('gives AI a prompt that describes the components', () => {
-    const prompt = built.catalog.prompt();
+    const prompt = jsonRenderCatalog(built).prompt();
     expect(prompt).toContain('StrStars');
     expect(prompt).toContain('publish');
   });
@@ -178,8 +179,10 @@ describe('building under a strict CSP', () => {
         actions: [],
       });
       expect(
-        again.catalog.validate({ root: 'a', elements: { a: { type: 'StrStars', props: {} } } })
-          .success
+        jsonRenderCatalog(again).validate({
+          root: 'a',
+          elements: { a: { type: 'StrStars', props: {} } },
+        }).success
       ).toBe(true);
     } finally {
       globalThis.Function = original;

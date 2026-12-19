@@ -220,6 +220,28 @@ describe('<str-render>', () => {
     expect(issues(el).join(' ')).toContain('“a”');
   });
 
+  it('leaves out only an element whose props its component can’t take (Q24 on #698)', async () => {
+    components.StrPicky = {
+      ...box('StrPicky'),
+      properties: (props) => {
+        if (typeof props.label !== 'string') throw new TypeError('label must be text');
+        return { label: props.label };
+      },
+    };
+    const spec = {
+      root: 'page',
+      elements: {
+        page: { type: 'StrTab', props: {}, children: ['bad', 'title'] },
+        bad: { type: 'StrPicky', props: { label: 42 } },
+        title: { type: 'StrText', props: { label: 'Title' } },
+      },
+    } as unknown as Spec;
+    const el = await draw(spec);
+    expect(issues(el).join(' ')).toContain('“bad” can’t be shown here: label must be text');
+    expect(fields(el).map((f) => f.label)).toEqual(['Title']);
+    delete components.StrPicky;
+  });
+
   it('says when an element type has no component', async () => {
     const spec = { root: 'x', elements: { x: { type: 'StrNothing', props: {} } } } as Spec;
     const el = await draw(spec);

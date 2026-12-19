@@ -71,19 +71,21 @@ No UI framework; usable by any renderer.
 
 ## The catalog
 
-The components and actions a spec may use, built from the contracts packages register as JSON Schema (`registerComponent`, `registerField`, `registerAction` of `@stufftr/plugins`) with Zod's `z.fromJSONSchema`; no Zod schema is written per component.
+The components and actions a spec may use, built from the contracts packages register as JSON Schema (`registerComponent`, `registerField`, `registerAction` of `@stufftr/plugins`); no Zod schema is written per component.
+The catalog's entries have no Zod: drawing reads them as they are (Q24 on #698).
+Only checking a spec compiles them with Zod's `z.fromJSONSchema` into json-render's catalog, so a page that only draws loads no Zod of ours (json-render's own still loads with it, #715).
 Zod runs `jitless`, so the catalog builds and validates under a CSP without `unsafe-eval`.
 
-- `buildCatalog({ components, fields, actions })` gives `{ catalog, entries, stubs, actions }`:
-  - `catalog`: json-render's (`defineCatalog` over `renderSchema`), with `validate(spec)` and `prompt()` (the components described for AI).
+- `buildCatalog({ components, fields, actions })` gives `{ entries, stubs, actions }`:
   - `entries`: a `CatalogEntry` per type: its registry `id`, `kind` (`field` or `view`), strict `props`, `slots`, `events` and `scope`.
     A field's props are those every field takes (`FIELD_PROPS` of `@stufftr/manifest/fieldProps`: `type`, `schema`, `required`, `mapTo`, `mapBehavior`, `attachTo`, `checks`, `label`, `placeholder`, `description`, `value`) and its plugin's own input; its event is `change`.
     A component's props are its `input`.
   - `stubs`: registered types whose contract comes when they load; `loadSpecTypes(spec, built)` loads those a spec uses, before it is checked.
   - `actions`: `publish` and the registered actions that aren't a field's, with their params' contract.
+- `jsonRenderCatalog(built)` (`@stufftr/render/catalogCheck`, loads Zod): json-render's catalog of `built` (`defineCatalog` over `renderSchema`), compiled once per built catalog, with `validate(spec)` and `prompt()` (the components described for AI).
 - `registeredCatalog()`: the catalog of what's registered now (`registeredContracts()`), built again after a registration.
 - `newElementProps(type)`: the props a new element starts with in an editor: a field plugin's element its value type and an empty `mapTo`, others none.
-- `specIssues(spec, built)`: every problem of a spec, as `SpecIssue { severity, code, path, message, detail? }`.
+- `specIssues(spec, built)` (`@stufftr/render/validate`, loads Zod): every problem of a spec, as `SpecIssue { severity, code, path, message, detail? }`.
   - `catalog`: json-render's catalog check (an unknown type, an undeclared prop, a wrong value, an unknown action).
   - `structure`: json-render's `validateSpec` (a missing child, `visible` in the wrong place, …; the code in `detail`).
   - `bound`: a prop bound to state that isn't marked `x-bindable` (contract props never are).
@@ -97,14 +99,21 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
 
 ## Loading a manifest
 
-`loadForRender(raw, { resolve?, catalog?, checks?, plugin?, action? })` loads a manifest for rendering in the order #690 settled:
+`loadForRender(raw, { resolve?, catalog?, plugin?, action? })` loads a manifest to draw, in the order #690 settled:
 
 1. the envelope is read and its `extends` merged, with `resolve` finding the parents (`resolveEnvelope` of `@stufftr/manifest/envelopeLoader`);
 2. the `fields` entries are spread into their elements, and the body in this renderer's format is picked (`RENDER_FORMATS`: `json-render` in `RENDER_VERSIONS`);
-3. the stubs of the types its spec uses are loaded, so their contracts are in the catalog;
-4. the spec is checked (`specIssues`), its issues added to the loader's with pointers into the envelope.
+3. the stubs of the types its spec uses are loaded, so their contracts are in the catalog.
 
-It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spec` to render.
+It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spec` to render, with the setup warnings (`hidden-required`: a `StrPost` hiding a required field with no value).
+
+Drawing doesn't check the spec against the catalog (Q24 on #698): specs are checked fully where they are written and published.
+`checkManifest(raw, options)` (`@stufftr/render/checkManifest`; the manifest creator, the dashboard composer, an app or bot before publishing one) loads it the same way, then checks the spec (`specIssues`, with `checks`: the app's own check functions) and adds its issues with pointers into the envelope; Zod loads with the check.
+
+What drawing relies on still runs without Zod:
+- the envelope loader's limits (`MAX_SPEC_TEXT`, `MAX_SPEC_ELEMENTS`, `MAX_SPEC_DEPTH`; the renderer also stops at `MAX_SPEC_DEPTH` and at an element placed inside itself) and its `pattern` checks (too long, or open to catastrophic backtracking: `unsafePatterns` of `@stufftr/manifest/schemaPatterns`, wherever a pattern is read);
+- the runtime's read-only `/host`, its propagation breaker (`MAX_PROPAGATION`), and actions only on submit or a press, after consent;
+- an unknown type is shown as "can't be shown here", and an element whose props its component can't take is left out with an issue while the others are drawn (`messages.elementFailed` of `<str-render>`); components also take values resolved from state unchecked, so they defend themselves against wrong types.
 
 ## Posts (`StrPost`)
 

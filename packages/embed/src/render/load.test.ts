@@ -6,6 +6,7 @@ import { venuePlugin } from '@stufftr/plugin-venue';
 import { wikiEntityPickerPlugin } from '@stufftr/plugin-wiki-entity';
 import { listComponents } from '@stufftr/plugins/components';
 import { type BuiltCatalog, buildCatalog } from '@stufftr/render/catalog';
+import { checkManifest } from '@stufftr/render/checkManifest';
 import { loadForRender } from '@stufftr/render/load';
 import { BUILT_IN_FIELDS } from '@stufftr/web/built-in-fields';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -29,7 +30,7 @@ beforeAll(() => {
 });
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-const load = (raw: unknown) => loadForRender(raw, { catalog: () => built });
+const load = (raw: unknown) => checkManifest(raw, { catalog: () => built });
 const serious = (issues: readonly { severity: string; code: string; path: string }[]) =>
   issues
     .filter((i) => i.severity === 'fatal' || i.severity === 'event')
@@ -92,7 +93,9 @@ describe('loading for rendering', () => {
     expect(serious((await load(manifest)).issues)).toContain(
       'check-type /body/0/spec/elements/text/props/checks/0/type'
     );
-    const own = await loadForRender(manifest, { catalog: () => built, checks: ['isPrime'] });
+    const own = await checkManifest(manifest, { catalog: () => built, checks: ['isPrime'] });
+    // Drawing doesn't check the spec (Q24 on #698)
+    expect((await loadForRender(manifest, { catalog: () => built })).issues).toEqual([]);
     expect(own.issues).toEqual([]);
   });
 

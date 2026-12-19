@@ -3,10 +3,14 @@
  *
  * 1. the envelope read and its `extends` merged (`@stufftr/manifest/envelopeLoader`);
  * 2. the body in this renderer's format picked (`json-render`, `RENDER_VERSIONS`);
- * 3. the stubs of the types its spec uses loaded, so their contracts are in the catalog;
- * 4. the spec checked against the catalog (`specIssues`).
+ * 3. the stubs of the types its spec uses loaded, so their contracts are in the catalog.
  *
- * The spec's issues are added to the loader's, with pointers into the envelope.
+ * Drawing doesn't check the spec against the catalog (Q24 on #698): it is checked where it is
+ * written and published (`checkManifest`, which also loads Zod). What drawing relies on runs here
+ * or when drawing, without Zod: the envelope loader's size, element and depth limits and its
+ * `pattern` checks, the setup warnings (`hidden-required`), and at run time the read-only `/host`,
+ * the propagation breaker, actions only on submit or a press after consent, unknown types shown
+ * as "can't be shown here", and components that take a bad prop break only themselves.
  */
 
 import type { Spec } from '@json-render/core';
@@ -19,12 +23,11 @@ import {
   resolveEnvelope,
 } from '@stufftr/manifest/envelopeLoader';
 import { mergeEnvelope } from '@stufftr/manifest/envelopeMerge';
-import type { ManifestIssue } from '@stufftr/manifest/loader';
 import type { BuiltCatalog } from './catalog';
 import { hiddenRequiredIssues } from './hiddenChecks';
 import { registeredCatalog } from './registry';
 import { RENDER_FORMAT, RENDER_VERSIONS } from './schema';
-import { loadSpecTypes, specIssues } from './validate';
+import { loadSpecTypes } from './specLoading';
 
 /** The formats this renderer reads, for `pickBody` */
 export const RENDER_FORMATS = [{ name: RENDER_FORMAT, versions: RENDER_VERSIONS }] as const;
@@ -32,9 +35,9 @@ export const RENDER_FORMATS = [{ name: RENDER_FORMAT, versions: RENDER_VERSIONS 
 export interface RenderLoadOptions extends Omit<EnvelopeOptions, 'formats' | 'parents'> {
   /** Finds a parent `extends` names (a registered manifest, or one fetched from relays) */
   resolve?: (ref: string) => Promise<Envelope | undefined>;
-  /** The catalog to check against; default the registered one (`registeredCatalog`) */
+  /** The catalog whose stubs are loaded and to check against; default the registered one */
   catalog?: () => BuiltCatalog;
-  /** The app's own check functions, beside json-render's and `rule` */
+  /** The app's own check functions, beside json-render's and `rule` (`checkManifest`) */
   checks?: readonly string[];
 }
 
@@ -64,12 +67,16 @@ export async function loadParents(
   return first && rest.reduce((base, next) => mergeEnvelope(base, next).envelope, first);
 }
 
-/** Loads a manifest (parsed JSON) for rendering: envelope, parents, stubs, the spec's checks */
+/** Where a loaded manifest's spec is, as a JSON Pointer into the envelope */
+export const specPointer = (loaded: LoadedEnvelope): string =>
+  `/body/${loaded.body?.index ?? 0}/spec`;
+
+/** Loads a manifest (parsed JSON) to draw: envelope, parents, stubs; not checked (see above) */
 export async function loadForRender(
   raw: unknown,
   options: RenderLoadOptions = {}
 ): Promise<LoadedRender> {
-  const { resolve, catalog = registeredCatalog, checks, ...rest } = options;
+  const { resolve, catalog = registeredCatalog, checks: _checks, ...rest } = options;
   const envelopeOptions = { ...rest, formats: RENDER_FORMATS };
   const loaded = resolve
     ? await resolveEnvelope(raw, resolve, envelopeOptions)
@@ -78,18 +85,9 @@ export async function loadForRender(
 
   const spec = loaded.body.entry.spec as unknown as Spec;
   await loadSpecTypes(spec, catalog());
-  const at = `/body/${loaded.body.index}/spec`;
-  const found: ManifestIssue[] = specIssues(spec, catalog(), { ...(checks ? { checks } : {}) }).map(
-    (issue) => ({
-      severity: issue.severity,
-      code: issue.code,
-      path: `${at}${issue.path}`,
-      detail: issue.detail ? `${issue.detail}: ${issue.message}` : issue.message,
-    })
-  );
   return {
     ...loaded,
     spec,
-    issues: [...loaded.issues, ...found, ...hiddenRequiredIssues(spec, at)],
+    issues: [...loaded.issues, ...hiddenRequiredIssues(spec, specPointer(loaded))],
   };
 }

@@ -6,6 +6,8 @@
 export interface RenderMessages {
   /** An element whose type no registered component has */
   unknownType: (type: string) => string;
+  /** An element its component couldn't draw (a prop it can't take, Q24 on #698) */
+  elementFailed: (id: string, reason: string) => string;
   /** An action that failed, with its error */
   actionFailed: (action: string, message: string) => string;
   /** An element placed inside itself, or nested deeper than the limit */
@@ -36,6 +38,7 @@ export interface RenderMessages {
 
 export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   unknownType: (type) => `“${type}” can’t be shown here: no component of that type is loaded.`,
+  elementFailed: (id, reason) => `“${id}” can’t be shown here: ${reason}`,
   actionFailed: (action, message) => `“${action}” didn’t work: ${message}`,
   tooDeep: (id) => `“${id}” isn’t shown: it is inside itself, or nested too deep.`,
   loopStopped: 'Some values stopped updating: parts of the page kept changing each other.',

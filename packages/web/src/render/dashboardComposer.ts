@@ -1,6 +1,6 @@
 /**
  * <str-dashboard-composer>: a page written as raw JSON (#458, #670, #696): a manifest whose body is
- * a json-render spec, checked while typing (`loadForRender`: the envelope, its parents, the spec
+ * a json-render spec, checked while typing (`checkManifest`: the envelope, its parents, the spec
  * against the components registered on the page), with a live preview. `.manifest` or `src` (an
  * address) starts from one. Publish signs and publishes it (`relays`, default the user's) and fires
  * `str-post-published` (detail: the event); without `auto-publish` it fires `str-post-submit`
@@ -17,7 +17,8 @@ import type { ManifestIssue } from '@stufftr/manifest/loader';
 import { onComponentsChange } from '@stufftr/plugins/components';
 import { signedInPubkey } from '@stufftr/posts';
 import { fetchManifestAt } from '@stufftr/render/byAddress';
-import { loadForRender, loadParents } from '@stufftr/render/load';
+import { checkManifest } from '@stufftr/render/checkManifest';
+import { loadParents } from '@stufftr/render/load';
 import type { HostState } from '@stufftr/render/runtime';
 import { signAndPublish } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -98,7 +99,7 @@ async function check(
   const resolve = async (ref: string) =>
     (await known?.(ref)) ?? (await fetchManifestAt(ref, relays));
   const [loaded, parent] = await Promise.all([
-    loadForRender(found.data, { resolve }),
+    checkManifest(found.data, { resolve }),
     loadParents(found.data, resolve).catch(() => undefined),
   ]);
   return {

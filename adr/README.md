@@ -37,3 +37,4 @@ Small points stay in their issues.
 | [0021](0021-ignite-ui-wrapped.md) | Ignite UI for layout and controls, wrapped; our tokens share its palette | Accepted |
 | [0022](0022-dashboard-syntax.md) | The syntax of dashboards: `root`, `state`, `$bind`, `output`, `visible`; no values per screen size | Accepted |
 | [0023](0023-manifest-format-json-render.md) | Manifests as an envelope around json-render bodies: `StrPost`, field elements, `/host`, the catalog from our contracts, `@stufftr/render`; supersedes 0022's syntax and parts of 0019 | Proposed |
+| [0024](0024-component-changes.md) | Changing components that published manifests use: compatible changes free, breaking ones migrated or renamed, tolerant drawing, checking where written, compatibility tests | Proposed |

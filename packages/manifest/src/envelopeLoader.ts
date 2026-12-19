@@ -4,7 +4,7 @@
  * its checks. Issues are reported with the loader's severities (ADR-0019), never thrown.
  *
  * The renderer checks the picked body's spec against its catalog after this
- * (`@stufftr/render`: the types' stubs loaded first, then `specIssues`); this module has no
+ * (`@stufftr/render`: the types' stubs loaded first; `checkManifest` then checks with `specIssues`); this module has no
  * json-render or Zod.
  *
  * A body whose root is a `StrPost` is a post type: `post` is the post as headless code reads it,

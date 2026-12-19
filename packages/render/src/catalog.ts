@@ -1,8 +1,10 @@
 /**
  * @stufftr/render - The catalog (#693): json-render's description of the components and actions
  * a spec may use, built from the contracts packages register as JSON Schema
- * (`registerComponent`, `registerField`, `registerAction`) with Zod's `z.fromJSONSchema`; no Zod
- * schema is written per component.
+ * (`registerComponent`, `registerField`, `registerAction`). No Zod here (Q24 on #698): drawing
+ * reads the entries as they are; checking a spec compiles them with Zod's `z.fromJSONSchema` into
+ * json-render's catalog only then (`catalogCheck`), so a page that only draws loads no Zod of ours.
+ * No Zod schema is written per component.
  *
  * - An element `type` is the registry id in PascalCase (`str-date-picker` → `StrDatePicker`,
  *   `stars` → `StrStars`; `typeName`).
@@ -11,18 +13,12 @@
  * - A stub without a contract isn't in the catalog until it has loaded (`loadSpecTypes`).
  */
 
-import { type Catalog, defineCatalog } from '@json-render/core';
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { FIELD_PROPS } from '@stufftr/manifest/fieldProps';
 import type { Action } from '@stufftr/plugins/actions';
 import type { Component } from '@stufftr/plugins/components';
 import type { FieldPlugin } from '@stufftr/plugins/types';
-import { z } from 'zod';
 import { typeName } from './components';
-import { renderSchema } from './schema';
-
-// No `new Function`: the catalog is built under a strict CSP (no `unsafe-eval`) too
-z.config({ jitless: true });
 
 /** One component of the catalog, from a registered component or field */
 export interface CatalogEntry {
@@ -48,9 +44,8 @@ export interface CatalogSource {
   actions: readonly Action[];
 }
 
-/** The built catalog: json-render's, and our entries by type */
+/** The built catalog: our entries by type (json-render's, compiled with Zod: `catalogCheck`) */
 export interface BuiltCatalog {
-  catalog: Catalog;
   entries: ReadonlyMap<string, CatalogEntry>;
   /** Registered entries without a contract yet (stubs not loaded), by type */
   stubs: ReadonlyMap<string, { id: string; load: () => Promise<unknown> }>;
@@ -58,20 +53,16 @@ export interface BuiltCatalog {
   actions: ReadonlyMap<string, JsonSchema>;
 }
 
-interface CatalogDefinition {
-  components: Record<
-    string,
-    { props: z.ZodType; slots: string[]; events: string[]; description: string }
-  >;
-  actions: Record<string, { params: z.ZodType; description: string }>;
-}
-
 /** The events of every field: its value changed */
 const FIELD_EVENTS = ['change'];
 
 /** `publish`: a post publishes its values (`StrPost`, #695) */
 export const PUBLISH_ACTION = 'publish';
-const PUBLISH_PARAMS: JsonSchema = { type: 'object', additionalProperties: false, properties: {} };
+export const PUBLISH_PARAMS: JsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {},
+};
 
 const propertiesOf = (schema: JsonSchema | undefined): Record<string, JsonSchema> | undefined => {
   if (typeof schema !== 'object') return undefined;
@@ -137,8 +128,6 @@ export function componentEntry(component: Component): CatalogEntry | undefined {
   };
 }
 
-const zod = (schema: JsonSchema): z.ZodType => z.fromJSONSchema(schema as never) as z.ZodType;
-
 /** Builds the catalog from the given contracts */
 export function buildCatalog(source: CatalogSource): BuiltCatalog {
   const entries = new Map<string, CatalogEntry>();
@@ -159,25 +148,5 @@ export function buildCatalog(source: CatalogSource): BuiltCatalog {
     actions.set(action.id, action.input ?? { type: 'object' });
   }
 
-  const definition: CatalogDefinition = {
-    components: Object.fromEntries(
-      [...entries.values()].map((entry) => [
-        entry.type,
-        {
-          props: zod(entry.props),
-          slots: [...entry.slots],
-          events: [...entry.events],
-          description: entry.description,
-        },
-      ])
-    ),
-    actions: Object.fromEntries(
-      [...actions].map(([name, params]) => [
-        name,
-        { params: zod(params), description: name === PUBLISH_ACTION ? 'Publishes the post' : name },
-      ])
-    ),
-  };
-  const catalog = defineCatalog(renderSchema, definition) as unknown as Catalog;
-  return { catalog, entries, stubs, actions };
+  return { entries, stubs, actions };
 }

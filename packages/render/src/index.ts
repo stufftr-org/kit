@@ -56,13 +56,18 @@ export {
   postFieldIds,
   postState,
 } from './scopes';
-export { hasExpression, loadSpecTypes, type SpecIssue, specIssues, specTypes } from './validate';
+export { hasExpression, loadSpecTypes, specTypes } from './specLoading';
+// Checking a spec (loads Zod): where manifests are written and published, not when drawing (Q24)
+export { type SpecIssue, specIssues } from './validate';
+export { jsonRenderCatalog } from './catalogCheck';
+export { checkManifest } from './checkManifest';
 export {
   type LoadedRender,
   loadForRender,
   loadParents,
   RENDER_FORMATS,
   type RenderLoadOptions,
+  specPointer,
 } from './load';
 export { CHECK_TYPES, conditionIssues, conditionPaths, inPost } from './specChecks';
 // A post's `rule` check; publishing a post is `@stufftr/posts`'s (`publishPost`)

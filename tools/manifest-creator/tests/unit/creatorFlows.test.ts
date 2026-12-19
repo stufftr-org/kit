@@ -11,7 +11,7 @@ import '@stufftr/web/components';
 import '@stufftr/calendar/components';
 import '@stufftr/plugin-stars/stub';
 import { eventToEnvelope } from '@stufftr/manifest/envelopeNostr';
-import { loadForRender } from '@stufftr/render';
+import { checkManifest } from '@stufftr/render';
 import type { StrDashboardComposer } from '@stufftr/web/dashboard-composer';
 import { afterEach, describe, expect, it } from 'vitest';
 import { exampleByRef, NEW_POST_TYPE } from '../../lib/examples';
@@ -110,7 +110,7 @@ describe('the creator’s flows (#697)', () => {
     button?.click();
     const { event } = (await sent).detail;
     const back = eventToEnvelope({ ...event, id: 'x', sig: 'y' });
-    const loaded = await loadForRender(back);
+    const loaded = await checkManifest(back);
     expect(loaded.post?.id).toBe('my-post-type');
     expect(loaded.post?.fields.map((field) => field.id)).toEqual(['text', 'rating']);
     expect(Object.keys(loaded.spec?.elements ?? {})).toEqual(

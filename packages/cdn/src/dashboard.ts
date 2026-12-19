@@ -16,12 +16,11 @@ import '@stufftr/web/dashboard-composer';
 export { envelopeToEvent, eventToEnvelope, isPostType } from '@stufftr/manifest/envelopeNostr';
 // What a page can place: the page's own elements too
 export { type Component, listComponents } from '@stufftr/plugins/components';
-export {
-  fetchManifestAt,
-  loadForRender,
-  loadManifestAt,
-  registerManifestAt,
-} from '@stufftr/render';
+export { fetchManifestAt, loadManifestAt, registerManifestAt } from '@stufftr/render/byAddress';
+// Where a page is written and published: its spec checked too (Zod loads with the check; Q24)
+export { checkManifest } from '@stufftr/render/checkManifest';
+// By subpath, not the main entry: drawing loads none of the checking (Q24 on #698)
+export { loadForRender } from '@stufftr/render/load';
 export {
   type DashboardComposerMessages,
   type DashboardMessages,

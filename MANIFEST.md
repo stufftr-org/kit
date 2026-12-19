@@ -13,7 +13,7 @@ A post type is a body whose root is a `StrPost` with its fields as children; any
 What changed from format 2 is [at the end](#changes-from-format-2).
 
 Types: `Envelope` in `@stufftr/manifest/envelope`; the post as headless code reads it, `NostrPostManifest` with its `PostField`s, in `@stufftr/manifest/types`.
-Loading: `loadEnvelope` and `resolveEnvelope` in `@stufftr/manifest/envelopeLoader`; with the spec checked against the components, `loadForRender` of `@stufftr/render`.
+Loading: `loadEnvelope` and `resolveEnvelope` in `@stufftr/manifest/envelopeLoader`; to draw, `loadForRender` of `@stufftr/render`; with the spec checked against the components, where a manifest is written and published, `checkManifest` of `@stufftr/render` (Q24 on #698).
 
 - [The envelope](#the-envelope)
 - [Loading and issues](#loading-and-issues)
@@ -119,7 +119,8 @@ So every event has a spec that `StrPost` draws.
 `loadEnvelope(raw, { parents })` checks an envelope against its JSON Schema (`ENVELOPE_JSON_SCHEMA`), merges it over its parents, picks a body, spreads the envelope's `fields` into the elements, and, when the body's root is a `StrPost`, gives the **post as headless code reads it**: one field list (`fields`, each a `PostField`), the rules, and the post's props.
 Publishing, updates, roles, AI fill, chat forms, the wiki and drafts read only that post, never the spec.
 `resolveEnvelope(raw, resolve)` first looks the parents up with `resolve` (an id or address → envelope); `builtInPost(envelope)` is the post of one written in code, and throws if it doesn't load.
-`loadForRender` of `@stufftr/render` then loads the components' stubs and checks the spec against the catalog (the registered components' contracts); those are `presentation` issues, and the element they name may be left out.
+`loadForRender` of `@stufftr/render` then loads the components' stubs to draw it; it doesn't check the spec against the catalog (Q24 on #698).
+Where a manifest is written and published (the manifest creator, the dashboard composer, an app before publishing), `checkManifest` also checks the spec against the catalog (the registered components' contracts); those are `presentation` issues, and when such a spec is drawn anyway, an element whose props its component can't take is left out.
 
 What it finds is a list of issues, each with a JSON pointer into the envelope (`/body/0/spec/elements/rating/props/schema`) and a severity:
 
@@ -1004,7 +1005,7 @@ It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were n
 - **`StrDashboard`** places another page by its address (`src`); `StrPost` places a post type (`postType`), or one post by its `address` ([the page](#lists-on-an-entity-page)).
 
 A page is published as kind 30078 with the `d` tag `stufftr:<id>` and the label `dashboard` (see [which manifest](#which-manifest-an-event-was-made-with)).
-It is loaded like any manifest (`loadForRender`, `loadManifestAt`): its `extends` are merged, then its spec is checked against the registered components' contracts.
+It is loaded like any manifest (`loadForRender`, `loadManifestAt`): its `extends` are merged; its spec is checked against the registered components' contracts where it is written (`checkManifest`).
 
 ## Changes from format 2
 

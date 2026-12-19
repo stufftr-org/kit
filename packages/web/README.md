@@ -26,7 +26,7 @@ document.body.append(el);
   `publish` and registered actions run only from `press` and `submit`.
   An action with `confirm` asks first, in a `<str-dialog>`.
 - A field with `checks` and a bound `value` is registered for `validateForm`; its errors are passed to its element.
-- Props are checked against their component's contract when the spec is loaded (`specIssues`), not when they're drawn: a value a bound prop reads from state at runtime reaches the component as it is.
+- Props are checked against their component's contract where the spec is written and published (`checkManifest`, `specIssues`), not when it is loaded to draw (Q24 on #698): drawing is tolerant, an element whose props its component can't take is left out with an issue (`messages.elementFailed`) and the others are drawn, and a value a bound prop reads from state at runtime reaches the component as it is.
   A field's value is checked against its `schema` when the post is published; other components must cope with a value of the wrong type (a list filter bound to state).
   In a post, a `rule` check gets the post's values, and the rule's `message` where the check has none.
 - **Posts publish.** A `StrPost`'s `submit` runs `publish` unless its `on.submit` says otherwise.
@@ -104,13 +104,13 @@ Parts: `container`, `message`, `error`.
 
 ### `<str-dashboard-composer>`
 
-`@stufftr/web/dashboard-composer`: a page written as raw JSON, checked while typing with `loadForRender` (issues at their JSON pointers), with a live `<str-dashboard>` preview.
+`@stufftr/web/dashboard-composer`: a page written as raw JSON, checked while typing with `checkManifest` (issues at their JSON pointers), with a live `<str-dashboard>` preview.
 Text around the JSON (an AI's answer) is ignored.
 It opens on "Elements", the page in `<str-spec-editor>`; "JSON" is the text itself, and the two follow each other.
 The preview draws it as a new post's form, a post being edited, or shown ("New post", "Editing", "Viewing": the host's `mode`).
 With `extends`, its parents are loaded (`loadParents`): the editor marks what's inherited, and the JSON keeps only the changes.
 Parents come from `resolve`, the app's own manifests by reference (an id or an address, e.g. its examples), then from relays.
-A page `loadForRender` can't load (a `fatal` issue) can't be published; spec issues (`presentation`) are shown and don't block it.
+A page `checkManifest` can't load (a `fatal` issue) can't be published; spec issues (`presentation`) are shown and don't block it.
 
 Properties: `manifest` or `src` (where it starts), `resolve`, `relays`, `pubkey`, `auto-publish`, `messages` (`DEFAULT_DASHBOARD_COMPOSER_MESSAGES`).
 Events: `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`, the event from `envelopeToEvent`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`).
@@ -123,7 +123,7 @@ A manifest's body edited element by element (#697), from `@stufftr/web/render`: 
 A value that doesn't parse stays in its control with the parser's message and changes nothing.
 Issues are shown at their element (a count in the tree, the list in its form), the others below the tree.
 
-Properties: `manifest` (as written), `parent` (the merged parents of its `extends`: elements are marked inherited, changed or added, and what's written is `ownChanges`), `issues` (from `loadForRender`), `issueText`, `catalog` (default the registered one), `messages` (`DEFAULT_SPEC_EDITOR_MESSAGES`).
+Properties: `manifest` (as written), `parent` (the merged parents of its `extends`: elements are marked inherited, changed or added, and what's written is `ownChanges`), `issues` (from `checkManifest`), `issueText`, `catalog` (default the registered one), `messages` (`DEFAULT_SPEC_EDITOR_MESSAGES`).
 It fires `str-spec-change` (`{ manifest }`, the envelope as written) after each change.
 The renderer's body is edited; other bodies are kept.
 Parts: `container`, `button`, `input`, `error`.

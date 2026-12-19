@@ -301,12 +301,27 @@ export class StrRender extends StrElement {
     if (issues.join('\n') !== this._issues.join('\n')) this._issues = issues;
   }
 
-  /** The element drawn for `placed` under `parent` (a tree path), or none */
+  /**
+   * The element drawn for `placed` under `parent` (a tree path), or none. Drawing is tolerant
+   * (Q24 on #698): specs aren't checked here, so an element whose props its component can't take
+   * is left out with an issue, and the others are drawn
+   */
   _node(walk: Walk, placed: Placed, parent: string): Element | undefined {
     if (walk.ancestors.includes(placed.id) || walk.ancestors.length >= MAX_SPEC_DEPTH) {
       walk.issues.push(this._m.tooDeep(placed.id));
       return undefined;
     }
+    try {
+      return this._drawNode(walk, placed, parent);
+    } catch (error) {
+      walk.issues.push(
+        this._m.elementFailed(placed.id, error instanceof Error ? error.message : String(error))
+      );
+      return undefined;
+    }
+  }
+
+  _drawNode(walk: Walk, placed: Placed, parent: string): Element | undefined {
     const component = this._componentOf(walk, placed.id);
     if (!component) return undefined;
     const { runtime } = walk;

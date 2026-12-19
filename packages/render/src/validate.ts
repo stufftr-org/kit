@@ -11,15 +11,19 @@
  * Issues are reported, not thrown, with a severity as the loader's (ADR-0019): `event` when the
  * post's events would change (a field's contract), `presentation` otherwise (it is drawn without
  * the element or the prop).
+ *
+ * Specs are checked where they are written and published (the manifest creator, the dashboard
+ * composer, `checkManifest`), not where they are drawn (Q24 on #698): this module loads Zod.
  */
 
 import { type Spec, validateSpec } from '@json-render/core';
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { CONTRACT_PROPS, isBindable } from '@stufftr/manifest/fieldProps';
-import { z } from 'zod';
 import type { BuiltCatalog } from './catalog';
+import { jsonRenderCatalog, zodOf } from './catalogCheck';
 import { BUILT_IN_ACTIONS } from './schema';
 import { conditionIssues } from './specChecks';
+import { hasExpression } from './specLoading';
 
 export interface SpecIssue {
   severity: 'event' | 'presentation';
@@ -34,26 +38,6 @@ export interface SpecIssue {
   detail?: string;
 }
 
-const EXPRESSION_KEYS = new Set([
-  '$state',
-  '$bindState',
-  '$bindItem',
-  '$item',
-  '$index',
-  '$cond',
-  '$computed',
-  '$template',
-]);
-
-/** Whether a value is or holds a json-render expression */
-export const hasExpression = (value: unknown): boolean => {
-  if (Array.isArray(value)) return value.some(hasExpression);
-  if (value === null || typeof value !== 'object') return false;
-  return Object.entries(value).some(
-    ([key, inner]) => EXPRESSION_KEYS.has(key) || hasExpression(inner)
-  );
-};
-
 const pointer = (...segments: Array<string | number>): string =>
   segments.map((s) => `/${String(s).replaceAll('~', '~0').replaceAll('/', '~1')}`).join('');
 
@@ -63,7 +47,7 @@ const severityOf = (prop: string | undefined): SpecIssue['severity'] =>
 
 /** json-render's catalog issues, as ours */
 function catalogIssues(spec: Spec, built: BuiltCatalog): SpecIssue[] {
-  const result = built.catalog.validate(spec);
+  const result = jsonRenderCatalog(built).validate(spec);
   if (result.success) return [];
   return (result.error?.issues ?? []).map((issue) => {
     const path = issue.path.map((p) => (typeof p === 'symbol' ? String(p) : p));
@@ -140,9 +124,9 @@ function elementIssues(
     [bindings].flat().forEach((binding, index) => {
       const schema = built.actions.get(binding.action);
       if (schema === undefined || builtIn.has(binding.action)) return;
-      const result = z
-        .fromJSONSchema(paramsSchema(schema, binding.params) as never)
-        .safeParse(staticParams(binding.params));
+      const result = zodOf(paramsSchema(schema, binding.params)).safeParse(
+        staticParams(binding.params)
+      );
       if (result.success) return;
       issues.push({
         severity: 'presentation',
@@ -179,24 +163,4 @@ export function specIssues(
       elementIssues(id, element, built)
     ),
   ];
-}
-
-/** The element types a spec uses */
-export const specTypes = (spec: Spec): string[] => [
-  ...new Set(Object.values(spec.elements ?? {}).map((element) => element.type)),
-];
-
-/**
- * Loads the stubs of the types a spec uses (their contracts register when they load); a type the
- * app has no component for stays unknown, and validation reports it
- */
-export async function loadSpecTypes(spec: Spec, built: BuiltCatalog): Promise<void> {
-  await Promise.all(
-    specTypes(spec).map((type) =>
-      built.stubs
-        .get(type)
-        ?.load()
-        .catch(() => undefined)
-    )
-  );
 }
