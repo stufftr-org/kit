@@ -8,6 +8,7 @@
  *
  * In view mode an empty field isn't drawn while the posts around it keep `hideEmpty` on (Q13);
  * nor a field a post around it lists in `hideFields` (Q12). Either sets the attribute `omitted`.
+ * A field that fills the event's content is shown without its label, as a post's text is (#698).
  */
 
 import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
@@ -22,6 +23,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { renderEnumInput } from '../composerEnum';
+import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
 
 /** A value as a native input shows it */
@@ -144,8 +146,9 @@ export class StrFieldFrame extends StrElement {
     const view = this.mode === 'view';
     const description = fieldDescription(field);
     const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
+    const isText = field.mapTo.some((target) => target.target === 'content');
     const label =
-      view && plugin?.viewWithoutLabel
+      view && (plugin?.viewWithoutLabel || isText)
         ? nothing
         : html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}</label>`;
     return html`<div class="str-field">

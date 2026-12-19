@@ -31,6 +31,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from './baseComponent';
 import { ensurePluginsForManifest } from './pluginAutoLoad';
 import '@stufftr/local/web/spaces';
+import { noteTextStyles } from './noteTextStyles';
 import { renderPostMenu } from './postMenu';
 import type { PostMenuMessages } from './postMenuMessages';
 import {
@@ -88,7 +89,7 @@ export type { DisplayableEvent } from '@stufftr/core/nostr/event';
  */
 @customElement('str-post-view')
 export class NostrPostView extends NostrPostElement {
-  static styles = [baseStyles, viewStyle];
+  static styles = [baseStyles, noteTextStyles, viewStyle];
 
   @property({ type: Object })
   event?: DisplayableEvent;

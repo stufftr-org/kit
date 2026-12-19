@@ -36,6 +36,7 @@ document.body.append(el);
 - **`composeLinked`** dispatches `str-compose-linked` (`COMPOSE_LINKED_EVENT`, bubbling and composed) with the `ComposeLinkedRequest`; without `/host/event` the action fails.
   `<str-compose-linked>` around the element opens the composer; an app's own `handlers.composeLinked` replaces the default.
 - Every field is drawn in a `<str-field-frame>`: its label, description and error around the field plugin's input (compose, edit) or view, or a native input for a built-in field (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`; a list of an enum as checkboxes).
+  In view mode a field that fills the event's `content` has no label, and `StrTextarea` is shown by `<str-note-text>`.
   In view mode an empty field's frame isn't drawn while its post's `hideEmpty` is on, nor a field a post around it names in `hideFields` (attribute `omitted`); `isEmptyValue`, `hidesEmptyField` and `hidesField` (`@stufftr/render`) are those rules.
   It takes `.field`, `.value`, `.error` and `.mode`, and fires the field's `str-value-changed`; parts `label`, `hint`, `input`, `error`.
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
@@ -124,3 +125,11 @@ After each load it fires `str-aggregate-change` (`{ result }`), which a spec wri
 
 Properties: `aggregate`, `postType`, `manifests`, `links`, `authors`, `kinds`, `tags`, `maxEvents`, `hideEmpty`, `relays`, `messages` (`DEFAULT_AGGREGATE_MESSAGES`); `result` (the numbers after a load).
 Parts: `container`, `message`, `error`.
+
+### `<str-note-text>`
+
+Plain text as Nostr clients show a note's: links, images and videos, #hashtags and `nostr:` references in place, mentioned people by name.
+It is the view of the built-in `textarea` field (`StrTextarea`), so a kind 1 note drawn from its post type reads as it did in the card.
+
+Properties: `value` (the text), `author` (their Blossom servers are tried when an image fails to load), `nostr-link-base` (where `nostr:` references link to; default `https://njump.me/`).
+

@@ -424,6 +424,8 @@ A post's own values are at `/post/<id>`; the host's context at `/host`, e.g. `{ 
 A field needed only in some cases is written as a [rule](#rules) instead of `required`, e.g. `{ "or": [{ "!": { "var": "paid" } }, { "!!": { "var": "price" } }] }` for "a paid gig needs its price".
 The headless post has no visibility: headless code sees every field.
 
+**A post's text in view mode.** A field that fills the event's `content` is shown without its label, as a post's text is; the built-in `StrTextarea` shows it as a note's text (links, images and videos, #hashtags and `nostr:` mentions in place, `<str-note-text>`).
+
 **Empty fields in view mode.** While a post is viewed, a field without a value (none, `""` or `[]`) isn't drawn, so a gig without performers shows no bare "Performers" label.
 `StrPost`'s `hideEmpty` (default `true`) turns this off: `"hideEmpty": false` in the manifest, or the host's `hideEmpty` property on the element, shows every field.
 No `visible` is needed for it.

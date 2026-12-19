@@ -30,7 +30,13 @@ const input = (properties: Record<string, JsonSchema>, required: string[] = []):
 /** The built-in inputs' fields (data only: the composer draws them) */
 export const BUILT_IN_FIELDS: readonly FieldPlugin[] = [
   { id: 'text', type: 'string', input: input({ value: { type: 'string' } }) },
-  { id: 'textarea', type: 'string', input: input({ value: { type: 'string' } }) },
+  // Shown as a note's text: links, media, #hashtags and mentions in place (<str-note-text>)
+  {
+    id: 'textarea',
+    type: 'string',
+    input: input({ value: { type: 'string' } }),
+    viewTagName: 'str-note-text',
+  },
   {
     id: 'number',
     type: 'number',
