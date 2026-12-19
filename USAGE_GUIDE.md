@@ -1012,6 +1012,22 @@ function UserFeed({ pubkey }: { pubkey: string }) {
 
 ### Components
 
+#### `<StrPost>` and the components' wrappers
+
+`StrPost` wraps `<str-post-form>` (`@stufftr/web/render`): a post composed, edited or shown with its card, with the element's properties as props (`mode`, `postType`, `event`, `values`, `replyTo`, `format`, `space`, `schedule`, `drafts`, `draftId`, `uploadLater`, `interactionEvents`, `editable`, `hideMenu`, `thread`, …) and its events as `onPublished`, `onQueued`, `onStatus`, `onEditRequest` and `onSuggestions` (each gets the DOM event).
+It replaces `NostrPostComposer` and `NostrPostView` (#698).
+
+```tsx
+import { StrPost } from "@stufftr/react";
+
+<StrPost mode="compose" postType="30078:<pubkey>:stufftr:venue-review" onPublished={(e) => console.log(e.detail.events)} />
+<StrPost mode="view" event={event} interactionEvents={replies} editable />
+```
+
+Every registered component has its wrapper in the same way: `StrDashboard`, `StrAggregate` (`onChange`), `StrRender` (`onStateChange`), `StrComposeLinked`, `StrSpecEditor` (`onSpecChange`), and the layout and controls `StrSplit` (`onResize`, `onCollapse`), `StrTabs` (`onSelect`), `StrTab`, `StrGrid`, `StrDrawer` (`onToggle`, `onSelect`), `StrButton`, `StrCombo` (`onChange`) and `StrDatePicker` (`onChange`).
+A wrapper loads its element on first use (by its component id, `loadComponent`), sets its props as the element's properties (objects and arrays too), and keeps `className`, `slot`, `id`, `style` and `children` as React's.
+`strComponent(tagName, componentIdOrLoader, events)` makes one for another element, e.g. a domain's.
+
 #### `<NostrPostOutbox>`
 
 React wrapper for `<str-post-outbox>` (`@stufftr/local/web`): posts not published yet (drafts, timed posts, photos to upload later), kept in this browser.

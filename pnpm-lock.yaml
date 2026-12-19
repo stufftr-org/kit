@@ -1148,6 +1148,9 @@ importers:
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest
+      '@stufftr/plugins':
+        specifier: workspace:*
+        version: link:../plugins
       '@stufftr/posts':
         specifier: workspace:*
         version: link:../posts

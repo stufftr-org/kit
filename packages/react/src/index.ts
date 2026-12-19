@@ -32,6 +32,23 @@ export {
   type NostrPostViewProps,
   type NostrPostFeedProps,
   type NostrPostFeedRef,
+  StrAggregate,
+  StrButton,
+  StrCombo,
+  StrComposeLinked,
+  StrDashboard,
+  StrDatePicker,
+  StrDrawer,
+  StrGrid,
+  StrPost,
+  StrRender,
+  StrSpecEditor,
+  StrSplit,
+  StrTab,
+  StrTabs,
+  type StrComponentBaseProps,
+  type StrComponentProps,
+  strComponent,
 } from './components';
 
 // Re-export web component utilities for convenience

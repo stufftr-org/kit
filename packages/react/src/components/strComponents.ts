@@ -1,0 +1,88 @@
+/**
+ * @stufftr/react - React wrappers of the registered components (#698, Q14) and of the elements
+ * that draw a manifest's spec: each loads its element on first use and takes the element's
+ * properties as props (`strComponent`). `StrPost` replaces `NostrPostComposer` and
+ * `NostrPostView`.
+ */
+
+import type { StrButton as StrButtonElement } from '@stufftr/ui/web/button';
+import type { StrCombo as StrComboElement } from '@stufftr/ui/web/combo';
+import type { StrDatePicker as StrDatePickerElement } from '@stufftr/ui/web/date-picker';
+import type { StrDrawer as StrDrawerElement } from '@stufftr/ui/web/drawer';
+import type { StrGrid as StrGridElement } from '@stufftr/ui/web/grid';
+import type { StrSplit as StrSplitElement } from '@stufftr/ui/web/split';
+import type { StrTab as StrTabElement } from '@stufftr/ui/web/tab';
+import type { StrTabs as StrTabsElement } from '@stufftr/ui/web/tabs';
+import type {
+  StrAggregate as StrAggregateElement,
+  StrComposeLinked as StrComposeLinkedElement,
+  StrDashboard as StrDashboardElement,
+  StrPostForm,
+  StrRender as StrRenderElement,
+  StrSpecEditor as StrSpecEditorElement,
+} from '@stufftr/web/render';
+import { type StrComponent, strComponent } from './strComponent';
+
+/** A post (`StrPost`): composed, edited or shown, with its card in view mode */
+const POST_EVENTS = {
+  onPublished: 'str-post-published',
+  onQueued: 'str-post-queued',
+  onStatus: 'str-post-status',
+  onEditRequest: 'str-post-edit-request',
+  onSuggestions: 'str-post-suggestions',
+} as const;
+export const StrPost: StrComponent<StrPostForm, typeof POST_EVENTS> = strComponent<
+  StrPostForm,
+  typeof POST_EVENTS
+>('str-post-form', 'str-post', POST_EVENTS);
+
+export const StrDashboard = strComponent<StrDashboardElement>('str-dashboard', 'str-dashboard');
+export const StrAggregate = strComponent<StrAggregateElement, { onChange: string }>(
+  'str-aggregate',
+  'str-aggregate',
+  { onChange: 'str-aggregate-change' }
+);
+/** Draws a json-render spec with the registered components */
+export const StrRender = strComponent<StrRenderElement, { onStateChange: string }>(
+  'str-render',
+  () => import('@stufftr/web/render'),
+  { onStateChange: 'str-state-change' }
+);
+export const StrComposeLinked = strComponent<StrComposeLinkedElement>(
+  'str-compose-linked',
+  () => import('@stufftr/web/render')
+);
+export const StrSpecEditor = strComponent<StrSpecEditorElement, { onSpecChange: string }>(
+  'str-spec-editor',
+  () => import('@stufftr/web/render'),
+  { onSpecChange: 'str-spec-change' }
+);
+
+export const StrSplit = strComponent<StrSplitElement, { onResize: string; onCollapse: string }>(
+  'str-split',
+  'str-split',
+  { onResize: 'str-resize', onCollapse: 'str-collapse' }
+);
+export const StrTabs = strComponent<StrTabsElement, { onSelect: string }>('str-tabs', 'str-tabs', {
+  onSelect: 'str-select',
+});
+export const StrTab = strComponent<StrTabElement>('str-tab', 'str-tab');
+export const StrGrid = strComponent<StrGridElement>('str-grid', 'str-grid');
+export const StrDrawer = strComponent<StrDrawerElement, { onToggle: string; onSelect: string }>(
+  'str-drawer',
+  'str-drawer',
+  { onToggle: 'str-toggle', onSelect: 'str-select' }
+);
+export const StrButton = strComponent<StrButtonElement>('str-button', 'str-button');
+export const StrCombo = strComponent<StrComboElement, { onChange: string }>(
+  'str-combo',
+  'str-combo',
+  {
+    onChange: 'str-change',
+  }
+);
+export const StrDatePicker = strComponent<StrDatePickerElement, { onChange: string }>(
+  'str-date-picker',
+  'str-date-picker',
+  { onChange: 'str-change' }
+);
