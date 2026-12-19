@@ -31,15 +31,15 @@
                 }
               ],
               "listType": "venue",
+              "titleTemplate": {
+                "pattern": "${name} (${city})",
+                "mode": "raw"
+              },
+              "dTagTemplate": {
+                "pattern": "${name}-${city}-(venue)",
+                "mode": "raw"
+              },
               "wikiConfig": {
-                "titleTemplate": {
-                  "pattern": "${name} (${city})",
-                  "mode": "raw"
-                },
-                "dTagTemplate": {
-                  "pattern": "${name}-${city}-(venue)",
-                  "mode": "raw"
-                },
                 "links": [
                   {
                     "id": "btc-map",

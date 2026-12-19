@@ -26,10 +26,8 @@ const publish = async (event: unknown) => {
 const artist = {
   id: 'musician',
   version: '1',
-  wikiConfig: {
-    titleTemplate: { pattern: '{title} (musician)', mode: 'raw' },
-    dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' },
-  },
+  titleTemplate: { pattern: '{title} (musician)', mode: 'raw' },
+  dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' },
   fields: [
     {
       id: 'title',

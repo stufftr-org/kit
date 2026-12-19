@@ -7,7 +7,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import { type Template, templateFieldIds } from '@stufftr/manifest/template';
+import { templateFieldIds } from '@stufftr/manifest/template';
 import { wikiEntityInput } from './input';
 import { getManifest } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -121,8 +121,7 @@ export const entityDataOf = (event: WikiEvent): WikiEntityData => {
  */
 export const entityTypeSuffix = (field: PostField): string | undefined => {
   const manifest = getManifest((field.input as WikiEntityPickerConfig | undefined)?.entityManifest);
-  const template = (manifest as { wikiConfig?: { dTagTemplate?: Template } } | undefined)
-    ?.wikiConfig?.dTagTemplate?.pattern;
+  const template = (manifest as NostrPostManifest | undefined)?.dTagTemplate?.pattern;
   const tail = template?.slice(template.lastIndexOf('}') + 1) ?? '';
   const normalized = normalizeDTag(tail);
   return normalized ? `-${normalized}` : undefined;
@@ -135,7 +134,7 @@ export const pickedEntities = (value: unknown): WikiEntityData[] =>
 
 /**
  * Form data that puts `name` into the entity's name field: the first
- * `{placeholder}` of wikiConfig.titleTemplate, else the first required string field.
+ * `{placeholder}` of its titleTemplate, else the first required string field.
  */
 export function entityPrefill(manifest: NostrPostManifest, name: string): Record<string, unknown> {
   const fieldId = entityNameField(manifest);
@@ -144,8 +143,7 @@ export function entityPrefill(manifest: NostrPostManifest, name: string): Record
 
 /** The field holding an entity's name: the title template's first, else the first required text */
 export function entityNameField(manifest: NostrPostManifest): string | undefined {
-  const titleTemplate = (manifest as { wikiConfig?: { titleTemplate?: Template } }).wikiConfig
-    ?.titleTemplate;
+  const titleTemplate = manifest.titleTemplate;
   const fromTemplate = titleTemplate && templateFieldIds(titleTemplate.pattern)[0];
   return fromTemplate ?? manifest.fields.find((f) => f.required && f.type === 'string')?.id;
 }

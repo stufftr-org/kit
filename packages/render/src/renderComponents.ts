@@ -59,6 +59,8 @@ export const POST_CONTRACT_PROPS = [
   'wikiConfig',
   'constants',
   'alt',
+  'titleTemplate',
+  'dTagTemplate',
 ] as const;
 
 registerComponent({
@@ -92,6 +94,9 @@ registerComponent({
       constants: { type: 'object' },
       // A template (#698): `{ "pattern": "${name} at ${venue}", "mode": "text" }`
       alt: TEMPLATE_SCHEMA,
+      // The title and d tags of its events, filled with its values (Q20 on #698)
+      titleTemplate: TEMPLATE_SCHEMA,
+      dTagTemplate: TEMPLATE_SCHEMA,
     },
     { bindable: ['postType', 'address', 'thread', 'relays'] }
   ),

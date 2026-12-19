@@ -37,12 +37,14 @@ describe('wikiConfig as part of the format', () => {
     }
   });
 
-  it('takes templates as { pattern, mode } only, with a mode (#698)', () => {
-    const issues = (titleTemplate: unknown) =>
-      loadManifest(manifest({ titleTemplate })).issues.map((i) => i.keyword);
-    expect(issues({ pattern: '{name} (Beer)', mode: 'raw' })).toEqual([]);
-    expect(issues('{name} (Beer)')).toEqual(['type']);
-    expect(issues({ pattern: '{name} (Beer)' })).toEqual(['required']);
-    expect(issues({ pattern: '{name}', mode: 'plain' })).toEqual(['enum']);
+  it('takes a link’s url as { pattern, mode } only, with a mode (#698)', () => {
+    const issues = (url: unknown) =>
+      loadManifest(manifest({ links: [{ id: 'x', label: 'X', url }] })).issues.map(
+        (i) => i.keyword
+      );
+    expect(issues({ pattern: 'https://x/{name}', mode: 'raw' })).toEqual([]);
+    expect(issues('https://x/{name}')).toEqual(['type']);
+    expect(issues({ pattern: 'https://x/{name}' })).toEqual(['required']);
+    expect(issues({ pattern: 'https://x', mode: 'plain' })).toEqual(['enum']);
   });
 });

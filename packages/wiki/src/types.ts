@@ -17,31 +17,6 @@ import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 export interface WikiConfig {
   /**
-   * Template for the `["title", ...]` tag.
-   *
-   * e.g. `{ pattern: "{name} (Beer)", mode: "raw" }` → title tag becomes "Bitcoin (Beer)"
-   *
-   * The {fieldId} tokens must match field IDs in the manifest. The raw value
-   * the user types feeds this template; the rendered result is what is stored
-   * on the Nostr event. When this is set, no field should have
-   * `mapTo: { tagName: 'title' }` — the template is the sole source of the
-   * title tag.
-   */
-  titleTemplate?: Template;
-
-  /**
-   * Template for the `["d", ...]` tag.
-   *
-   * e.g. `{ pattern: "{name}-(beer)", mode: "raw" }` → normalized to "bitcoin-beer"
-   *
-   * If omitted but `titleTemplate` is present, the d-tag is derived from the
-   * computed title via normalizeDTag (so "Bitcoin (Beer)" → "bitcoin-beer").
-   * If neither template is present the existing field-based / manifest-id
-   * fallback applies.
-   */
-  dTagTemplate?: Template;
-
-  /**
    * Links to external pages derived from the entity's data, shown next to the
    * links from its `i` tags. Derived when shown, never stored on the event.
    */

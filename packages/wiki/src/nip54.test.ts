@@ -532,10 +532,8 @@ describe('wikiConfig identity generation', () => {
   const templateManifest: WikiManifest = {
     id: 'beer-entity-v1',
     version: '1.0.0',
-    wikiConfig: {
-      titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
-      dTagTemplate: { pattern: '{name}-(beer)', mode: 'raw' },
-    },
+    titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
+    dTagTemplate: { pattern: '{name}-(beer)', mode: 'raw' },
     fields: [
       {
         id: 'name',
@@ -564,7 +562,7 @@ describe('wikiConfig identity generation', () => {
   it('falls back to titleTemplate for d-tag when dTagTemplate absent', () => {
     const m: WikiManifest = {
       ...templateManifest,
-      wikiConfig: { titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' } },
+      titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
     };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
     expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('bitcoin-beer');
@@ -578,10 +576,8 @@ describe('wikiConfig identity generation', () => {
   it('dTagTemplate takes precedence over titleTemplate when both are set', () => {
     const m: WikiManifest = {
       ...templateManifest,
-      wikiConfig: {
-        titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
-        dTagTemplate: { pattern: 'beer-{name}', mode: 'raw' },
-      },
+      titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
+      dTagTemplate: { pattern: 'beer-{name}', mode: 'raw' },
     };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
     expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('beer-bitcoin');
@@ -591,10 +587,8 @@ describe('wikiConfig identity generation', () => {
   it('falls back to titleTemplate when dTagTemplate interpolates to empty', () => {
     const m: WikiManifest = {
       ...templateManifest,
-      wikiConfig: {
-        titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
-        dTagTemplate: { pattern: '{missing}', mode: 'raw' },
-      },
+      titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
+      dTagTemplate: { pattern: '{missing}', mode: 'raw' },
     };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
     expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('bitcoin-beer');

@@ -6,10 +6,8 @@ import type { OsmElement } from './osm';
 export const venueManifest = {
   id: 'venue-entity-test',
   version: '1.0.0',
-  wikiConfig: {
-    titleTemplate: { pattern: '{name} ({city})', mode: 'raw' },
-    dTagTemplate: { pattern: '{name}-{city}-(venue)', mode: 'raw' },
-  },
+  titleTemplate: { pattern: '{name} ({city})', mode: 'raw' },
+  dTagTemplate: { pattern: '{name}-{city}-(venue)', mode: 'raw' },
   fields: [
     {
       id: 'name',

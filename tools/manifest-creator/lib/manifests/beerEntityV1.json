@@ -32,15 +32,15 @@
                 }
               ],
               "listType": "beer",
+              "titleTemplate": {
+                "pattern": "${title} (Beer)",
+                "mode": "raw"
+              },
+              "dTagTemplate": {
+                "pattern": "${title}-(beer)",
+                "mode": "raw"
+              },
               "wikiConfig": {
-                "titleTemplate": {
-                  "pattern": "${title} (Beer)",
-                  "mode": "raw"
-                },
-                "dTagTemplate": {
-                  "pattern": "${title}-(beer)",
-                  "mode": "raw"
-                },
                 "links": [
                   {
                     "id": "bjcp",

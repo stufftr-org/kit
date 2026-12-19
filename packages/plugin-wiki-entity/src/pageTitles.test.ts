@@ -121,7 +121,7 @@ describe('entityFromPageForm', () => {
   const manifest = {
     id: 'm',
     version: '1',
-    wikiConfig: { titleTemplate: { pattern: '{title} (musician)', mode: 'raw' } },
+    titleTemplate: { pattern: '{title} (musician)', mode: 'raw' as const },
     fields: [],
   };
 

@@ -274,6 +274,16 @@ export interface NostrPostManifest {
   /** The default `alt` template (NIP-31) of every kind it publishes; see `PublishFormat.alt` */
   alt?: Template;
   /**
+   * The `title` tag of its events, filled with the post's values (Q20 on #698), e.g.
+   * `{ "pattern": "{name} (Beer)", "mode": "raw" }`; then no field maps to the `title` tag
+   */
+  titleTemplate?: Template;
+  /**
+   * The `d` tag of its addressable events, filled with the post's values and made a NIP-54 d-tag
+   * (`bitcoin-beer`); without it, the title's (when `titleTemplate` is set)
+   */
+  dTagTemplate?: Template;
+  /**
    * Behaviour next to the data (#598): registered actions it runs or offers, e.g. creating the
    * venue's page after publishing. Fields' `attachTo` are added here when it loads
    */

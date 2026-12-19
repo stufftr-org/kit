@@ -52,6 +52,10 @@
       "types": "./dist/kindReaders.d.ts",
       "import": "./dist/kindReaders.js"
     },
+    "./kindPublishers": {
+      "types": "./dist/kindPublishers.d.ts",
+      "import": "./dist/kindPublishers.js"
+    },
     "./actions": {
       "types": "./dist/actions.d.ts",
       "import": "./dist/actions.js"

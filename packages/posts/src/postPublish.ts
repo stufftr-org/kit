@@ -15,6 +15,7 @@ import { eventFits } from '@stufftr/manifest/manifestActions';
 import { type EventStandardsIssue, eventStandardsIssues } from '@stufftr/manifest/standardsCheck';
 import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
+import { templateDTag, withTemplateTitle } from './postTemplates';
 import { publishWithHooks, signedInPubkey, validateAndCoordinate } from './publish';
 import { DEFAULT_PUBLISH_MESSAGES, type PublishMessages } from './publishMessages';
 import type { ReplyTarget } from './replies';
@@ -125,16 +126,22 @@ export function standardsWarnings(
 export async function publishPost(request: PublishRequest): Promise<PublishOutcome> {
   const pubkey = await signedInPubkey(undefined, true);
   if (!pubkey) return { refused: { errors: {}, message: 'Sign in to publish' } };
-  const coordinate = (formData: Record<string, unknown>) =>
-    validateAndCoordinate(request.post, formData, {
+  const coordinate = (formData: Record<string, unknown>) => {
+    // The post's own d-tag (edit), else its template's (Q20)
+    const dTag = request.dTag || templateDTag(request.post, formData);
+    const built = validateAndCoordinate(request.post, formData, {
       pubkey,
       selectedFormatId: request.format ?? '',
       ...(request.manifestRef ? { manifestRef: request.manifestRef } : {}),
-      ...(request.dTag ? { dTag: request.dTag } : {}),
+      ...(dTag ? { dTag } : {}),
       ...request.replyTo,
       ...(request.extraTags ? { extraTags: request.extraTags } : {}),
       ...(request.advanced ? { advanced: true } : {}),
     });
+    return 'bundle' in built
+      ? { ...built, bundle: withTemplateTitle(built.bundle, formData) }
+      : built;
+  };
   const first = coordinate(request.values);
   if ('validationError' in first) {
     const error = first.validationError;

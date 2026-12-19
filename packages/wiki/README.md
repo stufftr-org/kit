@@ -201,7 +201,8 @@ export const BEER_MANIFEST = builtInPost(BEER_ENVELOPE);
 
 ### Templates, derived links and other manifest keys
 
-`wikiConfig` scopes slugs with title/d-tag templates (`"{name}-(beer)"` → `bitcoin-beer`, so a beer doesn't collide with the article about Bitcoin), declares links derived from the entity's data, and a lead (`lead`: tag-only fields as `Label: value` lines before the infobox, for clients that show only the text).
+`StrPost`'s `titleTemplate` and `dTagTemplate` scope slugs (`"{name}-(beer)"` → `bitcoin-beer`, so a beer doesn't collide with the article about Bitcoin); `wikiConfig` declares links derived from the entity's data, and a lead (`lead`: tag-only fields as `Label: value` lines before the infobox, for clients that show only the text).
+Publishing a page goes through `publishPost` of `@stufftr/posts` like any post; the wiki's kind publisher for 30818 (`publishedWikiPage`, registered with `@stufftr/wiki/components`) gives the event it built the page's Djot content (`manifestToWikiEvent`), keeping its other tags.
 All manifest keys, including the picker's and the venue field's, are documented in [MANIFEST.md](../../MANIFEST.md#wiki-entity-manifests).
 Functions for them: `entityDTagFor`, `entityTitleFor`, `checkEntityDTag`, `checkEntitySlug` (a taken slug's first free qualifier among candidates), `distinguishingSuggestions` (other fields' values, with fields' own qualifiers first, e.g. a profile handle from the plugins' `qualifiers` hook), `entityTypeAffixes`, `manifestLinks`.
 
@@ -471,7 +472,7 @@ function manifestToWikiEvent(
 ): UnsignedNostrEvent;
 
 interface WikiEventConfig {
-  dTag?: string; // override the d-tag slug (default: from wikiConfig templates, else the title)
+  dTag?: string; // override the d-tag slug (default: from the post's templates, else the title)
   title?: string; // override the title tag
   pubkey?: string;
   createdAt?: number;

@@ -24,7 +24,7 @@ const { events } = await publishWithHooks({
 | Export | Does |
 | --- | --- |
 | `validateAndCoordinate(manifest, formData, opts)` | Checks the manifest and the fields (also with their plugins: `validateWithPlugins`), builds the post's events (`{ bundle }`) or says what's wrong (`{ validationError }`); `opts` takes the reply target and extra tags |
-| `publishWithHooks(input)` | Runs the plugins' publish hooks (e.g. a venue's wiki page, at most `PUBLISH_HOOKS_TIMEOUT_MS`), builds the post again with what they linked, signs and publishes it, then runs their after-publish steps; `{ events, afterPublishErrors }` |
+| `publishWithHooks(input)` | Runs the plugins' publish hooks (e.g. a venue's wiki page, at most `PUBLISH_HOOKS_TIMEOUT_MS`), builds the post again with what they linked, passes each event to its kind's publisher (`publishByKind` of `@stufftr/plugins/kindPublishers`: the wiki's gives a page its Djot content), signs and publishes it, then runs their after-publish steps; `{ events, afterPublishErrors }` |
 | `signAndPublishBundle(bundle, relays)` | Signs and publishes a bundle's events, a note first; the others link to it (`["e", <id>]`, `bundleSigningOrder`, `linkToPrimary`) |
 | `withTags(bundle, tags)` | The tags added to every event of a bundle, without duplicates |
 | `waitForUploads(messages, onStep)` | Waits for uploads that add to the form (`@stufftr/plugins/activity`); throws when one failed |
@@ -38,7 +38,8 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 
 | Export | Does |
 | --- | --- |
-| `publishPost(request)` | Publishes a post's values: signs in, checks the values and builds the events (`validateAndCoordinate`), refuses events the post's `output` doesn't allow (`outputRefusal`), then publishes them with the post's actions (`publishWithHooks`); the events, or `{ refused: { errors, message? } }` with errors by field id. `PublishRequest` takes the post, its values, `output`, and what the app knows: `format`, `dTag` (an edited post), `manifestRef`, `replyTo` (the event replied to and its root, `buildReplyTarget`), `relays`, `choices`, `advanced`, `messages`, `onStep`, `isSigning` |
+| `publishPost(request)` | Publishes a post's values: signs in, checks the values and builds the events (`validateAndCoordinate`), refuses events the post's `output` doesn't allow (`outputRefusal`), then publishes them with the post's actions (`publishWithHooks`); the events, or `{ refused: { errors, message? } }` with errors by field id. `PublishRequest` takes the post, its values, `output`, and what the app knows: `format`, `dTag` (an edited post; else the post's `dTagTemplate`, or its `titleTemplate`, filled with the values), `extraTags`, `manifestRef`, `replyTo` (the event replied to and its root, `buildReplyTarget`), `relays`, `choices`, `advanced`, `messages`, `onStep`, `isSigning` |
+| `templateTitle(post, values)`, `templateDTag(post, values)`, `withTemplateTitle(bundle, values)` | The post's `titleTemplate` and `dTagTemplate` filled (Q20 on #698): its events' `title` tag, and the `d` tag as a NIP-54 d-tag; `publishPost` uses them |
 | `postValues(state)` | A post scope's values (`/post`), unset fields (`null`) left out |
 | `valuesFromEvents(post, events)` | The values read back from the events published with them, for view and edit mode (`null` where an event has none) |
 | `standardsWarnings(post, values, format?)` | What the values would publish that the NIPs don't define (`eventStandardsIssues` of `@stufftr/manifest/standardsCheck`): the composer's warnings; none while the values don't pass their checks |

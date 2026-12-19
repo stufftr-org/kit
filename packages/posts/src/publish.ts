@@ -22,6 +22,7 @@ import { getAction } from '@stufftr/plugins/actions';
 import { publishBlockers, waitForPublishBlockers } from '@stufftr/plugins/activity';
 import { prepareFormData } from '@stufftr/plugins/attached';
 import { getField } from '@stufftr/plugins/fields';
+import { publishByKind } from '@stufftr/plugins/kindPublishers';
 import { runAfterPublish, runBeforePublish } from '@stufftr/plugins/publish';
 import { requestSignIn } from '@stufftr/plugins/signIn';
 import {
@@ -403,7 +404,17 @@ export const publishWithHooks = async (
   const outcome = input.coordinate(before.formData);
   if ('validationError' in outcome) throw new Error('The post is invalid after publish hooks');
   input.onStep(m.stepPublish);
-  const events = await signAndPublishBundle(withTags(outcome.bundle, before.tags), input.relays, {
+  // Each event's kind publisher adjusts it or adds events (a wiki page's content; Q20 on #698)
+  const tagged = withTags(outcome.bundle, before.tags);
+  const bundle = {
+    ...tagged,
+    events: await publishByKind(tagged.events, {
+      post: input.manifest,
+      values: before.formData,
+      pubkey: input.pubkey,
+    }),
+  };
+  const events = await signAndPublishBundle(bundle, input.relays, {
     advanced: input.advanced === true,
   });
   input.onStep(m.stepAfterPublish);

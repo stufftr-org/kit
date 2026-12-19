@@ -2,17 +2,14 @@ import { type Template, templateFieldIds, templateText } from '@stufftr/manifest
 import { fillTemplate } from '@stufftr/manifest/templateFill';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { normalizeDTag } from './normalizeDTag';
-import type { WikiManifest } from './types';
 
 /** Longest form value offered as a distinguishing suggestion */
 const MAX_SUGGESTION_LENGTH = 30;
 const MAX_SUGGESTIONS = 5;
 const MAX_EXAMPLE_LABELS = 3;
 
-const identityTemplate = (manifest: NostrPostManifest): Template | undefined => {
-  const config = (manifest as WikiManifest).wikiConfig;
-  return config?.dTagTemplate ?? config?.titleTemplate;
-};
+const identityTemplate = (manifest: NostrPostManifest): Template | undefined =>
+  manifest.dTagTemplate ?? manifest.titleTemplate;
 
 /** The field that holds the entity's name: the first placeholder of the d-tag/title template. */
 export function nameFieldId(manifest: NostrPostManifest): string | undefined {
@@ -52,7 +49,7 @@ export function entityTitleFor(
   formData: Record<string, unknown>,
   qualifier = ''
 ): string | undefined {
-  const template = (manifest as WikiManifest).wikiConfig?.titleTemplate;
+  const template = manifest.titleTemplate;
   if (!template) return undefined;
   const title = fillTemplate(template, formData, manifest.fields);
   const q = qualifier.trim();
@@ -122,12 +119,11 @@ export interface EntityTypeAffixes {
 
 /**
  * The entity type's d-tag prefix/suffix: the literal text before the first and
- * after the last `{placeholder}` of wikiConfig.dTagTemplate (or titleTemplate,
+ * after the last `{placeholder}` of its dTagTemplate (or titleTemplate,
  * which the d-tag is derived from otherwise), normalized like a d-tag.
  */
 export function entityTypeAffixes(manifest: NostrPostManifest): EntityTypeAffixes {
-  const config = (manifest as WikiManifest).wikiConfig;
-  const parts = (config?.dTagTemplate ?? config?.titleTemplate)?.pattern.split(/\{[\w.-]+\}/);
+  const parts = identityTemplate(manifest)?.pattern.split(/\{[\w.-]+\}/);
   if (!parts || parts.length < 2) return { prefix: '', suffix: '' };
   const prefix = normalizeDTag(parts[0] ?? '');
   const suffix = normalizeDTag(parts[parts.length - 1] ?? '');

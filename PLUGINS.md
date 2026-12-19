@@ -584,6 +584,13 @@ For each target the newest registration wins, so an app can replace a package's.
 The wiki registers one for 30818: every author's version of the page's d-tag, its resolver's pick, its values from its table and tags (`wikiPageAt`).
 The newest registration for a kind wins, so an app can replace a domain's (`readerForKind(kind)`).
 
+## Kind publishers
+
+`registerKindPublisher({ id, kinds, adjust })` (`@stufftr/plugins/kindPublishers`): how a domain publishes the posts of its kinds (Q20 on #698).
+`publishPost` builds a post's events from its post type (`mapTo`, `dTagTemplate` and `titleTemplate`, the hooks' tags); then, before signing, each event goes to its kind's publisher: `adjust(event, { post, values, pubkey })` returns the event as published and any events to add.
+The wiki registers one for 30818: the page's Djot content with its infobox and lead, from the same values.
+The newest registration for a kind wins (`publisherForKind(kind)`); a stub with `load` loads the module that registers the full one.
+
 ## Actions
 
 `registerAction({ id, place?, trigger?, field?, label?, tagName?, input?, output?, needs?, matches?, run?, … })` (`@stufftr/plugins/actions`): behaviour, offered at a **place** or run by a **trigger**.

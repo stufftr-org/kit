@@ -151,6 +151,8 @@ export class StrPostForm extends StrElement {
   @property({ attribute: false }) wikiConfig?: unknown;
   @property({ attribute: false }) constants?: unknown;
   @property({ attribute: false }) alt?: Template;
+  @property({ attribute: false }) titleTemplate?: Template;
+  @property({ attribute: false }) dTagTemplate?: Template;
   @property({ attribute: false }) messages: Partial<PostMessages & PostCardMessages> = {};
 
   /** What the values would publish that the NIPs don't define (set by `<str-render>`) */

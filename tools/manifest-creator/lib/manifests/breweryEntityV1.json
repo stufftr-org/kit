@@ -44,16 +44,15 @@
                   }
                 }
               ],
-              "wikiConfig": {
-                "titleTemplate": {
-                  "pattern": "${name} (Brewery)",
-                  "mode": "raw"
-                },
-                "dTagTemplate": {
-                  "pattern": "${name}-(brewery)",
-                  "mode": "raw"
-                }
-              }
+              "titleTemplate": {
+                "pattern": "${name} (Brewery)",
+                "mode": "raw"
+              },
+              "dTagTemplate": {
+                "pattern": "${name}-(brewery)",
+                "mode": "raw"
+              },
+              "wikiConfig": {}
             },
             "children": [
               "wiki-header",

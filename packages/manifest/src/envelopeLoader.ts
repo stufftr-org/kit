@@ -77,6 +77,8 @@ const POST_PROPS = [
   'wikiConfig',
   'constants',
   'alt',
+  'titleTemplate',
+  'dTagTemplate',
 ] as const;
 
 const fatal = (code: string, path = '', detail?: string): LoadedEnvelope => ({

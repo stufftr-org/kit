@@ -195,6 +195,8 @@ Its props:
 | `constants`      | Named values rules and formulas read (`{ "var": "constants.maxScore" }`) |
 | `actions`        | What runs besides publishing the post, e.g. creating a venue's wiki page, see [actions](#actions) |
 | `alt`            | The [alt text](#alt-text) template of every kind it publishes |
+| `titleTemplate`  | The `title` tag of its events, filled with the post's values, e.g. `{ "pattern": "${name} (Beer)", "mode": "raw" }`; no field maps to `title` then ([wiki entities](#title-and-d-tag-templates)) |
+| `dTagTemplate`   | The `d` tag of its addressable events, filled and made a NIP-54 d-tag (`bitcoin-beer`); without it, the title's when `titleTemplate` is set |
 | `lists`, `listType` | Lists people save its events to, see [saving to lists](#saving-to-lists) (`@stufftr/list`'s part) |
 | `wikiConfig`     | Wiki entity types only, see [below](#wiki-entity-manifests) (`@stufftr/wiki`'s part) |
 | `hideEmpty`      | Default `true`: in view mode, fields without a value aren't drawn; `false` shows every field ([empty fields](#showing-and-hiding)) |
@@ -692,7 +694,7 @@ Wiki pages built from a post type (`manifestToWikiEvent`) get one the same way a
 Outside posts, a published manifest's `alt` is `Post type (stufftr): <name>. <description>` (`Page (stufftr): …` for a page; `envelopeToEvent`), and a site's (NIP-5A) `Website: <title>`.
 Encrypted events of private spaces and chats get none, so they show nothing of what they hold.
 
-Without a template, the `alt` is generated: the manifest's `metadata.name`, then the title (from `wikiConfig.titleTemplate`, else the first text field), then the other fields in `children` order as `label: value`, whether shown or not, e.g. `Venue review: Great pub; Rating: 4/5; Place: U Fleků; Date: 2026-12-13`.
+Without a template, the `alt` is generated: the manifest's `metadata.name`, then the title (from `StrPost`'s `titleTemplate`, else the first text field), then the other fields in `children` order as `label: value`, whether shown or not, e.g. `Venue review: Great pub; Rating: 4/5; Place: U Fleků; Date: 2026-12-13`.
 Each value is cut at 140 characters and the line ends at a whole field before 280.
 Values are written for any language: numbers with a schema `maximum` as `4/5`, enum options by label, dates as ISO dates, references and places by name; media and bare geohashes are left out.
 A post type that wants another alt (another title, or without a link filled by "Add") writes its own template, usually in `text` mode, e.g. the article's `"Article: ${title}; Summary: ${summary}; Text: ${body}; Topics: ${tags}; Published: ${published}"`.
@@ -740,19 +742,20 @@ A calendar event maps the date to `start` on both kinds and offers them as two p
 ## Wiki entity manifests
 
 Wiki entities (NIP-54, kind 30818) are pages many people edit, such as a beer, a brewery or a venue.
-Their post types map fields to `tag`, `table` (infobox rows) and `content` (the article), and add `wikiConfig` to `StrPost` (type `WikiManifest`).
+Their post types map fields to `tag`, `table` (infobox rows) and `content` (the article), set `StrPost`'s `titleTemplate` and `dTagTemplate`, and add `wikiConfig` to it (type `WikiManifest`).
 See [packages/wiki](./packages/wiki/README.md) for the components and API.
 
 ```json
+"titleTemplate": { "pattern": "${name} (Beer)", "mode": "raw" },
+"dTagTemplate": { "pattern": "${name}-(beer)", "mode": "raw" },
 "wikiConfig": {
-  "titleTemplate": { "pattern": "${name} (Beer)", "mode": "raw" },
-  "dTagTemplate": { "pattern": "${name}-(beer)", "mode": "raw" },
   "links": [{ "id": "untappd", "label": "Untappd", "url": { "pattern": "https://untappd.com/b/${i:untappd}", "mode": "raw" } }],
   "lead": ["styles", "links"]
 }
 ```
 
 `titleTemplate` makes "Bitcoin (Beer)", `dTagTemplate` `bitcoin-beer`, and `lead` writes "Styles: #ipa" before the infobox.
+Publishing builds the page like any post (`publishPost`: the templates' `title` and `d`, the hooks' tags), then the wiki's kind publisher writes its content: the lead, the infobox of its `table` fields, its groups and its article, in Djot (`@stufftr/plugins/kindPublishers`, [PLUGINS.md](./PLUGINS.md#kind-publishers)).
 An entity's page lists what its post type's [lists](#lists-on-an-entity-page) say, e.g. a brewery's beers (`StrEntities` with `dTagSuffix: "-beer"` in the role `breweries`) or a beer's reviews.
 An extending manifest can add fields and lists, and create pages: they stay pages of the same type as long as it keeps the parent's title and d-tag templates, and a viewer using the parent shows the added fields among "all data".
 An app can also define an extension in its code, unpublished, just to view pages its way.

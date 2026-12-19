@@ -59,10 +59,10 @@ describe('generated alt (#476)', () => {
     );
   });
 
-  it('takes the title from wikiConfig.titleTemplate', () => {
+  it('takes the title from its titleTemplate', () => {
     const entity = {
       ...manifest,
-      wikiConfig: { titleTemplate: { pattern: '{title} ({style})', mode: 'raw' } },
+      titleTemplate: { pattern: '{title} ({style})', mode: 'raw' as const },
     };
     expect(generatedAlt(entity, { title: 'Bitcoin', style: 'lager', rating: 3 })).toBe(
       'Venue review: Bitcoin (lager); Rating: 3/5'

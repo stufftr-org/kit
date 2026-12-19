@@ -2,7 +2,7 @@
  * @stufftr/manifest/altDefault - The generated `alt` text (NIP-31) of an event whose manifest sets
  * no template (#476)
  *
- * The manifest's name, then the post's title (from `wikiConfig.titleTemplate`, else the first text
+ * The manifest's name, then the post's title (from its `titleTemplate`, else the first text
  * field), then the other fields in the post's order (its `children`, whatever their `visible`) as
  * `label: value` (#698). Values as `altValue` writes them; the whole line ends at a whole field
  * before 280 characters. A manifest that wants another alt writes an `alt` template.
@@ -16,14 +16,8 @@ import type { FormData, NostrPostManifest } from './types';
 /** Longest generated `alt` */
 export const ALT_MAX = 280;
 
-const titleTemplateOf = (manifest: NostrPostManifest): Template | undefined => {
-  const config = Reflect.get(manifest, 'wikiConfig');
-  const template =
-    typeof config === 'object' && config !== null
-      ? Reflect.get(config, 'titleTemplate')
-      : undefined;
-  return isTemplate(template) ? template : undefined;
-};
+const titleTemplateOf = (manifest: NostrPostManifest): Template | undefined =>
+  isTemplate(manifest.titleTemplate) ? manifest.titleTemplate : undefined;
 
 /** The title and the fields it is made of */
 function altTitle(manifest: NostrPostManifest, formData: FormData) {

@@ -4,7 +4,8 @@
  * `StrEntities`, wiki pages of one type linking the viewed page (#698). The parts of a wiki
  * page's spec (#698, Q12): `StrWikiHeader`, `StrWikiInfobox`, `StrWikiLinks`, `StrWikiVersions`
  * and the article field `StrWikiArticle`. Also the wiki's
- * post type for pages without one, and its reader of pages (every author's version).
+ * post type for pages without one, its reader of pages (every author's version) and its publisher
+ * (a page's Djot content).
  */
 
 import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
@@ -12,12 +13,14 @@ import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { registerField } from '@stufftr/plugins/fields';
+import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
 import { registerKindReader } from '@stufftr/plugins/kindReaders';
 import { entityListFilters } from './entityList';
 import { STANDARD_WIKI_ENVELOPE, WIKI_KIND, wikiEventToManifestData } from './nip54';
 import { defaultResolver, type WikiEvent } from './resolver';
 import { WIKI_ARTICLE_FIELD } from './wikiArticleField';
 import { wikiPageAt } from './wikiPageAt';
+import { publishedWikiPage } from './wikiPublisher';
 
 // Wiki pages without a post type of their own are drawn with it (#698)
 registerKindPostType(STANDARD_WIKI_ENVELOPE);
@@ -31,6 +34,9 @@ registerKindReader<WikiEvent>({
   pick: (events) => defaultResolver(events) ?? undefined,
   values: (event, post) => wikiEventToManifestData(event, post as NostrPostManifest),
 });
+
+// A wiki page as published: `publishPost`'s event with the page's Djot content (Q20 on #698)
+registerKindPublisher({ id: 'wiki', kinds: [WIKI_KIND], adjust: publishedWikiPage });
 
 const text = { type: 'string' };
 const texts = { type: 'array', items: text };

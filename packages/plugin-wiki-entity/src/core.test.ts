@@ -166,7 +166,7 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
     const artist = {
       id: 'musician-v1',
       version: '1',
-      wikiConfig: { dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' } },
+      dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' },
       fields: [],
     };
     const performers = makeField({
@@ -236,8 +236,8 @@ describe('matchesEntityQuery', () => {
 });
 
 describe('entity type scoping', () => {
-  const manifest = (wikiConfig: Record<string, unknown>) =>
-    ({ id: 'm', version: '1', fields: [], wikiConfig }) as never;
+  const manifest = (templates: Record<string, unknown>) =>
+    ({ id: 'm', version: '1', fields: [], ...templates }) as never;
 
   it('derives the suffix from dTagTemplate', () => {
     const affixes = entityTypeAffixes(

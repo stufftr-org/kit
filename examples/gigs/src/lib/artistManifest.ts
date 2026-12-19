@@ -22,13 +22,11 @@ export const ARTIST_ENVELOPE: Envelope = {
           post: {
             type: 'StrPost',
             props: {
-              wikiConfig: {
-                // biome-ignore lint/suspicious/noTemplateCurlyInString: the manifest's template syntax, as data
-                titleTemplate: { pattern: '${title} (musician)', mode: 'raw' },
-                // biome-ignore lint/suspicious/noTemplateCurlyInString: the manifest's template syntax, as data
-                dTagTemplate: { pattern: '${title}-(musician)', mode: 'raw' },
-                lead: ['genres', 'media'],
-              },
+              // biome-ignore lint/suspicious/noTemplateCurlyInString: the manifest's template syntax, as data
+              titleTemplate: { pattern: '${title} (musician)', mode: 'raw' },
+              // biome-ignore lint/suspicious/noTemplateCurlyInString: the manifest's template syntax, as data
+              dTagTemplate: { pattern: '${title}-(musician)', mode: 'raw' },
+              wikiConfig: { lead: ['genres', 'media'] },
             },
             children: [
               'wiki-header',

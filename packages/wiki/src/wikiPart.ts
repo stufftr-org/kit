@@ -14,8 +14,6 @@ import { TEMPLATE_SCHEMA } from '@stufftr/manifest/template';
 export const WIKI_CONFIG_SCHEMA: JsonSchema = {
   type: 'object',
   properties: {
-    titleTemplate: TEMPLATE_SCHEMA,
-    dTagTemplate: TEMPLATE_SCHEMA,
     links: {
       type: 'array',
       items: {

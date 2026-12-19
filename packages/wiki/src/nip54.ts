@@ -111,7 +111,7 @@ function castValue(raw: string, field: PostField): unknown {
 
 export interface WikiEventConfig {
   dTag?: string;
-  /** Title tag to use instead of the one from wikiConfig.titleTemplate */
+  /** Title tag to use instead of the one from the manifest's titleTemplate */
   title?: string;
   pubkey?: string;
   createdAt?: number;
@@ -137,26 +137,26 @@ const isPresent = (v: unknown): boolean => v !== undefined && v !== null;
 const fieldTargets = (field: PostField): NostrTarget[] => field.mapTo;
 
 /**
- * Applies `wikiConfig` templates. Precedence for the d-tag:
+ * Applies the title and d-tag templates. Precedence for the d-tag:
  * explicit config.dTag > dTagTemplate > titleTemplate-derived.
  */
 function applyIdentityTemplates(
   parts: WikiEventParts,
-  wikiConfig: WikiManifest['wikiConfig'],
+  manifest: NostrPostManifest,
   formData: Record<string, unknown>,
-  titleOverride?: string,
-  fields: readonly PostField[] = []
+  titleOverride?: string
 ): void {
-  if (titleOverride || wikiConfig?.titleTemplate) {
-    const template = wikiConfig?.titleTemplate;
-    const title = titleOverride || (template ? fillTemplate(template, formData, fields) : '');
+  const { titleTemplate, dTagTemplate, fields } = manifest;
+  if (titleOverride || titleTemplate) {
+    const title =
+      titleOverride || (titleTemplate ? fillTemplate(titleTemplate, formData, fields) : '');
     if (title) {
       parts.generatedTitle = title;
       parts.tags.push(['title', title]);
     }
   }
-  if (!parts.dTag && wikiConfig?.dTagTemplate) {
-    const interpolated = fillTemplate(wikiConfig.dTagTemplate, formData, fields);
+  if (!parts.dTag && dTagTemplate) {
+    const interpolated = fillTemplate(dTagTemplate, formData, fields);
     if (interpolated) parts.dTag = normalizeDTag(interpolated);
   }
   if (!parts.dTag && parts.generatedTitle) parts.dTag = normalizeDTag(parts.generatedTitle);
@@ -267,13 +267,7 @@ export function manifestToWikiEvent(
     proseChunks: [],
     dTag: config.dTag,
   };
-  applyIdentityTemplates(
-    parts,
-    (manifest as WikiManifest).wikiConfig,
-    formData,
-    config.title,
-    manifest.fields
-  );
+  applyIdentityTemplates(parts, manifest, formData, config.title);
 
   for (const field of manifest.fields) {
     const value = formData[field.id];
