@@ -23,4 +23,4 @@ export {
 } from './evolustr/keptSettings';
 export { type LocalSyncSchema, localSyncSchema } from './evolustr/schema';
 export { type SignedIn, watchSignIn, whoIsSignedIn } from './evolustr/signIn';
-export type { RelayLookup } from './evolustr/vaultLookup';
+export type { VaultChange, VaultLookup } from './evolustr/vaultLookup';

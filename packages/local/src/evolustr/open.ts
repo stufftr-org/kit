@@ -26,7 +26,7 @@ import { knownPublicKey } from '@stufftr/signer';
 import { type ConnectStep, stepTracker, trackedCapable, trackedSigner } from './connectSteps';
 import { evoluItemStore, evoluSettingsStore, type SyncEvolu } from './evoluStores';
 import { type LocalSyncSchema, localSyncSchema } from './schema';
-import { hasStoredPhrase, localStorageHints, type RelayLookup, trackedRelays } from './vaultLookup';
+import { type VaultLookup, watchVaultLookups } from './vaultLookup';
 
 export { evoluItemStore, evoluSettingsStore };
 
@@ -39,8 +39,6 @@ export interface OpenOptions {
   signer?: Signer;
   relays?: Relays;
   cache?: SecretCache;
-  /** Relay query/publish timeout (ms); default 8000 (mobile-friendly, #677) */
-  timeoutMs?: number;
   evolu?: Omit<Parameters<typeof createEvolu>[1], 'appName' | 'appOwner'>;
 }
 
@@ -62,10 +60,8 @@ export type Opened =
       onFailure: (listener: (message: string) => void) => () => void;
       /** Calls `listener` with the step connect waits on (a signer request, the relays, …) */
       onStep: (listener: (step: ConnectStep | undefined) => void) => () => void;
-      /** Per-relay outcome of the latest vault lookup (#677) */
-      lastLookup?: () => RelayLookup | undefined;
-      /** Whether a recovery phrase was recorded on this device for the current user (#677) */
-      hasPhrase?: () => Promise<boolean>;
+      /** What the relays answered when connect last looked for the vault (#677) */
+      lastVaultLookup: () => VaultLookup | undefined;
     }
   | { ok: false; message: string };
 
@@ -162,15 +158,13 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
         })
       ),
   });
-  const relayTracker = trackedRelays(options.relays ?? poolRelays());
-  const hints = localStorageHints();
+  const lookups = watchVaultLookups(options.relays ?? poolRelays());
   const client = createEvolustr(
     {
       signer,
-      relays: relayTracker.relays,
+      relays: lookups.relays,
       openDatabase: databases.open,
       cache: options.cache ?? webSecretCache(),
-      hints,
       passkeys: webauthnPasskeys({ rpName: options.passkeyName ?? location.hostname }),
       ...(nip07 && !options.signer
         ? {
@@ -181,12 +175,7 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
           }
         : {}),
     },
-    {
-      appId: found.value,
-      relayUrls: options.relayUrls,
-      timeoutMs: options.timeoutMs ?? 8_000,
-      onProgress: steps.onProgress,
-    }
+    { appId: found.value, relayUrls: options.relayUrls, onProgress: steps.onProgress }
   );
   return {
     ok: true,
@@ -203,8 +192,6 @@ export function openEvolustr(options: OpenOptions, nip07: Nip07 | undefined): Op
         if (error && error.type !== 'OtherBuildRunningError') listener(errorMessage(error));
       }),
     onStep: steps.subscribe,
-    lastLookup: relayTracker.lastLookup,
-    hasPhrase: async () =>
-      hasStoredPhrase(await signer.getPublicKey().catch(() => undefined), found.value, hints),
+    lastVaultLookup: lookups.last,
   };
 }

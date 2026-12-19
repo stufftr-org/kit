@@ -5,7 +5,6 @@
 
 import type { ConnectStep } from '../evolustr/connectSteps';
 import type { SyncState, VaultChoice } from '../evolustr/evolustrSync';
-import type { RelayLookup } from '../evolustr/vaultLookup';
 
 type NeedsAction = Extract<SyncState, { state: 'needsUserAction' }>['action'];
 type ChangeReason = Extract<SyncState, { state: 'vaultChanged' }>['reason'];
@@ -40,14 +39,15 @@ export interface SyncMessages {
   unlock: string;
   phraseLabel: string;
   reasons: Record<ChangeReason, string>;
-  /** Exact relay counts when a vault lookup returned nothing or timed out (#677) */
-  relaySummary: (lookup: RelayLookup) => string;
+  /** How many relays answered the lookup for the vault (`unreachable`, `missing`) */
+  relaysAnswered: (answered: number, total: number) => string;
   /** Nothing on this device can restore it: use a device still signed in */
   useAnotherDevice: string;
   choices: Record<VaultChoice, string>;
-  /** Confirmation warning before replacing the vault with a new empty one */
+  /** Before starting over: what it throws away */
   startNewWarning: string;
-  confirmStartNew: string;
+  /** Confirms starting over */
+  startNewConfirm: string;
   cancel: string;
   retry: string;
 }
@@ -100,18 +100,14 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
       "Your synced data's key on the relays was replaced by something this device doesn't trust.",
     ambiguous:
       "Your synced data's key on the relays changed, and this device can't verify the change.",
-    missing: "Your synced data's key wasn't found on the relays.",
+    missing: "None of the relays has your synced data's key.",
     unreachable:
-      "Couldn't reach enough relays to check your synced data. Check your connection and try again.",
+      "Not every relay answered, so your synced data's key wasn't found yet. Nothing is lost: check your connection and try again.",
   },
-  relaySummary: ({ total, answered, pending }) => {
-    if (answered.length === 0) {
-      return `No relay answered (0 of ${total}). Check your connection and try again.`;
-    }
-    if (pending.length > 0) {
-      return `${answered.length} of ${total} relays answered without your key; ${pending.length} didn't answer.`;
-    }
-    return `${answered.length} of ${total} relays answered; none has your synced data's key.`;
+  relaysAnswered: (answered, total) => {
+    if (answered === 0) return `No relay answered (of ${total}).`;
+    if (answered === total) return `All ${total} relays answered; none has your key.`;
+    return `${answered} of ${total} relays answered; none of them has your key.`;
   },
   useAnotherDevice:
     'Open the app on a device that is still signed in: it restores the key. Then sign in here again.',
@@ -122,8 +118,8 @@ export const DEFAULT_SYNC_MESSAGES: SyncMessages = {
     startNew: 'Start over (empty)',
   },
   startNewWarning:
-    "Starting over creates a new empty sync vault. Any synced drafts, settings, or chat history still on another device won't be merged and could be lost.",
-  confirmStartNew: 'Yes, start over (empty)',
+    'Starting over makes a new, empty synced database. What you synced before (drafts, settings) is no longer opened here or on your other devices. Only do this if the data is lost for good.',
+  startNewConfirm: 'Start over and leave the old data',
   cancel: 'Cancel',
   retry: 'Try again',
 };

@@ -1,174 +1,195 @@
-import { VAULT_KIND } from '@evolustr/core';
+import 'fake-indexeddb/auto';
+import type { Relays } from '@evolustr/core';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  classifyVaultChange,
-  connectWithRetry,
-  hasStoredPhrase,
-  isIncompleteLookup,
-  type RelayLookup,
-  trackedRelays,
-} from './vaultLookup';
+import { type VaultLookup, vaultChange, watchVaultLookups } from './vaultLookup';
 
-const lookup = (over: Partial<RelayLookup>): RelayLookup => ({
-  total: 3,
-  answered: [],
-  pending: [],
-  failed: [],
-  found: false,
-  ...over,
+const VAULT_D = `evolustr:v1:${'a'.repeat(64)}`;
+const vaultFilter = { kinds: [30078], authors: ['p'], '#d': [VAULT_D] };
+const event = {
+  id: 'e',
+  pubkey: 'p',
+  created_at: 1,
+  kind: 30078,
+  tags: [['d', VAULT_D]],
+  content: '',
+  sig: 's',
+};
+
+const relaysAnswering = (result: Awaited<ReturnType<Relays['query']>>): Relays => ({
+  query: async () => result,
+  publish: async () => ({ accepted: [], failed: [] }),
 });
 
-describe('vault lookup classification (#677)', () => {
-  it('treats some or all relays not answering as unreachable with no destructive options', () => {
-    const someUnanswered = lookup({
-      total: 3,
-      answered: ['wss://r1', 'wss://r2'],
-      pending: ['wss://r3'],
-    });
-    expect(isIncompleteLookup(someUnanswered)).toBe(true);
-    expect(
-      classifyVaultChange(
-        { state: 'vaultChanged', reason: 'missing', options: ['restorePhrase', 'startNew'] },
-        someUnanswered,
-        false
-      )
-    ).toEqual({
-      state: 'vaultChanged',
-      reason: 'unreachable',
-      options: [],
-      relayLookup: someUnanswered,
-    });
+describe('watchVaultLookups', () => {
+  it('notes who answered a vault lookup', async () => {
+    const watched = watchVaultLookups(
+      relaysAnswering({ events: [], answered: ['a', 'b'], failed: ['c'], pending: ['c'] })
+    );
+    await watched.relays.query(['a', 'b', 'c'], vaultFilter, 1000);
+    expect(watched.last()).toEqual({ total: 3, answered: 2, pending: 1, found: false });
+  });
 
-    const noneAnswered = lookup({
-      total: 3,
-      answered: [],
-      pending: ['wss://r1', 'wss://r2', 'wss://r3'],
+  it('ignores other queries (a signer vault, settings)', async () => {
+    const watched = watchVaultLookups(relaysAnswering({ events: [], answered: [], failed: ['a'] }));
+    await watched.relays.query(['a'], { '#d': [`evolustr:v1:signer:${'b'.repeat(64)}`] }, 1000);
+    await watched.relays.query(['a'], { '#d': ['evolustr:settings:v1'] }, 1000);
+    expect(watched.last()).toBeUndefined();
+  });
+
+  it('counts a relay that failed hard as answered nothing, not pending', async () => {
+    const watched = watchVaultLookups(
+      relaysAnswering({ events: [], answered: ['a'], failed: ['b'], pending: [] })
+    );
+    await watched.relays.query(['a', 'b'], vaultFilter, 1000);
+    expect(watched.last()).toMatchObject({ answered: 1, pending: 0 });
+  });
+
+  it('notes the full answer of a quorum read before evolustr reads it', async () => {
+    const full = { events: [event], answered: ['a', 'b', 'c'], failed: [] };
+    let finish: (result: typeof full) => void = () => {};
+    const rest = new Promise<typeof full>((resolve) => {
+      finish = resolve;
     });
-    expect(isIncompleteLookup(noneAnswered)).toBe(true);
-    expect(
-      classifyVaultChange(
-        { state: 'vaultChanged', reason: 'missing', options: ['restorePhrase', 'startNew'] },
-        noneAnswered,
-        true
-      )
-    ).toEqual({
-      state: 'vaultChanged',
+    const watched = watchVaultLookups(
+      relaysAnswering({
+        events: [],
+        answered: ['a', 'b'],
+        failed: ['c'],
+        pending: ['c'],
+        rest,
+      })
+    );
+    const first = await watched.relays.query(['a', 'b', 'c'], vaultFilter, 1000, { quorum: 2 });
+    expect(watched.last()).toMatchObject({ answered: 2, found: false });
+    finish(full);
+    await first.rest;
+    expect(watched.last()).toEqual({ total: 3, answered: 3, pending: 0, found: true });
+  });
+
+  it('passes publishes through unchanged', async () => {
+    const publish = vi.fn(async () => ({ accepted: ['a'], failed: [] }));
+    const watched = watchVaultLookups({
+      query: async () => ({ events: [], answered: [], failed: [] }),
+      publish,
+    });
+    await watched.relays.publish(['a'], event, 1000);
+    expect(publish).toHaveBeenCalledWith(['a'], event, 1000);
+  });
+});
+
+const missing = (options: Array<'republishCopy' | 'restorePhrase' | 'startNew'>) => ({
+  state: 'vaultChanged' as const,
+  reason: 'missing' as const,
+  options,
+});
+const lookup = (answered: number, total: number, found = false): VaultLookup => ({
+  total,
+  answered,
+  pending: total - answered,
+  found,
+});
+
+describe('vaultChange', () => {
+  it('some relays not answering: unreachable, nothing to choose but trying again', () => {
+    expect(vaultChange(missing(['restorePhrase', 'startNew']), lookup(2, 3))).toEqual({
       reason: 'unreachable',
       options: [],
-      relayLookup: noneAnswered,
+      relays: { answered: 2, total: 3 },
     });
   });
 
-  it('omits recovery phrase and advises another device when relays answered missing and no phrase was set', () => {
-    const allAnsweredNone = lookup({
-      total: 3,
-      answered: ['wss://r1', 'wss://r2', 'wss://r3'],
-      pending: [],
-    });
-    expect(isIncompleteLookup(allAnsweredNone)).toBe(false);
+  it('no relay answering: unreachable, never start over or republish', () => {
     expect(
-      classifyVaultChange(
-        { state: 'vaultChanged', reason: 'missing', options: ['restorePhrase', 'startNew'] },
-        allAnsweredNone,
-        false
-      )
-    ).toEqual({
-      state: 'vaultChanged',
+      vaultChange(missing(['republishCopy', 'restorePhrase', 'startNew']), lookup(0, 3))
+    ).toEqual({ reason: 'unreachable', options: [], relays: { answered: 0, total: 3 } });
+  });
+
+  it('every relay answered without it, no copy here: another device, no phrase', () => {
+    expect(vaultChange(missing(['restorePhrase', 'startNew']), lookup(3, 3))).toEqual({
       reason: 'missing',
       options: ['startNew'],
       advice: 'useAnotherDevice',
-      relayLookup: allAnsweredNone,
+      relays: { answered: 3, total: 3 },
     });
   });
 
-  it('offers recovery phrase when relays answered missing and a phrase was set', () => {
-    const allAnsweredNone = lookup({
-      total: 2,
-      answered: ['wss://r1', 'wss://r2'],
-      pending: [],
-    });
+  it('every relay answered without it, a copy here: restore it, no phrase', () => {
     expect(
-      classifyVaultChange(
-        { state: 'vaultChanged', reason: 'missing', options: ['restorePhrase', 'startNew'] },
-        allAnsweredNone,
-        true
-      )
+      vaultChange(missing(['republishCopy', 'restorePhrase', 'startNew']), lookup(3, 3))
     ).toEqual({
-      state: 'vaultChanged',
       reason: 'missing',
-      options: ['restorePhrase', 'startNew'],
-      relayLookup: allAnsweredNone,
+      options: ['republishCopy', 'startNew'],
+      relays: { answered: 3, total: 3 },
     });
   });
 
-  it('records relay answers from vault queries and detects stored phrase hints', async () => {
-    const tracked = trackedRelays({
-      query: async () => ({
-        events: [],
-        answered: ['wss://r1'],
-        failed: ['wss://r2', 'wss://r3'],
-        pending: ['wss://r2'],
-      }),
-      publish: async () => ({ accepted: [], failed: [] }),
+  it('a vault event found but unreadable is missing, not unreachable', () => {
+    expect(vaultChange(missing(['restorePhrase', 'startNew']), lookup(2, 3, true))).toMatchObject({
+      reason: 'missing',
+      options: ['startNew'],
     });
-    await tracked.relays.query(['wss://r1', 'wss://r2', 'wss://r3'], { kinds: [VAULT_KIND] }, 3000);
-    expect(tracked.lastLookup()).toEqual({
-      total: 3,
-      answered: ['wss://r1'],
-      pending: ['wss://r2'],
-      failed: ['wss://r3'],
-      found: false,
-    });
+    expect(vaultChange(missing(['startNew']), lookup(2, 3, true)).relays).toBeUndefined();
+  });
 
-    const store = new Map<string, string>();
-    const hints = {
-      get: async (k: string) => store.get(k) ?? null,
-      set: async (k: string, v: string) => {
-        store.set(k, v);
-      },
-      remove: async (k: string) => {
-        store.delete(k);
-      },
+  it('keeps the recovery phrase where it can open the vault (replaced)', () => {
+    const replaced = {
+      state: 'vaultChanged' as const,
+      reason: 'replaced' as const,
+      options: ['restorePhrase', 'startNew'] as const,
     };
-    expect(await hasStoredPhrase('pk', 'app', hints)).toBe(false);
-    // Matches evolustr's phrase marker key format
-    const { sha256Hex } = await import('@evolustr/core');
-    await hints.set(`evolustr:phrase:${sha256Hex('pk|app')}`, 'deadbeef');
-    expect(await hasStoredPhrase('pk', 'app', hints)).toBe(true);
+    expect(vaultChange(replaced, lookup(3, 3, true))).toEqual({
+      reason: 'replaced',
+      options: ['restorePhrase', 'startNew'],
+    });
+  });
+});
+
+/** The relays' answers to the vault lookup, set per test */
+const relays = vi.hoisted(() => ({ lookup: undefined as VaultLookup | undefined }));
+
+vi.mock('./open', () => ({
+  openEvolustr: () => ({
+    ok: true,
+    client: {
+      connect: async () => ({
+        ok: true,
+        value: { state: 'vaultChanged', reason: 'missing', options: ['restorePhrase', 'startNew'] },
+      }),
+      logout: async () => {},
+      status: () => null,
+    },
+    evolu: () => null,
+    onOtherTab: () => {},
+    onStep: () => {},
+    onFailure: () => {},
+    lastVaultLookup: () => relays.lookup,
+  }),
+}));
+
+describe('startEvolustrSync with the vault reported missing', () => {
+  const signer = {
+    getPublicKey: async () => 'p',
+    signEvent: async () => event,
+    nip44Encrypt: async () => '',
+    nip44Decrypt: async () => '',
+  };
+
+  it('says the relays did not answer, without the phrase or starting over', async () => {
+    relays.lookup = lookup(1, 3);
+    const { startEvolustrSync } = await import('./evolustrSync');
+    const sync = startEvolustrSync({ signer, outbox: false });
+    expect(await sync.turnOn()).toEqual({
+      state: 'vaultChanged',
+      reason: 'unreachable',
+      options: [],
+      relays: { answered: 1, total: 3 },
+    });
   });
 
-  it('auto-retries incomplete relay lookups and stops once relays answer', async () => {
-    let attempt = 0;
-    const incomplete = lookup({ answered: ['wss://r1'], pending: ['wss://r2'] });
-    const complete = lookup({ answered: ['wss://r1', 'wss://r2'], pending: [], found: true });
-    let current = incomplete;
-    const run = vi.fn(async () => {
-      attempt += 1;
-      if (attempt < 2) {
-        current = incomplete;
-        return {
-          ok: true as const,
-          value: {
-            state: 'vaultChanged' as const,
-            reason: 'missing' as const,
-            options: ['restorePhrase', 'startNew'] as const,
-          },
-        };
-      }
-      current = complete;
-      return {
-        ok: true as const,
-        value: { state: 'needsUserAction' as const, action: 'signerUnlock' as const },
-      };
-    });
-
-    const result = await connectWithRetry(
-      run,
-      () => current,
-      () => true,
-      [0, 0]
-    );
-    expect(run).toHaveBeenCalledTimes(2);
-    expect(result.value).toEqual({ state: 'needsUserAction', action: 'signerUnlock' });
+  it('offers starting over only once every relay answered', async () => {
+    relays.lookup = lookup(3, 3);
+    const { startEvolustrSync } = await import('./evolustrSync');
+    const sync = startEvolustrSync({ signer, outbox: false });
+    expect(await sync.turnOn()).toMatchObject({ reason: 'missing', options: ['startNew'] });
   });
 });

@@ -41,7 +41,7 @@ import {
   saveChoices,
   saveLocalOnly,
 } from './syncPrefs';
-import { classifyVaultChange, connectWithRetry, type RelayLookup } from './vaultLookup';
+import { type VaultChange, vaultChange } from './vaultLookup';
 
 /** The user's choices when the vault on the relays changed */
 export type VaultChoice = Parameters<Evolustr['resolveVaultChange']>[0];
@@ -59,13 +59,8 @@ export type SyncState =
   | { state: 'connecting'; otherTab?: boolean; slow?: boolean; step?: ConnectStep }
   | { state: 'ready'; status: Status | null }
   | { state: 'needsUserAction'; action: UserAction }
-  | {
-      state: 'vaultChanged';
-      reason: 'replaced' | 'ambiguous' | 'missing' | 'unreachable';
-      options: readonly VaultChoice[];
-      advice?: 'useAnotherDevice';
-      relayLookup?: RelayLookup;
-    }
+  /** The vault on the relays changed, wasn't found, or the relays didn't answer (`VaultChange`) */
+  | ({ state: 'vaultChanged' } & VaultChange)
   | { state: 'error'; message: string };
 
 export interface EvolustrSyncOptions {
@@ -97,9 +92,6 @@ export interface EvolustrSyncOptions {
   relays?: Relays;
   /** Where the database secret is kept on this device; default `webSecretCache()` */
   cache?: SecretCache;
-  /** Relay timeout (ms) and auto-retry delays (ms) on incomplete lookup (#677) */
-  timeoutMs?: number;
-  retryDelaysMs?: readonly number[];
   /**
    * More of Evolu's config, e.g. `transports` (the Evolu relays the database syncs through;
    * `[]` keeps it on this device)
@@ -219,6 +211,13 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   if (keep) registerSettingsKeeper(combinedSettings, undefined, KEPT_SETTING_PREFIX);
 
   let opened: Extract<Opened, { ok: true }> | undefined;
+  let stopOpened = () => {};
+  const resetOpened = () => {
+    stopOpened();
+    stopOpened = () => {};
+    opened = undefined;
+    client = null;
+  };
   const syncEvolu = (): SyncEvolu | null => opened?.evolu() ?? null;
 
   /** Each connect's number: a late answer to an older one (another user, signed out) is dropped */
@@ -245,8 +244,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const handle = async (result: ConnectResult, put: Put): Promise<SyncState> => {
     if (result.state === 'ready') return becameReady(put);
     if (result.state === 'needsUserAction') return put(result);
-    const hasPhrase = (await opened?.hasPhrase?.()) ?? false;
-    return put(classifyVaultChange(result, opened?.lastLookup?.(), hasPhrase));
+    return put({ state: 'vaultChanged', ...vaultChange(result, opened?.lastVaultLookup()) });
   };
 
   const connect = async (): Promise<SyncState> => {
@@ -262,32 +260,33 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       if (!next.ok) return put({ state: 'error', message: next.message });
       opened = next;
       client = next.client;
-      next.onOtherTab((otherTab) => {
-        if (current.state === 'connecting') set({ ...current, otherTab });
-      });
-      next.onStep((step) => {
-        if (current.state === 'connecting') set(withStep(current, step));
-      });
-      // The database couldn't start (e.g. its SQLite file didn't load): said, instead of
-      // waiting at Unlock; once syncing, an error may pass, and Evolu retries
-      next.onFailure((message) => {
-        if (current.state !== 'ready' && current.state !== 'off') {
-          set({ state: 'error', message: `The synced data couldn't open here: ${message}` });
-        }
-      });
+      const stops = [
+        next.onOtherTab((otherTab) => {
+          if (current.state === 'connecting') set({ ...current, otherTab });
+        }),
+        next.onStep((step) => {
+          if (current.state === 'connecting') set(withStep(current, step));
+        }),
+        // The database couldn't start (e.g. its SQLite file didn't load): drop the failed worker
+        // so Try again starts a fresh one instead of looping at Unlock
+        next.onFailure((message) => {
+          if (opened === next && current.state !== 'ready' && current.state !== 'off') {
+            generation++;
+            resetOpened();
+            set({ state: 'error', message: `The synced data couldn't open here: ${message}` });
+          }
+        }),
+      ];
+      stopOpened = () => {
+        for (const stop of stops) stop?.();
+      };
     }
     put({ state: 'connecting' });
     // A signer that doesn't answer leaves connect waiting: said after a while, with a way out
     const slow = setTimeout(() => {
       if (current.state === 'connecting' && !current.otherTab) set({ ...current, slow: true });
     }, SLOW_CONNECT_MS);
-    const active = opened;
-    const result = await connectWithRetry(
-      () => active.client.connect(),
-      () => active.lastLookup?.(),
-      () => run === generation,
-      options.retryDelaysMs
-    ).finally(() => clearTimeout(slow));
+    const result = await opened.client.connect().finally(() => clearTimeout(slow));
     if (run !== generation) return current;
     return result.ok
       ? handle(result.value, put)
@@ -324,9 +323,10 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   };
 
   const settle = async (
-    result: { ok: true } | { ok: false; error: { message: string } }
+    result: { ok: true } | { ok: false; error: { message: string } },
+    put: Put = set
   ): Promise<SyncState> =>
-    result.ok ? becameReady() : set({ state: 'error', message: result.error.message });
+    result.ok ? becameReady(put) : put({ state: 'error', message: result.error.message });
 
   /**
    * An answer of the user's (unlock, a choice) that may wait for the signer or a passkey: shown as
@@ -336,14 +336,18 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const answer = async (
     run: () => Promise<{ ok: true } | { ok: false; error: { message: string } }>
   ): Promise<SyncState> => {
-    set({ state: 'connecting' });
+    const attempt = ++generation;
+    const put: Put = (next) => (attempt === generation ? set(next) : current);
+    put({ state: 'connecting' });
     const slow = setTimeout(() => {
-      if (current.state === 'connecting' && !current.otherTab) set({ ...current, slow: true });
+      if (attempt === generation && current.state === 'connecting' && !current.otherTab) {
+        set({ ...current, slow: true });
+      }
     }, SLOW_CONNECT_MS);
     try {
-      return await settle(await run());
+      return await settle(await run(), put);
     } catch (error) {
-      return set({
+      return put({
         state: 'error',
         message: error instanceof Error ? error.message : String(error),
       });
@@ -478,7 +482,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
       }
       synced = undefined;
       await client?.logout({ deleteLocalData });
-      client = null;
+      resetOpened();
       notifyOutboxChanged();
       set({ state: 'off' });
     },

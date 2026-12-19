@@ -11,9 +11,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-/** The main CDN's copy (GitHub Pages: CORS, served as application/wasm) */
-export const DEFAULT_SQLITE_WASM_FALLBACK =
-  'https://stufftr-org.github.io/kit/split/chunks/sqlite3.wasm';
+/** The main CDN's copy (custom domain on GitHub Pages: HTTPS 200 with CORS, application/wasm; github.io 301-redirects to http:// without CORS) */
+export const DEFAULT_SQLITE_WASM_FALLBACK = 'https://stufftr.org/kit/split/chunks/sqlite3.wasm';
 
 const SQLITE_JS = /@evolu[\\/]web[\\/]dist[\\/]src[\\/]Sqlite\.js$/;
 const LOAD = 'run.deps.nativeFetch(sqliteWasmUrl)';
@@ -30,8 +29,12 @@ const loader = (fallback, sha256) => `
 const __npSqliteWasm = async (load, url) => {
   const own = await load(url).catch(() => undefined);
   if (own && own.ok) return own;
-  const copy = await load(${JSON.stringify(fallback)});
-  if (!copy.ok) throw new Error('SQLite wasm: not at ' + url + ' (' + (own ? own.status : 'no answer') + '), nor at the fallback (' + copy.status + ')');
+  let failed;
+  const copy = await load(${JSON.stringify(fallback)}).catch((e) => {
+    failed = e && e.message ? e.message : String(e);
+    return undefined;
+  });
+  if (!copy || !copy.ok) throw new Error('SQLite wasm: not at ' + url + ' (' + (own ? own.status : 'no answer') + '), nor at the fallback (' + (copy ? copy.status : failed || 'no answer') + ')');
   const bytes = await copy.arrayBuffer();
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
   if (hash !== ${JSON.stringify(sha256)}) throw new Error('SQLite wasm: the fallback is another build (' + hash.slice(0, 12) + ')');
