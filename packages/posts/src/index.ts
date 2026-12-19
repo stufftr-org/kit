@@ -19,6 +19,14 @@ export {
   summarizeReactions,
 } from './threads';
 
+export {
+  type TrustContext,
+  type TrustDecision,
+  type TrustGraph,
+  type TrustReason,
+  trustOf,
+} from './trust';
+
 // Replies: their kind and tags
 export {
   applyReplyTargetToBundle,
