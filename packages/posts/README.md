@@ -59,6 +59,34 @@ const { events } = await publishWithHooks({
 | `publishReaction({ event, reaction, relays, interactionEvents, profileMap })` | Signs and publishes one, with the reactor's profile |
 | `summarizeReactions`, `summarizeReactionsWithAuthors`, `DEFAULT_REACTION_OPTIONS`, `DEFAULT_COMMENT_MANIFEST` | Counts per reaction; the feed's defaults |
 
+### Explain why a reply is collapsed
+
+Pass a cached graph to `trustOf` when rendering a thread. For example, an app
+using [nostr-social-graph](https://github.com/mmalmi/nostr-social-graph) can
+load verified events once per session and reuse the graph across views.
+
+```ts
+import { trustOf } from '@stufftr/posts';
+import { SocialGraph } from 'nostr-social-graph';
+
+const graph = new SocialGraph(readerPubkey ?? curatorPubkey);
+graph.handleEvent(verifiedEvents, true);
+const context = { graph, postAuthor: thread.root.pubkey, muteThreshold: 3, reportThreshold: 2 };
+const replies = thread.replies.map(reply => ({
+  reply,
+  decision: trustOf(reply.pubkey, context),
+}));
+```
+
+By default authors outside two hops get `level: 'collapse'`. The root, post author
+and direct follows always get `show`. Omit the graph while loading or set
+`mode: 'off'` to show everyone. Use `mode: 'hide'` to hide instead of collapsing.
+Set `maxDistance` to 1 for direct follows only or `false` to skip distance.
+Mute and report thresholds are opt-in and count people followed by the root.
+The decision includes reasons so a view can explain its choice and let readers
+expand a reply. Apply personal mutes separately. The app supplies the graph,
+so this helper fetches nothing and adds no dependency.
+
 ## Feeds
 
 | Export | Does |
