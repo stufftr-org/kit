@@ -18,22 +18,24 @@ import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { loadManifestAt } from '@stufftr/render/byAddress';
 import type { RenderMode } from '@stufftr/render/components';
-import { loadPostPage, type PostPage } from '@stufftr/render/postPage';
+import type { PostPage } from '@stufftr/render/postPage';
 import type { Spec } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import './composeLinked';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { postStyles } from './postStyles';
 import { POST_STATUS_EVENT, type PostStatusDetail } from './renderPost';
-import './renderElement';
 
 /** What `<str-post-form>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
+
+/** `<str-render>` and `<str-compose-linked>`, loaded once, on first use */
+let renderer: Promise<unknown> | undefined;
+const loadRenderer = (): Promise<unknown> =>
+  (renderer ??= Promise.all([import('./renderElement'), import('./composeLinked')]));
 
 @customElement('str-post-form')
 export class StrPostForm extends StrElement {
@@ -89,6 +91,9 @@ export class StrPostForm extends StrElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener(POST_STATUS_EVENT, this._onStatus);
+    // The renderer (json-render's runtime) loads with the first post a page shows (Q15 on #698):
+    // a page without posts loads none of it. `<str-render>` placed before then upgrades after
+    void loadRenderer();
   }
 
   override disconnectedCallback(): void {
@@ -137,17 +142,19 @@ export class StrPostForm extends StrElement {
       this._type = undefined;
       this._typeError = undefined;
       const wanted = this.postType;
-      void loadManifestAt(wanted, this.relays).then(
-        (loaded) => {
-          if (this.postType !== wanted) return;
-          if (loaded.spec)
-            this._type = { spec: loaded.spec, post: loaded.post, output: loaded.output };
-          else this._typeError = this._m.typeNotLoaded;
-        },
-        () => {
-          if (this.postType === wanted) this._typeError = this._m.typeNotLoaded;
-        }
-      );
+      void import('@stufftr/render/byAddress')
+        .then(({ loadManifestAt }) => loadManifestAt(wanted, this.relays))
+        .then(
+          (loaded) => {
+            if (this.postType !== wanted) return;
+            if (loaded.spec)
+              this._type = { spec: loaded.spec, post: loaded.post, output: loaded.output };
+            else this._typeError = this._m.typeNotLoaded;
+          },
+          () => {
+            if (this.postType === wanted) this._typeError = this._m.typeNotLoaded;
+          }
+        );
     }
   }
 
@@ -155,6 +162,7 @@ export class StrPostForm extends StrElement {
   async _loadPage(): Promise<void> {
     const load = ++this._pageLoads;
     this._page = undefined;
+    const { loadPostPage } = await import('@stufftr/render/postPage');
     const page = await loadPostPage({
       address: this.address,
       events: this.events,

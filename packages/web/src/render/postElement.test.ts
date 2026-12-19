@@ -236,7 +236,10 @@ describe('<str-post-form> with an address: an entity page (#698)', () => {
     const el = document.createElement('str-post-form');
     Object.assign(el, { mode: 'view', ...props });
     document.body.append(el);
-    for (let i = 0; i < 4; i++) {
+    // Until the page has loaded (the renderer and the page load on first use) and is drawn
+    const loaded = () => (el as unknown as { _page?: unknown })._page !== undefined;
+    for (let i = 0; i < 50 && !loaded(); i++) await settle();
+    for (let i = 0; i < 3; i++) {
       await settle();
       await el.updateComplete;
     }

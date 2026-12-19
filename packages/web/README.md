@@ -55,6 +55,7 @@ Parts: `container`, `error`, `button`, `primary`.
 ### `<str-post-form>`
 
 The element of `StrPost`.
+It loads the renderer (`<str-render>`, `<str-compose-linked>`, and with them `@stufftr/render`'s runtime and json-render) the first time a post is shown, so a page that only registers the components loads none of it.
 `<str-render>` places the post's children inside it; it adds:
 
 - in compose and edit mode, the Publish button (Save changes in edit mode), which fires `str-post-submit`, and how publishing went;
