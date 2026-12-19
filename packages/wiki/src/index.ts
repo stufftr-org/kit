@@ -36,6 +36,12 @@ export {
   type DTagAvailability,
   fetchEntityVersions,
 } from './fetch';
+// The check before publishing a wiki page: a new page's d not taken (Q23 on #698)
+export {
+  DEFAULT_WIKI_CHECK_MESSAGES,
+  type WikiCheckMessages,
+  wikiPageCheck,
+} from './wikiPageCheck';
 export {
   type EntityTypeAffixes,
   entityTypeAffixes,

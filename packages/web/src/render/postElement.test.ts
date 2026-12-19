@@ -170,6 +170,29 @@ describe('<str-post-form> in <str-render>', () => {
     );
   });
 
+  it('asks the author when a check before publishing couldn’t tell (Q23)', async () => {
+    let answered: boolean | undefined;
+    const publisher = vi.fn(async (request: PublishRequest): Promise<PublishOutcome> => {
+      answered = await request.confirmUnchecked?.(['A relay didn’t answer.']);
+      return { refused: { errors: {}, message: 'Not published.' } };
+    });
+    const el = await draw(reviewManifest, publisher);
+    fieldOf(el, 'venue')?.type(['30818:x:garage']);
+    fieldOf(el, 'rating')?.type(4);
+    await el.updateComplete;
+    const pressed = press(el);
+    await settle();
+    await el.updateComplete;
+    const dialog = el.shadowRoot?.querySelector('str-dialog');
+    expect(dialog?.textContent).toContain('A relay didn’t answer.');
+    const buttons = [...(dialog?.querySelectorAll('button') ?? [])];
+    buttons.find((b) => b.textContent?.includes('Publish anyway'))?.click();
+    await pressed;
+    await settle();
+    expect(answered).toBe(true);
+    expect(el.shadowRoot?.querySelector('str-dialog')).toBeNull();
+  });
+
   it('checks a rule at its field before publishing', async () => {
     const publisher = vi.fn(
       async (): Promise<PublishOutcome> => ({ events: [], afterPublishErrors: [] })

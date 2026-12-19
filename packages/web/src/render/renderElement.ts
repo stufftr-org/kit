@@ -190,10 +190,7 @@ export class StrRender extends StrElement {
       },
       ...(this.functions ? { functions: this.functions } : {}),
       checks,
-      confirm: (confirmation) =>
-        new Promise<boolean>((answer) => {
-          this._confirming = { confirmation, answer };
-        }),
+      confirm: (confirmation) => this._confirm(confirmation),
     });
     return holder.runtime;
   }
@@ -226,6 +223,7 @@ export class StrRender extends StrElement {
       publisher: this.publisher,
       element: elementKey ? this._elements.get(elementKey()) : undefined,
       messages: this._m,
+      confirm: (confirmation) => this._confirm(confirmation),
       showErrors: (errors) => {
         this._postErrors.set(runtime, errors);
         this.requestUpdate();
@@ -263,6 +261,13 @@ export class StrRender extends StrElement {
     return html`<div class="body" part="container"></div>
       ${issuesPart(this._issues)}
       ${c ? confirmPart(c.confirmation, this._m, (yes) => this._answer(yes)) : nothing}`;
+  }
+
+  /** Asks the user in a dialog; resolves to whether they confirmed */
+  _confirm(confirmation: Confirmation): Promise<boolean> {
+    return new Promise<boolean>((answer) => {
+      this._confirming = { confirmation, answer };
+    });
   }
 
   _answer(yes: boolean): void {

@@ -16,7 +16,7 @@ import {
   waitForUploads,
 } from '@stufftr/posts';
 import type { RenderComponent } from '@stufftr/render/components';
-import type { RenderRuntime } from '@stufftr/render/runtime';
+import type { Confirmation, RenderRuntime } from '@stufftr/render/runtime';
 import type { ActionBinding, ValidationCheck } from '@stufftr/render/specTypes';
 import { SIGNING_EVENT, type SigningDetail } from '@stufftr/signer';
 import { type ConsentPost, postConsent } from './postConsent';
@@ -95,6 +95,8 @@ export interface PublishRun {
   /** The `StrPost` element, told how it goes */
   element: Element | undefined;
   messages: RenderMessages;
+  /** Asks the author to confirm (a dialog); resolves to whether they did */
+  confirm: (confirmation: Confirmation) => Promise<boolean>;
   /** Shows the field errors the publisher reported (none: clears them) */
   showErrors: (errors: Readonly<Record<string, string>>) => void;
 }
@@ -224,6 +226,13 @@ export async function runPublish(run: PublishRun): Promise<void> {
       ...(consent ? { choices: consent.choices } : {}),
       values,
       ...(run.output ? { output: run.output } : {}),
+      // A kind publisher's check couldn't tell (a relay didn't answer): the author decides (Q23)
+      confirmUnchecked: (messages) =>
+        run.confirm({
+          title: m.uncheckedTitle,
+          message: messages.join(' '),
+          confirmLabel: m.publishAnyway,
+        }),
       onStep,
       isSigning: signing.isSigning,
     });

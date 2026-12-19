@@ -587,9 +587,15 @@ The newest registration for a kind wins, so an app can replace a domain's (`read
 
 ## Kind publishers
 
-`registerKindPublisher({ id, kinds, adjust })` (`@stufftr/plugins/kindPublishers`): how a domain publishes the posts of its kinds (Q20 on #698).
+`registerKindPublisher({ id, kinds, adjust, check })` (`@stufftr/plugins/kindPublishers`): how a domain publishes the posts of its kinds (Q20 on #698).
 `publishPost` builds a post's events from its post type (`mapTo`, `dTagTemplate` and `titleTemplate`, the hooks' tags); then, before signing, each event goes to its kind's publisher: `adjust(event, { post, values, pubkey })` returns the event as published and any events to add.
 The wiki registers one for 30818: the page's Djot content with its infobox and lead, from the same values.
+
+`check(event, { post, values, pubkey, editing, relays? })` says whether an event may be published (Q23 on #698): `publishPost` runs it right after building the events and before any hook (next to the `output` check; `checkByKind`).
+It returns nothing (fine), `{ refused: message }`, or `{ unknown: message }` when it couldn't tell (a relay didn't answer).
+`unknown` never refuses on its own: `StrPost` asks the author ("Publish anyway?", the request's `confirmUnchecked`), headless publishing goes ahead and returns the messages in `warnings`.
+A domain's own UI can call the same check earlier, while the author types.
+The wiki's refuses a new page (not an edit) whose `d` another entity already uses (`wikiPageCheck`).
 The newest registration for a kind wins (`publisherForKind(kind)`); a stub with `load` loads the module that registers the full one.
 
 ## Actions

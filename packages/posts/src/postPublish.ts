@@ -14,6 +14,7 @@ import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import { eventFits } from '@stufftr/manifest/manifestActions';
 import { type EventStandardsIssue, eventStandardsIssues } from '@stufftr/manifest/standardsCheck';
 import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
+import { checkByKind } from '@stufftr/plugins/kindPublishers';
 import type { SignedEvent } from '@stufftr/signer';
 import { templateDTag, withTemplateTitle } from './postTemplates';
 import { publishWithHooks, signedInPubkey, validateAndCoordinate } from './publish';
@@ -51,6 +52,13 @@ export interface PublishRequest {
   format?: string;
   /** The post's own address to publish a new version of (edit); its `d` tag is kept */
   dTag?: string;
+  /** A new version of a post that exists (edit), for the kind publishers' checks (Q23) */
+  editing?: boolean;
+  /**
+   * Asked when a kind publisher's check couldn't tell (a relay didn't answer), with what it
+   * says; resolves to whether to publish anyway. None: publish, with the messages in `warnings`
+   */
+  confirmUnchecked?: (messages: string[]) => Promise<boolean>;
   /** The manifest's address, for the `a` tag of the post's events */
   manifestRef?: string;
   /** The event the post replies to, and its thread's root (`buildReplyTarget`) */
@@ -74,7 +82,12 @@ export interface PublishRefusal {
 }
 
 export type PublishOutcome =
-  | { events: SignedEvent[]; afterPublishErrors: Error[] }
+  | {
+      events: SignedEvent[];
+      afterPublishErrors: Error[];
+      /** What the kind publishers' checks couldn't tell, published anyway (Q23) */
+      warnings?: string[];
+    }
   | { refused: PublishRefusal };
 
 /** Each event of the bundle against the post's `output`; the first mismatch as a refusal */
@@ -122,6 +135,41 @@ export function standardsWarnings(
   });
 }
 
+type Coordinated = ReturnType<typeof validateAndCoordinate>;
+
+/** Why the values can't be built into events, as a refusal */
+function refusalOf(
+  error: Extract<Coordinated, { validationError: unknown }>['validationError']
+): PublishRefusal {
+  if (!error) return { errors: {} };
+  return error.type === 'fields'
+    ? { errors: error.errors, ...(error.message ? { message: error.message } : {}) }
+    : { errors: {}, message: error.message };
+}
+
+/**
+ * The kind publishers' checks of a post's events, before any hook (Q23 on #698): a refusal, the
+ * author's no to what they couldn't tell, or what they couldn't tell
+ */
+async function kindChecks(
+  request: PublishRequest,
+  bundle: EventBundle,
+  pubkey: string
+): Promise<{ refused: PublishRefusal } | { unknown: string[] }> {
+  const checked = await checkByKind(bundle.events, {
+    post: request.post,
+    values: request.values,
+    pubkey,
+    editing: request.editing === true,
+    ...(request.relays ? { relays: request.relays } : {}),
+  });
+  if (checked.refused) return { refused: { errors: {}, message: checked.refused } };
+  const { unknown } = checked;
+  if (unknown.length > 0 && request.confirmUnchecked && !(await request.confirmUnchecked(unknown)))
+    return { refused: { errors: {}, message: unknown.join(' ') } };
+  return { unknown };
+}
+
 /** Publishes a post's values: checked, mapped, within its output, signed (see the module's notes) */
 export async function publishPost(request: PublishRequest): Promise<PublishOutcome> {
   const pubkey = await signedInPubkey(undefined, true);
@@ -143,16 +191,13 @@ export async function publishPost(request: PublishRequest): Promise<PublishOutco
       : built;
   };
   const first = coordinate(request.values);
-  if ('validationError' in first) {
-    const error = first.validationError;
-    if (!error) return { refused: { errors: {} } };
-    return error.type === 'fields'
-      ? { refused: { errors: error.errors, ...(error.message ? { message: error.message } : {}) } }
-      : { refused: { errors: {}, message: error.message } };
-  }
+  if ('validationError' in first) return { refused: refusalOf(first.validationError) };
   const outside = outputRefusal(first.bundle, request.output);
   if (outside) return { refused: outside };
-  return publishWithHooks({
+  const checked = await kindChecks(request, first.bundle, pubkey);
+  if ('refused' in checked) return checked;
+  const { unknown } = checked;
+  const outcome = await publishWithHooks({
     manifest: request.post,
     formData: request.values,
     pubkey,
@@ -164,4 +209,8 @@ export async function publishPost(request: PublishRequest): Promise<PublishOutco
     ...(request.choices ? { choices: request.choices } : {}),
     ...(request.advanced ? { advanced: true } : {}),
   });
+  // Headless: published anyway, with what couldn't be checked
+  return unknown.length > 0 && !request.confirmUnchecked && 'events' in outcome
+    ? { ...outcome, warnings: unknown }
+    : outcome;
 }

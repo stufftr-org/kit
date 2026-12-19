@@ -111,6 +111,8 @@ export function postSettings(post: PostPublishing | undefined): PublishSettings 
     ...(post.format ? { format: post.format } : {}),
     ...(publishedReplyTo(post.replyTo) ? { replyTo: publishedReplyTo(post.replyTo) } : {}),
     ...(dTag !== undefined ? { dTag } : {}),
+    // A new version of the post (the kind publishers' checks, Q23)
+    ...(edited ? { editing: true } : {}),
     ...(post.extraTags ? { extraTags: post.extraTags } : {}),
     // A published post type is linked (`a`); an app's own ids (previews, built-ins) aren't
     ...(publishedManifest(post.postType) ? { manifestRef: publishedManifest(post.postType) } : {}),

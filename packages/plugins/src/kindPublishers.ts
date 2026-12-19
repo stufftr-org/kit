@@ -5,6 +5,11 @@
  * example, gets its Djot content with the infobox; NIPs without one publish what `publishPost`
  * built.
  *
+ * A publisher may also `check` a post's events before anything runs (Q23 on #698): `publishPost`
+ * calls it right after building them, before the hooks; it refuses, or says it couldn't tell
+ * (`unknown`: a relay didn't answer), which never refuses on its own: `StrPost` asks the author,
+ * headless publishing goes ahead with a warning. A domain's own UI calls the same check early.
+ *
  * A later registration wins: an app can replace a domain's publisher. One with `load` is a stub
  * whose module registers the full publisher.
  */
@@ -23,6 +28,17 @@ export interface KindPublisherContext {
   pubkey: string;
 }
 
+/** What a check gets besides the event */
+export interface KindCheckContext extends KindPublisherContext {
+  /** A new version of a post that exists (edit), not a new post */
+  editing: boolean;
+  /** The relays the post goes to, if the author chose them */
+  relays?: readonly string[];
+}
+
+/** A check's answer: none (fine), a refusal, or that it couldn't tell, each with its message */
+export type KindCheckResult = { refused: string } | { unknown: string } | undefined;
+
 export interface KindPublisher {
   id: string;
   kinds: readonly number[];
@@ -31,6 +47,11 @@ export interface KindPublisher {
     event: UnsignedNostrEvent,
     context: KindPublisherContext
   ) => UnsignedNostrEvent[] | Promise<UnsignedNostrEvent[]>;
+  /** Whether the event may be published (see the module's notes) */
+  check?: (
+    event: UnsignedNostrEvent,
+    context: KindCheckContext
+  ) => KindCheckResult | Promise<KindCheckResult>;
   load?: () => Promise<unknown>;
 }
 
@@ -44,7 +65,7 @@ export const registerKindPublisher = (publisher: KindPublisher): (() => void) =>
 /** The newest publisher registered for a kind, loaded */
 export async function publisherForKind(kind: number): Promise<KindPublisher | undefined> {
   const found = [...publishers.list()].reverse().find((p) => p.kinds.includes(kind));
-  return found?.adjust || !found ? found : publishers.load(found.id);
+  return found?.adjust || found?.check || !found ? found : publishers.load(found.id);
 }
 
 /** The events as published: each adjusted by its kind's publisher, if there is one */
@@ -58,4 +79,19 @@ export async function publishByKind(
     published.push(...(adjust ? await adjust(event, context) : [event]));
   }
   return published;
+}
+
+/** The checks of the events' publishers: the first refusal, and what they couldn't tell */
+export async function checkByKind(
+  events: readonly UnsignedNostrEvent[],
+  context: KindCheckContext
+): Promise<{ refused?: string; unknown: string[] }> {
+  const unknown: string[] = [];
+  for (const event of events) {
+    const check = (await publisherForKind(event.kind))?.check;
+    const result = check ? await check(event, context) : undefined;
+    if (result && 'refused' in result) return { refused: result.refused, unknown };
+    if (result) unknown.push(result.unknown);
+  }
+  return { unknown };
 }

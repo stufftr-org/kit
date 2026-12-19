@@ -4,7 +4,8 @@
  * when another entity has it, it offers details from the post's other fields (a profile handle, a
  * genre; the first free one is taken until the user picks) and an input, and the detail goes into
  * the name part of the title and the d-tag: the `StrPost` around it gets that `dTag`. The post type
- * and the values come from the `<str-render>` drawing it. A taken slug isn't refused yet (Q23).
+ * and the values come from the `<str-render>` drawing it. Publishing asks the same again: the
+ * wiki's kind publisher refuses a new page whose d-tag is taken (`wikiPageCheck`, Q23).
  * Parts: `chip`, `input`, `button`.
  */
 

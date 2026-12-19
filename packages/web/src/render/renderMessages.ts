@@ -17,6 +17,9 @@ export interface RenderMessages {
   cancel: string;
   /** Publishing waits: a field's value isn't right */
   checkFields: string;
+  /** The dialog when a check before publishing couldn't tell (Q23 on #698): heading and button */
+  uncheckedTitle: string;
+  publishAnyway: string;
   /** Required fields the page or preset hides with no value (Q22 on #698), by label */
   hiddenRequired: (labels: string[]) => string;
   /** A post with no post type to publish (its fields weren't loaded) */
@@ -39,6 +42,8 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   confirm: 'OK',
   cancel: 'Cancel',
   checkFields: 'Check the marked fields.',
+  uncheckedTitle: 'Couldn’t check this post. Publish anyway?',
+  publishAnyway: 'Publish anyway',
   hiddenRequired: (labels) =>
     `${labels.join(', ')} ${labels.length > 1 ? 'are' : 'is'} required but hidden and ${labels.length > 1 ? 'have' : 'has'} no value.`,
   noPost: 'This post can’t be published here: its post type isn’t loaded.',

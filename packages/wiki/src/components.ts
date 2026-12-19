@@ -5,7 +5,7 @@
  * page's spec (#698, Q12): `StrWikiHeader`, `StrWikiInfobox`, `StrWikiLinks`, `StrWikiVersions`,
  * `StrWikiSlug` (Q20) and the article field `StrWikiArticle`. Also the wiki's
  * post type for pages without one, its reader of pages (every author's version) and its publisher
- * (a page's Djot content).
+ * (a page's Djot content) with its check (a new page's d not taken, Q23).
  */
 
 import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
@@ -20,6 +20,7 @@ import { STANDARD_WIKI_ENVELOPE, WIKI_KIND, wikiEventToManifestData } from './ni
 import { defaultResolver, type WikiEvent } from './resolver';
 import { WIKI_ARTICLE_FIELD } from './wikiArticleField';
 import { wikiPageAt } from './wikiPageAt';
+import { wikiPageCheck } from './wikiPageCheck';
 import { publishedWikiPage } from './wikiPublisher';
 
 // Wiki pages without a post type of their own are drawn with it (#698)
@@ -35,8 +36,14 @@ registerKindReader<WikiEvent>({
   values: (event, post) => wikiEventToManifestData(event, post as NostrPostManifest),
 });
 
-// A wiki page as published: `publishPost`'s event with the page's Djot content (Q20 on #698)
-registerKindPublisher({ id: 'wiki', kinds: [WIKI_KIND], adjust: publishedWikiPage });
+// A wiki page as published: `publishPost`'s event with the page's Djot content (Q20 on #698);
+// a new page whose d another entity has is refused (Q23)
+registerKindPublisher({
+  id: 'wiki',
+  kinds: [WIKI_KIND],
+  adjust: publishedWikiPage,
+  check: wikiPageCheck(),
+});
 
 const text = { type: 'string' };
 const texts = { type: 'array', items: text };
