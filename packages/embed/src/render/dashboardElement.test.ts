@@ -1,14 +1,13 @@
 // @vitest-environment happy-dom
 import '@stufftr/calendar/components';
 import { sceneManifest } from '@stufftr/manifest/formatExamples';
-import '../components';
+import '@stufftr/web/components';
 import { afterEach, describe, expect, it } from 'vitest';
 import '@stufftr/render/renderComponents';
 import { registryLookup } from '@stufftr/render/registry';
-import './dashboardElement';
-import type { StrDashboard } from './dashboardElement';
-import { setDefaultLookup } from './lookup';
-import type { StrRender } from './renderElement';
+import '@stufftr/web/render';
+import type { StrDashboard, StrRender } from '@stufftr/web/render';
+import { setDefaultLookup } from '@stufftr/web/render';
 
 /** Stands in for every element: keeps the properties it was given */
 class Placed extends HTMLElement {

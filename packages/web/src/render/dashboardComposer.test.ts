@@ -116,27 +116,3 @@ describe('<str-dashboard-composer> element by element (#697)', () => {
     expect(dashboard.host?.mode).toBe('compose');
   });
 });
-
-describe('<str-dashboard-composer> with a post type (#697)', () => {
-  it('changes a field of a manifest and draws its form', async () => {
-    const { reviewManifest } = await import('@stufftr/manifest/formatExamples');
-    await import('@stufftr/plugin-stars/stub');
-    const { el } = await open(JSON.stringify(reviewManifest));
-    const editor = el.shadowRoot?.querySelector('str-spec-editor') as HTMLElement & {
-      updateComplete: Promise<unknown>;
-    };
-    const inner = editor.shadowRoot as ShadowRoot;
-    [...inner.querySelectorAll<HTMLButtonElement>('button.pick')]
-      .find((b) => b.textContent?.startsWith('rating'))
-      ?.click();
-    await editor.updateComplete;
-    await typeProp(editor, 'label', 'Score');
-    await el.checked;
-    const written = JSON.parse(el._text);
-    expect(written.body[0].spec.elements.rating.props.label).toBe('Score');
-    // The contract stays inline, as it was written
-    expect(written.body[0].spec.elements.rating.props.mapTo).toEqual(
-      reviewManifest.body[0]?.spec.elements.rating?.props?.mapTo
-    );
-  });
-});

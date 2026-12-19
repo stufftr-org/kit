@@ -9,11 +9,10 @@ import { listComponents } from '@stufftr/plugins/components';
 import { type BuiltCatalog, buildCatalog } from '@stufftr/render/catalog';
 import type { Spec } from '@stufftr/render/specTypes';
 import { specIssues } from '@stufftr/render/validate';
+import { BUILT_IN_FIELDS } from '@stufftr/web/built-in-fields';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUILT_IN_FIELDS } from '../builtInFields';
-import '../components';
+import '@stufftr/web/components';
 import '@stufftr/calendar/components';
-import './renderLoaders';
 
 type Manifest = Parameters<typeof loadEnvelope>[0];
 

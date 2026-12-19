@@ -1,7 +1,7 @@
 import { elementProperties } from '@stufftr/render/components';
 import { registryLookup } from '@stufftr/render/registry';
 import { describe, expect, it } from 'vitest';
-import '../components';
+import '@stufftr/web/components';
 import '@stufftr/calendar/components';
 
 const ctx = (host: Record<string, unknown>) => ({

@@ -7,11 +7,10 @@ import { wikiEntityPickerPlugin } from '@stufftr/plugin-wiki-entity';
 import { listComponents } from '@stufftr/plugins/components';
 import { type BuiltCatalog, buildCatalog } from '@stufftr/render/catalog';
 import { loadForRender } from '@stufftr/render/load';
+import { BUILT_IN_FIELDS } from '@stufftr/web/built-in-fields';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUILT_IN_FIELDS } from '../builtInFields';
-import '../components';
+import '@stufftr/web/components';
 import '@stufftr/calendar/components';
-import './renderLoaders';
 
 let built: BuiltCatalog;
 beforeAll(() => {

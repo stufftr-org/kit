@@ -589,6 +589,21 @@ importers:
         specifier: ^3.3.3
         version: 3.3.3
     devDependencies:
+      '@stufftr/plugin-group':
+        specifier: workspace:*
+        version: link:../plugin-group
+      '@stufftr/plugin-markdown':
+        specifier: workspace:*
+        version: link:../plugin-markdown
+      '@stufftr/plugin-stars':
+        specifier: workspace:*
+        version: link:../plugin-stars
+      '@stufftr/plugin-venue':
+        specifier: workspace:*
+        version: link:../plugin-venue
+      '@stufftr/plugin-wiki-entity':
+        specifier: workspace:*
+        version: link:../plugin-wiki-entity
       '@stufftr/render':
         specifier: workspace:*
         version: link:../render
@@ -1288,27 +1303,9 @@ importers:
         specifier: ^3.3.3
         version: 3.3.3
     devDependencies:
-      '@stufftr/calendar':
-        specifier: workspace:*
-        version: link:../calendar
       '@stufftr/list':
         specifier: workspace:*
         version: link:../list
-      '@stufftr/plugin-group':
-        specifier: workspace:*
-        version: link:../plugin-group
-      '@stufftr/plugin-markdown':
-        specifier: workspace:*
-        version: link:../plugin-markdown
-      '@stufftr/plugin-stars':
-        specifier: workspace:*
-        version: link:../plugin-stars
-      '@stufftr/plugin-venue':
-        specifier: workspace:*
-        version: link:../plugin-venue
-      '@stufftr/plugin-wiki-entity':
-        specifier: workspace:*
-        version: link:../plugin-wiki-entity
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
