@@ -36,11 +36,10 @@ const written = (composer: StrDashboardComposer) => JSON.parse(composer._text);
 
 /** Picks an element in the editor's tree */
 async function pick(editor: Updating, id: string) {
-  const button = [
-    ...(editor.shadowRoot?.querySelectorAll<HTMLButtonElement>('button.pick') ?? []),
-  ].find((b) => b.textContent?.trim().startsWith(id));
-  if (!button) throw new Error(`No ${id} in the tree`);
-  button.click();
+  // As `<str-tree>` says the user picked it
+  const tree = editor.shadowRoot?.querySelector('str-tree');
+  if (!tree) throw new Error('No tree');
+  tree.dispatchEvent(new CustomEvent('str-select', { detail: { selected: id } }));
   await editor.updateComplete;
 }
 

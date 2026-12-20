@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import '@stufftr/render/renderComponents';
 import '../components';
 import './specEditor';
+import type { StrTree, TreeItem } from '@stufftr/ui/web/tree';
 import type { StrSpecEditor } from './specEditor';
 
 const page: Envelope = {
@@ -38,10 +39,11 @@ async function open(manifest: Envelope, parent?: Envelope) {
   document.body.append(el);
   await el.updateComplete;
   const root = el.shadowRoot as ShadowRoot;
-  const pick = async (label: string) => {
-    [...root.querySelectorAll<HTMLButtonElement>('button.pick')]
-      .find((b) => b.textContent?.startsWith(label))
-      ?.click();
+  // As `<str-tree>` says the user picked an element
+  const pick = async (id: string) => {
+    root
+      .querySelector('str-tree')
+      ?.dispatchEvent(new CustomEvent('str-select', { detail: { selected: id } }));
     await el.updateComplete;
   };
   const type = async (selector: string, value: string) => {
@@ -53,8 +55,8 @@ async function open(manifest: Envelope, parent?: Envelope) {
     await el.updateComplete;
   };
   const press = async (label: string) => {
-    [...root.querySelectorAll<HTMLButtonElement>('button')]
-      .find((b) => b.getAttribute('aria-label') === label)
+    [...root.querySelectorAll<HTMLButtonElement>('.element-actions button')]
+      .find((b) => b.textContent?.includes(label))
       ?.click();
     await el.updateComplete;
   };
@@ -119,9 +121,11 @@ describe('<str-spec-editor> (#697)', () => {
     await el.updateComplete;
     expect(spec()?.elements.page?.slots?.end).toEqual(['feed', 'aggregate']);
     expect(spec()?.elements.aggregate?.type).toBe('StrAggregate');
-    await press('Move up: aggregate');
+    // The added element is picked: its actions are under its form
+    await press('Move up');
     expect(spec()?.elements.page?.slots?.end).toEqual(['aggregate', 'feed']);
-    await press('Remove: feed');
+    await pick('feed');
+    await press('Remove');
     expect(spec()?.elements.feed).toBeUndefined();
     expect(spec()?.elements.page?.slots?.end).toEqual(['aggregate']);
   });
@@ -134,7 +138,13 @@ describe('<str-spec-editor> (#697)', () => {
       body: [],
     } as unknown as Envelope;
     const { root, pick, set, changes } = await open(child, page);
-    expect(root.textContent).toContain('inherited');
+    // The badges of the tree's items
+    const badges = () => {
+      const all = (items: readonly TreeItem[]): string[] =>
+        items.flatMap((i) => [...(i.badges ?? []).map((b) => b.text), ...all(i.children ?? [])]);
+      return all((root.querySelector('str-tree') as StrTree).items);
+    };
+    expect(badges()).toContain('inherited');
     await pick('topic');
     await set('label', 'Genre');
     expect(changes.slice(-1)[0]).toEqual({
@@ -148,6 +158,6 @@ describe('<str-spec-editor> (#697)', () => {
         },
       ],
     });
-    expect(root.textContent).toContain('changed');
+    expect(badges()).toContain('changed');
   });
 });

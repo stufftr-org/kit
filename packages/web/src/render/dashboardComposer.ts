@@ -51,6 +51,7 @@ import {
   DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
 } from './dashboardComposerMessages';
 import { outdatedTemplate, outdatedText } from './dashboardOutdated';
+import { issueLine } from './specEditorParts';
 
 // The subpath `@stufftr/web/dashboard-composer` gives its texts too
 export {
@@ -311,7 +312,7 @@ export class StrDashboardComposer extends StrElement {
     return html`<div class="str-message ${tone}" part="error">
       <strong>${m.issues(issues.length)}</strong>
       <ul>
-        ${issues.map((issue) => html`<li>${m.issue(issue)}</li>`)}
+        ${issues.map((issue) => issueLine(issue, m.issue))}
       </ul>
     </div>`;
   }
@@ -357,9 +358,12 @@ export class StrDashboardComposer extends StrElement {
     const views = { elements: m.elements, json: m.json };
     return html`<div class="composer" part="container">
       ${outdatedTemplate(this._checked.outdated ?? [], m, (o) => this._migrate(o))}
-      ${this._switch(['elements', 'json'] as const, this._view, views, (view) => {
-        this._view = view;
-      })}
+      <div class="edit">
+      <div class="toolbar">
+        ${this._switch(['elements', 'json'] as const, this._view, views, (view) => {
+          this._view = view;
+        })}
+      </div>
       ${this._view === 'elements' ? this._elements(m) : nothing}
       <div class="str-field" ?hidden=${this._view !== 'json'}>
         <label class="str-label" for="json">${m.json}</label>
@@ -393,6 +397,7 @@ export class StrDashboardComposer extends StrElement {
             ${m.format}
           </button>
         </div>
+      </div>
       </div>
       <section aria-label=${m.preview} part="content">
         <h3 class="str-label">${m.preview}</h3>

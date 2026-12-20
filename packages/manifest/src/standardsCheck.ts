@@ -32,7 +32,7 @@ const idTypeOf = (value: string): string | undefined => {
   return last > 0 ? value.slice(0, last) : value || undefined;
 };
 
-type Warn = (code: string, detail: string) => ManifestIssue;
+type Warn = (code: string, detail: string, data: Record<string, string>) => ManifestIssue;
 
 /** A content mapping: the field's format against the kind's content */
 function contentIssues(written: TextFormat, kind: number, warn: Warn): ManifestIssue[] {
@@ -43,7 +43,8 @@ function contentIssues(written: TextFormat, kind: number, warn: Warn): ManifestI
   return [
     warn(
       'standard-content',
-      `${written} in kind ${kind}’s content (${standard.nip}: ${standard.content})`
+      `${written} in kind ${kind}’s content (${standard.nip}: ${standard.content})`,
+      { kind: String(kind), nip: standard.nip, format: written, content: standard.content }
     ),
   ];
 }
@@ -59,16 +60,35 @@ function tagIssues(
   const nip = KIND_STANDARDS[kind]?.nip ?? '';
   const issues: ManifestIssue[] = [];
   if (!isStandardTag(kind, tag) && !isExtendedTag(kind, tag)) {
-    issues.push(warn('standard-tag', `the tag “${tag}” in kind ${kind} (${nip})`));
+    issues.push(
+      warn('standard-tag', `the tag “${tag}” in kind ${kind} (${nip})`, {
+        kind: String(kind),
+        nip,
+        tag,
+      })
+    );
   }
   if (written !== 'line' && !isExtendedContent(kind, written)) {
     const what = written === 'plain' ? 'several lines' : written;
-    issues.push(warn('standard-tag-value', `${what} in the tag “${tag}”`));
+    issues.push(
+      warn('standard-tag-value', `${what} in the tag “${tag}”`, {
+        kind: String(kind),
+        nip,
+        tag,
+        format: written,
+      })
+    );
   }
   const prefix = typeof field.input?.prefix === 'string' ? field.input.prefix : undefined;
   const idType = tag === 'i' && prefix ? idTypeOf(`${prefix}:`) : undefined;
   if (idType && !isStandardIdType(idType) && !isExtendedIdType(idType)) {
-    issues.push(warn('standard-id', `the identifier “${idType}” (${NIP73})`));
+    issues.push(
+      warn('standard-id', `the identifier “${idType}” (${NIP73})`, {
+        kind: String(kind),
+        nip: NIP73,
+        idType,
+      })
+    );
   }
   return issues;
 }
@@ -77,7 +97,7 @@ function tagIssues(
 function mappingIssues(field: PostField, target: NostrTarget, path: string): ManifestIssue[] {
   if (!KIND_STANDARDS[target.kind]) return [];
   const written = fieldTextFormat(field.uiPlugin);
-  const warn: Warn = (code, detail) => ({ severity: 'warning', code, path, detail });
+  const warn: Warn = (code, detail, data) => ({ severity: 'warning', code, path, detail, data });
   if (target.target === 'content') return contentIssues(written, target.kind, warn);
   if (target.target !== 'tag' || !target.tagName) return [];
   return tagIssues(field, written, target.kind, target.tagName, warn);

@@ -28,6 +28,7 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui/web/segmented` | `<str-segmented>`: one of a few options as a row of buttons (`aria-pressed`): `.options` (`{ value, label }`), `value`, `label` (the group's name); fires `str-segmented-change` (`{ value }`). |
 | `@stufftr/ui/web/removable-chip` | `<str-removable-chip>`: a chip the reader can remove (a filter, a picked person, a tag, a staged file): `label`, `value`, `locked`, a `start` slot; fires `str-remove` (`{ label, value }`). |
 | `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, and `<str-tab>`: one of them (`@stufftr/ui/web/tab`). |
+| `@stufftr/ui/web/tree` | `<str-tree>`: items in a tree, one picked (Ignite UI's tree): `.items` (`{ id, label, note?, badges?, children? }`), `selected`, `label`; fires `str-select` (`{ selected }`). |
 | `@stufftr/ui/web/grid` | `<str-grid>`: its children side by side in responsive columns (about 16rem wide at least, one on a phone), each drawn as a card (it gives each the `str-card` class). |
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
 | `@stufftr/ui/web/combo` | `<str-combo>`: one or more options, found by typing. |
@@ -408,6 +409,21 @@ lightbox.open(1);
   Previous and next with buttons, arrow keys and swiping, wrapping around (`slideIndex(index, step, count)` in the main entry); "3 / 12"; full screen.
 - Parts: `dialog`, `button`, `media`.
 - Messages (`LightboxMessages`): `label`, `previous`, `next`, `position(current, count)`, `fullScreen`, `close`.
+
+### `<str-tree>` (`@stufftr/ui/web/tree`)
+
+```ts
+import '@stufftr/ui/web/tree';
+
+html`<str-tree label="Elements" .items=${items} selected=${id} @str-select=${pick}></str-tree>`;
+```
+
+- `items`: `{ id, label, note?, badges?, children? }`; a `note` shows before the label in a quieter style (e.g. a slot's name), each badge (`{ text, tone?, title? }`, tone `warning`, `error` or `tertiary`) after it.
+- `selected`: the picked item's id; `label`: the tree's name for screen readers.
+- Every item is expanded; fires `str-select` with `{ selected }` when the user picks another item.
+- Drawn by Ignite UI's tree, with its keyboard navigation; until that has loaded, as a list of buttons.
+  It has no drag-and-drop: callers offer moving an item with buttons.
+- Parts: `container`, `item`.
 
 ### `<str-removable-chip>` (`@stufftr/ui/web/removable-chip`)
 

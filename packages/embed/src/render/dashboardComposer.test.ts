@@ -51,9 +51,9 @@ describe('<str-dashboard-composer> with a post type (#697)', () => {
       updateComplete: Promise<unknown>;
     };
     const inner = editor.shadowRoot as ShadowRoot;
-    [...inner.querySelectorAll<HTMLButtonElement>('button.pick')]
-      .find((b) => b.textContent?.startsWith('rating'))
-      ?.click();
+    inner
+      .querySelector('str-tree')
+      ?.dispatchEvent(new CustomEvent('str-select', { detail: { selected: 'rating' } }));
     await editor.updateComplete;
     await typeProp(editor, 'label', 'Score');
     await el.checked;

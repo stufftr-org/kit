@@ -20,6 +20,20 @@ export const dashboardComposerStyles = css`
     }
   }
 
+  /* The Elements/JSON switch on the first line, the editor or the JSON under it */
+  .edit {
+    display: grid;
+    gap: var(--str-space-3);
+    align-content: start;
+    min-width: 0;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--str-space-2);
+  }
+
   textarea {
     min-height: 24rem;
     resize: vertical;
@@ -33,6 +47,11 @@ export const dashboardComposerStyles = css`
     margin: var(--str-space-1) 0 0;
     padding-inline-start: var(--str-space-4);
     overflow-wrap: anywhere;
+  }
+
+  .pointer {
+    font-size: var(--str-text-xs);
+    color: var(--str-color-on-surface-variant);
   }
 
   .actions {

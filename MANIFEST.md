@@ -142,6 +142,7 @@ Other warnings: `bare-ref` (`extends`, a field's manifest reference or an "Add"'
 A mapping the NIPs don't define is a `warning`, never an error: it still publishes, "not standard Nostr".
 The loader checks each field's `mapTo` against a table taken from the NIPs (`@stufftr/manifest/nostrStandards`): each kind's content format (kind 1, 20, 21, 22, 1111 and the calendar events plain text, 30023 Markdown, 30818 Djot, 30078 anything), the tags each kind defines, the tags any kind may carry (`e`, `p`, `a`, `r`, `i`, `t`, `L`, `l`, `proxy`, `imeta`, `alt`, `expiration`, `content-warning`, `k`, `client`; `d` on addressable kinds), and NIP-73's identifier types for `i` tags.
 Its codes: `standard-content` (a field writing Markdown into a plain-text content, or other than Djot into a wiki page's), `standard-tag` (a tag the kind doesn't define), `standard-tag-value` (a field of several lines or formatted text into a tag) and `standard-id` (an `i` field whose `prefix` NIP-73 doesn't list, e.g. `gtin`); `detail` names the NIP.
+Their `data` gives the parts by name, for apps to say them in their own words: `kind`, `nip`, and `tag`, `format`, `content` or `idType`.
 What a field plugin writes comes from its id: `textarea` several lines of plain text, `markdown` Markdown, `wiki-article` Djot, any other one line (`registerFieldTextFormat` for a plugin's own).
 Kinds the table doesn't list aren't checked.
 The composer (`StrPost`) checks the events the values would publish the same way, and lists what it finds above Publish.
@@ -154,7 +155,7 @@ Declared [actions](#actions) give `action-trigger`, `action-input`, `action-outp
 
 So a view is lenient and a composer strict about what changes the events (`composable`, `composeIssues`; `validateAndCoordinate` of `@stufftr/posts` checks it with the field plugins registered then).
 The manifest creator shows every issue.
-Messages are not part of an issue: apps make them from `code`, `keyword` and `path` (`schemaIssueText` of `@stufftr/manifest/schemaMessages` has English defaults), so they can be translated.
+Messages are not part of an issue: apps make them from `code`, `keyword`, `detail`, `data` and `path` (`schemaIssueText` of `@stufftr/manifest/schemaMessages` has English defaults), so they can be translated.
 
 Limits for manifests from anyone: 200 000 characters of JSON, 300 elements per spec, 30 levels below the root.
 Packages register the keys of their own `StrPost` props (`registerManifestPart`: `wikiConfig` by `@stufftr/wiki`, `lists` and `listType` by `@stufftr/list`); registering one late clears the cached results.

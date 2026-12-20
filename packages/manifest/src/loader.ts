@@ -57,6 +57,11 @@ export interface ManifestIssue {
   limit?: unknown;
   /** For `rule`: the unknown operator; for `duplicate-id`: the id */
   detail?: string;
+  /**
+   * What an app needs to say it in its own words, by name: the `standard-*` warnings give
+   * `kind`, `nip`, and `tag`, `format`, `content` or `idType` (`standardsCheck`)
+   */
+  data?: Readonly<Record<string, string>>;
 }
 
 export interface LoadedManifest {

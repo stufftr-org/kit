@@ -100,9 +100,9 @@ describe('<str-dashboard-composer> element by element (#697)', () => {
       updateComplete: Promise<unknown>;
     };
     const inner = editor.shadowRoot as ShadowRoot;
-    [...inner.querySelectorAll<HTMLButtonElement>('button.pick')]
-      .find((b) => b.textContent?.startsWith('feed'))
-      ?.click();
+    inner
+      .querySelector('str-tree')
+      ?.dispatchEvent(new CustomEvent('str-select', { detail: { selected: 'feed' } }));
     await editor.updateComplete;
     await typeProp(editor, 'limit', '25');
     await el.checked;

@@ -9,18 +9,16 @@ import type { PropProblem, PropsForm } from '@stufftr/render/propsForm';
 import { registryLookup } from '@stufftr/render/registry';
 import { ELEMENT_KEYS, type ElementKey, placeOf } from '@stufftr/render/specEdit';
 import type { ElementOrigin } from '@stufftr/render/specInherit';
+import type { TreeBadge, TreeItem } from '@stufftr/ui/web/tree';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { SpecEditorMessages } from './specEditorMessages';
 
 export interface TreeContext {
   spec: Spec;
-  selected?: string;
   origin?: ElementOrigin;
   issues: ReadonlyMap<string, readonly ManifestIssue[]>;
   m: SpecEditorMessages;
-  pick: (id: string) => void;
-  move: (id: string, by: -1 | 1) => void;
-  remove: (id: string) => void;
+  issueText: (issue: ManifestIssue) => string;
 }
 
 const originOf = (ctx: TreeContext, id: string): string | undefined => {
@@ -30,48 +28,42 @@ const originOf = (ctx: TreeContext, id: string): string | undefined => {
   return ctx.origin.inherited.has(id) ? ctx.m.inherited : undefined;
 };
 
-function node(ctx: TreeContext, id: string, seen: ReadonlySet<string>): TemplateResult {
+function item(ctx: TreeContext, id: string, seen: ReadonlySet<string>, slot?: string): TreeItem {
   const element = ctx.spec.elements[id];
-  const { m } = ctx;
-  if (!element || seen.has(id)) return html`<li class="str-hint">${id}</li>`;
+  const note = slot ? { note: slot } : {};
+  if (!element || seen.has(id)) return { id, label: id, ...note };
   const inside = new Set([...seen, id]);
   const issues = ctx.issues.get(id) ?? [];
   const origin = originOf(ctx, id);
-  const groups = [
-    ['', element.children ?? []] as const,
-    ...Object.entries(element.slots ?? {}).map(([slot, ids]) => [slot, ids] as const),
-  ].filter(([, ids]) => ids.length > 0);
-  return html`<li>
-    <div class="node">
-      <button
-        type="button"
-        class="pick str-button str-text str-small ${ctx.selected === id ? 'str-selected' : ''}"
-        part="button"
-        aria-current=${ctx.selected === id ? 'true' : 'false'}
-        @click=${() => ctx.pick(id)}
-      >${m.element(id, element.type)}</button>
-      ${origin ? html`<span class="str-badge str-tertiary">${origin}</span>` : nothing}
-      ${issues.length > 0 ? html`<span class="str-badge str-warning" title=${issues.map((i) => i.code).join(', ')}>${issues.length}</span>` : nothing}
-      ${
-        id === ctx.spec.root
-          ? nothing
-          : html`
-              <button type="button" class="str-icon-button" part="button" aria-label=${`${m.up}: ${id}`} @click=${() => ctx.move(id, -1)}>↑</button>
-              <button type="button" class="str-icon-button" part="button" aria-label=${`${m.down}: ${id}`} @click=${() => ctx.move(id, 1)}>↓</button>
-              <button type="button" class="str-icon-button" part="button" aria-label=${`${m.remove}: ${id}`} @click=${() => ctx.remove(id)}>×</button>
-            `
-      }
-    </div>
-    ${groups.map(
-      ([slot, ids]) => html`${slot ? html`<span class="slot">${slot}</span>` : nothing}
-        <ul class="tree">${ids.map((child) => node(ctx, child, inside))}</ul>`
-    )}
-  </li>`;
+  const badges: TreeBadge[] = [
+    ...(origin ? [{ text: origin, tone: 'tertiary' as const }] : []),
+    ...(issues.length > 0
+      ? [
+          {
+            text: String(issues.length),
+            tone: 'warning' as const,
+            title: issues.map(ctx.issueText).join(' '),
+          },
+        ]
+      : []),
+  ];
+  const children = [
+    ...(element.children ?? []).map((child) => item(ctx, child, inside)),
+    ...Object.entries(element.slots ?? {}).flatMap(([name, ids]) =>
+      ids.map((child) => item(ctx, child, inside, name))
+    ),
+  ];
+  return {
+    id,
+    label: ctx.m.element(id, element.type),
+    ...note,
+    ...(badges.length > 0 ? { badges } : {}),
+    ...(children.length > 0 ? { children } : {}),
+  };
 }
 
-/** The elements as a tree from the root */
-export const renderTree = (ctx: TreeContext): TemplateResult =>
-  html`<ul class="tree" aria-label=${ctx.m.elements}>${node(ctx, ctx.spec.root, new Set())}</ul>`;
+/** The elements as a tree's items, from the root; an element in a slot notes the slot */
+export const treeItems = (ctx: TreeContext): TreeItem[] => [item(ctx, ctx.spec.root, new Set())];
 
 /** The index an element moves to, one up or down in its place */
 export function movedIndex(spec: Spec, id: string, by: -1 | 1): number | undefined {
@@ -98,6 +90,8 @@ export interface FormContext {
   formChange: (post: Record<string, unknown>) => void;
   /** Columns of the form whose JSON doesn't parse */
   formProblems: readonly PropProblem[];
+  move: (by: -1 | 1) => void;
+  remove: () => void;
 }
 
 /** The props form's post: a container opening the post's state scope, with no Publish */
@@ -186,6 +180,26 @@ function keyControl(ctx: FormContext, key: ElementKey): TemplateResult {
   </div>`;
 }
 
+/** An issue: what's wrong, then where (the pointer, quieter) */
+export const issueLine = (issue: ManifestIssue, text: (issue: ManifestIssue) => string) =>
+  html`<li>${text(issue)} ${issue.path ? html`<code class="pointer">${issue.path}</code>` : nothing}</li>`;
+
+/** Moving and removing the element, under its form; the root has neither */
+function actions(ctx: FormContext): TemplateResult | typeof nothing {
+  if (ctx.id === ctx.spec.root) return nothing;
+  const place = placeOf(ctx.spec, ctx.id);
+  const parent = place && ctx.spec.elements[place.parent];
+  const siblings = (place?.slot ? parent?.slots?.[place.slot] : parent?.children) ?? [];
+  const first = place?.index === 0;
+  const last = place?.index === siblings.length - 1;
+  const { m } = ctx;
+  return html`<div class="element-actions str-toolbar" part="actions">
+    <button type="button" class="str-button str-small" part="button" ?disabled=${first} @click=${() => ctx.move(-1)}>↑ ${m.up}</button>
+    <button type="button" class="str-button str-small" part="button" ?disabled=${last} @click=${() => ctx.move(1)}>↓ ${m.down}</button>
+    <button type="button" class="str-button str-small str-danger" part="button" @click=${() => ctx.remove()}>${m.remove}</button>
+  </div>`;
+}
+
 /** The form of one element: its issues, its props from its contract, `visible`, `repeat`, `on` */
 export function renderForm(ctx: FormContext): TemplateResult {
   const element = ctx.spec.elements[ctx.id];
@@ -199,12 +213,13 @@ export function renderForm(ctx: FormContext): TemplateResult {
     <h3 class="str-label">${ctx.m.element(ctx.id, element.type)}</h3>
     ${
       ctx.issues.length > 0
-        ? html`<ul class="str-message str-warning" part="error">${ctx.issues.map((issue) => html`<li>${ctx.issueText(issue)}</li>`)}</ul>`
+        ? html`<ul class="str-message str-warning" part="error">${ctx.issues.map((issue) => issueLine(issue, ctx.issueText))}</ul>`
         : nothing
     }
     ${formPart(ctx)}
     ${names.map((name) => control(ctx, name, (properties[name] ?? {}) as Record<string, unknown>))}
     <span class="str-hint">${ctx.m.keysHint}</span>
     ${ELEMENT_KEYS.map((key) => keyControl(ctx, key))}
+    ${actions(ctx)}
   </div>`;
 }

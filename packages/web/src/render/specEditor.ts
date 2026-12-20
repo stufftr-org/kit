@@ -41,7 +41,8 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import './renderElement';
 import { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './specEditorMessages';
-import { movedIndex, renderForm, renderTree } from './specEditorParts';
+import '@stufftr/ui/web/tree';
+import { issueLine, movedIndex, renderForm, treeItems } from './specEditorParts';
 import { specEditorStyles } from './specEditorStyles';
 
 // The subpath `@stufftr/web/spec-editor` gives its texts too
@@ -296,6 +297,8 @@ export class StrSpecEditor extends StrElement {
       issueText: this.issueText,
       setProp: (name, kind, text, checked) => this._setProp(name, kind, text, checked),
       setKey: (key, text) => this._setKey(key, text),
+      move: (by) => this._move(selected, by),
+      remove: () => this._remove(selected),
     });
   }
 
@@ -308,26 +311,29 @@ export class StrSpecEditor extends StrElement {
     const { origin, warnings } = this._inheritance(spec);
     const selected = this._selected && spec.elements[this._selected] ? this._selected : undefined;
     return html`<div class="editor" part="container">
-      <section aria-label=${m.elements}>
-        ${renderTree({
-          spec,
-          ...(selected ? { selected } : {}),
-          ...(origin ? { origin } : {}),
-          issues: byElement,
-          m,
-          pick: (id) => {
-            this._selected = id;
+      <section class="tree-panel" aria-label=${m.elements}>
+        <str-tree
+          label=${m.elements}
+          exportparts="container: tree"
+          .items=${treeItems({
+            spec,
+            ...(origin ? { origin } : {}),
+            issues: byElement,
+            m,
+            issueText: this.issueText,
+          })}
+          selected=${selected ?? ''}
+          @str-select=${(e: CustomEvent<{ selected: string }>) => {
+            this._selected = e.detail.selected;
             this._drafts = new Map();
-          },
-          move: (id, by) => this._move(id, by),
-          remove: (id) => this._remove(id),
-        })}
+          }}
+        ></str-tree>
         ${this._addForm(spec)}
         ${this._error ? html`<p class="str-message str-error" part="error" role="alert">${this._error}</p>` : nothing}
         ${
           rest.length + warnings.length > 0
             ? html`<ul class="str-message str-warning" part="error">
-                ${rest.map((issue) => html`<li>${this.issueText(issue)}</li>`)}
+                ${rest.map((issue) => issueLine(issue, this.issueText))}
                 ${warnings.map((w) => html`<li>${m.warnings[w.code](w.path, w.ids)}</li>`)}
               </ul>`
             : nothing

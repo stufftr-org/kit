@@ -5,37 +5,36 @@ import { css } from 'lit';
 export const specEditorStyles = css`
   :host {
     display: block;
+    container-type: inline-size;
   }
+  /* The tree left, the picked element's form beside it; the form under it when narrow */
   .editor {
     display: grid;
-    grid-template-columns: minmax(12rem, 1fr) minmax(16rem, 2fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--str-space-4);
+    align-items: start;
   }
-  @media (max-width: 700px) {
+  @container (min-width: 36rem) {
     .editor {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(12rem, 2fr) minmax(0, 3fr);
     }
   }
-  ul.tree {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .tree-panel {
+    display: grid;
+    gap: var(--str-space-3);
+    justify-items: stretch;
   }
-  ul.tree ul.tree {
-    padding-inline-start: var(--str-space-4);
-  }
-  .node {
-    display: flex;
-    align-items: center;
-    gap: var(--str-space-1);
-  }
-  .node .pick {
-    flex: 1;
-    text-align: start;
-  }
-  .slot {
+  .pointer {
+    font-size: var(--str-text-xs);
     color: var(--str-color-on-surface-variant);
-    font-size: var(--str-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .element-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--str-space-2);
+    padding-block-start: var(--str-space-2);
+    border-block-start: 1px solid var(--str-color-outline-variant);
   }
   .props {
     display: grid;

@@ -39,7 +39,11 @@ const bar = (el: HTMLElement) => {
   return filters.shadowRoot;
 };
 const press = async (el: HTMLElement, label: string) => {
-  const found = [...bar(el).querySelectorAll('button')].find(
+  // A removable chip's × is in the chip's own shadow root
+  const chips = [...bar(el).querySelectorAll('str-removable-chip')].flatMap((chip) => [
+    ...(chip.shadowRoot?.querySelectorAll('button') ?? []),
+  ]);
+  const found = [...bar(el).querySelectorAll('button'), ...chips].find(
     (b) => b.textContent?.includes(label) || b.getAttribute('aria-label')?.includes(label)
   );
   found?.click();

@@ -86,6 +86,10 @@
       "types": "./dist/web/tabs.d.ts",
       "import": "./dist/web/tabs.js"
     },
+    "./web/tree": {
+      "types": "./dist/web/tree.d.ts",
+      "import": "./dist/web/tree.js"
+    },
     "./web/segmented": {
       "types": "./dist/web/segmented.d.ts",
       "import": "./dist/web/segmented.js"

@@ -113,6 +113,8 @@ The editors are entries of their own, not part of `@stufftr/web/render`, so a pa
 `@stufftr/web/dashboard-composer` (with `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`): a page written as raw JSON, checked while typing with `checkManifest` (issues at their JSON pointers), with a live `<str-dashboard>` preview.
 Text around the JSON (an AI's answer) is ignored.
 It opens on "Elements", the page in `<str-spec-editor>`; "JSON" is the text itself, and the two follow each other.
+The switch between them is on the editor's first line, with the editor or the JSON under it and the preview beside them (under them when narrow).
+Each issue reads as a sentence (`messages.issue`: "The tag “rating” isn’t standard in kind 1 posts (NIP-10)."), with its JSON pointer after it in a quieter style.
 The preview draws it as a new post's form, a post being edited, or shown ("New post", "Editing", "Viewing": the host's `mode`).
 With `extends`, its parents are loaded (`loadParents`): the editor marks what's inherited, and the JSON keeps only the changes.
 Parents come from `resolve`, the app's own manifests by reference (an id or an address, e.g. its examples), then from relays.
@@ -129,14 +131,14 @@ Parts: `container`, `input`, `error`, `button`, `primary`, `content`.
 
 ### `<str-spec-editor>`
 
-A manifest's body edited element by element (#697), from `@stufftr/web/spec-editor` (with `DEFAULT_SPEC_EDITOR_MESSAGES`; `@stufftr/web/dashboard-composer` loads it too): the elements as a tree (pick one; Move up, Move down, Remove), a form to add an element of a registered type (a field plugin's too while only its stub is loaded) to the picked one (in a slot of its, with an id: by default `freeId`; a field starts with `newElementProps`: its plugin's value type and an empty `mapTo` to fill), and the picked element's props as a form from its catalog contract: a `<str-render>` of `propsForm`'s post, drawn with the field plugins, kept while it's typed into; the props it leaves out, and `visible`, `repeat` and `on`, as JSON.
+A manifest's body edited element by element (#697), from `@stufftr/web/spec-editor` (with `DEFAULT_SPEC_EDITOR_MESSAGES`; `@stufftr/web/dashboard-composer` loads it too): the elements as a tree on the left (`<str-tree>` of `@stufftr/ui/web/tree`; an element in a slot notes the slot), the picked element's form beside it with Move up, Move down and Remove under it, a form to add an element of a registered type (a field plugin's too while only its stub is loaded) to the picked one (in a slot of its, with an id: by default `freeId`; a field starts with `newElementProps`: its plugin's value type and an empty `mapTo` to fill), and the picked element's props as a form from its catalog contract: a `<str-render>` of `propsForm`'s post, drawn with the field plugins, kept while it's typed into; the props it leaves out, and `visible`, `repeat` and `on`, as JSON.
 A value that doesn't parse stays in its control with the parser's message and changes nothing.
-Issues are shown at their element (a count in the tree, the list in its form), the others below the tree.
+Issues are shown at their element (a count in the tree, whose hover text and screen-reader text are the issues; the list in its form), the others below the tree, each as `issueText` says it with its pointer after it.
 
 Properties: `manifest` (as written), `parent` (the merged parents of its `extends`: elements are marked inherited, changed or added, and what's written is `ownChanges`), `issues` (from `checkManifest`), `issueText`, `catalog` (default the registered one), `messages` (`DEFAULT_SPEC_EDITOR_MESSAGES`).
 It fires `str-spec-change` (`{ manifest }`, the envelope as written) after each change.
 The renderer's body is edited; other bodies are kept.
-Parts: `container`, `button`, `input`, `error`.
+Parts: `container`, `tree`, `button`, `input`, `error`, `actions`.
 
 ### `<str-compose-linked>`
 
