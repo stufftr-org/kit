@@ -1,42 +1,17 @@
 /**
- * Where a wiki part placed in a post type's spec finds its post (Q20 on #698): the `<str-render>`
- * drawing it (the post type, the mode, the values in `/post`) and the `StrPost`s around it, across
- * shadow roots, innermost first. Nothing in the manifest has to pass them.
+ * Where a wiki part placed in a post type's spec finds its post (Q20 on #698): the mode of the
+ * `<str-render>` drawing it (`drawingRender` and its values, `postValuesOf`, are
+ * `@stufftr/web/posts-around`'s) and the `StrPost`s around it, across shadow roots, innermost
+ * first. Nothing in the manifest has to pass them.
  */
 
-import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { postsAround as postsAroundOf } from '@stufftr/web/posts-around';
-
-/** What a part reads of the `<str-render>` drawing it */
-export interface DrawingRender extends HTMLElement {
-  post?: NostrPostManifest;
-  host?: { mode?: unknown };
-  runtime?: { state(): Record<string, unknown> };
-}
+import { type DrawingRender, postsAround as postsAroundOf } from '@stufftr/web/posts-around';
 
 /** What a part sets on a `StrPost` around it */
 export interface PostAround extends HTMLElement {
   mode?: string;
   event?: unknown;
   dTag?: string;
-}
-
-const hostOf = (node: Node): Element | null => {
-  const root = node.getRootNode();
-  return root instanceof ShadowRoot ? root.host : null;
-};
-
-/** The `<str-render>` drawing the element */
-export function drawingRender(element: Element): DrawingRender | undefined {
-  let host = hostOf(element);
-  while (host && host.localName !== 'str-render') host = hostOf(host);
-  return (host as DrawingRender | null) ?? undefined;
-}
-
-/** The post's values in its scope (`/post`) */
-export function postValuesOf(render: DrawingRender | undefined): Record<string, unknown> {
-  const post = render?.runtime?.state().post;
-  return post && typeof post === 'object' ? (post as Record<string, unknown>) : {};
 }
 
 /** The mode the post is drawn in */

@@ -681,6 +681,7 @@ registerComponent({
 
 - `input`: JSON Schema of an object, strict (`additionalProperties: false`): a prop the schema doesn't name is an error in a spec.
   `strictInput(properties, { required?, bindable? })` makes one and marks the props a spec may bind to state with `x-bindable: true` (all, unless `bindable` lists them).
+  The pieces several components share are in `@stufftr/plugins/contractSchemas` (`text`, `texts`, `tags`, `people`, `postType`, `lockFilters`, `schemaObject`; a list's source as `listSourceInput`, its relay filters from `listElementFilters` of `@stufftr/manifest/listFilters`).
   Each input is set as the element's property of that name, or as what `properties(input, { id })` returns (`id`: its element's id in the spec, e.g. a tab's id in its tabs).
   Name only what is safe to take from anyone (no HTML, no handlers).
 - `output` and `events`: the event an output comes with; its value is `event.detail[<output>]`.

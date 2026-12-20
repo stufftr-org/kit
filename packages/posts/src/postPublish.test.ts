@@ -1,7 +1,7 @@
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
-import { reviewManifest } from '@stufftr/manifest/formatExamples';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import { outputRefusal, postValues, standardsWarnings, valuesFromEvents } from './postPublish';
 

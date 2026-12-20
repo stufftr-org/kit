@@ -4,8 +4,9 @@
  * `StrSelect`, `StrCheckbox` in a manifest's body). The composer draws them as native inputs; they have no plugin package.
  */
 
+import { schemaObject as input } from '@stufftr/plugins/contractSchemas';
 import { registerField } from '@stufftr/plugins/fields';
-import type { FieldPlugin, JsonSchema } from '@stufftr/plugins/types';
+import type { FieldPlugin } from '@stufftr/plugins/types';
 
 // More keys than these are kept, never published: templates read them (`{style.code}`, #698)
 const option = {
@@ -19,13 +20,6 @@ const option = {
     group: { type: 'string' },
   },
 };
-
-const input = (properties: Record<string, JsonSchema>, required: string[] = []): JsonSchema => ({
-  type: 'object',
-  additionalProperties: false,
-  properties,
-  ...(required.length > 0 ? { required } : {}),
-});
 
 /** The built-in inputs' fields (data only: the composer draws them) */
 export const BUILT_IN_FIELDS: readonly FieldPlugin[] = [

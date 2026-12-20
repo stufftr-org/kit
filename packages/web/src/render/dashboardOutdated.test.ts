@@ -135,4 +135,41 @@ describe('<str-dashboard-composer>: components changed since it was written', ()
     expect(dialog().open).toBe(false);
     expect(submits).toHaveLength(1);
   });
+
+  /** Pastes `text` into the JSON box over the selection `[start, end)`, as the browser does */
+  async function paste(el: StrDashboardComposer, text: string, start: number, end?: number) {
+    const area = el.shadowRoot?.querySelector('textarea') as HTMLTextAreaElement;
+    area.setSelectionRange(start, end ?? area.value.length);
+    area.dispatchEvent(new Event('paste'));
+    area.value = area.value.slice(0, start) + text + area.value.slice(end ?? area.value.length);
+    area.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }));
+    el._check();
+    await settle(el);
+  }
+
+  it('counts a paste that replaces the whole text as opening a manifest (Q33)', async () => {
+    const el = document.createElement('str-dashboard-composer') as StrDashboardComposer;
+    el.pubkey = 'b'.repeat(64);
+    document.body.append(el);
+    await settle(el);
+    const root = el.shadowRoot as ShadowRoot;
+    const warnings = () => root.querySelectorAll('.outdated .str-message');
+    expect(warnings()).toHaveLength(0);
+    // Over all of the example: warned, and Publish asks
+    await paste(el, JSON.stringify(written()), 0);
+    expect(warnings()).toHaveLength(1);
+    root.querySelector<HTMLButtonElement>('[part~=primary]')?.click();
+    await settle(el);
+    expect((root.querySelector('str-confirm-dialog') as StrConfirmDialog).open).toBe(true);
+  });
+
+  it('measures a paste into part of the text from the manifest opened before', async () => {
+    const { el, warnings } = await opened({ ...written(), components: { StrTestGauge: 2 } });
+    // The text is now one written for version 1, but pasted over part of it: not opened
+    const old = JSON.stringify(written());
+    await paste(el, old, 0, el._text.length - 1);
+    await paste(el, '', old.length, el._text.length);
+    expect(JSON.parse(el._text)).toEqual(written());
+    expect(warnings()).toEqual([]);
+  });
 });

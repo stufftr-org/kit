@@ -5,22 +5,18 @@
  * (`@stufftr/calendar/components`, …).
  */
 
-import { type ListSource, listLinkFilters, listTagFilters } from '@stufftr/manifest/listFilters';
-import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
+import { listElementFilters } from '@stufftr/manifest/listFilters';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import {
+  flag,
+  listSourceInput,
+  schemaObject as object,
+  text,
+  texts,
+} from '@stufftr/plugins/contractSchemas';
 import './builtInFields';
 // The renderer's own components (StrPost, StrDashboard, StrAggregate) with their elements' loads
 import './render/renderLoaders';
-
-const text = { type: 'string' };
-const flag = { type: 'boolean' };
-const texts = { type: 'array', items: text };
-const object = (properties: Record<string, unknown>, required: string[] = []) => ({
-  type: 'object',
-  additionalProperties: false,
-  properties,
-  ...(required.length > 0 ? { required } : {}),
-});
 
 /** An entry of tabs or a drawer */
 const entries = {
@@ -211,47 +207,6 @@ registerComponent({
 // ── Posts ────────────────────────────────────────────────────────────
 
 const manifest = { type: 'string', description: "A published manifest's address (30078:…)" };
-const postType = {
-  type: 'string',
-  description: "A post type: its manifest's address (30078:<pubkey>:stufftr:<id>)",
-};
-const authors = {
-  anyOf: [text, texts],
-  description: 'Pubkeys, or addresses of lists of people (30000:…)',
-};
-/** Manifest ids: posts made with any of them */
-const manifests = { ...texts, description: 'Manifest ids: posts made with any of them' };
-/** What the posts link to, any of them: addresses (`#a`), event ids (`#e`) or `i` values (#698) */
-const links = {
-  anyOf: [text, texts],
-  description:
-    'Addresses, event ids or i values (NIP-73) the posts link to, any of them (an entity page: `{"$state": "/host/event/links"}`)',
-};
-/** A list's heading */
-const label = { type: 'string', description: "The list's heading" };
-
-/**
- * A list's filters as the element takes them: `tagFilters`, and the post type's address as its
- * `manifestRef` (the manifest its posts are shown with)
- */
-const listProperties = (source: ListSource): Record<string, unknown> => {
-  const given = Object.values(source).some((value) => value !== undefined);
-  return {
-    ...(given ? { tagFilters: listTagFilters(source), linkFilters: listLinkFilters(source) } : {}),
-    ...(typeof source.postType === 'string' ? { manifestRef: source.postType } : {}),
-  };
-};
-
-/** Removable filters (#700): `true` locks all of them, or the names of those locked */
-export const lockFilters = {
-  anyOf: [
-    { type: 'boolean' },
-    { type: 'array', items: { type: 'string', enum: [...SCOPE_FILTERS] }, uniqueItems: true },
-  ],
-  description:
-    'Filters the reader may not remove or change: true for all, or names of authors, area, topic, calendar',
-};
-
 /** A feed's or gallery's element properties: format 2's section keys as relay filters, the bar */
 const feedProperties = ({
   tags,
@@ -266,14 +221,21 @@ const feedProperties = ({
   filterBar: true,
   // Fields its posts don't draw, e.g. what the page around the list already shows (Q12, #698)
   ...(itemHide === undefined ? {} : { excludeFields: itemHide }),
-  ...listProperties({ postType: type, manifests: ids, links: linked, tags }),
+  ...listElementFilters({ postType: type, manifests: ids, links: linked, tags }),
+  // The manifest its posts are shown with: the post type's
+  ...(typeof type === 'string' ? { manifestRef: type } : {}),
   ...(manifestRef === undefined ? {} : { manifestRef }),
 });
 
-const tags = {
-  type: 'object',
-  additionalProperties: { anyOf: [text, texts] },
-  description: 'Tag values by tag name, e.g. {"t": "punk"}',
+/** A feed's and a gallery's inputs: a list's source, and posts by id, text and time */
+const listInput = {
+  ...listSourceInput,
+  ids: texts,
+  search: text,
+  since: { type: 'integer' },
+  until: { type: 'integer' },
+  limit: { type: 'integer', minimum: 1, maximum: 500 },
+  manifest,
 };
 
 registerComponent({
@@ -281,27 +243,13 @@ registerComponent({
   tagName: 'str-post-feed',
   load: () => import('./feed'),
   input: strictInput({
-    label,
-    postType,
-    authors,
-    kinds: { type: 'array', items: { type: 'integer' } },
-    ids: texts,
-    tags,
-    search: text,
-    since: { type: 'integer' },
-    until: { type: 'integer' },
-    limit: { type: 'integer', minimum: 1, maximum: 500 },
-    manifests,
-    links,
-    manifest,
+    ...listInput,
     commentsEnabled: flag,
     reactionsEnabled: flag,
     itemHide: {
       ...texts,
       description: "Field ids its posts don't draw, e.g. what the page around it already shows",
     },
-    relays: texts,
-    lockFilters,
   }),
   viewOnly: true,
   properties: feedProperties,
@@ -313,26 +261,12 @@ registerComponent({
   tagName: 'str-post-gallery',
   load: () => import('./gallery'),
   input: strictInput({
-    label,
-    postType,
-    authors,
-    kinds: { type: 'array', items: { type: 'integer' } },
-    ids: texts,
-    tags,
-    search: text,
-    since: { type: 'integer' },
-    until: { type: 'integer' },
-    limit: { type: 'integer', minimum: 1, maximum: 500 },
-    manifests,
-    links,
-    manifest,
+    ...listInput,
     self: {
       type: 'string',
       description:
         'An address or event id whose own media come first, e.g. the viewed post on an entity page (/host/event)',
     },
-    relays: texts,
-    lockFilters,
   }),
   viewOnly: true,
   properties: feedProperties,

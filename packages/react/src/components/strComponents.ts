@@ -20,8 +20,8 @@ import type {
   StrDashboard as StrDashboardElement,
   StrPostForm,
   StrRender as StrRenderElement,
-  StrSpecEditor as StrSpecEditorElement,
 } from '@stufftr/web/render';
+import type { StrSpecEditor as StrSpecEditorElement } from '@stufftr/web/spec-editor';
 import { type StrComponent, strComponent } from './strComponent';
 
 /** A post (`StrPost`): composed, edited or shown, with its card in view mode */
@@ -57,7 +57,8 @@ export const StrComposeLinked = strComponent<StrComposeLinkedElement>(
 );
 export const StrSpecEditor = strComponent<StrSpecEditorElement, { onSpecChange: string }>(
   'str-spec-editor',
-  () => import('@stufftr/web/render'),
+  // An entry of its own: pages that only draw specs don't load the editor
+  () => import('@stufftr/web/spec-editor'),
   { onSpecChange: 'str-spec-change' }
 );
 

@@ -1,5 +1,4 @@
 import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
-import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/manifest/formatExamples';
 import { groupPlugin } from '@stufftr/plugin-group';
 import { markdownPlugin } from '@stufftr/plugin-markdown';
 import { starsPlugin } from '@stufftr/plugin-stars';
@@ -10,6 +9,7 @@ import { type BuiltCatalog, buildCatalog } from '@stufftr/render/catalog';
 import { jsonRenderCatalog } from '@stufftr/render/catalogCheck';
 import type { Spec } from '@stufftr/render/specTypes';
 import { specIssues } from '@stufftr/render/validate';
+import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/test-fixtures/formatExamples';
 import { BUILT_IN_FIELDS } from '@stufftr/web/built-in-fields';
 import { beforeAll, describe, expect, it } from 'vitest';
 import '@stufftr/web/components';

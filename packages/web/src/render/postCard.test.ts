@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { reviewManifest } from '@stufftr/manifest/formatExamples';
+
 import { registerManifestAt } from '@stufftr/render/byAddress';
 import type { SignedEvent } from '@stufftr/signer';
+import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it, vi } from 'vitest';
 import './postElement';
 import type { StrPostCard } from './postCard';

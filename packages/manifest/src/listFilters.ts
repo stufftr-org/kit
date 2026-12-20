@@ -81,6 +81,18 @@ export function listLinkFilters(source: ListSource): Record<`#${string}`, string
   });
 }
 
+/**
+ * A list element's relay filters (`tagFilters`, `linkFilters`) for its source, as a feed, a
+ * gallery and an agenda take them; none when the source names nothing (the element's own default)
+ */
+export function listElementFilters(source: ListSource): {
+  tagFilters?: Record<`#${string}`, string[]>;
+  linkFilters?: Record<`#${string}`, string[]>[];
+} {
+  if (!Object.values(source).some((value) => value !== undefined)) return {};
+  return { tagFilters: listTagFilters(source), linkFilters: listLinkFilters(source) };
+}
+
 /** Whether an event is one of a list's posts (relays may ignore a tag filter) */
 export function matchesList(event: { tags: readonly string[][] }, source: ListSource): boolean {
   const manifests = listManifests(source);

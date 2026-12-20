@@ -1,9 +1,9 @@
+import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import type { Envelope } from './envelope';
 import { MAX_SPEC_ELEMENTS, pickBody } from './envelope';
 import { loadEnvelope, loadEnvelopeJson, resolveEnvelope } from './envelopeLoader';
 import { mergeEnvelopes } from './envelopeMerge';
-import { gigManifest, reviewManifest, sceneManifest } from './formatExamples';
 import { ruleErrors } from './manifestRules';
 import type { NostrPostManifest } from './types';
 

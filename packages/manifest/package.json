@@ -24,6 +24,7 @@
     "@stufftr/signer": "workspace:*"
   },
   "devDependencies": {
+    "@stufftr/test-fixtures": "workspace:*",
     "typescript": "^7.0.2"
   },
   "keywords": [

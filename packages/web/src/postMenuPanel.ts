@@ -14,7 +14,7 @@ export const copyText = (raw: RawEventData, target: CopyTarget): string =>
   target === 'npub' ? raw.npub : target === 'pointer' ? raw.pointer : raw.json;
 
 /** `naddr` or `nevent` */
-export const pointerPrefix = (raw: RawEventData): string => raw.pointer.split('1')[0] ?? '';
+const pointerPrefix = (raw: RawEventData): string => raw.pointer.split('1')[0] ?? '';
 
 export interface MenuItemsOptions {
   /** The post's data; none in a composer's menu, which has only packages' items */

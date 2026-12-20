@@ -11,6 +11,7 @@
 
 import { getField } from '@stufftr/plugins/fields';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import { type DrawingRender, drawingRender, postValuesOf } from '@stufftr/web/posts-around';
 import { nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import {
@@ -20,13 +21,7 @@ import {
 } from '../disambiguation';
 import { checkEntitySlug } from '../fetch';
 import { DEFAULT_WIKI_RELAYS } from '../nip54';
-import {
-  type DrawingRender,
-  drawingRender,
-  drawnMode,
-  postsAround,
-  postValuesOf,
-} from './wikiPostContext';
+import { drawnMode, postsAround } from './wikiPostContext';
 import { renderSlugCheck, type SlugStatus } from './wikiSlugCheck';
 import { DEFAULT_WIKI_SLUG_MESSAGES, type WikiSlugMessages } from './wikiSlugMessages';
 import { wikiSlugStyles } from './wikiSlugStyles';

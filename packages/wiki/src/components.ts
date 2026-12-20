@@ -12,6 +12,7 @@ import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
 import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import { text, texts } from '@stufftr/plugins/contractSchemas';
 import { registerField } from '@stufftr/plugins/fields';
 import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
 import { registerKindReader } from '@stufftr/plugins/kindReaders';
@@ -44,9 +45,6 @@ registerKindPublisher({
   adjust: publishedWikiPage,
   check: wikiPageCheck(),
 });
-
-const text = { type: 'string' };
-const texts = { type: 'array', items: text };
 
 // The parts of a wiki page's spec, each reading the page at /host/event/address
 const page = {

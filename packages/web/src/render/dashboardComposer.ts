@@ -10,7 +10,9 @@
  * body uses above version 1 (`components`, ADR-0024: `recordComponentVersions`). A manifest opened
  * (`.manifest`, `src`) that records an older version of a component than the app's is warned about
  * (`unchangedOutdated`, Q32 on #698), with "Migrate" where a migration is registered; publishing
- * while those elements are unchanged asks first (`<str-confirm-dialog>`). Parts: `container`,
+ * while those elements are unchanged asks first (`<str-confirm-dialog>`). A paste that replaces
+ * the whole JSON text (the text was empty or all of it selected) opens what it pastes the same way
+ * (Q33 on #698). Parts: `container`,
  * `input`, `error`, `button`, `primary`, `content`.
  */
 
@@ -47,8 +49,14 @@ import './specEditor';
 import {
   type DashboardComposerMessages,
   DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
-} from './dashboardMessages';
+} from './dashboardComposerMessages';
 import { outdatedTemplate, outdatedText } from './dashboardOutdated';
+
+// The subpath `@stufftr/web/dashboard-composer` gives its texts too
+export {
+  type DashboardComposerMessages,
+  DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
+} from './dashboardComposerMessages';
 
 const EXAMPLE: Envelope = {
   $schema: 'stufftr:manifest@0.1.0',
@@ -168,6 +176,8 @@ export class StrDashboardComposer extends StrElement {
   @state() _confirming = false;
   /** The manifest as opened (`.manifest`, `src`, the example): what changes are measured from */
   _opened: unknown = EXAMPLE;
+  /** A paste replacing the whole text is under way: the input it makes opens a manifest (Q33) */
+  _pastingWhole = false;
   _timer?: ReturnType<typeof setTimeout>;
   _checks = 0;
   _stop?: () => void;
@@ -223,8 +233,20 @@ export class StrDashboardComposer extends StrElement {
     this._check();
   }
 
+  /** Before a paste: whether it replaces the whole text (empty, or all of it selected) */
+  _onPaste(e: ClipboardEvent): void {
+    const area = e.target as HTMLTextAreaElement;
+    this._pastingWhole = area.selectionStart === 0 && area.selectionEnd === area.value.length;
+  }
+
   _onInput(e: InputEvent): void {
     this._text = (e.target as HTMLTextAreaElement).value;
+    // A paste over the whole text counts as opening what was pasted (Q33 on #698)
+    if (this._pastingWhole && e.inputType === 'insertFromPaste') {
+      const found = findJsonObject(this._text);
+      this._opened = found.success ? found.data : undefined;
+    }
+    this._pastingWhole = false;
     this._notice = undefined;
     clearTimeout(this._timer);
     this._timer = setTimeout(() => this._check(), CHECK_DELAY);
@@ -349,6 +371,7 @@ export class StrDashboardComposer extends StrElement {
           autocomplete="off"
           aria-describedby="hint issues"
           .value=${this._text}
+          @paste=${this._onPaste}
           @input=${this._onInput}
         ></textarea>
         <span class="str-hint" id="hint">${m.hint}</span>

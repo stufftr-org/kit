@@ -1,7 +1,7 @@
+import { gigManifest, reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import { coordinateEvents } from './coordinator';
 import { loadEnvelope } from './envelopeLoader';
-import { gigManifest, reviewManifest } from './formatExamples';
 import { loadManifest } from './loader';
 import type { FormData, NostrPostManifest } from './types';
 

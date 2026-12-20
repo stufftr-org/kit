@@ -516,6 +516,8 @@ Import the components it may place (`@stufftr/web/components`, `@stufftr/calenda
 
 Writes a page, or any manifest, element by element (`<str-spec-editor>`: the elements as a tree, each one's props as a form from its contract) or as raw JSON, from `@stufftr/web/dashboard-composer`: checked while typing, with a preview beside it (below it on a narrow screen) as a new post's form, a post edited, or shown.
 Text around the JSON is ignored, so an AI's answer can be pasted whole.
+A paste that replaces the whole text counts as opening that manifest: components changed since it was written are warned about, and Publish asks first while their elements are unchanged (Q33 on #698).
+`<str-spec-editor>` alone is `@stufftr/web/spec-editor`; neither is part of `@stufftr/web/render`, so pages that only show posts don't load them.
 
 - `.manifest` or `src`: the one to start from; `relays`, `pubkey`, `auto-publish`, `.messages` (`DashboardComposerMessages`)
 - `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`)

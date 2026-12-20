@@ -44,6 +44,9 @@ import { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './specEdi
 import { movedIndex, renderForm, renderTree } from './specEditorParts';
 import { specEditorStyles } from './specEditorStyles';
 
+// The subpath `@stufftr/web/spec-editor` gives its texts too
+export { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './specEditorMessages';
+
 /** The index of the renderer's body */
 const bodyIndex = (envelope: Envelope): number =>
   envelope.body.findIndex((entry) => entry.format.startsWith(`${RENDER_FORMAT}@`));

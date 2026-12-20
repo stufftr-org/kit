@@ -78,55 +78,6 @@ export const composerStyle = css`
     white-space: nowrap;
   }
 
-  .composer-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: var(--str-space-2);
-    margin-bottom: var(--str-space-4);
-  }
-
-  .composer-header > div {
-    display: flex;
-    flex-direction: column;
-    gap: var(--str-space-1);
-  }
-
-  .str-message {
-    margin-top: var(--str-space-2);
-  }
-
-  .composer-actions {
-    margin-top: var(--str-space-4);
-  }
-
-  .send-at {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 1rem;
-    font-size: var(--str-text-md);
-  }
-
-  .hidden-field-errors {
-    margin-bottom: var(--str-space-4);
-  }
-
-  .hidden-field-errors-title {
-    font-weight: 600;
-    margin-bottom: 0.4rem;
-  }
-
-  .hidden-field-errors ul {
-    margin: 0;
-    padding-left: 1rem;
-  }
-
-  .hidden-field-errors li {
-    margin: 0.15rem 0;
-  }
-
   .field-readonly {
     opacity: 0.75;
     pointer-events: none;
@@ -147,18 +98,6 @@ export const composerStyle = css`
   .expand-chevron {
     font-size: var(--str-text-xs);
     opacity: 0.7;
-  }
-
-  .upload-status {
-    font-size: var(--str-text-sm);
-    color: var(--str-color-on-surface-variant);
-    padding: 0.25rem 0;
-    animation: pulse 1s infinite alternate;
-  }
-
-  @keyframes pulse {
-    from { opacity: 1; }
-    to { opacity: 0.5; }
   }
 
   /* Attached plugins' buttons under a text field, e.g. Add media */

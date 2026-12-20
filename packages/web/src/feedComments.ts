@@ -6,7 +6,7 @@ import { html, type TemplateResult } from 'lit';
 import type { PostMenuMessages } from './postMenuMessages';
 import type { SignedEvent } from './signer';
 
-export const extractPublishedEvents = (eventDetail: unknown): SignedEvent[] => {
+const extractPublishedEvents = (eventDetail: unknown): SignedEvent[] => {
   if (Array.isArray(eventDetail)) return eventDetail as SignedEvent[];
 
   if (

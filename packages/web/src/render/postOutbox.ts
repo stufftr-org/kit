@@ -6,14 +6,12 @@
  * them on the `StrPost` that draws a post type.
  */
 
-import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { postValues } from '@stufftr/posts';
 import { html, nothing, type TemplateResult } from 'lit';
 import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
 import { renderSendAt } from '../composerSubmit';
 import { postHiddenParts } from './postHidden';
 import type { PostMessages } from './postMessages';
-import { postsAround } from './postsAround';
+import { drawingRender, postsAround, postValuesOf } from './postsAround';
 
 /** What the outbox part reads and sets of a `StrPost` */
 export interface OutboxPost extends HTMLElement {
@@ -27,28 +25,14 @@ export interface OutboxPost extends HTMLElement {
   _busy: boolean;
 }
 
-/** The posts around a post element, across shadow roots, itself first */
-/** The `<str-render>` drawing a post element, and its post's values */
-function drawnBy(
-  post: Element
-): { values: Record<string, unknown>; post?: NostrPostManifest } | undefined {
-  const root = post.getRootNode();
-  const render = root instanceof ShadowRoot ? root.host : undefined;
-  const drawn = render as
-    | (Element & { _runtime?: { state(): Record<string, unknown> }; post?: NostrPostManifest })
-    | undefined;
-  if (!drawn?._runtime) return undefined;
-  return { values: postValues(drawn._runtime.state()), post: drawn.post };
-}
-
 /** Saves the post's values as a draft; its message, or why it couldn't */
 export async function saveDraftOf(post: OutboxPost): Promise<string> {
   const around = postsAround<OutboxPost>(post);
-  const drawn = drawnBy(post);
+  const drawn = drawingRender(post);
   const manifest = around.find((p) => p.postType)?.postType ?? drawn?.post;
-  if (!drawn || !manifest) return post._m.typeNotLoaded;
+  if (!drawn?.runtime || !manifest) return post._m.typeNotLoaded;
   const draftId = around.find((p) => p.draftId)?.draftId;
-  const item = await saveComposerDraft({ manifest, formData: drawn.values, draftId });
+  const item = await saveComposerDraft({ manifest, formData: postValuesOf(drawn), draftId });
   if (!item) return post._m.signInToSave;
   for (const p of around) if (p.draftId === draftId) p.draftId = item.id;
   post.draftId = item.id;
@@ -66,17 +50,9 @@ export function publishedFromDraft(post: OutboxPost): void {
   }
 }
 
-/** The drawing `<str-render>`'s runtime, to set the post's values */
-const runtimeOf = (post: Element) => {
-  const root = post.getRootNode();
-  const drawing = root instanceof ShadowRoot ? root.host : undefined;
-  return (drawing as { _runtime?: { set(path: string, value: unknown): unknown } } | undefined)
-    ?._runtime;
-};
-
 /** Starts the post again with these values (AI fill sets them, an opened draft too) */
 export function restartPost(post: Element, values: Record<string, unknown> = {}): void {
-  runtimeOf(post)?.set('/post', { ...values });
+  drawingRender(post)?.runtime?.set('/post', { ...values });
 }
 
 /**
@@ -91,7 +67,7 @@ function menuComposer(post: OutboxPost) {
   return {
     hideMenu: postHiddenParts(post).has('menu'),
     get manifest() {
-      return drawnBy(post)?.post;
+      return drawingRender(post)?.post;
     },
     set manifest(_value: unknown) {
       // An inline manifest of a draft: not drawn by StrPost

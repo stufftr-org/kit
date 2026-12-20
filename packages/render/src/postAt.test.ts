@@ -1,7 +1,7 @@
 import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
-import { reviewManifest } from '@stufftr/manifest/formatExamples';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
+import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import { newestVersion, postTypeFor, postTypeRefOf, postView } from './postAt';
 

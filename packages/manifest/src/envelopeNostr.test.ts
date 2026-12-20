@@ -1,7 +1,7 @@
+import { reviewManifest, sceneManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import type { Envelope } from './envelope';
 import { envelopeToEvent, eventToEnvelope, isPostType } from './envelopeNostr';
-import { reviewManifest, sceneManifest } from './formatExamples';
 
 const pubkey = 'a'.repeat(64);
 const review = reviewManifest as unknown as Envelope;

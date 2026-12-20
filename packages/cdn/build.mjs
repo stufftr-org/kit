@@ -88,6 +88,7 @@ if (isWatch) {
     entryPoints: {
       ...Object.fromEntries(SPLIT_ENTRIES.map((name) => [name, `src/${name}.ts`])),
       chat: 'src/chatSplit.ts',
+      'dashboard-editor': 'src/dashboardEditor.ts',
     },
     format: 'esm',
     splitting: true,

@@ -16,31 +16,16 @@
 import { TEMPLATE_SCHEMA } from '@stufftr/manifest/template';
 import { registerAction } from '@stufftr/plugins/actions';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import {
+  flag,
+  schemaObject as object,
+  people,
+  postType,
+  tags,
+  text,
+  texts,
+} from '@stufftr/plugins/contractSchemas';
 import { POST_PARTS } from './postParts';
-
-const text = { type: 'string' };
-const flag = { type: 'boolean' };
-const texts = { type: 'array', items: text };
-const object = (properties: Record<string, unknown>, required: string[] = []) => ({
-  type: 'object',
-  additionalProperties: false,
-  properties,
-  ...(required.length > 0 ? { required } : {}),
-});
-
-const people = {
-  anyOf: [text, texts],
-  description: 'Pubkeys, or addresses of lists of people (30000:…)',
-};
-const tags = {
-  type: 'object',
-  additionalProperties: { anyOf: [text, texts] },
-  description: 'Tag values by tag name, e.g. {"t": "punk"}',
-};
-const postType = {
-  type: 'string',
-  description: "A post type: its manifest's address (30078:<pubkey>:stufftr:<id>)",
-};
 
 const eventContract = object({ kind: { type: 'integer', minimum: 0 }, requiredTags: texts }, [
   'kind',

@@ -61,6 +61,7 @@
     "@stufftr/plugin-venue": "workspace:*",
     "@stufftr/plugin-wiki-entity": "workspace:*",
     "@stufftr/render": "workspace:*",
+    "@stufftr/test-fixtures": "workspace:*",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

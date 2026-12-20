@@ -7,9 +7,7 @@
  * (`_picked`); the values and the post type are those of the `<str-render>` drawing it.
  */
 
-import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { pickConsent } from '@stufftr/plugins/consent';
-import { postValues } from '@stufftr/posts';
 import { nothing, type TemplateResult } from 'lit';
 import {
   type ComposerConsent,
@@ -17,7 +15,7 @@ import {
   renderFieldConsent,
   renderPublishConsent,
 } from '../composerConsent';
-import { postsAround } from './postsAround';
+import { drawingRender, postsAround, postValuesOf } from './postsAround';
 
 /** What consent reads and sets of a `StrPost` */
 export interface ConsentPost extends HTMLElement {
@@ -25,20 +23,9 @@ export interface ConsentPost extends HTMLElement {
   postType?: string;
 }
 
-/** The `<str-render>` drawing an element: its post type and runtime */
-interface Drawing extends Element {
-  post?: NostrPostManifest;
-  _runtime?: { state(): Record<string, unknown>; set(path: string, value: unknown): void };
-}
-
-const drawingOf = (element: Element): Drawing | undefined => {
-  const root = element.getRootNode();
-  return root instanceof ShadowRoot ? (root.host as Drawing) : undefined;
-};
-
 /** The manifest's address an outer `StrPost` loaded it from: consent is remembered by it */
 const manifestRefOf = (post: Element): string | undefined => {
-  const outer = drawingOf(post)?.getRootNode();
+  const outer = drawingRender(post)?.getRootNode();
   const host = outer instanceof ShadowRoot ? (outer.host as ConsentPost) : undefined;
   return host?.postType ?? (post as ConsentPost).postType;
 };
@@ -46,10 +33,10 @@ const manifestRefOf = (post: Element): string | undefined => {
 /** The consent of a `StrPost` for its values as they are; undefined until it's drawn */
 export function postConsent(post: ConsentPost | undefined): ComposerConsent | undefined {
   if (!post) return undefined;
-  const drawing = drawingOf(post);
+  const drawing = drawingRender(post);
   const manifest = drawing?.post;
-  if (!drawing?._runtime || !manifest) return undefined;
-  const values = postValues(drawing._runtime.state());
+  if (!drawing?.runtime || !manifest) return undefined;
+  const values = postValuesOf(drawing);
   const manifestRef = manifestRefOf(post);
   const state = { ...(manifestRef ? { manifestRef } : {}), picked: post._picked };
   return composerConsent(manifest, values, state, (id, checked) => {
@@ -60,10 +47,10 @@ export function postConsent(post: ConsentPost | undefined): ComposerConsent | un
 /** Next to Publish: the signing steps' summaries and the data settings' tickboxes */
 export function renderPostConsent(post: ConsentPost): TemplateResult | typeof nothing {
   const consent = postConsent(post);
-  const drawing = drawingOf(post);
-  if (!consent || !drawing?.post || !drawing._runtime) return nothing;
-  const runtime = drawing._runtime;
-  return renderPublishConsent(drawing.post, postValues(runtime.state()), consent, (id, value) =>
+  const drawing = drawingRender(post);
+  const runtime = drawing?.runtime;
+  if (!consent || !drawing?.post || !runtime) return nothing;
+  return renderPublishConsent(drawing.post, postValuesOf(drawing), consent, (id, value) =>
     runtime.set(`/post/${id}`, value)
   );
 }

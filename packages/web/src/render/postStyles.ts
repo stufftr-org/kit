@@ -22,4 +22,12 @@ export const postStyles = css`
     margin: 0;
     flex: 1;
   }
+  /* "Publish at" (a timed post) */
+  .send-at {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--str-space-2);
+    font-size: var(--str-text-md);
+  }
 `;

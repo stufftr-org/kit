@@ -38,7 +38,7 @@ import type { RenderMessages } from './renderMessages';
  * A post's `rule` checks with its values as their `values` (json-render passes checks only the
  * field's own), and the rule's message where the check has none
  */
-export const postChecks = (
+const postChecks = (
   checks: readonly ValidationCheck[],
   post?: Pick<NostrPostManifest, 'rules'>
 ): ValidationCheck[] =>

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
-import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/manifest/formatExamples';
 import type { RenderComponent } from '@stufftr/render/components';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
+import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it, vi } from 'vitest';
 import './renderElement';
 import type { StrRender } from './renderElement';

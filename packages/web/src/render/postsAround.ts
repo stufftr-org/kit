@@ -1,8 +1,12 @@
 /**
  * @stufftr/web/posts-around - The `StrPost`s (`<str-post-form>`) an element is drawn in, across
  * shadow roots: a field, a wiki part or a publish-area part asks the posts around it for their
- * settings (`hideFields`, `readonlyFields`, `uploadLater`, …). No elements: importing it loads none.
+ * settings (`hideFields`, `readonlyFields`, `uploadLater`, …); and the `<str-render>` drawing it,
+ * with the post's values. No elements: importing it loads none.
  */
+
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { postValues } from '@stufftr/posts';
 
 /** The `StrPost`s around an element (itself included), innermost first */
 export function postsAround<T extends Element = Element>(element: Element): T[] {
@@ -16,3 +20,27 @@ export function postsAround<T extends Element = Element>(element: Element): T[] 
   }
   return found;
 }
+
+/** What a part reads of the `<str-render>` drawing it */
+export interface DrawingRender extends HTMLElement {
+  /** The post type it draws */
+  post?: NostrPostManifest;
+  host?: { mode?: unknown };
+  runtime?: { state(): Record<string, unknown>; set(path: string, value: unknown): void };
+}
+
+const hostOf = (node: Node): Element | null => {
+  const root = node.getRootNode();
+  return root instanceof ShadowRoot ? root.host : null;
+};
+
+/** The `<str-render>` drawing an element, across shadow roots */
+export function drawingRender(element: Element): DrawingRender | undefined {
+  let host = hostOf(element);
+  while (host && host.localName !== 'str-render') host = hostOf(host);
+  return (host as DrawingRender | null) ?? undefined;
+}
+
+/** The post's values in a drawing's scope (`/post`), as published */
+export const postValuesOf = (render: DrawingRender | undefined): Record<string, unknown> =>
+  render?.runtime ? postValues(render.runtime.state()) : {};

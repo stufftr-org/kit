@@ -4,7 +4,8 @@
  * context (the `reply` part, shown whenever `replyTo` is set) above the post type it draws
  */
 
-import type { NostrPostManifest, PublishFormat } from '@stufftr/manifest/types';
+import { getSelectablePublishFormats } from '@stufftr/manifest/manifestMappings';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { updateReplyTargetValue } from '@stufftr/posts';
 import { nothing } from 'lit';
 import { initialPublishFormatId, renderPublishFormatPicker } from '../composerFormatPicker';
@@ -20,10 +21,9 @@ interface PickingPost extends Element {
 
 /** The format picker by Publish: the post's format, else the one set around it, else its default */
 export function renderFormatPicker(post: PickingPost, messages: PostMessages) {
-  const formats = (post.publishFormats ?? []) as PublishFormat[];
-  const selectable = formats.filter((format) => format.userSelectable !== false);
+  const manifest = { publishFormats: post.publishFormats ?? [] } as NostrPostManifest;
+  const selectable = getSelectablePublishFormats(manifest);
   if (selectable.length <= 1 || postHiddenParts(post).has('format')) return nothing;
-  const manifest = { publishFormats: formats } as NostrPostManifest;
   const selected = initialPublishFormatId(manifest, postPublishing(post)?.format, false);
   return renderPublishFormatPicker(
     selectable,

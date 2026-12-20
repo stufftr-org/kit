@@ -1,7 +1,7 @@
 import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
-import { reviewManifest } from '@stufftr/manifest/formatExamples';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
+import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const published = vi.fn(async () => ({ events: [], afterPublishErrors: [] }));

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import '@stufftr/calendar/components';
-import { sceneManifest } from '@stufftr/manifest/formatExamples';
+import { sceneManifest } from '@stufftr/test-fixtures/formatExamples';
 import '@stufftr/web/components';
 import { afterEach, describe, expect, it } from 'vitest';
 import '@stufftr/render/renderComponents';

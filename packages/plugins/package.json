@@ -64,6 +64,10 @@
       "types": "./dist/components.d.ts",
       "import": "./dist/components.js"
     },
+    "./contractSchemas": {
+      "types": "./dist/contractSchemas.d.ts",
+      "import": "./dist/contractSchemas.js"
+    },
     "./propsMigrations": {
       "types": "./dist/propsMigrations.d.ts",
       "import": "./dist/propsMigrations.js"

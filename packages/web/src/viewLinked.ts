@@ -271,27 +271,3 @@ export const renderLinkedEvents = (
 
   return html` <div class="linked-data">${results}</div> `;
 };
-
-export const renderManifestEventData = (
-  event: DisplayableEvent,
-  manifest: NostrPostManifest | undefined
-) => {
-  if (!manifest) return '';
-
-  const results = renderSingleLinkedEvent(event, manifest);
-  if (results.length === 0) return '';
-
-  return html`${results}`;
-};
-
-export const hasStructuredContentMappings = (
-  event: DisplayableEvent,
-  manifest: NostrPostManifest | undefined
-): boolean => {
-  if (!manifest) return false;
-  if (!isStructuredContentKind(event.kind)) return false;
-
-  return getFieldsByKind(manifest, event.kind, [event.kind]).some(
-    (field) => field.target.target === 'content'
-  );
-};

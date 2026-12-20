@@ -44,7 +44,7 @@ afterEach(() => document.body.replaceChildren());
 
 describe('<str-dashboard-composer> with a post type (#697)', () => {
   it('changes a field of a manifest and draws its form', async () => {
-    const { reviewManifest } = await import('@stufftr/manifest/formatExamples');
+    const { reviewManifest } = await import('@stufftr/test-fixtures/formatExamples');
     await import('@stufftr/plugin-stars/stub');
     const { el } = await open(JSON.stringify(reviewManifest));
     const editor = el.shadowRoot?.querySelector('str-spec-editor') as HTMLElement & {

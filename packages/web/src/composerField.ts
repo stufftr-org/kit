@@ -113,7 +113,7 @@ function getPluginIcon(field: PostField): string {
  * Render a read-only view of a field value using the plugin's view component,
  * falling back to a plain text span.
  */
-export function renderFieldView(field: PostField, value: unknown): TemplateResult {
+function renderFieldView(field: PostField, value: unknown): TemplateResult {
   if (field.uiPlugin) {
     const plugin = getField(field.uiPlugin);
     if (plugin?.viewTagName) {
@@ -127,7 +127,7 @@ export function renderFieldView(field: PostField, value: unknown): TemplateResul
 /**
  * Render the editable input for a field — plugin component first, native fallback.
  */
-export function renderFieldInput(
+function renderFieldInput(
   field: PostField,
   value: unknown,
   ctx: FieldRenderContext

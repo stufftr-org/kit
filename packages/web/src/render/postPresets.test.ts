@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { reviewManifest } from '@stufftr/manifest/formatExamples';
+
 import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import { newPreset } from '@stufftr/posts';
 import { registerManifestAt } from '@stufftr/render/byAddress';
+import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import type { StrPostForm } from './postElement';
 import * as presets from './postPresets';

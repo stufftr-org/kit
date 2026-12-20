@@ -8,7 +8,7 @@
 import type { OutdatedComponent } from '@stufftr/render/outdatedComponents';
 import { canMigrateComponent } from '@stufftr/render/outdatedComponents';
 import { html, nothing } from 'lit';
-import type { DashboardComposerMessages } from './dashboardMessages';
+import type { DashboardComposerMessages } from './dashboardComposerMessages';
 
 /** What the confirmation before publishing says: each type's warning */
 export const outdatedText = (

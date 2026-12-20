@@ -16,6 +16,7 @@ import type { SignedEvent } from '@stufftr/signer';
 import { publishOrQueue } from '../composerOutbox';
 import { composerSpace } from '../composerSpace';
 import type { Publisher, PublishSettings } from './postEvents';
+import { postsAround } from './postsAround';
 
 /** A post published later: put in the outbox (timed, or its files upload later) */
 export type QueuedOutcome = Extract<PublishOutcome, { events: SignedEvent[] }> & {
@@ -60,6 +61,19 @@ export interface PostPublishing {
   postType?: string;
 }
 
+const PUBLISHING_KEYS = [
+  'mode',
+  'event',
+  'format',
+  'replyTo',
+  'space',
+  'sendAt',
+  'publisher',
+  'dTag',
+  'extraTags',
+  'postType',
+] as const;
+
 /**
  * The post element and the posts around it, across shadow roots (a `StrPost` with `postType`
  * draws its type's `StrPost` inside its own `<str-render>`): what any of them sets, the innermost
@@ -68,34 +82,17 @@ export interface PostPublishing {
 export function postPublishing(element: Element | undefined): PostPublishing | undefined {
   if (!element) return undefined;
   const found: PostPublishing = {};
-  let node: Element | null = element;
-  while (node) {
-    const post = node.closest('str-post-form') as (Element & PostPublishing) | null;
-    if (post) {
-      for (const key of [
-        'mode',
-        'event',
-        'format',
-        'replyTo',
-        'space',
-        'sendAt',
-        'publisher',
-        'dTag',
-        'extraTags',
-        'postType',
-      ] as const) {
-        if (found[key] === undefined && post[key] !== undefined)
-          (found as Record<string, unknown>)[key] = post[key];
-      }
+  for (const post of postsAround<Element & PostPublishing>(element)) {
+    for (const key of PUBLISHING_KEYS) {
+      if (found[key] === undefined && post[key] !== undefined)
+        (found as Record<string, unknown>)[key] = post[key];
     }
-    const root = (post ?? node).getRootNode();
-    node = root instanceof ShadowRoot ? root.host : null;
   }
   return found;
 }
 
 /** A published manifest's address (`30078:<pubkey>:<d>`, `naddr` aside), else undefined */
-export const publishedManifest = (ref: string | undefined): string | undefined =>
+const publishedManifest = (ref: string | undefined): string | undefined =>
   ref && /^30078:[0-9a-f]{64}:.+/.test(ref) ? ref : undefined;
 
 /** A `StrPost`'s own settings for publishing */

@@ -1,5 +1,5 @@
 import type { Spec } from '@json-render/core';
-import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/manifest/formatExamples';
+import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it, vi } from 'vitest';
 import type { RenderComponent } from './components';
 import { fieldPath, resolveElement } from './resolve';

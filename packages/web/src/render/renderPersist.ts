@@ -12,7 +12,7 @@ import { ensureKeepPrompt } from '@stufftr/ui/web/keep-prompt';
 import type { RenderMessages } from './renderMessages';
 
 /** Keeping through the user's choices, asked with `<str-keep-prompt>` */
-export const uiKeeping: PersistKeeping = {
+const uiKeeping: PersistKeeping = {
   read: (target, key) => readKeptValue(target, key),
   write: (target, key, value, label) => {
     if (target !== LOCAL_KEEPER) ensureKeepPrompt();

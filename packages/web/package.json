@@ -67,6 +67,10 @@
     "./dashboard-composer": {
       "types": "./dist/render/dashboardComposer.d.ts",
       "import": "./dist/render/dashboardComposer.js"
+    },
+    "./spec-editor": {
+      "types": "./dist/render/specEditor.d.ts",
+      "import": "./dist/render/specEditor.js"
     }
   },
   "scripts": {
@@ -103,6 +107,7 @@
   },
   "devDependencies": {
     "@stufftr/list": "workspace:*",
+    "@stufftr/test-fixtures": "workspace:*",
     "typescript": "^7.0.2"
   }
 }
