@@ -91,7 +91,6 @@ export {
   composeLinkedPrefill,
   composeLinkedRequest,
 } from './composeLinked';
-export { POST_CONTRACT_PROPS } from './renderComponents';
 export { addressParts, fetchManifestAt, loadManifestAt, registerManifestAt } from './byAddress';
 // A post shown by its address, loaded as StrPost does it (#698)
 export { loadPostPage, type PostPage, type PostPageInput } from './postPage';

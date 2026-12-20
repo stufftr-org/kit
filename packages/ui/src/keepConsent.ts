@@ -32,14 +32,6 @@ import {
 import { type SharedSetting, sharedSettingOf } from './sharedSettings';
 
 /**
- * The targets a manifest may name (`persist`); apps may also name their own registered ones.
- * `nostr` isn't one: the shared settings are for a component's own button (`shareKept`)
- */
-export const KEEP_TARGETS = ['local', 'space:private', 'space:community'] as const;
-
-export type KeepTarget = (typeof KEEP_TARGETS)[number];
-
-/**
  * Where a target nothing keeps in here falls back to, tried in turn until one has a keeper; any
  * target not listed falls back to this device (`local`, always kept)
  */

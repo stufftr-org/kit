@@ -285,7 +285,6 @@ registerKeeper('my-server', {
   `shareKept` refuses any other key, and `@stufftr/local/browser`'s Nostr keeper does too (it checks `isSharedSetting`).
 - A target with no keeper here falls back (`availableKeepTarget(target)`, the table `KEEP_FALLBACKS`): `space:community` (no community space is supported yet, or the page runs where there's none) to `space:private` when it has a keeper (`startEvolustrSync()`'s, on this device until sync is active), then to this device; any other target to this device.
   `writeKeptValue`, `readKeptValue`, `keepPlace` and `knownKeepPlace` resolve it first, so the user is asked about where the value really goes.
-  `KEEP_TARGETS` are the targets a manifest's `persist` may name: `local`, `space:private`, `space:community`.
 - `registerKeeper(target, keeper)` replaces the target's keeper and returns the function that takes it out; `keeperOf`, `keeperTargets`, `onKeepersChange(listener)`.
 
 ### The user's say (`keepConsent`)

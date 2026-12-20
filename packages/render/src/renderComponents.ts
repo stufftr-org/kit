@@ -32,22 +32,6 @@ const eventContract = object({ kind: { type: 'integer', minimum: 0 }, requiredTa
 ]);
 const rule = object({ id: text, check: {}, message: text }, ['id', 'check']);
 
-/** The props of a post's contract: plain values, never bound to state */
-export const POST_CONTRACT_PROPS = [
-  'rules',
-  'output',
-  'publishFormats',
-  'actions',
-  'linkManifest',
-  'lists',
-  'listType',
-  'wikiConfig',
-  'constants',
-  'alt',
-  'titleTemplate',
-  'dTagTemplate',
-] as const;
-
 registerComponent({
   id: 'str-post',
   tagName: 'str-post-form',
