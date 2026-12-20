@@ -7,6 +7,7 @@
 
 import type { Spec } from '@json-render/core';
 import { MAX_SPEC_DEPTH } from '@stufftr/manifest/envelope';
+import { subtree } from '@stufftr/manifest/envelopeFields';
 import type { ComponentLookup } from './components';
 
 // The limits for specs from anyone are the loader's (`@stufftr/manifest/envelope`)
@@ -17,29 +18,17 @@ export { MAX_SPEC_DEPTH, MAX_SPEC_ELEMENTS, MAX_SPEC_TEXT } from '@stufftr/manif
  * another field (a group's columns are its own)
  */
 export function postFieldIds(spec: Spec, id: string, lookup: ComponentLookup): string[] {
-  const found: string[] = [];
-  const seen = new Set<string>([id]);
-  const visit = (elementId: string, depth: number): void => {
-    if (seen.has(elementId) || depth > MAX_SPEC_DEPTH) return;
-    seen.add(elementId);
-    const element = spec.elements[elementId];
-    if (!element) return;
-    const component = lookup(element.type);
-    if (component?.field) {
-      found.push(elementId);
-      return;
-    }
-    if (component?.scope) return;
-    for (const child of inside(elementId)) visit(child, depth + 1);
+  const component = (elementId: string) => {
+    const type = spec.elements[elementId]?.type;
+    return type === undefined ? undefined : lookup(type);
   };
-  const inside = (elementId: string): string[] => {
-    const element = spec.elements[elementId];
-    return element
-      ? [...(element.children ?? []), ...Object.values(element.slots ?? {}).flat()]
-      : [];
-  };
-  for (const child of inside(id)) visit(child, 1);
-  return found;
+  // Not below a field or another scope, nor deeper than a spec may be
+  const enter = (_: unknown, elementId: string, depth: number) =>
+    depth === 0 ||
+    (depth < MAX_SPEC_DEPTH && !component(elementId)?.field && !component(elementId)?.scope);
+  return subtree(spec, id, enter)
+    .slice(1)
+    .filter((elementId) => component(elementId)?.field);
 }
 
 /**

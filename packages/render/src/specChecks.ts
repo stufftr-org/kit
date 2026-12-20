@@ -12,19 +12,15 @@ import {
   type Spec,
   VisibilityConditionStrictSchema,
 } from '@json-render/core';
+import { pointer } from '@stufftr/core/helpers/json';
+import { POST_TYPE, subtree } from '@stufftr/manifest/envelopeFields';
 import { HOST_PATH } from './runtime';
 import type { SpecIssue } from './validate';
-
-/** The element type of a post scope */
-const POST = 'StrPost';
 
 /** The check functions every spec may name: json-render's and `rule` (a manifest's rule) */
 export const CHECK_TYPES: readonly string[] = [...Object.keys(builtInValidationFunctions), 'rule'];
 
 const POINTER = /^(\/([^~/]|~[01])*)*$/;
-
-const pointer = (...segments: Array<string | number>): string =>
-  segments.map((s) => `/${String(s).replaceAll('~', '~0').replaceAll('/', '~1')}`).join('');
 
 /** The state paths a condition reads (`$state`) */
 export function conditionPaths(condition: unknown): string[] {
@@ -37,23 +33,8 @@ export function conditionPaths(condition: unknown): string[] {
 
 /** The elements inside a post (below a `StrPost`, not the post itself) */
 export function inPost(spec: Spec): Set<string> {
-  const inside = new Set<string>();
-  const seen = new Set<string>();
-  const walk = (id: string, post: boolean) => {
-    const element = spec.elements[id];
-    if (!element || seen.has(id)) return;
-    seen.add(id);
-    if (post) inside.add(id);
-    const below = post || element.type === POST;
-    for (const child of [
-      ...(element.children ?? []),
-      ...Object.values(element.slots ?? {}).flat(),
-    ]) {
-      walk(child, below);
-    }
-  };
-  walk(spec.root, false);
-  return inside;
+  const posts = subtree(spec, spec.root).filter((id) => spec.elements[id]?.type === POST_TYPE);
+  return new Set(posts.flatMap((post) => subtree(spec, post).slice(1)));
 }
 
 const ownPath = (path: string) =>

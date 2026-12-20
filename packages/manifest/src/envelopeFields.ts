@@ -96,11 +96,44 @@ export function spreadFields(envelope: Envelope): { envelope: Envelope; issues: 
   return { envelope: { ...envelope, body }, issues };
 }
 
+/** What places elements: an element's `children` and `slots` */
+export interface Placing {
+  type?: string;
+  children?: readonly string[];
+  slots?: Readonly<Record<string, readonly string[]>>;
+}
+
 /** The ids an element places: its children, then its slots' */
-export const placedIds = (element: SpecElement): string[] => [
-  ...(element.children ?? []),
-  ...Object.values(element.slots ?? {}).flat(),
+export const placedIds = (element: Placing | undefined): string[] => [
+  ...(element?.children ?? []),
+  ...Object.values(element?.slots ?? {}).flat(),
 ];
+
+/**
+ * `id` and every element under it (children and slots), depth first, each once; an id without an
+ * element is listed with nothing under it. `enter` says whether to go below an element (`depth`:
+ * 0 for `id`, 1 for what it places, …); default always
+ */
+export function subtree<E extends Placing>(
+  spec: { readonly elements: Readonly<Record<string, E | undefined>> },
+  id: string,
+  enter: (element: E, id: string, depth: number) => boolean = () => true
+): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const stack: [string, number][] = [[id, 0]];
+  for (let next = stack.pop(); next; next = stack.pop()) {
+    const [at, depth] = next;
+    if (seen.has(at)) continue;
+    seen.add(at);
+    out.push(at);
+    const element = spec.elements[at];
+    if (!element || !enter(element, at, depth)) continue;
+    const below = placedIds(element);
+    for (let i = below.length - 1; i >= 0; i--) stack.push([below[i] as string, depth + 1]);
+  }
+  return out;
+}
 
 const asString = (value: unknown): string | undefined =>
   typeof value === 'string' ? value : undefined;

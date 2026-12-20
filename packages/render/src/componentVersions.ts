@@ -16,7 +16,8 @@
  * version-1 components stay byte-identical. Pure functions over the envelope.
  */
 
-import { bodyFormat, type Envelope, type Spec, type SpecElement } from '@stufftr/manifest/envelope';
+import { escapePointer, isObject } from '@stufftr/core/helpers/json';
+import { bodyFormat, type Envelope, type SpecElement } from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
 import { propsMigration } from '@stufftr/plugins/propsMigrations';
 import type { BuiltCatalog } from './catalog';
@@ -31,9 +32,65 @@ export const catalogVersions =
   (type) =>
     catalog.entries.get(type)?.version;
 
-const isRendered = (format: string): boolean => bodyFormat(format).name === RENDER_FORMAT;
+type Json = Record<string, unknown>;
 
-const pointerKey = (key: string): string => key.replace(/~/g, '~0').replace(/\//g, '~1');
+/** The elements of a manifest's json-render bodies, read defensively (unknown JSON) */
+export function renderedElements(manifest: unknown): [body: number, id: string, element: Json][] {
+  const body = isObject(manifest) && Array.isArray(manifest.body) ? manifest.body : [];
+  return body.flatMap((entry: unknown, b) => {
+    if (!isObject(entry) || typeof entry.format !== 'string' || !isObject(entry.spec)) return [];
+    if (bodyFormat(entry.format).name !== RENDER_FORMAT) return [];
+    const elements = isObject(entry.spec.elements) ? entry.spec.elements : {};
+    return Object.entries(elements).flatMap(([id, element]) =>
+      isObject(element) ? [[b, id, element] as [number, string, Json]] : []
+    );
+  });
+}
+
+/** The element types the json-render bodies use, sorted */
+export const usedTypes = (manifest: unknown): string[] => {
+  const types = renderedElements(manifest).map(([, , element]) => element.type);
+  return [...new Set(types.filter((type) => typeof type === 'string'))].sort();
+};
+
+/** The versions the manifest records (`components`), numbers only */
+export function recordedVersions(manifest: unknown): Readonly<Record<string, number>> {
+  const components = isObject(manifest) && isObject(manifest.components) ? manifest.components : {};
+  return Object.fromEntries(
+    Object.entries(components).filter(
+      (entry): entry is [string, number] => typeof entry[1] === 'number'
+    )
+  );
+}
+
+/**
+ * The manifest with the elements `moved` replaces (by the element as read) and, given
+ * `components`, those (left out when empty) before `body`, as the format's example has it
+ */
+export function replaceElements(
+  manifest: Json,
+  moved: ReadonlyMap<unknown, Json>,
+  components?: Json
+): Json {
+  const body = Array.isArray(manifest.body)
+    ? manifest.body.map((entry: unknown) => {
+        if (!isObject(entry) || !isObject(entry.spec) || !isObject(entry.spec.elements))
+          return entry;
+        const elements = Object.entries(entry.spec.elements).map(([id, e]) => [
+          id,
+          moved.get(e) ?? e,
+        ]);
+        return { ...entry, spec: { ...entry.spec, elements: Object.fromEntries(elements) } };
+      })
+    : manifest.body;
+  if (!components) return { ...manifest, body };
+  const { components: _old, body: _body, ...rest } = manifest;
+  return {
+    ...rest,
+    ...(Object.keys(components).length > 0 ? { components } : {}),
+    ...(body === undefined ? {} : { body }),
+  };
+}
 
 /** The props after the migrations from `from` to `to`; a step missing or failing: an issue */
 export function migrateProps(
@@ -56,36 +113,6 @@ export function migrateProps(
   return { props: next };
 }
 
-/** One element at the current version: migrated, or as written with what's wrong */
-function migrateElement(
-  element: SpecElement,
-  from: number,
-  current: number | undefined,
-  path: string
-): { element: SpecElement; moved: boolean; issue?: ManifestIssue } {
-  if (current === undefined || from === current) return { element, moved: false };
-  if (from > current) {
-    const issue: ManifestIssue = {
-      severity: 'warning',
-      code: 'component-newer',
-      path: `/components/${pointerKey(element.type)}`,
-      detail: `${element.type} ${from} > ${current}`,
-    };
-    return { element, moved: false, issue };
-  }
-  const migrated = migrateProps(element.type, element.props ?? {}, from, current);
-  if (migrated.problem) {
-    const issue: ManifestIssue = {
-      severity: 'warning',
-      code: 'component-migration',
-      path,
-      detail: migrated.problem,
-    };
-    return { element, moved: false, issue };
-  }
-  return { element: { ...element, props: { ...migrated.props } }, moved: true };
-}
-
 /**
  * The envelope with the props of its json-render bodies migrated to the current versions, and what
  * it found: `component-newer` per type recorded newer than the app's (at `/components/<type>`),
@@ -96,24 +123,41 @@ export function migrateEnvelope(
   envelope: Envelope,
   versionOf: VersionOf
 ): { envelope: Envelope; issues: ManifestIssue[] } {
-  const recorded = envelope.components ?? {};
+  const recorded = recordedVersions(envelope);
   const issues = new Map<string, ManifestIssue>();
-  let moved = false;
-  const body = envelope.body.map((entry, b) => {
-    if (!isRendered(entry.format)) return entry;
-    const elements = Object.entries(entry.spec.elements).map(([id, element]) => {
-      const path = `/body/${b}/spec/elements/${pointerKey(id)}`;
-      const from = recorded[element.type] ?? 1;
-      const result = migrateElement(element, from, versionOf(element.type), path);
-      // One issue per type that is newer, one per element that couldn't move
-      if (result.issue && !issues.has(result.issue.path))
-        issues.set(result.issue.path, result.issue);
-      moved ||= result.moved;
-      return [id, result.element] as const;
-    });
-    return { ...entry, spec: { ...entry.spec, elements: Object.fromEntries(elements) } as Spec };
-  });
-  return { envelope: moved ? { ...envelope, body } : envelope, issues: [...issues.values()] };
+  const add = (issue: ManifestIssue) => {
+    // One issue per type that is newer, one per element that couldn't move
+    if (!issues.has(issue.path)) issues.set(issue.path, issue);
+  };
+  const moved = new Map<unknown, Json>();
+  for (const [b, id, element] of renderedElements(envelope)) {
+    const type = element.type as SpecElement['type'];
+    const from = recorded[type] ?? 1;
+    const current = versionOf(type);
+    if (current === undefined || from === current) continue;
+    if (from > current) {
+      const path = `/components/${escapePointer(type)}`;
+      add({
+        severity: 'warning',
+        code: 'component-newer',
+        path,
+        detail: `${type} ${from} > ${current}`,
+      });
+      continue;
+    }
+    const props = isObject(element.props) ? element.props : {};
+    const { props: next, problem } = migrateProps(type, props, from, current);
+    const path = `/body/${b}/spec/elements/${escapePointer(id)}`;
+    if (problem) add({ severity: 'warning', code: 'component-migration', path, detail: problem });
+    else moved.set(element, { ...element, props: { ...next } });
+  }
+  return {
+    envelope:
+      moved.size > 0
+        ? (replaceElements(envelope as unknown as Json, moved) as unknown as Envelope)
+        : envelope,
+    issues: [...issues.values()],
+  };
 }
 
 /**
@@ -124,14 +168,8 @@ export function migrateEnvelope(
  */
 export function recordComponentVersions(envelope: Envelope, versionOf: VersionOf): Envelope {
   const recorded = envelope.components ?? {};
-  const types = new Set(
-    (envelope.body ?? [])
-      .filter((entry) => isRendered(entry.format))
-      .flatMap((entry) => Object.values(entry.spec?.elements ?? {}).map((element) => element?.type))
-      .filter((type): type is string => typeof type === 'string')
-  );
   const components: Record<string, number> = {};
-  for (const type of [...types].sort()) {
+  for (const type of usedTypes(envelope)) {
     const version = versionOf(type) ?? recorded[type];
     if (version !== undefined && version > 1) components[type] = version;
   }
@@ -141,11 +179,5 @@ export function recordComponentVersions(envelope: Envelope, versionOf: VersionOf
     names.every((type) => recorded[type] === components[type]) &&
     (names.length > 0 || envelope.components === undefined);
   if (same) return envelope;
-  // `components` before `body`, as the format's example has it
-  const { components: _old, body, ...rest } = envelope;
-  return {
-    ...rest,
-    ...(names.length > 0 ? { components } : {}),
-    ...(body === undefined ? {} : { body }),
-  } as Envelope;
+  return replaceElements(envelope as unknown as Json, new Map(), components) as unknown as Envelope;
 }

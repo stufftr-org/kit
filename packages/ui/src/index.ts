@@ -5,6 +5,7 @@
  * and the style overrides registry. No Lit, React or DOM: `/web` builds the Lit side on it.
  */
 
+export { copyText } from './clipboard';
 export {
   type ColorScheme,
   colorSchemes,

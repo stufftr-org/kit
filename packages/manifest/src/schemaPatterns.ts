@@ -11,6 +11,8 @@
  * heuristic: it stops the common forms of catastrophic backtracking, not every slow regex.
  */
 
+import { escapePointer } from '@stufftr/core/helpers/json';
+
 export const MAX_PATTERN_LENGTH = 512;
 
 export type PatternProblem = 'too-long' | 'invalid' | 'nested-quantifier';
@@ -137,7 +139,7 @@ export function unsafePatterns(schema: unknown, path = ''): UnsafePattern[] {
   if (typeof schema.pattern === 'string') check(schema.pattern, `${path}/pattern`);
   if (isNode(schema.patternProperties)) {
     for (const key of Object.keys(schema.patternProperties)) {
-      check(key, `${path}/patternProperties/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`);
+      check(key, `${path}/patternProperties/${escapePointer(key)}`);
     }
   }
   for (const [key, value] of Object.entries(schema)) {

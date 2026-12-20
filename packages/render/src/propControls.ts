@@ -4,14 +4,12 @@
  * bound to state (`$state`, `$bindState`, …). Parsing what was typed back is here too.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import type { Result } from '@stufftr/core/helpers/result';
 
 export type ControlKind = 'choice' | 'text' | 'number' | 'checkbox' | 'json';
 
 type Schema = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** A schema's plain type, if it has one (an `anyOf` of one plain type and expressions too) */
 function plainType(schema: Schema): string | undefined {

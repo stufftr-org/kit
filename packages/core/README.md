@@ -33,6 +33,7 @@ Every module is its own subpath (there is no root entry):
 | `geohash` | Geohash values and prefix tags |
 | `registry` | `createRegistry<T>()`: items by id, later registration wins (a stub registered after the full item stays below it), `register` returns its unregister, lazy items with `load`, `onChange`; the base of `@stufftr/plugins` and packages' own sorts |
 | `jsonSchema` | `JsonSchema`, the type of contracts |
+| `json` | JSON values: `isObject` (a plain object), `sameValue` (the same value, objects in any key order), JSON Pointers (`escapePointer`, `unescapePointer`, `pointer(...keys)`) |
 
 ```ts
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';

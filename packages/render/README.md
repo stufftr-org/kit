@@ -116,12 +116,13 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
 It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spec` to render, with the setup warnings (`hidden-required`: a `StrPost` hiding a required field with no value).
 
 `@stufftr/render/componentVersions`: `migrateEnvelope(envelope, versionOf)` (the above, pure), `catalogVersions(catalog)` (a type's current version from a catalog), and `recordComponentVersions(envelope, versionOf)`, which a writer calls before publishing: `components` set to the current versions above 1 of the types its json-render bodies use (a type without a contract keeps its recorded version; the key left out when there's nothing to record, and the same envelope when nothing changes).
+What they and `outdatedComponents` read of a manifest (unknown JSON, read defensively): `renderedElements(manifest)` (`[body index, id, element]` of its json-render bodies), `usedTypes(manifest)` (their types, sorted), `recordedVersions(manifest)` (its `components`), `migrateProps(type, props, from, to)` and `migrateType(manifest, type, from, to)` (every element of a type migrated, `components` recording `to`, before `body`).
 `CatalogEntry.version` is the component's or field's `version` (default 1).
 
 `@stufftr/render/outdatedComponents` (also in the main entry), what an editor says about a manifest written for older components before republishing stamps the current versions (ADR-0024, Q32 on #698); pure functions over the manifest as written (unknown JSON):
 
 - `outdatedComponents(manifest, versionOf)`: the types its json-render bodies use whose recorded version (absent: 1) is older than the app's, `{ type, recorded, current }[]` by type (warned about when a manifest is opened).
-- `unchangedOutdated(opened, current, versionOf)`: of those still recorded older in `current`, the ones outdated in `opened` whose elements' props are the same in both (compared as JSON with sorted keys): warned about again, and confirmed, before publishing.
+- `unchangedOutdated(opened, current, versionOf)`: of those still recorded older in `current`, the ones outdated in `opened` whose elements' props are the same in both (`sameValue`: objects in any key order): warned about again, and confirmed, before publishing.
 - `canMigrateComponent(outdated)`: whether registered migrations lead from `recorded` to `current`, step by step (the "Migrate" button is shown only then).
 - `migrateComponent(manifest, outdated)`: the manifest with every element of that type migrated and `components` recording the current version (before `body`); a failed `Result` when a step is missing or fails. Applied on the author's request, never automatically.
 
@@ -167,9 +168,9 @@ Pure functions over a body's spec, for composers; each returns `{ success, data 
 - `removeElement(spec, id)`: with what's under it, unless something else places that too; never the root.
 - `moveElement(spec, id, place)`: to another place, or another index of the same one; never into itself.
 - `setProp(spec, id, name, value)` and `setElementKey(spec, id, 'visible' | 'repeat' | 'on', value)`; `undefined` removes it.
-- `placeOf`, `placedIn`, `subtree`: where an element is, what it places.
+- `placeOf`, `placedIn`, `subtree`: where an element is, what it places (`placedIds` and `subtree` of `@stufftr/manifest/envelopeFields`, the one walk of a spec's elements).
 
-With `extends` (`specInherit`):
+With `extends` (`specInherit`; `ownChanges` and `inheritWarnings` are `@stufftr/manifest/envelopeMerge`'s, next to the merge they invert, and exported here too):
 
 - `ownChanges(parents, edited, extendsRef)` writes a child as only its changes over its merged parents, so that `mergeEnvelope` gives back what was edited: `null` for what it removes, `"..."` for the parent's ids in `children` and slots, `body` entries by `format`, `fields` and `rules` by `id`.
 - `elementOrigins(parentSpec, spec)`: each element inherited, changed or added.

@@ -3,10 +3,11 @@
  * as the component maps them, the field's checks and errors, written only when they changed
  */
 
+import { sameValue } from '@stufftr/core/helpers/json';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { elementProperties, type RenderMode } from '@stufftr/render/components';
 import type { ResolvedElement } from '@stufftr/render/resolve';
-import { sameValue, setAttribute } from './renderDom';
+import { setAttribute } from './renderDom';
 import { fieldChecks, fieldErrors } from './renderPost';
 import type { Drawn } from './renderTypes';
 

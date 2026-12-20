@@ -250,6 +250,10 @@ const stop = followColorScheme(parseColorScheme(localStorage.getItem('theme')));
 With nostr-shard-signer on the page, its sign-in widget follows the scheme too.
 If its script loads after `followColorScheme` ran, call `setSignerColorScheme(scheme)` once it has loaded.
 
+## Clipboard
+
+`copyText(text)` copies text to the clipboard (`Promise<boolean>`: false when the browser refuses or has none), without Lit; `<str-copy>` of `/web` builds on it.
+
 ## Keeping values
 
 Where a value is kept (a reader's theme, a dashboard's state, #713) is proposed by the manifest (`persist`, see [MANIFEST.md](../../MANIFEST.md)) or chosen by the app, by a target's name; a component that keeps something only names it.
@@ -386,7 +390,7 @@ html`<str-prompt-dialog open heading="Rename" label="Name" .value=${name} confir
 - A `<str-dialog>` asking for one value: `heading`, one text input (`label`, default the heading; `hint`, `value`, `placeholder`, `required`), Cancel (`cancel-label`) and the primary action (`confirm-label`).
 - Fires `str-submit` (`{ value }`) on the primary action or Enter and stays open, so the caller closes it; fires `str-cancel` when it closes otherwise (Cancel, Close, Escape).
 - Parts: `dialog`, `header`, `label`, `input`, `hint`, `actions`, `button`, `primary`.
-- Messages (`PromptDialogMessages`): `confirm` ("OK"), `cancel`, `close`.
+- Messages (`PromptDialogMessages`, the same as `ConfirmDialogMessages`): `confirm` ("OK"), `cancel`, `close`.
 
 ### `<str-lightbox>` (`@stufftr/ui/web/lightbox`)
 
@@ -416,7 +420,7 @@ html`<str-copy .text=${address}></str-copy>`;
 - `text`: what it copies; `label`: the button's text instead of "Copy".
 - `variant`: the button's look (`outlined` default, `filled`, `tonal`, `text`).
 - Says "Copied" (or "Couldn't copy" when the browser refuses) for a moment; fires `str-copied` with `{ ok }`.
-  `copyText(text)` copies without the button (`Promise<boolean>`).
+  `copyText(text)` copies without the button (`Promise<boolean>`); it is the main entry's too (`import { copyText } from '@stufftr/ui'`), for code without Lit.
 - Part: `button`.
 - Messages (`CopyMessages`): `copy`, `copied`, `failed`.
 

@@ -6,6 +6,10 @@
 
 import type { Result } from '@stufftr/core/helpers/result';
 import type { Spec, SpecElement } from '@stufftr/manifest/envelope';
+import { placedIds, subtree } from '@stufftr/manifest/envelopeFields';
+
+/** An element and every element under it */
+export { subtree } from '@stufftr/manifest/envelopeFields';
 
 export type EditCode =
   | 'bad-id'
@@ -42,11 +46,8 @@ export const ELEMENT_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const ok = (data: Spec): EditResult => ({ success: true, data });
 const fail = (code: EditCode, id: string): EditResult => ({ success: false, error: { code, id } });
 
-/** The ids an element places: its children, then each slot's */
-export const placedIn = (element: SpecElement | undefined): string[] => [
-  ...(element?.children ?? []),
-  ...Object.values(element?.slots ?? {}).flat(),
-];
+/** The ids an element places: its children, then each slot's (`placedIds` of the manifest) */
+export const placedIn = placedIds;
 
 /** Where an element is placed (the first place, if more than one) */
 export function placeOf(spec: Spec, id: string): Place | undefined {
@@ -58,13 +59,6 @@ export function placeOf(spec: Spec, id: string): Place | undefined {
     }
   }
   return undefined;
-}
-
-/** An element and every element under it */
-export function subtree(spec: Spec, id: string, seen = new Set<string>()): string[] {
-  if (seen.has(id)) return [];
-  seen.add(id);
-  return [id, ...placedIn(spec.elements[id]).flatMap((child) => subtree(spec, child, seen))];
 }
 
 const withElement = (spec: Spec, id: string, element: SpecElement): Spec => ({

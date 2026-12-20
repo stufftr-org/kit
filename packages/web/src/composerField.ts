@@ -5,7 +5,7 @@
  * in its own file, separate from lifecycle, state, and event publishing.
  */
 
-import { fieldDefault, schemaNumber } from '@stufftr/manifest/valueSchema';
+import { fieldDefault, fitNumber, numberLimits } from '@stufftr/manifest/valueSchema';
 import type { Completer } from './composerCompletion';
 import './composerCompletion';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
@@ -27,39 +27,10 @@ import { renderEnumInput } from './composerEnum';
 import './fieldActionPanel';
 import { getField } from '@stufftr/plugins/fields';
 
-type NumberFieldConfig = {
-  min?: number;
-  max?: number;
-  step?: number;
-};
-
-function getNumberFieldConfig(field: PostField): NumberFieldConfig {
-  const step = field.input?.step;
-  return {
-    min: schemaNumber(field, 'minimum'),
-    max: schemaNumber(field, 'maximum'),
-    step: typeof step === 'number' && step > 0 ? step : undefined,
-  };
-}
-
 function coerceNumberValue(rawValue: string, field: PostField): unknown {
   const raw = rawValue.trim();
-  if (raw.length === 0) return undefined;
-
   const parsed = Number.parseFloat(raw);
-  if (Number.isNaN(parsed)) return undefined;
-
-  const { min, max, step } = getNumberFieldConfig(field);
-  let next = parsed;
-
-  if (typeof min === 'number') next = Math.max(min, next);
-  if (typeof max === 'number') next = Math.min(max, next);
-  if (typeof step === 'number' && typeof min === 'number') {
-    next = min + Math.round((next - min) / step) * step;
-    next = Number(next.toFixed(10));
-  }
-
-  return next;
+  return raw.length === 0 || Number.isNaN(parsed) ? undefined : fitNumber(field, parsed);
 }
 
 /**
@@ -169,7 +140,7 @@ function renderFieldInput(
       return html`<input type="text" @input=${handleInput} .value=${String(value)} />`;
 
     case 'number': {
-      const numberConfig = getNumberFieldConfig(field);
+      const numberConfig = numberLimits(field);
       const min = typeof numberConfig.min === 'number' ? String(numberConfig.min) : undefined;
       const max = typeof numberConfig.max === 'number' ? String(numberConfig.max) : undefined;
       const step = typeof numberConfig.step === 'number' ? String(numberConfig.step) : undefined;

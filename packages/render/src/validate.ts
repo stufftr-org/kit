@@ -17,6 +17,7 @@
  */
 
 import { type Spec, validateSpec } from '@json-render/core';
+import { pointer } from '@stufftr/core/helpers/json';
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { CONTRACT_PROPS, isBindable } from '@stufftr/manifest/fieldProps';
 import type { BuiltCatalog } from './catalog';
@@ -37,9 +38,6 @@ export interface SpecIssue {
   message: string;
   detail?: string;
 }
-
-const pointer = (...segments: Array<string | number>): string =>
-  segments.map((s) => `/${String(s).replaceAll('~', '~0').replaceAll('/', '~1')}`).join('');
 
 const contractProps = new Set<string>(CONTRACT_PROPS);
 const severityOf = (prop: string | undefined): SpecIssue['severity'] =>

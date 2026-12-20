@@ -9,6 +9,7 @@
  */
 
 import { dereference, type Schema, validate } from '@cfworker/json-schema';
+import { unescapePointer } from '@stufftr/core/helpers/json';
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import type { Result } from '@stufftr/core/helpers/result';
@@ -60,8 +61,7 @@ const WRAPPERS = new Set([
   'unevaluatedItems',
 ]);
 
-const pointerSegment = (segment: string): string =>
-  decodeURIComponent(segment).replaceAll('~1', '/').replaceAll('~0', '~');
+const pointerSegment = (segment: string): string => unescapePointer(decodeURIComponent(segment));
 
 /** The keyword's value at a keyword location (`#/properties/a/minimum`), following `$ref`s */
 function limitAt(root: unknown, lookup: Record<string, unknown>, keywordLocation: string): unknown {

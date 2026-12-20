@@ -106,4 +106,24 @@ describe('<str-prompt-dialog>', () => {
     expect(seen).toEqual(['str-submit:New']);
     expect(buttonsOf(el).map((b) => b.textContent?.trim())).toEqual(['Cancel', 'Save']);
   });
+
+  it('fires str-cancel without a detail when Cancel closes it, not after a submit', async () => {
+    const el = document.createElement('str-prompt-dialog') as StrPromptDialog;
+    el.heading = 'Rename';
+    el.open = true;
+    document.body.append(el);
+    await el.updateComplete;
+    const details: unknown[] = [];
+    el.addEventListener('str-cancel', (e) => details.push((e as CustomEvent).detail));
+    el.shadowRoot?.querySelector('form')?.requestSubmit();
+    el._onClose();
+    expect(details).toEqual([]);
+    el.open = false;
+    await el.updateComplete;
+    el.open = true;
+    await el.updateComplete;
+    buttonsOf(el)[0]?.click();
+    el._onClose();
+    expect(details).toEqual([null]);
+  });
 });

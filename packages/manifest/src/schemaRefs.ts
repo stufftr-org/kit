@@ -8,6 +8,8 @@
  * isn't a schema (`#/$defs/b/$ref`) is refused too.
  */
 
+import { unescapePointer } from '@stufftr/core/helpers/json';
+
 type Node = Record<string, unknown>;
 
 const isNode = (value: unknown): value is Node =>
@@ -17,8 +19,7 @@ const isNode = (value: unknown): value is Node =>
 const IN_PLACE_LISTS = ['allOf', 'anyOf', 'oneOf'];
 const IN_PLACE_ONE = ['not', 'if', 'then', 'else'];
 
-const segment = (part: string): string =>
-  decodeURIComponent(part).replaceAll('~1', '/').replaceAll('~0', '~');
+const segment = (part: string): string => unescapePointer(decodeURIComponent(part));
 
 /** What a JSON pointer (`/$defs/a`) names in a document */
 function atPointer(root: unknown, pointer: string): unknown {

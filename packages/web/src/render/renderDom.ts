@@ -1,9 +1,5 @@
 /** @stufftr/web/render - DOM helpers of <str-render>: setting values, placing drawn elements */
 
-/** Whether a property's new value is the one set before (objects by their JSON) */
-export const sameValue = (a: unknown, b: unknown): boolean =>
-  a === b || (typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b));
-
 /** Sets an attribute from a value: none for `undefined`, `null` and `false`, empty for `true` */
 export function setAttribute(element: Element, name: string, value: unknown): void {
   if (value === undefined || value === null || value === false) element.removeAttribute(name);

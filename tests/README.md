@@ -148,7 +148,7 @@ describe("myFunction", () => {
 });
 ```
 
-Data that several packages' tests share (the example manifests of #691, `formatExamples`) is in `tools/test-fixtures` (`@stufftr/test-fixtures`, private, never published): a package's tests import it as a dev dependency (`import { reviewManifest } from '@stufftr/test-fixtures/formatExamples'`), so it stays out of the packages' source.
+Data that several packages' tests share (the example manifests of #691, `formatExamples`; specs such as `twoPosts`) is in `tools/test-fixtures` (`@stufftr/test-fixtures`, private, never published): a package's tests import it as a dev dependency (`import { reviewManifest } from '@stufftr/test-fixtures/formatExamples'`), so it stays out of the packages' source.
 
 ### E2E Tests
 

@@ -4,6 +4,7 @@
  * envelope's `fields`, under the element's id (#690). Issues are shown at their element.
  */
 
+import { unescapePointer } from '@stufftr/core/helpers/json';
 import {
   type BodyEntry,
   CONTRACT_KEYS,
@@ -57,7 +58,7 @@ export function issuesByElement(
     const field = FIELD.exec(issue.path ?? '');
     const id =
       element && Number(element[1]) === body
-        ? decodeURIComponent((element[2] ?? '').replace(/~1/g, '/').replace(/~0/g, '~'))
+        ? decodeURIComponent(unescapePointer(element[2] ?? ''))
         : field
           ? envelope.fields?.[Number(field[1])]?.id
           : undefined;

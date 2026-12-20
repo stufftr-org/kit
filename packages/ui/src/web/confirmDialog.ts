@@ -9,15 +9,10 @@
  * `content`, `actions`, `button`, `primary`.
  */
 
-import { html, nothing, type PropertyValues } from 'lit';
+import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import './dialog';
-import {
-  type ConfirmDialogMessages,
-  DEFAULT_CONFIRM_DIALOG_MESSAGES,
-} from './confirmDialogMessages';
+import { StrAskDialog } from './askDialog';
 import { confirmDialogStyles } from './confirmDialogStyles';
-import { StrElement } from './strElement';
 import { strStyles } from './styles';
 
 export {
@@ -26,57 +21,32 @@ export {
 } from './confirmDialogMessages';
 
 @customElement('str-confirm-dialog')
-export class StrConfirmDialog extends StrElement {
+export class StrConfirmDialog extends StrAskDialog {
   static override styles = [...strStyles, confirmDialogStyles];
 
-  @property() heading = '';
   @property() message = '';
-  @property({ attribute: 'confirm-label' }) confirmLabel?: string;
-  @property({ attribute: 'cancel-label' }) cancelLabel?: string;
   @property() variant: 'default' | 'danger' = 'default';
-  @property({ type: Boolean, reflect: true }) open = false;
   /** The action runs: the primary button is disabled */
   @property({ type: Boolean }) busy = false;
   /** The primary button's text while `busy` */
   @property({ attribute: 'busy-label' }) busyLabel?: string;
   /** Shows only the message, without the buttons */
   @property({ type: Boolean }) done = false;
-  @property({ attribute: false }) messages?: Partial<ConfirmDialogMessages>;
 
-  /** The primary action was chosen since it opened: closing then isn't a cancel */
-  _confirmed = false;
   /** The Cancel button closed it (not Close or Escape) */
   _cancelButton = false;
 
-  get _m(): ConfirmDialogMessages {
-    return { ...DEFAULT_CONFIRM_DIALOG_MESSAGES, ...this.messages };
-  }
-
-  showModal(): void {
-    this.open = true;
-  }
-
-  close(): void {
-    this.open = false;
-  }
-
-  override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('open') && this.open) {
-      this._confirmed = false;
-      this._cancelButton = false;
-    }
+  override _opened(): void {
+    super._opened();
+    this._cancelButton = false;
   }
 
   _confirm(): void {
-    this._confirmed = true;
-    this.dispatchEvent(new CustomEvent('str-confirm', { bubbles: true, composed: true }));
+    this._answer('str-confirm');
   }
 
-  _onClose(): void {
-    this.open = false;
-    if (this._confirmed) return;
-    const detail = { button: this._cancelButton };
-    this.dispatchEvent(new CustomEvent('str-cancel', { detail, bubbles: true, composed: true }));
+  override _cancelDetail(): unknown {
+    return { button: this._cancelButton };
   }
 
   _cancel(): void {
@@ -89,14 +59,7 @@ export class StrConfirmDialog extends StrElement {
     const primary = this.busy
       ? (this.busyLabel ?? this.confirmLabel ?? m.confirm)
       : (this.confirmLabel ?? m.confirm);
-    return html`<str-dialog
-      exportparts="dialog, header"
-      heading=${this.heading}
-      .open=${this.open}
-      .messages=${{ close: m.close }}
-      @close=${() => this._onClose()}
-    >
-      <p class="message" part="content" role="status">${this.message}</p>
+    return this._dialog(html`<p class="message" part="content" role="status">${this.message}</p>
       <slot></slot>
       ${
         this.done
@@ -115,8 +78,7 @@ export class StrConfirmDialog extends StrElement {
                 ${primary}
               </button>
             </div>`
-      }
-    </str-dialog>`;
+      }`);
   }
 }
 

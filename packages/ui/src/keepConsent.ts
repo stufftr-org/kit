@@ -17,13 +17,17 @@
  */
 
 import {
+  failed,
   type KeepReach,
   type KeepResult,
   keeperOf,
   LOCAL_KEEPER,
+  kept as ok,
   readKept,
+  readStored,
   writeKept,
   writeKeptAll,
+  writeStored,
 } from './keep';
 import { type SharedSetting, sharedSettingOf } from './sharedSettings';
 
@@ -161,33 +165,17 @@ const isChoice = (value: unknown): value is KeepChoice => {
 };
 
 function readChoices(): Record<string, KeepChoice> {
-  const store = storage();
-  if (!store) return unstored;
-  try {
-    const raw: unknown = JSON.parse(store.getItem(KEEP_CHOICES_KEY) ?? '{}');
-    if (typeof raw !== 'object' || raw === null) return {};
-    return Object.fromEntries(Object.entries(raw).filter(([, value]) => isChoice(value)));
-  } catch {
-    return {};
-  }
+  if (!storage()) return unstored;
+  const read = readStored(storage, KEEP_CHOICES_KEY);
+  const raw = read.success ? read.data : undefined;
+  if (typeof raw !== 'object' || raw === null) return {};
+  return Object.fromEntries(Object.entries(raw).filter(([, value]) => isChoice(value)));
 }
 
 function saveChoices(choices: Record<string, KeepChoice>): void {
-  const store = storage();
-  try {
-    if (!store) throw new Error('no storage');
-    store.setItem(KEEP_CHOICES_KEY, JSON.stringify(choices));
-  } catch {
-    unstored = choices;
-  }
+  if (!writeStored(storage, KEEP_CHOICES_KEY, choices).success) unstored = choices;
   for (const listener of listeners) listener();
 }
-
-const ok = <T>(data: T): KeepResult<T> => ({ success: true, data });
-const failed = (message: string): KeepResult<never> => ({
-  success: false,
-  error: new Error(message),
-});
 
 /** The user's choices, by label (or key) */
 export const keepChoices = (): KeepChoice[] =>

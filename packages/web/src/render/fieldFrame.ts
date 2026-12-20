@@ -2,7 +2,8 @@
  * <str-field-frame>: one field of a post as `<str-render>` draws it (#695, #697): its label,
  * description and error around its input (compose, edit) or its view. A field plugin's element
  * (`inputTagName`, `viewTagName`) is drawn inside it; the built-in fields (`text`, `textarea`,
- * `number`, `select`, `checkbox`, which have no element) as native inputs. Takes `.field` (the loader's
+ * `number`, `select`, `checkbox`, which have no element) as native inputs (a number within its
+ * schema's `minimum` and `maximum`, on its input's `step`). Takes `.field` (the loader's
  * `PostField`), `.value`, `.error` and `.mode`; fires `str-value-changed` (detail `{ value }`),
  * the plugin's own or its native input's. Parts: `label`, `hint`, `input`, `error`.
  *
@@ -14,6 +15,7 @@
 import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import type { PostField } from '@stufftr/manifest/types';
+import { fitNumber, numberLimits } from '@stufftr/manifest/valueSchema';
 import { getField } from '@stufftr/plugins/fields';
 import type { RenderMode } from '@stufftr/render/components';
 import { hidesEmptyField, hidesField } from '@stufftr/render/hideEmpty';
@@ -93,13 +95,7 @@ export class StrFieldFrame extends StrElement {
       ) => this._changed((e.target as HTMLTextAreaElement).value)}></textarea>`;
     switch (field.type) {
       case 'number':
-        return html`<input id=${id} class="str-input" part="input" type="number" .value=${live(shown(this.value))} @change=${(
-          e: Event
-        ) => {
-          const text = (e.target as HTMLInputElement).value.trim();
-          const number = Number(text);
-          this._changed(text === '' || !Number.isFinite(number) ? null : number);
-        }} />`;
+        return this._number(field, id);
       case 'boolean':
         return html`<input id=${id} type="checkbox" part="input" .checked=${live(this.value === true)} @change=${(
           e: Event
@@ -115,6 +111,18 @@ export class StrFieldFrame extends StrElement {
           e: Event
         ) => this._changed((e.target as HTMLInputElement).value)} />`;
     }
+  }
+
+  /** A number's input: within the field's `minimum`, `maximum` and `step` */
+  _number(field: PostField, id: string): TemplateResult {
+    const { min, max, step } = numberLimits(field);
+    return html`<input id=${id} class="str-input" part="input" type="number" min=${min ?? nothing} max=${max ?? nothing} step=${step ?? nothing} .value=${live(shown(this.value))} @change=${(
+      e: Event
+    ) => {
+      const text = (e.target as HTMLInputElement).value.trim();
+      const number = Number(text);
+      this._changed(text === '' || !Number.isFinite(number) ? null : fitNumber(field, number));
+    }} />`;
   }
 
   /** A list of an enum: a checkbox per option */

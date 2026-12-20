@@ -1,6 +1,7 @@
 /** Forwarding messages to another chat, and saving their files */
 
 import { ok, type Result } from '@stufftr/local';
+import { copyText as copyToClipboard } from '@stufftr/ui';
 import type { Chat } from '../chat';
 import { textMessage, typedContent, typedMessage } from '../messages';
 import type { ChatMessage } from '../types';
@@ -76,6 +77,7 @@ export async function saveFiles(chat: Chat, message: ChatMessage): Promise<Resul
   return ok(undefined);
 }
 
-/** Copies text to the browser clipboard (browser-only helper, no Lit) */
-export const copyText = (text: string): Promise<void> =>
-  text && navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.resolve();
+/** Copies text to the browser clipboard (`copyText` of `@stufftr/ui`); empty text: nothing */
+export const copyText = async (text: string): Promise<void> => {
+  if (text) await copyToClipboard(text);
+};

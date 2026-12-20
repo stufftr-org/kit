@@ -4,6 +4,7 @@
  * loaded, an app's own component).
  */
 
+import { postField } from '@stufftr/manifest/envelopeFields';
 import type { FieldType, PostField } from '@stufftr/manifest/types';
 import { listActions, onActionsChange } from '@stufftr/plugins/actions';
 import { type Component, listComponents, onComponentsChange } from '@stufftr/plugins/components';
@@ -52,45 +53,27 @@ function fieldType(field: FieldPlugin, props: Readonly<Record<string, unknown>>)
   return types.find((type) => type.endsWith('[]') === list) ?? (types[0] as FieldType);
 }
 
-const TEXTS = ['label', 'placeholder', 'description'] as const;
-const OWN = new Set([
-  'type',
-  'schema',
-  'required',
-  'mapTo',
-  'mapBehavior',
-  'attachTo',
-  'checks',
-  'value',
-  ...TEXTS,
-]);
-
 /**
  * The field a plugin's element takes (`.field`, a `PostField`) from an element's props: its
- * contract, texts and the plugin's own input
+ * contract, texts and the plugin's own input (`postField` of the manifest), with the plugin's id
+ * and field type, an input and `mapTo` always, and `mapBehavior` as written
  */
 export function postFieldOf(
   field: FieldPlugin,
   props: Readonly<Record<string, unknown>>,
   ctx: PropertyContext
 ): PostField {
-  const input = Object.fromEntries(Object.entries(props).filter(([name]) => !OWN.has(name)));
-  const metadata = Object.fromEntries(
-    TEXTS.filter((name) => typeof props[name] === 'string').map((name) => [name, props[name]])
-  );
+  const written = postField(ctx.id, { type: '', props: { ...props } });
   return {
-    id: ctx.id,
+    ...written,
     type: fieldType(field, props),
     uiPlugin: field.id,
-    input: { ...input, ...(props.schema === undefined ? {} : { value: { schema: props.schema } }) },
+    input: written.input ?? {},
     mapTo: (props.mapTo as PostField['mapTo'] | undefined) ?? [],
     ...(typeof props.mapBehavior === 'string'
       ? { mapBehavior: props.mapBehavior as PostField['mapBehavior'] }
       : {}),
-    ...(props.required === true ? { required: true } : {}),
-    ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
-    ...(typeof props.attachTo === 'string' ? { attachTo: props.attachTo } : {}),
-  } as PostField;
+  };
 }
 
 /** The element every field is drawn in (`<str-field-frame>` of `/web`): label, hint, error */

@@ -11,9 +11,10 @@
  * group. Element ids are generated (`p1`, `p2`, …); `nodes` maps them back to prop names.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import type { Result } from '@stufftr/core/helpers/result';
 import type { Spec, SpecElement } from '@stufftr/manifest/envelope';
-import { fieldList } from '@stufftr/manifest/envelopeFields';
+import { fieldList, POST_TYPE } from '@stufftr/manifest/envelopeFields';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 type Schema = Record<string, unknown>;
@@ -53,9 +54,6 @@ export interface PropsForm {
 
 /** The id of the form's post element */
 export const PROPS_FORM_ROOT = 'props';
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const stringEnum = (schema: Schema): string[] | undefined =>
   Array.isArray(schema.enum) &&
@@ -195,7 +193,7 @@ export function propsForm(
   const spec: Spec = {
     root: PROPS_FORM_ROOT,
     elements: {
-      [PROPS_FORM_ROOT]: { type: 'StrPost', props: {}, children: nodes.map((node) => node.id) },
+      [PROPS_FORM_ROOT]: { type: POST_TYPE, props: {}, children: nodes.map((node) => node.id) },
       ...b.elements,
     },
   };

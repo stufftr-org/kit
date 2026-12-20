@@ -4,22 +4,11 @@ import type { RenderComponent } from '@stufftr/render/components';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/test-fixtures/formatExamples';
+import { twoPostsSpec } from '@stufftr/test-fixtures/twoPosts';
 import { describe, expect, it, vi } from 'vitest';
 import './renderElement';
 import type { StrRender } from './renderElement';
 import type { StateChangeDetail } from './renderTypes';
-
-/** A dashboard with two posts side by side: each has its own `/post` */
-const twoPostsSpec = {
-  root: 'page',
-  elements: {
-    page: { type: 'StrSplit', props: {}, slots: { start: ['first'], end: ['second'] } },
-    first: { type: 'StrPost', props: {}, children: ['title'] },
-    second: { type: 'StrPost', props: {}, children: ['title'] },
-    title: { type: 'StrText', props: { label: 'Title' } },
-  },
-  state: {},
-};
 
 /** A test field: `.value` and `.label`, `str-value-changed` with `{ value }` */
 class TestField extends HTMLElement {

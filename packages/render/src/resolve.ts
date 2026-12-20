@@ -19,11 +19,11 @@ import {
   splitRepeatVisibility,
   type UIElement,
 } from '@json-render/core';
+import { escapePointer } from '@stufftr/core/helpers/json';
 import type { RepeatScope } from './runtime';
 
 /** A field's value in its post's state scope: `/post/<id>` */
-export const fieldPath = (id: string): string =>
-  `/post/${id.replaceAll('~', '~0').replaceAll('/', '~1')}`;
+export const fieldPath = (id: string): string => `/post/${escapePointer(id)}`;
 
 /** An element placed in another, with the repeat scope it renders in */
 export interface Placed {

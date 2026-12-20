@@ -1,4 +1,4 @@
-/** A dashboard with two posts side by side: each has its own `/post` */
+/** @stufftr/test-fixtures/twoPosts - A dashboard with two posts side by side: each has its own `/post` */
 export const twoPostsSpec = {
   root: 'page',
   elements: {

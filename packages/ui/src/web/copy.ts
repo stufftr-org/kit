@@ -7,23 +7,16 @@
 
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { copyText } from '../clipboard';
 import { type CopyMessages, DEFAULT_COPY_MESSAGES } from './copyMessages';
 import { StrElement } from './strElement';
 import { strStyles } from './styles';
 
+export { copyText } from '../clipboard';
 export { type CopyMessages, DEFAULT_COPY_MESSAGES } from './copyMessages';
 
 /** How long "Copied" shows, in ms */
 const SHOWN_MS = 1500;
-
-/** Copies text to the clipboard; false when the browser refuses or has no clipboard */
-export const copyText = async (text: string): Promise<boolean> => {
-  if (typeof navigator === 'undefined' || !navigator.clipboard) return false;
-  return navigator.clipboard
-    .writeText(text)
-    .then(() => true)
-    .catch(() => false);
-};
 
 @customElement('str-copy')
 export class StrCopy extends StrElement {

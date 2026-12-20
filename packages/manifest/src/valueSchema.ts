@@ -114,6 +114,28 @@ export const schemaNumber = (field: ValueField, keyword: string): number | undef
   return typeof value === 'number' ? value : undefined;
 };
 
+/** A number field's limits: its schema's `minimum` and `maximum`, its input's `step` (above 0) */
+export function numberLimits(field: ValueField): { min?: number; max?: number; step?: number } {
+  const step = field.input?.step;
+  return {
+    min: schemaNumber(field, 'minimum'),
+    max: schemaNumber(field, 'maximum'),
+    step: typeof step === 'number' && step > 0 ? step : undefined,
+  };
+}
+
+/** A number within the field's limits: clamped to `minimum` and `maximum`, on a `step` from `minimum` */
+export function fitNumber(field: ValueField, value: number): number {
+  const { min, max, step } = numberLimits(field);
+  let next = value;
+  if (min !== undefined) next = Math.max(min, next);
+  if (max !== undefined) next = Math.min(max, next);
+  if (step !== undefined && min !== undefined) {
+    next = Number((min + Math.round((next - min) / step) * step).toFixed(10));
+  }
+  return next;
+}
+
 /** Whether the field holds a list: its type is a list type, or its schema an array */
 export const isListField = (field: ValueField): boolean =>
   isListType(field.type) ||

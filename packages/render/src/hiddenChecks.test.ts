@@ -38,4 +38,19 @@ describe('hiddenRequiredIssues (Q22 on #698)', () => {
     ).toEqual([]);
     expect(hiddenRequiredIssues(spec({ hideFields: ['venue'] }, {}), '')).toEqual([]);
   });
+
+  it('finds a hidden required field placed in a slot', () => {
+    const slotted = {
+      root: 'post',
+      elements: {
+        post: { type: 'StrPost', props: { hideFields: ['venue'] }, children: ['split'] },
+        split: { type: 'StrSplit', props: {}, slots: { start: ['text'], end: ['venue'] } },
+        venue: { type: 'StrVenue', props: { required: true } },
+        text: { type: 'StrText', props: {} },
+      },
+    } as unknown as Spec;
+    expect(hiddenRequiredIssues(slotted, '')).toMatchObject([
+      { code: 'hidden-required', path: '/elements/post/props/hideFields' },
+    ]);
+  });
 });

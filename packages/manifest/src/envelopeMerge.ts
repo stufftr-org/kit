@@ -11,8 +11,12 @@
  *
  * An element removed with `null` is taken out of every `children` and slot. One still named
  * elsewhere (the root, an `attachTo`, a `fields` entry, a rule's `var`) is an issue.
+ *
+ * The inverse follows the same rules: `ownChanges` writes an edited child as only its changes over
+ * its parents (#697), and `inheritWarnings` names the parent's ids a child's id list drops.
  */
 
+import { isObject, sameValue } from '@stufftr/core/helpers/json';
 import type { BodyEntry, Envelope, Spec } from './envelope';
 
 /** The marker for the parent's ids in an array of element ids */
@@ -26,9 +30,6 @@ export interface MergeIssue {
   detail: string;
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** Where a value sits: the key it's under, and the key above that */
 interface Place {
   key: string;
@@ -41,6 +42,13 @@ const WHOLE = new Set(['check', 'visible']);
 const isIdList = ({ key, parentKey }: Place): boolean =>
   key === 'children' || parentKey === 'slots';
 
+/** The key items of an array merge by: `body` entries by `format`, `fields` and `rules` by `id` */
+const itemKey = (key: string): string | undefined =>
+  key === 'body' ? 'format' : key === 'fields' || key === 'rules' ? 'id' : undefined;
+
+/** Where an item of an array merged by key sits */
+const ITEM: Place = { key: 'item', parentKey: '' };
+
 function mergeIds(parent: unknown, child: readonly unknown[]): unknown[] {
   const inherited = Array.isArray(parent) ? parent : [];
   return child.flatMap((id) => (id === PARENT_ITEMS ? inherited : [id]));
@@ -49,15 +57,14 @@ function mergeIds(parent: unknown, child: readonly unknown[]): unknown[] {
 function mergeByKey<T extends Record<string, unknown>>(
   parent: readonly T[],
   child: readonly T[],
-  key: string,
-  place: string
+  key: string
 ): T[] {
   const childBy = new Map(child.map((item) => [item[key], item]));
   const parentKeys = new Set(parent.map((item) => item[key]));
   return [
     ...parent.map((item) => {
       const over = childBy.get(item[key]);
-      return over ? (mergeValue(item, over, { key: place, parentKey: '' }) as T) : item;
+      return over ? (mergeValue(item, over, ITEM) as T) : item;
     }),
     ...child.filter((item) => !parentKeys.has(item[key])),
   ];
@@ -80,14 +87,139 @@ function mergeValue(parent: unknown, child: unknown, place: Place): unknown {
   if (WHOLE.has(place.key)) return child;
   if (Array.isArray(child)) {
     if (isIdList(place)) return mergeIds(parent, child);
-    if (!Array.isArray(parent)) return child;
-    if (place.key === 'body') return mergeByKey(parent, child, 'format', 'entry');
-    if (place.key === 'fields' || place.key === 'rules')
-      return mergeByKey(parent, child, 'id', 'item');
-    return child;
+    const key = itemKey(place.key);
+    return key && Array.isArray(parent) ? mergeByKey(parent, child, key) : child;
   }
   if (isObject(parent) && isObject(child)) return mergeObjects(parent, child, place);
   return child;
+}
+
+/** Nothing changed */
+const SAME = Symbol('same');
+
+/** An id list as the child writes it: the parent's run of ids as `"..."` where it's kept whole */
+function idsOver(parent: unknown, edited: readonly unknown[]): unknown[] {
+  const inherited = Array.isArray(parent) ? parent : [];
+  if (inherited.length === 0) return [...edited];
+  for (let at = 0; at + inherited.length <= edited.length; at++) {
+    if (inherited.every((id, i) => edited[at + i] === id)) {
+      return [...edited.slice(0, at), PARENT_ITEMS, ...edited.slice(at + inherited.length)];
+    }
+  }
+  return [...edited];
+}
+
+/** Items merged by a key (`format`, `id`): the changed and new ones */
+function itemsOver(
+  parent: readonly unknown[],
+  edited: readonly unknown[],
+  key: string
+): unknown[] | typeof SAME {
+  const byKey = new Map(parent.filter(isObject).map((item) => [item[key], item]));
+  const changes = edited.flatMap((item) => {
+    if (!isObject(item)) return [item];
+    const before = byKey.get(item[key]);
+    if (!before) return [item];
+    const diff = changesOver(before, item, ITEM);
+    return diff === SAME ? [] : [{ [key]: item[key], ...(diff as Record<string, unknown>) }];
+  });
+  return changes.length > 0 ? changes : SAME;
+}
+
+function arrayChanges(parent: unknown, edited: readonly unknown[], place: Place): unknown {
+  if (isIdList(place)) return idsOver(parent, edited);
+  const key = itemKey(place.key);
+  return key && Array.isArray(parent) ? itemsOver(parent, edited, key) : edited;
+}
+
+/** What `mergeValue(parent, …, place)` needs to give `edited`; `SAME` when nothing */
+function changesOver(parent: unknown, edited: unknown, place: Place): unknown {
+  if (sameValue(parent, edited)) return SAME;
+  if (WHOLE.has(place.key)) return edited;
+  if (Array.isArray(edited)) return arrayChanges(parent, edited, place);
+  if (!isObject(parent) || !isObject(edited)) return edited;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(edited)) {
+    const diff = changesOver(parent[key], value, { key, parentKey: place.key });
+    if (diff !== SAME) out[key] = diff;
+  }
+  for (const key of Object.keys(parent)) if (!Object.hasOwn(edited, key)) out[key] = null;
+  return Object.keys(out).length > 0 ? out : SAME;
+}
+
+/**
+ * The inverse of `mergeEnvelope` (#697): the child envelope as only its changes over its merged
+ * parents (its own `id`, `version`, `$schema` and `extends`, and what differs from the parents),
+ * so that merging it again gives `edited`
+ */
+export function ownChanges(
+  parent: Envelope,
+  edited: Envelope,
+  extendsRef: string | string[]
+): Partial<Envelope> {
+  const { $schema, id, version, extends: _old, ...rest } = edited;
+  const { $schema: _s, id: _i, version: _v, extends: _p, ...inherited } = parent;
+  const diff = changesOver(inherited, rest, { key: '', parentKey: '' });
+  return {
+    ...($schema === undefined ? {} : { $schema }),
+    id,
+    version,
+    extends: extendsRef,
+    ...(diff === SAME ? {} : (diff as Partial<Envelope>)),
+  };
+}
+
+export interface InheritWarning {
+  code: 'drops-inherited' | 'dots-ignored';
+  /** JSON Pointer into the child */
+  path: string;
+  /** The parent's ids it leaves out (`drops-inherited`) */
+  ids?: string[];
+}
+
+/** An id list's warning: the parent's ids it leaves out without `"..."` */
+function droppedIds(before: unknown, value: readonly unknown[], path: string): InheritWarning[] {
+  if (value.includes(PARENT_ITEMS)) return [];
+  const inherited = Array.isArray(before) ? before : [];
+  const ids = inherited.filter((id): id is string => typeof id === 'string' && !value.includes(id));
+  return ids.length > 0 ? [{ code: 'drops-inherited', path, ids }] : [];
+}
+
+/** The parent's item an item merges onto (by `format` or `id`), if any */
+function matchOf(before: unknown, item: unknown, key: string | undefined): unknown {
+  if (!key || !isObject(item) || !Array.isArray(before)) return undefined;
+  return before.find((b) => isObject(b) && b[key] === item[key]);
+}
+
+function warningsIn(before: unknown, value: unknown, path: string, place: Place): InheritWarning[] {
+  if (Array.isArray(value)) {
+    if (isIdList(place)) return droppedIds(before, value, path);
+    const key = itemKey(place.key);
+    return [
+      ...(value.includes(PARENT_ITEMS) ? [{ code: 'dots-ignored' as const, path }] : []),
+      ...value.flatMap((item, i) =>
+        warningsIn(matchOf(before, item, key), item, `${path}/${i}`, {
+          key: 'item',
+          parentKey: place.key,
+        })
+      ),
+    ];
+  }
+  if (!isObject(value)) return [];
+  return Object.entries(value).flatMap(([key, item]) =>
+    warningsIn(isObject(before) ? before[key] : undefined, item, `${path}/${key}`, {
+      key,
+      parentKey: place.key,
+    })
+  );
+}
+
+/**
+ * Warnings for a child's arrays: an id list without `"..."` that leaves out some of the parent's
+ * ids (`drops-inherited`), and `"..."` in an array where it means nothing (`dots-ignored`)
+ */
+export function inheritWarnings(parent: Envelope, child: Partial<Envelope>): InheritWarning[] {
+  return warningsIn(parent, child, '', { key: '', parentKey: '' });
 }
 
 /** The ids of elements a child removes (`"elements": { "id": null }`), per body format */

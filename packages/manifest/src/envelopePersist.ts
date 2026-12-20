@@ -22,6 +22,7 @@
  * (`@stufftr/ui`'s `keepConsent`). `extends` changes it per pointer (`null` takes one out).
  */
 
+import { escapePointer } from '@stufftr/core/helpers/json';
 import type { Envelope } from './envelope';
 import type { ManifestIssue } from './loader';
 
@@ -70,7 +71,7 @@ export function persistProblem(pointer: string, target: string): string | undefi
  */
 export function persistIssues(envelope: Pick<Envelope, 'persist'>): ManifestIssue[] {
   return Object.entries(envelope.persist ?? {}).flatMap(([pointer, target]): ManifestIssue[] => {
-    const path = `/persist/${pointer.replace(/~/g, '~0').replace(/\//g, '~1')}`;
+    const path = `/persist/${escapePointer(pointer)}`;
     const code = persistProblem(pointer, target);
     if (!code) {
       return FALLBACK_PERSIST_TARGETS.includes(target)

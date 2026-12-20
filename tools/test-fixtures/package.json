@@ -2,7 +2,7 @@
   "name": "@stufftr/test-fixtures",
   "version": "0.1.0",
   "private": true,
-  "description": "Data the packages' tests share (not published): example manifests",
+  "description": "Data the packages' tests share (not published): example manifests and specs",
   "type": "module",
   "exports": {
     "./*": {

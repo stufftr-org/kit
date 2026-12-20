@@ -51,8 +51,10 @@ export const LOCAL_KEEPER = 'local';
 /** Where `local` keeps values in `localStorage`: the prefix of every key */
 export const LOCAL_KEEP_PREFIX = 'stufftr:kept:';
 
-const kept = <T>(data: T): KeepResult<T> => ({ success: true, data });
-const failed = (error: unknown): KeepResult<never> => ({
+/** A result that succeeded (for keepers) */
+export const kept = <T>(data: T): KeepResult<T> => ({ success: true, data });
+/** A result that failed with `error` (a message, or what was thrown) */
+export const failed = (error: unknown): KeepResult<never> => ({
   success: false,
   error: error instanceof Error ? error : new Error(String(error)),
 });
@@ -61,6 +63,35 @@ const failed = (error: unknown): KeepResult<never> => ({
 export interface KeepStorage {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;
+}
+
+/** The JSON value under `key` in `storage` (`undefined`: none, or no storage) */
+export function readStored(
+  storage: () => KeepStorage | undefined,
+  key: string
+): KeepResult<unknown> {
+  try {
+    const raw = storage()?.getItem(key) ?? null;
+    return kept(raw === null ? undefined : (JSON.parse(raw) as unknown));
+  } catch (error) {
+    return failed(error);
+  }
+}
+
+/** Keeps `value` as JSON under `key` in `storage`; fails without storage */
+export function writeStored(
+  storage: () => KeepStorage | undefined,
+  key: string,
+  value: unknown
+): KeepResult<void> {
+  try {
+    const store = storage();
+    if (!store) return failed('No storage on this device');
+    store.setItem(key, JSON.stringify(value));
+    return kept(undefined);
+  } catch (error) {
+    return failed(error);
+  }
 }
 
 /**
@@ -72,24 +103,8 @@ export function localKeeper(
   prefix = LOCAL_KEEP_PREFIX
 ): Keeper {
   return {
-    read: async (key) => {
-      try {
-        const raw = storage()?.getItem(prefix + key) ?? null;
-        return kept(raw === null ? undefined : (JSON.parse(raw) as unknown));
-      } catch (error) {
-        return failed(error);
-      }
-    },
-    write: async (key, value) => {
-      try {
-        const store = storage();
-        if (!store) return failed('No storage on this device');
-        store.setItem(prefix + key, JSON.stringify(value));
-        return kept(undefined);
-      } catch (error) {
-        return failed(error);
-      }
-    },
+    read: async (key) => readStored(storage, prefix + key),
+    write: async (key, value) => writeStored(storage, prefix + key, value),
   };
 }
 
