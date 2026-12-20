@@ -5,9 +5,11 @@ import { envelopeToEvent, eventToEnvelope } from '@stufftr/manifest/envelopeNost
 import { buildManifestATag, manifestDeleteEvent, NIP78_KIND } from '@stufftr/manifest/nip78';
 import { NostrPostFeed } from '@stufftr/react';
 import { catalogVersions, recordComponentVersions } from '@stufftr/render/componentVersions';
+import { type OutdatedComponent, unchangedOutdated } from '@stufftr/render/outdatedComponents';
 import { registeredCatalog } from '@stufftr/render/registry';
 import type { SignedEvent } from '@stufftr/web';
 import { useCallback, useEffect, useState } from 'react';
+import { creatorMessages } from '../lib/creatorMessages';
 import { useDefined } from '../lib/useDefined';
 import { styles } from './ManifestNostrPanelStyles';
 
@@ -16,6 +18,8 @@ const loadConfirmDialog = () => import('@stufftr/ui/web/confirm-dialog');
 interface ManifestNostrPanelProps {
   /** The manifest as written (undefined while the editor can't read it) */
   manifest?: Envelope;
+  /** The manifest as opened: publishing asks while components changed since are unchanged */
+  opened?: Envelope;
   /** It has a fatal issue: it can't be published */
   blocked?: boolean;
   /** Opens a published manifest in the editor, with its `a` tag ref */
@@ -36,6 +40,13 @@ const TAB_LABELS: Record<PanelTab, string> = {
 /** The manifest as published: the versions of the components it uses above 1 (ADR-0024) */
 const published = (manifest: Envelope): Envelope =>
   recordComponentVersions(manifest, catalogVersions(registeredCatalog()));
+
+/**
+ * The components changed since `opened` was written whose elements are unchanged in `manifest`
+ * (Q32 on #698): publishing stamps their current versions only after the author confirms
+ */
+const outdatedOf = (opened: Envelope | undefined, manifest: Envelope): OutdatedComponent[] =>
+  opened ? unchangedOutdated(opened, manifest, catalogVersions(registeredCatalog())) : [];
 
 const StatusBanner = ({ status }: { status: StatusMessage }) => {
   if (!status) return null;
@@ -176,6 +187,7 @@ const ManifestFeedTab = ({
 
 export function ManifestNostrPanel({
   manifest,
+  opened,
   blocked,
   onOpen,
   onManifestRef,
@@ -186,6 +198,8 @@ export function ManifestNostrPanel({
   const [currentPubkey, setCurrentPubkey] = useState<string | undefined>();
   /** Asking before the manifest is deleted */
   const [askingDelete, setAskingDelete] = useState(false);
+  /** Asking before publishing components changed since the manifest was written */
+  const [askingOutdated, setAskingOutdated] = useState<OutdatedComponent[]>([]);
   const dialogDefined = useDefined(loadConfirmDialog);
 
   useEffect(() => {
@@ -227,6 +241,7 @@ export function ManifestNostrPanel({
   );
 
   const publishManifest = useCallback(async () => {
+    setAskingOutdated([]);
     if (!manifest) return;
     setIsPublishing(true);
     setStatus(null);
@@ -254,6 +269,13 @@ export function ManifestNostrPanel({
       setIsPublishing(false);
     }
   }, [manifest, onManifestRef, showStatus]);
+
+  /** Publish: asks first while components changed since it was written are unchanged */
+  const requestPublish = useCallback(() => {
+    const outdated = manifest ? outdatedOf(opened, manifest) : [];
+    if (outdated.length > 0) setAskingOutdated(outdated);
+    else void publishManifest();
+  }, [manifest, opened, publishManifest]);
 
   const deleteManifest = useCallback(async () => {
     setAskingDelete(false);
@@ -284,7 +306,7 @@ export function ManifestNostrPanel({
         manifest={manifest}
         blocked={blocked}
         onDelete={() => setAskingDelete(true)}
-        onPublish={publishManifest}
+        onPublish={requestPublish}
         status={status}
       />
     ) : activeTab === 'my' ? (
@@ -324,6 +346,16 @@ export function ManifestNostrPanel({
           confirmLabel="Delete"
           onstr-confirm={() => void deleteManifest()}
           onstr-cancel={() => setAskingDelete(false)}
+        />
+      )}
+      {dialogDefined && (
+        <str-confirm-dialog
+          open={askingOutdated.length > 0}
+          heading={creatorMessages.outdatedHeading}
+          message={askingOutdated.map(creatorMessages.outdated).join(' ')}
+          confirmLabel={creatorMessages.publishAnyway}
+          onstr-confirm={() => void publishManifest()}
+          onstr-cancel={() => setAskingOutdated([])}
         />
       )}
     </div>

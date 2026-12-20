@@ -11,7 +11,6 @@ import type { AccountSigner, FetchFilter, SignedEvent } from '@stufftr/signer';
 import {
   APP_DATA_KIND,
   emptySettingsDoc,
-  isComponentSetting,
   parseSettingsDoc,
   SETTINGS_D_TAG,
   type SettingsDoc,
@@ -113,6 +112,12 @@ export interface NostrKeeperOptions {
   fetch: (filter: FetchFilter, pubkey: string) => Promise<SignedEvent[]>;
   /** Publishes the signed event to the user's relays; rejects when none took it */
   publish: (event: SignedEvent) => Promise<void>;
+  /**
+   * Whether a component registered `key` (as given, before `settingsKey`) for the shared settings:
+   * `@stufftr/ui`'s `isSharedSetting`, which `/browser`'s `registerNostrKeeper` passes (Q31 on
+   * #713). Without it every write is refused
+   */
+  allowed?: (key: string) => boolean;
   /** Now, in seconds (tests) */
   now?: () => number;
 }
@@ -123,9 +128,10 @@ export interface NostrKeeperOptions {
  * standard ones (`theme`, `language`, `fontScale`, `density`, …) as they are, any other as
  * `x-stufftr-<key>` (`settingsKey`). Writing reads the event, sets the keys over the other apps'
  * (newest wins per key) and publishes it signed: only on the user's explicit action (`explicit`).
- * Only a component's fixed keys are written (`isComponentSetting`: `theme`, `x-stufftr-theme`); a
- * page's value (`<page>#<pointer>`) is refused. Any app they let decrypt reads it: never keep
- * anything private there
+ * Only keys a component registered are written (`allowed`, `@stufftr/ui`'s allowlist: today
+ * `theme` and `x-stufftr-theme`); any other key fails as a result with nothing published, and so
+ * does every write without `allowed`. Any app they let decrypt reads it: never keep anything
+ * private there
  */
 export function nostrKeeper(options: NostrKeeperOptions): ValueKeeper {
   const { signer, now = () => Math.floor(Date.now() / 1000) } = options;
@@ -148,6 +154,12 @@ export function nostrKeeper(options: NostrKeeperOptions): ValueKeeper {
   };
 
   const writeAll = async (values: Readonly<Record<string, unknown>>): Promise<Result<void>> => {
+    const refused = Object.keys(values).find((key) => !options.allowed?.(key));
+    if (refused !== undefined) {
+      return fail(
+        `"${refused}" isn't a registered shared setting: not written to the shared event`
+      );
+    }
     try {
       const pubkey = await signer.getPublicKey();
       const read = await current(pubkey);
@@ -155,9 +167,6 @@ export function nostrKeeper(options: NostrKeeperOptions): ValueKeeper {
       if (!read.success) return read;
       const at = Math.max(now(), (read.data.event?.created_at ?? 0) + 1);
       const named = Object.entries(values).map(([key, value]) => [settingsKey(key), asJson(value)]);
-      const page = named.find(([key]) => !isComponentSetting(key as string));
-      if (page)
-        return fail(`"${page[0]}" isn't a component's setting: not written to the shared event`);
       const next = setSettings(read.data.doc, Object.fromEntries(named), at);
       if (!next.success) return next;
       const content = await signer.nip44.encrypt(pubkey, JSON.stringify(next.data));

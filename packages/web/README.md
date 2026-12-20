@@ -118,6 +118,8 @@ A page `checkManifest` can't load (a `fatal` issue) can't be published; spec iss
 
 Properties: `manifest` or `src` (where it starts), `resolve`, `relays`, `pubkey`, `auto-publish`, `messages` (`DEFAULT_DASHBOARD_COMPOSER_MESSAGES`).
 Publishing records the versions of the components the body uses above version 1 in the envelope's `components` (`recordComponentVersions` of `@stufftr/render`, ADR-0024); with only version-1 components the manifest is published as written.
+A manifest opened (`manifest`, `src`) that records an older version of a component it uses than the app's (absent: 1) gets a warning above the editor per type (`messages.outdated`: "StrStars has changed since this manifest was written (version 1 → 2): check and test it before publishing."), with a "Migrate" button (`messages.migrate`) where a migration chain is registered, which rewrites that type's props in the text and records its version (`migrateComponent` of `@stufftr/render`).
+While such a type is still recorded older and its elements' props are as opened, Publish asks first in a `<str-confirm-dialog>` (`messages.outdatedHeading`, `publishAnyway`), so stamping the current versions is a conscious choice (Q32 on #698).
 Events: `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`, the event from `envelopeToEvent`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`).
 `checked` is a promise of the current check.
 Parts: `container`, `input`, `error`, `button`, `primary`, `content`.

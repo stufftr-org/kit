@@ -12,7 +12,8 @@
  * `space:private` (the user's private space when sync runs), that one and any other to this device
  * (Q30 on #713). The settings all the user's apps share (`Keeper.shared`, evolustr's settings
  * event) are never written with a page's values: only `shareKept`, a component's own button, writes
- * there, and only fixed setting keys. Framework-free; storage is used only where there is one.
+ * there, and only keys a component registered (`registerSharedSetting`, Q31 on #713).
+ * Framework-free; storage is used only where there is one.
  */
 
 import {
@@ -24,6 +25,7 @@ import {
   writeKept,
   writeKeptAll,
 } from './keep';
+import { type SharedSetting, sharedSettingOf } from './sharedSettings';
 
 /**
  * The targets a manifest may name (`persist`); apps may also name their own registered ones.
@@ -56,13 +58,6 @@ export function availableKeepTarget(target: string): string {
   return keeperOf(at) ? at : LOCAL_KEEPER;
 }
 
-/**
- * Whether `key` may be one of the settings all the user's apps share: a fixed key of a component,
- * standard (`theme`) or namespaced (`x-stufftr-theme`); never a page's (`<page>#<pointer>`)
- */
-export const isSharedSettingKey = (key: string): boolean =>
-  /^[a-z][a-zA-Z0-9]*$/.test(key) || /^x-[a-z0-9]+-[a-z0-9-]+$/.test(key);
-
 const REACH: Readonly<Record<string, KeepReach>> = {
   local: 'device',
   'space:private': 'devices',
@@ -83,6 +78,8 @@ export interface KeepConsentQuestion {
   reach: KeepReach;
   /** What it is, for the user (e.g. "Your theme", a page's name) */
   label?: string;
+  /** The shared settings it writes and what each holds ("Use for all apps" to `Keeper.shared`) */
+  settings?: SharedSetting[];
 }
 
 /** Asked when values kept on this device could now move to `target` (sync became active) */
@@ -226,7 +223,7 @@ export function knownKeepPlace(requested: string, key: string): string | undefin
 export function keepPlace(
   requested: string,
   key: string,
-  options: { label?: string } = {}
+  options: { label?: string; settings?: SharedSetting[] } = {}
 ): Promise<string> {
   const target = availableKeepTarget(requested);
   const known = knownKeepPlace(target, key);
@@ -240,6 +237,7 @@ export function keepPlace(
     target,
     reach: keepReach(target),
     ...(options.label ? { label: options.label } : {}),
+    ...(options.settings?.length ? { settings: options.settings } : {}),
   };
   const asked = askKeep(question)
     .then((answer) => {
@@ -303,8 +301,9 @@ export async function writeKeptValue(
 /**
  * "Use for all apps": the user's action that writes `values` (one write: `writeKeptAll`) to an
  * explicit target such as `nostr`, after they agreed for `key` (asked the first time). Resolves
- * to where it went: `local` when they keep it on this device. In shared settings only a
- * component's fixed keys (`isSharedSettingKey`): a page's keys are refused
+ * to where it went: `local` when they keep it on this device. In shared settings only keys a
+ * component registered (`registerSharedSetting`): any other key fails as a result, before the user
+ * is asked and with nothing written; the question lists the registered keys' descriptions
  */
 export async function shareKept(
   target: string,
@@ -314,11 +313,17 @@ export async function shareKept(
 ): Promise<KeepResult<string>> {
   const keeper = keeperOf(target);
   if (!keeper) return failed(`Nothing keeps values in "${target}"`);
-  const page = Object.keys(values).find((name) => !isSharedSettingKey(name));
-  if (keeper.shared && page !== undefined) {
-    return failed(`"${page}" isn't a setting all apps share: only a component's fixed keys are`);
+  const settings: SharedSetting[] = [];
+  if (keeper.shared) {
+    for (const name of Object.keys(values)) {
+      const setting = sharedSettingOf(name);
+      if (!setting) {
+        return failed(`"${name}" isn't a registered shared setting: not written for all apps`);
+      }
+      settings.push(setting);
+    }
   }
-  const place = await keepPlace(target, key, options);
+  const place = await keepPlace(target, key, { ...options, settings });
   if (place === LOCAL_KEEPER) return ok(place);
   const written = await writeKeptAll(target, values);
   return written.success ? ok(place) : written;

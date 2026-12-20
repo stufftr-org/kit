@@ -12,6 +12,8 @@ export interface KeepPromptMessages {
   something: string;
   /** Where `what` would go and who could read it */
   where: Record<KeepReach, (what: string) => string>;
+  /** What the shared settings it writes hold ("Use for all apps"), each setting's description */
+  settings: (descriptions: string[]) => string;
   keepThere: string;
   keepHere: string;
   /** The question when values kept on this device could now move (sync became active) */
@@ -33,6 +35,7 @@ export const DEFAULT_KEEP_PROMPT_MESSAGES: KeepPromptMessages = {
       `${what} would be kept in your settings on Nostr, encrypted to you. Any app you let decrypt your data can read it, so keep only harmless preferences there.`,
     app: (what) => `${what} would be sent to this app's own storage, and the app can read it.`,
   },
+  settings: (descriptions) => `It writes: ${descriptions.join('; ')}.`,
   keepThere: 'Keep it there',
   keepHere: 'Only on this device',
   moveHeading: 'Sync your kept settings?',

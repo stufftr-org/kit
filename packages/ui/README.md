@@ -275,7 +275,10 @@ registerKeeper('my-server', {
 - `local`: built in, this device's `localStorage`, each value as JSON under `stufftr:kept:<key>` (`localKeeper(storage?, prefix?)` makes another); without storage it reads nothing and writing fails.
 - `space:private` and `nostr` are registered by `@stufftr/local` (`startEvolustrSync()` registers `space:private`, `registerNostrKeeper()` `nostr`): see its README.
   `nostr` is the settings all the user's apps share (evolustr's settings event): any app they let decrypt reads it, so it is for harmless preferences only, never for anything private; it is `explicit` and `shared`.
-  It is never written with a page's values (Q30 on #713): `writeKeptValue` keeps those on this device, and only `shareKept` (a component's own button) writes there, with a component's fixed keys (`isSharedSettingKey`: `theme`, `x-stufftr-theme`).
+  It is never written with a page's values (Q30 on #713): `writeKeptValue` keeps those on this device, and only `shareKept` (a component's own button) writes there, with keys a component registered (see below).
+- Shared settings (`sharedSettings`, Q31 on #713): any app the user lets decrypt reads them, so only keys a component registered are written there, each with a short description of what it holds: `registerSharedSetting(key, description)` (returns the function that takes it out), `isSharedSetting(key)`, `sharedSettingOf(key)`, `sharedSettings()`.
+  Today the theme editor's `theme` and `x-stufftr-theme` (`registerThemeSettings(messages?)`, called when `<str-theme-editor>` loads; an app sharing a theme with its own UI calls it once; descriptions in `DEFAULT_THEME_KEEP_MESSAGES`).
+  `shareKept` refuses any other key, and `@stufftr/local/browser`'s Nostr keeper does too (it checks `isSharedSetting`).
 - A target with no keeper here falls back (`availableKeepTarget(target)`, the table `KEEP_FALLBACKS`): `space:community` (no community space is supported yet, or the page runs where there's none) to `space:private` when it has a keeper (`startEvolustrSync()`'s, on this device until sync is active), then to this device; any other target to this device.
   `writeKeptValue`, `readKeptValue`, `keepPlace` and `knownKeepPlace` resolve it first, so the user is asked about where the value really goes.
   `KEEP_TARGETS` are the targets a manifest's `persist` may name: `local`, `space:private`, `space:community`.
@@ -299,10 +302,10 @@ await readKeptValue('space:private', 'genres#/genre');
   A `shared` target (the settings all the user's apps share) is never written here, not even with `explicit`.
   Without a keeper for the target, or without a prompt (`setKeepPrompt`), the value stays on this device: nothing leaves it unannounced.
 - `readKeptValue(target, key)`: from where the user keeps it, never asking: an explicit target's copy on this device first, then the target; another target first, then this device (kept here before they agreed).
-- `shareKept(target, key, values, { label? })`: "Use for all apps", the user's action that writes `values` in one go to an explicit target after they agreed; to a `shared` one only a component's fixed keys (`isSharedSettingKey`), else it fails as a result.
+- `shareKept(target, key, values, { label? })`: "Use for all apps", the user's action that writes `values` in one go to an explicit target after they agreed; to a `shared` one only registered keys (`isSharedSetting`), else it fails as a result before the user is asked, with nothing written; the question then carries the keys' descriptions (`settings`).
 - `keepChoices()`, `keepChoiceOf(key)`, `onKeepChoicesChange(listener)`: the user's choices (`{ key, target, keep: 'target' | 'device', label?, at }`); `setKeepChoice(key, keep)` changes one and moves the value with it (an explicit target gets it on the next "Use for all apps"); `clearKeepChoices()`.
 - `setKeepPrompt(prompt)` registers the UI that asks (`<str-keep-prompt>` does); `askKeep(question)`, `hasKeepPrompt()`.
-  A question is `{ kind: 'consent', key, target, reach, label? }`, or `{ kind: 'move', target, reach, count }` when values kept on this device could move (sync became active); the answer `'target'`, `'device'` or undefined.
+  A question is `{ kind: 'consent', key, target, reach, label?, settings? }` (`settings`: the shared settings "Use for all apps" writes, `{ key, description }[]`), or `{ kind: 'move', target, reach, count }` when values kept on this device could move (sync became active); the answer `'target'`, `'device'` or undefined.
 - A theme (`themeKeep`): `readKeptTheme(target, key)` and `shareKeptTheme(target, key, theme)`; in shared settings it is two keys, the standard `theme` (`light`, `dark`, `system`; `auto` is `system`) and the full theme as `x-stufftr-theme` (`themeSettings(theme)`, `themeFromSettings(full, scheme)`), read from the full one first.
 
 ## `/web`: building a component
@@ -553,7 +556,7 @@ html`<str-theme-editor mode="compact" apply="page" keep="local"></str-theme-edit
   It keeps it through [the user's say](#the-users-say-keepconsent): the first time the theme would leave this device, the user is asked (a `<str-keep-prompt>` is added to the page when there is none), and may keep it on this device.
   When the editor connects it reads the kept theme back (waiting for the target's keeper to be registered) and shows and applies it, unless the user changed the theme meanwhile; the app's `.theme` until then is only the start.
   It writes the theme half a second (`THEME_KEEP_DELAY_MS`) after it last changed, by the user or by the app's `.theme`, and at once when the editor leaves; an unchanged theme isn't written again.
-  A target written only on request (`explicit`: `nostr`) keeps those writes on this device, and the full editor shows "Use for all apps", which writes the theme there (`shareKeptTheme`: the standard `theme` and `x-stufftr-theme`) and says where it went; reading takes this device's copy first, then the shared one.
+  A target written only on request (`explicit`: `nostr`) keeps those writes on this device, and the full editor shows "Use for all apps", which writes the theme there (`shareKeptTheme`: the standard `theme` and `x-stufftr-theme`, registered as shared settings with their descriptions when the editor's module loads) and says where it went; reading takes this device's copy first, then the shared one.
   `keep` works with any `apply`.
   Without `keep` the app keeps the theme itself: from `str-theme-change`, setting `.theme` on load (a custom handler).
 - Fires `str-theme-change` (`{ theme }`, checked) on each change and when the kept theme was read back; `.theme` follows it.
@@ -571,6 +574,7 @@ ensureKeepPrompt(); // or place <str-keep-prompt> once on the page, e.g. with .m
 ```
 
 - Asks the user before a value is first kept outside this device ([the user's say](#the-users-say-keepconsent)): where it goes and who can read it, by the target's reach (in your private space, synced between your devices, only you; in your settings on Nostr, any app you let decrypt, harmless preferences only; a community; the app's own storage), with "Keep it there" and "Only on this device" (kept as the user's choice); Close and Escape answer nothing: the value stays on this device for the page and the question comes back on a later visit.
+  Before "Use for all apps" writes shared settings, it also says what each holds (their registered descriptions, `messages.settings`).
   When sync became active, it asks whether settings kept on this device meanwhile move.
 - Registers itself as the page's prompt (`setKeepPrompt`) while connected; questions wait their turn.
   `ensureKeepPrompt()` adds one to `document.body` when no prompt is registered; the theme editor, `<str-dashboard>` and `<str-post-sync>` call it.

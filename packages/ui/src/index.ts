@@ -32,7 +32,6 @@ export {
   availableKeepTarget,
   clearKeepChoices,
   hasKeepPrompt,
-  isSharedSettingKey,
   KEEP_CHOICES_KEY,
   KEEP_FALLBACKS,
   KEEP_TARGETS,
@@ -55,6 +54,13 @@ export {
   shareKept,
   writeKeptValue,
 } from './keepConsent';
+export {
+  isSharedSetting,
+  registerSharedSetting,
+  type SharedSetting,
+  sharedSettingOf,
+  sharedSettings,
+} from './sharedSettings';
 export { iconSvg, NP_ICON_VIEW_BOX, type StrIconName, strIcons } from './icons';
 export { strClass, strExportParts, strModifier, type StrPart, strPart } from './names';
 export { getLocale, onLocaleChange, setLocale } from './locale';
@@ -114,12 +120,14 @@ export {
 } from './themeEdit';
 export {
   readKeptTheme,
+  registerThemeSettings,
   SHARED_SCHEME_KEY,
   SHARED_THEME_KEY,
   shareKeptTheme,
   themeFromSettings,
   themeSettings,
 } from './themeKeep';
+export { DEFAULT_THEME_KEEP_MESSAGES, type ThemeKeepMessages } from './themeKeepMessages';
 export {
   type AccentRole,
   accentRoles,

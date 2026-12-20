@@ -127,6 +127,9 @@ describe('<str-theme-editor keep="nostr">', () => {
     await settle();
     const confirm = await dialog();
     expect(confirm?.message).toContain('Any app you let decrypt your data can read it');
+    // What each shared setting holds, as the theme editor registered them (Q31 on #713)
+    expect(confirm?.message).toContain('Light, dark or system');
+    expect(confirm?.message).toContain('Your theme: its design system');
     button(confirm, 'Keep it there')?.click();
     await settle();
     expect(written).toEqual([

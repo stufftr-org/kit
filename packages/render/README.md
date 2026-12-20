@@ -118,6 +118,13 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 `@stufftr/render/componentVersions`: `migrateEnvelope(envelope, versionOf)` (the above, pure), `catalogVersions(catalog)` (a type's current version from a catalog), and `recordComponentVersions(envelope, versionOf)`, which a writer calls before publishing: `components` set to the current versions above 1 of the types its json-render bodies use (a type without a contract keeps its recorded version; the key left out when there's nothing to record, and the same envelope when nothing changes).
 `CatalogEntry.version` is the component's or field's `version` (default 1).
 
+`@stufftr/render/outdatedComponents` (also in the main entry), what an editor says about a manifest written for older components before republishing stamps the current versions (ADR-0024, Q32 on #698); pure functions over the manifest as written (unknown JSON):
+
+- `outdatedComponents(manifest, versionOf)`: the types its json-render bodies use whose recorded version (absent: 1) is older than the app's, `{ type, recorded, current }[]` by type (warned about when a manifest is opened).
+- `unchangedOutdated(opened, current, versionOf)`: of those still recorded older in `current`, the ones outdated in `opened` whose elements' props are the same in both (compared as JSON with sorted keys): warned about again, and confirmed, before publishing.
+- `canMigrateComponent(outdated)`: whether registered migrations lead from `recorded` to `current`, step by step (the "Migrate" button is shown only then).
+- `migrateComponent(manifest, outdated)`: the manifest with every element of that type migrated and `components` recording the current version (before `body`); a failed `Result` when a step is missing or fails. Applied on the author's request, never automatically.
+
 Drawing doesn't check the spec against the catalog (Q24 on #698): specs are checked fully where they are written and published.
 `checkManifest(raw, options)` (`@stufftr/render/checkManifest`; the manifest creator, the dashboard composer, an app or bot before publishing one) loads it the same way, then checks the spec (`specIssues`, with `checks`: the app's own check functions) and adds its issues with pointers into the envelope; Zod loads with the check.
 

@@ -7,8 +7,11 @@
  * (detail `{ event, manifest }`) for the app to publish. `str-post-form-change` (detail
  * `{ manifest, issues }`) follows every check. `.resolve` gives the app's own manifests (parents
  * by id, e.g. its examples) before relays. Publishing records the versions of the components the
- * body uses above version 1 (`components`, ADR-0024: `recordComponentVersions`). Parts: `container`, `input`, `error`, `button`,
- * `primary`, `content`.
+ * body uses above version 1 (`components`, ADR-0024: `recordComponentVersions`). A manifest opened
+ * (`.manifest`, `src`) that records an older version of a component than the app's is warned about
+ * (`unchangedOutdated`, Q32 on #698), with "Migrate" where a migration is registered; publishing
+ * while those elements are unchanged asks first (`<str-confirm-dialog>`). Parts: `container`,
+ * `input`, `error`, `button`, `primary`, `content`.
  */
 
 import type { Envelope } from '@stufftr/manifest/envelope';
@@ -19,12 +22,22 @@ import { onComponentsChange } from '@stufftr/plugins/components';
 import { signedInPubkey } from '@stufftr/posts';
 import { fetchManifestAt } from '@stufftr/render/byAddress';
 import { checkManifest } from '@stufftr/render/checkManifest';
-import { catalogVersions, recordComponentVersions } from '@stufftr/render/componentVersions';
+import {
+  catalogVersions,
+  recordComponentVersions,
+  type VersionOf,
+} from '@stufftr/render/componentVersions';
 import { loadParents } from '@stufftr/render/load';
+import {
+  migrateComponent,
+  type OutdatedComponent,
+  unchangedOutdated,
+} from '@stufftr/render/outdatedComponents';
 import { registeredCatalog } from '@stufftr/render/registry';
 import type { HostState } from '@stufftr/render/runtime';
 import { signAndPublish } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/confirm-dialog';
 import '@stufftr/ui/web/segmented';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -35,6 +48,7 @@ import {
   type DashboardComposerMessages,
   DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
 } from './dashboardMessages';
+import { outdatedTemplate, outdatedText } from './dashboardOutdated';
 
 const EXAMPLE: Envelope = {
   $schema: 'stufftr:manifest@0.1.0',
@@ -90,16 +104,25 @@ interface Checked {
   issues: ManifestIssue[];
   /** The text isn't JSON: the parser's message */
   problem?: string;
+  /** Components changed since it was opened, whose elements are as opened (Q32 on #698) */
+  outdated?: OutdatedComponent[];
+  /** The text's JSON, as found */
+  found?: unknown;
 }
+
+/** The registered contracts' versions */
+const versions = (): VersionOf => catalogVersions(registeredCatalog());
 
 /** The text's manifest and what's wrong with it; prose around the JSON is ignored */
 async function check(
   text: string,
   relays?: string[],
-  known?: (ref: string) => Promise<Envelope | undefined>
+  known?: (ref: string) => Promise<Envelope | undefined>,
+  opened?: unknown
 ): Promise<Checked> {
   const found = findJsonObject(text);
   if (!found.success) return { issues: [], problem: found.error.message };
+  const outdated = opened === undefined ? [] : unchangedOutdated(opened, found.data, versions());
   const resolve = async (ref: string) =>
     (await known?.(ref)) ?? (await fetchManifestAt(ref, relays));
   const [loaded, parent] = await Promise.all([
@@ -110,6 +133,8 @@ async function check(
     ...(loaded.spec ? { manifest: found.data } : {}),
     ...(parent ? { parent } : {}),
     issues: loaded.issues,
+    outdated,
+    found: found.data,
   };
 }
 
@@ -139,6 +164,10 @@ export class StrDashboardComposer extends StrElement {
   /** How the preview draws it */
   @state() _mode: NonNullable<HostState['mode']> = 'view';
   @state() _notice?: { text: string; tone: 'success' | 'error' };
+  /** Asking before publishing components that changed since it was written */
+  @state() _confirming = false;
+  /** The manifest as opened (`.manifest`, `src`, the example): what changes are measured from */
+  _opened: unknown = EXAMPLE;
   _timer?: ReturnType<typeof setTimeout>;
   _checks = 0;
   _stop?: () => void;
@@ -163,16 +192,29 @@ export class StrDashboardComposer extends StrElement {
   }
 
   override willUpdate(changed: PropertyValues): void {
-    if (changed.has('manifest') && this.manifest !== undefined)
-      this._setText(textOf(this.manifest));
+    if (changed.has('manifest') && this.manifest !== undefined) this._openText(this.manifest);
     if (changed.has('src') && this.src) void this._open(this.src);
   }
 
   async _open(src: string): Promise<void> {
     const found = await fetchManifestAt(src, this.relays).catch(() => undefined);
     if (src !== this.src) return;
-    if (found) this._setText(textOf(found));
+    if (found) this._openText(found);
     else this._notice = { text: this._m.notFound, tone: 'error' };
+  }
+
+  /** Opens a manifest: the text from which the author's changes are measured */
+  _openText(manifest: unknown): void {
+    const text = textOf(manifest);
+    this._opened = JSON.parse(text);
+    this._setText(text);
+  }
+
+  /** Applies a component's registered migration to the text (the author's "Migrate") */
+  _migrate(outdated: OutdatedComponent): void {
+    const migrated = migrateComponent(this._checked.found, outdated);
+    if (migrated.success) this._setText(textOf(migrated.data));
+    else this._notice = { text: this._m.migrateFailed(migrated.error.message), tone: 'error' };
   }
 
   _setText(text: string): void {
@@ -191,7 +233,7 @@ export class StrDashboardComposer extends StrElement {
   _check(): void {
     clearTimeout(this._timer);
     const run = ++this._checks;
-    this.checked = check(this._text, this.relays, this.resolve).then((checked) => {
+    this.checked = check(this._text, this.relays, this.resolve, this._opened).then((checked) => {
       if (run !== this._checks) return;
       this._checked = checked;
       this._emit('str-post-form-change', { manifest: checked.manifest, issues: checked.issues });
@@ -202,14 +244,20 @@ export class StrDashboardComposer extends StrElement {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   }
 
-  async _publish(): Promise<void> {
+  /**
+   * Publishes the text; while components that changed since it was written are unchanged in it,
+   * asks first (`confirmed`: the author chose to stamp the current versions)
+   */
+  async _publish(confirmed = false): Promise<void> {
     const checked = this._checked.manifest;
     if (checked === undefined || this._busy) return;
+    if (!confirmed && (this._checked.outdated?.length ?? 0) > 0) {
+      this._confirming = true;
+      return;
+    }
+    this._confirming = false;
     // As checked against the registered contracts: their versions above 1 recorded
-    const manifest = recordComponentVersions(
-      checked as Envelope,
-      catalogVersions(registeredCatalog())
-    );
+    const manifest = recordComponentVersions(checked as Envelope, versions());
     this._busy = true;
     this._notice = undefined;
     try {
@@ -286,6 +334,7 @@ export class StrDashboardComposer extends StrElement {
     const { manifest } = this._checked;
     const views = { elements: m.elements, json: m.json };
     return html`<div class="composer" part="container">
+      ${outdatedTemplate(this._checked.outdated ?? [], m, (o) => this._migrate(o))}
       ${this._switch(['elements', 'json'] as const, this._view, views, (view) => {
         this._view = view;
       })}
@@ -315,7 +364,7 @@ export class StrDashboardComposer extends StrElement {
             class="str-button str-filled"
             part="button primary"
             ?disabled=${manifest === undefined || this._busy}
-            @click=${this._publish}
+            @click=${() => this._publish()}
           >${this._busy ? m.publishing : m.publish}</button>
           <button type="button" class="str-button str-text" part="button" @click=${this._format}>
             ${m.format}
@@ -338,7 +387,17 @@ export class StrDashboardComposer extends StrElement {
               ></str-dashboard>`
         }
       </section>
-    </div>`;
+    </div>
+    <str-confirm-dialog
+      .open=${this._confirming}
+      heading=${m.outdatedHeading}
+      message=${outdatedText(this._checked.outdated ?? [], m)}
+      confirm-label=${m.publishAnyway}
+      @str-confirm=${() => void this._publish(true)}
+      @str-cancel=${() => {
+        this._confirming = false;
+      }}
+    ></str-confirm-dialog>`;
   }
 }
 

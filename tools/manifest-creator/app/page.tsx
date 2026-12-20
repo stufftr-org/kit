@@ -135,6 +135,7 @@ export default function Home() {
             />
             <ManifestNostrPanel
               manifest={written}
+              opened={opened}
               blocked={issues.some((issue) => issue.severity === 'fatal')}
               onOpen={open}
               onManifestRef={setManifestRef}

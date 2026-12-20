@@ -1,7 +1,8 @@
 /**
  * <str-keep-prompt>: asks the user before a value is first kept outside this device (#713, Q28),
  * saying where it goes and who can read it, with "Keep it there" and "Only on this device"; and,
- * when sync became active, whether values kept here meanwhile move. Registers itself as the page's
+ * when sync became active, whether values kept here meanwhile move. Before "Use for all apps" it
+ * also says what each shared setting written holds (their registered descriptions). Registers itself as the page's
  * prompt (`setKeepPrompt`) while connected; one question at a time. `ensureKeepPrompt()` adds one
  * to the page when none is registered (components that keep something call it). Built on
  * `<str-confirm-dialog>`; `.messages` (`KeepPromptMessages`) overrides its text.
@@ -32,9 +33,11 @@ export function keepQuestionText(question: KeepQuestion, m: KeepPromptMessages) 
       here: m.keepHere,
     };
   }
+  const where = m.where[question.reach](question.label ?? m.something);
+  const settings = question.settings?.map((setting) => setting.description) ?? [];
   return {
     heading: m.heading,
-    message: m.where[question.reach](question.label ?? m.something),
+    message: settings.length > 0 ? `${where} ${m.settings(settings)}` : where,
     there: m.keepThere,
     here: m.keepHere,
   };

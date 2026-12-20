@@ -1,5 +1,5 @@
 import type { SignedEvent } from '@stufftr/signer';
-import { readKept, writeKept } from '@stufftr/ui';
+import { readKept, registerSharedSetting, writeKept, writeKeptAll } from '@stufftr/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { memorySettings } from '../settings';
 
@@ -56,6 +56,14 @@ describe('registered keepers', () => {
       },
     };
     stops.push(registerNostrKeeper());
+    // Not registered by a component (Q31 on #713): refused, nothing published
+    const unregistered = await writeKept('nostr', 'theme', 'dark');
+    expect(unregistered.success ? '' : unregistered.error.message).toContain('registered');
+    expect(relay).toEqual([]);
+    stops.push(registerSharedSetting('theme', 'Light, dark or system'));
+    expect((await writeKeptAll('nostr', { theme: 'dark', 'x-other-zoom': 2 })).success).toBe(false);
+    expect(relay).toEqual([]);
+    // Registered: written
     expect((await writeKept('nostr', 'theme', 'dark')).success).toBe(true);
     expect(relay[0]?.kind).toBe(30078);
     expect(relay[0]?.tags).toEqual([['d', 'evolustr:settings:v1']]);
@@ -67,7 +75,7 @@ describe('registered keepers', () => {
 
   it("nostr fails as a result when the signer can't encrypt", async () => {
     (globalThis as { nostr?: unknown }).nostr = {};
-    stops.push(registerNostrKeeper());
+    stops.push(registerNostrKeeper(), registerSharedSetting('theme', 'Light, dark or system'));
     const written = await writeKept('nostr', 'theme', 'dark');
     expect(written.success ? '' : written.error.message).toContain('NIP-44');
   });

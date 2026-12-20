@@ -147,16 +147,17 @@ Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
 
 - `settingsKeeper(store, prefix = '')`: each key the setting `prefix + key` of a `SettingsStore`, the value as JSON (`reach: 'devices'`).
   Over `startEvolustrSync()`'s `settings` (prefix `kept:`, `KEPT_SETTING_PREFIX`) it is the user's private space (`space:private`): on this device while sync isn't active, synced between their devices while it is and the part "Kept settings" is on (see [`/evolustr`](#evolustr)).
-- `nostrKeeper({ signer, fetch, publish, now? })`: the settings all the user's apps share, in evolustr's settings event (its SPEC §9): one kind 30078 event per user, `["d", "evolustr:settings:v1"]` (`SETTINGS_D_TAG`), its content the document `{ v: 1, values: { <key>: { value, at } } }` encrypted to themselves with NIP-44.
+- `nostrKeeper({ signer, fetch, publish, allowed?, now? })`: the settings all the user's apps share, in evolustr's settings event (its SPEC §9): one kind 30078 event per user, `["d", "evolustr:settings:v1"]` (`SETTINGS_D_TAG`), its content the document `{ v: 1, values: { <key>: { value, at } } }` encrypted to themselves with NIP-44.
   A key is a setting: evolustr's standard ones as they are (`theme`: `light`, `dark` or `system`; `language`, `locale`, `timeZone`, `reducedMotion`, `fontScale` 0.75–2, `density`: `compact` or `comfortable`; a value they don't take fails), any other in our namespace, `x-stufftr-<key>` (`settingsKey`; `x-` keys as they are).
   Reading decrypts the newest event (once per event) and takes the key's value.
   Writing (`write`, or `writeAll(values)` for several keys in one event) reads the event from every relay, decrypts it, sets the keys at the time now (after the event's own), keeps every other app's keys, and publishes it signed and encrypted again; an event it can't decrypt or read is never overwritten (a failed `Result`).
   It is `explicit`: written only on the user's action ("Use for all apps"), since each write signs and encrypts and may prompt; and `shared` (`reach: 'apps'`).
-  Only a component's fixed keys are written (`isComponentSetting`: a standard key, or `x-<vendor>-<name>` such as `x-stufftr-theme`): a page's value (`x-stufftr-<page>#<pointer>`) fails as a result and nothing is published (Q30 on #713).
+  Only keys `allowed(key)` passes are written (the key as given, before `settingsKey`): any other fails as a result and nothing is published, and so does every write without `allowed` (Q31 on #713).
+  The allowlist is `@stufftr/ui`'s (`isSharedSetting`: keys components registered with a description, today the theme editor's `theme` and `x-stufftr-theme`); this main entry doesn't import `ui`, so `/browser`'s `registerNostrKeeper` passes it.
   **Any app the user lets decrypt reads it**: harmless preferences only, never anything private.
   `signer` is any account's (`getPublicKey`, `signEvent`, `nip44`: `AccountSigner` of `@stufftr/signer`), `fetch(filter, pubkey)` reads their relays (all of them: a write builds on it), `publish(event)` sends to them and rejects when none took it.
   Signed out, a signer without NIP-44, or no relay taking it: a failed `Result`.
-  `settingsEventFilter`, `newestSettingsEvent`, `settingsEvent` are its parts; `parseSettingsDoc`, `mergeSettingsDocs` (per key the newer `at`), `setSettings`, `settingValue`, `isStandardSetting`, `isValidSetting`, `isComponentSetting`, `emptySettingsDoc`, `APP_DATA_KIND`, `SETTINGS_NAMESPACE` the document's, written to match `@evolustr/core`'s without depending on it.
+  `settingsEventFilter`, `newestSettingsEvent`, `settingsEvent` are its parts; `parseSettingsDoc`, `mergeSettingsDocs` (per key the newer `at`), `setSettings`, `settingValue`, `isStandardSetting`, `isValidSetting`, `emptySettingsDoc`, `APP_DATA_KIND`, `SETTINGS_NAMESPACE` the document's, written to match `@evolustr/core`'s without depending on it.
 
 ## `/evolustr`
 
@@ -327,7 +328,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   `keptData()`, `onKeptDataChange(listener)`.
   `indexedDbUsage(prefixes, counted?)`: the records and about the size of the IndexedDB databases whose name starts with one of `prefixes` (with `counted`, only those object stores' records are counted).
 - `storageEstimate()`: how much this site stores here, and how much it may.
-- [Keepers](#keepers) in `@stufftr/ui`'s registry: `registerSettingsKeeper(store, target = 'space:private', prefix = '')` (`startEvolustrSync()` registers its `settings` so, with the prefix `kept:`), `registerNostrKeeper(options?, target = 'nostr')` (evolustr's shared settings; default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`).
+- [Keepers](#keepers) in `@stufftr/ui`'s registry: `registerSettingsKeeper(store, target = 'space:private', prefix = '')` (`startEvolustrSync()` registers its `settings` so, with the prefix `kept:`), `registerNostrKeeper(options?, target = 'nostr')` (evolustr's shared settings; default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`; it always writes only keys registered with `@stufftr/ui`'s `registerSharedSetting`, passing `isSharedSetting` as `allowed`).
   Each returns the function that takes it out again.
   `PRIVATE_SPACE_KEEPER`, `NOSTR_KEEPER`: the targets' names.
 

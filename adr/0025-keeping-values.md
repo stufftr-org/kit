@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-19
-- **Issues:** #713 (Q28, Q29, Q30), #698 (Q27)
+- **Issues:** #713 (Q28, Q29, Q30, Q31), #698 (Q27)
 
 ## Context
 
@@ -37,8 +37,11 @@ Q28, Q29 and Q30 on #713 answered where a manifest declares it, who decides, wha
    A write reads the event from every relay, decrypts it, sets our keys, keeps every other app's, and publishes it again; one it can't read is never overwritten.
    It is written **only on an explicit user action** ("Use for all apps": `shareKept`), since each write signs and encrypts and may prompt; automatic writes stay on this device, and reading takes this device's copy first (as evolustr's own `app ?? shared`).
    **Any app the user lets decrypt reads it**: harmless preferences only, said in the prompt and the docs.
-   **Only components with their own explicit button write there, and only fixed keys** (Q30): `theme` and `x-stufftr-theme` from the theme editor, never a page's `<page>#<pointer>`.
-   Three layers keep it so: `persist` refuses `nostr`; `writeKeptValue` never writes to a `shared` keeper (only `shareKept` does, and it refuses keys that aren't a component's fixed ones, `isSharedSettingKey`); the Nostr keeper refuses any key that isn't a standard or a fixed `x-<vendor>-<name>` key (`isComponentSetting`).
+   **Only components with their own explicit button write there, and only keys they registered** (Q30, Q31): an allowlist in `@stufftr/ui`'s main entry (`registerSharedSetting(key, description)`, `isSharedSetting`), each key with a short description of what it holds, shown when the user is asked before "Use for all apps".
+   Since any app can read the event, "harmless preferences only" is enforced by a list someone looked at, not by a key's shape (the pattern checks of Q30 are dropped).
+   Today the theme editor registers `theme` and `x-stufftr-theme` when it loads (`registerThemeSettings`); a page's `<page>#<pointer>` is never registered.
+   Three layers keep it so: `persist` refuses `nostr`; `writeKeptValue` never writes to a `shared` keeper (only `shareKept` does, and it refuses, as a result and before asking, any key that isn't registered); the Nostr keeper refuses any key its `allowed(key)` check doesn't pass, and every key when it has none.
+   The tiers decide where the check lives: `@stufftr/ui` depends on nothing of ours and `@stufftr/local`'s main entry only on `signer` and `core`, so the registry is in `ui`, the main-entry keeper (`nostrKeeper`) takes the check as an option, and `@stufftr/local/browser`'s `registerNostrKeeper` (which already imports `ui` to register keepers) always passes `ui`'s `isSharedSetting`.
    Nothing is mirrored into evolustr's `appSettings` (Q30, item 4).
    The format is implemented in `@stufftr/local` (`evolustrSettings`) to match `@evolustr/core`'s, tested against it, without depending on it.
    The earlier proposal, `d` tag `stufftr.setting:<key>` per setting, is dropped (never released).
@@ -55,5 +58,6 @@ Q28, Q29 and Q30 on #713 answered where a manifest declares it, who decides, wha
 - Built in #705: the theme editor, `<str-render>` and `<str-dashboard>` keep through the same layer.
 - `persist` is in the envelope's schema: an older reader refuses envelopes that have it (its schema has no such key).
 - The evolustr settings event is shared with other apps: our keys there (`x-stufftr-theme`) are on relays once the user shares them, so renaming them later means reading both.
+- A component that wants a new shared setting registers it with a description, which is reviewed with its code; an app that calls `nostrKeeper` itself without `allowed` can't write at all.
 - A manifest with `"nostr"` in `persist` (possible before Q30) still loads: that entry is left out with an issue, and the state stays in the page.
 - Still open (#713): consent and conflicts for `space:community` once it has a keeper, limits (size, count).

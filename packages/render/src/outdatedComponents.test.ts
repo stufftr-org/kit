@@ -1,0 +1,95 @@
+import { registerPropsMigration } from '@stufftr/plugins/propsMigrations';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { VersionOf } from './componentVersions';
+import {
+  canMigrateComponent,
+  migrateComponent,
+  outdatedComponents,
+  unchangedOutdated,
+} from './outdatedComponents';
+
+const stops: (() => void)[] = [];
+afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
+});
+
+/** The app's versions: a dummy gauge at 2, the rest at 1 */
+const versions: VersionOf = (type) =>
+  ({ StrTestGauge: 2, StrText: 1, StrPost: 1 })[type as 'StrTestGauge'];
+
+const page = (gauge: Record<string, unknown>, components?: Record<string, number>) => ({
+  id: 'gauges',
+  version: '1.0.0',
+  ...(components ? { components } : {}),
+  body: [
+    {
+      format: 'json-render@0.24',
+      spec: {
+        root: 'post',
+        elements: {
+          post: { type: 'StrPost', props: {}, children: ['gauge', 'note'] },
+          gauge: { type: 'StrTestGauge', props: gauge, children: [] },
+          note: { type: 'StrText', props: { label: 'Note' }, children: [] },
+          other: { type: 'StrUnknown', props: {}, children: [] },
+        },
+      },
+    },
+  ],
+});
+
+/** v1 had `maximum`, v2 calls it `max` */
+const migration = () =>
+  stops.push(
+    registerPropsMigration('StrTestGauge', {
+      from: 1,
+      migrate: ({ maximum, ...rest }) => ({ ...rest, max: maximum }),
+    })
+  );
+
+describe('outdated components (Q32 on #698)', () => {
+  it('lists the types recorded older than the app’s, absent counting as 1', () => {
+    expect(outdatedComponents(page({ maximum: 5 }), versions)).toEqual([
+      { type: 'StrTestGauge', recorded: 1, current: 2 },
+    ]);
+    expect(outdatedComponents(page({ max: 5 }, { StrTestGauge: 2 }), versions)).toEqual([]);
+    expect(outdatedComponents(page({ max: 5 }, { StrTestGauge: 3 }), versions)).toEqual([]);
+    expect(outdatedComponents('not a manifest', versions)).toEqual([]);
+  });
+
+  it('warns again before publishing only while those elements are unchanged', () => {
+    const opened = page({ maximum: 5 });
+    // Another element changed: still outdated
+    const other = structuredClone(opened);
+    other.body[0].spec.elements.note.props.label = 'Changed';
+    expect(unchangedOutdated(opened, other, versions).map((o) => o.type)).toEqual(['StrTestGauge']);
+    // Same props, other key order: unchanged
+    expect(unchangedOutdated(opened, page({ maximum: 5 }), versions)).toHaveLength(1);
+    // The author changed the gauge's props: no warning
+    expect(unchangedOutdated(opened, page({ max: 5 }), versions)).toEqual([]);
+    // Recorded current now: no warning
+    expect(unchangedOutdated(opened, page({ maximum: 5 }, { StrTestGauge: 2 }), versions)).toEqual(
+      []
+    );
+  });
+
+  it('migrates a type’s props in the text on request, and records its version', () => {
+    const [outdated] = outdatedComponents(page({ maximum: 5, title: 'Speed' }), versions);
+    if (!outdated) throw new Error('not outdated');
+    expect(canMigrateComponent(outdated)).toBe(false);
+    expect(migrateComponent(page({ maximum: 5 }), outdated).success).toBe(false);
+    migration();
+    expect(canMigrateComponent(outdated)).toBe(true);
+    const opened = page({ maximum: 5, title: 'Speed' });
+    const migrated = migrateComponent(opened, outdated);
+    if (!migrated.success) throw migrated.error;
+    const elements = migrated.data.body[0]?.spec.elements;
+    expect(elements?.gauge?.props).toEqual({ max: 5, title: 'Speed' });
+    expect(elements?.note?.props).toEqual({ label: 'Note' });
+    expect(migrated.data.components).toEqual({ StrTestGauge: 2 });
+    expect(Object.keys(migrated.data)).toEqual(['id', 'version', 'components', 'body']);
+    // Given unchanged
+    expect(opened.body[0]?.spec.elements.gauge.props).toEqual({ maximum: 5, title: 'Speed' });
+    expect(outdatedComponents(migrated.data, versions)).toEqual([]);
+    expect(unchangedOutdated(opened, migrated.data, versions)).toEqual([]);
+  });
+});

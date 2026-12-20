@@ -17,7 +17,14 @@ import {
   shareKept,
   writeKeptValue,
 } from './keepConsent';
-import { readKeptTheme, shareKeptTheme, themeFromSettings, themeSettings } from './themeKeep';
+import { registerSharedSetting, sharedSettingOf, sharedSettings } from './sharedSettings';
+import {
+  readKeptTheme,
+  registerThemeSettings,
+  shareKeptTheme,
+  themeFromSettings,
+  themeSettings,
+} from './themeKeep';
 
 const stops: (() => void)[] = [];
 afterEach(() => {
@@ -154,6 +161,49 @@ describe('keepConsent', () => {
     expect(writes).toEqual([]);
   });
 
+  it('writes only keys a component registered to the shared settings (Q31 on #713)', async () => {
+    const { keeper, writes } = memoryKeeper({ explicit: true, shared: true });
+    stops.push(registerKeeper('nostr', keeper));
+    const asked = prompt('target');
+    // Shaped like a component's key, but nobody registered it: refused, nothing asked or written
+    const unregistered = await shareKept('nostr', 'k', { 'x-app-zoom': 2 });
+    expect(unregistered.success ? undefined : unregistered.error.message).toContain('x-app-zoom');
+    expect(asked).toEqual([]);
+    expect(writes).toEqual([]);
+    // One registered and one not: the whole write is refused
+    stops.push(registerSharedSetting('x-app-zoom', 'How far the page is zoomed'));
+    expect((await shareKept('nostr', 'k', { 'x-app-zoom': 2, density: 'compact' })).success).toBe(
+      false
+    );
+    expect(writes).toEqual([]);
+    // Registered: asked once, with what it holds, and written
+    expect(await shareKept('nostr', 'k', { 'x-app-zoom': 2 })).toEqual({
+      success: true,
+      data: 'nostr',
+    });
+    expect(writes).toEqual([{ 'x-app-zoom': 2 }]);
+    expect(asked[0]).toMatchObject({
+      settings: [{ key: 'x-app-zoom', description: 'How far the page is zoomed' }],
+    });
+  });
+
+  it('registers and takes out shared settings', () => {
+    const stop = registerSharedSetting('x-app-a', 'A');
+    expect(sharedSettingOf('x-app-a')).toEqual({ key: 'x-app-a', description: 'A' });
+    const again = registerSharedSetting('x-app-a', 'B');
+    stop();
+    expect(sharedSettingOf('x-app-a')?.description).toBe('B');
+    again();
+    expect(sharedSettingOf('x-app-a')).toBeUndefined();
+    const theme = registerThemeSettings({ schemeSetting: 'Scheme' });
+    expect(sharedSettings().map((s) => [s.key, s.description])).toEqual([
+      ['theme', 'Scheme'],
+      ['x-stufftr-theme', expect.stringContaining('Your theme')],
+    ]);
+    theme();
+    expect(sharedSettings()).toEqual([]);
+  });
+
   it('writes an explicit target only on the user’s action', async () => {
     const { keeper, writes } = memoryKeeper({ explicit: true });
     stops.push(registerKeeper('nostr', keeper));
@@ -210,6 +260,7 @@ describe('themeKeep', () => {
       return { success: true, data: undefined };
     };
     stops.push(registerKeeper('nostr', keeper));
+    stops.push(registerThemeSettings());
     prompt('target');
     values.set('theme', 'dark');
     expect(await readKeptTheme('nostr', 'theme')).toEqual({

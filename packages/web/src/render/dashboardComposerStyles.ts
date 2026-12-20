@@ -40,6 +40,19 @@ export const dashboardComposerStyles = css`
     gap: var(--str-space-2);
   }
 
+  .outdated {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--str-space-2);
+  }
+
+  .outdated .str-message {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--str-space-2);
+  }
+
   h3 {
     margin: 0 0 var(--str-space-2);
   }

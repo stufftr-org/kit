@@ -54,14 +54,6 @@ export const isStandardSetting = (key: string): boolean => Object.hasOwn(STANDAR
 export const isValidSetting = (key: string, value: unknown): boolean =>
   isStandardSetting(key) ? (STANDARD[key]?.(value) ?? false) : key.startsWith('x-');
 
-/**
- * Whether `key` (as `settingsKey` names it) is one a component may write to the shared event: a
- * standard key, or a fixed namespaced one (`x-stufftr-theme`); never a page's value
- * (`x-stufftr-<page>#<pointer>`: an address, a `#`, a JSON Pointer). Q30 on #713
- */
-export const isComponentSetting = (key: string): boolean =>
-  isStandardSetting(key) || /^x-[a-z0-9]+-[a-z0-9-]+$/.test(key);
-
 /** The settings key a value is kept under: standard and `x-` keys as they are, others `x-stufftr-<key>` */
 export const settingsKey = (key: string): string =>
   isStandardSetting(key) || key.startsWith('x-') ? key : `${SETTINGS_NAMESPACE}${key}`;

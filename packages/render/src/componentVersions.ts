@@ -36,7 +36,7 @@ const isRendered = (format: string): boolean => bodyFormat(format).name === REND
 const pointerKey = (key: string): string => key.replace(/~/g, '~0').replace(/\//g, '~1');
 
 /** The props after the migrations from `from` to `to`; a step missing or failing: an issue */
-function migrateProps(
+export function migrateProps(
   type: string,
   props: Readonly<Record<string, unknown>>,
   from: number,

@@ -14,7 +14,7 @@ import {
   type SignedEvent,
   signEvent,
 } from '@stufftr/signer';
-import { registerKeeper } from '@stufftr/ui';
+import { isSharedSetting, registerKeeper } from '@stufftr/ui';
 import { type NostrKeeperOptions, nostrKeeper, settingsKeeper } from '../keepers';
 import type { SettingsStore } from '../settings';
 
@@ -67,9 +67,11 @@ export const pageNostrKeeperOptions = (): NostrKeeperOptions => ({
 /**
  * Keeps values on Nostr as `nostr`: the settings all the user's apps share (evolustr's settings
  * event, encrypted to themselves). Default the page's signer (NIP-07) and relays; any signer (a
- * bunker's account) with `options`. Returns the function that takes it out again
+ * bunker's account) with `options`. Writes only keys a component registered with `@stufftr/ui`
+ * (`isSharedSetting`, always: an `allowed` in `options` is replaced). Returns the function that
+ * takes it out again
  */
 export const registerNostrKeeper = (
   options: NostrKeeperOptions = pageNostrKeeperOptions(),
   target = NOSTR_KEEPER
-): (() => void) => registerKeeper(target, nostrKeeper(options));
+): (() => void) => registerKeeper(target, nostrKeeper({ ...options, allowed: isSharedSetting }));

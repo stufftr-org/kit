@@ -40,6 +40,15 @@ export interface DashboardComposerMessages extends DashboardMessages {
   published: string;
   signIn: string;
   failed: string;
+  /** A component changed since the manifest was written (ADR-0024, Q32 on #698) */
+  outdated: (type: string, recorded: number, current: number) => string;
+  /** The button that applies its registered migration to the text */
+  migrate: (type: string, recorded: number, current: number) => string;
+  /** The migration couldn't be applied; its problem follows */
+  migrateFailed: (problem: string) => string;
+  /** The confirmation before publishing while such components are unchanged */
+  outdatedHeading: string;
+  publishAnyway: string;
 }
 
 const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
@@ -94,4 +103,10 @@ export const DEFAULT_DASHBOARD_COMPOSER_MESSAGES: DashboardComposerMessages = {
   published: 'Published',
   signIn: 'Sign in to publish',
   failed: 'No relay took it',
+  outdated: (type, recorded, current) =>
+    `${type} has changed since this manifest was written (version ${recorded} → ${current}): check and test it before publishing.`,
+  migrate: (type, recorded, current) => `Migrate ${type} (${recorded} → ${current})`,
+  migrateFailed: (problem) => `The migration couldn’t be applied: ${problem}`,
+  outdatedHeading: 'Publish with the current versions?',
+  publishAnyway: 'Publish',
 };

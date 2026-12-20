@@ -3,18 +3,37 @@
  * In the settings all the user's apps share (`Keeper.shared`: evolustr's settings event, the
  * `nostr` target) the theme is two settings: the standard `theme` (`light`, `dark` or `system`),
  * which every app reads, and the full theme (design system, colours, roundness) as
- * `x-stufftr-theme`. Reading prefers the full one, else builds a theme from `theme`.
+ * `x-stufftr-theme`. Reading prefers the full one, else builds a theme from `theme`. Both are
+ * registered as shared settings (`registerThemeSettings`, Q31 on #713): the theme editor does it
+ * when it loads; an app that shares a theme with its own UI calls it once.
  */
 
 import { type KeepResult, keeperOf, LOCAL_KEEPER, readKept } from './keep';
 import { knownKeepPlace, readKeptValue, shareKept } from './keepConsent';
+import { registerSharedSetting } from './sharedSettings';
 import { parseTheme, type StrTheme } from './theme';
+import { DEFAULT_THEME_KEEP_MESSAGES, type ThemeKeepMessages } from './themeKeepMessages';
 
 /** The shared setting every app reads: `light`, `dark` or `system` (evolustr's standard key) */
 export const SHARED_SCHEME_KEY = 'theme';
 
 /** The full theme among the shared settings (a namespaced key, as evolustr says for new ones) */
 export const SHARED_THEME_KEY = 'x-stufftr-theme';
+
+/**
+ * Registers the theme's two shared settings (`theme`, `x-stufftr-theme`) with what each holds;
+ * returns the function that takes them out again
+ */
+export function registerThemeSettings(messages: Partial<ThemeKeepMessages> = {}): () => void {
+  const m = { ...DEFAULT_THEME_KEEP_MESSAGES, ...messages };
+  const stops = [
+    registerSharedSetting(SHARED_SCHEME_KEY, m.schemeSetting),
+    registerSharedSetting(SHARED_THEME_KEY, m.themeSetting),
+  ];
+  return () => {
+    for (const stop of stops) stop();
+  };
+}
 
 /** The theme as the shared settings keep it: its scheme as `theme`, the whole as `x-stufftr-theme` */
 export function themeSettings(theme: StrTheme): Record<string, unknown> {

@@ -27,6 +27,8 @@ function nostrUser() {
       relay.push(event);
     },
     now: () => 1_700_000_000 + relay.length,
+    // The keys components registered (`@stufftr/ui`'s `isSharedSetting` in the page)
+    allowed: (key) => ['theme', 'x-stufftr-theme', 'theme-full', 'language'].includes(key),
   };
   return { pubkey, secret, relay, options };
 }
@@ -118,6 +120,20 @@ describe('nostrKeeper: evolustr’s shared settings event', () => {
     expect(await keeper.read('theme-full')).toEqual({ success: true, data: { scheme: 'dark' } });
     const bad = await keeper.write('theme', { scheme: 'dark' });
     expect(bad.success).toBe(false);
+    expect(user.relay).toHaveLength(1);
+  });
+
+  it('writes only keys it is allowed, and nothing without `allowed` (Q31 on #713)', async () => {
+    const user = nostrUser();
+    const keeper = nostrKeeper(user.options);
+    const zoom = await keeper.write('x-other-zoom', 2);
+    expect(zoom.success ? '' : zoom.error.message).toContain('x-other-zoom');
+    expect((await keeper.writeAll?.({ theme: 'dark', 'x-other-zoom': 2 }))?.success).toBe(false);
+    const { allowed: _allowed, ...withoutAllowed } = user.options;
+    const unchecked = nostrKeeper(withoutAllowed);
+    expect((await unchecked.write('theme', 'dark')).success).toBe(false);
+    expect(user.relay).toHaveLength(0);
+    expect((await keeper.write('theme', 'dark')).success).toBe(true);
     expect(user.relay).toHaveLength(1);
   });
 

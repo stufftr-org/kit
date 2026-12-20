@@ -11,7 +11,8 @@
  * when the editor connects, written (shortly after) when it changes, through the user's choices
  * (`keepConsent`: asked before it first leaves this device). A target written only on request
  * (`nostr`) keeps changes on this device and shows "Use for all apps", which writes it there
- * (`shareKeptTheme`: the standard `theme` and `x-stufftr-theme`). Fires `str-theme-change`
+ * (`shareKeptTheme`: the standard `theme` and `x-stufftr-theme`, registered as shared settings
+ * when this module loads: `registerThemeSettings`). Fires `str-theme-change`
  * (`{ theme }`) on each change and when the kept theme was read back; `str-theme-keep-error`
  * (`{ error }`) when keeping failed. Parts: `container`, `actions`, `button`, `label`, `input`,
  * `hint`, `error`, `content`, `card` (the compact form's panel).
@@ -32,7 +33,7 @@ import {
   themeFonts,
   themeJson,
 } from '../themeEdit';
-import { readKeptTheme, shareKeptTheme } from '../themeKeep';
+import { readKeptTheme, registerThemeSettings, shareKeptTheme } from '../themeKeep';
 import { applyPageTheme, applyTheme } from './applyTheme';
 import './copy';
 import { ensureKeepPrompt } from './keepPrompt';
@@ -54,6 +55,10 @@ import {
 } from './themeEditorTemplates';
 
 export { DEFAULT_THEME_EDITOR_MESSAGES, type ThemeEditorMessages } from './themeEditorMessages';
+
+// The keys "Use for all apps" writes to the shared settings, registered when the editor loads
+registerThemeSettings();
+
 export type { ThemePreset } from './themeEditorTemplates';
 
 /** `detail` of `str-theme-change` */

@@ -363,6 +363,9 @@ The envelope records the version each type was written for:
   A step that's missing or fails leaves that element's props as written, drawn tolerantly, with a `component-migration` warning.
 - A manifest written for a newer version than the app's component (an older app) is drawn as written, tolerantly, with a `component-newer` warning at `/components/<type>`.
 - `extends` merges it per type, the child's version winning.
+- Republishing stamps the current versions, after a warning (Q32 on #698): when a manifest is opened in the manifest creator or the dashboard composer and it records an older version than the app's for a type it uses, the editor warns ("`StrStars` has changed since this manifest was written (version 1 → 2): check and test it before publishing."; `outdatedComponents` of `@stufftr/render`).
+  Publishing asks again while that type's elements are unchanged since the manifest was opened (`unchangedOutdated`), so the new stamp is a conscious choice.
+  Where the component registered migrations from the recorded version to the current one, a button beside the warning applies them to the text (`migrateComponent`): the props are rewritten and `components` records the current version; nothing is migrated in the text automatically.
 
 ## Component props
 

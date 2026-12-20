@@ -21,6 +21,14 @@ export { fetchManifestAt, loadManifestAt, registerManifestAt } from '@stufftr/re
 export { checkManifest } from '@stufftr/render/checkManifest';
 // By subpath, not the main entry: drawing loads none of the checking (Q24 on #698)
 export { loadForRender } from '@stufftr/render/load';
+// Components changed since a page was written: warnings and migrations in an editor (Q32 on #698)
+export {
+  canMigrateComponent,
+  migrateComponent,
+  type OutdatedComponent,
+  outdatedComponents,
+  unchangedOutdated,
+} from '@stufftr/render/outdatedComponents';
 // Keeping a page's state between visits (`persist`, #713)
 export { keepState, mergePersist, persistKey } from '@stufftr/render/persist';
 export {

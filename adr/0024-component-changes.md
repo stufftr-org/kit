@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-19
-- **Issues:** #698 (Q24; the envelope's `components`, 2026-12-20), #691, #715
+- **Issues:** #698 (Q24; the envelope's `components`, 2026-12-20; Q32), #691, #715
 - **Builds on:** [ADR-0023](0023-manifest-format-json-render.md) (the catalog from our contracts), ADR-0010 (components by registry id)
 
 ## Context
@@ -30,12 +30,17 @@ This is a proposal, not decided: Jan decides whether it is accepted.
    The safety checks still run when drawing, without Zod: the envelope loader's size, element and depth limits and its `pattern` checks, the read-only `/host`, the propagation breaker, actions only on submit or a press after consent, and unknown types shown as "can't be shown here".
 5. **Checking happens where a manifest is written:** the manifest creator, the dashboard composer and `checkManifest` check a spec fully against the catalog.
    Opening an old manifest in the creator shows what is outdated and offers the migration, so its author can publish a new version; deprecated props are marked in their contract and warn there.
+7. **Republishing stamps the current versions, after a warning** (Q32 on #698): republishing is the author's deliberate act, and they are responsible for testing it, so publishing records the current versions (3 above).
+   When a manifest is opened in the manifest creator or the dashboard composer and it records an older version than the app's for a type it uses (absent counts as 1), the editor warns, per type: "`StrStars` has changed since this manifest was written (version 1 → 2): check and test it before publishing." (`outdatedComponents` of `@stufftr/render`).
+   The same warning comes again before publishing while it is still true: the type is still recorded older, and the props of its elements are the same as when the manifest was opened (`unchangedOutdated`); the author then confirms, so the new stamp is a conscious choice.
+   Beside the warning, where a migration chain is registered from the recorded version to the current one (`canMigrateComponent`), a button applies it to the text (`migrateComponent`: that type's props rewritten and its version recorded); it is never applied automatically.
+   The strict check (`checkManifest`) already shows props that no longer fit the current contract.
 6. **Compatibility tests:** the 24 manifests converted in #698 and the events recorded from them (`tools/manifest-creator/tests/unit/manifestEvents.test.ts`) stay as tests.
    A later change to a component must still draw and publish them the same, or ship a migration that does.
 
 ## Consequences
 
-- Tolerant drawing, the compatibility tests, versioned contracts, the envelope's `components` and the migration lookup exist (#705); the registry stays empty until the first breaking change (a test runs a dummy component through a v1 → v2 → v3 chain).
+- Tolerant drawing, the compatibility tests, versioned contracts, the envelope's `components`, the migration lookup and the editors' warning, confirmation and "Migrate" button exist (#705); the registry stays empty until the first breaking change (a test runs a dummy component through a v1 → v2 → v3 chain).
 - `components` is in the envelope's schema: an older reader refuses envelopes that have it, which only happens once a component is above version 1.
 - In a child envelope, `components` applies per type to the merged spec: a parent's elements of a type the child records at another version are read at the child's version.
 - Components must defend themselves against wrong prop types, as they already must for values resolved from state.
