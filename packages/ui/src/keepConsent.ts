@@ -8,9 +8,10 @@
  *
  * The question is asked through the prompt a UI registers (`setKeepPrompt`; `@stufftr/ui/web`'s
  * `<str-keep-prompt>`). Without one, nothing leaves the device: values are kept in `local`.
- * A target nothing keeps in here falls back (`availableKeepTarget`): `space:community` to
- * `space:private` (the user's private space when sync runs), that one and any other to this device
- * (Q30 on #713). The settings all the user's apps share (`Keeper.shared`, evolustr's settings
+ * A target nothing keeps in here falls back (`availableKeepTarget`): `space:community` (or the
+ * group space the page runs in, `space:community:<id>`, when it isn't open here) to `space:private`
+ * (the user's private space when sync runs), that one and any other to this device (Q30 on #713).
+ * A community's question names its group ("members of <group> will see this"). The settings all the user's apps share (`Keeper.shared`, evolustr's settings
  * event) are never written with a page's values: only `shareKept`, a component's own button, writes
  * there, and only keys a component registered (`registerSharedSetting`, Q31 on #713).
  * Framework-free; storage is used only where there is one.
@@ -32,24 +33,42 @@ import {
 import { type SharedSetting, sharedSettingOf } from './sharedSettings';
 
 /**
+ * A community's values: kept in the group space the page runs in (`communityTarget`), else they
+ * fall back (`KEEP_FALLBACKS`)
+ */
+export const COMMUNITY_KEEPER = 'space:community';
+
+/**
+ * The target of one group space, by its id: `space:community:<id>` (`@stufftr/local/browser`
+ * registers one for each space the page opens with its keys)
+ */
+export const communityTarget = (spaceId: string): string => `${COMMUNITY_KEEPER}:${spaceId}`;
+
+/** `space:community` for any community's target (`space:community:<id>`), else the target */
+const familyOf = (target: string): string =>
+  target.startsWith(`${COMMUNITY_KEEPER}:`) ? COMMUNITY_KEEPER : target;
+
+/**
  * Where a target nothing keeps in here falls back to, tried in turn until one has a keeper; any
- * target not listed falls back to this device (`local`, always kept)
+ * target not listed falls back to this device (`local`, always kept). A community's target
+ * (`space:community:<id>`) falls back as `space:community`
  */
 export const KEEP_FALLBACKS: Readonly<Record<string, string>> = {
-  'space:community': 'space:private',
+  [COMMUNITY_KEEPER]: 'space:private',
 };
 
 /**
  * The target a value asked for `target` is kept in here: the target when it has a keeper, else its
- * fallback's (`KEEP_FALLBACKS`), else this device. E.g. `space:community` without a community: the
- * private space while sync runs (`startEvolustrSync` registers it), else this device
+ * fallback's (`KEEP_FALLBACKS`), else this device. E.g. `space:community` without a community
+ * (no `space:community:<id>` the page runs in, or its space isn't open here): the private space
+ * while sync runs (`startEvolustrSync` registers it), else this device
  */
 export function availableKeepTarget(target: string): string {
   let at = target;
   const seen = new Set<string>();
   while (!keeperOf(at) && !seen.has(at)) {
     seen.add(at);
-    at = KEEP_FALLBACKS[at] ?? LOCAL_KEEPER;
+    at = KEEP_FALLBACKS[familyOf(at)] ?? LOCAL_KEEPER;
   }
   return keeperOf(at) ? at : LOCAL_KEEPER;
 }
@@ -63,7 +82,7 @@ const REACH: Readonly<Record<string, KeepReach>> = {
 
 /** Who can read what `target` keeps: its keeper's `reach`, else by name; an app's own: `app` */
 export const keepReach = (target: string): KeepReach =>
-  keeperOf(target)?.reach ?? REACH[target] ?? 'app';
+  keeperOf(target)?.reach ?? REACH[familyOf(target)] ?? 'app';
 
 /** Asked the first time a value would be kept outside this device */
 export interface KeepConsentQuestion {
@@ -72,6 +91,8 @@ export interface KeepConsentQuestion {
   key: string;
   target: string;
   reach: KeepReach;
+  /** Whom it shares with: a community's group (its keeper's `group`) */
+  group?: string;
   /** What it is, for the user (e.g. "Your theme", a page's name) */
   label?: string;
   /** The shared settings it writes and what each holds ("Use for all apps" to `Keeper.shared`) */
@@ -125,6 +146,8 @@ export interface KeepChoice {
   target: string;
   keep: KeepAnswer;
   label?: string;
+  /** Whom it shares with, when they were asked: a community's group */
+  group?: string;
   /** When they chose (ms) */
   at: number;
 }
@@ -211,11 +234,13 @@ export function keepPlace(
   const asking = `${target}\n${key}`;
   const waiting = pending.get(asking);
   if (waiting) return waiting;
+  const group = keeperOf(target)?.group;
   const question: KeepConsentQuestion = {
     kind: 'consent',
     key,
     target,
     reach: keepReach(target),
+    ...(group ? { group } : {}),
     ...(options.label ? { label: options.label } : {}),
     ...(options.settings?.length ? { settings: options.settings } : {}),
   };
@@ -228,7 +253,14 @@ export function keepPlace(
       const label = options.label;
       saveChoices({
         ...readChoices(),
-        [key]: { key, target, keep: answer, ...(label ? { label } : {}), at: Date.now() },
+        [key]: {
+          key,
+          target,
+          keep: answer,
+          ...(label ? { label } : {}),
+          ...(group ? { group } : {}),
+          at: Date.now(),
+        },
       });
       return answer === 'device' ? LOCAL_KEEPER : target;
     })

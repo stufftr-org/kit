@@ -31,7 +31,9 @@ export {
 export {
   askKeep,
   availableKeepTarget,
+  COMMUNITY_KEEPER,
   clearKeepChoices,
+  communityTarget,
   hasKeepPrompt,
   KEEP_CHOICES_KEY,
   KEEP_FALLBACKS,

@@ -4,6 +4,14 @@
  */
 
 export {
+  type CommunityKeeperOptions,
+  communityKeeper,
+  KEPT_VALUE_KIND,
+  type KeptValueTemplate,
+  keptValueTag,
+  spaceKeySigner,
+} from './private/communityKeeper';
+export {
   type GroupRows,
   type GroupStore,
   type GroupStoreOptions,
@@ -15,6 +23,7 @@ export {
   deriveKey,
   type GenerationKeys,
   type GenerationSecret,
+  generationKey,
   generationKeys,
   isGenerationSecret,
   type KeyRing,

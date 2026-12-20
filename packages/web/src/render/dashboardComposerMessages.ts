@@ -80,11 +80,9 @@ const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
   'removed-in-use': (i) => `“${i.detail}” is removed, but the page still uses it`,
   rule: (i) => `A rule uses “${i.detail}”, which isn’t a supported operator`,
   'persist-fallback': (i) =>
-    `${
-      i.detail === 'space:community'
-        ? 'Community spaces aren’t supported yet'
-        : `“${i.detail}” isn’t available here`
-    }: kept in your private space or on this device`,
+    i.detail === 'space:community'
+      ? 'Kept in the group space the page runs in (the host names it); where it runs without one, in your private space or on this device'
+      : `“${i.detail}” isn’t available here: kept in your private space or on this device`,
   'persist-nostr': () =>
     'A page’s values aren’t kept in the settings all your apps share: those are harmless preferences, written only by a component’s own button (“Use for all apps”)',
   'component-newer': (i) =>

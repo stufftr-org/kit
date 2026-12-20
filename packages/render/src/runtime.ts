@@ -5,7 +5,7 @@
  * elements on top of it; another renderer could too.
  *
  * The host's context is read-only state under `/host` (`mode`, `user`, `signedIn`, `screen`,
- * `event`): only the app sets it (`setHost`); a spec's actions and bindings can't write there.
+ * `event`, `space`): only the app sets it (`setHost`); a spec's actions and bindings can't write there.
  * Actions other than the built-in ones (`publish`, registered actions) run only from a gesture
  * (`submit`, `press`), never from `change` or other events.
  */
@@ -58,6 +58,11 @@ export interface HostState {
    * version), ids and `i` values, what posts linking it link (`hostEventOf` of `@stufftr/posts`)
    */
   event?: { address?: string; id?: string; links?: string[] };
+  /**
+   * The group space the page runs in: what it keeps in `space:community` goes there (`persist`,
+   * #713). Without one, such values fall back to the user's private space or this device
+   */
+  space?: { id: string; name: string };
   [key: string]: unknown;
 }
 

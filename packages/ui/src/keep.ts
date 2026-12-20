@@ -3,7 +3,7 @@
  * Nostr, … (#713). A target (`local`, `space:private`, `nostr`, an app's own name) is a keeper,
  * `{ read, write }` by key, registered by whoever can reach that place: `local` (this browser's
  * storage) is built in; packages above `@stufftr/ui` register the others (`@stufftr/local/browser`
- * registers `space:private` and `nostr`). Components that keep something (`<str-theme-editor>`'s
+ * registers `space:private`, `nostr` and each group space as `space:community:<id>`). Components that keep something (`<str-theme-editor>`'s
  * `keep`) only name the target; the app or the manifest picks it, and the user has the final say
  * (`keepConsent`: nothing is kept outside this device before they agreed).
  *
@@ -43,6 +43,11 @@ export interface Keeper {
   shared?: boolean;
   /** Who can read it; default by its target's name (`keepReach`) */
   reach?: KeepReach;
+  /**
+   * Whom it shares with, for the user: the name of a community's group, as the question before
+   * the first write says ("members of <group> will see this")
+   */
+  group?: string;
 }
 
 /** The target that is this device's storage, built in */

@@ -141,7 +141,8 @@ The synced side is any store (`/evolustr`: an Evolu database through evolustr).
 ## Keepers
 
 Where `@stufftr/ui`'s components keep a value (`<str-theme-editor keep="…">`, a dashboard's `persist` but never in `nostr`, [#713](https://github.com/stufftr-org/kit/issues/713)) is a target name with a keeper, `{ read(key), write(key, value) }`, async, returning a `Result` (`ValueKeeper`, the shape of `@stufftr/ui`'s `Keeper`).
-This package makes the two it can reach; `/browser` registers them (`@stufftr/ui`'s `registerKeeper`), so the main entry stays free of `@stufftr/ui`.
+This package makes the ones it can reach; `/browser` registers them (`@stufftr/ui`'s `registerKeeper`), so the main entry stays free of `@stufftr/ui`.
+The keeper of a group space (`space:community`) is in [`/private`](#private-spaces).
 Components write through the user's choices (`@stufftr/ui`'s `writeKeptValue`): nothing goes to either before the user agreed.
 Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
 
@@ -213,7 +214,8 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
 `@stufftr/local/private` has no UI.
 `groupSpace` of [`@stufftr/chat`](../chat/README.md#private-posts-of-a-group) opens a Marmot group's space in one call.
 
-- `addSpace({ id, name, store, readonly? })` makes a store a place to publish to and read from; `spaces()`, `onSpacesChange`, `spaceOf(eventId)`.
+- `addSpace({ id, name, store, readonly?, keys? })` makes a store a place to publish to and read from; `spaces()`, `onSpacesChange`, `spaceOf(eventId)`.
+  With its `keys` (`groupSpace` of `@stufftr/chat` passes them), pages that run in it keep their `space:community` values there (below).
 - `publishToSpace(space, publish)` runs any publish.
   Everything it signs, plugins' events included, gets the `-` tag (NIP-70) and goes to the space, nothing to relays.
   Not in test mode.
@@ -226,6 +228,13 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
   Rows may have `synced()`: whether a relay has everything.
   `readonly` is a setting of this device: whoever has the keys could write.
 - `wrapEvent(event, keys)`, `unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](../../NOSTR_CONVENTIONS.md#private-spaces)).
+- `communityKeeper({ store, sign, group?, now? })`: a [keeper](#keepers) in a group space, for a page's `space:community` values ([#713](https://github.com/stufftr-org/kit/issues/713), [ADR-0025](../../adr/0025-keeping-values.md)).
+  Each key (`<page>#<pointer>`) is one row of the space: a kind 30078 event (`KEPT_VALUE_KIND`) with the `-` tag and `["d", "stufftr.kept:<key>"]` (`keptValueTag`), the value as JSON, wrapped like everything in the space.
+  Reading takes the newest; a write is dated after it, also within one second, so the newest write wins, whoever wrote it, as Evolu merges rows.
+  Shared state isn't a collaborative editor: when two members change a value at once, one change is lost.
+  `sign` is `spaceKeySigner(keys)`: a key derived from the space's current generation (`generationKey(secret, purpose)`), the same for every member, so there is one row per page and pointer and the user's signer isn't asked; without a key yet, a write fails as a result.
+  Someone removed from the group doesn't get the next generation's key, so they stop seeing new values; the values they already had stay with them.
+  `reach: 'community'`, `group` the space's name.
 
 ### `/evolu`
 
@@ -331,6 +340,8 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 - [Keepers](#keepers) in `@stufftr/ui`'s registry: `registerSettingsKeeper(store, target = 'space:private', prefix = '')` (`startEvolustrSync()` registers its `settings` so, with the prefix `kept:`), `registerNostrKeeper(options?, target = 'nostr')` (evolustr's shared settings; default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`; it always writes only keys registered with `@stufftr/ui`'s `registerSharedSetting`, passing `isSharedSetting` as `allowed`).
   Each returns the function that takes it out again.
   `PRIVATE_SPACE_KEEPER`, `NOSTR_KEEPER`: the targets' names.
+- `ensureCommunityKeepers()`: registers a `communityKeeper` as `space:community:<id>` (`@stufftr/ui`'s `communityTarget`) for every group space the page opens with its keys (`addSpace`), not read-only, as they come and go, named by the space's `name`; once per page (`@stufftr/web`'s keeping calls it).
+  `registerCommunityKeeper(space)` registers one space's yourself and returns the function that takes it out.
 
 ## `/web`
 

@@ -1,6 +1,7 @@
 /**
  * User-facing text of `<str-keep-prompt>` and `<str-kept-data>`, with English defaults apps can
- * override (`messages`): where a value would be kept and who can read it, by `KeepReach`.
+ * override (`messages`): where a value would be kept and who can read it, by `KeepReach` (a
+ * community's by its group's name).
  */
 
 import type { KeepReach } from '../keep';
@@ -10,8 +11,8 @@ export interface KeepPromptMessages {
   heading: string;
   /** What is kept, when the component names nothing */
   something: string;
-  /** Where `what` would go and who could read it */
-  where: Record<KeepReach, (what: string) => string>;
+  /** Where `what` would go and who could read it; `group`: a community's group, when named */
+  where: Record<KeepReach, (what: string, group?: string) => string>;
   /** What the shared settings it writes hold ("Use for all apps"), each setting's description */
   settings: (descriptions: string[]) => string;
   keepThere: string;
@@ -29,8 +30,10 @@ export const DEFAULT_KEEP_PROMPT_MESSAGES: KeepPromptMessages = {
     device: (what) => `${what} stays on this device.`,
     devices: (what) =>
       `${what} would be kept in your private space and synced between your devices. Only you can read it.`,
-    community: (what) =>
-      `${what} would be shared with the members of a community, and they can read it.`,
+    community: (what, group) =>
+      group
+        ? `${what} would be kept in the group space of ${group}. Members of ${group} will see this.`
+        : `${what} would be shared with the members of a community, and they can read it.`,
     apps: (what) =>
       `${what} would be kept in your settings on Nostr, encrypted to you. Any app you let decrypt your data can read it, so keep only harmless preferences there.`,
     app: (what) => `${what} would be sent to this app's own storage, and the app can read it.`,
@@ -52,6 +55,8 @@ export interface KeptDataMessages {
   empty: string;
   /** Where each entry is kept while its switch is on */
   place: Record<KeepReach, string>;
+  /** Where a community's entry is kept, naming its group */
+  sharedWith: (group: string) => string;
   /** What an entry is, when it has no label */
   unnamed: (key: string) => string;
 }
@@ -66,5 +71,6 @@ export const DEFAULT_KEPT_DATA_MESSAGES: KeptDataMessages = {
     apps: 'In your settings for all apps (Nostr)',
     app: "In the app's own storage",
   },
+  sharedWith: (group) => `Shared with the members of ${group}`,
   unnamed: (key) => key,
 };

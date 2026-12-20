@@ -5,6 +5,7 @@ import {
   mergePersist,
   PERSIST_DELAY_MS,
   type PersistKeeping,
+  pageKeepTarget,
   persistKey,
 } from './persist';
 import { createRuntime } from './runtime';
@@ -133,5 +134,28 @@ describe('mergePersist', () => {
     stop();
     expect(reads).toEqual(['local']);
     expect(writes).toEqual(['local']);
+  });
+
+  it('keeps space:community in the group space the host names (/host/space; #713)', async () => {
+    const space = { id: 'group-1', name: 'Jazz club' };
+    expect(pageKeepTarget('space:community', { space })).toBe('space:community:group-1');
+    expect(pageKeepTarget('space:community', {})).toBe('space:community');
+    expect(pageKeepTarget('space:private', { space })).toBe('space:private');
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec, { host: { space } });
+    const { keeping, writes } = memoryKeeping({ 'space:community:group-1 p#/genre': 'swing' });
+    const stop = keepState(runtime, {
+      persist: { '/genre': 'space:community' },
+      page: 'p',
+      keeping,
+    });
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('swing');
+    runtime.set('/genre', 'bebop');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    stop();
+    expect(writes.map(([target, key, value]) => [target, key, value])).toEqual([
+      ['space:community:group-1', 'p#/genre', 'bebop'],
+    ]);
   });
 });

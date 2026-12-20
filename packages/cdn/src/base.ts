@@ -124,9 +124,11 @@ export {
 export {
   browserOutbox,
   connectionConditions,
+  ensureCommunityKeepers,
   ensureOutboxRunner,
   indexedDbStorage,
   localStorageSettings,
+  registerCommunityKeeper,
   registerNostrKeeper,
   registerOutboxJobs,
   registerSettingsKeeper,
@@ -361,6 +363,7 @@ export {
 // Design system (@stufftr/ui): tokens, primitives, themes, the app's locale and style overrides
 export {
   clearStyles,
+  communityTarget,
   designSystems,
   getLocale,
   iconSvg,

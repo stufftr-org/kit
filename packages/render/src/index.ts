@@ -154,10 +154,12 @@ export {
   propsForm,
 } from './propsForm';
 export {
+  COMMUNITY_PERSIST_TARGET,
   type KeepStateOptions,
   keepState,
   mergePersist,
   PERSIST_DELAY_MS,
   type PersistKeeping,
+  pageKeepTarget,
   persistKey,
 } from './persist';

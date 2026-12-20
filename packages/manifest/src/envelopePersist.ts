@@ -8,9 +8,11 @@
  *
  * - `local`: this device's storage;
  * - `space:private`: the user's private space (synced between their devices, when they sync);
- * - `space:community`: a community's space. Where there is none (none is supported yet; later, a
- *   page run without a community), the value falls back to the user's private space while sync
- *   runs, else this device, with a warning (`persist-fallback`; Q30 on #713).
+ * - `space:community`: the group space the page runs in, as the host names it (`/host/space`) or
+ *   the app's `persist` (`space:community:<id>`): one value per page and pointer that every member
+ *   reads, the newest write winning (shared state, not a collaborative editor). Where the page
+ *   runs without one, the value falls back to the user's private space while sync runs, else this
+ *   device; the loader warns that it may (`persist-fallback`; Q30 on #713).
  *
  * `nostr` isn't a target (Q30): the settings all the user's apps share (evolustr's settings event)
  * are for harmless preferences, written only by components with their own explicit button ("Use
@@ -30,8 +32,9 @@ import type { ManifestIssue } from './loader';
 export const PERSIST_TARGETS = ['local', 'space:private', 'space:community'] as const;
 
 /**
- * Targets of the format that apps don't keep in yet: the value falls back (the user's private
- * space while sync runs, else this device; `@stufftr/ui`'s `availableKeepTarget`), with a warning
+ * Targets of the format that may fall back where the page runs: `space:community` without a group
+ * space (the user's private space while sync runs, else this device; `@stufftr/ui`'s
+ * `availableKeepTarget`), with a warning
  */
 export const FALLBACK_PERSIST_TARGETS: readonly string[] = ['space:community'];
 

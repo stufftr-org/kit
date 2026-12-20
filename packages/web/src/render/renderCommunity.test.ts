@@ -1,0 +1,157 @@
+// @vitest-environment happy-dom
+
+import { fail, ok } from '@stufftr/local';
+import {
+  addSpace,
+  communityKeeper,
+  type GenerationSecret,
+  groupStore,
+  memoryRows,
+  type SpaceKeyProvider,
+  spaceKeySigner,
+} from '@stufftr/local/private';
+import type { RenderComponent } from '@stufftr/render/components';
+import { loadForRender } from '@stufftr/render/load';
+import type { Spec } from '@stufftr/render/specTypes';
+import type { SignedEvent } from '@stufftr/signer';
+import {
+  clearKeepChoices,
+  type Keeper,
+  type KeepQuestion,
+  registerKeeper,
+  setKeepPrompt,
+} from '@stufftr/ui';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import './renderElement';
+import type { StrRender } from './renderElement';
+
+const box: RenderComponent = {
+  type: 'StrBox',
+  tagName: () => 'test-community-box',
+  props: [],
+  slots: ['default'],
+  events: {},
+};
+customElements.define('test-community-box', class extends HTMLElement {});
+
+const spec = {
+  root: 'page',
+  elements: { page: { type: 'StrBox', props: {} } },
+  state: { genre: 'jazz' },
+} as unknown as Spec;
+
+const stops: (() => void)[] = [];
+afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
+  document.body.replaceChildren();
+  clearKeepChoices();
+  localStorage.clear();
+  vi.useRealTimers();
+});
+
+/** A test group's keys: one generation every member has */
+const keys: SpaceKeyProvider = {
+  ring: () => [
+    { generation: 1, secret: 'c'.repeat(64), createdAt: 1, id: 'c' } as GenerationSecret,
+  ],
+  canRotate: () => false,
+  rotate: async () => fail('no'),
+  request: async () => ok(undefined),
+  subscribe: () => () => {},
+};
+
+/** Answers every question with `answer`, recording them */
+function prompt(answer: 'target' | 'device') {
+  const asked: KeepQuestion[] = [];
+  stops.push(
+    setKeepPrompt(async (question) => {
+      asked.push(question);
+      return answer;
+    })
+  );
+  return asked;
+}
+
+async function render(setup: (el: StrRender) => void) {
+  const el = document.createElement('str-render');
+  el.components = (type) => (type === 'StrBox' ? box : undefined);
+  el.spec = spec;
+  setup(el);
+  document.body.append(el);
+  await el.updateComplete;
+  return el;
+}
+
+describe('space:community (#713)', () => {
+  it('keeps the value in the group space the host names, where another member reads it', async () => {
+    const rows = new Map<string, Map<string, SignedEvent>>();
+    // This page's member opened the group's space with its keys
+    const store = groupStore({ name: 'group-1', keys, open: memoryRows(rows) });
+    stops.push(addSpace({ id: 'group-1', name: 'Jazz club', store, keys }), store.stop);
+    const asked = prompt('target');
+    vi.useFakeTimers();
+    const el = await render((el) => {
+      el.host = { space: { id: 'group-1', name: 'Jazz club' } };
+      el.persist = { '/genre': 'space:community' };
+      el.keepPage = { key: 'genres', name: 'Genres' };
+    });
+    el.runtime?.set('/genre', 'bebop');
+    await vi.advanceTimersByTimeAsync(500);
+    vi.useRealTimers();
+    expect(asked[0]).toMatchObject({
+      kind: 'consent',
+      target: 'space:community:group-1',
+      reach: 'community',
+      group: 'Jazz club',
+    });
+
+    // Another member, with their own copy of the rows' store
+    const theirs = groupStore({ name: 'theirs', keys, open: memoryRows(rows) });
+    stops.push(theirs.stop);
+    const sign = spaceKeySigner(keys);
+    const other = communityKeeper({ store: theirs, sign });
+    await vi.waitFor(async () =>
+      expect(await other.read('genres#/genre')).toEqual({ success: true, data: 'bebop' })
+    );
+    // What they keep comes back on this member's next visit
+    expect((await other.write('genres#/genre', 'swing')).success).toBe(true);
+    const again = await render((el) => {
+      el.host = { space: { id: 'group-1', name: 'Jazz club' } };
+      el.persist = { '/genre': 'space:community' };
+      el.keepPage = { key: 'genres', name: 'Genres' };
+    });
+    await vi.waitFor(() => expect(again.runtime?.store.get('/genre')).toBe('swing'));
+  });
+
+  it('without a group, falls back to the private space, with the loader’s warning', async () => {
+    const loaded = await loadForRender({
+      id: 'genres',
+      version: '0.1.0',
+      persist: { '/genre': 'space:community' },
+      body: [{ format: 'json-render@0.24', spec }],
+    });
+    expect(loaded.issues).toContainEqual(
+      expect.objectContaining({ code: 'persist-fallback', severity: 'warning' })
+    );
+    const values = new Map<string, unknown>();
+    const privateSpace: Keeper = {
+      read: async (key) => ({ success: true, data: values.get(key) }),
+      write: async (key, value) => {
+        values.set(key, value);
+        return { success: true, data: undefined };
+      },
+    };
+    stops.push(registerKeeper('space:private', privateSpace));
+    const asked = prompt('target');
+    vi.useFakeTimers();
+    const el = await render((el) => {
+      el.persist = loaded.persist ?? {};
+      el.keepPage = { key: 'genres', name: 'Genres' };
+    });
+    el.runtime?.set('/genre', 'bebop');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(asked[0]).toMatchObject({ target: 'space:private', reach: 'devices' });
+    expect(asked[0]).not.toHaveProperty('group');
+    expect(values.get('genres#/genre')).toBe('bebop');
+  });
+});

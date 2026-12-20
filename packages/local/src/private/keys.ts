@@ -73,12 +73,18 @@ export const isGenerationSecret = (value: unknown): value is GenerationSecret =>
   );
 };
 
+/** One of a generation's keys, for `purpose`; another generation's is never the same */
+export const generationKey = (
+  { generation, secret }: Pick<GenerationSecret, 'generation' | 'secret'>,
+  purpose: string
+): Promise<Uint8Array<ArrayBuffer>> => deriveKey(toBytes(secret), `${generation}/${purpose}`);
+
 /** A generation's keys. Another generation never has the same ones, even with the same secret. */
-export async function generationKeys({
-  generation,
-  secret,
-}: Pick<GenerationSecret, 'generation' | 'secret'>): Promise<GenerationKeys> {
-  const derive = (purpose: string) => deriveKey(toBytes(secret), `${generation}/${purpose}`);
+export async function generationKeys(
+  given: Pick<GenerationSecret, 'generation' | 'secret'>
+): Promise<GenerationKeys> {
+  const { generation } = given;
+  const derive = (purpose: string) => generationKey(given, purpose);
   const [contentKey, wrapperKey, ownerSecret] = await Promise.all([
     derive('content'),
     derive('wrapper'),

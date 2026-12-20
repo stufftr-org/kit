@@ -156,9 +156,10 @@ Version 1:
 - **The event** is a normal signed one with the `-` tag (NIP-70), so relays refuse it if it gets out.
 - **Its wrapper** is a kind 30078 event signed with a key of the space, with one tag: `["d", "stufftr/private/<hex>"]`, the first 16 bytes of an HMAC-SHA256 (content key) of the event's id, or of `kind:pubkey:d` if it's replaceable.
   Content: `{"v":1,"g":<generation>,"c":<NIP-44 payload of the event's JSON>}`.
-- **Keys**, each generation from one 32-byte secret: HKDF-SHA256 without salt, info `stufftr/private/v1/<generation>/` and `content`, `wrapper` or `owner`.
+- **Keys**, each generation from one 32-byte secret: HKDF-SHA256 without salt, info `stufftr/private/v1/<generation>/` and `content`, `wrapper`, `owner` or `kept`.
   Test vectors: `packages/local/src/private/private.test.ts`.
   Before the rename (#648) the d-tag prefix and the info started with `nostr-post/`; those keys and wrappers aren't read anymore.
+- **A page's kept value** (`space:community`, #713) is such an event: kind 30078, `["d", "stufftr.kept:<page>#<pointer>"]`, the `-` tag, the value as JSON in `content`, signed with the generation's `kept` key (the same for every member, so there is one per page and pointer); the newest `created_at` wins.
 
 ## Chat messages
 

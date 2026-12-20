@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-19
-- **Issues:** #713 (Q28, Q29, Q30, Q31), #698 (Q27)
+- **Issues:** #713 (Q28, Q29, Q30, Q31, `space:community` of 2026-12-21), #698 (Q27)
 
 ## Context
 
@@ -14,7 +14,7 @@ Keeping is the reader's data: nothing may leave their device without them knowin
 ## Decision
 
 This is a proposal, not decided: Jan decides whether it is accepted.
-Q28, Q29 and Q30 on #713 answered where a manifest declares it, who decides, what the `nostr` and `space:private` targets are, and what becomes of `space:community` and `nostr` in `persist`; this records how it was built.
+Q28, Q29 and Q30 on #713 answered where a manifest declares it, who decides, what the `nostr` and `space:private` targets are, and what becomes of `space:community` and `nostr` in `persist`, and Jan's comment of 2026-12-21 what `space:community` is; this records how it was built.
 
 1. **Targets are names, keepers are registered.**
    `@stufftr/ui`'s main entry holds a registry of keepers, `{ read(key), write(key, value) }`, async, returning results shaped like `@stufftr/core`'s `Result` (`registerKeeper`, `readKept`, `writeKept`), optionally `writeAll` (several keys in one write), `explicit` (written only on the user's explicit action), `shared` (the settings all the user's apps share) and `reach` (who can read it).
@@ -48,10 +48,21 @@ Q28, Q29 and Q30 on #713 answered where a manifest declares it, who decides, wha
 6. **`space:private` is the evolustr sync's settings store** (the `strSetting` table, a row per setting, `kept:<key>`), in a built-in sync part "Kept settings", on by default and listed in `<str-post-sync>` so the user can turn it off (Q29).
    While sync isn't active it falls back to this device; when sync becomes active and some wait there, the user is asked once whether they move (their answer is the part's choice).
    Evolustr's own app settings (`evolustrMeta`, key `appSettings`) are not used: they are one document in one row, meant for app overrides of the shared settings (standard and `x-` keys only), written from a copy read when the database opens (a change on another device in between is overwritten), only available while unlocked, and not separately switchable in the sync settings.
-7. **A target falls back where nothing keeps in it** (Q30): `space:community` is in the format, but no community space is supported yet, and later a page may run where there is no community.
-   One resolve step maps the requested target to an available one (`availableKeepTarget` in `@stufftr/ui`, the table `KEEP_FALLBACKS`): `space:community` → `space:private` when it has a keeper (the evolustr sync registers one; while sync isn't active it keeps on this device, as 6 says) → this device; any target without a keeper falls back to this device.
+7. **A target falls back where nothing keeps in it** (Q30): a page may run where there is no community (a config without one), or its group space isn't open here.
+   One resolve step maps the requested target to an available one (`availableKeepTarget` in `@stufftr/ui`, the table `KEEP_FALLBACKS`): `space:community` (and any `space:community:<id>`) → `space:private` when it has a keeper (the evolustr sync registers one; while sync isn't active it keeps on this device, as 6 says) → this device; any target without a keeper falls back to this device.
    The user is asked about the target the value really goes to.
-   The loader warns (`persist-fallback`, a `warning`; "community spaces aren't supported yet: kept in your private space / on this device") and keeps the entry, so a later community keeper takes it without a manifest change.
+   The loader warns that a `space:community` entry may fall back (`persist-fallback`, a `warning`) and keeps the entry; it can't know where the page will run.
+8. **`space:community` is the group space the page runs in** (#713, 2026-12-21), without Concord: `@stufftr/local`'s group spaces (`groupStore` with a `SpaceKeyProvider`, synced between members through Evolu, `addSpace`), whose key comes from the group's transport (a Marmot group's through `@stufftr/chat`'s `groupSpace` now; later a NIP-17 group, a Concord community).
+   - **Which community:** the host names it, read-only like the rest of `/host`: `/host/space`, the space's `id` and `name`.
+     `keepState` (`@stufftr/render`) turns `space:community` into `space:community:<id>` there (`pageKeepTarget`); the app's `persist` may name `space:community:<id>` itself.
+     Without one, 7's fallback applies.
+   - **Keeping:** `communityKeeper` (`@stufftr/local/private`) writes each value as one row of the space, by `<page>#<pointer>`: a kind 30078 event with the `-` tag and `d` `stufftr.kept:<key>`, wrapped and encrypted with the group's keys like everything in the space, and reads the newest back.
+     It is signed with a key derived from the group's current generation (`spaceKeySigner`), not a member's, so the row is the same for every member and the user's signer isn't asked on each change.
+     `@stufftr/local/browser` registers one per space the page opens with its keys (`Space.keys`; `ensureCommunityKeepers`, which `@stufftr/web`'s keeping calls), as `space:community:<id>`, with the group's name as the keeper's `group`.
+   - **Consent:** as 4, the first write asks, naming the group ("Members of <group> will see this", the question's `group`), with "Only on this device" as the alternative; the choice keeps the group's name, and `<str-kept-data>` shows it.
+   - **Conflicts:** one value per page and pointer; the newest write wins, as Evolu merges rows (a write is dated after the newest one there, also within one second).
+     Shared state isn't a collaborative editor: when two members change a value at once, one change is lost.
+   - **Removal from a group:** someone removed doesn't get the next generation's key, so they stop seeing new values; the values they already had stay with them.
 
 ## Consequences
 
@@ -60,4 +71,5 @@ Q28, Q29 and Q30 on #713 answered where a manifest declares it, who decides, wha
 - The evolustr settings event is shared with other apps: our keys there (`x-stufftr-theme`) are on relays once the user shares them, so renaming them later means reading both.
 - A component that wants a new shared setting registers it with a description, which is reviewed with its code; an app that calls `nostrKeeper` itself without `allowed` can't write at all.
 - A manifest with `"nostr"` in `persist` (possible before Q30) still loads: that entry is left out with an issue, and the state stays in the page.
-- Still open (#713): consent and conflicts for `space:community` once it has a keeper, limits (size, count).
+- A `space:community` row doesn't say which member wrote it (it is signed with the group's key); a member who has the key can overwrite any value of the group's pages.
+- Still open (#713): limits (size, count).

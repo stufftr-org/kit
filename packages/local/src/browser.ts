@@ -1,10 +1,12 @@
 /**
  * @stufftr/local/browser - The outbox and the device in the browser, without UI (no Lit, no
  * elements): the page's outbox and its runner, IndexedDB storage, what the connection allows, and
- * what runs in this page, and the keepers of `space:private` and `nostr` (`@stufftr/ui`'s
- * `registerKeeper`). For any UI: the `/web` elements, React, an app's own.
+ * what runs in this page, and the keepers of `space:private`, `nostr` and the group spaces of
+ * `space:community` (`@stufftr/ui`'s `registerKeeper`). For any UI: the `/web` elements, React, an
+ * app's own.
  */
 
+export { ensureCommunityKeepers, registerCommunityKeeper } from './browser/communityKeepers';
 export { connectionConditions, mayDownload } from './browser/connection';
 export { deviceId, notifyOutboxChanged, OUTBOX_CHANGED_EVENT } from './browser/device';
 export { indexedDbStorage, requestPersistentStorage } from './browser/indexedDb';

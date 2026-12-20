@@ -33,6 +33,8 @@ export interface ValueKeeper {
   shared?: boolean;
   /** Who can read it (`@stufftr/ui`'s `KeepReach`) */
   reach?: 'device' | 'devices' | 'community' | 'apps' | 'app';
+  /** Whom it shares with, for the user: a group's name (`@stufftr/ui`'s `Keeper.group`) */
+  group?: string;
 }
 
 const failed = (error: unknown): Result<never> =>

@@ -111,7 +111,7 @@ await space.start(); // an admin makes the first keys, others ask for them
 ```
 
 `<str-chat>` does this from its menu (see below); call it yourself for your own UI.
-Composers then offer the space as a destination.
+Composers then offer the space as a destination, and pages run in it (`<str-dashboard>`'s `host: { space: { id: conversation.id, name: 'Our group' } }`) keep their `space:community` values there, for its members ([keepers](../local/README.md#private-spaces)).
 Keys travel in the group's own messages (`groupKeys`).
 When someone leaves, an admin's app makes new ones and moves the posts.
 See [private spaces](../local/README.md#private-spaces).

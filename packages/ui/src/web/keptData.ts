@@ -22,6 +22,12 @@ import { strStyles } from './styles';
 
 export { DEFAULT_KEPT_DATA_MESSAGES, type KeptDataMessages } from './keepPromptMessages';
 
+/** Where an entry is kept while its switch is on: a community's by its group */
+const placeOf = (choice: KeepChoice, m: KeptDataMessages): string =>
+  choice.group && keepReach(choice.target) === 'community'
+    ? m.sharedWith(choice.group)
+    : m.place[keepReach(choice.target)];
+
 @customElement('str-kept-data')
 export class StrKeptData extends StrElement {
   static override styles = [...strStyles, keptDataStyles];
@@ -72,7 +78,7 @@ export class StrKeptData extends StrElement {
                     void this._switch(choice, (e.target as HTMLInputElement).checked)}
                 /><span
                   >${choice.label ?? m.unnamed(choice.key)}
-                  <span class="place" part="hint">${m.place[keepReach(choice.target)]}</span></span
+                  <span class="place" part="hint">${placeOf(choice, m)}</span></span
                 ></label
               >`
             )

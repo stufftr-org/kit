@@ -229,7 +229,7 @@ An empty `()` is dropped and extra spaces collapse (`@stufftr/manifest/template`
 A template written as a plain string, or without `mode`, is rejected.
 
 **State.** Each `StrPost` has a state of its own; its fields bind to it by id, at `/post/<id>` (no `value` binding is written).
-`/host` is the host app's context, read-only: `mode` (`compose`, `edit` or `view`), `user` (`pubkey`), `signedIn`, `screen` (`width`, `height`), `event` (on an entity page, the post viewed: its `address`, `id` and `links`), `lockFilters`.
+`/host` is the host app's context, read-only: `mode` (`compose`, `edit` or `view`), `user` (`pubkey`), `signedIn`, `screen` (`width`, `height`), `event` (on an entity page, the post viewed: its `address`, `id` and `links`), `space` (the group space the page runs in: its `id` and `name`; where [`space:community`](#keeping-state-persist) values are kept), `lockFilters`.
 
 **Publishing** is the `publish` action, which `StrPost` runs on submit unless its `on.submit` names another.
 It checks the fields' schemas, `required` and the rules, maps the values with `mapTo` and `attachTo`, checks the `output` and the kinds allowlist, runs the declared actions, and asks the signer.
@@ -1044,12 +1044,17 @@ A reader's state (a filter, a selection, a theme) lives in the page, unless the 
 | ------ | ----- | --------------- |
 | `local` | This device's storage (`stufftr:kept:<key>`) | Only this device |
 | `space:private` | The user's private space (`@stufftr/local`'s sync): on this device while sync isn't active, synced between their devices while it is and its "Kept settings" are on | Only the user, on their devices |
-| `space:community` | A community's space. None is supported yet, and a page may later run where there is no community: then it falls back to the user's private space while sync runs, else this device, with a `persist-fallback` warning ("community spaces aren't supported yet: kept in your private space / on this device") | Its members (once supported); else as where it falls back |
+| `space:community` | The group space the page runs in: the one the host names (`/host/space`, its `id` and `name`), or the app's own (`space:community:<space id>` in its `persist`). One row per page and pointer, synced between the members (`@stufftr/local`'s group spaces, e.g. a Marmot group's through `@stufftr/chat`'s `groupSpace`). Where the page runs without one, or that space isn't open here, it falls back to the user's private space while sync runs, else this device; the loader warns that it may (`persist-fallback`) | The group's members; else as where it falls back |
 
 - `nostr` is not a target (Q30 on #713): the settings all the user's apps share on Nostr (evolustr's settings event) are for harmless preferences, written only by components with their own button ("Use for all apps" of the theme editor), never with a page's values.
   An entry naming it is left out with a `persist-nostr` issue, and the state stays in the page.
 - A target nothing keeps in where the page runs falls back in one step (`availableKeepTarget` of `@stufftr/ui`): `space:community` to `space:private` when the app syncs (`startEvolustrSync`), then to this device; any other to this device.
   The user is asked about where it really goes.
+- **Shared state isn't a collaborative editor.**
+  A `space:community` value is one value per page and pointer: the newest write wins, as Evolu merges rows, so when two members change it at once, one change is lost.
+  Keep there what a group shares as a setting (a filter, a selection, a theme), not text several people edit together.
+- **Leaving a group:** someone removed from it (e.g. from a Marmot group) doesn't get the group's next key, so they stop seeing new values; the values they already had stay with them.
+- The first `space:community` write asks the user, naming the group ("Members of <group> will see this"), with "Only on this device" as the alternative.
 
 - It is in the envelope, not the spec: the spec is json-render's, and a key of ours there could clash with a later one of theirs; pointers also fit other body formats.
 - A pointer must be a JSON Pointer to a value in the body's state, not into `/host` (read-only, the host's) nor a post's field values (`/post…`: a post keeps them by publishing, its drafts in the outbox).

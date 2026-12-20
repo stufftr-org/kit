@@ -4,14 +4,15 @@
  * `envelopePersist`) is read back when the page starts and written, shortly after it changes,
  * through `keeping` (the app's: `@stufftr/web` keeps it with `@stufftr/ui`'s keepers, asking the
  * user before anything leaves the device; a target nothing keeps in falls back, e.g.
- * `space:community` to the private space or this device). Each value is kept under
+ * `space:community` to the private space or this device). `space:community` is the group space
+ * the host names (`/host/space`: `pageKeepTarget`); without one it falls back. Each value is kept under
  * `<page>#<pointer>`: the page is the manifest's address (`30078:<pubkey>:<d>`) when it was
  * published, else its id. A page's state never goes to the settings all the user's apps share
  * (`nostr`, `REFUSED_PERSIST_TARGETS`): neither the manifest's nor the app's `persist` reaches it.
  */
 
 import { persistProblem, REFUSED_PERSIST_TARGETS } from '@stufftr/manifest/envelopePersist';
-import type { RenderRuntime, StateChange } from './runtime';
+import { HOST_PATH, type HostState, type RenderRuntime, type StateChange } from './runtime';
 
 /** Reads and writes kept values by target and key (`@stufftr/ui`'s `readKeptValue`/`writeKeptValue`) */
 export interface PersistKeeping {
@@ -40,6 +41,22 @@ export const PERSIST_DELAY_MS = 500;
 export const persistKey = (page: string, pointer: string): string => `${page}#${pointer}`;
 
 const refused = (target: string): boolean => REFUSED_PERSIST_TARGETS.includes(target);
+
+/** A community's values: kept in the group space the page runs in */
+export const COMMUNITY_PERSIST_TARGET = 'space:community';
+
+/**
+ * The target a value is kept in on this page: `space:community` in the group space the host names
+ * (`/host/space`): `space:community:<id>`, which `@stufftr/ui`'s keepers find (and fall back from
+ * when that space isn't open here); without one, `space:community` itself, which falls back. Any
+ * other target as it is (an app's `space:community:<id>` names its community itself)
+ */
+export function pageKeepTarget(target: string, host: HostState | undefined): string {
+  const id = host?.space?.id;
+  return target === COMMUNITY_PERSIST_TARGET && typeof id === 'string' && id !== ''
+    ? `${COMMUNITY_PERSIST_TARGET}:${id}`
+    : target;
+}
 
 /**
  * The manifest's `persist` with the app's over it (the app overrides, as with `hideParts`): an
@@ -81,12 +98,19 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
   const waiting = new Set<string>();
   let restoring = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Where `pointer` is kept now: its target, a community's in the host's space */
+  const targetOf = (pointer: string): string | undefined => {
+    const target = persist[pointer];
+    return target === undefined
+      ? undefined
+      : pageKeepTarget(target, runtime.store.get(HOST_PATH) as HostState | undefined);
+  };
 
   const flush = (): void => {
     clearTimeout(timer);
     timer = undefined;
     for (const pointer of waiting) {
-      const target = persist[pointer];
+      const target = targetOf(pointer);
       if (target === undefined) continue;
       const value = runtime.store.get(pointer);
       void keeping.write(target, persistKey(page, pointer), value, label(pointer)).catch(() => {});
@@ -107,7 +131,7 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
   });
 
   for (const pointer of pointers) {
-    const target = persist[pointer] as string;
+    const target = targetOf(pointer) as string;
     void keeping
       .read(target, persistKey(page, pointer))
       .then((kept) => {

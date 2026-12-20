@@ -4,6 +4,7 @@ import { type Keeper, readKept, registerKeeper } from './keep';
 import {
   availableKeepTarget,
   clearKeepChoices,
+  communityTarget,
   KEEP_CHOICES_KEY,
   type KeepAnswer,
   type KeepQuestion,
@@ -146,6 +147,34 @@ describe('keepConsent', () => {
     stops.push(registerKeeper('space:community', memoryKeeper().keeper));
     expect(availableKeepTarget('space:community')).toBe('space:community');
     expect(availableKeepTarget('my-backend')).toBe('local');
+  });
+
+  it('keeps in the group space the page runs in, naming the group; without it, falls back (#713)', async () => {
+    const { keeper: privateKeeper } = memoryKeeper();
+    stops.push(registerKeeper('space:private', privateKeeper));
+    const target = communityTarget('group-1');
+    expect(target).toBe('space:community:group-1');
+    // That space isn't open here: as space:community
+    expect(availableKeepTarget(target)).toBe('space:private');
+    const { keeper, values } = memoryKeeper({ reach: 'community', group: 'Jazz club' });
+    stops.push(registerKeeper(target, keeper));
+    expect(availableKeepTarget(target)).toBe(target);
+    expect(keepReach(target)).toBe('community');
+    const asked = prompt('target');
+    const written = await writeKeptValue(target, 'page#/genre', 'bebop', { label: 'Genre' });
+    expect(written).toEqual({ success: true, data: target });
+    expect(asked).toEqual([
+      {
+        kind: 'consent',
+        key: 'page#/genre',
+        target,
+        reach: 'community',
+        group: 'Jazz club',
+        label: 'Genre',
+      },
+    ]);
+    expect(values.get('page#/genre')).toBe('bebop');
+    expect(keepChoiceOf('page#/genre')).toMatchObject({ target, group: 'Jazz club' });
   });
 
   it('never writes a page’s value to the settings all apps share', async () => {

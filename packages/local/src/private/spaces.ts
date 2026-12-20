@@ -13,6 +13,7 @@ import {
 } from '@stufftr/signer';
 import { captureEvents } from '../capture';
 import { type EventStore, fail, ok, type Result } from '../store';
+import type { SpaceKeyProvider } from './keys';
 import { isProtected } from './protected';
 
 export interface Space {
@@ -21,6 +22,11 @@ export interface Space {
   name: string;
   store: EventStore;
   readonly?: boolean;
+  /**
+   * The group's keys (`groupStore`'s): with them, values a page keeps in the community it runs in
+   * go to this space (`@stufftr/local/browser`'s `registerCommunityKeepers`)
+   */
+  keys?: SpaceKeyProvider;
 }
 
 // Module state: the page's spaces, and who hears of changes

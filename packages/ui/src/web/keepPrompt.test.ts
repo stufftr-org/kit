@@ -76,6 +76,31 @@ describe('<str-keep-prompt>', () => {
   });
 });
 
+describe('<str-keep-prompt> for a community', () => {
+  it('names the group whose members will see the value (#713)', async () => {
+    stops.push(
+      registerKeeper('space:community:group-1', {
+        read: async () => ({ success: true, data: undefined }),
+        write: async () => ({ success: true, data: undefined }),
+        reach: 'community',
+        group: 'Jazz club',
+      })
+    );
+    document.body.append(document.createElement('str-keep-prompt'));
+    const writing = writeKeptValue('space:community:group-1', 'k', 1, { label: 'Your genre' });
+    const confirm = await dialog();
+    expect(confirm?.message).toBe(
+      'Your genre would be kept in the group space of Jazz club. Members of Jazz club will see this.'
+    );
+    button(confirm, 'Keep it there')?.click();
+    expect(await writing).toEqual({ success: true, data: 'space:community:group-1' });
+    const list = document.createElement('str-kept-data');
+    document.body.append(list);
+    await list.updateComplete;
+    expect(list.shadowRoot?.textContent).toContain('Shared with the members of Jazz club');
+  });
+});
+
 describe('<str-keep-prompt> closed', () => {
   it('keeps the value on this device for this page and asks again later (Q30 on #713)', async () => {
     const values = new Map<string, unknown>();
