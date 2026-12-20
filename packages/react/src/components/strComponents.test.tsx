@@ -3,6 +3,9 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { StrPost, StrTabs } from './strComponents';
+// Loaded up front: the wrappers load it by id, and a load still running when the file ends
+// would land after teardown.
+import '@stufftr/web/render';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
