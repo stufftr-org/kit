@@ -8,8 +8,11 @@
  *
  * The question is asked through the prompt a UI registers (`setKeepPrompt`; `@stufftr/ui/web`'s
  * `<str-keep-prompt>`). Without one, nothing leaves the device: values are kept in `local`.
- * `space:community` is in the format but not available yet (its consent and conflicts are open on
- * #713): kept on this device. Framework-free; storage is used only where there is one.
+ * A target nothing keeps in here falls back (`availableKeepTarget`): `space:community` to
+ * `space:private` (the user's private space when sync runs), that one and any other to this device
+ * (Q30 on #713). The settings all the user's apps share (`Keeper.shared`, evolustr's settings
+ * event) are never written with a page's values: only `shareKept`, a component's own button, writes
+ * there, and only fixed setting keys. Framework-free; storage is used only where there is one.
  */
 
 import {
@@ -22,13 +25,43 @@ import {
   writeKeptAll,
 } from './keep';
 
-/** The targets a manifest may name (`persist`); apps may also name their own registered ones */
-export const KEEP_TARGETS = ['local', 'space:private', 'space:community', 'nostr'] as const;
+/**
+ * The targets a manifest may name (`persist`); apps may also name their own registered ones.
+ * `nostr` isn't one: the shared settings are for a component's own button (`shareKept`)
+ */
+export const KEEP_TARGETS = ['local', 'space:private', 'space:community'] as const;
 
 export type KeepTarget = (typeof KEEP_TARGETS)[number];
 
-/** Targets in the format that aren't available yet: what they would keep stays on this device */
-export const UNAVAILABLE_KEEP_TARGETS: readonly string[] = ['space:community'];
+/**
+ * Where a target nothing keeps in here falls back to, tried in turn until one has a keeper; any
+ * target not listed falls back to this device (`local`, always kept)
+ */
+export const KEEP_FALLBACKS: Readonly<Record<string, string>> = {
+  'space:community': 'space:private',
+};
+
+/**
+ * The target a value asked for `target` is kept in here: the target when it has a keeper, else its
+ * fallback's (`KEEP_FALLBACKS`), else this device. E.g. `space:community` without a community: the
+ * private space while sync runs (`startEvolustrSync` registers it), else this device
+ */
+export function availableKeepTarget(target: string): string {
+  let at = target;
+  const seen = new Set<string>();
+  while (!keeperOf(at) && !seen.has(at)) {
+    seen.add(at);
+    at = KEEP_FALLBACKS[at] ?? LOCAL_KEEPER;
+  }
+  return keeperOf(at) ? at : LOCAL_KEEPER;
+}
+
+/**
+ * Whether `key` may be one of the settings all the user's apps share: a fixed key of a component,
+ * standard (`theme`) or namespaced (`x-stufftr-theme`); never a page's (`<page>#<pointer>`)
+ */
+export const isSharedSettingKey = (key: string): boolean =>
+  /^[a-z][a-zA-Z0-9]*$/.test(key) || /^x-[a-z0-9]+-[a-z0-9-]+$/.test(key);
 
 const REACH: Readonly<Record<string, KeepReach>> = {
   local: 'device',
@@ -174,11 +207,13 @@ export function onKeepChoicesChange(listener: () => void): () => void {
   };
 }
 
-const notAvailable = (target: string): boolean => UNAVAILABLE_KEEP_TARGETS.includes(target);
-
-/** Where `key` goes in `target` without asking: undefined while the user hasn't been asked */
-export function knownKeepPlace(target: string, key: string): string | undefined {
-  if (target === LOCAL_KEEPER || notAvailable(target)) return LOCAL_KEEPER;
+/**
+ * Where `key` goes in `target` without asking: undefined while the user hasn't been asked. A
+ * target with no keeper here is its fallback (`availableKeepTarget`)
+ */
+export function knownKeepPlace(requested: string, key: string): string | undefined {
+  const target = availableKeepTarget(requested);
+  if (target === LOCAL_KEEPER) return LOCAL_KEEPER;
   const choice = readChoices()[key];
   if (choice?.target === target) return choice.keep === 'device' ? LOCAL_KEEPER : target;
   return unanswered.has(`${target}\n${key}`) ? LOCAL_KEEPER : undefined;
@@ -189,10 +224,11 @@ export function knownKeepPlace(target: string, key: string): string | undefined 
  * device (`local`). Asks the first time (once at a time per key), and remembers the answer
  */
 export function keepPlace(
-  target: string,
+  requested: string,
   key: string,
   options: { label?: string } = {}
 ): Promise<string> {
+  const target = availableKeepTarget(requested);
   const known = knownKeepPlace(target, key);
   if (known) return Promise.resolve(known);
   const asking = `${target}\n${key}`;
@@ -228,10 +264,11 @@ export function keepPlace(
  * (`Keeper.explicit`) copy on this device first, then the target; another target first, then this
  * device (what was kept here before they agreed). Reading never asks: nothing leaves the device
  */
-export async function readKeptValue(target: string, key: string): Promise<KeepResult<unknown>> {
+export async function readKeptValue(requested: string, key: string): Promise<KeepResult<unknown>> {
+  const target = availableKeepTarget(requested);
   const keeper = keeperOf(target);
   const place = knownKeepPlace(target, key);
-  if (!keeper || place === LOCAL_KEEPER) return readKept(LOCAL_KEEPER, key);
+  if (!keeper || keeper.shared || place === LOCAL_KEEPER) return readKept(LOCAL_KEEPER, key);
   const order = keeper.explicit ? [LOCAL_KEEPER, target] : [target, LOCAL_KEEPER];
   let last: KeepResult<unknown> = ok(undefined);
   for (const from of order) {
@@ -243,18 +280,22 @@ export async function readKeptValue(target: string, key: string): Promise<KeepRe
 
 /**
  * Keeps `value` for `key` where the user agreed (`keepPlace`: asked the first time); resolves to
- * where it went. An explicit target (`Keeper.explicit`) is written only with `explicit` (the
- * user's own action); otherwise, and without a keeper for `target`, it stays on this device
+ * where it went. A target with no keeper here is its fallback (`availableKeepTarget`). An
+ * explicit target (`Keeper.explicit`) is written only with `explicit` (the user's own action);
+ * otherwise it stays on this device. The settings all the user's apps share (`Keeper.shared`) are
+ * never written here, not even with `explicit`: only `shareKept` writes there
  */
 export async function writeKeptValue(
-  target: string,
+  requested: string,
   key: string,
   value: unknown,
   options: { label?: string; explicit?: boolean } = {}
 ): Promise<KeepResult<string>> {
+  const target = availableKeepTarget(requested);
   const keeper = keeperOf(target);
   const automatic = keeper?.explicit === true && options.explicit !== true;
-  const place = !keeper || automatic ? LOCAL_KEEPER : await keepPlace(target, key, options);
+  const local = !keeper || keeper.shared === true || automatic;
+  const place = local ? LOCAL_KEEPER : await keepPlace(target, key, options);
   const written = await writeKept(place, key, value);
   return written.success ? ok(place) : written;
 }
@@ -262,7 +303,8 @@ export async function writeKeptValue(
 /**
  * "Use for all apps": the user's action that writes `values` (one write: `writeKeptAll`) to an
  * explicit target such as `nostr`, after they agreed for `key` (asked the first time). Resolves
- * to where it went: `local` when they keep it on this device
+ * to where it went: `local` when they keep it on this device. In shared settings only a
+ * component's fixed keys (`isSharedSettingKey`): a page's keys are refused
  */
 export async function shareKept(
   target: string,
@@ -270,7 +312,12 @@ export async function shareKept(
   values: Readonly<Record<string, unknown>>,
   options: { label?: string } = {}
 ): Promise<KeepResult<string>> {
-  if (!keeperOf(target)) return failed(`Nothing keeps values in "${target}"`);
+  const keeper = keeperOf(target);
+  if (!keeper) return failed(`Nothing keeps values in "${target}"`);
+  const page = Object.keys(values).find((name) => !isSharedSettingKey(name));
+  if (keeper.shared && page !== undefined) {
+    return failed(`"${page}" isn't a setting all apps share: only a component's fixed keys are`);
+  }
   const place = await keepPlace(target, key, options);
   if (place === LOCAL_KEEPER) return ok(place);
   const written = await writeKeptAll(target, values);
@@ -287,7 +334,7 @@ export async function setKeepChoice(key: string, keep: KeepAnswer): Promise<Keep
   if (!choice) return failed(`Nothing is kept for "${key}"`);
   if (choice.keep === keep) return ok(undefined);
   const keeper = keeperOf(choice.target);
-  if (keeper && !notAvailable(choice.target) && !(keep === 'target' && keeper.explicit)) {
+  if (keeper && !(keep === 'target' && keeper.explicit)) {
     const [from, to] =
       keep === 'device' ? [choice.target, LOCAL_KEEPER] : [LOCAL_KEEPER, choice.target];
     const value = await readKept(from, key);

@@ -17,6 +17,12 @@ import { BINDABLE } from '@stufftr/manifest/fieldProps';
 export interface Component {
   /** Its registry id, as data names it; renaming one is a breaking change */
   id: string;
+  /**
+   * Its contract's version (default 1), raised by a breaking change to `input` (ADR-0024): a
+   * manifest records the version it was written for (`components`), and older props are migrated
+   * (`registerPropsMigration`, `@stufftr/plugins/propsMigrations`) before drawing
+   */
+  version?: number;
   /** Its inputs (attributes), JSON Schema */
   input?: JsonSchema;
   /** What it gives out (events, values), JSON Schema */

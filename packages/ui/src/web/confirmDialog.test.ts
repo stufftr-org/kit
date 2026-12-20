@@ -60,6 +60,21 @@ describe('<str-confirm-dialog>', () => {
     expect(el.open).toBe(false);
   });
 
+  it('says whether Cancel closed it, or Close or Escape', async () => {
+    const el = await confirm();
+    const details: unknown[] = [];
+    el.addEventListener('str-cancel', (e) => details.push((e as CustomEvent).detail));
+    el.close();
+    await el.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    el.open = true;
+    await el.updateComplete;
+    buttonsOf(el)[0]?.click();
+    await el.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(details).toEqual([{ button: false }, { button: true }]);
+  });
+
   it('disables the action while busy, and hides the buttons when done', async () => {
     const el = await confirm();
     el.busy = true;

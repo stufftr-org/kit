@@ -28,9 +28,35 @@ describe('persist', () => {
     expect(loadEnvelope(dashboard()).persist).toBeUndefined();
   });
 
-  it('takes every target of the format, space:community and nostr too', () => {
-    const persist = { '/a': 'space:community', '/b': 'nostr', '/c~1d/e~0f': 'local' };
+  it('takes every target of the format', () => {
+    const persist = { '/a': 'space:private', '/c~1d/e~0f': 'local' };
     expect(persistIssues({ persist })).toEqual([]);
+  });
+
+  it('keeps space:community where it falls back, with a warning (Q30 on #713)', () => {
+    const loaded = loadEnvelope(dashboard({ '/genre': 'space:community' }));
+    expect(loaded.issues).toEqual([
+      {
+        severity: 'warning',
+        code: 'persist-fallback',
+        path: '/persist/~1genre',
+        detail: 'space:community',
+      },
+    ]);
+    expect(loaded.persist).toEqual({ '/genre': 'space:community' });
+  });
+
+  it('refuses nostr: the shared settings are for a component’s own button (Q30 on #713)', () => {
+    const loaded = loadEnvelope(dashboard({ '/theme': 'nostr', '/genre': 'local' }));
+    expect(loaded.issues).toEqual([
+      {
+        severity: 'presentation',
+        code: 'persist-nostr',
+        path: '/persist/~1theme',
+        detail: 'nostr',
+      },
+    ]);
+    expect(loaded.persist).toEqual({ '/genre': 'local' });
   });
 
   it('leaves out a pointer that isn’t one, /host, a post’s fields and unknown targets', () => {
@@ -66,9 +92,13 @@ describe('persist', () => {
 
   it('extends changes it per pointer; null takes one out', () => {
     const parent = dashboard({ '/theme': 'space:private', '/genre': 'local', '/notes': 'local' });
-    const child = { id: 'mine', extends: 'genres', persist: { '/genre': 'nostr', '/notes': null } };
+    const child = {
+      id: 'mine',
+      extends: 'genres',
+      persist: { '/genre': 'space:private', '/notes': null },
+    };
     const loaded = loadEnvelope(child, { parents: [parent] });
     expect(loaded.issues.filter((i) => i.code !== 'bare-ref')).toEqual([]);
-    expect(loaded.persist).toEqual({ '/theme': 'space:private', '/genre': 'nostr' });
+    expect(loaded.persist).toEqual({ '/theme': 'space:private', '/genre': 'space:private' });
   });
 });

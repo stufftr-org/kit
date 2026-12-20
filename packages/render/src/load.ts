@@ -3,7 +3,10 @@
  *
  * 1. the envelope read and its `extends` merged (`@stufftr/manifest/envelopeLoader`);
  * 2. the body in this renderer's format picked (`json-render`, `RENDER_VERSIONS`);
- * 3. the stubs of the types its spec uses loaded, so their contracts are in the catalog.
+ * 3. the stubs of the types its spec uses loaded, so their contracts are in the catalog;
+ * 4. props written for older versions of a component migrated to the current one, from the
+ *    versions the envelope records (`components`, ADR-0024; `componentVersions`): loaded again
+ *    with them, so the post and its checks read the migrated props. Newer ones draw as written.
  *
  * Drawing doesn't check the spec against the catalog (Q24 on #698): it is checked where it is
  * written and published (`checkManifest`, which also loads Zod). What drawing relies on runs here
@@ -24,6 +27,7 @@ import {
 } from '@stufftr/manifest/envelopeLoader';
 import { mergeEnvelope } from '@stufftr/manifest/envelopeMerge';
 import type { BuiltCatalog } from './catalog';
+import { catalogVersions, migrateEnvelope } from './componentVersions';
 import { hiddenRequiredIssues } from './hiddenChecks';
 import { registeredCatalog } from './registry';
 import { RENDER_FORMAT, RENDER_VERSIONS } from './schema';
@@ -77,14 +81,27 @@ export async function loadForRender(
   options: RenderLoadOptions = {}
 ): Promise<LoadedRender> {
   const { resolve, catalog = registeredCatalog, checks: _checks, ...rest } = options;
-  const envelopeOptions = { ...rest, formats: RENDER_FORMATS };
-  const loaded = resolve
-    ? await resolveEnvelope(raw, resolve, envelopeOptions)
-    : loadEnvelope(raw, envelopeOptions);
-  if (!loaded.body || loaded.issues.some((issue) => issue.severity === 'fatal')) return loaded;
+  const load = (extra: Pick<EnvelopeOptions, 'migrate'> = {}) => {
+    const envelopeOptions = { ...rest, ...extra, formats: RENDER_FORMATS };
+    return resolve
+      ? resolveEnvelope(raw, resolve, envelopeOptions)
+      : Promise.resolve(loadEnvelope(raw, envelopeOptions));
+  };
+  const unusable = (loaded: LoadedEnvelope) =>
+    !loaded.body || !loaded.envelope || loaded.issues.some((issue) => issue.severity === 'fatal');
+  let loaded = await load();
+  if (unusable(loaded)) return loaded;
 
-  const spec = loaded.body.entry.spec as unknown as Spec;
-  await loadSpecTypes(spec, catalog());
+  await loadSpecTypes(loaded.body?.entry.spec as unknown as Spec, catalog());
+  const versions = migrateEnvelope(loaded.envelope as Envelope, catalogVersions(catalog()));
+  if (versions.envelope !== loaded.envelope) {
+    // Props moved: loaded again with them, so the post and its checks read the migrated props
+    loaded = await load({ migrate: () => versions });
+    if (unusable(loaded)) return loaded;
+  } else {
+    loaded = { ...loaded, issues: [...loaded.issues, ...versions.issues] };
+  }
+  const spec = loaded.body?.entry.spec as unknown as Spec;
   return {
     ...loaded,
     spec,

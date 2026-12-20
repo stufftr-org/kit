@@ -11,6 +11,7 @@ import type { AccountSigner, FetchFilter, SignedEvent } from '@stufftr/signer';
 import {
   APP_DATA_KIND,
   emptySettingsDoc,
+  isComponentSetting,
   parseSettingsDoc,
   SETTINGS_D_TAG,
   type SettingsDoc,
@@ -122,7 +123,9 @@ export interface NostrKeeperOptions {
  * standard ones (`theme`, `language`, `fontScale`, `density`, …) as they are, any other as
  * `x-stufftr-<key>` (`settingsKey`). Writing reads the event, sets the keys over the other apps'
  * (newest wins per key) and publishes it signed: only on the user's explicit action (`explicit`).
- * Any app they let decrypt reads it: never keep anything private there
+ * Only a component's fixed keys are written (`isComponentSetting`: `theme`, `x-stufftr-theme`); a
+ * page's value (`<page>#<pointer>`) is refused. Any app they let decrypt reads it: never keep
+ * anything private there
  */
 export function nostrKeeper(options: NostrKeeperOptions): ValueKeeper {
   const { signer, now = () => Math.floor(Date.now() / 1000) } = options;
@@ -152,6 +155,9 @@ export function nostrKeeper(options: NostrKeeperOptions): ValueKeeper {
       if (!read.success) return read;
       const at = Math.max(now(), (read.data.event?.created_at ?? 0) + 1);
       const named = Object.entries(values).map(([key, value]) => [settingsKey(key), asJson(value)]);
+      const page = named.find(([key]) => !isComponentSetting(key as string));
+      if (page)
+        return fail(`"${page[0]}" isn't a component's setting: not written to the shared event`);
       const next = setSettings(read.data.doc, Object.fromEntries(named), at);
       if (!next.success) return next;
       const content = await signer.nip44.encrypt(pubkey, JSON.stringify(next.data));

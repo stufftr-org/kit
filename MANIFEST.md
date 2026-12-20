@@ -87,6 +87,7 @@ A venue review (#691's first example):
 | `fields`   | Field contracts shared by several bodies, by element id, see [fields](#fields) |
 | `rules`    | JSON Logic checks by id, named by the post and its fields, see [rules](#rules) |
 | `persist`  | Where a reader's state is kept between visits, a target by JSON Pointer into the body's state, see [keeping state](#keeping-state-persist) |
+| `components` | The contract version each component type was written for (`{ "StrStars": 2 }`); a type absent, or the whole key, is version 1, see [component versions](#component-versions) |
 | `body`     | Specs by format: `[{ "format": "json-render@0.24", "spec": { "root", "elements", "state"? } }]`. An app renders the body in its most preferred format, in the version its renderer lists first, else the next one it lists as readable (`pickBody`) |
 
 The spec is json-render's: `root` names an element, `elements` holds them by id, each with `type` (the component), `props`, `children` (element ids), and optionally `visible`, `on` (actions by event), `repeat`, `slots`.
@@ -146,6 +147,8 @@ Kinds the table doesn't list aren't checked.
 The composer (`StrPost`) checks the events the values would publish the same way, and lists what it finds above Publish.
 An intended extension, ours or an app's, is marked with `registerNostrExtension({ id, tags?, idTypes?, content? })` and doesn't warn.
 
+Component versions give `component-newer` and `component-migration` (warnings, see [component versions](#component-versions)); `persist` gives `persist-fallback` (a warning) and the `presentation` issues of [keeping state](#keeping-state-persist).
+
 Kinds outside the [normal mode](#kinds-in-normal-mode) allowlist (`kind-restricted`) and a custom `d` tag on kind 30078 (`d-restricted`) are `event` issues that an app's advanced mode lifts.
 Declared [actions](#actions) give `action-trigger`, `action-input`, `action-output` (`event`) and `action-unavailable` (a `warning`: shown as unavailable).
 
@@ -163,7 +166,7 @@ Several parents merge left to right, the rightmost winning; the child merges ove
 One way for everything:
 
 - Objects merge per key; `null` removes (an element, a prop).
-- `body` entries merge by `format`; `fields` and `rules` by `id`; `persist` per pointer (`null` takes one out).
+- `body` entries merge by `format`; `fields` and `rules` by `id`; `persist` per pointer (`null` takes one out); `components` per type (the child's version wins).
 - A rule's `check` and an element's `visible` replace the parent's whole.
 - In `children` and slots, `"..."` stands for the parent's ids, e.g. `["...", "price"]` adds a field after the parent's; without it the child's list replaces the parent's.
   Other arrays replace the parent's.
@@ -342,6 +345,24 @@ Reading matches a stored text to the option by value, or by value or label ignor
 
 Long, shared lists belong in a base manifest that others `extends`.
 The manifest creator's `beer-style-bjcp-2021` example (`tools/manifest-creator/lib/manifests/beerStyleBjcp2021.json`) holds the 121 BJCP 2021 beer styles, mapped to `t` for posts and wiki entities; the beer entity extends it and links each style to bjcp.org with `https://www.bjcp.org/style/2021/${style.category}/${style.code}/`.
+
+## Component versions
+
+Components change with the kit while published manifests stay (ADR-0024).
+A component's contract has a version (`version` in its registration, default 1), raised by a breaking change, which ships a migration of old props to new ones.
+The envelope records the version each type was written for:
+
+```json
+"components": { "StrStars": 2 }
+```
+
+- A type absent, or the whole key, is version 1: only types above 1 are written, so manifests of version-1 components carry no `components` at all.
+  The dashboard composer and the manifest creator write it when publishing, for the types the body uses (`recordComponentVersions` of `@stufftr/render`): the spec was checked against the current contracts, so it records their versions.
+- Keys are element types (registered or not), values whole numbers from 1; anything else fails the envelope's schema (`fatal`).
+- Loading (`loadForRender`) compares it with the registered contracts: props written for an older version are migrated, step by step, with the migrations the component registered (`registerPropsMigration` of `@stufftr/plugins/propsMigrations`), before the spec is drawn or checked; nothing is republished.
+  A step that's missing or fails leaves that element's props as written, drawn tolerantly, with a `component-migration` warning.
+- A manifest written for a newer version than the app's component (an older app) is drawn as written, tolerantly, with a `component-newer` warning at `/components/<type>`.
+- `extends` merges it per type, the child's version winning.
 
 ## Component props
 
@@ -1019,15 +1040,20 @@ A reader's state (a filter, a selection, a theme) lives in the page, unless the 
 | ------ | ----- | --------------- |
 | `local` | This device's storage (`stufftr:kept:<key>`) | Only this device |
 | `space:private` | The user's private space (`@stufftr/local`'s sync): on this device while sync isn't active, synced between their devices while it is and its "Kept settings" are on | Only the user, on their devices |
-| `space:community` | A community's space: in the format, but not available yet (its consent and conflicts are open on #713): kept on this device | (Its members, later) |
-| `nostr` | The settings all the user's apps share on Nostr (evolustr's settings event, encrypted to them), written only when the user asks ("Use for all apps"); otherwise on this device | Any app the user lets decrypt their data: harmless preferences only, never anything private |
+| `space:community` | A community's space. None is supported yet, and a page may later run where there is no community: then it falls back to the user's private space while sync runs, else this device, with a `persist-fallback` warning ("community spaces aren't supported yet: kept in your private space / on this device") | Its members (once supported); else as where it falls back |
+
+- `nostr` is not a target (Q30 on #713): the settings all the user's apps share on Nostr (evolustr's settings event) are for harmless preferences, written only by components with their own button ("Use for all apps" of the theme editor), never with a page's values.
+  An entry naming it is left out with a `persist-nostr` issue, and the state stays in the page.
+- A target nothing keeps in where the page runs falls back in one step (`availableKeepTarget` of `@stufftr/ui`): `space:community` to `space:private` when the app syncs (`startEvolustrSync`), then to this device; any other to this device.
+  The user is asked about where it really goes.
 
 - It is in the envelope, not the spec: the spec is json-render's, and a key of ours there could clash with a later one of theirs; pointers also fit other body formats.
 - A pointer must be a JSON Pointer to a value in the body's state, not into `/host` (read-only, the host's) nor a post's field values (`/post…`: a post keeps them by publishing, its drafts in the outbox).
-  An entry that breaks this, or names another target, is left out with a `presentation` issue (`persist-pointer`, `persist-host`, `persist-post`, `persist-target`), and that state stays in the page.
+  An entry that breaks this, or names another target, is left out with a `presentation` issue (`persist-pointer`, `persist-host`, `persist-post`, `persist-nostr`, `persist-target`), and that state stays in the page.
 - `extends` changes it per pointer, like the rest of the envelope; `null` takes a parent's entry out.
-- **Who decides, last wins:** the manifest proposes, the app may override per pointer (`<str-dashboard>`'s `persist`, any target it registered, `null` keeping one in the page only), and the user has the final say for their own data.
+- **Who decides, last wins:** the manifest proposes, the app may override per pointer (`<str-dashboard>`'s `persist`, any target it registered but `nostr`, `null` keeping one in the page only), and the user has the final say for their own data.
   The first time a value would be kept outside this device, they are asked where it goes and who can read it, and may keep it on this device instead (`local` is never asked); their choices are kept on the device, and `<str-kept-data>` lists them to change.
+  Closing the question (Close, Escape) keeps the value on this device for that page, and it is asked again on a later visit.
 - Each value is kept under `<page>#<pointer>`: the page's address (`30078:<pubkey>:stufftr:<id>`) when it was loaded by address, else the manifest's `id`.
   It is read back when the page starts (unless the reader changed it first) and written half a second after it last changed.
 

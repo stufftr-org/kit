@@ -100,7 +100,7 @@ A page of components, given inline (`.manifest`, or JSON in the `manifest` attri
 The host's context is kept current: `/host/user`, `/host/signedIn` (the signer's known key) and `/host/screen` (the window's size); `host` adds to it (`mode` is `view` unless it says otherwise).
 `pageHost(given)` and `watchPageHost(changed)` are that part, for an app's own renderer.
 
-The state at the manifest's `persist` pointers is kept between visits (MANIFEST.md), under the page's address (`src`) or, inline, the manifest's id; `persist` set on the element (any registered target by pointer, `null` keeping one in the page only) wins over the manifest's per pointer, and the user has the final say: asked before anything leaves the device, they may keep it on this device, and `<str-kept-data>` (`@stufftr/ui`) lists their choices to change.
+The state at the manifest's `persist` pointers is kept between visits (MANIFEST.md), under the page's address (`src`) or, inline, the manifest's id; `persist` set on the element (any registered target but `nostr` by pointer, `null` keeping one in the page only) wins over the manifest's per pointer; a target nothing keeps in falls back (`space:community` to the private space while sync runs, else this device), and the user has the final say: asked before anything leaves the device, they may keep it on this device, and `<str-kept-data>` (`@stufftr/ui`) lists their choices to change.
 
 Properties: `src`, `manifest`, `relays`, `host`, `persist`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
 `.state` is the page's state now; `str-state-change` comes from it when it changed.
@@ -117,6 +117,7 @@ Parents come from `resolve`, the app's own manifests by reference (an id or an a
 A page `checkManifest` can't load (a `fatal` issue) can't be published; spec issues (`presentation`) are shown and don't block it.
 
 Properties: `manifest` or `src` (where it starts), `resolve`, `relays`, `pubkey`, `auto-publish`, `messages` (`DEFAULT_DASHBOARD_COMPOSER_MESSAGES`).
+Publishing records the versions of the components the body uses above version 1 in the envelope's `components` (`recordComponentVersions` of `@stufftr/render`, ADR-0024); with only version-1 components the manifest is published as written.
 Events: `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`, the event from `envelopeToEvent`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`).
 `checked` is a promise of the current check.
 Parts: `container`, `input`, `error`, `button`, `primary`, `content`.

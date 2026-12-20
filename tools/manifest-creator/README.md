@@ -82,6 +82,7 @@ A manifest is an envelope around a json-render spec ([MANIFEST.md](../../MANIFES
 2. **Add fields**: add a child to `StrPost` and pick its component (`StrText`, `StrStars`, `StrVenue`, …).
 3. **Set its props** in the form: its label, where it is stored (`mapTo`), its value's `schema`, `required`, and the component's own options.
 4. **Check** the issues and the preview, then publish the manifest (kind 30078) with your signer.
+   Publishing (and the event preview) records the versions of the components it uses above version 1 in the envelope's `components` (`recordComponentVersions` of `@stufftr/render`, ADR-0024); with only version-1 components the manifest is published as written.
 
 A post type in the format:
 

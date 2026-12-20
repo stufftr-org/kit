@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { afterEach, describe, expect, it } from 'vitest';
 import { typeProp } from './propsForm.testHelpers';
 import '@stufftr/render/renderComponents';
@@ -66,6 +67,28 @@ describe('<str-dashboard-composer>', () => {
     expect(JSON.parse(event.content)).toEqual(written);
     expect(event.pubkey).toBe(pubkey);
     expect(event.tags).toContainEqual(['l', 'dashboard', 'stufftr.type']);
+  });
+
+  it('records the versions of the components it uses above 1 (ADR-0024)', async () => {
+    const stop = registerComponent({
+      id: 'test-gauge',
+      version: 2,
+      tagName: 'test-gauge',
+      input: strictInput({ max: { type: 'number' } }),
+    });
+    try {
+      const written = page({ page: { type: 'StrTestGauge', props: { max: 1 }, children: [] } });
+      const { el, button } = await open(JSON.stringify(written));
+      const sent = new Promise<CustomEvent>((done) =>
+        el.addEventListener('str-post-submit', (e) => done(e as CustomEvent))
+      );
+      button?.click();
+      const { event, manifest } = (await sent).detail;
+      expect(manifest.components).toEqual({ StrTestGauge: 2 });
+      expect(JSON.parse(event.content).components).toEqual({ StrTestGauge: 2 });
+    } finally {
+      stop();
+    }
   });
 });
 

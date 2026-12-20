@@ -44,8 +44,10 @@ export interface ManifestIssue {
    * `schema-pattern` (a `pattern` too long, not compiling or backtracking badly, `schemaPatterns`;
    * `detail`: the problem), `standard-content`, `standard-tag`, `standard-tag-value`, `standard-id`
    * (warnings: a mapping the NIPs don't define, `standardsCheck`; `detail`: what and which NIP),
-   * `persist-pointer`, `persist-host`, `persist-post`, `persist-target` (an envelope's `persist`
-   * entry left out, `envelopePersist`)
+   * `persist-pointer`, `persist-host`, `persist-post`, `persist-nostr`, `persist-target` (an
+   * envelope's `persist` entry left out), `persist-fallback` (a warning: kept where it falls back;
+   * `envelopePersist`), `component-newer`, `component-migration` (`@stufftr/render`'s
+   * `componentVersions`: the envelope's `components`)
    */
   code: string;
   /** Where, as a JSON pointer into the manifest (`/fields/2/mapTo`) */

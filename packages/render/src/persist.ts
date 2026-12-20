@@ -3,11 +3,14 @@
  * framework: the state at each pointer of the manifest's `persist` (`@stufftr/manifest`'s
  * `envelopePersist`) is read back when the page starts and written, shortly after it changes,
  * through `keeping` (the app's: `@stufftr/web` keeps it with `@stufftr/ui`'s keepers, asking the
- * user before anything leaves the device). Each value is kept under `<page>#<pointer>`: the page is
- * the manifest's address (`30078:<pubkey>:<d>`) when it was published, else its id.
+ * user before anything leaves the device; a target nothing keeps in falls back, e.g.
+ * `space:community` to the private space or this device). Each value is kept under
+ * `<page>#<pointer>`: the page is the manifest's address (`30078:<pubkey>:<d>`) when it was
+ * published, else its id. A page's state never goes to the settings all the user's apps share
+ * (`nostr`, `REFUSED_PERSIST_TARGETS`): neither the manifest's nor the app's `persist` reaches it.
  */
 
-import { persistProblem } from '@stufftr/manifest/envelopePersist';
+import { persistProblem, REFUSED_PERSIST_TARGETS } from '@stufftr/manifest/envelopePersist';
 import type { RenderRuntime, StateChange } from './runtime';
 
 /** Reads and writes kept values by target and key (`@stufftr/ui`'s `readKeptValue`/`writeKeptValue`) */
@@ -36,10 +39,12 @@ export const PERSIST_DELAY_MS = 500;
 /** The key a page's value at `pointer` is kept under */
 export const persistKey = (page: string, pointer: string): string => `${page}#${pointer}`;
 
+const refused = (target: string): boolean => REFUSED_PERSIST_TARGETS.includes(target);
+
 /**
  * The manifest's `persist` with the app's over it (the app overrides, as with `hideParts`): an
- * entry replaces the manifest's, `null` takes it out. The app's own targets are allowed; its
- * pointers are checked as the manifest's are (not `/host`, not a post's fields)
+ * entry replaces the manifest's, `null` takes it out. The app's own targets are allowed, not
+ * `nostr`; its pointers are checked as the manifest's are (not `/host`, not a post's fields)
  */
 export function mergePersist(
   manifest: Readonly<Record<string, string>> = {},
@@ -48,7 +53,7 @@ export function mergePersist(
   const merged: Record<string, string> = { ...manifest };
   for (const [pointer, target] of Object.entries(app)) {
     if (target === null) delete merged[pointer];
-    else if (persistProblem(pointer, 'local') === undefined) {
+    else if (persistProblem(pointer, 'local') === undefined && !refused(target)) {
       merged[pointer] = target;
     }
   }
@@ -65,7 +70,10 @@ const touches = (path: string, pointer: string): boolean =>
  * is still waiting
  */
 export function keepState(runtime: RenderRuntime, options: KeepStateOptions): () => void {
-  const { persist, page, keeping, delayMs = PERSIST_DELAY_MS } = options;
+  const { page, keeping, delayMs = PERSIST_DELAY_MS } = options;
+  const persist = Object.fromEntries(
+    Object.entries(options.persist).filter(([, target]) => !refused(target))
+  );
   const label = options.label ?? ((pointer: string) => `${page} ${pointer}`);
   const pointers = Object.keys(persist);
   /** Changed since the page started: not replaced by what was kept */

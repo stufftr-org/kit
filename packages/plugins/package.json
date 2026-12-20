@@ -64,6 +64,10 @@
       "types": "./dist/components.d.ts",
       "import": "./dist/components.js"
     },
+    "./propsMigrations": {
+      "types": "./dist/propsMigrations.d.ts",
+      "import": "./dist/propsMigrations.js"
+    },
     "./registerAll": {
       "types": "./dist/registerAll.d.ts",
       "import": "./dist/registerAll.js"

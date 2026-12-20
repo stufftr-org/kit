@@ -29,9 +29,12 @@ export {
 } from './keep';
 export {
   askKeep,
+  availableKeepTarget,
   clearKeepChoices,
   hasKeepPrompt,
+  isSharedSettingKey,
   KEEP_CHOICES_KEY,
+  KEEP_FALLBACKS,
   KEEP_TARGETS,
   type KeepAnswer,
   type KeepChoice,
@@ -50,7 +53,6 @@ export {
   setKeepChoice,
   setKeepPrompt,
   shareKept,
-  UNAVAILABLE_KEEP_TARGETS,
   writeKeptValue,
 } from './keepConsent';
 export { iconSvg, NP_ICON_VIEW_BOX, type StrIconName, strIcons } from './icons';

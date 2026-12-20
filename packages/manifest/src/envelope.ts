@@ -5,7 +5,7 @@
  * ```json
  * { "$schema": "stufftr:manifest@0.1.0", "id": "venue-review", "version": "0.1.0",
  *   "metadata": { "name": "Venue review" }, "extends": "…", "fields": [ … ], "rules": [ … ],
- *   "persist": { "/theme": "space:private" },
+ *   "persist": { "/theme": "space:private" }, "components": { "StrStars": 2 },
  *   "body": [{ "format": "json-render@0.24", "spec": { "root": "post", "elements": { … } } }] }
  * ```
  *
@@ -16,6 +16,11 @@
  *
  * `persist` says where a reader's state is kept between visits (#713): by JSON Pointer into the
  * body's state, a target each (`envelopePersist`).
+ *
+ * `components` records the contract version each component type was written for (ADR-0024): a
+ * type absent, or the whole key, is version 1, so only types above 1 are written. The renderer
+ * migrates older props to its components' versions before drawing (`@stufftr/render`'s
+ * `componentVersions`).
  */
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
@@ -80,8 +85,13 @@ export interface Envelope {
   rules?: EnvelopeRule[];
   /** Where the reader's state is kept, by JSON Pointer into the body's state (`envelopePersist`) */
   persist?: Record<string, string>;
+  /** The contract version each component type was written for; absent: 1 (ADR-0024) */
+  components?: Record<string, number>;
   body: BodyEntry[];
 }
+
+/** An element type as `components` names it (`StrStars`; registered or not) */
+export const COMPONENT_TYPE_PATTERN = '^[A-Za-z][A-Za-z0-9_]*$';
 
 /** The props of a field's contract */
 export const CONTRACT_KEYS = [
@@ -154,6 +164,12 @@ export const ENVELOPE_JSON_SCHEMA: JsonSchema = {
       type: 'object',
       maxProperties: 50,
       additionalProperties: { type: 'string', minLength: 1 },
+    },
+    components: {
+      type: 'object',
+      maxProperties: MAX_SPEC_ELEMENTS,
+      propertyNames: { pattern: COMPONENT_TYPE_PATTERN },
+      additionalProperties: { type: 'integer', minimum: 1 },
     },
     body: {
       type: 'array',

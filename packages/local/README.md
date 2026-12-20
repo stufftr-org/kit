@@ -140,7 +140,7 @@ The synced side is any store (`/evolustr`: an Evolu database through evolustr).
 
 ## Keepers
 
-Where `@stufftr/ui`'s components keep a value (`<str-theme-editor keep="…">`, a dashboard's `persist`, [#713](https://github.com/stufftr-org/kit/issues/713)) is a target name with a keeper, `{ read(key), write(key, value) }`, async, returning a `Result` (`ValueKeeper`, the shape of `@stufftr/ui`'s `Keeper`).
+Where `@stufftr/ui`'s components keep a value (`<str-theme-editor keep="…">`, a dashboard's `persist` but never in `nostr`, [#713](https://github.com/stufftr-org/kit/issues/713)) is a target name with a keeper, `{ read(key), write(key, value) }`, async, returning a `Result` (`ValueKeeper`, the shape of `@stufftr/ui`'s `Keeper`).
 This package makes the two it can reach; `/browser` registers them (`@stufftr/ui`'s `registerKeeper`), so the main entry stays free of `@stufftr/ui`.
 Components write through the user's choices (`@stufftr/ui`'s `writeKeptValue`): nothing goes to either before the user agreed.
 Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
@@ -152,10 +152,11 @@ Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
   Reading decrypts the newest event (once per event) and takes the key's value.
   Writing (`write`, or `writeAll(values)` for several keys in one event) reads the event from every relay, decrypts it, sets the keys at the time now (after the event's own), keeps every other app's keys, and publishes it signed and encrypted again; an event it can't decrypt or read is never overwritten (a failed `Result`).
   It is `explicit`: written only on the user's action ("Use for all apps"), since each write signs and encrypts and may prompt; and `shared` (`reach: 'apps'`).
+  Only a component's fixed keys are written (`isComponentSetting`: a standard key, or `x-<vendor>-<name>` such as `x-stufftr-theme`): a page's value (`x-stufftr-<page>#<pointer>`) fails as a result and nothing is published (Q30 on #713).
   **Any app the user lets decrypt reads it**: harmless preferences only, never anything private.
   `signer` is any account's (`getPublicKey`, `signEvent`, `nip44`: `AccountSigner` of `@stufftr/signer`), `fetch(filter, pubkey)` reads their relays (all of them: a write builds on it), `publish(event)` sends to them and rejects when none took it.
   Signed out, a signer without NIP-44, or no relay taking it: a failed `Result`.
-  `settingsEventFilter`, `newestSettingsEvent`, `settingsEvent` are its parts; `parseSettingsDoc`, `mergeSettingsDocs` (per key the newer `at`), `setSettings`, `settingValue`, `isStandardSetting`, `isValidSetting`, `emptySettingsDoc`, `APP_DATA_KIND`, `SETTINGS_NAMESPACE` the document's, written to match `@evolustr/core`'s without depending on it.
+  `settingsEventFilter`, `newestSettingsEvent`, `settingsEvent` are its parts; `parseSettingsDoc`, `mergeSettingsDocs` (per key the newer `at`), `setSettings`, `settingValue`, `isStandardSetting`, `isValidSetting`, `isComponentSetting`, `emptySettingsDoc`, `APP_DATA_KIND`, `SETTINGS_NAMESPACE` the document's, written to match `@evolustr/core`'s without depending on it.
 
 ## `/evolustr`
 

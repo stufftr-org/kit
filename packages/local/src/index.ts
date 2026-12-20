@@ -49,6 +49,7 @@ export {
 export {
   APP_DATA_KIND,
   emptySettingsDoc,
+  isComponentSetting,
   isStandardSetting,
   isValidSetting,
   mergeSettingsDocs,

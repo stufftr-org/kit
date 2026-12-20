@@ -8,10 +8,13 @@
  *
  * - `local`: this device's storage;
  * - `space:private`: the user's private space (synced between their devices, when they sync);
- * - `space:community`: a community's space; in the format, kept on this device until its consent
- *   and conflicts are settled (#713);
- * - `nostr`: the user's settings on Nostr that all their apps share (evolustr's settings event):
- *   readable by any app they let decrypt, so harmless preferences only; written only when they ask.
+ * - `space:community`: a community's space. Where there is none (none is supported yet; later, a
+ *   page run without a community), the value falls back to the user's private space while sync
+ *   runs, else this device, with a warning (`persist-fallback`; Q30 on #713).
+ *
+ * `nostr` isn't a target (Q30): the settings all the user's apps share (evolustr's settings event)
+ * are for harmless preferences, written only by components with their own explicit button ("Use
+ * for all apps"), never with a page's values; an entry naming it is left out (`persist-nostr`).
  *
  * Not the host's context (`/host`, read-only) nor a post's field values (`/post…`: a post keeps
  * them by publishing, its drafts in the outbox). The manifest proposes; the app may override
@@ -23,7 +26,19 @@ import type { Envelope } from './envelope';
 import type { ManifestIssue } from './loader';
 
 /** The targets a manifest may name */
-export const PERSIST_TARGETS = ['local', 'space:private', 'space:community', 'nostr'] as const;
+export const PERSIST_TARGETS = ['local', 'space:private', 'space:community'] as const;
+
+/**
+ * Targets of the format that apps don't keep in yet: the value falls back (the user's private
+ * space while sync runs, else this device; `@stufftr/ui`'s `availableKeepTarget`), with a warning
+ */
+export const FALLBACK_PERSIST_TARGETS: readonly string[] = ['space:community'];
+
+/**
+ * Targets refused for a page's state, by the manifest and by the app (`mergePersist`): the shared
+ * settings on Nostr, for a component's own button only (Q30 on #713)
+ */
+export const REFUSED_PERSIST_TARGETS: readonly string[] = ['nostr'];
 
 export type PersistTarget = (typeof PERSIST_TARGETS)[number];
 
@@ -41,23 +56,29 @@ export function persistProblem(pointer: string, target: string): string | undefi
   if (!isStatePointer(pointer)) return 'persist-pointer';
   if (first(pointer) === 'host') return 'persist-host';
   if (first(pointer) === 'post') return 'persist-post';
+  if (REFUSED_PERSIST_TARGETS.includes(target)) return 'persist-nostr';
   if (!(PERSIST_TARGETS as readonly string[]).includes(target)) return 'persist-target';
   return undefined;
 }
 
 /**
  * The issues of an envelope's `persist`: a pointer that isn't one (`persist-pointer`), into
- * `/host` (`persist-host`) or a post's field values (`persist-post`), or a target this format
- * doesn't name (`persist-target`; `detail`: the target). Presentation issues: such an entry is
- * left out, and the state stays in the page
+ * `/host` (`persist-host`) or a post's field values (`persist-post`), the shared settings on Nostr
+ * (`persist-nostr`), or a target this format doesn't name (`persist-target`; `detail`: the
+ * target). Presentation issues: such an entry is left out, and the state stays in the page. A
+ * warning for a target that falls back (`persist-fallback`; `detail`: the target): it is kept
  */
 export function persistIssues(envelope: Pick<Envelope, 'persist'>): ManifestIssue[] {
-  return Object.entries(envelope.persist ?? {}).flatMap(([pointer, target]) => {
-    const code = persistProblem(pointer, target);
-    if (!code) return [];
+  return Object.entries(envelope.persist ?? {}).flatMap(([pointer, target]): ManifestIssue[] => {
     const path = `/persist/${pointer.replace(/~/g, '~0').replace(/\//g, '~1')}`;
-    const detail = code === 'persist-target' ? target : pointer;
-    return [{ severity: 'presentation' as const, code, path, detail }];
+    const code = persistProblem(pointer, target);
+    if (!code) {
+      return FALLBACK_PERSIST_TARGETS.includes(target)
+        ? [{ severity: 'warning', code: 'persist-fallback', path, detail: target }]
+        : [];
+    }
+    const detail = code === 'persist-target' || code === 'persist-nostr' ? target : pointer;
+    return [{ severity: 'presentation', code, path, detail }];
   });
 }
 

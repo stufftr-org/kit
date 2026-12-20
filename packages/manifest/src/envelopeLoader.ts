@@ -50,6 +50,13 @@ export interface EnvelopeOptions extends LoadOptions {
   formats?: readonly ReadableFormat[];
   /** The envelopes `extends` names, resolved and merged over their own parents, in its order */
   parents?: readonly Envelope[];
+  /**
+   * Rewrites the bodies before they're checked and the post is read: the merged envelope, its
+   * `fields` spread into the elements, in; the envelope to load and what it says, out (the
+   * renderer's migrations of old props to its components' versions, `@stufftr/render`'s
+   * `componentVersions`; ADR-0024)
+   */
+  migrate?: (envelope: Envelope) => { envelope: Envelope; issues: ManifestIssue[] };
 }
 
 export interface LoadedEnvelope {
@@ -296,8 +303,9 @@ export function loadEnvelope(raw: unknown, options: EnvelopeOptions = {}): Loade
   issues.push(...extendsRefIssues(raw));
   if (!merged) return { fields: [], issues };
   const spread = spreadFields(merged);
-  const envelope = spread.envelope;
-  issues.push(...spread.issues, ...persistIssues(merged));
+  const migrated = options.migrate?.(spread.envelope);
+  const envelope = migrated?.envelope ?? spread.envelope;
+  issues.push(...spread.issues, ...(migrated?.issues ?? []), ...persistIssues(merged));
   const persist = merged.persist ? { persist: validPersist(merged.persist) } : {};
   envelope.body.forEach((entry, b) => {
     issues.push(...limitIssues(entry.spec, `/body/${b}/spec`));
@@ -381,7 +389,7 @@ export async function resolveEnvelope(
     const parent = await resolveEnvelope(
       found,
       resolve,
-      { ...options, formats: undefined },
+      { ...options, formats: undefined, migrate: undefined },
       new Set([...seen, ref])
     );
     if (parent.merged) parents.push(parent.merged);

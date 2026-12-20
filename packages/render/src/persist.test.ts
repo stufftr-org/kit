@@ -99,9 +99,39 @@ describe('mergePersist', () => {
     expect(
       mergePersist(
         { '/theme': 'space:private', '/genre': 'local' },
-        { '/genre': 'nostr', '/theme': null, '/mine': 'my-backend', '/host/x': 'local' }
+        { '/genre': 'space:private', '/theme': null, '/mine': 'my-backend', '/host/x': 'local' }
       )
-    ).toEqual({ '/genre': 'nostr', '/mine': 'my-backend' });
+    ).toEqual({ '/genre': 'space:private', '/mine': 'my-backend' });
     expect(persistKey('id', '/a')).toBe('id#/a');
+  });
+
+  it('never lets a page’s state go to nostr, from the app either (Q30 on #713)', async () => {
+    expect(mergePersist({ '/genre': 'local' }, { '/genre': 'nostr', '/x': 'nostr' })).toEqual({
+      '/genre': 'local',
+    });
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec);
+    const writes: string[] = [];
+    const reads: string[] = [];
+    const keeping: PersistKeeping = {
+      read: async (target) => {
+        reads.push(target);
+        return { success: true };
+      },
+      write: async (target) => {
+        writes.push(target);
+      },
+    };
+    const stop = keepState(runtime, {
+      persist: { '/genre': 'nostr', '/other': 'local' },
+      page: 'p',
+      keeping,
+    });
+    runtime.set('/genre', 'punk');
+    runtime.set('/other', 5);
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    stop();
+    expect(reads).toEqual(['local']);
+    expect(writes).toEqual(['local']);
   });
 });

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Keeper, readKept, registerKeeper } from './keep';
 import {
+  availableKeepTarget,
   clearKeepChoices,
   KEEP_CHOICES_KEY,
   type KeepAnswer,
@@ -108,13 +109,49 @@ describe('keepConsent', () => {
     expect(asked).toHaveLength(1);
   });
 
-  it('never asks for local, and keeps space:community on this device', async () => {
+  it('never asks for local, and keeps space:community on this device without a private space', async () => {
     const asked = prompt('target');
     expect(await keepPlace('local', 'k')).toBe('local');
+    expect(availableKeepTarget('space:community')).toBe('local');
     expect(await keepPlace('space:community', 'k')).toBe('local');
     expect(asked).toEqual([]);
     expect(keepReach('space:community')).toBe('community');
     expect(keepReach('my-backend')).toBe('app');
+  });
+
+  it('keeps space:community in the private space while sync runs (its fallback)', async () => {
+    const { keeper, values } = memoryKeeper();
+    stops.push(registerKeeper('space:private', keeper));
+    const asked = prompt('target');
+    expect(availableKeepTarget('space:community')).toBe('space:private');
+    const written = await writeKeptValue('space:community', 'page#/genre', 'jazz');
+    expect(written).toEqual({ success: true, data: 'space:private' });
+    expect(asked[0]).toMatchObject({ target: 'space:private', reach: 'devices' });
+    expect(values.get('page#/genre')).toBe('jazz');
+    expect(await readKeptValue('space:community', 'page#/genre')).toEqual({
+      success: true,
+      data: 'jazz',
+    });
+  });
+
+  it('uses a community space once one keeps values', async () => {
+    stops.push(registerKeeper('space:private', memoryKeeper().keeper));
+    stops.push(registerKeeper('space:community', memoryKeeper().keeper));
+    expect(availableKeepTarget('space:community')).toBe('space:community');
+    expect(availableKeepTarget('my-backend')).toBe('local');
+  });
+
+  it('never writes a page’s value to the settings all apps share', async () => {
+    const { keeper, writes } = memoryKeeper({ explicit: true, shared: true });
+    stops.push(registerKeeper('nostr', keeper));
+    const asked = prompt('target');
+    const written = await writeKeptValue('nostr', 'page#/genre', 'jazz', { explicit: true });
+    expect(written).toEqual({ success: true, data: 'local' });
+    expect(writes).toEqual([]);
+    expect(asked).toEqual([]);
+    const shared = await shareKept('nostr', 'k', { '30078:abc:page#/genre': 'jazz' });
+    expect(shared.success).toBe(false);
+    expect(writes).toEqual([]);
   });
 
   it('writes an explicit target only on the user’s action', async () => {

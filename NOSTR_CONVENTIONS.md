@@ -82,12 +82,12 @@ Events published before had `["e", <id>, "", "root"]`; it's read the same way.
 
 ## A user's settings shared by their apps (kind 30078)
 
-We write no settings events of our own: a value an app keeps for the user on Nostr (the `nostr` keeper of `@stufftr/local`, e.g. `<str-theme-editor keep="nostr">`'s theme, a page's `persist` entry with `nostr`) goes into [evolustr](https://github.com/saintego/evolustr)'s shared settings event (its SPEC §9): one kind 30078 event per user, `["d", "evolustr:settings:v1"]`, its content `{ "v": 1, "values": { "<key>": { "value": …, "at": <unix seconds> } } }` encrypted to the user's own key with NIP-44.
+We write no settings events of our own: a value an app keeps for the user on Nostr (the `nostr` keeper of `@stufftr/local`, e.g. `<str-theme-editor keep="nostr">`'s theme) goes into [evolustr](https://github.com/saintego/evolustr)'s shared settings event (its SPEC §9): one kind 30078 event per user, `["d", "evolustr:settings:v1"]`, its content `{ "v": 1, "values": { "<key>": { "value": …, "at": <unix seconds> } } }` encrypted to the user's own key with NIP-44.
 
 - Its standard keys where they exist (`theme`: `light`, `dark` or `system`; `language`, `locale`, `timeZone`, `reducedMotion`, `fontScale`, `density`), ours under a namespace, as the spec says for new keys: `x-stufftr-<name>`, e.g. `x-stufftr-theme` for the full theme (design system, colours, roundness) beside the standard `theme`.
-  A page's kept value is `x-stufftr-<page>#<pointer>`.
+  Only a component's fixed keys are written (`theme`, `x-stufftr-theme`), never a page's values: a manifest's `persist` can't name `nostr`, and the keeper refuses any key that isn't a standard or a fixed `x-<vendor>-<name>` one, such as `x-stufftr-<page>#<pointer>` (Q30 on #713).
 - Merged per key, last write wins: before writing we fetch the event from every relay, decrypt it, set our keys (`at`: now, after the event's own time), keep every other app's keys, and publish it signed and encrypted again; an event we can't read is never overwritten.
-- Written only on an explicit user action ("Use for all apps"): each write needs a signature and an encryption, which may prompt (signers never auto-approve `evolustr:` `d` tags), and it reaches every app the user signs in to.
+- Written only on an explicit user action, a component's own button ("Use for all apps"): each write needs a signature and an encryption, which may prompt (signers never auto-approve `evolustr:` `d` tags), and it reaches every app the user signs in to.
 - **Any app the user lets decrypt reads it** ("harmless preferences only", by design): never anything private.
   The user is told so before the first write, and may keep the value on this device instead.
 

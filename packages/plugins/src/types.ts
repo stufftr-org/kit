@@ -178,6 +178,12 @@ export interface FieldPlugin {
    */
   input?: JsonSchema;
 
+  /**
+   * Its contract's version (default 1), raised by a breaking change to `input` (ADR-0024; as a
+   * component's `version`: older props migrate with `registerPropsMigration`)
+   */
+  version?: number;
+
   /** A stub's loader: imports the module that registers the full field (its `/web` entry) */
   load?: () => Promise<unknown>;
 

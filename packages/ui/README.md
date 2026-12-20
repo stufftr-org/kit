@@ -275,7 +275,10 @@ registerKeeper('my-server', {
 - `local`: built in, this device's `localStorage`, each value as JSON under `stufftr:kept:<key>` (`localKeeper(storage?, prefix?)` makes another); without storage it reads nothing and writing fails.
 - `space:private` and `nostr` are registered by `@stufftr/local` (`startEvolustrSync()` registers `space:private`, `registerNostrKeeper()` `nostr`): see its README.
   `nostr` is the settings all the user's apps share (evolustr's settings event): any app they let decrypt reads it, so it is for harmless preferences only, never for anything private; it is `explicit` and `shared`.
-  `space:community` is a target of the format, but not available yet (its consent and conflicts are open on #713): what it would keep stays on this device (`UNAVAILABLE_KEEP_TARGETS`).
+  It is never written with a page's values (Q30 on #713): `writeKeptValue` keeps those on this device, and only `shareKept` (a component's own button) writes there, with a component's fixed keys (`isSharedSettingKey`: `theme`, `x-stufftr-theme`).
+- A target with no keeper here falls back (`availableKeepTarget(target)`, the table `KEEP_FALLBACKS`): `space:community` (no community space is supported yet, or the page runs where there's none) to `space:private` when it has a keeper (`startEvolustrSync()`'s, on this device until sync is active), then to this device; any other target to this device.
+  `writeKeptValue`, `readKeptValue`, `keepPlace` and `knownKeepPlace` resolve it first, so the user is asked about where the value really goes.
+  `KEEP_TARGETS` are the targets a manifest's `persist` may name: `local`, `space:private`, `space:community`.
 - `registerKeeper(target, keeper)` replaces the target's keeper and returns the function that takes it out; `keeperOf`, `keeperTargets`, `onKeepersChange(listener)`.
 
 ### The user's say (`keepConsent`)
@@ -291,11 +294,12 @@ await readKeptValue('space:private', 'genres#/genre');
 ```
 
 - `writeKeptValue(target, key, value, { label?, explicit? })`: `local` at once; another target the first time asks the user (`keepPlace`) where it goes and who can read it (`KeepReach`: `devices`, only them on their devices; `community`; `apps`, any app they let decrypt; `app`, the app's own handler), and they may keep it on this device instead.
-  Their answer is kept on this device (`stufftr:keep-choices`) and holds for that key and target; a question closed without an answer keeps the value on this device for the page and is asked again later.
+  Their answer is kept on this device (`stufftr:keep-choices`) and holds for that key and target; a question closed without an answer (`<str-keep-prompt>` closed with Close or Escape) keeps the value on this device for the page and is asked again later.
   An `explicit` target is written only with `explicit: true`; otherwise the value stays on this device.
+  A `shared` target (the settings all the user's apps share) is never written here, not even with `explicit`.
   Without a keeper for the target, or without a prompt (`setKeepPrompt`), the value stays on this device: nothing leaves it unannounced.
 - `readKeptValue(target, key)`: from where the user keeps it, never asking: an explicit target's copy on this device first, then the target; another target first, then this device (kept here before they agreed).
-- `shareKept(target, key, values, { label? })`: "Use for all apps", the user's action that writes `values` in one go to an explicit target after they agreed.
+- `shareKept(target, key, values, { label? })`: "Use for all apps", the user's action that writes `values` in one go to an explicit target after they agreed; to a `shared` one only a component's fixed keys (`isSharedSettingKey`), else it fails as a result.
 - `keepChoices()`, `keepChoiceOf(key)`, `onKeepChoicesChange(listener)`: the user's choices (`{ key, target, keep: 'target' | 'device', label?, at }`); `setKeepChoice(key, keep)` changes one and moves the value with it (an explicit target gets it on the next "Use for all apps"); `clearKeepChoices()`.
 - `setKeepPrompt(prompt)` registers the UI that asks (`<str-keep-prompt>` does); `askKeep(question)`, `hasKeepPrompt()`.
   A question is `{ kind: 'consent', key, target, reach, label? }`, or `{ kind: 'move', target, reach, count }` when values kept on this device could move (sync became active); the answer `'target'`, `'device'` or undefined.
@@ -361,7 +365,7 @@ html`<str-confirm-dialog open heading="Delete the draft?" message="It can't be u
 - A `<str-dialog>` asking before an action: `heading`, `message`, Cancel (`cancel-label`) and the primary action (`confirm-label`); `variant="danger"` for one that destroys something.
   Its children show below the message (e.g. an error).
 - Opens like `<str-dialog>` (`open`, `showModal()`, `close()`).
-- Fires `str-confirm` on the primary action and stays open, so the caller can run the action and close it; fires `str-cancel` when it closes otherwise (Cancel, Close, Escape).
+- Fires `str-confirm` on the primary action and stays open, so the caller can run the action and close it; fires `str-cancel` when it closes otherwise (Cancel, Close, Escape), its detail `{ button }` true when Cancel closed it.
 - `busy`: the primary action is disabled and says `busy-label`; `done`: only the message shows, without the buttons (e.g. what the action did).
 - Parts: `dialog`, `header`, `content` (the message), `actions`, `button`, `primary`.
 - Messages (`ConfirmDialogMessages`): `confirm` ("OK"), `cancel`, `close`.
@@ -566,7 +570,7 @@ import { ensureKeepPrompt } from '@stufftr/ui/web/keep-prompt';
 ensureKeepPrompt(); // or place <str-keep-prompt> once on the page, e.g. with .messages
 ```
 
-- Asks the user before a value is first kept outside this device ([the user's say](#the-users-say-keepconsent)): where it goes and who can read it, by the target's reach (in your private space, synced between your devices, only you; in your settings on Nostr, any app you let decrypt, harmless preferences only; a community; the app's own storage), with "Keep it there" and "Only on this device" (also Close and Escape).
+- Asks the user before a value is first kept outside this device ([the user's say](#the-users-say-keepconsent)): where it goes and who can read it, by the target's reach (in your private space, synced between your devices, only you; in your settings on Nostr, any app you let decrypt, harmless preferences only; a community; the app's own storage), with "Keep it there" and "Only on this device" (kept as the user's choice); Close and Escape answer nothing: the value stays on this device for the page and the question comes back on a later visit.
   When sync became active, it asks whether settings kept on this device meanwhile move.
 - Registers itself as the page's prompt (`setKeepPrompt`) while connected; questions wait their turn.
   `ensureKeepPrompt()` adds one to `document.body` when no prompt is registered; the theme editor, `<str-dashboard>` and `<str-post-sync>` call it.

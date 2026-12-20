@@ -112,13 +112,23 @@ describe('nostrKeeper: evolustr’s shared settings event', () => {
   it('names other keys x-stufftr-<key> and refuses a standard key’s bad value', async () => {
     const user = nostrUser();
     const keeper = nostrKeeper(user.options);
-    await keeper.write('page#/genre', 'jazz');
+    await keeper.write('theme-full', { scheme: 'dark' });
     const doc = await decrypted(user, user.relay[0] as SignedEvent);
-    expect(Object.keys(doc.values)).toEqual(['x-stufftr-page#/genre']);
-    expect(await keeper.read('page#/genre')).toEqual({ success: true, data: 'jazz' });
+    expect(Object.keys(doc.values)).toEqual(['x-stufftr-theme-full']);
+    expect(await keeper.read('theme-full')).toEqual({ success: true, data: { scheme: 'dark' } });
     const bad = await keeper.write('theme', { scheme: 'dark' });
     expect(bad.success).toBe(false);
     expect(user.relay).toHaveLength(1);
+  });
+
+  it('never writes a page’s value (Q30 on #713)', async () => {
+    const user = nostrUser();
+    const keeper = nostrKeeper(user.options);
+    const page = await keeper.write('30078:abc:genres#/genre', 'jazz');
+    expect(page.success).toBe(false);
+    const mixed = await keeper.writeAll?.({ theme: 'dark', 'page#/genre': 'jazz' });
+    expect(mixed?.success).toBe(false);
+    expect(user.relay).toHaveLength(0);
   });
 
   it('never overwrites settings it can’t read', async () => {

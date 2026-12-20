@@ -79,7 +79,7 @@ export class StrKeepPrompt extends StrElement {
     this._asking = this._queue.shift();
   }
 
-  _answer(answer: KeepAnswer): void {
+  _answer(answer: KeepAnswer | undefined): void {
     this._asking?.answer(answer);
     this._next();
   }
@@ -96,7 +96,10 @@ export class StrKeepPrompt extends StrElement {
       confirm-label=${text.there}
       cancel-label=${text.here}
       @str-confirm=${() => this._answer('target')}
-      @str-cancel=${() => this._answer('device')}
+      @str-cancel=${(e: CustomEvent<{ button?: boolean }>) =>
+        // "Only on this device" keeps the choice; Close or Escape answers nothing: kept on this
+        // device for now, asked again later (Q30 on #713)
+        this._answer(e.detail?.button ? 'device' : undefined)}
     ></str-confirm-dialog>`;
   }
 }

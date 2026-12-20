@@ -6,7 +6,8 @@
  * `str-post-published` (detail: the event); without `auto-publish` it fires `str-post-submit`
  * (detail `{ event, manifest }`) for the app to publish. `str-post-form-change` (detail
  * `{ manifest, issues }`) follows every check. `.resolve` gives the app's own manifests (parents
- * by id, e.g. its examples) before relays. Parts: `container`, `input`, `error`, `button`,
+ * by id, e.g. its examples) before relays. Publishing records the versions of the components the
+ * body uses above version 1 (`components`, ADR-0024: `recordComponentVersions`). Parts: `container`, `input`, `error`, `button`,
  * `primary`, `content`.
  */
 
@@ -18,7 +19,9 @@ import { onComponentsChange } from '@stufftr/plugins/components';
 import { signedInPubkey } from '@stufftr/posts';
 import { fetchManifestAt } from '@stufftr/render/byAddress';
 import { checkManifest } from '@stufftr/render/checkManifest';
+import { catalogVersions, recordComponentVersions } from '@stufftr/render/componentVersions';
 import { loadParents } from '@stufftr/render/load';
+import { registeredCatalog } from '@stufftr/render/registry';
 import type { HostState } from '@stufftr/render/runtime';
 import { signAndPublish } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -200,8 +203,13 @@ export class StrDashboardComposer extends StrElement {
   }
 
   async _publish(): Promise<void> {
-    const { manifest } = this._checked;
-    if (manifest === undefined || this._busy) return;
+    const checked = this._checked.manifest;
+    if (checked === undefined || this._busy) return;
+    // As checked against the registered contracts: their versions above 1 recorded
+    const manifest = recordComponentVersions(
+      checked as Envelope,
+      catalogVersions(registeredCatalog())
+    );
     this._busy = true;
     this._notice = undefined;
     try {

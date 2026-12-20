@@ -69,6 +69,12 @@ export {
   type RenderLoadOptions,
   specPointer,
 } from './load';
+export {
+  catalogVersions,
+  migrateEnvelope,
+  recordComponentVersions,
+  type VersionOf,
+} from './componentVersions';
 export { CHECK_TYPES, conditionIssues, conditionPaths, inPost } from './specChecks';
 // A post's `rule` check; publishing a post is `@stufftr/posts`'s (`publishPost`)
 export { ruleCheck } from './post';

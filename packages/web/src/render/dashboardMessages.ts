@@ -54,6 +54,18 @@ const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
   'standard-tag': (i) => `not standard Nostr: ${i.detail}`,
   'standard-tag-value': (i) => `not standard Nostr: ${i.detail}`,
   'standard-id': (i) => `not standard Nostr: ${i.detail}`,
+  'persist-fallback': (i) =>
+    `${
+      i.detail === 'space:community'
+        ? 'community spaces aren’t supported yet'
+        : `“${i.detail}” isn’t available here`
+    }: kept in your private space / on this device`,
+  'persist-nostr': () =>
+    'a page’s values aren’t kept in the settings all your apps share: those are harmless preferences, written only by a component’s own button (“Use for all apps”)',
+  'component-newer': (i) =>
+    `written for a newer version of this component than this app has (${i.detail}): drawn as well as it can`,
+  'component-migration': (i) =>
+    `its props couldn’t be moved to the current version (${i.detail}): drawn as written`,
 };
 
 const wrongValue = ({ code, keyword, limit, detail }: ManifestIssue): string => {

@@ -76,6 +76,32 @@ describe('<str-keep-prompt>', () => {
   });
 });
 
+describe('<str-keep-prompt> closed', () => {
+  it('keeps the value on this device for this page and asks again later (Q30 on #713)', async () => {
+    const values = new Map<string, unknown>();
+    stops.push(
+      registerKeeper('space:private', {
+        read: async (key) => ({ success: true, data: values.get(key) }),
+        write: async (key, value) => {
+          values.set(key, value);
+          return { success: true, data: undefined };
+        },
+      })
+    );
+    document.body.append(document.createElement('str-keep-prompt'));
+    const writing = writeKeptValue('space:private', 'k', 1, { label: 'Your genre' });
+    const confirm = await dialog();
+    confirm?.close();
+    expect(await writing).toEqual({ success: true, data: 'local' });
+    expect(values.size).toBe(0);
+    // No choice kept: the question comes back on the next visit
+    expect(keepChoiceOf('k')).toBeUndefined();
+    // On this page it isn't asked again
+    expect(await writeKeptValue('space:private', 'k', 2)).toEqual({ success: true, data: 'local' });
+    expect(await readKept('local', 'k')).toEqual({ success: true, data: 2 });
+  });
+});
+
 describe('<str-theme-editor keep="nostr">', () => {
   it('keeps changes on this device and writes the shared settings only on "Use for all apps"', async () => {
     const { keeper, written } = sharedKeeper();

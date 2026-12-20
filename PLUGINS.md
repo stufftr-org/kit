@@ -63,6 +63,24 @@ Each plugin declares what it takes and gives as JSON Schema (#559): a field its 
 The built-in fields declare theirs in their `src/input.ts`.
 In a manifest, a field's options are its element's props, checked against its plugin's contract: `@stufftr/render` builds the catalog of components from the contracts, and the value's schema is the field's `schema` prop ([component props](./MANIFEST.md#component-props)).
 
+A contract has a `version` (a field's, a component's; default 1), raised by a breaking change (ADR-0024): a renamed or narrowed input.
+The change ships a migration of each step, keyed by the element type and the version it migrates from:
+
+```ts
+import { registerPropsMigration } from "@stufftr/plugins/propsMigrations";
+
+// StrStars version 2 renamed `showNumber` to `showValue`
+registerPropsMigration("StrStars", {
+  from: 1,
+  migrate: ({ showNumber, ...rest }) => ({ ...rest, showValue: showNumber }),
+});
+```
+
+- `migrate` is pure: props written for version `from` in, new props for `from + 1` out.
+- Manifests record the versions they were written for (`components`, [component versions](./MANIFEST.md#component-versions)); loading runs the steps from there up to the current version before drawing and checking.
+- `propsMigration(type, from)` finds one; `registerPropsMigration` returns the function that removes it.
+  None is registered yet.
+
 ## Creating a field plugin
 
 Each field plugin is a **separate npm package** with three entry points:
@@ -642,7 +660,7 @@ Places:
 
 ## Components
 
-`registerComponent({ id, input, output, tagName, properties?, events?, slots?, scope?, viewOnly?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
+`registerComponent({ id, version?, input, output, tagName, properties?, events?, slots?, scope?, viewOnly?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
 Renaming an id or an input is a breaking change.
 
 A spec names a component by its type: `Str` and the registry id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`; a field `stars` → `StrStars`, #693).
@@ -670,6 +688,7 @@ registerComponent({
 - `slots`: where its children go (`default` for `children`, others by name, as `StrSplit`'s `start` and `end`).
 - `scope`: `post` or `dashboard` for a component with its own state (`StrPost`, `StrDashboard`).
 - `viewOnly`: it shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode.
+- `version`: its contract's version, default 1; a breaking change raises it and registers a migration ([contracts](#contracts)).
 - A component takes an unset input back to what the element had.
   Let it load its own data.
 - `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange(listener)` read the registry.

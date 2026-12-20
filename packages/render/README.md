@@ -26,7 +26,9 @@ json-render and Zod are dependencies of this package only: `core`, `manifest`, p
 - **Kept between visits (`persist`, #713).** The state at each pointer of the manifest's `persist` (MANIFEST.md) is read back when the page starts and written half a second (`PERSIST_DELAY_MS`) after it last changed, and when the page goes: `keepState(runtime, { persist, page, keeping, label?, delayMs? })` returns that stop.
   `keeping` is the app's `{ read(target, key), write(target, key, value, label) }` (`PersistKeeping`; `@stufftr/web` keeps it with `@stufftr/ui`'s keepers, through the user's choices); a value the user changed before the kept one came isn't replaced, and what was read back isn't written again.
   Each value is kept under `<page>#<pointer>` (`persistKey`): the page is the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
-  `mergePersist(manifest, app)`: the app's entries over the manifest's (the app overrides, as with `hideParts`), `null` taking one out; the app may name its own targets, but no pointer into `/host` or a post's fields.
+  `mergePersist(manifest, app)`: the app's entries over the manifest's (the app overrides, as with `hideParts`), `null` taking one out; the app may name its own targets, but not `nostr`, and no pointer into `/host` or a post's fields.
+  A page's state never goes to `nostr` (the settings all the user's apps share, Q30 on #713): `keepState` skips such an entry too.
+  A target nothing keeps in is `keeping`'s to resolve (`@stufftr/ui`'s `availableKeepTarget`: `space:community` falls back to the private space or this device).
 
 ## Main entry: `@stufftr/render`
 
@@ -107,9 +109,14 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
 
 1. the envelope is read and its `extends` merged, with `resolve` finding the parents (`resolveEnvelope` of `@stufftr/manifest/envelopeLoader`);
 2. the `fields` entries are spread into their elements, and the body in this renderer's format is picked (`RENDER_FORMATS`: `json-render` in `RENDER_VERSIONS`);
-3. the stubs of the types its spec uses are loaded, so their contracts are in the catalog.
+3. the stubs of the types its spec uses are loaded, so their contracts are in the catalog;
+4. props written for an older version of a component are migrated to the current one (ADR-0024): the envelope's `components` says which version each type was written for (absent: 1), the catalog's entries their current `version`, and `migrateEnvelope` runs the registered migrations (`registerPropsMigration` of `@stufftr/plugins/propsMigrations`) step by step; when something moved, the envelope is loaded again with them (the loader's `migrate` option), so the post and its checks read the migrated props.
+   A step missing or failing leaves the element as written (`component-migration` warning); a version newer than the app's draws as written (`component-newer` warning).
 
 It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spec` to render, with the setup warnings (`hidden-required`: a `StrPost` hiding a required field with no value).
+
+`@stufftr/render/componentVersions`: `migrateEnvelope(envelope, versionOf)` (the above, pure), `catalogVersions(catalog)` (a type's current version from a catalog), and `recordComponentVersions(envelope, versionOf)`, which a writer calls before publishing: `components` set to the current versions above 1 of the types its json-render bodies use (a type without a contract keeps its recorded version; the key left out when there's nothing to record, and the same envelope when nothing changes).
+`CatalogEntry.version` is the component's or field's `version` (default 1).
 
 Drawing doesn't check the spec against the catalog (Q24 on #698): specs are checked fully where they are written and published.
 `checkManifest(raw, options)` (`@stufftr/render/checkManifest`; the manifest creator, the dashboard composer, an app or bot before publishing one) loads it the same way, then checks the spec (`specIssues`, with `checks`: the app's own check functions) and adds its issues with pointers into the envelope; Zod loads with the check.

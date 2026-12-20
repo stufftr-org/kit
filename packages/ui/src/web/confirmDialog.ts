@@ -4,7 +4,7 @@
  * `messages`), `variant="danger"` for an action that destroys something. Its children show below
  * the message (e.g. an error). Fires `str-confirm` on the primary action (it stays open: the
  * caller closes it, e.g. after the action ran) and `str-cancel` when it closes otherwise (Cancel,
- * Close, Escape). While `busy` the primary action is disabled and says `busy-label`; `done` shows
+ * Close, Escape; detail `{ button }`: true when Cancel closed it, false for Close or Escape). While `busy` the primary action is disabled and says `busy-label`; `done` shows
  * only the message, without the buttons (e.g. what the action did). Parts: `dialog`, `header`,
  * `content`, `actions`, `button`, `primary`.
  */
@@ -45,6 +45,8 @@ export class StrConfirmDialog extends StrElement {
 
   /** The primary action was chosen since it opened: closing then isn't a cancel */
   _confirmed = false;
+  /** The Cancel button closed it (not Close or Escape) */
+  _cancelButton = false;
 
   get _m(): ConfirmDialogMessages {
     return { ...DEFAULT_CONFIRM_DIALOG_MESSAGES, ...this.messages };
@@ -59,7 +61,10 @@ export class StrConfirmDialog extends StrElement {
   }
 
   override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('open') && this.open) this._confirmed = false;
+    if (changed.has('open') && this.open) {
+      this._confirmed = false;
+      this._cancelButton = false;
+    }
   }
 
   _confirm(): void {
@@ -70,7 +75,13 @@ export class StrConfirmDialog extends StrElement {
   _onClose(): void {
     this.open = false;
     if (this._confirmed) return;
-    this.dispatchEvent(new CustomEvent('str-cancel', { bubbles: true, composed: true }));
+    const detail = { button: this._cancelButton };
+    this.dispatchEvent(new CustomEvent('str-cancel', { detail, bubbles: true, composed: true }));
+  }
+
+  _cancel(): void {
+    this._cancelButton = true;
+    this.close();
   }
 
   override render() {
@@ -91,7 +102,7 @@ export class StrConfirmDialog extends StrElement {
         this.done
           ? nothing
           : html`<div class="str-dialog-actions" part="actions">
-              <button type="button" class="str-button" part="button" @click=${() => this.close()}>
+              <button type="button" class="str-button" part="button" @click=${() => this._cancel()}>
                 ${this.cancelLabel ?? m.cancel}
               </button>
               <button
