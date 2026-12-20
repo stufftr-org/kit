@@ -26,6 +26,7 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui/web/split` | `<str-split>`: two panes with a bar to resize them. |
 | `@stufftr/ui/web/drawer` | `<str-drawer>`: a navigation drawer, over the page or in it. |
 | `@stufftr/ui/web/segmented` | `<str-segmented>`: one of a few options as a row of buttons (`aria-pressed`): `.options` (`{ value, label }`), `value`, `label` (the group's name); fires `str-segmented-change` (`{ value }`). |
+| `@stufftr/ui/web/removable-chip` | `<str-removable-chip>`: a chip the reader can remove (a filter, a picked person, a tag, a staged file): `label`, `value`, `locked`, a `start` slot; fires `str-remove` (`{ label, value }`). |
 | `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, and `<str-tab>`: one of them (`@stufftr/ui/web/tab`). |
 | `@stufftr/ui/web/grid` | `<str-grid>`: its children side by side in responsive columns (about 16rem wide at least, one on a phone), each drawn as a card (it gives each the `str-card` class). |
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
@@ -407,6 +408,22 @@ lightbox.open(1);
   Previous and next with buttons, arrow keys and swiping, wrapping around (`slideIndex(index, step, count)` in the main entry); "3 / 12"; full screen.
 - Parts: `dialog`, `button`, `media`.
 - Messages (`LightboxMessages`): `label`, `previous`, `next`, `position(current, count)`, `fullScreen`, `close`.
+
+### `<str-removable-chip>` (`@stufftr/ui/web/removable-chip`)
+
+```ts
+import '@stufftr/ui/web/removable-chip';
+
+html`<str-removable-chip label="Genre" value="punk" @str-remove=${drop}></str-removable-chip>`;
+```
+
+- `label`, and an optional `value`: shown as "label: value".
+- `locked`: no ×, the chip can't be removed.
+- Its `start` slot shows before the text, e.g. an avatar or a thumbnail.
+- The × is named "Remove <text>"; `remove-label` gives the caller's own wording instead.
+- Fires `str-remove` with `{ label, value }`; the caller removes the chip.
+- Parts: `chip`, `button` (the ×).
+- Messages (`RemovableChipMessages`): `remove(text)`.
 
 ### `<str-copy>` (`@stufftr/ui/web/copy`)
 

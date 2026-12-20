@@ -52,12 +52,17 @@ const bar = (el: HTMLElement) => {
   const filters = el.shadowRoot?.querySelector('str-list-filters') as HTMLElement;
   return filters.shadowRoot as ShadowRoot;
 };
+// A removable chip draws its chip and × in its own shadow root
+const inChips = (el: HTMLElement, selector: string) =>
+  [...bar(el).querySelectorAll('str-removable-chip')].flatMap((chip) => [
+    ...(chip.shadowRoot?.querySelectorAll(selector) ?? []),
+  ]);
 const chips = (el: HTMLElement) =>
-  [...bar(el).querySelectorAll('.str-chip')].map((chip) =>
+  [...inChips(el, '.str-chip'), ...bar(el).querySelectorAll('.str-chip')].map((chip) =>
     chip.textContent?.replace(/\s+/g, ' ').trim()
   );
 const button = (el: HTMLElement, label: string) =>
-  [...bar(el).querySelectorAll('button')].find(
+  [...bar(el).querySelectorAll('button'), ...inChips(el, 'button')].find(
     (b) => b.textContent?.includes(label) || b.getAttribute('aria-label')?.includes(label)
   ) as HTMLButtonElement | undefined;
 const shown = (el: HTMLElement) =>

@@ -90,6 +90,10 @@
       "types": "./dist/web/segmented.d.ts",
       "import": "./dist/web/segmented.js"
     },
+    "./web/removable-chip": {
+      "types": "./dist/web/removableChip.d.ts",
+      "import": "./dist/web/removableChip.js"
+    },
     "./web/date-picker": {
       "types": "./dist/web/datePicker.d.ts",
       "import": "./dist/web/datePicker.js"

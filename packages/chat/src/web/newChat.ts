@@ -3,6 +3,7 @@
 import '@stufftr/plugin-profile/web/people-search';
 import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';
 import '@stufftr/ui/web/dialog';
+import '@stufftr/ui/web/removable-chip';
 import { html, nothing } from 'lit';
 import { nameOf, pictureOf } from '../people';
 import type { ChatTransport, TransportId } from '../types';
@@ -67,16 +68,14 @@ const peopleField = ({ messages: m, picked, known, self, on }: NewChatContext) =
             const picture = person.profile?.picture?.startsWith('https://')
               ? person.profile.picture
               : pictureOf(person.pubkey);
-            return html`<span class="str-chip person">
-              ${avatar(name, picture)} <span>${name}</span>
-              <button
-                type="button"
-                class="str-icon-button"
-                part="button"
-                aria-label=${m.removePerson(name)}
-                @click=${() => on.unpick(person.pubkey)}
-              >×</button>
-            </span>`;
+            return html`<str-removable-chip
+              class="person"
+              label=${name}
+              remove-label=${m.removePerson(name)}
+              @str-remove=${() => on.unpick(person.pubkey)}
+            >
+              <span slot="start">${avatar(name, picture)}</span>
+            </str-removable-chip>`;
           })}
         </div>`
         : nothing

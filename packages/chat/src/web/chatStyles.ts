@@ -273,26 +273,14 @@ export const inputStyles = css`
     padding-bottom: var(--str-space-2);
   }
   .staged-file {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--str-space-1);
-    padding: var(--str-space-1);
-    border: 1px solid var(--str-color-outline-variant);
-    border-radius: var(--str-radius-sm);
+    max-width: 16em;
   }
   .staged-file img {
-    width: 4em;
-    height: 4em;
+    display: block;
+    width: 2em;
+    height: 2em;
     object-fit: cover;
     border-radius: var(--str-radius-xs);
-  }
-  .staged-file .name {
-    max-width: 12em;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--str-text-sm);
   }
   .text {
     flex: 1;
@@ -421,21 +409,8 @@ export const listStyles = css`
     flex-wrap: wrap;
     gap: var(--str-space-1);
   }
-  .person {
-    gap: var(--str-space-1);
-    max-width: 100%;
-  }
-  .person > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .person .str-avatar,
-  .person button {
-    flex: none;
-  }
   .person .str-avatar {
+    display: block;
     width: 1.5em;
     height: 1.5em;
   }

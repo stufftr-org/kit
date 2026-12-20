@@ -20,6 +20,7 @@ import {
   withOverride,
 } from '@stufftr/manifest/listScope';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/removable-chip';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { DEFAULT_LIST_FILTERS_MESSAGES, type ListFiltersMessages } from './listFiltersMessages';
@@ -89,23 +90,17 @@ export class StrListFilters extends StrElement {
       this.filters.includes(f.name)
     );
     return shown.flatMap(({ name, values }) =>
-      values.map((value) => {
-        const text = `${m.names[name]}: ${filterText(name, value)}`;
-        return html`<span class="str-chip" title=${value}>
-          ${text}
-          ${
-            this.locked.has(name)
-              ? nothing
-              : html`<button
-                  type="button"
-                  class="str-icon-button"
-                  part="button"
-                  aria-label=${m.remove(text)}
-                  @click=${() => this._remove(name, value)}
-                >×</button>`
-          }
-        </span>`;
-      })
+      values.map(
+        (value) => html`<str-removable-chip
+          label=${m.names[name]}
+          value=${filterText(name, value)}
+          title=${value}
+          ?locked=${this.locked.has(name)}
+          .messages=${{ remove: m.remove }}
+          exportparts="button"
+          @str-remove=${() => this._remove(name, value)}
+        ></str-removable-chip>`
+      )
     );
   }
 
