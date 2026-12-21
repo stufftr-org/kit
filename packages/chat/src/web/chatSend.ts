@@ -4,13 +4,13 @@
  */
 
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
+import { toPubkey } from '@stufftr/signer';
 import { html } from 'lit';
 import { sendWithFiles } from '../browser/sendFile';
 import { sendFileLater, shouldWait } from '../browser/waitingFiles';
 import { type ChatForm, chatFormOf, parseChatForm, showsPlugin } from '../chatForm';
 import type { NavCommand } from '../keyboardNav';
 import { edit, textMessage } from '../messages';
-import { toPubkey } from '../openConversation';
 import { nameOf } from '../people';
 import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';

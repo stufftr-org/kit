@@ -8,7 +8,7 @@ vi.mock('./relays', () => ({
 
 import { fetchEvents } from './fetch';
 import type { FetchFilter, SignedEvent } from './index';
-import { needsResolving, parsePeople, resolvePeople } from './people';
+import { needsResolving, parsePeople, resolvePeople, toPubkey } from './people';
 
 const pk = (c: string) => c.repeat(64);
 const address = (author: string, d: string) => `30000:${pk(author)}:${d}`;
@@ -130,5 +130,17 @@ describe('the authors attribute', () => {
   it('needs no lookup for pubkeys', () => {
     expect(needsResolving([pk('a')])).toBe(false);
     expect(needsResolving([pk('a'), address('a', 'x')])).toBe(true);
+  });
+});
+
+describe('a person as text (toPubkey)', () => {
+  const HEX = '3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d';
+  const NPUB = 'npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
+
+  it('reads hex keys in any case, npubs, nostr: links and @ mentions; not names or lists', () => {
+    for (const text of [HEX, HEX.toUpperCase(), NPUB, `nostr:${NPUB}`, `@${NPUB}`, ` ${HEX} `])
+      expect(toPubkey(text)).toBe(HEX);
+    expect(toPubkey('fiatjaf')).toBeUndefined();
+    expect(toPubkey(`30000:${HEX}:friends`)).toBeUndefined();
   });
 });

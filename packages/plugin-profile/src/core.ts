@@ -10,6 +10,7 @@ import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import type { CompletionAction, ExtractAction, ResolveAction } from '@stufftr/plugins/actions';
 import { profileInput } from './input';
 import { decodeProfile, encodeNpub } from '@stufftr/core/nostr/nip19';
+import { toPubkey } from '@stufftr/signer';
 import type {
   FieldPlugin,
   PostField,
@@ -49,12 +50,11 @@ export const peopleOf = (value: unknown): Person[] =>
  * hex key, or one of those after `nostr:`; undefined for anything else (e.g. a name to search)
  */
 export const personFromText = (text: string): Person | undefined => {
-  const trimmed = text.trim().replace(/^nostr:/, '');
-  if (HEX_PUBKEY.test(trimmed.toLowerCase())) return { pubkey: trimmed.toLowerCase() };
-  const pointer = decodeProfile(trimmed);
-  if (!pointer) return undefined;
-  const [relay] = pointer.relays;
-  return relay ? { pubkey: pointer.pubkey, relay } : { pubkey: pointer.pubkey };
+  const pubkey = toPubkey(text);
+  if (!pubkey) return undefined;
+  // An nprofile's first relay hint
+  const [relay] = decodeProfile(text.trim().replace(/^(nostr:|@)/, ''))?.relays ?? [];
+  return relay ? { pubkey, relay } : { pubkey };
 };
 
 /** The roles a field offers (`input?.roles`), e.g. `['host', 'speaker']` */

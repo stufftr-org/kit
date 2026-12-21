@@ -1,6 +1,6 @@
 /** Finding or starting the conversation an app asks for, by its parameters */
 
-import { decodeProfile } from '@stufftr/core/nostr/nip19';
+import { toPubkey } from '@stufftr/signer';
 import type { Chat } from './chat';
 import { isAtLeast, type SecurityPolicy, type TransportChoice } from './security';
 import type { Conversation, Result, TransportId } from './types';
@@ -24,12 +24,6 @@ export type OpenedConversation =
   | { type: 'error'; error: Error }
   /** Nothing asked for */
   | { type: 'none' };
-
-/** A person's hex pubkey from hex, an npub or nprofile */
-export const toPubkey = (person: string): string | undefined => {
-  const value = person.trim().replace(/^(nostr:|@)/, '');
-  return /^[0-9a-f]{64}$/i.test(value) ? value.toLowerCase() : decodeProfile(value)?.pubkey;
-};
 
 /** The people a text lists, or undefined when something in it isn't a person */
 export const parsePeople = (text: string): string[] | undefined => {

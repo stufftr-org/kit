@@ -359,6 +359,7 @@ export {
   signAndPublish,
   signEvent,
   sourcesFoundIn,
+  toPubkey,
 } from '@stufftr/signer';
 // Design system (@stufftr/ui): tokens, primitives, themes, the app's locale and style overrides
 export {

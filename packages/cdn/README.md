@@ -308,6 +308,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
   `publishToRelay(s)` take `{ ignoreDryRun: true }` for the same.
   `publishSignedEvents(entries, { fallbackRelays?, ignoreDryRun? })` sends any signed events that way; `setPublishCapture(handler?)` hands every publish to `handler` instead of the relays (the outbox's capture)
 - `resolvePeople(source, { relays?, onChange? })`: the pubkeys of a people source: pubkeys, and addresses of lists of people (NIP-51), united
+- `toPubkey(text)`: a person's hex pubkey from a hex key, `npub` or `nprofile` (also as a `nostr:` link or after `@`), else undefined
 - `fetchUserRelays(pubkeys, relays?)`: the NIP-65 relays of one or more users plus `relays` (default: `DEFAULT_RELAYS`); falls back to `relays` when no list is found
 - `getPublishRelays(pubkey, relays?)`: where to publish: the signer's write relays, the user's NIP-65 write relays and `relays` (default: `DEFAULT_RELAYS`)
 - `SIGNING_EVENT` (`'stufftr:signing'`): `window` gets it when `signEvent` starts or stops waiting for the signer (detail `{ pending, kind? }`, `pending` 0 when done), e.g. to show "waiting for approval"; the composer uses it

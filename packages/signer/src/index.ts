@@ -426,6 +426,7 @@ export {
   type PeopleSource,
   parsePeople,
   resolvePeople,
+  toPubkey,
 } from './people';
 export {
   INDEXER_RELAYS,

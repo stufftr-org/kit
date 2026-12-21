@@ -35,13 +35,15 @@ const entriesOf = (source: PeopleSource | undefined): string[] =>
 export const needsResolving = (source: PeopleSource | undefined): boolean =>
   typeof source === 'string' || entriesOf(source).some((entry) => !HEX.test(entry));
 
-/** The entry's pubkey, if it is a person's */
-const pubkeyOf = (entry: string): string | undefined =>
-  HEX.test(entry)
-    ? entry
-    : /^(npub|nprofile)1/.test(entry)
-      ? decodeProfile(entry)?.pubkey
-      : undefined;
+/**
+ * A person's hex pubkey from a hex key (any case), an `npub` or `nprofile`, also as a `nostr:`
+ * link or after an `@`; undefined for anything else (a list, a name)
+ */
+export const toPubkey = (person: string): string | undefined => {
+  const value = person.trim().replace(/^(nostr:|@)/, '');
+  if (/^[0-9a-f]{64}$/i.test(value)) return value.toLowerCase();
+  return /^(npub|nprofile)1/.test(value) ? decodeProfile(value)?.pubkey : undefined;
+};
 
 /** The entry's list address, if it is a list of people's */
 const listOf = (entry: string): string | undefined => {
@@ -101,7 +103,7 @@ async function collect(
   seen: Set<string>,
   depth: number
 ): Promise<string[]> {
-  const people = entries.flatMap((entry) => pubkeyOf(entry) ?? []);
+  const people = entries.flatMap((entry) => toPubkey(entry) ?? []);
   if (depth === 0) return people;
   const lists = [...new Set(entries.flatMap((entry) => listOf(entry) ?? []))]
     .filter((address) => !seen.has(address))

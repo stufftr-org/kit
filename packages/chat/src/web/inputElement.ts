@@ -21,6 +21,7 @@ import '@stufftr/plugin-markdown/web/wysiwyg';
 import type { StrMarkdownWysiwyg } from '@stufftr/plugin-markdown/web/wysiwyg';
 import { type MediaPluginConfig, maxFiles } from '@stufftr/plugin-media';
 import { deferredFile, keepFiles, releaseDeferred } from '@stufftr/plugin-media/browser';
+import { toPubkey } from '@stufftr/signer';
 import { icon } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -34,7 +35,6 @@ import {
   writesMarkdown,
 } from '../chatForm';
 import { fieldMessage } from '../fieldMessages';
-import { toPubkey } from '../openConversation';
 import { nameOf } from '../people';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 import { inputStyles } from './chatStyles';
