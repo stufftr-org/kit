@@ -40,7 +40,6 @@ import type { HostState } from '@stufftr/render/runtime';
 import { signAndPublish } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
-import '@stufftr/ui/web/segmented';
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { dashboardComposerStyles } from './dashboardComposerStyles';
@@ -52,6 +51,15 @@ import {
 } from './dashboardComposerMessages';
 import { inlineTypesTemplate, inlineTypeToPublish } from './dashboardComposerParts';
 import { outdatedTemplate, outdatedText } from './dashboardOutdated';
+import '@stufftr/ui/web/split';
+import { type ComposerLayout, followLayout } from './composerLayout';
+import {
+  editorLayout,
+  type PhoneTab,
+  phoneTabs,
+  previewTemplate,
+  switchTemplate,
+} from './composerPanels';
 import { issueLine } from './specEditorParts';
 
 // The subpath `@stufftr/web/dashboard-composer` gives its texts too
@@ -171,6 +179,11 @@ export class StrDashboardComposer extends StrElement {
   @state() _busy = false;
   /** The page edited element by element, or as JSON */
   @state() _view: 'elements' | 'json' = 'elements';
+  /** By the composer's width (UI finding 6 on #691) */
+  @state() _layout: ComposerLayout = 'wide';
+  /** On a phone: the panel shown */
+  @state() _tab: PhoneTab = 'tree';
+  _unfollow?: () => void;
   /** How the preview draws it */
   @state() _mode: NonNullable<HostState['mode']> = 'view';
   @state() _notice?: { text: string; tone: 'success' | 'error' };
@@ -194,6 +207,9 @@ export class StrDashboardComposer extends StrElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this._stop = onComponentsChange(() => this._check());
+    this._unfollow = followLayout(this, (layout) => {
+      this._layout = layout;
+    });
     this._check();
   }
 
@@ -201,6 +217,7 @@ export class StrDashboardComposer extends StrElement {
     super.disconnectedCallback();
     clearTimeout(this._timer);
     this._stop?.();
+    this._unfollow?.();
   }
 
   override willUpdate(changed: PropertyValues): void {
@@ -355,23 +372,6 @@ export class StrDashboardComposer extends StrElement {
     if (found.success) this._setText(textOf(found.data));
   }
 
-  _switch<T extends string>(
-    options: readonly T[],
-    current: T,
-    names: Record<T, string>,
-    pick: (value: T) => void
-  ) {
-    return html`<str-segmented
-      exportparts="button"
-      .options=${options.map((value) => ({ value, label: names[value] }))}
-      value=${current}
-      @str-segmented-change=${(e: CustomEvent<{ value: string }>) => {
-        const picked = options.find((option) => option === e.detail.value);
-        if (picked !== undefined) pick(picked);
-      }}
-    ></str-segmented>`;
-  }
-
   _elements(m: DashboardComposerMessages) {
     const { manifest, parent, issues } = this._checked;
     if (manifest === undefined) return this._renderIssues(m);
@@ -381,19 +381,23 @@ export class StrDashboardComposer extends StrElement {
       .parent=${parent}
       .issues=${issues}
       .issueText=${m.issue}
+      layout=${editorLayout(this._layout, this._tab)}
+      @str-select=${(e: CustomEvent<{ selected: string }>) => {
+        if (this._layout === 'phone' && e.detail.selected) this._tab = 'element';
+      }}
       @str-spec-change=${(e: CustomEvent<{ manifest: unknown }>) => this._setText(textOf(e.detail.manifest))}
     ></str-spec-editor>`;
   }
 
-  override render() {
-    const m = this._m;
-    const { manifest } = this._checked;
-    const views = { elements: m.elements, json: m.json };
-    return html`<div class="composer" part="container">
-      ${outdatedTemplate(this._checked.outdated ?? [], m, (o) => this._migrate(o))}
-      <div class="edit">
+  /** The Elements/JSON switch and the editor or the JSON, with publishing */
+  _edit(
+    m: DashboardComposerMessages,
+    manifest: unknown,
+    views: Record<'elements' | 'json', string>
+  ) {
+    return html`<div class="edit">
       <div class="toolbar">
-        ${this._switch(['elements', 'json'] as const, this._view, views, (view) => {
+        ${switchTemplate(['elements', 'json'] as const, this._view, views, (view) => {
           this._view = view;
         })}
       </div>
@@ -435,23 +439,32 @@ export class StrDashboardComposer extends StrElement {
         })}
       </div>
       </div>
-      <section aria-label=${m.preview} part="content">
-        <h3 class="str-label">${m.preview}</h3>
-        ${this._switch(['compose', 'edit', 'view'] as const, this._mode, m.modes, (mode) => {
-          this._mode = mode;
-        })}
-        ${
-          manifest === undefined
-            ? html`<p class="str-hint">${m.noPreview}</p>`
-            : html`<str-dashboard
-                anchors="false"
-                .manifest=${manifest}
-                .host=${{ mode: this._mode }}
-                .relays=${this.relays}
-                .messages=${m}
-              ></str-dashboard>`
-        }
-      </section>
+`;
+  }
+
+  override render() {
+    const m = this._m;
+    const { manifest } = this._checked;
+    const views = { elements: m.elements, json: m.json };
+    const phone = this._layout === 'phone';
+    const editing = !phone || this._tab !== 'preview';
+    const edit = this._edit(m, manifest, views);
+    const preview = previewTemplate(m, manifest, this._mode, this.relays, (mode) => {
+      this._mode = mode;
+    });
+    return html`<div class="composer ${phone ? 'phone' : ''}" part="container">
+      ${outdatedTemplate(this._checked.outdated ?? [], m, (o) => this._migrate(o))}
+      ${
+        phone
+          ? html`${phoneTabs(this._view, this._tab, m, (tab) => {
+              this._tab = tab;
+            })}
+            ${editing ? edit : preview}`
+          : html`<str-split class="panels" start-size="55%" start-min="18rem" end-min="14rem">
+              <div slot="start">${edit}</div>
+              <div slot="end">${preview}</div>
+            </str-split>`
+      }
     </div>
     <str-confirm-dialog
       .open=${this._confirming}

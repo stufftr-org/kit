@@ -1,4 +1,4 @@
-/** Styles of <str-dashboard-composer>: the JSON beside its preview, below it when narrow */
+/** Styles of <str-dashboard-composer>: the editor and the preview in a split, a phone's tabs */
 
 import { css } from 'lit';
 
@@ -13,11 +13,9 @@ export const dashboardComposerStyles = css`
     gap: var(--str-space-4);
     grid-template-columns: minmax(0, 1fr);
   }
-
-  @container (min-width: 56rem) {
-    .composer {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    }
+  /* Editor | preview, resized by the bar between them (UI finding 6 on #691) */
+  .panels {
+    min-height: 24rem;
   }
 
   /* The Elements/JSON switch on the first line, the editor or the JSON under it */

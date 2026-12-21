@@ -67,6 +67,11 @@ export class StrSpecEditor extends StrElement {
     `${issue.code}${issue.detail ? `: ${issue.detail}` : ''}`;
   @property({ attribute: false }) catalog: () => BuiltCatalog = registeredCatalog;
   @property({ attribute: false }) messages: Partial<SpecEditorMessages> = {};
+  /**
+   * How tree and form stand (UI finding 6 on #691): `columns` side by side, `stacked` one above
+   * the other, `tree` or `element` only that one (a phone's tabs); unset, by the editor's width
+   */
+  @property({ reflect: true }) layout?: 'columns' | 'stacked' | 'tree' | 'element';
 
   @state() _selected?: string;
   @state() _drafts = new Map<string, { text: string; problem: string }>();
@@ -356,7 +361,7 @@ export class StrSpecEditor extends StrElement {
             : nothing
         }
       </section>
-      <section aria-label=${m.props}>${this._form(spec, selected, byElement)}</section>
+      <section class="form-panel" aria-label=${m.props}>${this._form(spec, selected, byElement)}</section>
     </div>`;
   }
 }

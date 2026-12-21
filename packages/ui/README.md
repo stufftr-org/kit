@@ -5,6 +5,7 @@ Pages customize it on three levels: tokens, `::part()`, and full style overrides
 
 The main entry has no dependencies at all, `/web` needs only Lit.
 The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `combo`) wrap Ignite UI for Web Components (MIT; [ADR-0021](../../adr/0021-ignite-ui-wrapped.md)), which loads when one of them is on the page.
+Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers, test DOMs like happy-dom), it doesn't load, and each element keeps its plain fallback.
 
 | Entry | Contents |
 |---|---|

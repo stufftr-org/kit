@@ -126,10 +126,13 @@ Parts: `container`, `message`, `error`.
 The editors are entries of their own, not part of `@stufftr/web/render`, so a page that only shows posts or pages doesn't load them: import them where the page switches to editing (`await import('@stufftr/web/dashboard-composer')`).
 
 `@stufftr/web/dashboard-composer` (with `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`): a page written as raw JSON, checked while typing with `checkManifest` (issues at their JSON pointers), with a live `<str-dashboard>` preview (anchors off: a preview never changes the URL).
+Its panels follow its width (UI finding 6 on #691): from 64rem the tree, the element's form and the preview side by side; from 40rem the tree above the form, beside the preview; editor and preview in a `<str-split>` the user resizes.
+Below 40rem, one panel at a time, with tabs: Tree, Element and Preview (`messages.treeTab`, `elementTab`, `preview`; with the JSON, JSON and Preview); picking an element in the tree shows its form.
+`<str-spec-editor>` takes the same as its `layout`: `columns`, `stacked`, `tree` or `element` (unset: by its own width).
 For each post type the page places inline (a `StrPost` with children and no `postType`), it offers to publish it as its own manifest (`<page id>-<element id>`, #701): published like the page (`str-post-submit`, or by itself with `auto-publish`), after which the page's `StrPost` names it by `postType` instead of holding it (part `inline-types`).
 Text around the JSON (an AI's answer) is ignored.
 It opens on "Elements", the page in `<str-spec-editor>`; "JSON" is the text itself, and the two follow each other.
-The switch between them is on the editor's first line, with the editor or the JSON under it and the preview beside them (under them when narrow).
+The switch between them is on the editor's first line, with the editor or the JSON under it and the preview beside them.
 Each issue reads as a sentence (`messages.issue`: "The tag “rating” isn’t standard in kind 1 posts (NIP-10)."), with its JSON pointer after it in a quieter style.
 The preview draws it as a new post's form, a post being edited, or shown ("New post", "Editing", "Viewing": the host's `mode`).
 With `extends`, its parents are loaded (`loadParents`): the editor marks what's inherited, and the JSON keeps only the changes.

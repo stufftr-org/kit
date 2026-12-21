@@ -14,6 +14,9 @@ export interface DashboardComposerMessages extends DashboardMessages {
   modes: Record<'compose' | 'edit' | 'view', string>;
   hint: string;
   preview: string;
+  /** A phone's tabs (UI finding 6 on #691): the tree, the picked element's form */
+  treeTab: string;
+  elementTab: string;
   noPreview: string;
   issues: (count: number) => string;
   noIssues: string;
@@ -110,6 +113,8 @@ export const DEFAULT_DASHBOARD_COMPOSER_MESSAGES: DashboardComposerMessages = {
   modes: { compose: 'New post', edit: 'Editing', view: 'Viewing' },
   hint: 'The page as JSON: a manifest whose body is a json-render spec. Text around the JSON (an AI’s answer) is ignored.',
   preview: 'Preview',
+  treeTab: 'Tree',
+  elementTab: 'Element',
   noPreview: 'Nothing to show yet',
   issues: (count) => (count === 1 ? '1 thing to check' : `${count} things to check`),
   noIssues: 'No problems found',

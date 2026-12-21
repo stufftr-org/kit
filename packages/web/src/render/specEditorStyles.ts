@@ -19,6 +19,19 @@ export const specEditorStyles = css`
       grid-template-columns: minmax(12rem, 2fr) minmax(0, 3fr);
     }
   }
+  /* Set by the page around it (its layout property) instead of by the width */
+  :host([layout='columns']) .editor {
+    grid-template-columns: minmax(12rem, 2fr) minmax(0, 3fr);
+  }
+  :host([layout='stacked']) .editor,
+  :host([layout='tree']) .editor,
+  :host([layout='element']) .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :host([layout='tree']) .form-panel,
+  :host([layout='element']) .tree-panel {
+    display: none;
+  }
   .tree-panel {
     display: grid;
     gap: var(--str-space-3);

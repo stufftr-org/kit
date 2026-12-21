@@ -69,7 +69,9 @@ export function igniteScope(host: Host, piece: IgnitePiece): IgniteScope {
       for (const element of [host, ...ancestorsOf(host)]) {
         observer.observe(element, { attributes: true, attributeFilter: ['class', 'style'] });
       }
-      if (state.ready) return;
+      // Ignite UI needs ElementInternals; without it (an old browser, a test DOM) the wrapper keeps
+      // its plain fallback instead of failing as the library starts
+      if (state.ready || !('attachInternals' in HTMLElement.prototype)) return;
       void loadIgnite(piece).then((sheets) => {
         if (!sheets || state.ready) return;
         state.ready = true;
