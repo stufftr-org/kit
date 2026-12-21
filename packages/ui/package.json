@@ -46,6 +46,10 @@
       "types": "./dist/web/splitButton.d.ts",
       "import": "./dist/web/splitButton.js"
     },
+    "./web/reorder": {
+      "types": "./dist/web/reorder.d.ts",
+      "import": "./dist/web/reorder.js"
+    },
     "./web/popover-panel": {
       "types": "./dist/web/popoverPanel.d.ts",
       "import": "./dist/web/popoverPanel.js"

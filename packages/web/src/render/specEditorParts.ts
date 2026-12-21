@@ -10,6 +10,7 @@ import { registryLookup } from '@stufftr/render/registry';
 import { ELEMENT_KEYS, type ElementKey, placeOf } from '@stufftr/render/specEdit';
 import type { ElementOrigin } from '@stufftr/render/specInherit';
 import type { TreeBadge, TreeItem } from '@stufftr/ui/web/tree';
+import '@stufftr/ui/web/reorder';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { SpecEditorMessages } from './specEditorMessages';
 
@@ -193,10 +194,15 @@ function actions(ctx: FormContext): TemplateResult | typeof nothing {
   const first = place?.index === 0;
   const last = place?.index === siblings.length - 1;
   const { m } = ctx;
-  return html`<div class="element-actions str-toolbar" part="actions">
-    <button type="button" class="str-button str-small" part="button" ?disabled=${first} @click=${() => ctx.move(-1)}>↑ ${m.up}</button>
-    <button type="button" class="str-button str-small" part="button" ?disabled=${last} @click=${() => ctx.move(1)}>↓ ${m.down}</button>
-    <button type="button" class="str-button str-small str-danger" part="button" @click=${() => ctx.remove()}>${m.remove}</button>
+  return html`<div class="element-actions" part="actions">
+    <str-reorder
+      exportparts="button"
+      ?first=${first}
+      ?last=${last}
+      .messages=${{ moveUp: m.up, moveDown: m.down, remove: m.remove }}
+      @str-move=${(e: CustomEvent<{ by: -1 | 1 }>) => ctx.move(e.detail.by)}
+      @str-remove=${() => ctx.remove()}
+    ></str-reorder>
   </div>`;
 }
 

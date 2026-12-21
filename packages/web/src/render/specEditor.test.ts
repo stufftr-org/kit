@@ -55,8 +55,10 @@ async function open(manifest: Envelope, parent?: Envelope) {
     await el.updateComplete;
   };
   const press = async (label: string) => {
-    [...root.querySelectorAll<HTMLButtonElement>('.element-actions button')]
-      .find((b) => b.textContent?.includes(label))
+    // ↑ ↓ ✕ of <str-reorder>, by their accessible names
+    const reorder = root.querySelector('.element-actions str-reorder');
+    [...(reorder?.shadowRoot?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
+      .find((b) => b.getAttribute('aria-label')?.startsWith(label))
       ?.click();
     await el.updateComplete;
   };

@@ -20,6 +20,7 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui/web/dialog-button` | `<str-dialog-button>`: a button that opens its children in a dialog. |
 | `@stufftr/ui/web/menu-button` | `<str-menu-button>`: a ⋯ button that opens a menu of its children; fires `str-open` when it opens; an item whose click calls `preventDefault()` keeps it open. |
 | `@stufftr/ui/web/split-button` | `<str-split-button>`: one action with its options in ▾ (a `<str-menu-button>` of its `menu` slot); fires `str-press`. |
+| `@stufftr/ui/web/reorder` | `<str-reorder>`: ↑ ↓ ✕ for one item of a list; fires `str-move` (`{ by }`) and `str-remove`. |
 | `@stufftr/ui/web/popover-panel` | `<str-popover-panel>`: a panel beside its button in the page's top layer (`anchor`, `open`, `align`, `light-dismiss`); fires `str-popover-panel-close`. |
 | `@stufftr/ui/web/search-list` | `<str-search-list>`: the results of a search as you type under a text field (`for`), with one keyboard behaviour (↑/↓, Enter, Escape); fires `str-search-list-pick` and `str-search-list-close`. |
 | `@stufftr/ui/web/account-switcher` | `<str-account-switcher>`: the active account, and a list to switch between them. |
@@ -453,6 +454,19 @@ html`<str-split-button label="Publish" @str-press=${publish}>
 - `label` is the action's text; `disabled` disables both parts.
 - Parts: `button` (`primary` on the action), `menu`.
 - `StrPost`'s send button is one: "Publish" with publish now, "Publish at…", "Save draft" and where it goes.
+
+### `<str-reorder>` (`@stufftr/ui/web/reorder`)
+
+```ts
+html`<str-reorder item=${`Row ${i + 1}`} ?first=${i === 0} ?last=${i === rows.length - 1}
+  @str-move=${(e) => move(i, i + e.detail.by)} @str-remove=${() => remove(i)}></str-reorder>`;
+```
+
+- ↑ ↓ ✕ for one item of a list: icon buttons that fire `str-move` with `{ by: -1 | 1 }` and `str-remove`; the caller changes its list.
+- `first` and `last` disable ↑ and ↓; `removable="false"` leaves ✕ out.
+- `item` names the item in the buttons' accessible names ("Move up: Row 2"); `messages` overrides `moveUp`, `moveDown`, `remove`.
+- Parts: `button`.
+- Used by a group field's rows and the dashboard editor's elements.
 
 ### `<str-menu-button>` (`@stufftr/ui/web/menu-button`)
 

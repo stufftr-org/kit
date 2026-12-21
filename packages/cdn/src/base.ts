@@ -36,6 +36,7 @@ import '@stufftr/ui/web/confirm-dialog';
 import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/dialog-button';
 import '@stufftr/ui/web/menu-button';
+import '@stufftr/ui/web/reorder';
 import '@stufftr/ui/web/split-button';
 import '@stufftr/ui/web/popover-panel';
 import '@stufftr/ui/web/prompt-dialog';

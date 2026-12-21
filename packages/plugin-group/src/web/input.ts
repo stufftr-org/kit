@@ -14,6 +14,7 @@ import { visibleManifest } from '@stufftr/manifest/visibility';
 import type { PostField } from '@stufftr/plugins/types';
 import { strExportParts } from '@stufftr/ui';
 import { icon, StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/reorder';
 import '@stufftr/web/fields';
 import { isRepeating } from '@stufftr/manifest/groupFields';
 import { html, nothing } from 'lit';
@@ -81,21 +82,17 @@ export class StrGroupInput extends StrElement {
 
   private _renderHeader(field: PostField, rows: GroupRow[], at: number, m: GroupMessages) {
     const title = m.row(fieldLabel(field), at + 1);
-    const button = (name: 'up' | 'down' | 'close', label: string, off: boolean, run: () => void) =>
-      html`<button
-        type="button"
-        class="str-icon-button"
-        part="button"
-        title=${label}
-        aria-label=${`${label}: ${title}`}
-        ?disabled=${off}
-        @click=${run}
-      >${icon(name)}</button>`;
     return html`<div class="row-header" part="header">
       <span class="row-title">${title}</span>
-      ${button('up', m.moveUp, at === 0, () => this._move(field, rows, at, at - 1))}
-      ${button('down', m.moveDown, at === rows.length - 1, () => this._move(field, rows, at, at + 1))}
-      ${button('close', m.remove, false, () => this._remove(field, rows, at))}
+      <str-reorder
+        exportparts="button"
+        item=${title}
+        ?first=${at === 0}
+        ?last=${at === rows.length - 1}
+        .messages=${{ moveUp: m.moveUp, moveDown: m.moveDown, remove: m.remove }}
+        @str-move=${(e: CustomEvent<{ by: -1 | 1 }>) => this._move(field, rows, at, at + e.detail.by)}
+        @str-remove=${() => this._remove(field, rows, at)}
+      ></str-reorder>
     </div>`;
   }
 
