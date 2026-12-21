@@ -1,7 +1,7 @@
 import { gigManifest, reviewManifest, sceneManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import type { Envelope } from './envelope';
-import { MAX_SPEC_ELEMENTS, pickBody } from './envelope';
+import { MAX_SPEC_DEPTH, MAX_SPEC_ELEMENTS, pickBody } from './envelope';
 import { loadEnvelope, loadEnvelopeJson, resolveEnvelope } from './envelopeLoader';
 import { mergeEnvelopes } from './envelopeMerge';
 import { ruleErrors } from './manifestRules';
@@ -224,6 +224,21 @@ describe('must-fail manifests', () => {
     const all = elements(manifest);
     for (let i = 0; i < 40; i++) all[`d${i}`] = { type: 'StrTabs', children: [`d${i + 1}`] };
     all.post?.children?.push('d0');
+    expect(loadEnvelope(manifest).issues).toContainEqual(
+      expect.objectContaining({ code: 'too-deep' })
+    );
+  });
+
+  it('checks an element placed twice along its deepest path', () => {
+    const manifest = review();
+    const all = elements(manifest);
+    // `d0` sits right under the post, and again at the end of a chain: only there is `d1` too deep
+    const last = MAX_SPEC_DEPTH - 2;
+    for (let i = 1; i < last; i++) all[`c${i}`] = { type: 'StrTabs', children: [`c${i + 1}`] };
+    all[`c${last}`] = { type: 'StrTabs', children: ['d0'] };
+    all.d0 = { type: 'StrTabs', children: ['d1'] };
+    all.d1 = { type: 'StrText' };
+    all.post?.children?.unshift('d0', 'c1');
     expect(loadEnvelope(manifest).issues).toContainEqual(
       expect.objectContaining({ code: 'too-deep' })
     );

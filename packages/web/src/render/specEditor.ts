@@ -118,7 +118,7 @@ export class StrSpecEditor extends StrElement {
       : next;
     this.manifest = written as Envelope;
     this._error = undefined;
-    if (select !== undefined) this._selected = select;
+    if (select !== undefined) this._select(select);
     this.dispatchEvent(
       new CustomEvent('str-spec-change', {
         detail: { manifest: written },
@@ -188,6 +188,12 @@ export class StrSpecEditor extends StrElement {
     const id = this._selected;
     const parsed = this._parsed(`$${key}`, 'json', text);
     if (spec && id && parsed) this._apply(setElementKey(spec, id, key, parsed.value));
+  }
+
+  /** Picks an element; the slot to add into starts again at its default */
+  _select(id: string): void {
+    if (id !== this._selected) this._addSlot = '';
+    this._selected = id;
   }
 
   _addTo(): void {
@@ -324,7 +330,7 @@ export class StrSpecEditor extends StrElement {
           })}
           selected=${selected ?? ''}
           @str-select=${(e: CustomEvent<{ selected: string }>) => {
-            this._selected = e.detail.selected;
+            this._select(e.detail.selected);
             this._drafts = new Map();
           }}
         ></str-tree>

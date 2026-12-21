@@ -78,7 +78,10 @@ export const settingsEventFilter = (pubkey: string): FetchFilter => ({
   '#d': [SETTINGS_D_TAG],
 });
 
-/** The newest of `events` that is the user's shared settings event */
+/**
+ * The newest of `events` that is the user's shared settings event; of two with the same
+ * `created_at`, the one with the lowest id (NIP-01's rule for replaceable events)
+ */
 export function newestSettingsEvent(
   events: readonly SignedEvent[],
   pubkey: string
@@ -91,7 +94,12 @@ export function newestSettingsEvent(
         event.tags.some((tag) => tag[0] === 'd' && tag[1] === SETTINGS_D_TAG)
     )
     .reduce<SignedEvent | undefined>(
-      (newest, event) => (!newest || event.created_at > newest.created_at ? event : newest),
+      (newest, event) =>
+        !newest ||
+        event.created_at > newest.created_at ||
+        (event.created_at === newest.created_at && event.id < newest.id)
+          ? event
+          : newest,
       undefined
     );
 }
@@ -138,7 +146,7 @@ export interface NostrKeeperOptions {
 export function nostrKeeper(options: NostrKeeperOptions): ValueKeeper {
   const { signer, now = () => Math.floor(Date.now() / 1000) } = options;
   /** The last event decrypted: read again only when a newer one came */
-  let cache: { id: string; doc: SettingsDoc } | undefined;
+  let cache: { id: string; pubkey: string; doc: SettingsDoc } | undefined;
 
   const current = async (
     pubkey: string
@@ -148,10 +156,10 @@ export function nostrKeeper(options: NostrKeeperOptions): ValueKeeper {
       pubkey
     );
     if (!event) return ok({ doc: emptySettingsDoc });
-    if (cache?.id === event.id) return ok({ doc: cache.doc, event });
+    if (cache?.id === event.id && cache.pubkey === pubkey) return ok({ doc: cache.doc, event });
     const doc = parseSettingsDoc(await signer.nip44.decrypt(pubkey, event.content));
     if (!doc.success) return doc;
-    cache = { id: event.id, doc: doc.data };
+    cache = { id: event.id, pubkey, doc: doc.data };
     return ok({ doc: doc.data, event });
   };
 
@@ -174,7 +182,7 @@ export function nostrKeeper(options: NostrKeeperOptions): ValueKeeper {
       const content = await signer.nip44.encrypt(pubkey, JSON.stringify(next.data));
       const event = await signer.signEvent(settingsEvent(content, at));
       await options.publish(event);
-      cache = { id: event.id, doc: next.data };
+      cache = { id: event.id, pubkey, doc: next.data };
       return ok(undefined);
     } catch (error) {
       return failed(error);

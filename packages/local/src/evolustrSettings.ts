@@ -74,7 +74,9 @@ export function parseSettingsDoc(json: string): Result<SettingsDoc> {
     return fail('Unknown settings version');
   }
   const raw = (data as { values?: unknown }).values;
-  if (typeof raw !== 'object' || raw === null) return fail('The settings have no values');
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return fail('The settings have no values');
+  }
   const values = emptyValues();
   for (const [key, entry] of Object.entries(raw)) {
     const e = entry as Partial<SettingEntry> | null;

@@ -99,7 +99,10 @@ export class StrComposeLinked extends StrElement {
     const named = (names: Map<string, string>) => {
       if (this._request === request) this._names = names;
     };
-    void loadPageNames(offered, { relays: this.relays, onNames: named }).then(named);
+    // The names are a nicety: a relay error leaves the links as they are
+    void loadPageNames(offered, { relays: this.relays, onNames: named })
+      .then(named)
+      .catch(() => undefined);
     const post = await resolveManifestRef(request.manifest, this.relays).catch(() => undefined);
     if (this._request === request) this._post = post ?? null;
   }

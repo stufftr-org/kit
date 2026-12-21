@@ -108,7 +108,11 @@ function shapeIssues(raw: unknown, partial: boolean): ManifestIssue[] {
   }));
 }
 
-/** The limits: elements per spec, depth below the root */
+/**
+ * The limits: elements per spec, depth below the root. An element at depth `MAX_SPEC_DEPTH` is
+ * too deep, as the renderer doesn't draw it either. An element placed in several parents is
+ * checked along its deepest path
+ */
 function limitIssues(spec: Spec, at: string): ManifestIssue[] {
   if (Object.keys(spec.elements).length > MAX_SPEC_ELEMENTS) {
     return [
@@ -116,11 +120,12 @@ function limitIssues(spec: Spec, at: string): ManifestIssue[] {
     ];
   }
   let deepest = 0;
-  const seen = new Set<string>();
+  // The deepest depth each element was reached at; a cycle stops past the limit
+  const reached = new Map<string, number>();
   const walk = (id: string, depth: number) => {
     const element = spec.elements[id];
-    if (!element || seen.has(id) || depth > MAX_SPEC_DEPTH) return;
-    seen.add(id);
+    if (!element || (reached.get(id) ?? -1) >= depth || depth > MAX_SPEC_DEPTH) return;
+    reached.set(id, depth);
     deepest = Math.max(deepest, depth);
     for (const child of placedIds(element)) walk(child, depth + 1);
   };

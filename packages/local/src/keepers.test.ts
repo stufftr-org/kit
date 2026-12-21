@@ -3,8 +3,13 @@ import { matchesFilter, type SignedEvent } from '@stufftr/signer';
 import * as nip44 from 'nostr-tools/nip44';
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { describe, expect, it } from 'vitest';
-import { mergeSettingsDocs, settingsKey } from './evolustrSettings';
-import { type NostrKeeperOptions, nostrKeeper, settingsKeeper } from './keepers';
+import { mergeSettingsDocs, parseSettingsDoc, settingsKey } from './evolustrSettings';
+import {
+  type NostrKeeperOptions,
+  newestSettingsEvent,
+  nostrKeeper,
+  settingsKeeper,
+} from './keepers';
 import { memorySettings } from './settings';
 
 /** A user with a key in memory, and relays that keep what they get */
@@ -211,5 +216,27 @@ describe('nostrKeeper: evolustr’s shared settings event', () => {
       publish: () => Promise.reject(new Error('No relay accepted the setting')),
     });
     expect((await offline.write('theme', 'dark')).success).toBe(false);
+  });
+});
+
+describe('the settings event read', () => {
+  const at = (id: string, created_at: number) =>
+    ({
+      id,
+      pubkey: 'p',
+      kind: 30078,
+      created_at,
+      tags: [['d', 'evolustr:settings:v1']],
+      content: '',
+      sig: '',
+    }) as SignedEvent;
+
+  it('takes the newest event, and of the same second the lowest id (NIP-01)', () => {
+    expect(newestSettingsEvent([at('b', 2), at('a', 1)], 'p')?.id).toBe('b');
+    expect(newestSettingsEvent([at('c', 2), at('b', 2)], 'p')?.id).toBe('b');
+  });
+
+  it('refuses values that are a list', () => {
+    expect(parseSettingsDoc(JSON.stringify({ v: 1, values: ['dark'] })).success).toBe(false);
   });
 });

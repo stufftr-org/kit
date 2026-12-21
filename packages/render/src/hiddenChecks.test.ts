@@ -28,7 +28,13 @@ describe('hiddenRequiredIssues (Q22 on #698)', () => {
 
   it('is quiet when the field has a default or a value, or is optional', () => {
     expect(
-      hiddenRequiredIssues(spec({ hideFields: ['venue'] }, { required: true, default: 'x' }), '')
+      hiddenRequiredIssues(
+        spec(
+          { hideFields: ['venue'] },
+          { required: true, schema: { type: 'string', default: 'x' } }
+        ),
+        ''
+      )
     ).toEqual([]);
     expect(
       hiddenRequiredIssues(

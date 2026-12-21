@@ -221,17 +221,20 @@ export function knownKeepPlace(requested: string, key: string): string | undefin
 
 /**
  * Where `key`'s value goes when it's kept in `target`: the target once the user agreed, else this
- * device (`local`). Asks the first time (once at a time per key), and remembers the answer
+ * device (`local`). Asks the first time (once at a time per key), and remembers the answer.
+ * A question closed without an answer isn't asked again in this page session for automatic
+ * writes; `ask` (a press of the user's own, like "Use for all apps") asks again
  */
 export function keepPlace(
   requested: string,
   key: string,
-  options: { label?: string; settings?: SharedSetting[] } = {}
+  options: { label?: string; settings?: SharedSetting[]; ask?: boolean } = {}
 ): Promise<string> {
   const target = availableKeepTarget(requested);
+  const asking = `${target}\n${key}`;
+  if (options.ask) unanswered.delete(asking);
   const known = knownKeepPlace(target, key);
   if (known) return Promise.resolve(known);
-  const asking = `${target}\n${key}`;
   const waiting = pending.get(asking);
   if (waiting) return waiting;
   const group = keeperOf(target)?.group;
@@ -335,7 +338,7 @@ export async function shareKept(
       settings.push(setting);
     }
   }
-  const place = await keepPlace(target, key, { ...options, settings });
+  const place = await keepPlace(target, key, { ...options, settings, ask: true });
   if (place === LOCAL_KEEPER) return ok(place);
   const written = await writeKeptAll(target, values);
   return written.success ? ok(place) : written;
@@ -343,7 +346,8 @@ export async function shareKept(
 
 /**
  * Changes where the user keeps `key` (their review of what is kept where): the value moves with
- * the choice, unless the target is explicit (written on their next "Use for all apps")
+ * the choice, unless the target is explicit (written on their next "Use for all apps") or holds
+ * the shared settings (its keys are the settings', not `key`: nothing to move)
  */
 export async function setKeepChoice(key: string, keep: KeepAnswer): Promise<KeepResult<void>> {
   const choices = readChoices();
@@ -351,7 +355,7 @@ export async function setKeepChoice(key: string, keep: KeepAnswer): Promise<Keep
   if (!choice) return failed(`Nothing is kept for "${key}"`);
   if (choice.keep === keep) return ok(undefined);
   const keeper = keeperOf(choice.target);
-  if (keeper && !(keep === 'target' && keeper.explicit)) {
+  if (keeper && !keeper.shared && !(keep === 'target' && keeper.explicit)) {
     const [from, to] =
       keep === 'device' ? [choice.target, LOCAL_KEEPER] : [LOCAL_KEEPER, choice.target];
     const value = await readKept(from, key);

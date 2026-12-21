@@ -13,6 +13,7 @@
  * fields are the loader's field list (`post`); publishing goes through `publisher`.
  */
 
+import { sameValue } from '@stufftr/core/helpers/json';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { publishPost } from '@stufftr/posts';
@@ -145,8 +146,12 @@ export class StrRender extends StrElement {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    const restart = ['spec', 'handlers', 'checks', 'functions', 'post', 'persist', 'keepPage'];
-    if (restart.some((name) => changed.has(name)) || !this._runtime) {
+    const restart = ['spec', 'handlers', 'checks', 'functions', 'post'];
+    // What is kept, and where: a new object with the same content keeps the runtime and its state
+    const keeping = (['persist', 'keepPage'] as const).some(
+      (name) => changed.has(name) && !sameValue(changed.get(name), this[name])
+    );
+    if (keeping || restart.some((name) => changed.has(name)) || !this._runtime) {
       this._start();
       return;
     }
@@ -265,16 +270,23 @@ export class StrRender extends StrElement {
       ${c ? confirmPart(c.confirmation, this._m, (yes) => this._answer(yes)) : nothing}`;
   }
 
-  /** Asks the user in a dialog; resolves to whether they confirmed */
+  /** Confirmations waiting while another is shown, in the order they were asked */
+  _waiting: Array<{ confirmation: Confirmation; answer: (yes: boolean) => void }> = [];
+
+  /**
+   * Asks the user in a dialog; resolves to whether they confirmed. Asked while another dialog is
+   * open, it waits its turn
+   */
   _confirm(confirmation: Confirmation): Promise<boolean> {
     return new Promise<boolean>((answer) => {
-      this._confirming = { confirmation, answer };
+      if (this._confirming) this._waiting.push({ confirmation, answer });
+      else this._confirming = { confirmation, answer };
     });
   }
 
   _answer(yes: boolean): void {
     const c = this._confirming;
-    this._confirming = undefined;
+    this._confirming = this._waiting.shift();
     c?.answer(yes);
   }
 

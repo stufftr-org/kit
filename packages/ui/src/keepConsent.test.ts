@@ -248,6 +248,31 @@ describe('keepConsent', () => {
     expect(asked).toHaveLength(1);
   });
 
+  it('asks again on "Use for all apps" after the question was closed; automatic writes don’t', async () => {
+    const { keeper } = memoryKeeper({ explicit: true });
+    stops.push(registerKeeper('nostr', keeper));
+    const asked = prompt(undefined);
+    expect(await shareKept('nostr', 'k', { 'x-app-k': 1 })).toEqual({
+      success: true,
+      data: 'local',
+    });
+    expect(await keepPlace('nostr', 'k')).toBe('local');
+    expect(asked).toHaveLength(1);
+    await shareKept('nostr', 'k', { 'x-app-k': 1 });
+    expect(asked).toHaveLength(2);
+  });
+
+  it('moves nothing when the choice for shared settings changes: their keys are the settings’', async () => {
+    const { keeper, writes } = memoryKeeper({ shared: true, explicit: true });
+    stops.push(registerKeeper('nostr', keeper));
+    stops.push(registerSharedSetting('x-app-k', 'K'));
+    prompt('target');
+    await shareKept('nostr', 'theme', { 'x-app-k': 1 });
+    expect((await setKeepChoice('theme', 'device')).success).toBe(true);
+    expect(await readKept('local', 'theme')).toEqual({ success: true, data: undefined });
+    expect(writes).toEqual([{ 'x-app-k': 1 }]);
+  });
+
   it('moves the value when the user changes their choice', async () => {
     const { keeper, values } = memoryKeeper();
     stops.push(registerKeeper('space:private', keeper));

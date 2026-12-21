@@ -53,12 +53,12 @@ export interface CommunityKeeperOptions {
 const asError = (error: unknown): Error =>
   error instanceof Error ? error : new Error(String(error));
 
-/** The newest event for `key` in `store` (any member's) */
+/** The newest event for `key` in `store` (any member's); of the same second, the lowest id */
 async function newest(store: EventStore, key: string): Promise<Result<SignedEvent | undefined>> {
   const found = await store.query([{ kinds: [KEPT_VALUE_KIND], '#d': [keptValueTag(key)] }]);
   if (!found.success) return found;
   const [first] = [...found.data].sort(
-    (a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1)
+    (a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   );
   return ok(first);
 }

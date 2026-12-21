@@ -266,10 +266,18 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
     return true;
   };
 
-  const budget = { remaining: MAX_STEPS, limit: MAX_STEPS, reported: false };
+  type Budget = { remaining: number; limit: number; reported: boolean };
 
-  /** Runs a binding; `gesture`: whether the press or submit that started it allows any action */
-  const perform = async (binding: ActionBinding, gesture: boolean): Promise<void> => {
+  /**
+   * Runs a binding; `gesture`: whether the press or submit that started it allows any action;
+   * `budget`: the steps left to the chain it belongs to (each `execute` starts its own, so chains
+   * that overlap while one awaits a handler or a confirmation don't reset each other's)
+   */
+  const perform = async (
+    binding: ActionBinding,
+    gesture: boolean,
+    budget: Budget
+  ): Promise<void> => {
     const resolved = resolveAction(binding, store.getSnapshot());
     if (builtIn(resolved.action, resolved.params)) return;
     if (!gesture) {
@@ -285,7 +293,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
       setState: (path, value) => {
         set(path, value);
       },
-      executeAction: (next) => perform(next, gesture),
+      executeAction: (next) => perform(next, gesture, budget),
     });
   };
 
@@ -296,8 +304,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
     setHost: (host) => write(HOST_PATH, host),
     context,
     execute: async (binding, scope, trigger) => {
-      budget.remaining = MAX_STEPS;
-      budget.reported = false;
+      const budget: Budget = { remaining: MAX_STEPS, limit: MAX_STEPS, reported: false };
       const ctx = context(scope);
       const params = binding.params
         ? Object.fromEntries(
@@ -308,7 +315,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
           )
         : undefined;
       const gesture = trigger === undefined || GESTURES.includes(trigger);
-      await perform(params ? { ...binding, params } : binding, gesture);
+      await perform(params ? { ...binding, params } : binding, gesture, budget);
     },
     registerField: (path, given) => {
       // A spec's regular expressions are checked before they run (Q24 on #698)

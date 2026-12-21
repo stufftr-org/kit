@@ -1,7 +1,7 @@
 /**
  * @stufftr/render - A `StrPost` that hides a required field of its own with no value (Q22 on
  * #698): the setup's mistake, a warning from the loader. Its fields are the elements inside it;
- * a field's value can come from its `default` or the post's `values`.
+ * a field's value can come from its schema's `default` or the post's `values`.
  */
 
 import type { Spec } from '@json-render/core';
@@ -21,7 +21,8 @@ export function hiddenRequiredIssues(spec: Spec, at: string): ManifestIssue[] {
       .filter((id) => hidden.includes(id))
       .filter((id) => {
         const props = (spec.elements[id]?.props ?? {}) as Record<string, unknown>;
-        return props.required === true && isEmptyValue(props.default) && isEmptyValue(values[id]);
+        const schema = props.schema as { default?: unknown } | undefined;
+        return props.required === true && isEmptyValue(schema?.default) && isEmptyValue(values[id]);
       })
       .map((id) => ({
         severity: 'warning' as const,

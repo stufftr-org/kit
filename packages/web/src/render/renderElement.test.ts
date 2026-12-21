@@ -100,6 +100,31 @@ const issues = (el: StrRender) =>
   [...(el.shadowRoot?.querySelectorAll('.str-error') ?? [])].map((p) => p.textContent ?? '');
 
 describe('<str-render>', () => {
+  it('asks one confirmation at a time: a second waits until the first is answered', async () => {
+    const el = await draw(specOf(reviewManifest));
+    const first = el._confirm({ title: 'First?', message: '' });
+    const second = el._confirm({ title: 'Second?', message: '' });
+    expect(el._confirming?.confirmation.title).toBe('First?');
+    el._answer(true);
+    expect(el._confirming?.confirmation.title).toBe('Second?');
+    el._answer(false);
+    expect(el._confirming).toBeUndefined();
+    await expect(Promise.all([first, second])).resolves.toEqual([true, false]);
+  });
+
+  it('keeps its state when it gets kept settings with the same content (a new object)', async () => {
+    const el = await draw(specOf(reviewManifest));
+    el.keepPage = { key: 'page' };
+    await settle(el);
+    const runtime = el.runtime;
+    el.keepPage = { key: 'page' };
+    await settle(el);
+    expect(el.runtime).toBe(runtime);
+    el.keepPage = { key: 'other' };
+    await settle(el);
+    expect(el.runtime).not.toBe(runtime);
+  });
+
   it('draws the review: a post with its fields, each bound by its id', async () => {
     const el = await draw(specOf(reviewManifest));
     expect(body(el).firstElementChild?.localName).toBe('test-box');
