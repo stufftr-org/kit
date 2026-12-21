@@ -1,11 +1,12 @@
 'use client';
 
 import type { Envelope } from '@stufftr/manifest/envelope';
-import { envelopeToEvent, eventToEnvelope } from '@stufftr/manifest/envelopeNostr';
-import { buildManifestATag, manifestDeleteEvent, NIP78_KIND } from '@stufftr/manifest/nip78';
+import { eventToEnvelope } from '@stufftr/manifest/envelopeNostr';
+import { manifestDeleteEvent, NIP78_KIND } from '@stufftr/manifest/nip78';
 import { NostrPostFeed } from '@stufftr/react';
-import { catalogVersions, recordComponentVersions } from '@stufftr/render/componentVersions';
+import { catalogVersions } from '@stufftr/render/componentVersions';
 import { type OutdatedComponent, unchangedOutdated } from '@stufftr/render/outdatedComponents';
+import { manifestEvent, publishManifest } from '@stufftr/render/publishManifest';
 import { registeredCatalog } from '@stufftr/render/registry';
 import type { SignedEvent } from '@stufftr/web';
 import { useCallback, useEffect, useState } from 'react';
@@ -36,10 +37,6 @@ const TAB_LABELS: Record<PanelTab, string> = {
   my: 'My Manifests',
   browse: 'Browse All',
 };
-
-/** The manifest as published: the versions of the components it uses above 1 (ADR-0024) */
-const published = (manifest: Envelope): Envelope =>
-  recordComponentVersions(manifest, catalogVersions(registeredCatalog()));
 
 /**
  * The components changed since `opened` was written whose elements are unchanged in `manifest`
@@ -120,7 +117,7 @@ const PublishTab = ({
         {JSON.stringify(
           // Fixed created_at: a live timestamp differs between server render and hydration
           {
-            ...(manifest ? envelopeToEvent(published(manifest), currentPubkey || '<pubkey>') : {}),
+            ...(manifest ? manifestEvent(manifest, currentPubkey || '<pubkey>') : {}),
             created_at: '<publish time>',
           },
           null,
@@ -227,28 +224,20 @@ export function ManifestNostrPanel({
     [onOpen, showStatus]
   );
 
-  const publishManifest = useCallback(async () => {
+  const publishNow = useCallback(async () => {
     setAskingOutdated([]);
     if (!manifest) return;
     setIsPublishing(true);
     setStatus(null);
     try {
-      const { signAndPublish, getPublicKey } = await import('@stufftr/signer');
-      const pubkey = await getPublicKey();
-      setCurrentPubkey(pubkey);
-      const event = envelopeToEvent(published(manifest), pubkey);
-      const { publishResults } = await signAndPublish(event);
-      if (publishResults.success > 0) {
-        onManifestRef?.(buildManifestATag(pubkey, manifest.id));
-        showStatus('success', `Published to ${publishResults.success} relay(s)!`);
+      // One path for publishing a manifest (#560)
+      const sent = await publishManifest(manifest);
+      if (sent.success) {
+        setCurrentPubkey(sent.data.event.pubkey);
+        onManifestRef?.(sent.data.address);
+        showStatus('success', `Published to ${sent.data.relays} relay(s)!`);
       } else {
-        showStatus(
-          'error',
-          `Failed: ${publishResults.results
-            .map((r) => r.error)
-            .filter(Boolean)
-            .join(', ')}`
-        );
+        showStatus('error', `Failed: ${sent.error.message}`);
       }
     } catch (err) {
       showStatus('error', `Error: ${(err as Error).message}`);
@@ -261,8 +250,8 @@ export function ManifestNostrPanel({
   const requestPublish = useCallback(() => {
     const outdated = manifest ? outdatedOf(opened, manifest) : [];
     if (outdated.length > 0) setAskingOutdated(outdated);
-    else void publishManifest();
-  }, [manifest, opened, publishManifest]);
+    else void publishNow();
+  }, [manifest, opened, publishNow]);
 
   const deleteManifest = useCallback(async () => {
     setAskingDelete(false);
@@ -341,7 +330,7 @@ export function ManifestNostrPanel({
           heading={creatorMessages.outdatedHeading}
           message={askingOutdated.map(creatorMessages.outdated).join(' ')}
           confirmLabel={creatorMessages.publishAnyway}
-          onstr-confirm={() => void publishManifest()}
+          onstr-confirm={() => void publishNow()}
           onstr-cancel={() => setAskingOutdated([])}
         />
       )}

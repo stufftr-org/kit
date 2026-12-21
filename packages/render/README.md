@@ -119,6 +119,11 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
 It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spec` to render, with the setup warnings (`hidden-required`: a `StrPost` hiding a required field with no value).
 
 `@stufftr/render/componentVersions`: `migrateEnvelope(envelope, versionOf)` (the above, pure), `catalogVersions(catalog)` (a type's current version from a catalog), and `recordComponentVersions(envelope, versionOf)`, which a writer calls before publishing: `components` set to the current versions above 1 of the types its json-render bodies use (a type without a contract keeps its recorded version; the key left out when there's nothing to record, and the same envelope when nothing changes).
+
+`@stufftr/render/publishManifest`: the one path for publishing a manifest, a post type or a page, as its kind-30078 event (#560); the dashboard composer and the creator use it.
+`manifestToPublish(manifest, versionOf?)` records the registered components' versions (as above).
+`manifestEvent(manifest, pubkey, versionOf?)` gives its unsigned event (`envelopeToEvent`: `d`, labels, `alt`), as written.
+`publishManifest(manifest, { relays?, versionOf? })` signs and publishes it with the page's signer, giving a `Result` of `{ event, address, relays }`; it fails with the relays' errors when none took it.
 What they and `outdatedComponents` read of a manifest (unknown JSON, read defensively): `renderedElements(manifest)` (`[body index, id, element]` of its json-render bodies), `usedTypes(manifest)` (their types, sorted), `recordedVersions(manifest)` (its `components`), `migrateProps(type, props, from, to)` and `migrateType(manifest, type, from, to)` (every element of a type migrated, `components` recording `to`, before `body`).
 `CatalogEntry.version` is the component's or field's `version` (default 1).
 

@@ -1,0 +1,65 @@
+/**
+ * @stufftr/render/publishManifest - Publishing a manifest (a post type or a page) as its kind-30078
+ * event, one path for every editor (#560): the versions of the components it uses recorded
+ * (ADR-0024), then `envelopeToEvent` (`d`, labels, `alt`), signed and sent.
+ */
+
+import type { Result } from '@stufftr/core/helpers/result';
+import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import type { Envelope } from '@stufftr/manifest/envelope';
+import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
+import { buildManifestATag } from '@stufftr/manifest/nip78';
+import type { SignedEvent } from '@stufftr/signer';
+import { catalogVersions, recordComponentVersions, type VersionOf } from './componentVersions';
+import { registeredCatalog } from './registry';
+
+/** The manifest as published: the registered components' versions above 1 recorded */
+export const manifestToPublish = (
+  manifest: Envelope,
+  versionOf: VersionOf = catalogVersions(registeredCatalog())
+): Envelope => recordComponentVersions(manifest, versionOf);
+
+/** Its unsigned event, as written (keys this version doesn't know are kept) */
+export const manifestEvent = (
+  manifest: Envelope,
+  pubkey: string,
+  versionOf?: VersionOf
+): UnsignedNostrEvent => envelopeToEvent(manifestToPublish(manifest, versionOf), pubkey);
+
+export interface PublishedManifest {
+  event: SignedEvent;
+  /** Its address (`30078:<pubkey>:stufftr:<id>`) */
+  address: string;
+  /** How many relays took it */
+  relays: number;
+}
+
+/**
+ * Signs and publishes the manifest with the page's signer, to `relays` or the signer's; fails when
+ * no relay took it (the relays' errors as the message)
+ */
+export async function publishManifest(
+  manifest: Envelope,
+  options: { relays?: string[]; versionOf?: VersionOf } = {}
+): Promise<Result<PublishedManifest>> {
+  try {
+    const { getPublicKey, signAndPublish } = await import('@stufftr/signer');
+    const pubkey = await getPublicKey();
+    const event = manifestEvent(manifest, pubkey, options.versionOf);
+    const { signedEvent, publishResults } = await signAndPublish(event, options.relays);
+    if (publishResults.success === 0) {
+      const errors = publishResults.results.map((r) => r.error).filter(Boolean);
+      return { success: false, error: new Error(errors.join(', ') || 'No relay took it') };
+    }
+    return {
+      success: true,
+      data: {
+        event: signedEvent,
+        address: buildManifestATag(signedEvent.pubkey, manifest.id),
+        relays: publishResults.success,
+      },
+    };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+  }
+}

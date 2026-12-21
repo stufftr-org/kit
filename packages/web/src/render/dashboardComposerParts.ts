@@ -4,9 +4,9 @@
  */
 
 import type { Envelope } from '@stufftr/manifest/envelope';
-import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import { buildManifestATag } from '@stufftr/manifest/nip78';
 import { inlinePostTypes, partAsManifest, withPartPublished } from '@stufftr/render/postTypePart';
+import { manifestEvent, manifestToPublish } from '@stufftr/render/publishManifest';
 import { html, nothing } from 'lit';
 import type { DashboardComposerMessages } from './dashboardComposerMessages';
 
@@ -15,12 +15,13 @@ export function inlineTypeToPublish(
   manifest: Envelope,
   part: string,
   pubkey: string
-): { event: ReturnType<typeof envelopeToEvent>; manifest: Envelope; page: Envelope } | undefined {
+): { event: ReturnType<typeof manifestEvent>; manifest: Envelope; page: Envelope } | undefined {
   const own = partAsManifest(manifest, part);
   if (!own.success) return undefined;
   return {
-    event: envelopeToEvent(own.data, pubkey),
-    manifest: own.data,
+    // As every manifest is published (#560): its components' versions recorded
+    event: manifestEvent(own.data, pubkey),
+    manifest: manifestToPublish(own.data),
     page: withPartPublished(manifest, part, buildManifestATag(pubkey, own.data.id)),
   };
 }

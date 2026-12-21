@@ -1,0 +1,47 @@
+import type { Envelope } from '@stufftr/manifest/envelope';
+import { describe, expect, it, vi } from 'vitest';
+
+const sent = vi.hoisted(() => ({ relays: 1, events: [] as unknown[] }));
+vi.mock('@stufftr/signer', () => ({
+  getPublicKey: async () => 'a'.repeat(64),
+  signAndPublish: async (event: Record<string, unknown>) => {
+    sent.events.push(event);
+    return {
+      signedEvent: { ...event, id: 'e', sig: 's', pubkey: 'a'.repeat(64) },
+      publishResults: {
+        success: sent.relays,
+        results: sent.relays ? [] : [{ error: 'blocked' }],
+      },
+    };
+  },
+}));
+
+import { manifestEvent, publishManifest } from './publishManifest';
+
+const page = {
+  $schema: 'stufftr:manifest@0.1.0',
+  id: 'gigs',
+  version: '1.0.0',
+  body: [
+    {
+      format: 'json-render@0.24',
+      spec: { root: 'feed', elements: { feed: { type: 'StrFeed', props: {}, children: [] } } },
+    },
+  ],
+} as unknown as Envelope;
+
+describe('publishing a manifest (#560)', () => {
+  it('records the components versions above 1 in its event', () => {
+    const event = manifestEvent(page, 'a'.repeat(64), (type) => (type === 'StrFeed' ? 2 : 1));
+    expect(event.kind).toBe(30078);
+    expect(JSON.parse(event.content).components).toEqual({ StrFeed: 2 });
+  });
+
+  it('publishes it and gives its address, or fails with the relays errors', async () => {
+    const done = await publishManifest(page, { versionOf: () => 1 });
+    expect(done.success && done.data.address).toBe(`30078:${'a'.repeat(64)}:stufftr:gigs`);
+    sent.relays = 0;
+    const refused = await publishManifest(page, { versionOf: () => 1 });
+    expect(!refused.success && refused.error.message).toBe('blocked');
+  });
+});

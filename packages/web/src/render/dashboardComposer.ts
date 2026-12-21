@@ -17,18 +17,13 @@
  */
 
 import type { Envelope } from '@stufftr/manifest/envelope';
-import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import { findJsonObject } from '@stufftr/manifest/formJson';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
 import { onComponentsChange } from '@stufftr/plugins/components';
 import { signedInPubkey } from '@stufftr/posts';
 import { fetchManifestAt } from '@stufftr/render/byAddress';
 import { checkManifest } from '@stufftr/render/checkManifest';
-import {
-  catalogVersions,
-  recordComponentVersions,
-  type VersionOf,
-} from '@stufftr/render/componentVersions';
+import { catalogVersions, type VersionOf } from '@stufftr/render/componentVersions';
 import { loadParents } from '@stufftr/render/load';
 import {
   migrateComponent,
@@ -37,7 +32,6 @@ import {
 } from '@stufftr/render/outdatedComponents';
 import { registeredCatalog } from '@stufftr/render/registry';
 import type { HostState } from '@stufftr/render/runtime';
-import { signAndPublish } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
 import { html, nothing, type PropertyValues } from 'lit';
@@ -52,6 +46,7 @@ import {
 import { inlineTypesTemplate, inlineTypeToPublish } from './dashboardComposerParts';
 import { outdatedTemplate, outdatedText } from './dashboardOutdated';
 import '@stufftr/ui/web/split';
+import { manifestEvent, manifestToPublish, publishManifest } from '@stufftr/render/publishManifest';
 import { type ComposerLayout, followLayout } from './composerLayout';
 import {
   editorLayout,
@@ -297,20 +292,27 @@ export class StrDashboardComposer extends StrElement {
       return;
     }
     this._confirming = false;
-    // As checked against the registered contracts: their versions above 1 recorded
-    const manifest = recordComponentVersions(checked as Envelope, versions());
+    const manifest = checked as Envelope;
     this._busy = true;
     this._notice = undefined;
     try {
       const pubkey = await signedInPubkey(this.pubkey, this.autoPublish);
       if (!pubkey) throw new Error(this._m.signIn);
-      // As written: keys this version doesn't know are kept
-      const event = envelopeToEvent(manifest as Envelope, pubkey);
-      if (!this.autoPublish) return this._emit('str-post-submit', { event, manifest });
-      const { signedEvent, publishResults } = await signAndPublish(event, this.relays);
-      if (publishResults.success === 0) throw new Error(this._m.failed);
+      // One path for publishing a manifest (#560): versions recorded, its 30078 event
+      if (!this.autoPublish) {
+        const event = manifestEvent(manifest, pubkey, versions());
+        return this._emit('str-post-submit', {
+          event,
+          manifest: manifestToPublish(manifest, versions()),
+        });
+      }
+      const sent = await publishManifest(manifest, {
+        ...(this.relays ? { relays: this.relays } : {}),
+        versionOf: versions(),
+      });
+      if (!sent.success) throw new Error(this._m.failed);
       this._notice = { text: this._m.published, tone: 'success' };
-      this._emit('str-post-published', signedEvent);
+      this._emit('str-post-published', sent.data.event);
     } catch (error) {
       const text = error instanceof Error ? error.message : this._m.failed;
       this._notice = { text, tone: 'error' };
@@ -335,9 +337,11 @@ export class StrDashboardComposer extends StrElement {
       const built = inlineTypeToPublish(checked as Envelope, part, pubkey);
       if (!built) return;
       if (this.autoPublish) {
-        const { signedEvent, publishResults } = await signAndPublish(built.event, this.relays);
-        if (publishResults.success === 0) throw new Error(this._m.failed);
-        this._emit('str-post-published', signedEvent);
+        const sent = await publishManifest(built.manifest, {
+          ...(this.relays ? { relays: this.relays } : {}),
+        });
+        if (!sent.success) throw new Error(this._m.failed);
+        this._emit('str-post-published', sent.data.event);
       } else {
         this._emit('str-post-submit', { event: built.event, manifest: built.manifest });
       }
