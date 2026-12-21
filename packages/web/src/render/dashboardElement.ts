@@ -15,11 +15,13 @@
 
 import { addressParts, fetchManifestAt, loadManifestAt } from '@stufftr/render/byAddress';
 import { type LoadedRender, loadForRender } from '@stufftr/render/load';
-import { mergePersist } from '@stufftr/render/persist';
+import { COMMUNITY_PERSIST_TARGET, mergePersist } from '@stufftr/render/persist';
+import '@stufftr/local/web/kept-place';
+import type { KeptPlaceChange } from '@stufftr/local/web/kept-place';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import { css, html, type PropertyValues } from 'lit';
+import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { pageHost, watchPageHost } from './dashboardHost';
 import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
@@ -80,6 +82,8 @@ export class StrDashboard extends StrElement {
   @state() _loaded?: LoadedRender;
   @state() _status: 'loading' | 'ready' | 'missing' = 'loading';
   @state() _host: HostState = pageHost();
+  /** The group space the reader chose for the page's community values (`<str-kept-place>`) */
+  @state() _keptPlace?: KeptPlaceChange;
   _keepPage?: { key: string; name?: string };
   _persist: Readonly<Record<string, string>> = {};
   _loads = 0;
@@ -175,6 +179,30 @@ export class StrDashboard extends StrElement {
     this._persist = mergePersist(loaded?.persist, this.persist);
   }
 
+  /** The host's context, with the group space the reader chose (Q37 on #713) */
+  _pageHost(): HostState {
+    const chosen = this._keptPlace;
+    if (!chosen) return this._host;
+    const { space: _given, ...rest } = this._host;
+    return chosen.space ? { ...rest, space: chosen.space } : rest;
+  }
+
+  /**
+   * Where the page's community values go, when it keeps any (`space:community`): "Shared with:
+   * <group> ▾", the host's space preselected; the choice is the page's `/host/space`, so posts on
+   * it default to the same group (Q37 on #713)
+   */
+  _keptPlaceTemplate() {
+    if (!Object.values(this._persist).includes(COMMUNITY_PERSIST_TARGET)) return nothing;
+    return html`<str-kept-place
+      part="kept-place"
+      .value=${this._pageHost().space?.id ?? ''}
+      @str-kept-place-change=${(e: CustomEvent<KeptPlaceChange>) => {
+        this._keptPlace = e.detail;
+      }}
+    ></str-kept-place>`;
+  }
+
   _problems() {
     const issues = (this._loaded?.issues ?? []).filter((issue) => issue.severity === 'fatal');
     if (issues.length === 0 || this._loaded?.issues.some((i) => i.code === 'not-found')) {
@@ -194,12 +222,12 @@ export class StrDashboard extends StrElement {
     }
     const loaded = this._loaded;
     if (!loaded?.spec) return this._problems();
-    return html`<str-render
+    return html`${this._keptPlaceTemplate()}<str-render
       part="container"
       .spec=${loaded.spec as Spec}
       .post=${loaded.post}
       .output=${loaded.output}
-      .host=${this._host}
+      .host=${this._pageHost()}
       .persist=${this._persist}
       .keepPage=${this._keepPage}
     ></str-render>`;

@@ -18,6 +18,7 @@ export {
   StrDrawer,
   StrGrid,
   StrKeptData,
+  StrKeptPlace,
   StrKeptSettings,
   StrPost,
   StrRender,

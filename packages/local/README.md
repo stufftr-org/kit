@@ -441,6 +441,9 @@ Loading it connects the theme editor's keeping (`setThemeKeeping`: `<str-theme-e
   `<str-dashboard>`'s keeping, the theme editor's and `<str-post-sync>` call it.
   `keepPromptIn(element)` makes a given `<str-keep-prompt>` the prompt and returns the function that takes it out.
 - `<str-kept-settings>`: `<str-kept-data>` with the user's choices (`keepChoices`, as `keptDataItem(choice)`), following their changes; a switch moves the value (`setKeepChoice`) and shows why it failed.
+- `<str-kept-place>` (`@stufftr/local/web/kept-place`): where a page's community values go, like a post's "Publish to" ([#713](https://github.com/stufftr-org/kit/issues/713)): "Shared with: <group>", a picker of the group spaces open here with a keeper (`keptPlaces()`), else where they stay ("Your private space" while a `space:private` keeper is registered, else "Only on this device"; `keptFallback()`).
+  `value` is the chosen space's id (`''`: no group); fires `str-kept-place-change` with `{ space?: { id, name } }`; text in `messages` (`KeptPlaceMessages`); parts `container`, `label`, `input`.
+  `<str-dashboard>` shows it when its page keeps `space:community` values.
   Property: `messages` (`KeptDataMessages`); parts as `<str-kept-data>`'s.
 
 ## `/web/relay-health` and `/web/storage`

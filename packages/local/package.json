@@ -58,6 +58,10 @@
       "types": "./dist/web/keep.d.ts",
       "import": "./dist/web/keep.js"
     },
+    "./web/kept-place": {
+      "types": "./dist/web/keptPlace.d.ts",
+      "import": "./dist/web/keptPlace.js"
+    },
     "./build": {
       "types": "./scripts/sqliteWasmFallback.d.mts",
       "default": "./scripts/sqliteWasmFallback.mjs"

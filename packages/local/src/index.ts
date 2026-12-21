@@ -85,6 +85,7 @@ export {
   writeKept,
   writeKeptAll,
 } from './keep';
+export { type KeptPlace, keptFallback, keptPlaces } from './keptPlaces';
 
 export {
   askKeep,

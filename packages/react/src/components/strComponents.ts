@@ -5,6 +5,7 @@
  */
 
 import type { StrKeptSettings as StrKeptSettingsElement } from '@stufftr/local/web/keep';
+import type { StrKeptPlace as StrKeptPlaceElement } from '@stufftr/local/web/kept-place';
 import type { StrButton as StrButtonElement } from '@stufftr/ui/web/button';
 import type { StrCombo as StrComboElement } from '@stufftr/ui/web/combo';
 import type { StrDatePicker as StrDatePickerElement } from '@stufftr/ui/web/date-picker';
@@ -109,6 +110,12 @@ export const StrKeptData = strComponent<StrKeptDataElement, { onChange: string }
 export const StrKeptSettings = strComponent<StrKeptSettingsElement>(
   'str-kept-settings',
   () => import('@stufftr/local/web/keep')
+);
+/** Where a page's community values go: "Shared with: <group> ▾" (`value`); `onChange` */
+export const StrKeptPlace = strComponent<StrKeptPlaceElement>(
+  'str-kept-place',
+  () => import('@stufftr/local/web/kept-place'),
+  { onChange: 'str-kept-place-change' }
 );
 /**
  * Edits a theme (`StrTheme`; `mode`, `apply`, `keep`, `keepKey` as the element's; `keep` saves once
