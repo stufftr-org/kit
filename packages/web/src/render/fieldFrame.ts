@@ -5,7 +5,11 @@
  * `number`, `select`, `checkbox`, which have no element) as native inputs (a number within its
  * schema's `minimum` and `maximum`, on its input's `step`). Takes `.field` (the loader's
  * `PostField`), `.value`, `.error` and `.mode`; fires `str-value-changed` (detail `{ value }`),
- * the plugin's own or its native input's. Parts: `label`, `hint`, `input`, `error`.
+ * the plugin's own or its native input's. Parts: `label`, `hint`, `input`, `error`, `warning`.
+ *
+ * A plugin's input may fire `str-field-warnings` (detail `{ warnings }`, texts) for what is worth
+ * saying but doesn't block (#560): they show under the field, and its post asks before publishing
+ * with them. `.warnings` sets them too.
  *
  * In view mode an empty field isn't drawn while the posts around it keep `hideEmpty` on (Q13);
  * nor a field a post around it lists in `hideFields` (Q12). Either sets the attribute `omitted`.
@@ -45,6 +49,7 @@ import {
   toolbarActions,
 } from './fieldPost';
 import { fieldToolbar } from './fieldToolbar';
+import { FIELD_WARNINGS_EVENT } from './fieldWarnings';
 import { FIELD_HOSTS, postsAround } from './postsAround';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
@@ -64,6 +69,8 @@ interface PostAround {
 const shown = (value: unknown): string =>
   value === undefined || value === null ? '' : String(value);
 
+export { FIELD_WARNINGS_EVENT } from './fieldWarnings';
+
 @customElement('str-field-frame')
 export class StrFieldFrame extends StrElement {
   static override styles = [...strStyles, ...fieldFrameStyles];
@@ -71,7 +78,18 @@ export class StrFieldFrame extends StrElement {
   @property({ attribute: false }) field?: PostField;
   @property({ attribute: false }) value: unknown;
   @property({ attribute: false }) error?: string;
+  /** What doesn't block publishing: shown under the field (#560) */
+  @property({ attribute: false }) warnings: readonly string[] = [];
   @property({ attribute: false }) mode: RenderMode = 'compose';
+
+  constructor() {
+    super();
+    // From the plugin's input; it bubbles on to the post, which asks before publishing with them
+    this.addEventListener(FIELD_WARNINGS_EVENT, (e) => {
+      const warnings = (e as CustomEvent<{ warnings?: unknown }>).detail?.warnings;
+      this.warnings = Array.isArray(warnings) ? warnings.filter((w) => typeof w === 'string') : [];
+    });
+  }
 
   /** The posts around the frame (and the forms of a group's rows), across shadow roots */
   _posts(): PostAround[] {
@@ -259,6 +277,11 @@ export class StrFieldFrame extends StrElement {
       ${description && !view ? html`<span class="str-hint" part="hint">${description}</span>` : nothing}
       ${view ? this._view(field) : this._editing(field)}
       ${this.error ? html`<span class="str-message str-error" part="error" role="alert">${this.error}</span>` : nothing}
+      ${
+        this.warnings.length > 0 && !view
+          ? html`<ul class="str-message str-warning" part="warning">${this.warnings.map((w) => html`<li>${w}</li>`)}</ul>`
+          : nothing
+      }
     </div>`;
   }
 }

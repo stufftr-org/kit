@@ -40,6 +40,8 @@ import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart } from './postPagePart';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
+import '@stufftr/ui/web/confirm-dialog';
+import { FIELD_WARNINGS_EVENT } from './fieldWarnings';
 
 /** What `<str-post-form>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
@@ -175,6 +177,9 @@ export class StrPostForm extends StrElement {
   _drawing?: Element;
   /** Others' suggested changes the viewer shows applied (update comment ids) */
   @state() _accepted: ReadonlySet<string> = new Set();
+  /** What the fields say doesn't block, by field id (#560); Publish asks first while there is any */
+  @state() _fieldWarnings: ReadonlyMap<string, readonly string[]> = new Map();
+  @state() _askingWarnings = false;
   _pageLoads = 0;
 
   get _m(): PostMessages {
@@ -184,6 +189,7 @@ export class StrPostForm extends StrElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener(POST_STATUS_EVENT, this._onStatus);
+    this.addEventListener(FIELD_WARNINGS_EVENT, this._onWarnings);
     // The renderer (json-render's runtime) loads with the first post a page shows (Q15 on #698):
     // a page without posts loads none of it. `<str-render>` placed before then upgrades after
     void loadRenderer();
@@ -195,6 +201,7 @@ export class StrPostForm extends StrElement {
 
   override disconnectedCallback(): void {
     this.removeEventListener(POST_STATUS_EVENT, this._onStatus);
+    this.removeEventListener(FIELD_WARNINGS_EVENT, this._onWarnings);
     this._drawing?.removeEventListener('str-state-change', this._onValues);
     super.disconnectedCallback();
   }
@@ -340,8 +347,43 @@ export class StrPostForm extends StrElement {
     if (load === this._pageLoads) this._page = page;
   }
 
-  _submit(): void {
+  /** A field's warnings, by the frame it came through */
+  _onWarnings = (e: Event): void => {
+    const frame = e
+      .composedPath()
+      .find((node) => node instanceof Element && node.localName === 'str-field-frame') as
+      | (Element & { field?: { id: string } })
+      | undefined;
+    const id = frame?.field?.id;
+    if (!id) return;
+    const warnings = (e as CustomEvent<{ warnings?: unknown }>).detail?.warnings;
+    const next = new Map(this._fieldWarnings);
+    if (Array.isArray(warnings) && warnings.length > 0) next.set(id, warnings.map(String));
+    else next.delete(id);
+    this._fieldWarnings = next;
+  };
+
+  /** Publishes; with fields' warnings, asks first (`force`: asked) */
+  _submit(force = false): void {
+    if (!force && this._fieldWarnings.size > 0) {
+      this._askingWarnings = true;
+      return;
+    }
+    this._askingWarnings = false;
     this.dispatchEvent(new CustomEvent(POST_SUBMIT_EVENT));
+  }
+
+  _warningsDialog() {
+    return html`<str-confirm-dialog
+      .open=${this._askingWarnings}
+      heading=${this._m.warningsHeading}
+      message=${this._m.warningsMessage([...this._fieldWarnings.values()].flat())}
+      confirm-label=${this._m.publishAnyway}
+      @str-confirm=${() => this._submit(true)}
+      @str-cancel=${() => {
+        this._askingWarnings = false;
+      }}
+    ></str-confirm-dialog>`;
   }
 
   override render() {
@@ -422,6 +464,7 @@ export class StrPostForm extends StrElement {
         }
         ${outbox?.renderComposeMenu(this) ?? nothing}
       </div>
+      ${this._warningsDialog()}
     </div>`;
   }
 }

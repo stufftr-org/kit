@@ -20,6 +20,10 @@ export interface PostMessages {
   postNotLoaded: string;
   /** What the post would publish that the NIPs don't define (a warning: it still publishes) */
   notStandard: (issue: EventStandardsIssue) => string;
+  /** Publishing while fields say what doesn't block (#560): asked first */
+  warningsHeading: string;
+  warningsMessage: (warnings: readonly string[]) => string;
+  publishAnyway: string;
   /** Its files upload later: the post waits in the outbox */
   queued: string;
   /** "Publish at" (`schedule`), and once a timed post is queued */
@@ -58,6 +62,9 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   loading: 'Loading…',
   typeNotLoaded: 'This post type couldn’t be loaded.',
   postNotLoaded: 'This post couldn’t be loaded.',
+  warningsHeading: 'Publish with warnings?',
+  warningsMessage: (warnings) => warnings.join(' '),
+  publishAnyway: 'Publish anyway',
   notStandard: (issue) => `Not standard Nostr (${issue.nip}): ${what[issue.code](issue.at)}`,
   queued:
     'Saved to the outbox: the photos upload on wifi or when you choose, then the post is published',

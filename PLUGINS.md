@@ -183,6 +183,7 @@ The input element **must**:
 
 - Accept `.value` and `.field` properties
 - Dispatch `str-value-changed` CustomEvent with `{ detail: { value } }`
+- Optionally dispatch `str-field-warnings` with `{ detail: { warnings } }` (bubbling, composed) for what shouldn't block publishing
 
 ```ts
 import type { PostField } from "@stufftr/plugins/types";
@@ -538,6 +539,7 @@ The media plugin has `upload-servers` and `keep-location`, the profile plugin `s
 | Event              | Detail               | When                                  |
 | ------------------ | -------------------- | ------------------------------------- |
 | `str-value-changed` | `{ value: unknown }` | Every time the user changes the value |
+| `str-field-warnings` | `{ warnings: string[] }` | What is worth saying but doesn't block (#560), bubbling and composed: shown under the field, and Publish asks first while any field has some; `[]` clears them |
 
 ### View Component Contract
 

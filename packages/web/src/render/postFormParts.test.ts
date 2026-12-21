@@ -3,6 +3,7 @@ import type { PublishRequest } from '@stufftr/posts';
 import { registerManifestAt } from '@stufftr/render/byAddress';
 import type { StrSegmented } from '@stufftr/ui/web/segmented';
 import { describe, expect, it, vi } from 'vitest';
+import type { StrFieldFrame } from './fieldFrame';
 import './postElement';
 import '../builtInFields';
 import './renderLoaders';
@@ -89,6 +90,39 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
     for (let i = 0; i < 10; i++) await settle();
     expect(requests[0]?.format).toBe('app');
+    el.remove();
+    unregister();
+  });
+
+  it("shows a field's warnings and asks before publishing with them (#560)", async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    requests.length = 0;
+    const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
+    const frame = inner?.querySelector('str-field-frame') as StrFieldFrame;
+    const input = frame.shadowRoot?.querySelector('textarea') as HTMLElement;
+    input.dispatchEvent(
+      new CustomEvent('str-field-warnings', {
+        detail: { warnings: ['Not standard Nostr'] },
+        bubbles: true,
+        composed: true,
+      })
+    );
+    await frame.updateComplete;
+    await inner?.updateComplete;
+    expect(frame.shadowRoot?.querySelector('[part=warning]')?.textContent).toContain(
+      'Not standard Nostr'
+    );
+    inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
+    await inner?.updateComplete;
+    const dialog = inner?.shadowRoot?.querySelector('str-confirm-dialog') as HTMLElement & {
+      open: boolean;
+    };
+    expect(dialog.open).toBe(true);
+    for (let i = 0; i < 5; i++) await settle();
+    expect(requests).toHaveLength(0);
+    dialog.dispatchEvent(new CustomEvent('str-confirm'));
+    for (let i = 0; i < 10; i++) await settle();
+    expect(requests).toHaveLength(1);
     el.remove();
     unregister();
   });
