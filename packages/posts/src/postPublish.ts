@@ -151,8 +151,14 @@ function refusalOf(
  * The kind publishers' checks of a post's events, before any hook (Q23 on #698): a refusal, the
  * author's no to what they couldn't tell, or what they couldn't tell
  */
+/** What checking a post's built events reads of its request */
+type CheckedRequest = Pick<
+  PublishRequest,
+  'post' | 'values' | 'output' | 'editing' | 'relays' | 'confirmUnchecked'
+>;
+
 async function kindChecks(
-  request: PublishRequest,
+  request: CheckedRequest,
   bundle: EventBundle,
   pubkey: string
 ): Promise<{ refused: PublishRefusal } | { unknown: string[] }> {
@@ -170,31 +176,53 @@ async function kindChecks(
   return { unknown };
 }
 
+/**
+ * The events a post's values make, as publishing builds them, now or when a post queued to sign
+ * later is signed: validated and mapped, under the post's own d-tag (an edit's), else its
+ * template's (Q20), with its template's title
+ */
+export function buildPostEvents(
+  post: NostrPostManifest,
+  formData: Record<string, unknown>,
+  options: Parameters<typeof validateAndCoordinate>[2]
+): ReturnType<typeof validateAndCoordinate> {
+  const dTag = options.dTag || templateDTag(post, formData);
+  const built = validateAndCoordinate(post, formData, { ...options, ...(dTag ? { dTag } : {}) });
+  return 'bundle' in built
+    ? { ...built, bundle: withTemplateTitle(built.bundle, formData) }
+    : built;
+}
+
+/**
+ * Whether a post's built events may be published: valid, within its `output`, and passing the
+ * kind publishers' checks; what couldn't be checked comes back as `unknown`
+ */
+export async function checkPostEvents(
+  request: CheckedRequest,
+  built: ReturnType<typeof validateAndCoordinate>,
+  pubkey: string
+): Promise<{ refused: PublishRefusal } | { unknown: string[] }> {
+  if ('validationError' in built) return { refused: refusalOf(built.validationError) };
+  const outside = outputRefusal(built.bundle, request.output);
+  if (outside) return { refused: outside };
+  return kindChecks(request, built.bundle, pubkey);
+}
+
 /** Publishes a post's values: checked, mapped, within its output, signed (see the module's notes) */
 export async function publishPost(request: PublishRequest): Promise<PublishOutcome> {
   const pubkey = await signedInPubkey(undefined, true);
   if (!pubkey) return { refused: { errors: {}, message: 'Sign in to publish' } };
-  const coordinate = (formData: Record<string, unknown>) => {
-    // The post's own d-tag (edit), else its template's (Q20)
-    const dTag = request.dTag || templateDTag(request.post, formData);
-    const built = validateAndCoordinate(request.post, formData, {
+  const coordinate = (formData: Record<string, unknown>) =>
+    buildPostEvents(request.post, formData, {
       pubkey,
       selectedFormatId: request.format ?? '',
       ...(request.manifestRef ? { manifestRef: request.manifestRef } : {}),
-      ...(dTag ? { dTag } : {}),
+      ...(request.dTag ? { dTag: request.dTag } : {}),
       ...request.replyTo,
       ...(request.extraTags ? { extraTags: request.extraTags } : {}),
       ...(request.advanced ? { advanced: true } : {}),
     });
-    return 'bundle' in built
-      ? { ...built, bundle: withTemplateTitle(built.bundle, formData) }
-      : built;
-  };
-  const first = coordinate(request.values);
-  if ('validationError' in first) return { refused: refusalOf(first.validationError) };
-  const outside = outputRefusal(first.bundle, request.output);
-  if (outside) return { refused: outside };
-  const checked = await kindChecks(request, first.bundle, pubkey);
+  const checked = await checkPostEvents(request, coordinate(request.values), pubkey);
   if ('refused' in checked) return checked;
   const { unknown } = checked;
   const outcome = await publishWithHooks({

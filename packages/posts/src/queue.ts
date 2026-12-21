@@ -25,11 +25,17 @@ import {
   signedItem,
   withUploadedUrls,
 } from '@stufftr/local';
+import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { getPublicKey, type SignedEntry } from '@stufftr/signer';
 import { draftTitle } from './drafts';
-import { type PublishWithHooksResult, publishWithHooks, validateAndCoordinate } from './publish';
+import { buildPostEvents, checkPostEvents } from './postPublish';
+import {
+  type PublishWithHooksResult,
+  publishWithHooks,
+  type validateAndCoordinate,
+} from './publish';
 import { DEFAULT_PUBLISH_MESSAGES, type PublishMessages } from './publishMessages';
 
 /** A send time this close to now is now (s) */
@@ -43,6 +49,8 @@ export interface SignLaterContext {
   /** The manifest, or a published manifest's address */
   manifest: NostrPostManifest | string;
   options: CoordinateOptions;
+  /** What publishing may produce (the post element's `output`), checked again when it's signed */
+  output?: ActionOutput;
   relays?: string[];
 }
 
@@ -68,7 +76,7 @@ const signLaterItem = (
     draft: {
       manifest: context.manifest,
       formData: { ...formData },
-      publish: { ...context.options },
+      publish: { ...context.options, ...(context.output ? { output: context.output } : {}) },
       ...(context.relays ? { relays: context.relays } : {}),
     },
     title: draftTitle(formData),
@@ -142,15 +150,25 @@ export async function signQueuedPost(
       : (draft.manifest as NostrPostManifest);
   if (!manifest) throw new Error("Couldn't load the post's manifest");
   await ensurePlugins?.(manifest);
-  const options = { selectedFormatId: '', ...(draft.publish as Partial<CoordinateOptions>) };
+  const { output, ...saved } = draft.publish as Partial<CoordinateOptions> & {
+    output?: ActionOutput;
+  };
+  const options = { selectedFormatId: '', ...saved, pubkey };
+  const formData = withUploadedUrls(draft.formData, item.uploads);
+  // The same events and checks as publishing at once (`buildPostEvents`, `checkPostEvents`)
+  const checked = await checkPostEvents(
+    { post: manifest, values: formData, ...(output ? { output } : {}) },
+    buildPostEvents(manifest, formData, options),
+    pubkey
+  );
+  if ('refused' in checked) throw new Error(checked.refused.message ?? 'Refused');
   const { events } = await captureEvents(() =>
     publishWithHooks({
       manifest,
-      formData: withUploadedUrls(draft.formData, item.uploads),
+      formData,
       pubkey,
       relays: draft.relays,
-      coordinate: (formData) =>
-        validateAndCoordinate(manifest, formData as never, { pubkey, ...options }),
+      coordinate: (values) => buildPostEvents(manifest, values as never, options),
       messages,
       onStep: () => {},
       isSigning: () => false,

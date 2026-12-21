@@ -111,6 +111,8 @@ export {
 // Publishing a post of a manifest's body (`StrPost`, #695): its values, reading them from its
 // events, what it would publish that the NIPs don't define
 export {
+  buildPostEvents,
+  checkPostEvents,
   outputRefusal,
   type PublishOutcome,
   type PublishRefusal,

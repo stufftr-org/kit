@@ -164,6 +164,7 @@ export function postPublisher(post: PostPublishing | undefined, fallback: Publis
         signLater: {
           manifest: request.post,
           options: signLaterOptions(request),
+          ...(request.output ? { output: request.output } : {}),
           relays: request.relays,
         },
       }
