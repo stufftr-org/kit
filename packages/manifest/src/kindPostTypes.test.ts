@@ -30,3 +30,24 @@ describe('the post type of a kind (#698, Q14)', () => {
     expect(registeredEnvelope('classified')).toBe(own);
   });
 });
+
+describe('the standard kind 1 post as a parent', () => {
+  it('is registered by its id from the start, so a child of it resolves anywhere', () => {
+    expect(registeredEnvelope('kind1-standard-post')).toBe(STANDARD_KIND1_POST_ENVELOPE);
+    const child = {
+      ...STANDARD_KIND1_POST_ENVELOPE,
+      id: 'child',
+      extends: 'kind1-standard-post',
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: { elements: { tags: { props: { schema: { default: ['x'] } } } } },
+        },
+      ],
+    };
+    const { post } = loadEnvelope(child, { parents: [STANDARD_KIND1_POST_ENVELOPE] });
+    expect(post?.fields.map((f) => f.id)).toEqual(
+      loadEnvelope(STANDARD_KIND1_POST_ENVELOPE).post?.fields.map((f) => f.id)
+    );
+  });
+});

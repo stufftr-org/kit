@@ -1,11 +1,13 @@
 /**
  * The creator's example manifests (envelopes, #698), by the key the example picker uses. Most are
- * this app's own (lib/manifests/*.json); the article and the plain post come from their packages.
+ * this app's own (lib/manifests/*.json); the article comes from its package, and the plain post
+ * extends the standard kind 1 post of `@stufftr/manifest`.
  * A manifest's own `metadata.description` (and its fields') says what it is for.
  */
 
 import { ARTICLE_ENVELOPE } from '@stufftr/article';
 import type { Envelope } from '@stufftr/manifest/envelope';
+import { registeredEnvelope } from '@stufftr/manifest/envelopeRegistry';
 import beerEntity from './manifests/beerEntityV1.json';
 import beerReview from './manifests/beerReviewV1.json';
 import beerStyle from './manifests/beerStyleBjcp2021.json';
@@ -54,9 +56,14 @@ export const EXAMPLES: Record<string, Envelope> = {
   'coffee-in-cafe': envelope(coffeeInCafe),
 };
 
-/** An example by reference: its id, or an address ending with it (`30078:<pubkey>:stufftr:<id>`) */
+/**
+ * A parent by reference: an example by its id or an address ending with it
+ * (`30078:<pubkey>:stufftr:<id>`), else a post type registered by id (the standard kind 1 post,
+ * a package's built-in ones)
+ */
 export const exampleByRef = (ref: string): Envelope | undefined =>
-  Object.values(EXAMPLES).find((example) => example.id === ref || ref.endsWith(`:${example.id}`));
+  Object.values(EXAMPLES).find((example) => example.id === ref || ref.endsWith(`:${example.id}`)) ??
+  registeredEnvelope(ref);
 
 /** A new post type to start from: a post with one text field */
 export const NEW_POST_TYPE: Envelope = {

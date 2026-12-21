@@ -162,7 +162,7 @@ Packages register the keys of their own `StrPost` props (`registerManifestPart`:
 
 ## Merging (`extends`)
 
-A manifest names its parents in `extends`: a published manifest's `30078:` address, or a bare id (looked up among the ids an app registered, then at the extending manifest's author, then any author's, with a `bare-ref` warning).
+A manifest names its parents in `extends`: a published manifest's `30078:` address, or a bare id (looked up among the ids an app registered, the standard kind 1 post `kind1-standard-post` among them, then at the extending manifest's author, then any author's, with a `bare-ref` warning).
 Several parents merge left to right, the rightmost winning; the child merges over them last.
 One way for everything:
 
