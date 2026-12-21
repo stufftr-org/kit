@@ -1,11 +1,14 @@
 /** @stufftr/plugin-group - A group's rows while editing: what the input's buttons do, as data */
 
-import { type GroupRow, groupFields, groupRows, groupValue } from '@stufftr/manifest/groupFields';
+import {
+  type GroupRow,
+  groupFields,
+  groupRows,
+  groupValue,
+  isRepeating,
+} from '@stufftr/manifest/groupFields';
 import type { PostField } from '@stufftr/manifest/types';
 import { fieldDefault, schemaNumber } from '@stufftr/manifest/valueSchema';
-
-/** Whether the group is a list of rows (`object[]`) */
-export const isRepeating = (field: PostField): boolean => field.type === 'object[]';
 
 /** A new row: its fields' defaults */
 export const newRow = (field: PostField): GroupRow =>

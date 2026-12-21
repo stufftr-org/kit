@@ -5,6 +5,7 @@
  * after the post, with one of their links (`i` tag), shows them as linked.
  */
 
+import { isWebLink } from '@stufftr/manifest/refValues';
 import { fetchEvents } from '@stufftr/signer';
 import { type EntityTypeAffixes, WIKI_KIND, type WikiEvent } from '@stufftr/wiki';
 import { matchesEntityType, pickedEntities, type WikiEntityData } from './core';
@@ -102,8 +103,6 @@ const withLaterPages = (values: WikiEntityData[], pages: WikiEvent[]): WikiEntit
       ...(left.length ? [{ ...entity, externalIds: left }] : []),
     ];
   });
-
-const isWebLink = (id: string): boolean => /^https?:\/\/\S+$/.test(id);
 
 /** What a view lists of a picker's value */
 export interface EntityRows {

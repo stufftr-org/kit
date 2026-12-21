@@ -33,6 +33,7 @@ Every module is its own subpath (there is no root entry):
 | `nostrStandards` | What the NIPs define for the kinds manifests publish (#698): `KIND_STANDARDS` (each kind's NIP, content format and tags), `GENERIC_TAGS`, `NIP73_ID_TYPES`, `isStandardTag`, `isStandardIdType`; `registerNostrExtension` marks an intended extension (tags, identifier types, content formats) so it doesn't warn; `registerFieldTextFormat` / `fieldTextFormat` say what a field plugin writes |
 | `hiddenRequired` | `hiddenRequiredFields(fields, hideFields lists, values)`: the required fields a page, preset or `StrPost` hides with neither a value nor a schema `default` (Q22 on #698); the one rule for render's loader warning, posts' preset form and `StrPost`'s refusal to publish |
 | `standardsCheck` | The warnings: `standardsIssues(fields, paths?)` for a manifest's mappings (the loader's `standard-content`, `standard-tag`, `standard-tag-value`, `standard-id`) and `eventStandardsIssues(event)` for an event about to be published |
+| `refValues` | Referenced entities as pickers store them: `refAddress`, `refAddresses` (pages by address), `namedRef` (an entity without a page: its name and web links), `isWebLink` (an `http(s)` link without spaces, commas or parentheses) |
 | `manifestRefs` | References to other manifests (`extends`, `wikiEntity`, `entityManifest`, `composeLinked`'s `params.manifest`): `manifestRefs`, `isBareRef`, `bareRefIssues`, `composeLinkedRefIssues` (the loader's `bare-ref` warning) |
 | `ruleWarnings` | `ruleObjectIssues`: rules comparing an object or list field as a whole (`rule-object` warning) |
 | `objectPath` | Dotted content paths without `__proto__`, `constructor`, `prototype`: `valueAtPath`, `setValueAtPath`, `isSafePath`; `UNSAFE_PATH_PATTERN`, `SAFE_PATH_PATTERN` (the same as a pattern, for validators without `not`) |
@@ -50,7 +51,7 @@ Every module is its own subpath (there is no root entry):
 | `enumOptions` | Enum options: values, labels, matching |
 | `formJson` | A manifest's form data as JSON Schema, and back |
 | `postRoles` | References with a role in posts |
-| `groupFields`, `groupTable`, `groupCell`, `groupTags` | [Groups](../../MANIFEST.md#groups): a group's fields and rows, its table in plain text (written and read), one cell, its tags |
+| `groupFields`, `groupTable`, `groupCell`, `groupTags` | [Groups](../../MANIFEST.md#groups): a group's fields and rows (`isRepeating`: a list of rows), its table in plain text (written and read), one cell, its tags |
 | `visibility` | [Conditional fields](../../MANIFEST.md#showing-and-hiding): `visibleManifest(manifest, data)` answers the rules, `publishedFormData` leaves out what they hide |
 | `eventUpdates` | `update:<field>:<value>` comments applied to an event |
 | `nip78` | Manifests as NIP-78 events: d-tags, `a` tags, labels; the type label `["L", "stufftr.type"], ["l", "manifest", "stufftr.type"]` (`typeLabelTags`, `MANIFEST_TYPE_FILTER` to list manifests on relays); manifests are published with `envelopeToEvent` (`envelopeNostr`) |

@@ -15,10 +15,11 @@ import type { PostField } from '@stufftr/plugins/types';
 import { strExportParts } from '@stufftr/ui';
 import { icon, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/web/fields';
+import { isRepeating } from '@stufftr/manifest/groupFields';
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { canAddRow, isRepeating, moved, newRow, shownRows, valueOfRows } from '../rows';
+import { canAddRow, moved, newRow, shownRows, valueOfRows } from '../rows';
 import { DEFAULT_GROUP_MESSAGES, type GroupMessages } from './groupMessages';
 import { groupInputStyles } from './groupStyles';
 

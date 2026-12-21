@@ -4,4 +4,4 @@
  * Import '@stufftr/plugin-group/web' for the input and the view.
  */
 export { groupPlugin, groupResolveAction } from './core';
-export { canAddRow, isRepeating, moved, newRow, shownRows, valueOfRows } from './rows';
+export { canAddRow, moved, newRow, shownRows, valueOfRows } from './rows';

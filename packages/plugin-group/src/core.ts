@@ -18,7 +18,8 @@ import { getField } from '@stufftr/plugins/fields';
 import { formJsonSchema, parseFormJson } from '@stufftr/plugins/formJson';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { groupInput } from './input';
-import { isRepeating, valueOfRows } from './rows';
+import { isRepeating } from '@stufftr/manifest/groupFields';
+import { valueOfRows } from './rows';
 import { isEmptyValue } from '@stufftr/core/helpers/values';
 
 /**

@@ -39,9 +39,12 @@ export const flatFields = (fields: readonly PostField[]): PostField[] =>
 export const groupRows = (value: unknown): GroupRow[] =>
   (Array.isArray(value) ? value : [value]).filter(isRecord);
 
+/** Whether a group is a list of rows (`object[]`), not one row */
+export const isRepeating = (field: Pick<PostField, 'type'>): boolean => field.type === 'object[]';
+
 /** Rows as the group's value: a list for a repeating group, else the first */
 export const groupValue = (field: PostField, rows: readonly GroupRow[]): unknown =>
-  field.type === 'object[]' ? rows : rows[0];
+  isRepeating(field) ? rows : rows[0];
 
 /**
  * A group's fields as a manifest of their own, e.g. for a form of one row. A field without a

@@ -6,7 +6,7 @@
  */
 
 import { cellText } from '@stufftr/manifest/groupCell';
-import { type GroupRow, groupFields, groupRows } from '@stufftr/manifest/groupFields';
+import { type GroupRow, groupFields, groupRows, isRepeating } from '@stufftr/manifest/groupFields';
 import { fieldLabel } from '@stufftr/manifest/manifest';
 import { visibleManifest } from '@stufftr/manifest/visibility';
 import { pluginCells } from '@stufftr/plugins/cells';
@@ -16,7 +16,6 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
-import { isRepeating } from '../rows';
 import { groupViewStyles } from './groupStyles';
 
 /** Text as it is: nothing to escape outside a table in text */

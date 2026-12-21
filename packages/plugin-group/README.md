@@ -17,7 +17,7 @@ registerField(groupPlugin); // validation and the JSON Schema of the rows
 | ------------------------------------------------ | ------------------------------------------------------------------ |
 | `groupPlugin`                                    | The field's data: checks each row with its fields' plugins         |
 | `groupResolveAction`                             | Rows read from JSON (an AI's answer), resolved by their fields' plugins |
-| `newRow`, `shownRows`, `canAddRow`, `moved`, `valueOfRows`, `isRepeating` | What an input's buttons do, for your own UI |
+| `newRow`, `shownRows`, `canAddRow`, `moved`, `valueOfRows` | What an input's buttons do, for your own UI (whether a group repeats: `isRepeating` of `@stufftr/manifest/groupFields`) |
 
 ## `/web`
 
