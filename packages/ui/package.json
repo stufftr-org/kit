@@ -136,9 +136,13 @@
     },
     "./tokens.css": "./dist/tokens.css",
     "./ui.css": "./dist/ui.css",
-    "./web/tab": {
-      "types": "./dist/web/tab.d.ts",
-      "import": "./dist/web/tab.js"
+    "./web/section": {
+      "types": "./dist/web/section.d.ts",
+      "import": "./dist/web/section.js"
+    },
+    "./web/section-menu": {
+      "types": "./dist/web/sectionMenu.d.ts",
+      "import": "./dist/web/sectionMenu.js"
     },
     "./web/grid": {
       "types": "./dist/web/grid.d.ts",

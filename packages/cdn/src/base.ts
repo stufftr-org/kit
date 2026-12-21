@@ -52,6 +52,7 @@ import '@stufftr/ui/web/drawer';
 import '@stufftr/ui/web/grid';
 import '@stufftr/ui/web/split';
 import '@stufftr/ui/web/tabs';
+import '@stufftr/ui/web/section-menu';
 
 // Where an event comes from (NIP-48 proxy tags): imported and bridged events
 export {

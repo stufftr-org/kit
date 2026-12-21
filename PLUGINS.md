@@ -698,7 +698,7 @@ registerComponent({
 
 | Registered by | Ids |
 | --- | --- |
-| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-tab`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-gallery` (composing is `StrPost`'s, `str-post` with `postType`) |
+| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-menu`, `str-section`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-gallery` (composing is `StrPost`'s, `str-post` with `postType`) |
 | `@stufftr/render/renderComponents` (contracts) and `@stufftr/web/components` (their elements) | `str-post` (`StrPost`, element `<str-post-form>`), `str-dashboard`, `str-aggregate` |
 | `@stufftr/web/built-in-fields` | The built-in inputs as fields: `text`, `number`, `select` (`options` `[{ value, label }]`), `checkbox` (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`); `BUILT_IN_FIELDS` |
 | `@stufftr/calendar/components` | `str-agenda`, `str-event` |
@@ -709,8 +709,9 @@ registerComponent({
 | Id | Inputs | Outputs |
 | --- | --- | --- |
 | `str-split` | `orientation`, `startSize`, `endSize`, `startMin`, `endMin`, `startMax`, `endMax`, `fixed`, `collapsible`, `collapsed`; slots `start`, `end` | `collapsed` |
-| `str-tabs` | `tabs` (`[{ id, label, icon?, disabled? }]`, or `StrTab` children), `selected`, `align`; a slot per tab id | `selected` |
-| `str-tab` | `label`, `icon`, `disabled`; its children are the tab's content; its element id is its id in `selected` | |
+| `str-tabs` | `tabs` (`[{ id, label, icon?, disabled? }]`, or `StrSection` children), `selected`, `align`; a slot per tab id | `selected` |
+| `str-menu` | `selected`; its `StrSection` children as a menu beside them (`<str-section-menu>`), sub-sections as sub-entries | `selected` |
+| `str-section` | `label`, `icon`, `disabled`; its children are its content; its element id is its anchor and its id in `selected` | |
 | `str-button` | `label`, `icon`, `variant` (`filled`, `outlined`, `text`), `disabled`; event `press` | |
 | `str-drawer` | `items` (as `tabs`), `selected`, `open`, `position`, `label`, `keepOpen` | `selected`, `open` |
 | `str-combo` | `options` (texts, or `{ value, label?, group? }`), `value`, `single`, `label`, `placeholder`, `hint`, `disabled` | `value` |

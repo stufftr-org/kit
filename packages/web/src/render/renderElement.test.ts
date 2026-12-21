@@ -46,7 +46,7 @@ const components: Record<string, RenderComponent> = {
   StrPost: box('StrPost', { scope: 'post' }),
   StrSplit: box('StrSplit', { slots: ['start', 'end'] }),
   StrTabs: box('StrTabs'),
-  StrTab: box('StrTab'),
+  StrSection: box('StrSection'),
   StrAgenda: box('StrAgenda'),
   StrFeed: box('StrFeed'),
   StrAggregate: box('StrAggregate'),
@@ -226,8 +226,8 @@ describe('<str-render>', () => {
     const spec = {
       root: 'a',
       elements: {
-        a: { type: 'StrTab', props: {}, children: ['b'] },
-        b: { type: 'StrTab', props: {}, children: ['a'] },
+        a: { type: 'StrSection', props: {}, children: ['b'] },
+        b: { type: 'StrSection', props: {}, children: ['a'] },
       },
     } as unknown as Spec;
     const el = await draw(spec);
@@ -245,7 +245,7 @@ describe('<str-render>', () => {
     const spec = {
       root: 'page',
       elements: {
-        page: { type: 'StrTab', props: {}, children: ['bad', 'title'] },
+        page: { type: 'StrSection', props: {}, children: ['bad', 'title'] },
         bad: { type: 'StrPicky', props: { label: 42 } },
         title: { type: 'StrText', props: { label: 'Title' } },
       },

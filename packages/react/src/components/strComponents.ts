@@ -11,8 +11,9 @@ import type { StrDatePicker as StrDatePickerElement } from '@stufftr/ui/web/date
 import type { StrDrawer as StrDrawerElement } from '@stufftr/ui/web/drawer';
 import type { StrGrid as StrGridElement } from '@stufftr/ui/web/grid';
 import type { StrKeptData as StrKeptDataElement } from '@stufftr/ui/web/kept-data';
+import type { StrSection as StrSectionElement } from '@stufftr/ui/web/section';
+import type { StrSectionMenu as StrSectionMenuElement } from '@stufftr/ui/web/section-menu';
 import type { StrSplit as StrSplitElement } from '@stufftr/ui/web/split';
-import type { StrTab as StrTabElement } from '@stufftr/ui/web/tab';
 import type { StrTabs as StrTabsElement } from '@stufftr/ui/web/tabs';
 import type { StrThemeEditor as StrThemeEditorElement } from '@stufftr/ui/web/theme-editor';
 import type {
@@ -71,7 +72,14 @@ export const StrSplit = strComponent<StrSplitElement, { onResize: string; onColl
 export const StrTabs = strComponent<StrTabsElement, { onSelect: string }>('str-tabs', 'str-tabs', {
   onSelect: 'str-select',
 });
-export const StrTab = strComponent<StrTabElement>('str-tab', 'str-tab');
+/** A part of the page (`label`, `icon`; its `id` the anchor): a tab, a menu entry or a heading */
+export const StrSection = strComponent<StrSectionElement>('str-section', 'str-section');
+/** Its `StrSection` children as a menu beside them, one shown at a time */
+export const StrMenu = strComponent<StrSectionMenuElement, { onSelect: string }>(
+  'str-section-menu',
+  'str-menu',
+  { onSelect: 'str-select' }
+);
 export const StrGrid = strComponent<StrGridElement>('str-grid', 'str-grid');
 export const StrDrawer = strComponent<StrDrawerElement, { onToggle: string; onSelect: string }>(
   'str-drawer',

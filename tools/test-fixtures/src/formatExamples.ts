@@ -3,7 +3,7 @@
  * json-render body): a post type, one with a group and a contract in the envelope's `fields`, and
  * a dashboard. For the packages' tests (no package's API uses them). As corrected on
  * 2026-12-18: `metadata` in the envelope, fields bound by id (no `value` binding), `/host`,
- * `options` as `{ value, label }`, `StrTab` children, a contract in the envelope's `fields`
+ * `options` as `{ value, label }`, `StrSection` children, a contract in the envelope's `fields`
  * (applied to the element with the same id by the loader, #694). `<pubkey>` stands for an
  * author's key, as in the issue.
  */
@@ -180,14 +180,14 @@ export const sceneManifest = {
             props: {},
             children: ['agendaTab', 'addGigTab', 'reviewsTab'],
           },
-          agendaTab: { type: 'StrTab', props: { label: 'Agenda' }, children: ['agenda'] },
+          agendaTab: { type: 'StrSection', props: { label: 'Agenda' }, children: ['agenda'] },
           addGigTab: {
-            type: 'StrTab',
+            type: 'StrSection',
             props: { label: 'Add a gig' },
             children: ['addGig'],
             visible: { $state: '/host/signedIn' },
           },
-          reviewsTab: { type: 'StrTab', props: { label: 'Reviews' }, children: ['reviews'] },
+          reviewsTab: { type: 'StrSection', props: { label: 'Reviews' }, children: ['reviews'] },
           agenda: {
             type: 'StrAgenda',
             props: {

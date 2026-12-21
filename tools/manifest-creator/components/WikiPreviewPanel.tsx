@@ -134,7 +134,7 @@ export function WikiPreviewPanel({ envelope, manifest, manifestRef }: WikiPrevie
             }
           >
             {tabs.map((t) => (
-              <str-tab key={t} tab-id={t} label={TAB_LABELS[t]}>
+              <str-section key={t} id={t} label={TAB_LABELS[t]}>
                 {activeTab === t && componentsLoaded && preview && (
                   <div style={styles.body} key={preview.version}>
                     {t === 'view' && dTag && <WikiPageView postType={preview.ref} dTag={dTag} />}
@@ -156,7 +156,7 @@ export function WikiPreviewPanel({ envelope, manifest, manifestRef }: WikiPrevie
                     )}
                   </div>
                 )}
-              </str-tab>
+              </str-section>
             ))}
           </str-tabs>
         </>

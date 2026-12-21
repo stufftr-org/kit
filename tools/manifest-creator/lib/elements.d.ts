@@ -24,7 +24,7 @@ type Tags =
   | 'str-copy'
   | 'str-segmented'
   | 'str-tabs'
-  | 'str-tab'
+  | 'str-section'
   | 'str-theme-editor';
 
 type UiElements = { [Tag in Tags]: ElementProps<HTMLElementTagNameMap[Tag]> };

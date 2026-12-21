@@ -227,7 +227,7 @@ export const PreviewPane = ({
       )}
 
       {/*
-        A tab's content stays in the page while another shows (<str-tab>), so the composer keeps
+        A tab's content stays in the page while another shows (<str-section>), so the composer keeps
         its state (form values) across tab switches.
       */}
       <str-tabs
@@ -236,7 +236,7 @@ export const PreviewPane = ({
           setActiveTab(e.detail.selected === 'events' ? 'events' : 'preview')
         }
       >
-        <str-tab tab-id="preview" label="Live Preview">
+        <str-section id="preview" label="Live Preview">
           <div className="composer-scroll">
             <h3 style={styles.feedHeader}>Composer</h3>
             <PreviewPost
@@ -318,9 +318,9 @@ export const PreviewPane = ({
               />
             )}
           </div>
-        </str-tab>
+        </str-section>
 
-        <str-tab tab-id="events" label="Event JSON">
+        <str-section id="events" label="Event JSON">
           {activeTab === 'events' && (
             <div>
               <div style={{ marginBottom: '1.5rem' }}>
@@ -368,7 +368,7 @@ export const PreviewPane = ({
               )}
             </div>
           )}
-        </str-tab>
+        </str-section>
       </str-tabs>
     </div>
   );

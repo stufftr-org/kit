@@ -408,6 +408,7 @@ export class StrDashboardComposer extends StrElement {
           manifest === undefined
             ? html`<p class="str-hint">${m.noPreview}</p>`
             : html`<str-dashboard
+                anchors="false"
                 .manifest=${manifest}
                 .host=${{ mode: this._mode }}
                 .relays=${this.relays}

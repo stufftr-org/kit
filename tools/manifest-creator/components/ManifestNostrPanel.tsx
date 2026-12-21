@@ -333,9 +333,9 @@ export function ManifestNostrPanel({
         }
       >
         {PANEL_TABS.map((tab) => (
-          <str-tab key={tab} tab-id={tab} label={TAB_LABELS[tab]}>
+          <str-section key={tab} id={tab} label={TAB_LABELS[tab]}>
             {activeTab === tab && activeTabContent}
-          </str-tab>
+          </str-section>
         ))}
       </str-tabs>
       {dialogDefined && (

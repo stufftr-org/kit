@@ -1,8 +1,8 @@
 /**
- * <str-tabs>: one of several panels, chosen by its tab. Its tabs are its `<str-tab>` children
- * (each with its content inside it), or `tabs` (`{ id, label, icon?, disabled? }`), each panel's
- * content being the children with that id as their `slot`. `selected` is the shown tab's id
- * (default the first). Fires `str-select` (detail `{ selected }`) when the user chose a tab.
+ * <str-tabs>: one of several panels, chosen by its tab. Its tabs are its `<str-section>` children
+ * (each with its content inside it, named by its `id`; #696, Q35), or `tabs` (`{ id, label,
+ * icon?, disabled? }`), each panel's content being the children with that id as their `slot`.
+ * A hidden section has no tab. `selected` is the shown tab's id (default the first). Fires `str-select` (detail `{ selected }`) when the user chose a tab.
  * `align`: where the tabs are in their row. Parts: `header`, `tab`, `content`.
  */
 
@@ -11,21 +11,11 @@ import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { iconOrText } from './icon';
 import { igniteScope } from './ignite/scope';
+import { navSections, type SectionItem, sectionItems } from './sectionNav';
 import { StrElement } from './strElement';
 import { strStyles } from './styles';
-import type { StrTab } from './tab';
-import './tab';
 
-/** A `<str-tab>` child's id: its `tabId`, else its place */
-const tabIdOf = (tab: StrTab, index: number): string => tab.tabId || `tab-${index}`;
-
-export interface TabItem {
-  id: string;
-  label: string;
-  /** An icon's name (`strIcons`) or an emoji */
-  icon?: string;
-  disabled?: boolean;
-}
+export type { SectionItem as TabItem } from './sectionNav';
 
 @customElement('str-tabs')
 export class StrTabs extends StrElement {
@@ -43,40 +33,29 @@ export class StrTabs extends StrElement {
     `,
   ];
 
-  @property({ type: Array }) tabs: readonly TabItem[] = [];
+  @property({ type: Array }) tabs: readonly SectionItem[] = [];
   @property() selected = '';
   @property() align: 'start' | 'center' | 'end' | 'justify' = 'start';
 
   _scope = igniteScope(this, 'tabs');
   _observer = new MutationObserver(() => this.requestUpdate());
-  _onTabChange = () => this.requestUpdate();
+  _onSectionChange = () => this.requestUpdate();
 
-  /** Its `<str-tab>` children */
-  get _children(): StrTab[] {
-    return [...this.children].filter((child): child is StrTab => child.localName === 'str-tab');
-  }
-
-  /** Its tabs: from its `<str-tab>` children if it has any, else `tabs` */
-  get _items(): readonly TabItem[] {
-    const children = this._children;
-    if (children.length === 0) return this.tabs;
-    return children.map((tab, i) => ({
-      id: tabIdOf(tab, i),
-      label: tab.label,
-      ...(tab.icon ? { icon: tab.icon } : {}),
-      ...(tab.disabled ? { disabled: true } : {}),
-    }));
+  /** Its tabs: from its `<str-section>` children if it has any, else `tabs` */
+  get _items(): readonly SectionItem[] {
+    const sections = navSections(this);
+    return sections.length === 0 ? this.tabs : sectionItems(sections);
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this._observer.observe(this, { childList: true });
-    this.addEventListener('str-tab-change', this._onTabChange);
+    this.addEventListener('str-section-change', this._onSectionChange);
   }
 
   override disconnectedCallback(): void {
     this._observer.disconnect();
-    this.removeEventListener('str-tab-change', this._onTabChange);
+    this.removeEventListener('str-section-change', this._onSectionChange);
     super.disconnectedCallback();
   }
 
@@ -89,9 +68,10 @@ export class StrTabs extends StrElement {
 
   override willUpdate(_changed: PropertyValues): void {
     this.selected = this._shown();
-    this._children.forEach((tab, i) => {
-      tab.active = tabIdOf(tab, i) === this.selected;
-    });
+    for (const section of navSections(this)) {
+      section.nav = true;
+      section.active = section.id === this.selected;
+    }
   }
 
   _onChange(e: CustomEvent<{ id: string }>): void {
@@ -104,8 +84,8 @@ export class StrTabs extends StrElement {
   }
 
   override render() {
-    const own = this._children.length > 0;
-    // `<str-tab>` children show themselves (only the active one); else the panels by slot name
+    const own = navSections(this).length > 0;
+    // `<str-section>` children show themselves (only the active one); else the panels by slot name
     const panel = (id: string) => (own ? nothing : html`<slot name=${id}></slot>`);
     // Until the library has loaded: the shown panel
     if (!this._scope.ready)

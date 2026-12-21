@@ -51,7 +51,7 @@ registerComponent({
   id: 'str-tabs',
   tagName: 'str-tabs',
   load: () => import('@stufftr/ui/web/tabs'),
-  // Its tabs: `StrTab` children, or `tabs` with a slot per tab id
+  // Its tabs: `StrSection` children, one shown at a time; or `tabs` with a slot per tab id
   slots: ['default'],
   input: strictInput({
     tabs: entries,
@@ -63,13 +63,25 @@ registerComponent({
 });
 
 registerComponent({
-  id: 'str-tab',
-  tagName: 'str-tab',
-  load: () => import('@stufftr/ui/web/tabs'),
-  // A tab of `StrTabs`: its label and icon, its content inside it; named by its element's id
+  id: 'str-menu',
+  tagName: 'str-section-menu',
+  load: () => import('@stufftr/ui/web/section-menu'),
+  // Its `StrSection` children as a menu beside them, one shown at a time; sub-sections as sub-entries
   slots: ['default'],
-  input: strictInput({ label: text, icon: text, disabled: flag }, { required: ['label'] }),
-  properties: (input, { id }) => ({ ...input, tabId: id }),
+  input: strictInput({ selected: text }),
+  output: object({ selected: text }),
+  events: { selected: 'str-select' },
+});
+
+registerComponent({
+  id: 'str-section',
+  tagName: 'str-section',
+  load: () => import('@stufftr/ui/web/section'),
+  // A part of the page, its element's id its anchor (`#<id>`): a tab of `StrTabs`, an entry of
+  // `StrMenu`, else a heading on a long page; sections nest (#696, Q35)
+  slots: ['default'],
+  input: strictInput({ label: text, icon: text, disabled: flag }),
+  properties: (input, { id }) => ({ ...input, id }),
 });
 
 registerComponent({

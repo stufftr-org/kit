@@ -23,7 +23,8 @@ export {
   StrRender,
   StrSpecEditor,
   StrSplit,
-  StrTab,
+  StrSection,
+  StrMenu,
   StrTabs,
   StrThemeEditor,
 } from './strComponents';

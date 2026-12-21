@@ -64,7 +64,7 @@ export const SCENE = {
             children: ['scene', 'month'],
           },
           scene: {
-            type: 'StrTab',
+            type: 'StrSection',
             props: { label: 'Scene' },
             children: ['split', 'narrowFilter', 'narrowAgenda', 'narrowFeed'],
           },
@@ -81,7 +81,7 @@ export const SCENE = {
           ...filter('narrowFilter'),
           ...agenda('narrowAgenda'),
           ...feed('narrowFeed'),
-          month: { type: 'StrTab', props: { label: 'Month' }, children: ['monthAgenda'] },
+          month: { type: 'StrSection', props: { label: 'Month' }, children: ['monthAgenda'] },
           monthAgenda: {
             type: 'StrAgenda',
             props: { view: 'month', tags: { t: { $state: '/topics' } } },

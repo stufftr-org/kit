@@ -8,7 +8,7 @@ if (!('attachInternals' in HTMLElement.prototype)) {
   });
 }
 
-import type { StrTab } from './tab';
+import type { StrSection } from './section';
 import './tabs';
 import type { StrTabs } from './tabs';
 
@@ -17,17 +17,17 @@ afterEach(() => document.body.replaceChildren());
 async function tabsWith(...ids: string[]) {
   const tabs = document.createElement('str-tabs') as StrTabs;
   for (const id of ids) {
-    const tab = document.createElement('str-tab') as StrTab;
-    tab.tabId = id;
+    const tab = document.createElement('str-section') as StrSection;
+    tab.id = id;
     tab.label = id.toUpperCase();
     tabs.append(tab);
   }
   document.body.append(tabs);
   await tabs.updateComplete;
-  return { tabs, children: [...tabs.children] as StrTab[] };
+  return { tabs, children: [...tabs.children] as StrSection[] };
 }
 
-describe('<str-tabs> with <str-tab> children (#696)', () => {
+describe('<str-tabs> with <str-section> children (#696, Q35)', () => {
   it('takes its tabs from them and shows the first', async () => {
     const { tabs, children } = await tabsWith('a', 'b');
     expect(tabs._items).toEqual([
@@ -54,10 +54,22 @@ describe('<str-tabs> with <str-tab> children (#696)', () => {
     const { tabs, children } = await tabsWith('');
     const [tab] = children;
     if (!tab) throw new Error('no tab');
-    expect(tabs._items[0]?.id).toBe('tab-0');
+    expect(tabs._items[0]?.id).toBe('section-0');
     tab.label = 'Renamed';
     await tab.updateComplete;
     await tabs.updateComplete;
     expect(tabs._items[0]?.label).toBe('Renamed');
+  });
+
+  it('gives a hidden section no tab, and marks its sections as in a navigation', async () => {
+    const { tabs, children } = await tabsWith('a', 'b');
+    expect(children.every((section) => section.nav)).toBe(true);
+    const [a] = children;
+    if (!a) throw new Error('no section');
+    a.hidden = true;
+    await a.updateComplete;
+    await tabs.updateComplete;
+    expect(tabs._items.map((item) => item.id)).toEqual(['b']);
+    expect(tabs.selected).toBe('b');
   });
 });

@@ -40,7 +40,7 @@ The decisions were made on #690 and #691 and corrected after a critique on 2026-
 - **The renderer is ours:** `@stufftr/render`, a Lit renderer (`<str-render>`, `<str-post-form>`, `<str-dashboard>`) with `@json-render/core` and Zod pinned to exact versions; json-render and Zod go into no other package.
   Built in-house first, offered upstream later (an issue at vercel-labs/json-render first).
 - **Lists and numbers are components:** `StrFeed`, `StrGallery`, `StrAgenda`, `StrEntities` (wiki entities by `kind`, `dTagSuffix`, `role`) and `StrAggregate` (its own query through the local cache, capped, hidden when empty), filtered by `/host/event` on an entity page; scope filters can be made removable.
-  `StrTabs` takes `StrTab` children; `StrGroup` keeps its own Add and Remove; `options` stay `{ value, label }`.
+  `StrTabs` takes `StrTab` children (since Q35 on #696, `StrSection` children: sections are the unit, and `StrTabs` and `StrMenu` show them); `StrGroup` keeps its own Add and Remove; `options` stay `{ value, label }`.
 - **An entity page is a `StrPost` with `address`**, alone or in a dashboard: it draws its post type's body in view mode with the post's values in its state and the event as `/host/event`, so its fields show their views and its lists the posts linking it.
   The wiki view keeps only what is the wiki's own (versions, disambiguation, article text) and draws the rest this way; the same post type can show in several places of a page, each with its own state.
 

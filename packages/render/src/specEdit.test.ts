@@ -21,8 +21,8 @@ const spec: Spec = {
     },
     filter: { type: 'StrSelect', props: { label: 'Genre' }, children: [] },
     tabs: { type: 'StrTabs', props: {}, children: ['scene', 'month'] },
-    scene: { type: 'StrTab', props: { label: 'Scene' }, children: ['feed'] },
-    month: { type: 'StrTab', props: { label: 'Month' }, children: [] },
+    scene: { type: 'StrSection', props: { label: 'Scene' }, children: ['feed'] },
+    month: { type: 'StrSection', props: { label: 'Month' }, children: [] },
     feed: { type: 'StrFeed', props: {}, children: [] },
   },
 };

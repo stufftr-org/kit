@@ -5,7 +5,7 @@ Their logic is in the framework-free packages below it (`@stufftr/posts`, `@stuf
 
 ## Rendering a spec: `@stufftr/web/render`
 
-`<str-render>` draws a json-render spec (`@stufftr/render`'s runtime, catalog and checks) with the registered components; `@stufftr/web/components` registers `StrPost`, `StrDashboard` and `StrAggregate` with their elements, and `@stufftr/ui`'s layout and controls (`StrSplit`, `StrTabs`, `StrGrid`, `StrDrawer`, `StrButton`, `StrCombo`, `StrDatePicker`) and theme editor (`StrThemeEditor`), each loaded where a spec places one.
+`<str-render>` draws a json-render spec (`@stufftr/render`'s runtime, catalog and checks) with the registered components; `@stufftr/web/components` registers `StrPost`, `StrDashboard` and `StrAggregate` with their elements, and `@stufftr/ui`'s layout and controls (`StrSplit`, `StrTabs`, `StrMenu`, `StrSection`, `StrGrid`, `StrDrawer`, `StrButton`, `StrCombo`, `StrDatePicker`) and theme editor (`StrThemeEditor`), each loaded where a spec places one.
 
 ### `<str-render>`
 
@@ -104,9 +104,15 @@ A page of components, given inline (`.manifest`, or JSON in the `manifest` attri
 The host's context is kept current: `/host/user`, `/host/signedIn` (the signer's known key) and `/host/screen` (the window's size); `host` adds to it (`mode` is `view` unless it says otherwise).
 `pageHost(given)` and `watchPageHost(changed)` are that part, for an app's own renderer.
 
-The state at the manifest's `persist` pointers is kept between visits (MANIFEST.md), under the page's address (`src`) or, inline, the manifest's id; `persist` set on the element (any registered target but `nostr` by pointer, `null` keeping one in the page only) wins over the manifest's per pointer; `space:community` goes to the group space the host names (`host: { space: { id, name } }`, a space the page opened with its keys: `ensureCommunityKeepers` of `@stufftr/local/browser`, called for you), where the members see it; a target nothing keeps in falls back (`space:community` to the private space while sync runs, else this device), and the user has the final say: asked before anything leaves the device, they may keep it on this device, and `<str-kept-data>` (`@stufftr/ui`) lists their choices to change.
+The state at the manifest's `persist` pointers is kept between visits (MANIFEST.md), under the page's address (`src`) or, inline, the manifest's id; `persist` set on the element (any registered target but `nostr` by pointer, `null` keeping one in the page only) wins over the manifest's per pointer; `space:community` goes to the group space the host names (`host: { space: { id, name } }`, a space the page opened with its keys: `ensureCommunityKeepers` of `@stufftr/local/browser`, called for you), where the members see it; a target nothing keeps in falls back (`space:community` to the private space while sync runs, else this device), and the user has the final say: asked before anything leaves the device, they may keep it on this device, and `<str-kept-settings>` (`@stufftr/local/web/keep`) lists their choices to change.
 
-Properties: `src`, `manifest`, `relays`, `host`, `persist`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
+Sections (#696, Q35): the page's `StrSection`s, with the navigation the manifest placed (`StrTabs`, `StrMenu`, or none: a long page).
+- `section`: show only those sections (one id, a list, or ids in the attribute separated by commas or spaces), with what is inside them; a navigation lists only those it holds; empty shows everything.
+- `str-sections` (`SectionsDetail`: `{ sections, inView }`, each section `{ id, label, icon?, parent? }`): fired when the sections or the one in view change, so an app shell can build its own navigation (#718).
+- Anchors, on unless `anchors="false"` (e.g. several dashboards on one URL): `#<id>` opens that section (every navigation it is in chooses it, as if picked, so a bound `selected` follows) and scrolls to it, also when the hash changes; once the reader scrolls or picks, the URL follows the section in view (`history.replaceState`, #654).
+- `pageSections(root)`, `revealSection(root, id)`, `showOnlySections(root, ids)`, `sectionInView(root)` and `watchSections(root, watch)` (`@stufftr/web/render`'s `dashboardSections`) are that part, for an app's own renderer.
+
+Properties: `src`, `manifest`, `relays`, `host`, `persist`, `section`, `anchors`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
 `.state` is the page's state now; `str-state-change` comes from it when it changed.
 Parts: `container`, `message`, `error`.
 
@@ -114,7 +120,7 @@ Parts: `container`, `message`, `error`.
 
 The editors are entries of their own, not part of `@stufftr/web/render`, so a page that only shows posts or pages doesn't load them: import them where the page switches to editing (`await import('@stufftr/web/dashboard-composer')`).
 
-`@stufftr/web/dashboard-composer` (with `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`): a page written as raw JSON, checked while typing with `checkManifest` (issues at their JSON pointers), with a live `<str-dashboard>` preview.
+`@stufftr/web/dashboard-composer` (with `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`): a page written as raw JSON, checked while typing with `checkManifest` (issues at their JSON pointers), with a live `<str-dashboard>` preview (anchors off: a preview never changes the URL).
 Text around the JSON (an AI's answer) is ignored.
 It opens on "Elements", the page in `<str-spec-editor>`; "JSON" is the text itself, and the two follow each other.
 The switch between them is on the editor's first line, with the editor or the JSON under it and the preview beside them (under them when narrow).

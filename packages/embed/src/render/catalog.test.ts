@@ -49,7 +49,8 @@ describe('the catalog', () => {
       'StrEntity',
       'StrSelect',
       'StrPost',
-      'StrTab',
+      'StrSection',
+      'StrMenu',
       'StrButton',
       'StrListView',
     ]) {

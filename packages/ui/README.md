@@ -27,7 +27,9 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui/web/drawer` | `<str-drawer>`: a navigation drawer, over the page or in it. |
 | `@stufftr/ui/web/segmented` | `<str-segmented>`: one of a few options as a row of buttons (`aria-pressed`): `.options` (`{ value, label }`), `value`, `label` (the group's name); fires `str-segmented-change` (`{ value }`). |
 | `@stufftr/ui/web/removable-chip` | `<str-removable-chip>`: a chip the reader can remove (a filter, a picked person, a tag, a staged file): `label`, `value`, `locked`, a `start` slot; fires `str-remove` (`{ label, value }`). |
-| `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, and `<str-tab>`: one of them (`@stufftr/ui/web/tab`). |
+| `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, its `<str-section>` children as tabs. |
+| `@stufftr/ui/web/section` | `<str-section>`: a part of a page with its own anchor (`label`, `icon`, its `id`); sections nest. |
+| `@stufftr/ui/web/section-menu` | `<str-section-menu>`: its `<str-section>` children as a menu beside them, one shown at a time. |
 | `@stufftr/ui/web/tree` | `<str-tree>`: items in a tree, one picked (Ignite UI's tree): `.items` (`{ id, label, note?, badges?, children? }`), `selected`, `label`; fires `str-select` (`{ selected }`). |
 | `@stufftr/ui/web/disclosure` | `<str-disclosure>`: content behind a header that opens and closes it (Ignite UI's expansion panel): `label`, `open`; its children are the content; fires `str-toggle` (`{ open }`). |
 | `@stufftr/ui/web/grid` | `<str-grid>`: its children side by side in responsive columns (about 16rem wide at least, one on a phone), each drawn as a card (it gives each the `str-card` class). |
@@ -694,10 +696,20 @@ html`<str-split start-size="30%" collapsible>
   Choosing an entry closes one that slides, unless `keep-open`.
   Fires `str-select` (`{ selected }`) and `str-toggle` (`{ open }`).
   Parts: `container`, `content`, `item`.
-- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): its tabs are its `<str-tab>` children (`tabId`, `label`, `icon`, `disabled`, the tab's content inside it; a tab without `tabId` is `tab-<n>` by its place), or `tabs` (`{ id, label, icon?, disabled? }`) with each panel the child with the tab's id as `slot`; `selected` (default the first), `align`.
-  Only the selected `<str-tab>` shows (`active`); `<str-tab>` fires `str-tab-change` when its label, icon or id changed.
+- **`<str-section>`** (`@stufftr/ui/web/section`, #696 Q35): a part of a page: `label`, `icon` (an icon's name or an emoji), `disabled`, its `id` its anchor; sections nest.
+  On a long page (no navigation around it) it shows its label as a heading, one level deeper per section it is in; inside a navigation the navigation shows the label and only its chosen section (`nav`, `active`, set by it).
+  `hidden` leaves it out, with its entry in a navigation.
+  Fires `str-section-change` (bubbling) when its label, icon, id or `hidden` changed.
+  Parts: `header`, `content`.
+- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): its tabs are its `<str-section>` children (named by their `id`; one without is `section-<n>` by its place; hidden ones have no tab), or `tabs` (`{ id, label, icon?, disabled? }`) with each panel the child with the tab's id as `slot`; `selected` (default the first), `align`.
+  Only the selected section shows.
   Fires `str-select` (`{ selected }`).
   Parts: `header`, `tab`, `content`.
+- **`<str-section-menu>`** (`@stufftr/ui/web/section-menu`; `StrMenu` in a spec): its `<str-section>` children as a menu beside them (above on a narrow screen), one shown at a time; the sections inside each are its sub-entries, and picking one shows its section and scrolls to it.
+  `selected` (default the first; a sub-section's id shows the section it is in).
+  Fires `str-select` (`{ selected }`).
+  Messages: `SectionMenuMessages` (`DEFAULT_SECTION_MENU_MESSAGES`: the menu's name for screen readers).
+  Parts: `nav`, `button`, `content`.
 - **`<str-date-picker>`** (`@stufftr/ui/web/date-picker`): `value`, `min`, `max` as `YYYY-MM-DD` (a day, no time zone), `label`, `hint`, `error`, `required`, `disabled`, `dialog` (the calendar in a dialog).
   Fires `str-change` (`{ value }`, `''` when cleared).
   Parts: `label`, `input`, `hint`, `error`, `menu`.

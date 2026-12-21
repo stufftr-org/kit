@@ -50,20 +50,20 @@ const agendaOf = (p: Placed) =>
   p.tagFilters !== undefined &&
   p.days === undefined &&
   p.view === undefined &&
-  p.tabId === undefined &&
+  !p.id &&
   p.manifestRef === undefined;
 
 describe('<str-dashboard> (#696)', () => {
-  it('draws the scene: the filter, the agenda with the genre from state, the tabs', async () => {
+  it('draws the scene: the filter, the agenda with the genre from state, the sections', async () => {
     const { el, find, placed } = await page();
     expect(el.shadowRoot?.textContent).not.toContain('can’t be shown');
     expect(find(isFilter)?.value).toBe('punk');
     const agenda = find(agendaOf);
     expect(agenda?.tagFilters).toEqual({ '#t': ['punk'], '#l': ['gig'] });
-    // Signed out: no “Add a gig” tab
+    // Signed out: no “Add a gig” section
     expect(
       placed()
-        .map((p) => p.tabId)
+        .map((p) => p.id)
         .filter(Boolean)
     ).toEqual(['agendaTab', 'reviewsTab']);
     // The feed shows reviews with their post type's manifest
@@ -82,11 +82,11 @@ describe('<str-dashboard> (#696)', () => {
     expect(find(agendaOf)?.tagFilters).toEqual({ '#t': ['metal'], '#l': ['gig'] });
   });
 
-  it('shows the signed-in tab when the host says so (/host/signedIn)', async () => {
+  it('shows the signed-in section when the host says so (/host/signedIn)', async () => {
     const { placed } = await page({ signedIn: true });
     expect(
       placed()
-        .map((p) => p.tabId)
+        .map((p) => p.id)
         .filter(Boolean)
     ).toEqual(['agendaTab', 'addGigTab', 'reviewsTab']);
   });

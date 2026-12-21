@@ -32,9 +32,10 @@ describe('components for dashboards', () => {
         "str-gallery",
         "str-grid",
         "str-list-view",
+        "str-menu",
         "str-post",
+        "str-section",
         "str-split",
-        "str-tab",
         "str-tabs",
         "str-theme-editor",
         "str-wiki-header",
@@ -59,7 +60,10 @@ describe('components for dashboards', () => {
     const element = customElements.get(component?.tagName ?? '') as typeof LitElement | undefined;
     const input = Object.fromEntries(keysOf(component?.input).map((key) => [key, 'x']));
     const properties = Object.keys(component?.properties?.(input, { id: 'x' }) ?? input);
-    expect(properties.filter((name) => !element?.elementProperties.has(name))).toEqual([]);
+    // A Lit property, or one every element has (a section's `id`, its anchor)
+    const unknown = (name: string) =>
+      !element?.elementProperties.has(name) && !(name in HTMLElement.prototype);
+    expect(properties.filter(unknown)).toEqual([]);
     // Each output comes with an event; other events are gestures (a button's `press`)
     const events = Object.keys(component?.events ?? {});
     expect(keysOf(component?.output).filter((name) => !events.includes(name))).toEqual([]);

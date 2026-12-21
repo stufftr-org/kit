@@ -6,8 +6,11 @@
  * places one. `str-state-change` comes from it when the page's state changed. The state at the
  * manifest's `persist` pointers is kept between visits (#713), the app's `persist` over it, under
  * the page's address (`src`) or the manifest's id; the user is asked before anything leaves the
- * device. `.messages` (`DashboardMessages`) overrides its text. Parts: `container`, `message`,
- * `error`.
+ * device. Sections (#696, Q35): `section` shows only those (one id or a list; empty: all),
+ * `str-sections` (`{ sections, inView }`) tells which there are and which is in view (for an app's
+ * own navigation, #718), and anchors open `#<id>` and keep the URL on the section in view (#654)
+ * unless `anchors="false"`. `.messages` (`DashboardMessages`) overrides its text. Parts:
+ * `container`, `message`, `error`.
  */
 
 import { addressParts, fetchManifestAt, loadManifestAt } from '@stufftr/render/byAddress';
@@ -20,8 +23,15 @@ import { css, html, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { pageHost, watchPageHost } from './dashboardHost';
 import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
+import { type PageSection, sectionList, watchSections } from './dashboardSections';
 import './renderElement';
 import type { StrRender } from './renderElement';
+
+/** `detail` of `str-sections`: the page's sections and the one in view */
+export interface SectionsDetail {
+  sections: PageSection[];
+  inView?: string;
+}
 
 /** How many of a page's problems it names when it can't be drawn */
 const SHOWN_ISSUES = 3;
@@ -60,6 +70,12 @@ export class StrDashboard extends StrElement {
   /** Adds to or replaces the host's context the page gets */
   @property({ attribute: false }) host?: HostState;
   @property({ attribute: false }) messages?: Partial<DashboardMessages>;
+  /** Only these sections are shown (ids: a list, or one or more in the attribute); none: all */
+  @property({ converter: (value: string | null) => sectionList(value) }) section:
+    | string
+    | readonly string[] = [];
+  /** Anchors: `#<id>` opens a section and the URL follows the one in view; `false` turns them off */
+  @property({ converter: (value: string | null) => value !== 'false' }) anchors = true;
 
   @state() _loaded?: LoadedRender;
   @state() _status: 'loading' | 'ready' | 'missing' = 'loading';
@@ -68,6 +84,9 @@ export class StrDashboard extends StrElement {
   _persist: Readonly<Record<string, string>> = {};
   _loads = 0;
   _stop?: () => void;
+  _sections?: { stop: () => void; refresh: () => void };
+  /** The `<str-render>` whose sections are followed */
+  _sectionsOf?: Element;
 
   get _m(): DashboardMessages {
     return { ...DEFAULT_DASHBOARD_MESSAGES, ...this.messages };
@@ -83,10 +102,15 @@ export class StrDashboard extends StrElement {
     this._stop = watchPageHost(() => {
       this._host = pageHost(this.host);
     });
+    // Back on the page: follow its sections again
+    if (this.hasUpdated) this.requestUpdate();
   }
 
   override disconnectedCallback(): void {
     this._stop?.();
+    this._sections?.stop();
+    this._sections = undefined;
+    this._sectionsOf = undefined;
     super.disconnectedCallback();
   }
 
@@ -94,6 +118,31 @@ export class StrDashboard extends StrElement {
     if (changed.has('host')) this._host = pageHost(this.host);
     if (changed.has('manifest') || changed.has('src')) void this._load();
     if (changed.has('_loaded') || changed.has('persist')) this._keeping();
+  }
+
+  override updated(changed: PropertyValues): void {
+    const drawn = this.shadowRoot?.querySelector<StrRender>('str-render');
+    if (drawn === this._sectionsOf) {
+      if (changed.has('section')) this._sections?.refresh();
+      return;
+    }
+    this._sections?.stop();
+    this._sections = undefined;
+    this._sectionsOf = drawn ?? undefined;
+    if (drawn) void drawn.updateComplete.then(() => this._watchSections(drawn));
+  }
+
+  _watchSections(drawn: StrRender): void {
+    const root = drawn.shadowRoot;
+    if (!root || drawn !== this._sectionsOf) return;
+    this._sections = watchSections(root, {
+      sections: () => sectionList(this.section),
+      anchors: () => this.anchors,
+      changed: (sections, inView) =>
+        this.dispatchEvent(
+          new CustomEvent<SectionsDetail>('str-sections', { detail: { sections, inView } })
+        ),
+    });
   }
 
   async _load(): Promise<void> {
@@ -160,5 +209,8 @@ export class StrDashboard extends StrElement {
 declare global {
   interface HTMLElementTagNameMap {
     'str-dashboard': StrDashboard;
+  }
+  interface HTMLElementEventMap {
+    'str-sections': CustomEvent<SectionsDetail>;
   }
 }
