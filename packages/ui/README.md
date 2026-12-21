@@ -185,7 +185,7 @@ Modifiers are extra classes.
 | Primitive | Classes |
 |---|---|
 | Button | `str-button` (outlined) + `str-filled`, `str-tonal`, `str-outlined`, `str-text`, `str-danger`, `str-small`; `str-icon-button` (+ `str-filled`) with an `str-icon` |
-| Text field | `str-field` (wrapper), `str-label` (+ `str-required`), `str-input` (input, textarea, select with its own arrow; `aria-invalid` or `str-invalid`), `str-hint`, `str-field-error`, `str-checkbox` |
+| Text field | `str-field` (wrapper), `str-label` (+ `str-required`), `str-input` (input, textarea, select with its own arrow; `aria-invalid` or `str-invalid`), `str-hint`, `str-field-error`, `str-checkbox` (a `<label>` with the box and its text on one line; on a bare `<input type="checkbox">` with only an `aria-label`, the same box) |
 | Chip, badge | `str-chip` (+ `str-selected` or `aria-pressed`), `str-badge` + `str-primary`, `str-success`, `str-warning`, `str-error`, `str-info`, `str-tertiary` |
 | Containers | `str-card` (+ `str-outlined`, `str-elevated`; a header row: `str-card-header` with `str-card-icon`, `str-card-title`, `str-card-subtitle`), `str-list`, `str-list-item`, `str-divider`, `str-code` (a code or JSON block: `surface-container` with `on-surface` text, mono, scrolls past 24rem) |
 | Dialog, menu | `str-dialog` (on `<dialog>`), `str-dialog-header`, `str-dialog-title`, `str-dialog-body`, `str-dialog-actions`; `str-menu`, `str-menu-item` |

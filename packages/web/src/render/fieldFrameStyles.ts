@@ -12,20 +12,14 @@ export const fieldFrameStyles = [
   :host([omitted]) {
     display: none;
   }
-  /* A yes/no field's box at the start of its row, not stretched to the middle */
-  input[type='checkbox'] {
+  /* A yes/no field's box and label at the start of its row, not stretched to the middle */
+  .str-checkbox {
     align-self: flex-start;
   }
   .choices {
     display: flex;
     flex-wrap: wrap;
     gap: var(--str-space-2);
-  }
-  .choice {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--str-space-1);
-    font-size: var(--str-text-sm);
   }
 `,
 ];

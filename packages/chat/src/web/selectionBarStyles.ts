@@ -18,7 +18,6 @@ export const selectionBarStyles = css`
   .select-box {
     flex: none;
     align-self: center;
-    accent-color: var(--str-color-primary);
     cursor: pointer;
   }
   .person-trigger {

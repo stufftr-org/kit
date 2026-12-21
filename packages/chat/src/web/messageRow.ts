@@ -207,7 +207,7 @@ export const messageRow = (entry: TimelineEntry, first: boolean, context: RowCon
       context.selecting && !entry.deleted
         ? html`<input
             type="checkbox"
-            class="select-box"
+            class="select-box str-checkbox"
             aria-label=${context.messages.selectMessage}
             .checked=${selected}
             @change=${() => context.on.select?.(message.id)}

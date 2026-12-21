@@ -145,7 +145,7 @@ function control(ctx: FormContext, name: string, schema: Record<string, unknown>
   };
   const input =
     kind === 'checkbox'
-      ? html`<input id=${id} type="checkbox" part="input" .checked=${value === true} @change=${change} />`
+      ? html`<label class="str-checkbox"><input id=${id} type="checkbox" part="input" .checked=${value === true} @change=${change} />${name}</label>`
       : kind === 'choice'
         ? html`<select id=${id} class="str-input" part="input" .value=${text} @change=${change}>
             <option value=""></option>
@@ -155,7 +155,7 @@ function control(ctx: FormContext, name: string, schema: Record<string, unknown>
           ? html`<textarea id=${id} class="str-input" part="input" spellcheck="false" .value=${text} @change=${change}></textarea>`
           : html`<input id=${id} class="str-input" part="input" type=${kind === 'number' ? 'number' : 'text'} .value=${text} @change=${change} />`;
   return html`<div class="str-field">
-    <label class="str-label" for=${id}>${name}</label>
+    ${kind === 'checkbox' ? nothing : html`<label class="str-label" for=${id}>${name}</label>`}
     ${input}
     ${description ? html`<span class="str-hint">${description}</span>` : nothing}
     ${draft ? html`<span class="str-message str-error" role="alert">${ctx.m.badJson(draft.problem)}</span>` : nothing}

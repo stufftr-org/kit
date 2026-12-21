@@ -147,9 +147,12 @@ export class StrFieldFrame extends StrElement {
       case 'number':
         return this._number(field, id);
       case 'boolean':
-        return html`<input id=${id} type="checkbox" part="input" .checked=${live(this.value === true)} @change=${(
-          e: Event
-        ) => this._changed((e.target as HTMLInputElement).checked)} />`;
+        // Box and label on one line (UI finding 4 on #691); `_label` leaves it out
+        return html`<label class="str-checkbox ${field.required ? 'str-required' : ''}" part="label"><input
+          id=${id} type="checkbox" part="input" .checked=${live(this.value === true)} @change=${(
+            e: Event
+          ) =>
+            this._changed((e.target as HTMLInputElement).checked)} />${fieldLabel(field)}</label>`;
       case 'enum':
         return renderEnumInput(field, this.value, (value) =>
           this._changed(value === '' ? null : value)
@@ -201,7 +204,7 @@ export class StrFieldFrame extends StrElement {
       this._changed(on ? [...picked, value] : picked.filter((v) => v !== value));
     return html`<div class="choices" part="input">${fieldOptions(field).map(
       (option) =>
-        html`<label class="choice"><input type="checkbox" .checked=${live(picked.includes(option.value))} @change=${(
+        html`<label class="str-checkbox"><input type="checkbox" .checked=${live(picked.includes(option.value))} @change=${(
           e: Event
         ) =>
           toggle(
@@ -231,6 +234,9 @@ export class StrFieldFrame extends StrElement {
     const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
     const isText = field.mapTo.some((target) => target.target === 'content');
     if (view && (plugin?.viewWithoutLabel || isText)) return nothing;
+    // A built-in checkbox carries its label beside the box
+    if (!view && !plugin?.inputTagName && field.type === 'boolean' && field.uiPlugin !== 'textarea')
+      return nothing;
     return html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}</label>`;
   }
 

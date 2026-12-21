@@ -251,7 +251,9 @@ textarea.${c.input} {
   font-size: var(--str-text-md);
   cursor: pointer;
 }
-.${c.checkbox} input {
+/* The box: inside the label, or on its own with only an aria-label (chat's selection) */
+.${c.checkbox} input,
+input.${c.checkbox} {
   width: 1.15em;
   height: 1.15em;
   margin: 0;
