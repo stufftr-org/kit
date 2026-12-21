@@ -18,7 +18,6 @@ const article: NostrPostManifest = {
       id: 'name',
       type: 'string',
       uiPlugin: 'text',
-      label: 'Name',
       mapTo: [{ kind: 30023, target: 'content' }],
     },
   ],
@@ -35,7 +34,13 @@ describe('a post queued to sign later (#691)', () => {
     const item = {
       id: 'q',
       pubkey,
-      draft: { manifest: article, formData, publish: { selectedFormatId: '' } },
+      // Its relays, so nothing looks up the author's on the network
+      draft: {
+        manifest: article,
+        formData,
+        publish: { selectedFormatId: '' },
+        relays: ['wss://r'],
+      },
       uploads: [],
     } as unknown as OutboxItem;
     const signed = await signQueuedPost(item);
