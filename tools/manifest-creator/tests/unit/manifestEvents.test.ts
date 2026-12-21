@@ -5,7 +5,8 @@
  * coordinator's events for each of its publish formats. Each envelope's post (its parents merged)
  * must publish the same events from the same values. Entries with a `note` were recorded again
  * once, as decided on #698: the post's order is its `children`, so five manifests publish the same
- * tags and values in another order.
+ * tags and values in another order, and venue media moved to the shared media type's single field
+ * (Q38 on #691).
  * They are the compatibility tests of ADR-0024 (Proposed): a later change to a component must still
  * publish these the same, or ship a migration that does.
  */

@@ -15,31 +15,10 @@
         "elements": {
           "post": {
             "props": {
-              "alt": null,
-              "publishFormats": [
-                {
-                  "id": "picture",
-                  "label": "Photos",
-                  "description": "A photo post (NIP-68, kind 20), shown by Nostr photo apps",
-                  "kinds": [20],
-                  "default": true,
-                  "userSelectable": true
-                },
-                {
-                  "id": "video",
-                  "label": "Video",
-                  "description": "A video post (NIP-71, kind 21), shown by Nostr video apps",
-                  "kinds": [21],
-                  "userSelectable": true
-                },
-                {
-                  "id": "short-video",
-                  "label": "Short video",
-                  "description": "A short portrait video (NIP-71, kind 22), like a story or reel",
-                  "kinds": [22],
-                  "userSelectable": true
-                }
-              ],
+              "alt": {
+                "pattern": "Venue photos and videos: ${title}; Caption: ${caption}; Venue: ${venue}; Tags: ${tags}",
+                "mode": "text"
+              },
               "actions": [
                 {
                   "id": "venue-page",
@@ -51,56 +30,12 @@
                 }
               ]
             },
-            "children": ["photos", "video", "title", "caption", "venue", "tags"]
+            "children": ["media", "title", "caption", "venue", "tags"]
           },
-          "media": null,
-          "photos": {
+          "media": {
             "type": "StrMedia",
             "props": {
-              "label": "Photos",
-              "description": "Photos of the place, inside or out, its food or drinks, its menu",
-              "type": "string[]",
-              "schema": {
-                "maxItems": 10
-              },
-              "required": true,
-              "mapTo": [
-                {
-                  "kind": 20,
-                  "target": "tag",
-                  "tagName": "imeta"
-                }
-              ],
-              "accept": ["image/*"],
-              "alt": true,
-              "allowUrl": false
-            },
-            "children": []
-          },
-          "video": {
-            "type": "StrMedia",
-            "props": {
-              "label": "Video",
-              "type": "string[]",
-              "schema": {
-                "maxItems": 1
-              },
-              "required": true,
-              "mapTo": [
-                {
-                  "kind": 21,
-                  "target": "tag",
-                  "tagName": "imeta"
-                },
-                {
-                  "kind": 22,
-                  "target": "tag",
-                  "tagName": "imeta"
-                }
-              ],
-              "accept": ["video/*"],
-              "maxSize": 104857600,
-              "allowUrl": false
+              "description": "Photos of the place, inside or out, its food or drinks, its menu, or a video"
             },
             "children": []
           },

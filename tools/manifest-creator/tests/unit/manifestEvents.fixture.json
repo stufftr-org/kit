@@ -554,9 +554,9 @@
     }
   },
   "venue-media-v1": {
+    "note": "Recorded again in #705 (Q38 on #691): it uses the shared media type's single field `media` instead of `photos` and `video`; the same tags, alt and kinds",
     "values": {
-      "photos": ["https://example.com/photos.jpg"],
-      "video": ["https://example.com/video.jpg"],
+      "media": ["https://example.com/media.jpg"],
       "title": "title value",
       "caption": "caption value",
       "venue": [
@@ -579,7 +579,7 @@
         {
           "kind": 20,
           "tags": [
-            ["imeta", "https://example.com/photos.jpg"],
+            ["imeta", "https://example.com/media.jpg"],
             ["title", "title value"],
             [
               "a",
@@ -600,7 +600,7 @@
         {
           "kind": 21,
           "tags": [
-            ["imeta", "https://example.com/video.jpg"],
+            ["imeta", "https://example.com/media.jpg"],
             ["title", "title value"],
             [
               "a",
@@ -621,7 +621,7 @@
         {
           "kind": 22,
           "tags": [
-            ["imeta", "https://example.com/video.jpg"],
+            ["imeta", "https://example.com/media.jpg"],
             ["title", "title value"],
             [
               "a",
