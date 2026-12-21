@@ -19,20 +19,6 @@ export const styles = {
     color: 'var(--str-color-primary)',
     marginBottom: '1rem',
   },
-  eventCard: {
-    background: 'var(--str-color-inverse-surface)',
-    borderRadius: 'var(--str-radius-sm)',
-    padding: '1rem',
-    marginTop: '0.75rem',
-  },
-  eventJson: {
-    color: 'var(--str-color-success)',
-    fontFamily: "'Monaco', 'Courier New', monospace",
-    fontSize: 'var(--str-text-sm)',
-    whiteSpace: 'pre-wrap' as const,
-    margin: 0,
-    overflowX: 'auto' as const,
-  },
   sectionTitle: {
     fontSize: 'var(--str-text-sm)',
     fontWeight: 600,

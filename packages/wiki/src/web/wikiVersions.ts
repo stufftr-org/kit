@@ -46,7 +46,7 @@ export class StrWikiVersions extends WikiPagePart {
           .messages=${{ tags: m.tags }}
         ></str-event-data>
         <h4>${m.source}</h4>
-        <pre>${shown.content}</pre>
+        <pre class="str-code">${shown.content}</pre>
       </details>
       <details part="versions">
         <summary>${m.allVersions(events.length)}</summary>

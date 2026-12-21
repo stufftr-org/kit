@@ -66,16 +66,6 @@ const styles = {
     border: '1px solid color-mix(in srgb, var(--str-color-warning) 40%, transparent)',
     borderRadius: 'var(--str-radius-sm)',
   },
-  code: {
-    margin: 0,
-    padding: '0.75rem',
-    background: 'var(--str-color-inverse-surface)',
-    color: 'var(--str-color-on-surface-variant)',
-    borderRadius: 'var(--str-radius-sm)',
-    fontSize: 'var(--str-text-sm)',
-    overflowX: 'auto',
-    maxHeight: '20rem',
-  },
 } as const;
 
 const readStoredToggle = (): boolean => {
@@ -142,7 +132,7 @@ const LoggedEvent = ({ entry }: { entry: DryRunEntry }) => {
           <str-dry-run-publish event-id={entry.event.id} />
         </div>
       )}
-      <pre style={styles.code}>{JSON.stringify(entry.event, null, 2)}</pre>
+      <pre className="str-code">{JSON.stringify(entry.event, null, 2)}</pre>
     </div>
   );
 };

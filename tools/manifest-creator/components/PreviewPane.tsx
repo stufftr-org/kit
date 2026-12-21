@@ -333,7 +333,7 @@ export const PreviewPane = ({
                   Updates as you type in the composer — shows what the unsigned event will look like
                 </p>
                 {liveEventJson ? (
-                  <pre style={styles.codeBlock}>{liveEventJson}</pre>
+                  <pre className="str-code">{liveEventJson}</pre>
                 ) : (
                   <div style={styles.emptyState}>
                     <p>
@@ -345,9 +345,7 @@ export const PreviewPane = ({
                 )}
 
                 {!liveEventJson && previewValidationErrors.length > 0 && (
-                  <pre style={styles.codeBlock}>
-                    {JSON.stringify(previewValidationErrors, null, 2)}
-                  </pre>
+                  <pre className="str-code">{JSON.stringify(previewValidationErrors, null, 2)}</pre>
                 )}
               </div>
 
@@ -363,7 +361,7 @@ export const PreviewPane = ({
                       Clear all
                     </button>
                   </div>
-                  <pre style={styles.codeBlock}>{JSON.stringify(publishedEvents, null, 2)}</pre>
+                  <pre className="str-code">{JSON.stringify(publishedEvents, null, 2)}</pre>
                 </div>
               )}
             </div>

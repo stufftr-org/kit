@@ -76,20 +76,7 @@ export const themeEditorStyles = css`
   }
 
   textarea,
-  pre {
-    font-family: var(--str-font-family-mono);
-    font-size: var(--str-text-sm);
-  }
 
-  pre {
-    margin: 0;
-    padding: var(--str-space-3);
-    overflow: auto;
-    border-radius: var(--str-radius-sm);
-    background: var(--str-color-surface-container-high);
-    color: var(--str-color-on-surface);
-    white-space: pre-wrap;
-  }
 
   .str-message {
     margin: 0;

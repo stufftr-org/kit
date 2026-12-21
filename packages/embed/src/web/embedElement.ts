@@ -198,7 +198,7 @@ export class NostrPostEmbed extends StrElement {
       return html`<div class="str-message str-error" part="error">${snippet.error.message}</div>`;
     }
     return html`<span class="str-hint" part="hint">${this._m.snippetHint}</span>
-      <pre part="content">${snippet.data}</pre>
+      <pre class="str-code" part="content">${snippet.data}</pre>
       <str-copy .text=${snippet.data} exportparts="button"></str-copy>`;
   }
 

@@ -347,6 +347,22 @@ button.${c.listItem}:hover,
   border: 0;
   border-top: 1px solid var(--str-color-outline-variant);
 }
+/* A code or JSON block, readable in both themes */
+.${c.code} {
+  margin: 0;
+  padding: var(--str-space-3);
+  overflow: auto;
+  max-block-size: 24rem;
+  background: var(--str-color-surface-container);
+  color: var(--str-color-on-surface);
+  border: 1px solid var(--str-color-outline-variant);
+  border-radius: var(--str-radius-sm);
+  font-family: var(--str-font-family-mono);
+  font-size: var(--str-text-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 ${dialogRules()}
 .${c.menu} {

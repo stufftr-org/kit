@@ -197,7 +197,7 @@ export const codeTemplate = (
     <span class="str-spacer"></span>
     <str-copy part="button" .text=${code.css} label=${m.copyCss}></str-copy>
   </div>
-  <pre part="content">${code.css || m.cssEmpty}</pre>
+  <pre class="str-code" part="content">${code.css || m.cssEmpty}</pre>
 </div>`;
 
 /**

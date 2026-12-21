@@ -29,6 +29,7 @@ export const strClass = {
   list: 'str-list',
   listItem: 'str-list-item',
   divider: 'str-divider',
+  code: 'str-code',
   dialog: 'str-dialog',
   dialogHeader: 'str-dialog-header',
   dialogTitle: 'str-dialog-title',

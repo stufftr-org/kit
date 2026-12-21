@@ -64,7 +64,7 @@ export class StrEventData extends StrElement {
                 ${m.json}
                 <str-copy exportparts="button" .text=${this.json} .label=${m.copyJson}></str-copy>
               </h4>
-              <pre>${this.json}</pre>`
+              <pre class="str-code">${this.json}</pre>`
           : nothing
       }
       ${

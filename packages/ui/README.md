@@ -187,7 +187,7 @@ Modifiers are extra classes.
 | Button | `str-button` (outlined) + `str-filled`, `str-tonal`, `str-outlined`, `str-text`, `str-danger`, `str-small`; `str-icon-button` (+ `str-filled`) with an `str-icon` |
 | Text field | `str-field` (wrapper), `str-label` (+ `str-required`), `str-input` (input, textarea, select with its own arrow; `aria-invalid` or `str-invalid`), `str-hint`, `str-field-error`, `str-checkbox` |
 | Chip, badge | `str-chip` (+ `str-selected` or `aria-pressed`), `str-badge` + `str-primary`, `str-success`, `str-warning`, `str-error`, `str-info`, `str-tertiary` |
-| Containers | `str-card` (+ `str-outlined`, `str-elevated`; a header row: `str-card-header` with `str-card-icon`, `str-card-title`, `str-card-subtitle`), `str-list`, `str-list-item`, `str-divider` |
+| Containers | `str-card` (+ `str-outlined`, `str-elevated`; a header row: `str-card-header` with `str-card-icon`, `str-card-title`, `str-card-subtitle`), `str-list`, `str-list-item`, `str-divider`, `str-code` (a code or JSON block: `surface-container` with `on-surface` text, mono, scrolls past 24rem) |
 | Dialog, menu | `str-dialog` (on `<dialog>`), `str-dialog-header`, `str-dialog-title`, `str-dialog-body`, `str-dialog-actions`; `str-menu`, `str-menu-item` |
 | Choice | `str-segmented` + `str-segment`, `str-tabs` + `str-tab` (selected: `aria-pressed`, `aria-selected` or `str-selected`) |
 | Messages | `str-message` + `str-error`, `str-success`, `str-warning`, `str-info`; `str-empty`, `str-loading`, `str-progress`; `str-snackbar` (a short message at the bottom of the screen, with its actions) |

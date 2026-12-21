@@ -116,20 +116,7 @@ const PublishTab = ({
       >
         Preview NIP-78 Event
       </summary>
-      <pre
-        style={{
-          background: 'var(--str-color-inverse-surface)',
-          color: 'var(--str-color-on-surface-variant)',
-          padding: '0.75rem',
-          borderRadius: 'var(--str-radius-sm)',
-          fontFamily: 'var(--str-font-family-mono)',
-          fontSize: 'var(--str-text-sm)',
-          marginTop: '0.5rem',
-          overflowX: 'auto',
-          maxHeight: '300px',
-          overflowY: 'auto',
-        }}
-      >
+      <pre className="str-code">
         {JSON.stringify(
           // Fixed created_at: a live timestamp differs between server render and hydration
           {

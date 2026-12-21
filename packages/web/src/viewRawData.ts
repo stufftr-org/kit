@@ -57,7 +57,7 @@ export function renderRawData(event: RawEvent, m: RawDataMessages): TemplateResu
             html`<span class="tag str-chip" part="chip"><span class="tag-name">${tag[0]}:</span> ${tag.slice(1).join(', ')}</span>`
         )}
       </div>
-      ${event.content ? html`<h4>${m.content}</h4><pre>${event.content}</pre>` : ''}
+      ${event.content ? html`<h4>${m.content}</h4><pre class="str-code">${event.content}</pre>` : ''}
     </details>
   `;
 }

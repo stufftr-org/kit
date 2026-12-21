@@ -69,9 +69,7 @@ export function EntityEditor({
       {published ? (
         <div>
           <p style={styles.sectionTitle}>Published event</p>
-          <div style={styles.eventCard}>
-            <pre style={styles.eventJson}>{JSON.stringify(published, null, 2)}</pre>
-          </div>
+          <pre className="str-code">{JSON.stringify(published, null, 2)}</pre>
         </div>
       ) : null}
     </>
