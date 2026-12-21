@@ -186,6 +186,7 @@ A child writes only what it changes, e.g. a translated label:
 ```
 
 Keep a base type to the type itself: domain lists and fields belong in a manifest that `extends` it, which lists only what it adds.
+Packages give such base types: the standard kind 1 post (`kind1-standard-post`), the calendar event of `@stufftr/calendar` (`calendar-event-v1`) and the photos and videos post of `@stufftr/plugin-media` (`media-post-v1`).
 Translations as separate events (#24) apply as such an overlay by element id.
 
 ## The post (`StrPost`)

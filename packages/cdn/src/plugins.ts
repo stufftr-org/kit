@@ -61,6 +61,7 @@ export {
 // Photos and videos of posts (galleries), and the posts referencing events
 export {
   eventMedia,
+  MEDIA_POST_ENVELOPE,
   type MediaItem,
   mediaOfEvents,
   PICTURE_KIND,

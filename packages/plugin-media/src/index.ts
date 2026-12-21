@@ -72,3 +72,5 @@ export {
 } from './eventMedia';
 export { chooseLabel } from './mediaMessages';
 export { keepLocationConsent, mediaConsent, uploadServersConsent } from './consent';
+// The photos and videos post type, the parent of post types of photos and videos of something
+export { MEDIA_POST_ENVELOPE } from './mediaPost';

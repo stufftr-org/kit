@@ -7,15 +7,15 @@
     "description": "Photos (NIP-68, kind 20) or a video (NIP-71, kind 21 or 22) of a venue, shown in the venue page's gallery",
     "tags": ["venue", "photo", "video", "nip68", "nip71"]
   },
+  "extends": "media-post-v1",
   "body": [
     {
       "format": "json-render@0.24",
       "spec": {
-        "root": "post",
         "elements": {
           "post": {
-            "type": "StrPost",
             "props": {
+              "alt": null,
               "publishFormats": [
                 {
                   "id": "picture",
@@ -53,6 +53,7 @@
             },
             "children": ["photos", "video", "title", "caption", "venue", "tags"]
           },
+          "media": null,
           "photos": {
             "type": "StrMedia",
             "props": {
@@ -104,52 +105,9 @@
             "children": []
           },
           "title": {
-            "type": "StrText",
             "props": {
-              "label": "Title",
-              "placeholder": "e.g. The terrace at sunset",
-              "type": "string",
-              "mapTo": [
-                {
-                  "kind": 20,
-                  "target": "tag",
-                  "tagName": "title"
-                },
-                {
-                  "kind": 21,
-                  "target": "tag",
-                  "tagName": "title"
-                },
-                {
-                  "kind": 22,
-                  "target": "tag",
-                  "tagName": "title"
-                }
-              ]
-            },
-            "children": []
-          },
-          "caption": {
-            "type": "StrTextarea",
-            "props": {
-              "label": "Caption",
-              "type": "string",
-              "mapTo": [
-                {
-                  "kind": 20,
-                  "target": "content"
-                },
-                {
-                  "kind": 21,
-                  "target": "content"
-                },
-                {
-                  "kind": 22,
-                  "target": "content"
-                }
-              ]
-            },
-            "children": []
+              "placeholder": "e.g. The terrace at sunset"
+            }
           },
           "venue": {
             "type": "StrVenue",
@@ -185,30 +143,9 @@
             "children": []
           },
           "tags": {
-            "type": "StrHashtag",
             "props": {
-              "label": "Tags",
-              "type": "string[]",
-              "mapTo": [
-                {
-                  "kind": 20,
-                  "target": "tag",
-                  "tagName": "t"
-                },
-                {
-                  "kind": 21,
-                  "target": "tag",
-                  "tagName": "t"
-                },
-                {
-                  "kind": 22,
-                  "target": "tag",
-                  "tagName": "t"
-                }
-              ],
               "suggestions": ["food", "drinks", "interior", "menu", "outside"]
-            },
-            "children": []
+            }
           }
         }
       }

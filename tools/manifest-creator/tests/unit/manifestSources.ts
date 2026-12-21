@@ -7,6 +7,7 @@ import type { Envelope } from '@stufftr/manifest/envelope';
 import { builtInPost, loadEnvelope, parentRefs } from '@stufftr/manifest/envelopeLoader';
 import { STANDARD_KIND1_POST_ENVELOPE } from '@stufftr/manifest/standardPost';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { MEDIA_POST_ENVELOPE } from '@stufftr/plugin-media';
 import { ARTIST_ENVELOPE } from '../../../../examples/gigs/src/lib/artistManifest';
 import { EVENT_MEDIA_ENVELOPE } from '../../../../examples/gigs/src/lib/eventMediaManifest';
 import { GIG_ENVELOPE } from '../../../../examples/gigs/src/lib/gigManifest';
@@ -21,7 +22,11 @@ const all: Envelope[] = [
   GIG_ENVELOPE,
 ];
 
-const byRef = (ref: string) => all.find((e) => e.id === ref || ref.endsWith(`:${e.id}`));
+// Parents only: a package's post type the manifests above extend, with no recorded events of its own
+const parents: Envelope[] = [MEDIA_POST_ENVELOPE];
+
+const byRef = (ref: string) =>
+  [...all, ...parents].find((e) => e.id === ref || ref.endsWith(`:${e.id}`));
 
 /** A manifest's parents, each merged over its own */
 const parentsOf = (envelope: Envelope): Envelope[] =>
