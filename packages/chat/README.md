@@ -46,6 +46,7 @@ The chat removes what's due from the store and its history.
 When someone lacks it, the user decides (`choose` returns `needsChoice`): it never gets weaker silently.
 `minSecurity` and `allowDowngrade` limit the choice, `setDefaultTransport` is the user's own default.
 With the same people, a chat is continued on its transport; asking for another one (`openConversation` with `transport`, or picking it in New chat) starts that one beside it.
+`pubkeysFromText(text)` reads the people a typed text names (hex keys, `npub`s, `nprofile`s, separated by spaces, commas or `+`; each person once), or undefined when something in it isn't a person; one person's pubkey is `toPubkey` of `@stufftr/signer`.
 
 **Public channels.** The user can hide a message or a person for themselves (`hide`, `mute`; NIP-28), in the message's menu.
 

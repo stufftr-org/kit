@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createChat } from './chat';
 import { fieldMessage, fieldValueOf } from './fieldMessages';
-import { openConversation, parsePeople } from './openConversation';
+import { openConversation, pubkeysFromText } from './openConversation';
 import type { ChatTransport, Conversation, SecurityLevel } from './types';
 
 const [me, bob, carol] = ['1', '2', '3'].map((c) => c.repeat(64)) as [string, string, string];
@@ -91,8 +91,8 @@ describe('opening a conversation', () => {
   });
 
   it('reads people as hex or npub, and nothing else', () => {
-    expect(parsePeople(`${bob}, ${carol}`)).toEqual([bob, carol]);
-    expect(parsePeople('some text')).toBeUndefined();
+    expect(pubkeysFromText(`${bob}, ${carol}`)).toEqual([bob, carol]);
+    expect(pubkeysFromText('some text')).toBeUndefined();
   });
 });
 

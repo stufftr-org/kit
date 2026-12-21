@@ -95,7 +95,7 @@ export {
   existingChat,
   type OpenedConversation,
   openConversation,
-  parsePeople,
+  pubkeysFromText,
 } from './openConversation';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
 export { chatHistoryPart } from './ownHistory';

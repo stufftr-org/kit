@@ -15,7 +15,7 @@ import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
 import { createDraftSync, refreshOpenSettings } from '../draftSync';
 import type { NavCommand } from '../keyboardNav';
-import { type OpenedConversation, openConversation, parsePeople } from '../openConversation';
+import { type OpenedConversation, openConversation, pubkeysFromText } from '../openConversation';
 import { createPendingDelete } from '../pendingDelete';
 import type { ChatSettings } from '../settings';
 import type { TimelineEntry } from '../timeline';
@@ -358,7 +358,7 @@ export class NostrChat extends ChatElement {
 
   async _invite(text: string): Promise<void> {
     const { _chat: chat, _open: open } = this;
-    const people = parsePeople(text);
+    const people = pubkeysFromText(text);
     if (!chat || !open) return;
     this._inviting = false;
     if (!people) this._notice = this._m.notPeople;

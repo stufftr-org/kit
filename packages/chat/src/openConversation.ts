@@ -26,7 +26,7 @@ export type OpenedConversation =
   | { type: 'none' };
 
 /** The people a text lists, or undefined when something in it isn't a person */
-export const parsePeople = (text: string): string[] | undefined => {
+export const pubkeysFromText = (text: string): string[] | undefined => {
   const people = text.split(/[\s,+]+/).filter(Boolean);
   const pubkeys = people.flatMap((person) => toPubkey(person) ?? []);
   return people.length > 0 && pubkeys.length === people.length ? [...new Set(pubkeys)] : undefined;
@@ -86,7 +86,11 @@ async function openWith(
 
 /** The people the request names; undefined when it names a channel or group */
 const peopleOf = ({ members, target }: ConversationRequest): string[] | undefined =>
-  members?.length ? parsePeople(members.join(',')) : target ? parsePeople(target) : undefined;
+  members?.length
+    ? pubkeysFromText(members.join(','))
+    : target
+      ? pubkeysFromText(target)
+      : undefined;
 
 /**
  * A conversation's own id (`nip28:…`, `marmot:…`) that isn't open: a channel opens, a private chat
