@@ -290,7 +290,7 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
   `readonly` is a setting of this device: whoever has the keys could write.
 - `wrapEvent(event, keys)`, `unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](../../NOSTR_CONVENTIONS.md#private-spaces)).
 - `communityKeeper({ store, sign, group?, now? })`: a [keeper](#keepers) in a group space, for a page's `space:community` values ([#713](https://github.com/stufftr-org/kit/issues/713), [ADR-0025](../../adr/0025-keeping-values.md)).
-  Each key (`<page>#<pointer>`) is one row of the space: a kind 30078 event (`KEPT_VALUE_KIND`) with the `-` tag and `["d", "stufftr.kept:<key>"]` (`keptValueTag`), the value as JSON, wrapped like everything in the space.
+  Each key (`<page>#<pointer>`) is one row of the space: a kind 30078 event (`KEPT_VALUE_KIND`) with the `-` tag, `["d", "stufftr:kept:<key>"]` (`keptValueTag`) and the type label `["l", "kept", "stufftr.type"]` (`keptValueLabels`), the value as JSON, wrapped like everything in the space.
   Reading takes the newest; a write is dated after it, also within one second, so the newest write wins, whoever wrote it, as Evolu merges rows.
   Shared state isn't a collaborative editor: when two members change a value at once, one change is lost.
   `sign` is `spaceKeySigner(keys)`: a key derived from the space's current generation (`generationKey(secret, purpose)`), the same for every member, so there is one row per page and pointer and the user's signer isn't asked; without a key yet, a write fails as a result.

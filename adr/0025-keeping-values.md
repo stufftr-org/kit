@@ -57,7 +57,7 @@ Q28, Q29 and Q30 on #713 answered where a manifest declares it, who decides, wha
    - **Which community:** the host names it, read-only like the rest of `/host`: `/host/space`, the space's `id` and `name`.
      `keepState` (`@stufftr/render`) turns `space:community` into `space:community:<id>` there (`pageKeepTarget`); the app's `persist` may name `space:community:<id>` itself.
      Without one, 7's fallback applies.
-   - **Keeping:** `communityKeeper` (`@stufftr/local/private`) writes each value as one row of the space, by `<page>#<pointer>`: a kind 30078 event with the `-` tag and `d` `stufftr.kept:<key>`, wrapped and encrypted with the group's keys like everything in the space, and reads the newest back.
+   - **Keeping:** `communityKeeper` (`@stufftr/local/private`) writes each value as one row of the space, by `<page>#<pointer>`: a kind 30078 event with the `-` tag, `d` `stufftr:kept:<key>` and the type label `kept` (`stufftr.type`), wrapped and encrypted with the group's keys like everything in the space, and reads the newest back.
      It is signed with a key derived from the group's current generation (`spaceKeySigner`), not a member's, so the row is the same for every member and the user's signer isn't asked on each change.
      `@stufftr/local/browser` registers one per space the page opens with its keys (`Space.keys`; `ensureCommunityKeepers`, which `@stufftr/web`'s keeping calls), as `space:community:<id>`, with the group's name as the keeper's `group`.
    - **Consent:** as 4, the first write asks, naming the group ("Members of <group> will see this", the question's `group`), with "Only on this device" as the alternative; the choice keeps the group's name, and `<str-kept-data>` shows it.

@@ -162,7 +162,7 @@ Version 1:
 - **Keys**, each generation from one 32-byte secret: HKDF-SHA256 without salt, info `stufftr/private/v1/<generation>/` and `content`, `wrapper`, `owner` or `kept`.
   Test vectors: `packages/local/src/private/private.test.ts`.
   Before the rename (#648) the d-tag prefix and the info started with `nostr-post/`; those keys and wrappers aren't read anymore.
-- **A page's kept value** (`space:community`, #713) is such an event: kind 30078, `["d", "stufftr.kept:<page>#<pointer>"]`, the `-` tag, the value as JSON in `content`, signed with the generation's `kept` key (the same for every member, so there is one per page and pointer); the newest `created_at` wins.
+- **A page's kept value** (`space:community`, #713) is such an event: kind 30078, `["d", "stufftr:kept:<page>#<pointer>"]` with the type label `["L", "stufftr.type"]`, `["l", "kept", "stufftr.type"]` (telling it from a manifest, as for manifests and dashboards), the `-` tag, the value as JSON in `content`, signed with the generation's `kept` key (the same for every member, so there is one per page and pointer); the newest `created_at` wins.
 
 ## Chat messages
 

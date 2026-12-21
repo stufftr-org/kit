@@ -86,6 +86,9 @@ describe('communityKeeper', () => {
     );
     expect(found).toHaveLength(1);
     expect(found[0]?.tags).toContainEqual(['-']);
+    // `stufftr:kept:…`, told from a manifest by its type label (Q37 on #713)
+    expect(found[0]?.tags).toContainEqual(['d', 'stufftr:kept:page#/genre']);
+    expect(found[0]?.tags).toContainEqual(['l', 'kept', 'stufftr.type']);
     const [wrapper] = [...(rows.values().next().value?.values() ?? [])];
     expect(wrapper?.content).not.toContain('bebop');
     expect(unwrapEvent(wrapper as SignedEvent, []).success).toBe(false);

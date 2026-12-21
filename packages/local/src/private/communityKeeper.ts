@@ -26,10 +26,19 @@ import { currentSecret, generationKey, type SpaceKeyProvider } from './keys';
 export const KEPT_VALUE_KIND = 30078;
 
 /**
- * The `d` tag of the value kept under `key`. Not `stufftr:…`, so readers of `stufftr:<id>`
- * manifests in the same space never take it for one
+ * The `d` tag of the value kept under `key` (Q37 on #713): our prefix, with the type label
+ * (`keptValueLabels`) telling it from a manifest, as `stufftr.type` does for manifests (#653)
  */
-export const keptValueTag = (key: string): string => `stufftr.kept:${key}`;
+export const keptValueTag = (key: string): string => `stufftr:kept:${key}`;
+
+/**
+ * The type label of a kept value: `stufftr.type` `kept` (`TYPE_LABEL_NAMESPACE` of
+ * `@stufftr/manifest/nip78`, written out here: local depends only on signer and core)
+ */
+export const keptValueLabels = (): string[][] => [
+  ['L', 'stufftr.type'],
+  ['l', 'kept', 'stufftr.type'],
+];
 
 /** An unsigned kept value's event */
 export interface KeptValueTemplate {
@@ -96,7 +105,7 @@ export function communityKeeper(options: CommunityKeeperOptions): Keeper {
         const event = await sign({
           kind: KEPT_VALUE_KIND,
           created_at: at,
-          tags: [['d', keptValueTag(key)], ['-']],
+          tags: [['d', keptValueTag(key)], ...keptValueLabels(), ['-']],
           content: JSON.stringify(value ?? null),
         });
         const published = await store.publish(event);

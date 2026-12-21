@@ -8,6 +8,7 @@ export {
   communityKeeper,
   KEPT_VALUE_KIND,
   type KeptValueTemplate,
+  keptValueLabels,
   keptValueTag,
   spaceKeySigner,
 } from './private/communityKeeper';
