@@ -8,7 +8,7 @@
 
 import { isAddressableKind } from '@stufftr/core/nostr/comments';
 import { deferredUploadsIn, type OutboxItem } from '@stufftr/local';
-import { publishToSpace, spaceById } from '@stufftr/local/private';
+import { publishToSpace, spaceById, spaces } from '@stufftr/local/private';
 import type { PublishOutcome, PublishRequest, ReplyTarget } from '@stufftr/posts';
 import { signedInPubkey } from '@stufftr/posts';
 import { advancedMode } from '@stufftr/posts/browser';
@@ -95,6 +95,15 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
   const part = postsAround<Element & PostPublishing>(element)[0]?.specId;
   if (found.postType === undefined && part && publishedManifest(src))
     found.postType = `${src}#${part}`;
+  // The page's group (`/host/space`, the reader's "Shared with" choice), when it is open here (#721)
+  if (found.space === undefined) {
+    const host = postsAround<Element & { host?: { space?: { id?: string } } }>(
+      element,
+      'str-render'
+    ).find((render) => render.host?.space)?.host;
+    const id = host?.space?.id;
+    if (id && spaces().some((space) => space.id === id && !space.readonly)) found.space = id;
+  }
   return found;
 }
 

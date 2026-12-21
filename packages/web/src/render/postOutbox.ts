@@ -1,16 +1,20 @@
 /**
- * The outbox in `StrPost`'s publish area (#698, Q14): "Publish at"
- * with `schedule` (a timed post waits in the outbox, `postPublisher`), "Save draft" with `drafts`
+ * The outbox in `StrPost`'s publish area (#698, Q14), as options of its one send button (#721):
+ * "Publish at…" with `schedule` (a timed post waits in the outbox, `postPublisher`), "Save draft"
+ * with `drafts`
  * (the post's values saved in the browser outbox; `draftId` names the draft it replaces, removed
  * once the post is published). Both read from the `StrPost` and the posts around it, so an app sets
  * them on the `StrPost` that draws a post type.
  */
 
+import '@stufftr/ui/web/split-button';
+import { spaces } from '@stufftr/local/private';
 import { html, nothing, type TemplateResult } from 'lit';
 import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
 import { renderSendAt } from '../composerSubmit';
 import { postHiddenParts } from './postHidden';
 import type { PostMessages } from './postMessages';
+import { postPublishing } from './postSettings';
 import { drawingRender, postsAround, postValuesOf } from './postsAround';
 
 /** What the outbox part reads and sets of a `StrPost` */
@@ -19,6 +23,8 @@ export interface OutboxPost extends HTMLElement {
   drafts: boolean;
   draftId?: string;
   sendAt?: number;
+  /** The private space it goes to ('' for everyone) */
+  space?: string;
   postType?: string;
   dTag?: string;
   _m: PostMessages;
@@ -95,34 +101,99 @@ function menuComposer(post: OutboxPost) {
 /** The "⋯" menu of a post composed or edited: its queue, drafts, Embed / Share, AI fill */
 export const renderComposeMenu = (post: OutboxPost) => renderComposerMenu(menuComposer(post));
 
-/** "Publish at" and "Save draft", where the posts around it ask for them */
-export function renderOutboxPart(
+/** The next full hour, as "Publish at…" first proposes */
+const nextHour = (): number => Math.ceil(Date.now() / 3_600_000) * 3600;
+
+/** What the send button needs of the `StrPost` around the outbox part */
+export interface SendButton {
+  /** The button's text: "Publish", "Save changes" */
+  label: string;
+  submit: () => void;
+  onSaved: (message: string) => void;
+  /** Offers where it goes: everyone or an open private space */
+  where: boolean;
+}
+
+const item = (label: string, onClick: () => void, checked?: boolean) =>
+  html`<button
+    type="button"
+    slot="menu"
+    class="str-menu-item"
+    role=${checked === undefined ? 'menuitem' : 'menuitemradio'}
+    aria-checked=${checked === undefined ? nothing : String(checked)}
+    @click=${onClick}
+  >
+    ${checked ? '✓ ' : ''}${label}
+  </button>`;
+
+/**
+ * One send button with its options in ▾ (#721): publish now; "Publish at…" (`schedule`), which
+ * shows the time below; "Save draft" (`drafts`); and where it goes: everyone or each open
+ * private space, the chosen one on the button ("Publish to Prague punks"). Without options, a
+ * plain button
+ */
+export function renderSendButton(
   post: OutboxPost,
-  onSaved: (message: string) => void
-): { sendAt: TemplateResult | typeof nothing; saveDraft: TemplateResult | typeof nothing } {
+  send: SendButton
+): { button: TemplateResult; sendAt: TemplateResult | typeof nothing } {
   const around = postsAround<OutboxPost>(post);
   const m = post._m;
-  const sendAt = around.some((p) => p.schedule)
-    ? renderSendAt(
-        {
-          value: post.sendAt,
-          onChange: (value) => {
-            post.sendAt = value;
+  const schedule = around.some((p) => p.schedule);
+  const drafts = around.some((p) => p.drafts);
+  const writable = send.where ? spaces().filter((space) => !space.readonly) : [];
+  // The post's space, else its page's group (`/host/space`, `postPublishing`)
+  const current = postPublishing(post)?.space ?? '';
+  const chosen = writable.find((s) => s.id === current);
+  const choose = (space: string) => {
+    post.space = space;
+  };
+  const label = chosen ? m.publishTo(chosen.name) : send.label;
+  const options = [
+    ...(schedule
+      ? [
+          item(m.publishAt, () => {
+            post.sendAt ??= nextHour();
+          }),
+        ]
+      : []),
+    ...(drafts ? [item(m.saveDraft, async () => send.onSaved(await saveDraftOf(post)))] : []),
+    ...(writable.length > 0
+      ? [
+          html`<hr slot="menu" class="str-divider" role="separator" />`,
+          item(m.everyone, () => choose(''), !chosen),
+          ...writable.map((s) => item(s.name, () => choose(s.id), s.id === chosen?.id)),
+        ]
+      : []),
+  ];
+  const sendAt =
+    schedule && post.sendAt !== undefined
+      ? renderSendAt(
+          {
+            value: post.sendAt,
+            onChange: (value) => {
+              post.sendAt = value;
+            },
           },
-        },
-        m
-      )
-    : nothing;
-  const saveDraft = around.some((p) => p.drafts)
-    ? html`<button
-        type="button"
-        class="str-button"
-        part="button"
-        ?disabled=${post._busy}
-        @click=${async () => onSaved(await saveDraftOf(post))}
-      >
-        ${m.saveDraft}
-      </button>`
-    : nothing;
-  return { sendAt, saveDraft };
+          m
+        )
+      : nothing;
+  const button =
+    options.length === 0
+      ? html`<button
+          class="str-button str-filled"
+          part="button primary"
+          ?disabled=${post._busy}
+          @click=${send.submit}
+        >
+          ${label}
+        </button>`
+      : html`<str-split-button
+          exportparts="button, primary, menu"
+          label=${label}
+          ?disabled=${post._busy}
+          @str-press=${send.submit}
+        >
+          ${item(m.publishNow, send.submit)} ${options}
+        </str-split-button>`;
+  return { button, sendAt };
 }

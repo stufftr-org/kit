@@ -76,7 +76,10 @@ async function drawn(props: Partial<StrPostForm>) {
 
 async function publish(inner: StrPostForm | null) {
   await inner?.updateComplete;
-  inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
+  // A plain button, or the send button's action when it has options (#721)
+  const split = inner?.shadowRoot?.querySelector('str-split-button');
+  if (split) split.dispatchEvent(new CustomEvent('str-press'));
+  else inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
   for (let i = 0; i < 10; i++) await settle();
 }
 
@@ -126,7 +129,7 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     unregister();
   });
 
-  it('offers “Publish at” with schedule; a timed post waits in the outbox', async () => {
+  it('offers “Publish at…” in the send button with schedule; a timed post waits in the outbox', async () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     queuedWith.length = 0;
     const { el, inner } = await drawn({
@@ -138,10 +141,16 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     await inner?.updateComplete;
     for (let i = 0; i < 5; i++) await settle();
     await inner?.updateComplete;
-    const input = inner?.shadowRoot?.querySelector<HTMLInputElement>(
-      'input[type="datetime-local"]'
-    );
-    expect(input).not.toBeNull();
+    // Not shown until “Publish at…” is chosen in the send button's ▾ (#721)
+    const timeInput = () =>
+      inner?.shadowRoot?.querySelector<HTMLInputElement>('input[type="datetime-local"]');
+    expect(timeInput()).toBeNull();
+    const option = [
+      ...(inner?.shadowRoot?.querySelectorAll<HTMLButtonElement>('[slot="menu"]') ?? []),
+    ].find((b) => b.textContent?.includes('Publish at'));
+    option?.click();
+    await inner?.updateComplete;
+    expect(timeInput()).not.toBeNull();
     const at = Math.floor(Date.now() / 1000) + 3600;
     if (inner) inner.sendAt = at;
     await publish(inner);

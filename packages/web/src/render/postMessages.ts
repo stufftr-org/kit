@@ -28,6 +28,11 @@ export interface PostMessages {
   scheduled: (date: Date) => string;
   /** The button with `drafts`, and once it saved */
   saveDraft: string;
+  /** The send button's options (#721): now, at a time, and where: everyone or a private space */
+  publishNow: string;
+  publishAt: string;
+  everyone: string;
+  publishTo: (space: string) => string;
   draftSaved: string;
   signInToSave: string;
   /** The publish format picker's label */
@@ -60,6 +65,10 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   sendAtHint: 'Empty: now. Signed now, sent at that time while the app is open, else when it opens',
   scheduled: (date) => `Saved to the outbox: published at ${date.toLocaleString()}`,
   saveDraft: 'Save draft',
+  publishNow: 'Publish now',
+  publishAt: 'Publish at…',
+  everyone: 'Everyone',
+  publishTo: (space) => `Publish to ${space}`,
   draftSaved: 'Draft saved in the outbox',
   signInToSave: 'Sign in to publish: posts are signed with your Nostr key.',
   publishAs: 'Publish as',

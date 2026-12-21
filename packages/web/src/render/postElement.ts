@@ -376,8 +376,15 @@ export class StrPostForm extends StrElement {
     const busy = this._busy;
     const said = this._said(status);
     const warnings = this.standardsWarnings;
-    const parts = outbox?.renderOutboxPart(this, (message) => {
-      this._status = { state: 'saved', message };
+    const label = this.mode === 'edit' ? this._m.saveChanges : this._m.publish;
+    const parts = outbox?.renderSendButton(this, {
+      label,
+      // Where it goes: an edited post stays where it is
+      where: this.mode !== 'edit',
+      submit: () => void this._submit(),
+      onSaved: (message) => {
+        this._status = { state: 'saved', message };
+      },
     });
     return html`<div class="actions">
       ${
@@ -402,15 +409,17 @@ export class StrPostForm extends StrElement {
       ${consent?.renderPostConsent(this) ?? nothing}
       ${parts?.sendAt ?? nothing}
       <div class="str-toolbar" part="actions">
-        <button
-          class="str-button str-filled"
-          part="button primary"
-          ?disabled=${busy}
-          @click=${() => this._submit()}
-        >
-          ${this.mode === 'edit' ? this._m.saveChanges : this._m.publish}
-        </button>
-        ${parts?.saveDraft ?? nothing}
+        ${
+          parts?.button ??
+          html`<button
+            class="str-button str-filled"
+            part="button primary"
+            ?disabled=${busy}
+            @click=${() => this._submit()}
+          >
+            ${label}
+          </button>`
+        }
         ${outbox?.renderComposeMenu(this) ?? nothing}
       </div>
     </div>`;

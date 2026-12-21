@@ -42,6 +42,10 @@
       "types": "./dist/web/menuButton.d.ts",
       "import": "./dist/web/menuButton.js"
     },
+    "./web/split-button": {
+      "types": "./dist/web/splitButton.d.ts",
+      "import": "./dist/web/splitButton.js"
+    },
     "./web/popover-panel": {
       "types": "./dist/web/popoverPanel.d.ts",
       "import": "./dist/web/popoverPanel.js"
