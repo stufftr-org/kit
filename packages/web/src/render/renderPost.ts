@@ -7,11 +7,11 @@
 
 import { missingUploadsIn } from '@stufftr/local';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import { hiddenRequiredFields } from '@stufftr/manifest/hiddenRequired';
 import { fieldLabel } from '@stufftr/manifest/manifest';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import {
   DEFAULT_PUBLISH_MESSAGES,
-  hiddenRequiredFields,
   postValues,
   standardsWarnings,
   waitForUploads,

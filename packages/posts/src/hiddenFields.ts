@@ -1,25 +1,13 @@
 /**
  * Hidden fields (`hideFields`, Q22 on #698): a field a page or a preset hides isn't drawn in any
- * mode, and its value (from the preset or `values`) is still published. A required field hidden
- * with no value is the setup's mistake, not the user's: the preset form, the loader and
- * publishing say so at the post, not at a field nobody sees.
+ * mode, and its value (from the preset or `values`) is still published. A required one hidden
+ * with no value is the setup's mistake (`hiddenRequiredFields` of `@stufftr/manifest`); the
+ * preset form says so here.
  */
 
-import { isEmptyValue } from '@stufftr/core/helpers/values';
+import { hiddenRequiredFields } from '@stufftr/manifest/hiddenRequired';
 import { fieldLabel } from '@stufftr/manifest/manifest';
-import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-
-/** The required fields that a list in `hidden` hides and that have no value in `values` */
-export function hiddenRequiredFields(
-  fields: readonly PostField[],
-  hidden: readonly (readonly string[] | undefined)[],
-  values: Readonly<Record<string, unknown>>
-): PostField[] {
-  const ids = new Set(hidden.flatMap((list) => list ?? []));
-  return fields.filter(
-    (field) => field.required && ids.has(field.id) && isEmptyValue(values[field.id])
-  );
-}
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 
 /**
  * What a preset hides without a value for it, by label: its post type's required fields in its

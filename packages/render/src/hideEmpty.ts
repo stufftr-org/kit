@@ -12,7 +12,7 @@ import type { RenderMode } from './components';
 /**
  * Whether a field is left out: a post around it lists it in `hideFields`, in any mode (Q12, Q22
  * on #698): its view isn't drawn, nor its input when composing or editing. It is still published
- * and still in the post's values (`hiddenRequiredFields` of `@stufftr/posts` finds a required one
+ * and still in the post's values (`hiddenRequiredFields` of `@stufftr/manifest` finds a required one
  * hidden with no value)
  */
 export const hidesField = (
