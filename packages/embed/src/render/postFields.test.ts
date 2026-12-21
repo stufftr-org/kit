@@ -2,6 +2,7 @@
 // In embed, above every package: a post's fields as `<str-render>` draws them, with the domains'
 // field plugins (#691: the list field's lists, attached fields)
 
+import '@stufftr/test-fixtures/igniteDom';
 import { registerManifest } from '@stufftr/manifest/registered';
 import { afterEach, describe, expect, it } from 'vitest';
 import '@stufftr/list/web';

@@ -1,12 +1,7 @@
 // @vitest-environment happy-dom
 /** <str-dashboard-composer> and components changed since a manifest was written (Q32 on #698) */
 
-// happy-dom has no ElementInternals, which Ignite's splitter (the composer's layout) sets up
-if (!('attachInternals' in HTMLElement.prototype)) {
-  Object.defineProperty(HTMLElement.prototype, 'attachInternals', {
-    value: () => ({ states: new Set(), setFormValue() {}, setValidity() {} }),
-  });
-}
+import '@stufftr/test-fixtures/igniteDom';
 
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { registerPropsMigration } from '@stufftr/plugins/propsMigrations';
