@@ -18,13 +18,15 @@
               "publishFormats": [
                 {
                   "id": "note",
-                  "label": "Note",
+                  "label": "Public post",
+                  "description": "A public note (kind 1) that works in any Nostr client.",
                   "kinds": [1],
                   "default": true
                 },
                 {
                   "id": "app-data",
-                  "label": "App Data",
+                  "label": "Only the review",
+                  "description": "Only the structured review data (NIP-78, kind 30078).",
                   "kinds": [30078]
                 }
               ],

@@ -19,23 +19,23 @@
               "publishFormats": [
                 {
                   "id": "kind1-note",
-                  "label": "Kind 1 note",
-                  "description": "Publish a regular public note that works in any Nostr client.",
+                  "label": "Public post",
+                  "description": "A public note (kind 1) that works in any Nostr client.",
                   "kinds": [1],
                   "default": true,
                   "userSelectable": true
                 },
                 {
                   "id": "nip78-review",
-                  "label": "NIP-78 review",
-                  "description": "Publish only structured venue review data for richer clients and filtering.",
+                  "label": "Only the review",
+                  "description": "Only the structured review data (NIP-78, kind 30078), for richer clients and filtering.",
                   "kinds": [30078],
                   "userSelectable": true
                 },
                 {
                   "id": "hybrid-review",
-                  "label": "Kind 1 + NIP-78",
-                  "description": "Publish both a public note and a structured companion review event.",
+                  "label": "Both",
+                  "description": "A public note (kind 1) and the structured review data (NIP-78, kind 30078) beside it.",
                   "kinds": [1, 30078],
                   "userSelectable": true
                 }

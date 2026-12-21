@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import type { PublishRequest } from '@stufftr/posts';
 import { registerManifestAt } from '@stufftr/render/byAddress';
+import type { StrSegmented } from '@stufftr/ui/web/segmented';
 import { describe, expect, it, vi } from 'vitest';
 import './postElement';
 import '../builtInFields';
@@ -78,11 +79,12 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     requests.length = 0;
     const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
-    const select = inner?.shadowRoot?.querySelector('select') as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value)).toEqual(['note', 'app']);
-    expect(select.value).toBe('note');
-    select.value = 'app';
-    select.dispatchEvent(new Event('change'));
+    // Up to 4 formats: a row of buttons (#691 finding 8)
+    const picker = inner?.shadowRoot?.querySelector('str-segmented') as StrSegmented;
+    expect(picker.options.map((o) => o.value)).toEqual(['note', 'app']);
+    expect(picker.value).toBe('note');
+    await picker.updateComplete;
+    [...(picker.shadowRoot?.querySelectorAll<HTMLButtonElement>('button') ?? [])][1]?.click();
     await inner?.updateComplete;
     inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
     for (let i = 0; i < 10; i++) await settle();

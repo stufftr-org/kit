@@ -18,6 +18,12 @@ export const postStyles = css`
     gap: var(--str-space-3);
     flex-wrap: wrap;
   }
+  /* "Publish as" on its own line above Publish (#691 finding 8) */
+  .actions .publish-format-panel {
+    flex-basis: 100%;
+    align-items: flex-end;
+    margin: 0;
+  }
   .actions .str-message {
     margin: 0;
     flex: 1;

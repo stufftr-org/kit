@@ -18,7 +18,8 @@
               "publishFormats": [
                 {
                   "id": "nip23-article",
-                  "label": "NIP-23 Article",
+                  "label": "Article",
+                  "description": "A long-form article (NIP-23, kind 30023).",
                   "kinds": [30023],
                   "default": true,
                   "userSelectable": true

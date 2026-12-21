@@ -33,9 +33,9 @@ export const composeFormStyles = css`
   }
 
   .publish-format-panel {
-    margin-bottom: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
+    margin-bottom: var(--str-space-4);
+  }
+  .publish-format-panel .str-hint {
+    margin: 0;
   }
 `;
