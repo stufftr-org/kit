@@ -6,6 +6,7 @@
  * or the host (the element's property) sets `hideEmpty: false` to show every field.
  */
 
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import type { RenderMode } from './components';
 
 /**
@@ -21,12 +22,6 @@ export const hidesField = (
 ): boolean => hideFields.some((ids) => ids?.includes(id) === true);
 
 /** Whether a value counts as empty: none, `''` or `[]` */
-export const isEmptyValue = (value: unknown): boolean =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
-
 /**
  * Whether a field is left out: in view mode, empty, and no post around it (the manifest's or the
  * host's) turned `hideEmpty` off

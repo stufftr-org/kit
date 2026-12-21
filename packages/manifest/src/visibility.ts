@@ -10,6 +10,7 @@
  * values it puts in their place.
  */
 
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import { groupFields, groupRows, groupValue, isGroupField, rowLabel } from './groupFields';
 import { derivedManifest } from './loader';
 import { evaluateRule, truthy } from './rules';
@@ -96,16 +97,10 @@ export function visibleManifest(
 }
 
 /** No value in a group's row: nothing, an empty text or an empty list */
-const isBlank = (value: unknown): boolean =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
-
 /** A group's value as published: without empty values, rows with none, and hidden fields' values */
 function publishedGroup(field: PostField, value: unknown, formData: FormData): unknown {
   // Not a group's value at all: left for the validation to say
-  if (!isBlank(value) && typeof value !== 'object') return value;
+  if (!isEmptyValue(value) && typeof value !== 'object') return value;
   const fields = [...groupFields(field)];
   const rows = groupRows(value).flatMap((row) => {
     const manifest = { id: field.id, version: '1', fields };
@@ -113,7 +108,7 @@ function publishedGroup(field: PostField, value: unknown, formData: FormData): u
     const entries = fields.flatMap((sub) => {
       const raw = hidden.has(sub.id) || !Object.hasOwn(row, sub.id) ? undefined : row[sub.id];
       const cell = isGroupField(sub) ? publishedGroup(sub, raw, { ...formData, ...row }) : raw;
-      return isBlank(cell) ? [] : [[sub.id, cell] as const];
+      return isEmptyValue(cell) ? [] : [[sub.id, cell] as const];
     });
     return entries.length ? [Object.fromEntries(entries)] : [];
   });
@@ -131,7 +126,7 @@ export function groupRequiredErrors(field: PostField, formData: FormData): strin
     const manifest = { id: field.id, version: '1', fields: [...groupFields(field)] };
     const hidden = hiddenByRule(manifest, { ...formData, ...row });
     return fields
-      .filter((sub) => !hidden.has(sub.id) && isBlank(row[sub.id]))
+      .filter((sub) => !hidden.has(sub.id) && isEmptyValue(row[sub.id]))
       .map((sub) => rowLabel(sub.metadata?.label || sub.id, several ? i : undefined));
   });
 }

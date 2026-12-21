@@ -13,6 +13,7 @@
 
 import { isObject } from '@stufftr/core/helpers/json';
 import type { Result } from '@stufftr/core/helpers/result';
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import type { Spec, SpecElement } from '@stufftr/manifest/envelope';
 import { fieldList, POST_TYPE } from '@stufftr/manifest/envelopeFields';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -215,15 +216,9 @@ export interface PropProblem {
   problem: string;
 }
 
-const isEmpty = (value: unknown): boolean =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
-
 /** A field's value as the prop's (`undefined`: unset) */
 function fromField(node: PropNode, value: unknown, problems: PropProblem[]): unknown {
-  if (isEmpty(value)) return undefined;
+  if (isEmptyValue(value)) return undefined;
   if (node.kind === 'json') {
     try {
       return JSON.parse(String(value)) as unknown;

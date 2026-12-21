@@ -1,5 +1,6 @@
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import { describe, expect, it } from 'vitest';
-import { hidesEmptyField, isEmptyValue } from './hideEmpty';
+import { hidesEmptyField } from './hideEmpty';
 
 describe('empty fields in view mode (hideEmpty, Q13 on #698)', () => {
   it('are none, an empty text or an empty list', () => {

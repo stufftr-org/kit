@@ -95,7 +95,7 @@ export { addressParts, fetchManifestAt, loadManifestAt, registerManifestAt } fro
 // A post shown by its address, loaded as StrPost does it (#698)
 export { loadPostPage, type PostPage, type PostPageInput } from './postPage';
 // Empty fields in view mode (`hideEmpty`, #698)
-export { hidesEmptyField, hidesField, isEmptyValue } from './hideEmpty';
+export { hidesEmptyField, hidesField } from './hideEmpty';
 // A post shown by its address, an entity page (#698)
 export {
   loadPostAt,

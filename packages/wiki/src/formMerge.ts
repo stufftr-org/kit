@@ -5,19 +5,14 @@
  * after its own (no repeats), an empty field gets the value, a filled one keeps its own. No DOM
  * dependencies.
  */
-
-const isEmpty = (value: unknown): boolean =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 
 const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : [value]);
 
 /** A field's value with an added one: the added if it's empty, both lists' items, else its own */
 const addValue = (own: unknown, added: unknown): unknown => {
-  if (isEmpty(added)) return own;
-  if (isEmpty(own)) return added;
+  if (isEmptyValue(added)) return own;
+  if (isEmptyValue(own)) return added;
   if (!Array.isArray(own) && !Array.isArray(added)) return own;
   const items = asList(own);
   return [...items, ...asList(added).filter((item) => !items.includes(item))];

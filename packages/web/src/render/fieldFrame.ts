@@ -19,13 +19,14 @@
  * (the photos added) or it sits in a disclosure (`StrDisclosure`). Part `toolbar` too.
  */
 
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import type { PostField } from '@stufftr/manifest/types';
 import { fitNumber, numberLimits } from '@stufftr/manifest/valueSchema';
 import { getField } from '@stufftr/plugins/fields';
 import type { RenderMode } from '@stufftr/render/components';
-import { hidesEmptyField, hidesField, isEmptyValue } from '@stufftr/render/hideEmpty';
+import { hidesEmptyField, hidesField } from '@stufftr/render/hideEmpty';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';

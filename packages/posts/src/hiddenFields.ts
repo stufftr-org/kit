@@ -5,14 +5,9 @@
  * publishing say so at the post, not at a field nobody sees.
  */
 
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import { fieldLabel } from '@stufftr/manifest/manifest';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-
-const isEmpty = (value: unknown): boolean =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
 
 /** The required fields that a list in `hidden` hides and that have no value in `values` */
 export function hiddenRequiredFields(
@@ -21,7 +16,9 @@ export function hiddenRequiredFields(
   values: Readonly<Record<string, unknown>>
 ): PostField[] {
   const ids = new Set(hidden.flatMap((list) => list ?? []));
-  return fields.filter((field) => field.required && ids.has(field.id) && isEmpty(values[field.id]));
+  return fields.filter(
+    (field) => field.required && ids.has(field.id) && isEmptyValue(values[field.id])
+  );
 }
 
 /**

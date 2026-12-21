@@ -19,19 +19,14 @@ import { formJsonSchema, parseFormJson } from '@stufftr/plugins/formJson';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { groupInput } from './input';
 import { isRepeating, valueOfRows } from './rows';
-
-const isBlank = (value: unknown): boolean =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 
 /**
  * What's wrong with one value of a row. A required field with a visibility rule is left to the
  * form's check, which knows the values the rule reads (`groupRequiredErrors`).
  */
 function cellIssue(sub: PostField, value: unknown): string | undefined {
-  if (isBlank(value)) {
+  if (isEmptyValue(value)) {
     const always = typeof sub.visibility?.edit !== 'object';
     return sub.required && always ? 'is required' : undefined;
   }
@@ -46,7 +41,7 @@ const fail = (field: PostField, message: string, code: string): Result<void, Val
 
 /** Rows something was entered in */
 const filledRows = (value: unknown): GroupRow[] =>
-  groupRows(value).filter((row) => Object.values(row).some((cell) => !isBlank(cell)));
+  groupRows(value).filter((row) => Object.values(row).some((cell) => !isEmptyValue(cell)));
 
 function validate(value: unknown, field: PostField): Result<void, ValidationError> {
   const rows = filledRows(value);

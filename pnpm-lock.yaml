@@ -769,6 +769,9 @@ importers:
 
   packages/plugin-group:
     dependencies:
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../core
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest

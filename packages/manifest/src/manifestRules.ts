@@ -9,6 +9,7 @@
  * manifest's top-level rules always run.
  */
 
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import { evaluateRule, truthy } from './rules';
 import type { FormData, ManifestRule, NostrPostManifest, ValidationError } from './types';
 
@@ -25,12 +26,6 @@ export function manifestRules(manifest: NostrPostManifest): ManifestRule[] {
 }
 
 /** No value: nothing, an empty text or an empty list */
-const isEmpty = (value: unknown): boolean =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
-
 /**
  * The rules a post's values don't meet, as validation errors: at the rule's field (else
  * `field` is empty), with its `metadata.message`. A rule that can't be evaluated (an operator
@@ -39,7 +34,7 @@ const isEmpty = (value: unknown): boolean =>
 export function ruleErrors(manifest: NostrPostManifest, formData: FormData): ValidationError[] {
   const data = { ...formData, constants: manifest.constants ?? {} };
   return manifestRules(manifest).flatMap((rule): ValidationError[] => {
-    if (rule.field !== undefined && isEmpty(formData[rule.field])) return [];
+    if (rule.field !== undefined && isEmptyValue(formData[rule.field])) return [];
     const result = evaluateRule(rule.check, data);
     if (result.success && truthy(result.data)) return [];
     return [

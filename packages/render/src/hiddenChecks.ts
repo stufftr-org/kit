@@ -5,9 +5,9 @@
  */
 
 import type { Spec } from '@json-render/core';
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import { POST_TYPE, subtree } from '@stufftr/manifest/envelopeFields';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
-import { isEmptyValue } from './hideEmpty';
 
 /** Warnings for the required fields a `StrPost` hides with no value; `at` points to the spec */
 export function hiddenRequiredIssues(spec: Spec, at: string): ManifestIssue[] {

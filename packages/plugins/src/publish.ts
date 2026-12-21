@@ -9,6 +9,7 @@
  * (`publishSummaries`) itself. Framework-free.
  */
 
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import type { NostrTag } from '@stufftr/core/nostr/event';
 import { eventFitsAll, outputContracts } from '@stufftr/manifest/manifestActions';
 import type { ActionOutput, ManifestAction, NostrPostManifest } from '@stufftr/manifest/types';
@@ -24,9 +25,6 @@ import {
 import type { PostField, PublishedEvent } from './types';
 
 type Trigger = PublishStepAction['trigger'];
-
-const hasValue = (value: unknown): boolean =>
-  value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length);
 
 /** One action to run while publishing: a declaration, or a field action for one field */
 export interface PublishStep {
@@ -81,7 +79,7 @@ function declaredSteps(manifest: NostrPostManifest, formData: Record<string, unk
       return [step(action, declared.id, undefined, undefined, declared)];
     const field = manifest.fields.find((f) => f.id === fieldId);
     const value = formData[fieldId];
-    return field && hasValue(value) ? [step(action, declared.id, field, value, declared)] : [];
+    return field && !isEmptyValue(value) ? [step(action, declared.id, field, value, declared)] : [];
   });
 }
 
@@ -89,7 +87,7 @@ function declaredSteps(manifest: NostrPostManifest, formData: Record<string, unk
 function fieldSteps(manifest: NostrPostManifest, formData: Record<string, unknown>, t: Trigger) {
   return manifest.fields.flatMap((field) => {
     const value = formData[field.id];
-    if (!hasValue(value)) return [];
+    if (isEmptyValue(value)) return [];
     return fieldActions<PublishStepAction>(field.uiPlugin, { trigger: t })
       .filter((action) => isStep(action, t))
       .map((action) => step(action, `${field.id}:${action.id}`, field, value));

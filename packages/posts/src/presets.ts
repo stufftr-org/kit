@@ -9,6 +9,7 @@
  * post's options (`postOptionsManifest`).
  */
 
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import {
   fail,
   ok,
@@ -155,12 +156,6 @@ export function sharedFormData(
   };
 }
 
-const isEmpty = (value: unknown) =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
-
 /**
  * A form's starting values: the preset's values, then the shared content, then the user's edits
  * (each wins over the one before, empty ones don't)
@@ -173,7 +168,8 @@ export function presetFormData(
   const prefill = preset?.composer.prefill;
   const merged: Record<string, unknown> = { ...(isRecord(prefill) ? prefill : {}) };
   for (const layer of [shared, edits]) {
-    for (const [field, value] of Object.entries(layer)) if (!isEmpty(value)) merged[field] = value;
+    for (const [field, value] of Object.entries(layer))
+      if (!isEmptyValue(value)) merged[field] = value;
   }
   return merged;
 }
