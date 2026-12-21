@@ -190,10 +190,18 @@ export class StrSpecEditor extends StrElement {
     if (spec && id && parsed) this._apply(setElementKey(spec, id, key, parsed.value));
   }
 
-  /** Picks an element; the slot to add into starts again at its default */
+  /** Picks an element (`''`: none); the slot to add into starts again at its default */
   _select(id: string): void {
     if (id !== this._selected) this._addSlot = '';
-    this._selected = id;
+    this._selected = id || undefined;
+  }
+
+  /** "+" on a tree node: picks it and moves to the form that adds into it (UI finding 7 on #691) */
+  async _startAdding(id: string): Promise<void> {
+    if (id !== this._selected) this._drafts = new Map();
+    this._select(id);
+    await this.updateComplete;
+    this.renderRoot.querySelector<HTMLSelectElement>('#add-type')?.focus();
   }
 
   _addTo(): void {
@@ -327,12 +335,15 @@ export class StrSpecEditor extends StrElement {
             issues: byElement,
             m,
             issueText: this.issueText,
+            holds: (type) => (this.catalog().entries.get(type)?.slots.length ?? 0) > 0,
           })}
           selected=${selected ?? ''}
+          .messages=${{ addTo: m.addTo }}
           @str-select=${(e: CustomEvent<{ selected: string }>) => {
             this._select(e.detail.selected);
             this._drafts = new Map();
           }}
+          @str-tree-add=${(e: CustomEvent<{ id: string }>) => this._startAdding(e.detail.id)}
         ></str-tree>
         ${this._addForm(spec)}
         ${this._error ? html`<p class="str-message str-error" part="error" role="alert">${this._error}</p>` : nothing}

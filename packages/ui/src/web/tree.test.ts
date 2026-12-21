@@ -41,13 +41,34 @@ describe('<str-tree>', () => {
     expect(el.shadowRoot?.querySelector('nav')?.getAttribute('aria-label')).toBe('Elements');
   });
 
-  it('fires str-select for another item only', async () => {
+  it('fires str-select for another item, and deselects on a second click or Esc', async () => {
     const el = await tree();
     const seen: unknown[] = [];
     el.addEventListener('str-select', (e) => seen.push((e as CustomEvent).detail));
-    const [root, feed] = [...(el.shadowRoot?.querySelectorAll('button') ?? [])];
-    root?.click();
-    feed?.click();
-    expect(seen).toEqual([{ selected: 'feed' }]);
+    const feed = () => [...(el.shadowRoot?.querySelectorAll('button') ?? [])][1];
+    feed()?.click();
+    await el.updateComplete;
+    feed()?.click();
+    await el.updateComplete;
+    expect(seen).toEqual([{ selected: 'feed' }, { selected: '' }]);
+    feed()?.click();
+    el.shadowRoot
+      ?.querySelector('nav')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(seen.at(-1)).toEqual({ selected: '' });
+    expect(el.selected).toBe('');
+  });
+
+  it('offers "+" on an item that holds others (UI finding 7 on #691)', async () => {
+    const el = await tree();
+    el.items = [{ ...el.items[0], id: 'root', label: 'page', addable: true }];
+    await el.updateComplete;
+    const add = el.shadowRoot?.querySelector<HTMLButtonElement>('button.add');
+    expect(el.shadowRoot?.querySelectorAll('button.add')).toHaveLength(1);
+    expect(add?.getAttribute('aria-label')).toBe('Add to page');
+    const added: unknown[] = [];
+    el.addEventListener('str-tree-add', (e) => added.push((e as CustomEvent).detail));
+    add?.click();
+    expect(added).toEqual([{ id: 'root' }]);
   });
 });

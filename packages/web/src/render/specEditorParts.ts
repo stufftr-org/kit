@@ -20,6 +20,8 @@ export interface TreeContext {
   issues: ReadonlyMap<string, readonly ManifestIssue[]>;
   m: SpecEditorMessages;
   issueText: (issue: ManifestIssue) => string;
+  /** Whether elements of this type hold others (have slots): a "+" adds to them */
+  holds?: (type: string) => boolean;
 }
 
 const originOf = (ctx: TreeContext, id: string): string | undefined => {
@@ -58,6 +60,7 @@ function item(ctx: TreeContext, id: string, seen: ReadonlySet<string>, slot?: st
     id,
     label: ctx.m.element(id, element.type),
     ...note,
+    ...(ctx.holds?.(element.type) ? { addable: true } : {}),
     ...(badges.length > 0 ? { badges } : {}),
     ...(children.length > 0 ? { children } : {}),
   };

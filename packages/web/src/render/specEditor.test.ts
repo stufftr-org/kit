@@ -112,6 +112,23 @@ describe('<str-spec-editor> (#697)', () => {
     expect(spec()?.elements.topic?.visible).toEqual({ $state: '/host/screen/width', gte: 700 });
   });
 
+  it('offers "+" on the elements that hold others, and deselects (UI finding 7 on #691)', async () => {
+    const { el, root, pick } = await open(page);
+    const tree = root.querySelector('str-tree') as StrTree;
+    // The page (a StrSplit) holds others; a feed doesn't
+    expect(tree.items[0]?.addable).toBe(true);
+    expect(tree.items[0]?.children?.find((c) => c.id === 'feed')?.addable).toBeUndefined();
+    await pick('feed');
+    tree.dispatchEvent(new CustomEvent('str-tree-add', { detail: { id: 'page' } }));
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(el._selected).toBe('page');
+    expect(root.activeElement?.id).toBe('add-type');
+    await pick('');
+    expect(el._selected).toBeUndefined();
+    expect(root.textContent).toContain('Pick an element to edit it.');
+  });
+
   it('adds, orders and removes elements', async () => {
     const { el, pick, type, press, spec } = await open(page);
     await pick('page');
