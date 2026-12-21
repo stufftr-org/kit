@@ -4,10 +4,9 @@
  * post. Framework-free.
  */
 
+import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
 import type { SignedEvent } from '@stufftr/signer';
 import { addressOf } from './threads';
-
-const WIKI_KIND = 30818;
 
 /** What posts linking events (e.g. a wiki page's versions) link: addresses or ids, and `i` links */
 export interface HostLinks {

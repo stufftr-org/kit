@@ -16,6 +16,7 @@ Every module is its own subpath (there is no root entry):
 | `nip33` | The newest addressable event per address |
 | `tags` | `dedupeTags`: a tag list without duplicates and without tags another one covers (`["a", addr]` beside `["a", addr, "", "stufftr:venue"]`); `isCoveredBy` |
 | `nip50` | Search (NIP-50) over any fetch function |
+| `nip54` | `WIKI_KIND` (30818), the kind of wiki pages |
 | `nip73` | The `k` tag next to external content ids (`i` tags) |
 | `imeta` | Media metadata tags (NIP-92) |
 | `blossom` | Blossom servers and URLs, upload auth (BUD-01/02/03) |

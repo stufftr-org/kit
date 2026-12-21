@@ -483,7 +483,7 @@ function collectEntityATags(events: WikiEvent[]): string[];
 ### Constants
 
 ```typescript
-const WIKI_KIND = 30818;
+const WIKI_KIND = 30818; // @stufftr/core/nostr/nip54's
 const DEFAULT_WIKI_RELAYS: string[]; // wikifreedia.xyz, nos.lol, relay.damus.io
 const STANDARD_WIKI_ENVELOPE: Envelope; // article text only, for plain NIP-54 articles
 const STANDARD_WIKI_MANIFEST: NostrPostManifest; // its post, as headless code reads it

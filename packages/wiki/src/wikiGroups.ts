@@ -3,6 +3,7 @@
  * wikilinks where the infobox has them, and the tags of the group's fields
  */
 
+import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
 import type { CellCodec } from '@stufftr/manifest/groupCell';
 import { isGroupField, ownTargets } from '@stufftr/manifest/groupFields';
 import { readGroupTables } from '@stufftr/manifest/groupTable';
@@ -12,8 +13,6 @@ import { pluginCells } from '@stufftr/plugins/cells';
 import { escapeInline } from './djotText';
 import type { WikiEvent } from './resolver';
 import { linkTarget, refsFromLinks, roleRowText } from './roleRefs';
-
-const WIKI_KIND = 30818;
 
 /** A group the wiki writes as a table */
 export const isWikiGroup = (field: PostField): boolean =>

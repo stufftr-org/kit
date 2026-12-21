@@ -1,5 +1,6 @@
 import { parse, renderDjot } from '@djot/djot';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { withAlt } from '@stufftr/manifest/alt';
 import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
@@ -37,7 +38,7 @@ import type { WikiManifest } from './types';
 import { isWikiGroup, readWikiGroups, wikiCells } from './wikiGroups';
 import { leadFields, leadLabels, wikiLead, withoutLead } from './wikiLead';
 
-export const WIKI_KIND = 30818;
+export { WIKI_KIND };
 
 export const DEFAULT_WIKI_RELAYS = [
   'wss://relay.wikifreedia.xyz',

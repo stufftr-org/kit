@@ -34,7 +34,8 @@ export const postTypeId = (address: string): string | undefined => {
   return dTag ? parseManifestDTag(dTag) : undefined;
 };
 
-const strings = (value: unknown): string[] =>
+/** A value as its non-empty strings: one string, or the strings of a list */
+export const strings = (value: unknown): string[] =>
   [value].flat().filter((v): v is string => typeof v === 'string' && v !== '');
 
 /**

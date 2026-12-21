@@ -5,7 +5,12 @@
  * belong in the list; `<str-entity-list>` (`/web`) shows them with the shared list code.
  */
 
-import { type ListSource, listLinkFilters, listTagFilters } from '@stufftr/manifest/listFilters';
+import {
+  type ListSource,
+  listLinkFilters,
+  listTagFilters,
+  strings,
+} from '@stufftr/manifest/listFilters';
 import { infoboxRowLinks, WIKI_KIND } from './nip54';
 
 /** What a `StrEntities` element takes besides a list's props */
@@ -19,9 +24,6 @@ export interface EntityListRule {
   /** The viewed page's links (`/host/event/links`): its role rows name its d-tag */
   links?: unknown;
 }
-
-const strings = (value: unknown): string[] =>
-  [value].flat().filter((v): v is string => typeof v === 'string' && v !== '');
 
 /** The d-tags of the wiki pages among the links (`30818:<pubkey>:<d-tag>`) */
 export const linkedPageTags = (links: unknown): string[] =>
