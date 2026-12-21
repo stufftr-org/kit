@@ -1,5 +1,6 @@
 import { FIELD_PROPS } from '@stufftr/manifest/fieldProps';
 import { describe, expect, it } from 'vitest';
+import { propTitle } from './catalog';
 import { formProps, PROPS_FORM_ROOT, propsForm } from './propsForm';
 
 const properties = {
@@ -84,5 +85,27 @@ describe('propsForm (#697)', () => {
       success: false,
       error: [{ name: 'tagExtra' }],
     });
+  });
+});
+
+describe('prop labels (UI finding 5 on #691)', () => {
+  it('writes a key as English, with a few of its own', () => {
+    expect(propTitle('hideEmpty')).toBe('Hide empty');
+    expect(propTitle('postType')).toBe('Post type');
+    expect(propTitle('src')).toBe('Address');
+  });
+
+  it("labels fields with the editor's label, else the title, else the key", () => {
+    const form = propsForm(
+      {
+        limit: { type: 'number', title: 'Limit' },
+        search: { type: 'string', title: 'Search' },
+        raw: { type: 'string' },
+      },
+      {},
+      { search: 'Hledat' }
+    );
+    const labels = form.nodes.map((node) => form.spec.elements[node.id]?.props?.label);
+    expect(labels).toEqual(['Limit', 'Hledat', 'raw']);
   });
 });

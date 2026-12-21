@@ -74,10 +74,42 @@ const propertiesOf = (schema: JsonSchema | undefined): Record<string, JsonSchema
     : undefined;
 };
 
+/**
+ * Titles of props whose key doesn't read as English when split (UI finding 5 on #691); other keys
+ * get theirs from the key: `hideEmpty` → "Hide empty".
+ */
+const PROP_TITLES: Readonly<Record<string, string>> = {
+  alt: 'Alternative text',
+  dTagSuffix: '"d" tag suffix',
+  dTagTemplate: '"d" tag template',
+  entityId: 'Entity',
+  ids: 'IDs',
+  itemHide: 'Hide in items',
+  src: 'Address',
+  wikiConfig: 'Wiki settings',
+};
+
+/** A prop's English title (JSON Schema `title`): from the table above, else from its key */
+export const propTitle = (name: string): string => {
+  const known = PROP_TITLES[name];
+  if (known) return known;
+  const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** Each prop with a `title` for editors' labels, unless its contract gives one */
+const titled = (properties: Record<string, JsonSchema>): Record<string, JsonSchema> =>
+  Object.fromEntries(
+    Object.entries(properties).map(([name, schema]) => [
+      name,
+      typeof schema === 'object' ? { title: propTitle(name), ...schema } : schema,
+    ])
+  );
+
 const strict = (properties: Record<string, JsonSchema>, required?: unknown) => ({
   type: 'object' as const,
   additionalProperties: false as const,
-  properties,
+  properties: titled(properties),
   ...(Array.isArray(required) && required.length > 0 ? { required } : {}),
 });
 

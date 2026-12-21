@@ -125,7 +125,7 @@ describe('<str-dashboard-composer> element by element (#697)', () => {
       .querySelector('str-tree')
       ?.dispatchEvent(new CustomEvent('str-select', { detail: { selected: 'feed' } }));
     await editor.updateComplete;
-    await typeProp(editor, 'limit', '25');
+    await typeProp(editor, 'Limit', '25');
     await el.checked;
     await el.updateComplete;
     // The JSON follows the editor

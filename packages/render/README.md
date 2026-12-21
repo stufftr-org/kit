@@ -80,6 +80,7 @@ No UI framework; usable by any renderer.
 ## The catalog
 
 The components and actions a spec may use, built from the contracts packages register as JSON Schema (`registerComponent`, `registerField`, `registerAction` of `@stufftr/plugins`); no Zod schema is written per component.
+Each prop of an entry has a JSON Schema `title` for editors' labels, unless its contract gives one: `propTitle(key)` writes the key as English ("Hide empty"; a few keys, like `src` → "Address", have their own).
 The catalog's entries have no Zod: drawing reads them as they are (Q24 on #698).
 Only checking a spec compiles them with Zod's `z.fromJSONSchema` into json-render's catalog, so a page that only draws loads no Zod of ours (json-render's own still loads with it, #715).
 Zod runs `jitless`, so the catalog builds and validates under a CSP without `unsafe-eval`.
@@ -187,7 +188,7 @@ Contracts and issues (`specContracts`):
 
 An element's props as a post type (`propsForm`), so a composer edits them with the field plugins posts use rather than a form engine of its own:
 
-- `propsForm(properties, props)` makes each prop of a catalog contract a field of a generated `StrPost` (root `PROPS_FORM_ROOT`): a string a `StrText`, a number a `StrNumber`, an enum a `StrSelect` with `{ value, label }` options (a list of them for an array of an enum), a boolean a `StrCheckbox`, an object with properties a `StrGroup`, an array of such objects a repeating `StrGroup` (a field's `mapTo`, a select's `options`).
+- `propsForm(properties, props, labels?)` makes each prop of a catalog contract a field of a generated `StrPost` (root `PROPS_FORM_ROOT`), labelled with `labels[prop]` (an editor's messages), else the contract's `title`, else the key: a string a `StrText`, a number a `StrNumber`, an enum a `StrSelect` with `{ value, label }` options (a list of them for an array of an enum), a boolean a `StrCheckbox`, an object with properties a `StrGroup`, an array of such objects a repeating `StrGroup` (a field's `mapTo`, a select's `options`).
   It returns the `spec`, the `post` to draw it with (the loader's field list), the starting `values` (`/post/<id>`), the `nodes` (generated element ids `p1`, `p2`, … back to prop names) and `json`, the props left to a JSON control: a value bound to state, a schema without a plain type, a value its field can't hold.
   Inside a group, a column without a field is a `StrText` holding JSON.
 - `formProps(form, post)` reads the props back from the post's state, each by name (`undefined`: removed), or the columns whose JSON doesn't parse.

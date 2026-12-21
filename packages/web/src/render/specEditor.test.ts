@@ -93,11 +93,11 @@ describe('<str-spec-editor> (#697)', () => {
   it('edits a prop through its contract’s control', async () => {
     const { root, pick, set, spec } = await open(page);
     await pick('feed');
-    await set('limit', 20);
+    await set('Limit', 20);
     expect(spec()?.elements.feed?.props).toEqual({ limit: 20 });
     // The form stays while it's typed into
     const form = root.querySelector('str-render.props-form');
-    await set('limit', null);
+    await set('Limit', null);
     expect(spec()?.elements.feed?.props).toEqual({});
     expect(root.querySelector('str-render.props-form')).toBe(form);
   });
@@ -148,7 +148,7 @@ describe('<str-spec-editor> (#697)', () => {
     };
     expect(badges()).toContain('inherited');
     await pick('topic');
-    await set('label', 'Genre');
+    await set('Label', 'Genre');
     expect(changes.slice(-1)[0]).toEqual({
       id: 'my-scene',
       version: '1.0.0',

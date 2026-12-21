@@ -140,13 +140,16 @@ function control(ctx: FormContext, name: string, schema: Record<string, unknown>
   const text = draft?.text ?? controlText(kind, value);
   const id = `prop-${name}`;
   const description = typeof schema.description === 'string' ? schema.description : '';
+  // The messages' label, else the contract's title, else the key; the key as a code hint beside it
+  const label = ctx.m.propLabels[name] ?? (typeof schema.title === 'string' ? schema.title : name);
+  const key = label === name ? nothing : html` <code class="prop-key">${name}</code>`;
   const change = (e: Event) => {
     const target = e.target as HTMLInputElement;
     ctx.setProp(name, kind, target.value, target.checked);
   };
   const input =
     kind === 'checkbox'
-      ? html`<label class="str-checkbox"><input id=${id} type="checkbox" part="input" .checked=${value === true} @change=${change} />${name}</label>`
+      ? html`<label class="str-checkbox"><input id=${id} type="checkbox" part="input" .checked=${value === true} @change=${change} />${label}${key}</label>`
       : kind === 'choice'
         ? html`<select id=${id} class="str-input" part="input" .value=${text} @change=${change}>
             <option value=""></option>
@@ -156,7 +159,7 @@ function control(ctx: FormContext, name: string, schema: Record<string, unknown>
           ? html`<textarea id=${id} class="str-input" part="input" spellcheck="false" .value=${text} @change=${change}></textarea>`
           : html`<input id=${id} class="str-input" part="input" type=${kind === 'number' ? 'number' : 'text'} .value=${text} @change=${change} />`;
   return html`<div class="str-field">
-    ${kind === 'checkbox' ? nothing : html`<label class="str-label" for=${id}>${name}</label>`}
+    ${kind === 'checkbox' ? nothing : html`<label class="str-label" for=${id}>${label}${key}</label>`}
     ${input}
     ${description ? html`<span class="str-hint">${description}</span>` : nothing}
     ${draft ? html`<span class="str-message str-error" role="alert">${ctx.m.badJson(draft.problem)}</span>` : nothing}

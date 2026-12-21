@@ -5,8 +5,11 @@ import { composerStyle } from '../composerStyle';
 export const fieldFrameStyles = [
   composerStyle,
   css`
+  /* Fields clearly further apart than a label and its input (UI finding 5 on #691): the page's
+     gap between elements, and this */
   :host {
     display: block;
+    padding-block-end: var(--str-space-2);
   }
   /* In view mode: empty while its post hides empty fields, or named in its post's hideFields */
   :host([omitted]) {

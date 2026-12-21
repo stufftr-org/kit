@@ -36,9 +36,16 @@ export const specEditorStyles = css`
     padding-block-start: var(--str-space-2);
     border-block-start: 1px solid var(--str-color-outline-variant);
   }
+  /* Fields clearly further apart than a label and its input (UI finding 5 on #691) */
   .props {
     display: grid;
-    gap: var(--str-space-3);
+    gap: var(--str-space-5);
+  }
+  .prop-key {
+    font-family: var(--str-font-family-mono);
+    font-size: var(--str-text-xs);
+    font-weight: normal;
+    color: var(--str-color-on-surface-variant);
   }
   textarea.str-input {
     font-family: var(--str-font-family-mono);

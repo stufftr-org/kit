@@ -175,7 +175,7 @@ export class StrSpecEditor extends StrElement {
     if (!entry || !element) return undefined;
     const key = `${id}|${element.type}|${this._formVersion}`;
     if (this._propsForm?.key !== key) {
-      const form = propsForm(entry.props.properties, element.props ?? {});
+      const form = propsForm(entry.props.properties, element.props ?? {}, this._m.propLabels);
       this._propsForm = { key, form, state: { post: form.values }, host: { mode: 'compose' } };
       this._formProblems = [];
     }

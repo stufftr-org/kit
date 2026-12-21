@@ -21,6 +21,8 @@ export interface SpecEditorMessages {
   /** `visible`, `repeat`, `on` */
   keys: Record<'visible' | 'repeat' | 'on', string>;
   keysHint: string;
+  /** Labels of props by key, e.g. translations (UI finding 5 on #691); else the contract's `title` */
+  propLabels: Readonly<Record<string, string>>;
   noElement: string;
   inherited: string;
   changed: string;
@@ -46,6 +48,7 @@ export const DEFAULT_SPEC_EDITOR_MESSAGES: SpecEditorMessages = {
   props: 'Properties',
   keys: { visible: 'Shown when', repeat: 'Repeat', on: 'On events' },
   keysHint: 'JSON, as json-render writes it',
+  propLabels: {},
   noElement: 'Pick an element to edit it.',
   inherited: 'inherited',
   changed: 'changed',

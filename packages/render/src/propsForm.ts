@@ -131,26 +131,31 @@ const inner = (schema: Schema, kind: PropNodeKind): Schema =>
 interface Builder {
   elements: Record<string, SpecElement>;
   next: number;
+  /** Labels by top-level prop, from an editor's messages (translations) */
+  labels: Readonly<Record<string, string>>;
 }
 
 const options = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
 
 /** The node and its element (and its columns') for one prop */
-function build(b: Builder, name: string, schema: Schema, kind: PropNodeKind): PropNode {
+function build(b: Builder, name: string, schema: Schema, kind: PropNodeKind, top = true): PropNode {
   b.next += 1;
+  // The editor's label, else the contract's `title`, else the key (UI finding 5 on #691)
+  const label =
+    (top ? b.labels[name] : undefined) ?? (typeof schema.title === 'string' ? schema.title : name);
   const id = `p${b.next}`;
   const description =
     typeof schema.description === 'string' ? { description: schema.description } : {};
   const own = inner(schema, kind);
   const columnsOf = kind === 'group' || kind === 'rows' ? objectProperties(own) : undefined;
   const columns = Object.entries(columnsOf ?? {}).map(([column, sub]) =>
-    build(b, column, sub, kindOf(sub))
+    build(b, column, sub, kindOf(sub), false)
   );
   const choices = kind === 'select' || kind === 'choices' ? stringEnum(own) : undefined;
   b.elements[id] = {
     type: FIELDS[kind].element,
     props: {
-      label: name,
+      label,
       type: FIELDS[kind].type,
       ...description,
       ...(choices ? { options: options(choices) } : {}),
@@ -179,9 +184,10 @@ function toField(node: PropNode, value: unknown): unknown {
 /** The form of an element's props, from its contract's `properties` */
 export function propsForm(
   properties: Readonly<Record<string, unknown>>,
-  props: Readonly<Record<string, unknown>> = {}
+  props: Readonly<Record<string, unknown>> = {},
+  labels: Readonly<Record<string, string>> = {}
 ): PropsForm {
-  const b: Builder = { elements: {}, next: 0 };
+  const b: Builder = { elements: {}, next: 0, labels };
   const nodes: PropNode[] = [];
   const json: string[] = [];
   const names = [...new Set([...Object.keys(properties), ...Object.keys(props)])];

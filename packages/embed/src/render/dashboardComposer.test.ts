@@ -55,7 +55,7 @@ describe('<str-dashboard-composer> with a post type (#697)', () => {
       .querySelector('str-tree')
       ?.dispatchEvent(new CustomEvent('str-select', { detail: { selected: 'rating' } }));
     await editor.updateComplete;
-    await typeProp(editor, 'label', 'Score');
+    await typeProp(editor, 'Label', 'Score');
     await el.checked;
     const written = JSON.parse(el._text);
     expect(written.body[0].spec.elements.rating.props.label).toBe('Score');
