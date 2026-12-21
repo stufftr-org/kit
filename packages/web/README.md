@@ -121,6 +121,7 @@ Parts: `container`, `message`, `error`.
 The editors are entries of their own, not part of `@stufftr/web/render`, so a page that only shows posts or pages doesn't load them: import them where the page switches to editing (`await import('@stufftr/web/dashboard-composer')`).
 
 `@stufftr/web/dashboard-composer` (with `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`): a page written as raw JSON, checked while typing with `checkManifest` (issues at their JSON pointers), with a live `<str-dashboard>` preview (anchors off: a preview never changes the URL).
+For each post type the page places inline (a `StrPost` with children and no `postType`), it offers to publish it as its own manifest (`<page id>-<element id>`, #701): published like the page (`str-post-submit`, or by itself with `auto-publish`), after which the page's `StrPost` names it by `postType` instead of holding it (part `inline-types`).
 Text around the JSON (an AI's answer) is ignored.
 It opens on "Elements", the page in `<str-spec-editor>`; "JSON" is the text itself, and the two follow each other.
 The switch between them is on the editor's first line, with the editor or the JSON under it and the preview beside them (under them when narrow).

@@ -9,6 +9,7 @@
 
 import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import { manifestATagOf, manifestLabelOf } from '@stufftr/manifest/nip78';
+import { withPartOf } from '@stufftr/manifest/postTypeRef';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { extractPrefillFromEvent, hostEventOf, isAddress, targetFilters } from '@stufftr/posts';
 import { DEFAULT_RELAYS, fetchEvents, type SignedEvent } from '@stufftr/signer';
@@ -24,9 +25,14 @@ export interface PostView {
 export const newestVersion = (events: readonly SignedEvent[]): SignedEvent | undefined =>
   [...events].sort((a, b) => b.created_at - a.created_at)[0];
 
-/** The post type an event names: its manifest's `a` tag, else its manifest label (an id) */
-export const postTypeRefOf = (event: Pick<SignedEvent, 'tags'>): string | undefined =>
-  manifestATagOf(event.tags) ?? manifestLabelOf(event.tags);
+/**
+ * The post type an event names: its manifest's `a` tag (with the part of a dashboard its label
+ * names, `<address>#<element id>`: #701, Q36), else its manifest label (an id)
+ */
+export function postTypeRefOf(event: Pick<SignedEvent, 'tags'>): string | undefined {
+  const address = manifestATagOf(event.tags);
+  return address ? withPartOf(address, event.tags) : manifestLabelOf(event.tags);
+}
 
 /**
  * The post type an event is drawn with: the one it names, else its kind's (`kindPostType`: the

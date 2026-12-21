@@ -69,6 +69,27 @@ describe('<str-dashboard-composer>', () => {
     expect(event.tags).toContainEqual(['l', 'dashboard', 'stufftr.type']);
   });
 
+  it('offers to publish a post type placed inline as its own, then names it (#701)', async () => {
+    const written = page({
+      page: { type: 'StrTabs', props: {}, children: ['addGig'] },
+      addGig: { type: 'StrPost', props: { kind: 1, title: 'Add a gig' }, children: ['note'] },
+      note: { type: 'StrText', props: { label: 'Note' }, children: [] },
+    });
+    const { el } = await open(JSON.stringify(written));
+    const offer = el.shadowRoot?.querySelector<HTMLButtonElement>('[part~=inline-types] button');
+    expect(offer?.textContent).toContain('Add a gig');
+    const sent = new Promise<CustomEvent>((done) =>
+      el.addEventListener('str-post-submit', (e) => done(e as CustomEvent))
+    );
+    offer?.click();
+    const { manifest } = (await sent).detail;
+    expect(manifest.id).toBe('a-addGig');
+    await el.checked;
+    const after = JSON.parse(el._text).body[0].spec.elements;
+    expect(after.addGig.props.postType).toBe(`30078:${pubkey}:stufftr:a-addGig`);
+    expect(after.note).toBeUndefined();
+  });
+
   it('records the versions of the components it uses above 1 (ADR-0024)', async () => {
     const stop = registerComponent({
       id: 'test-gauge',

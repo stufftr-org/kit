@@ -76,6 +76,8 @@ export class StrPostForm extends StrElement {
   @property() mode: RenderMode = 'compose';
   /** A post type to load and draw (its manifest's address) */
   @property({ attribute: 'post-type' }) postType?: string;
+  /** Its element id in the spec drawing it: posts from a published dashboard name it (#701) */
+  @property({ attribute: false }) specId?: string;
   /** In view mode, the post at this address (when nothing is placed inside) */
   @property() address?: string;
   /** In view mode, this event (instead of `address`); in edit mode, the event edited */

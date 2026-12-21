@@ -1,0 +1,73 @@
+import type { Envelope } from '@stufftr/manifest/envelope';
+import { describe, expect, it } from 'vitest';
+import { loadManifestAt, registerManifestAt } from './byAddress';
+import { inlinePostTypes, partAsManifest, postTypePart, withPartPublished } from './postTypePart';
+
+const address = `30078:${'b'.repeat(64)}:stufftr:prague-gigs`;
+const dashboard = {
+  $schema: 'stufftr:manifest@0.1.0',
+  id: 'prague-gigs',
+  version: '1.0.0',
+  metadata: { name: 'Prague gigs' },
+  fields: [
+    { id: 'venue', type: 'text' },
+    { id: 'other', type: 'text' },
+  ],
+  body: [
+    {
+      format: 'json-render@0.24',
+      spec: {
+        root: 'page',
+        elements: {
+          page: { type: 'StrTabs', props: {}, children: ['addGig', 'list'] },
+          addGig: { type: 'StrPost', props: { kind: 1, title: 'Add a gig' }, children: ['venue'] },
+          venue: { type: 'StrText', props: { label: 'Venue' }, children: [] },
+          list: { type: 'StrFeed', props: {}, children: [] },
+        },
+      },
+    },
+  ],
+} as unknown as Envelope;
+
+describe('a post type placed inline in a dashboard (#701, Q36)', () => {
+  it('is the StrPost element and its subtree, with the fields it takes', () => {
+    const found = postTypePart(dashboard, 'addGig');
+    expect(found.success).toBe(true);
+    if (!found.success) return;
+    expect(found.data.id).toBe('prague-gigs#addGig');
+    expect(found.data.metadata?.name).toBe('Add a gig');
+    expect(found.data.fields?.map((f) => f.id)).toEqual(['venue']);
+    const spec = found.data.body[0]?.spec as unknown as { root: string; elements: object };
+    expect(spec.root).toBe('addGig');
+    expect(Object.keys(spec.elements)).toEqual(['addGig', 'venue']);
+  });
+
+  it('is an issue when the element is missing or not a StrPost', () => {
+    expect(postTypePart(dashboard, 'nope')).toEqual({ success: false, error: 'not-found' });
+    expect(postTypePart(dashboard, 'list')).toEqual({ success: false, error: 'not-a-post' });
+  });
+
+  it('loads by `<address>#<element id>`', async () => {
+    const remove = registerManifestAt(address, dashboard);
+    const loaded = await loadManifestAt(`${address}#addGig`);
+    expect((loaded.spec as unknown as { root: string } | undefined)?.root).toBe('addGig');
+    const wrong = await loadManifestAt(`${address}#list`);
+    expect(wrong.issues.map((i) => i.code)).toEqual(['part-not-a-post']);
+    remove();
+  });
+});
+
+describe('publishing an inline post type as its own manifest (#701)', () => {
+  it('lists the inline post types, makes one a manifest and points the dashboard to it', () => {
+    expect(inlinePostTypes(dashboard)).toEqual([{ id: 'addGig', title: 'Add a gig' }]);
+    const own = partAsManifest(dashboard, 'addGig');
+    expect(own.success && own.data.id).toBe('prague-gigs-addGig');
+    const at = `30078:${'b'.repeat(64)}:stufftr:prague-gigs-addGig`;
+    const after = withPartPublished(dashboard, 'addGig', at);
+    const spec = after.body[0]?.spec as unknown as { elements: Record<string, unknown> };
+    expect(Object.keys(spec.elements)).toEqual(['page', 'addGig', 'list']);
+    expect(spec.elements.addGig).toMatchObject({ props: { postType: at }, children: [] });
+    expect(after.fields?.map((f) => f.id)).toEqual(['other']);
+    expect(inlinePostTypes(after)).toEqual([]);
+  });
+});

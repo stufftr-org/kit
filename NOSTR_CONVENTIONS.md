@@ -29,6 +29,9 @@ Posts and wiki pages carry (see [MANIFEST.md](./MANIFEST.md#which-manifest-an-ev
 - `["L", "stufftr"]`, `["l", "<manifest id>", "stufftr"]`: NIP-32 labels in our own namespace (`nostr-post` on events from before the rename, still read).
 - `["a", "30078:<pubkey>:stufftr:<id>"]`: the published manifest.
   Other clients may show it as a reference to an event they can't display.
+- A post type placed inline in a dashboard (a `StrPost` element of it, #701): the dashboard's plain `["a", "30078:<pubkey>:stufftr:<dashboard id>"]`, plus `["L", "stufftr.part"]` and `["l", "<element id>", "stufftr.part"]`.
+  Every `a` stays a real address; apps that don't know the label show the dashboard as the post's manifest.
+  The manifest label is then `<dashboard id>#<element id>`, so a list finds the posts of that part only.
 
 ## Tags a manifest writes
 

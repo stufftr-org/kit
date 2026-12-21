@@ -36,6 +36,8 @@ registerComponent({
   id: 'str-post',
   tagName: 'str-post-form',
   scope: 'post',
+  // Its element id: a post type placed inline names itself `<dashboard address>#<id>` (#701)
+  properties: (input, { id }) => ({ ...input, specId: id }),
   slots: ['default'],
   events: { submit: 'str-post-submit' },
   input: strictInput(

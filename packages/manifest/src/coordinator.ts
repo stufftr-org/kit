@@ -29,6 +29,7 @@ import { ruleErrors } from './manifestRules';
 import { manifestLabelTags, NAMESPACE } from './nip78';
 import { setValueAtPath } from './objectPath';
 import { plainTextContent, structuredContentValue } from './postRoles';
+import { postTypeRefTags } from './postTypeRef';
 import { refAddresses } from './refValues';
 import { DEFAULT_SCHEMA_MESSAGES } from './schemaMessages';
 import type { EventBundle, FormData, NostrPostManifest, PostField, ValidationError } from './types';
@@ -47,8 +48,10 @@ export interface CoordinatorConfig {
   tagSerializer?: (value: unknown, field: PostField) => string | undefined;
   /**
    * Optional manifest reference (`a` tag value) to embed in produced events.
-   * Format: "30078:<pubkey>:stufftr:<manifest-id>"
-   * When set, each event gets an `["a", "<ref>"]` tag so viewers can auto-fetch the manifest.
+   * Format: "30078:<pubkey>:stufftr:<manifest-id>", or `<dashboard address>#<element id>` for a post
+   * type placed inline in a dashboard (#701, Q36).
+   * When set, each event gets an `["a", "<address>"]` tag so viewers can auto-fetch the manifest,
+   * and for a part the label `["l", "<element id>", "stufftr.part"]` (`postTypeRefTags`).
    */
   manifestRef?: string;
   /**
@@ -339,9 +342,8 @@ const createEventForKind = (
   appendExtraTags(tagFields, formData, config.extraTagsFn, tags);
   appendGroupTags(kind, fields, formData, config, tags);
 
-  if (config.manifestRef) {
-    tags.push(['a', config.manifestRef]);
-  }
+  // The post type: its address, and the part of a dashboard it is (#701, Q36)
+  if (config.manifestRef) tags.push(...postTypeRefTags(config.manifestRef));
 
   return {
     kind,

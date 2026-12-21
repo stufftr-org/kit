@@ -25,6 +25,10 @@ export interface DashboardComposerMessages extends DashboardMessages {
   publish: string;
   publishing: string;
   published: string;
+  /** Offers to publish a post type placed inline as its own manifest (#701) */
+  publishPart: (name: string) => string;
+  /** It was published, and the page now names it */
+  partPublished: (name: string) => string;
   signIn: string;
   failed: string;
   /** A component changed since the manifest was written (ADR-0024, Q32 on #698) */
@@ -115,6 +119,8 @@ export const DEFAULT_DASHBOARD_COMPOSER_MESSAGES: DashboardComposerMessages = {
   publish: 'Publish',
   publishing: 'Publishing…',
   published: 'Published',
+  publishPart: (name) => `Publish “${name}” as its own post type`,
+  partPublished: (name) => `“${name}” is published; the page now names it. Publish the page too.`,
   signIn: 'Sign in to publish',
   failed: 'No relay took it',
   outdated: (type, recorded, current) =>

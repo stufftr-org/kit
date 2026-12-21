@@ -59,6 +59,8 @@ export interface PostPublishing {
   extraTags?: string;
   /** The post type drawn: linked from its events when it is a published manifest's address */
   postType?: string;
+  /** Its element id in the spec drawing it (`<dashboard address>#<part>` when inline, #701) */
+  specId?: string;
 }
 
 const PUBLISHING_KEYS = [
@@ -88,6 +90,11 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
         (found as Record<string, unknown>)[key] = post[key];
     }
   }
+  // A post type placed inline in a published dashboard: `<address>#<element id>` (#701, Q36)
+  const src = postsAround<Element & { src?: string }>(element, 'str-dashboard')[0]?.src;
+  const part = postsAround<Element & PostPublishing>(element)[0]?.specId;
+  if (found.postType === undefined && part && publishedManifest(src))
+    found.postType = `${src}#${part}`;
   return found;
 }
 

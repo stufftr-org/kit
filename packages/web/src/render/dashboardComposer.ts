@@ -50,6 +50,7 @@ import {
   type DashboardComposerMessages,
   DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
 } from './dashboardComposerMessages';
+import { inlineTypesTemplate, inlineTypeToPublish } from './dashboardComposerParts';
 import { outdatedTemplate, outdatedText } from './dashboardOutdated';
 import { issueLine } from './specEditorParts';
 
@@ -302,6 +303,38 @@ export class StrDashboardComposer extends StrElement {
     }
   }
 
+  /**
+   * Publishes a post type placed inline as its own manifest, then the page names it (#701); the
+   * app publishes it when not `auto-publish` (`str-post-submit`)
+   */
+  async _publishPart(part: string, name: string): Promise<void> {
+    const checked = this._checked.manifest;
+    if (checked === undefined || this._busy) return;
+    this._busy = true;
+    this._notice = undefined;
+    try {
+      const pubkey = await signedInPubkey(this.pubkey, this.autoPublish);
+      if (!pubkey) throw new Error(this._m.signIn);
+      const built = inlineTypeToPublish(checked as Envelope, part, pubkey);
+      if (!built) return;
+      if (this.autoPublish) {
+        const { signedEvent, publishResults } = await signAndPublish(built.event, this.relays);
+        if (publishResults.success === 0) throw new Error(this._m.failed);
+        this._emit('str-post-published', signedEvent);
+      } else {
+        this._emit('str-post-submit', { event: built.event, manifest: built.manifest });
+      }
+      this._setText(textOf(built.page));
+      this._notice = { text: this._m.partPublished(name), tone: 'success' };
+    } catch (error) {
+      const text = error instanceof Error ? error.message : this._m.failed;
+      this._notice = { text, tone: 'error' };
+      this._emit('str-post-error', { message: text });
+    } finally {
+      this._busy = false;
+    }
+  }
+
   _renderIssues(m: DashboardComposerMessages) {
     const { issues, problem } = this._checked;
     if (problem) {
@@ -397,6 +430,9 @@ export class StrDashboardComposer extends StrElement {
             ${m.format}
           </button>
         </div>
+        ${inlineTypesTemplate(manifest as Envelope | undefined, m, this._busy, (part, name) => {
+          void this._publishPart(part, name);
+        })}
       </div>
       </div>
       <section aria-label=${m.preview} part="content">

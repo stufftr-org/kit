@@ -108,7 +108,12 @@ One author's post type and page need different ids.
 Relays can combine the label with other tags: a list on an entity page asks for `#a` (the entity) and `#l` (the manifest), so a busy venue's beer reviews don't come with every other post linking it.
 Posts from before labels existed (`a` tag only) don't show up in such a list.
 
-`StrPost` in view mode (`<str-post-form>`, also in `<str-wiki-page>`) draws an event with the post type it names (`postTypeRefOf` of `@stufftr/render`): the address; else the label's id: one the app registered, then any author's published one.
+A post type can also be placed inline in a dashboard: a `StrPost` element with its children (#701).
+Elsewhere it is named `<dashboard address>#<element id>` (`postType` of a `StrPost` or a feed, e.g. `30078:<pubkey>:stufftr:prague-gigs#addGig`): the dashboard is loaded with its parents, and the element's subtree, with the `fields` it takes and the `rules`, is the post type.
+An id that isn't there or isn't a `StrPost` is an issue (`part-not-found`, `part-not-a-post`).
+Posts made with it, there or in the published dashboard itself, carry the dashboard's plain `a` tag and the label `["l", "<element id>", "stufftr.part"]` ([NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#which-manifest-an-event-was-made-with)); their manifest label is `<dashboard id>#<element id>`.
+
+`StrPost` in view mode (`<str-post-form>`, also in `<str-wiki-page>`) draws an event with the post type it names (`postTypeRefOf` of `@stufftr/render`): the address (with the part its label names); else the label's id: one the app registered, then any author's published one.
 `fetchManifestForEvent` of `@stufftr/manifest/lookup` finds it the same way for code without the renderer (the wiki page's parts use it).
 A manifest found by id can differ from the one the event was made with (same id by another author, or a changed version), so `fetchManifestForEvent` uses it only when the event's tags fit its fields.
 The lookup reads the newest event that is an envelope, resolves its `extends`, and gives its post; an envelope without a `StrPost` gives none.
