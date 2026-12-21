@@ -6,6 +6,7 @@
  */
 
 import { ARTICLE_ENVELOPE } from '@stufftr/article';
+import { CALENDAR_EVENT_ENVELOPE } from '@stufftr/calendar';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { registeredEnvelope } from '@stufftr/manifest/envelopeRegistry';
 import beerEntity from './manifests/beerEntityV1.json';
@@ -56,14 +57,18 @@ export const EXAMPLES: Record<string, Envelope> = {
   'coffee-in-cafe': envelope(coffeeInCafe),
 };
 
+/** Packages' post types the examples extend, before their components have registered them */
+const PACKAGE_PARENTS: Envelope[] = [CALENDAR_EVENT_ENVELOPE];
+
 /**
  * A parent by reference: an example by its id or an address ending with it
  * (`30078:<pubkey>:stufftr:<id>`), else a post type registered by id (the standard kind 1 post,
- * a package's built-in ones)
+ * a package's built-in ones; the calendar event)
  */
 export const exampleByRef = (ref: string): Envelope | undefined =>
-  Object.values(EXAMPLES).find((example) => example.id === ref || ref.endsWith(`:${example.id}`)) ??
-  registeredEnvelope(ref);
+  [...Object.values(EXAMPLES), ...PACKAGE_PARENTS].find(
+    (example) => example.id === ref || ref.endsWith(`:${example.id}`)
+  ) ?? registeredEnvelope(ref);
 
 /** A new post type to start from: a post with one text field */
 export const NEW_POST_TYPE: Envelope = {

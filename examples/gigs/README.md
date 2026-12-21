@@ -47,7 +47,7 @@ NIP-52 calendar events, musician pages (NIP-54 wiki) with their music as players
 The code is in `src/`:
 
 - `lib/`: the logic, without React.
-  The app's own data (the musician and gig manifests, genres) in `manifests.ts`; the AI prompt and reading its answer in `ai.ts`; the Claude and Gemini calls are `@stufftr/ai`'s providers (their official SDKs, loaded only when asked), given the gig's prompt in `aiProviders.ts`; the performers' links in `links.ts` (the checks are `@stufftr/plugin-links`'s `keepKnownLinks` and `checkSuggestedLinks`); the browse filter and cities in `filter.ts`; sharing in `share.ts`; the draft's preview and duplicates in `draft.ts`; hash routes in `routes.ts`.
+  The app's own data (the musician and gig manifests, genres) in `manifests.ts`; the gig manifest `extends` the calendar event of `@stufftr/calendar` (`calendar-event-v1`) and writes only what a gig changes; the AI prompt and reading its answer in `ai.ts`; the Claude and Gemini calls are `@stufftr/ai`'s providers (their official SDKs, loaded only when asked), given the gig's prompt in `aiProviders.ts`; the performers' links in `links.ts` (the checks are `@stufftr/plugin-links`'s `keepKnownLinks` and `checkSuggestedLinks`); the browse filter and cities in `filter.ts`; sharing in `share.ts`; the draft's preview and duplicates in `draft.ts`; hash routes in `routes.ts`.
 - `pages/`: a component per page, and the add flow's parts (`SuggestedLinks`, `DraftReview`).
 - `elements.d.ts`: the custom elements' JSX types, from the packages' own element types.
 - `gigs.css`: how an app brands stufftr.
