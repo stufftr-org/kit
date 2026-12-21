@@ -14,6 +14,7 @@ import {
   generationKeys,
   type SpaceKeyProvider,
 } from './keys';
+import { countsInGeneration } from './oldGenerations';
 import { unwrapEvent, wrapEvent } from './wrap';
 
 /** One generation's rows: wrappers by their `d` tag */
@@ -99,7 +100,12 @@ export function groupStore(options: GroupStoreOptions): GroupStore {
         unwrapped.set(wrapper.id, inner.success ? inner.data : undefined);
         if (inner.success) known.add(inner.data.id);
       }
-      return unwrapped.get(wrapper.id) ?? [];
+      const event = unwrapped.get(wrapper.id);
+      // What someone removed wrote with an old generation's key after the change doesn't count
+      return event &&
+        countsInGeneration(event, keys.generation, provider.ring(), provider.members?.())
+        ? [event]
+        : [];
     });
   const events = async (): Promise<Map<string, SignedEvent>> =>
     newestVersions((await Promise.all((await openAll()).map(eventsIn))).flat());
@@ -114,7 +120,8 @@ export function groupStore(options: GroupStoreOptions): GroupStore {
 
   /**
    * Copies what older generations hold to the current one, also what a member who was offline
-   * wrote to them later. Members copying the same event write the same row.
+   * wrote to them before the change (`countsInGeneration`, #719). Members copying the same event
+   * write the same row.
    */
   const moveToCurrent = async (): Promise<void> => {
     const secret = currentSecret(provider.ring());

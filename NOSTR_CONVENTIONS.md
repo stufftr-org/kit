@@ -163,6 +163,8 @@ Version 1:
   Test vectors: `packages/local/src/private/private.test.ts`.
   Before the rename (#648) the d-tag prefix and the info started with `nostr-post/`; those keys and wrappers aren't read anymore.
 - **A page's kept value** (`space:community`, #713) is such an event: kind 30078, `["d", "stufftr:kept:<page>#<pointer>"]` with the type label `["L", "stufftr.type"]`, `["l", "kept", "stufftr.type"]` (telling it from a manifest, as for manifests and dashboards), the `-` tag, the value as JSON in `content`, signed with the generation's `kept` key (the same for every member, so there is one per page and pointer); the newest `created_at` wins.
+- **After the key changes** (a member removed: a new generation), an older generation's events count only if their authors are current members; a kept value (whose author doesn't show), or any event when an app doesn't know the members, only if its `created_at` is before the first secret of a newer generation (#719).
+  Someone removed still has the old secret, so what they write with it later is ignored, while an offline member's write from before the change is kept.
 
 ## Chat messages
 

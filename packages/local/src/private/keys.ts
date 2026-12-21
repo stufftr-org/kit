@@ -39,6 +39,11 @@ export interface SpaceKeyProvider {
   rotate: () => Promise<Result<GenerationSecret>>;
   /** Asks the others for the keys, for someone who joined later */
   request: () => Promise<Result<void>>;
+  /**
+   * The current members' public keys (hex), when the provider knows them: an older generation's
+   * events count only if their authors are among them (#719)
+   */
+  members?: () => readonly string[] | undefined;
   subscribe: (listener: () => void) => () => void;
 }
 

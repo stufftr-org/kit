@@ -143,15 +143,15 @@ describe('a group store', () => {
     expect(data(await b.query([{ kinds: [30023] }])).map((e) => e.content)).toEqual(['new']);
   });
 
-  it('moves to the new keys when they change, with what was written late to the old ones', async () => {
+  it('moves to the new keys when they change, with what was written to the old ones before', async () => {
     const shared = new Map();
     const keys = testKeys([secret(1, 'a')]);
     const store = groupStore({ name: 's', keys: keys.provider, open: memoryRows(shared) });
     data(await store.publish(sign({ content: 'before', tags: [['-']] })));
-    keys.add(secret(2, 'b'));
+    keys.add(secret(2, 'b', 200));
     const newcomer = groupStore({
       name: 'n',
-      keys: testKeys([secret(2, 'b')]).provider,
+      keys: testKeys([secret(2, 'b', 200)]).provider,
       open: memoryRows(shared),
     });
     await vi.waitFor(async () =>

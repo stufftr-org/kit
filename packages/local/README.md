@@ -285,6 +285,8 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
 - `makePublic(event, relays?)`: the author signs it again without the `-` tag and publishes it.
 - `groupStore({ name, keys, open, readonly? })`: the event store of a group.
   `keys` is a `SpaceKeyProvider`, `open` keeps the rows (`memoryRows`, or `evoluRows` below).
+  When the key changes, what older generations hold moves to the current one, except what someone removed wrote with the old key after the change ([#719](https://github.com/stufftr-org/kit/issues/719); `countsInGeneration`, `replacedAt`): an older generation's event counts only if its author is a current member (the provider's `members()`, which chat's `groupKeys` gives), and a kept value, or any event when the members aren't known, only if dated before that generation was replaced.
+  Events that don't count aren't read either.
   `size()` and `remove()` are for storage managers.
   Rows may have `synced()`: whether a relay has everything.
   `readonly` is a setting of this device: whoever has the keys could write.

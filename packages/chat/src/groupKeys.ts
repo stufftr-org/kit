@@ -205,6 +205,8 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
 
   return {
     ring,
+    // Older generations' events count only if their authors are still members (#719)
+    members,
     canRotate: isAdmin,
     rotate,
     request,

@@ -31,6 +31,7 @@ export {
   mergeRings,
   type SpaceKeyProvider,
 } from './private/keys';
+export { countsInGeneration, replacedAt } from './private/oldGenerations';
 export { isProtected } from './private/protected';
 export {
   addSpace,
