@@ -10,6 +10,13 @@
  * In view mode an empty field isn't drawn while the posts around it keep `hideEmpty` on (Q13);
  * nor a field a post around it lists in `hideFields` (Q12). Either sets the attribute `omitted`.
  * A field that fills the event's content is shown without its label, as a post's text is (#698).
+ *
+ * In its post (`fieldPost`): a plugin's input gets the post type (`.manifest`), the values around
+ * it (`.formData`), the kinds the chosen format writes (`.activeKinds`) and the author
+ * (`.pubkey`). The fields attached to a text field (`attachTo`) show as a toolbar above it (their
+ * plugins' buttons), with their completions and paste or drop handling; an attached field draws
+ * no input of its own while composing, unless its plugin has its own buttons and it has a value
+ * (the photos added) or it sits in a disclosure (`StrDisclosure`). Part `toolbar` too.
  */
 
 import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
@@ -18,14 +25,26 @@ import type { PostField } from '@stufftr/manifest/types';
 import { fitNumber, numberLimits } from '@stufftr/manifest/valueSchema';
 import { getField } from '@stufftr/plugins/fields';
 import type { RenderMode } from '@stufftr/render/components';
-import { hidesEmptyField, hidesField } from '@stufftr/render/hideEmpty';
+import { hidesEmptyField, hidesField, isEmptyValue } from '@stufftr/render/hideEmpty';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { renderEnumInput } from '../composerEnum';
-import { postsAround } from './postsAround';
+import {
+  attachedFields,
+  type FieldPost,
+  fieldPostOf,
+  framesOf,
+  hasOwnActions,
+  isAttachedField,
+  textCompleters,
+  textEventHandler,
+  toolbarActions,
+} from './fieldPost';
+import { fieldToolbar } from './fieldToolbar';
+import { FIELD_HOSTS, postsAround } from './postsAround';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
 import { renderFieldConsentOf } from './postConsent';
@@ -46,21 +65,39 @@ const shown = (value: unknown): string =>
 
 @customElement('str-field-frame')
 export class StrFieldFrame extends StrElement {
-  static override styles = [...strStyles, fieldFrameStyles];
+  static override styles = [...strStyles, ...fieldFrameStyles];
 
   @property({ attribute: false }) field?: PostField;
   @property({ attribute: false }) value: unknown;
   @property({ attribute: false }) error?: string;
   @property({ attribute: false }) mode: RenderMode = 'compose';
 
-  /** The posts around the frame, across shadow roots (the page's and the host's) */
+  /** The posts around the frame (and the forms of a group's rows), across shadow roots */
   _posts(): PostAround[] {
-    return postsAround<Element & PostAround>(this);
+    return postsAround<Element & PostAround>(this, FIELD_HOSTS);
+  }
+
+  /** An attached field while composing: drawn only with its own buttons and a value, or in a disclosure */
+  _attachedHidden(at: FieldPost | undefined): boolean {
+    const field = this.field;
+    if (!field || !at || this.mode === 'view' || !isAttachedField(field)) return false;
+    if (!at.post.fields.some((f) => f.id === field.attachTo)) return false;
+    if (this.closest('str-disclosure')) return false;
+    return !(hasOwnActions(field) && !isEmptyValue(this.value));
   }
 
   override willUpdate(): void {
     const posts = this._posts();
+    const before = this._at;
+    const at = fieldPostOf(this);
+    // The same post type while its fields stay: inputs that load from it don't load again
+    const same =
+      before &&
+      at &&
+      before.post.fields.map((f) => f.id).join('\n') === at.post.fields.map((f) => f.id).join('\n');
+    this._at = same && at ? { ...at, post: before.post } : at;
     const hidden =
+      this._attachedHidden(this._at) ||
       hidesField(
         this.mode,
         this.field?.id ?? '',
@@ -72,6 +109,18 @@ export class StrFieldFrame extends StrElement {
         posts.map((post) => post.hideEmpty)
       );
     this.toggleAttribute('omitted', hidden);
+  }
+
+  /** The post the field is in, as of the last update */
+  _at?: FieldPost;
+
+  /** A change of value: the fields around it that read the post's values draw again */
+  override updated(changed: Map<string, unknown>): void {
+    if (!changed.has('value') || changed.get('value') === undefined) return;
+    const host = postsAround(this, FIELD_HOSTS)[0];
+    if (!host) return;
+    for (const frame of framesOf(host))
+      if (frame !== this) (frame as StrFieldFrame).requestUpdate();
   }
 
   _changed(value: unknown): void {
@@ -86,13 +135,13 @@ export class StrFieldFrame extends StrElement {
       const tag = unsafeStatic(plugin.inputTagName);
       // Its `str-value-changed` bubbles out of the frame as the field's
       const uploadLater = this._posts().some((post) => post.uploadLater);
-      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater}></${tag}>`;
+      const at = this._at;
+      // The post too, for inputs that use other fields (the list field's `saveField`)
+      return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater}
+        .manifest=${at?.post} .formData=${at?.values() ?? {}} .activeKinds=${at?.activeKinds ?? []} .pubkey=${at?.pubkey}></${tag}>`;
     }
     const id = `input-${field.id}`;
-    if (field.uiPlugin === 'textarea')
-      return html`<textarea id=${id} class="str-input" part="input" .value=${live(shown(this.value))} @change=${(
-        e: Event
-      ) => this._changed((e.target as HTMLTextAreaElement).value)}></textarea>`;
+    if (field.uiPlugin === 'textarea') return this._textarea(field, id);
     switch (field.type) {
       case 'number':
         return this._number(field, id);
@@ -111,6 +160,25 @@ export class StrFieldFrame extends StrElement {
           e: Event
         ) => this._changed((e.target as HTMLInputElement).value)} />`;
     }
+  }
+
+  /** A text: with the completions and paste or drop handling of the fields attached to it */
+  _textarea(field: PostField, id: string): TemplateResult {
+    const at = this._at;
+    const completers = at ? textCompleters(at, field) : [];
+    const paste = at ? textEventHandler(at, field, 'paste') : undefined;
+    const drop = at ? textEventHandler(at, field, 'drop') : undefined;
+    if (completers.length > 0) {
+      // Loaded on first use: the element upgrades and takes the properties set before
+      void import('../composerCompletion');
+      return html`<str-completing-textarea id=${id} part="input" .value=${shown(this.value)} .completers=${completers}
+        .onInput=${(text: string) => this._changed(text)} .onPaste=${paste} .onDrop=${drop}></str-completing-textarea>`;
+    }
+    return html`<textarea id=${id} class="str-input" part="input" .value=${live(shown(this.value))}
+      @change=${(e: Event) => this._changed((e.target as HTMLTextAreaElement).value)}
+      @paste=${(e: ClipboardEvent) => paste?.(e)}
+      @drop=${(e: DragEvent) => drop?.(e)}
+      @dragover=${(e: DragEvent) => (drop ? e.preventDefault() : undefined)}></textarea>`;
   }
 
   /** A number's input: within the field's `minimum`, `maximum` and `step` */
@@ -157,22 +225,32 @@ export class StrFieldFrame extends StrElement {
     return this._posts().some((post) => post.readonlyFields?.includes(id));
   }
 
+  /** Its label; none in view mode for a post's text or a plugin that shows its own */
+  _label(field: PostField, view: boolean): TemplateResult | typeof nothing {
+    const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
+    const isText = field.mapTo.some((target) => target.target === 'content');
+    if (view && (plugin?.viewWithoutLabel || isText)) return nothing;
+    return html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}</label>`;
+  }
+
+  /** While composing: the toolbar of the fields attached to it, its input and its consent */
+  _editing(field: PostField): TemplateResult {
+    const at = this._at;
+    const attached = at ? attachedFields(at, field).map((f) => f.id) : [];
+    return html`${at ? fieldToolbar(toolbarActions(at, field)) : nothing}
+      ${this._input(field)}
+      ${renderFieldConsentOf(this, field.id, attached)}`;
+  }
+
   override render() {
     const field = this.field;
     if (!field) return nothing;
     const view = this.mode === 'view' || this._readonly(field.id);
     const description = fieldDescription(field);
-    const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
-    const isText = field.mapTo.some((target) => target.target === 'content');
-    const label =
-      view && (plugin?.viewWithoutLabel || isText)
-        ? nothing
-        : html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}</label>`;
     return html`<div class="str-field">
-      ${label}
+      ${this._label(field, view)}
       ${description && !view ? html`<span class="str-hint" part="hint">${description}</span>` : nothing}
-      ${view ? this._view(field) : this._input(field)}
-      ${view ? nothing : renderFieldConsentOf(this, field.id)}
+      ${view ? this._view(field) : this._editing(field)}
       ${this.error ? html`<span class="str-message str-error" part="error" role="alert">${this.error}</span>` : nothing}
     </div>`;
   }

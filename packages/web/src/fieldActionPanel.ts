@@ -16,7 +16,7 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { fieldActionStyles } from './fieldActionStyles';
 
-/** A field action bound to its field (composerField's toolbar) */
+/** A field action bound to its field (the field frame's toolbar, `fieldToolbar`) */
 export interface PanelFieldAction {
   icon: string;
   label: string;

@@ -1,5 +1,6 @@
 import { css } from 'lit';
 
+/** Styles of a field frame's text with suggestions (`<str-completing-textarea>`, light DOM) and its toolbar */
 export const composerStyle = css`
   /* <str-completing-textarea>: suggestions while typing, e.g. @mentions */
   .completing {
@@ -78,34 +79,15 @@ export const composerStyle = css`
     white-space: nowrap;
   }
 
-  .field-readonly {
-    opacity: 0.75;
-    pointer-events: none;
-  }
 
-  .readonly-value {
-    font-size: var(--str-text-md);
-    color: var(--str-color-on-surface-variant);
-  }
 
-  .expandable-field {
-    margin-top: 0.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
 
-  .expand-chevron {
-    font-size: var(--str-text-xs);
-    opacity: 0.7;
-  }
 
-  /* Attached plugins' buttons under a text field, e.g. Add media */
+  /* The buttons of the fields attached to a text field, e.g. Add media, above it */
   .field-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.375rem;
-    margin-top: 0.375rem;
+    gap: var(--str-space-1);
   }
 `;

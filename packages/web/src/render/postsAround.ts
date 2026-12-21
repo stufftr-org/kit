@@ -8,12 +8,21 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { postValues } from '@stufftr/posts';
 
-/** The `StrPost`s around an element (itself included), innermost first */
-export function postsAround<T extends Element = Element>(element: Element): T[] {
+/** The elements a post's fields are drawn in: `StrPost`'s and `<str-post-fields>` */
+export const FIELD_HOSTS = 'str-post-form, str-post-fields';
+
+/**
+ * The `StrPost`s around an element (itself included), innermost first; with `selector`, the
+ * elements it matches instead (`FIELD_HOSTS`: also the forms of a group's rows)
+ */
+export function postsAround<T extends Element = Element>(
+  element: Element,
+  selector = 'str-post-form'
+): T[] {
   const found: T[] = [];
   let node: Element | null = element;
   while (node) {
-    const post = node.closest('str-post-form') as T | null;
+    const post = node.closest(selector) as T | null;
     if (post) found.push(post);
     const root = (post ?? node).getRootNode();
     node = root instanceof ShadowRoot ? root.host : null;

@@ -55,11 +55,12 @@ export function renderPostConsent(post: ConsentPost): TemplateResult | typeof no
   );
 }
 
-/** At a field: its unticked before-Publish settings, and why it's off without one */
+/** At a field (and the fields attached to it): its unticked before-Publish settings, and why it's off without one */
 export function renderFieldConsentOf(
   frame: Element,
-  fieldId: string
+  fieldId: string,
+  attached: readonly string[] = []
 ): TemplateResult | typeof nothing {
   const consent = postConsent(postsAround<ConsentPost>(frame)[0]);
-  return consent ? renderFieldConsent(consent, fieldId) : nothing;
+  return consent ? renderFieldConsent(consent, fieldId, attached) : nothing;
 }

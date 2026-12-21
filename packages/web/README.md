@@ -38,7 +38,11 @@ document.body.append(el);
 - Every field is drawn in a `<str-field-frame>`: its label, description and error around the field plugin's input (compose, edit) or view, or a native input for a built-in field (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`; a list of an enum as checkboxes; a number kept within its schema's `minimum` and `maximum`, on its input's `step`).
   In view mode a field that fills the event's `content` has no label, and `StrTextarea` is shown by `<str-note-text>`.
   In view mode an empty field's frame isn't drawn while its post's `hideEmpty` is on, nor a field a post around it names in `hideFields` (attribute `omitted`); `isEmptyValue`, `hidesEmptyField` and `hidesField` (`@stufftr/render`) are those rules.
-  It takes `.field`, `.value`, `.error` and `.mode`, and fires the field's `str-value-changed`; parts `label`, `hint`, `input`, `error`.
+  In its post (the `StrPost`, or a `<str-post-fields>` form) a plugin's input also gets the post type (`.manifest`: the loader's, else one of the fields drawn in the post), the values of the fields around it (`.formData`), the kinds of the chosen format (`.activeKinds`) and the author (`.pubkey`), so inputs that use other fields work (the list field's `saveField` finds its entity type's lists).
+  The fields attached to a text field (`attachTo`) are its toolbar, above it: their plugins' buttons (media's "Add media"), with their completions while typing (`@` mentions) and their paste or drop handling.
+  While composing an attached field draws no input of its own (attribute `omitted`), unless its plugin has its own buttons and it has a value (the photos added) or it sits in a disclosure.
+  It takes `.field`, `.value`, `.error` and `.mode`, and fires the field's `str-value-changed`; parts `label`, `hint`, `input`, `toolbar`, `error`.
+- `<str-post-fields>` (a manifest's fields as a form, without publishing: presets, a post's options, a group's rows) draws each field in the same frame.
 - The root post's fields get their entry of the loader's field list as `.field` (a group's with its rows).
 - A component that is `viewOnly` (a feed, an agenda, `StrAggregate`) is drawn as nothing in compose mode.
 - A component registered as a stub is loaded before its first element is drawn.

@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 
 import type { PostField } from '@stufftr/manifest/types';
+import { registerAction, type ToolbarAction } from '@stufftr/plugins/actions';
+import { registerField } from '@stufftr/plugins/fields';
 import { afterEach, describe, expect, it } from 'vitest';
+import '../fieldsElement';
 import './fieldFrame';
 import type { StrFieldFrame } from './fieldFrame';
 
@@ -50,5 +53,110 @@ describe('<str-field-frame> number fields', () => {
     expect(input.hasAttribute('min')).toBe(false);
     type('-12.34');
     expect(values).toEqual([-12.34]);
+  });
+});
+
+describe('<str-field-frame> in its post (#691: attached fields, the post type)', () => {
+  /** An input that records what the frame gives it */
+  class RecordingInput extends HTMLElement {
+    manifest?: { fields: PostField[] };
+    formData?: Record<string, unknown>;
+  }
+  customElements.define('test-recording-input', RecordingInput);
+
+  const review: PostField = {
+    id: 'review',
+    type: 'string',
+    uiPlugin: 'textarea',
+    mapTo: [{ kind: 1, target: 'content' }],
+  };
+  const tags: PostField = {
+    id: 'tags',
+    type: 'string[]',
+    uiPlugin: 'test-tags',
+    attachTo: 'review',
+    mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
+  };
+  const lists: PostField = {
+    id: 'lists',
+    type: 'string[]',
+    uiPlugin: 'test-recording',
+    mapTo: [],
+    input: { saveField: 'venue' },
+  };
+  const venue: PostField = {
+    id: 'venue',
+    type: 'object',
+    uiPlugin: '',
+    mapTo: [],
+    input: { entityManifest: 'venue-entity-v1' },
+  };
+
+  const stops: Array<() => void> = [];
+  afterEach(() => {
+    for (const stop of stops.splice(0)) stop();
+  });
+
+  async function fieldsOf(fields: PostField[], value: Record<string, unknown> = {}) {
+    const form = document.createElement('str-post-fields');
+    form.manifest = { id: 'review', version: '1.0.0', fields } as never;
+    form.value = value;
+    document.body.append(form);
+    await form.updateComplete;
+    const frames = [
+      ...(form.shadowRoot?.querySelectorAll('str-field-frame') ?? []),
+    ] as StrFieldFrame[];
+    for (const frame of frames) frame.requestUpdate();
+    await Promise.all(frames.map((frame) => frame.updateComplete));
+    const frame = (id: string) => frames.find((f) => f.field?.id === id) as StrFieldFrame;
+    return { form, frame };
+  }
+
+  it('shows an attached field as its text’s toolbar, with no input of its own', async () => {
+    stops.push(
+      registerField({ id: 'test-tags', type: 'string[]', inputTagName: 'test-recording-input' })
+    );
+    const pressed: unknown[] = [];
+    stops.push(
+      registerAction<ToolbarAction>({
+        id: 'test-tags-add',
+        field: 'test-tags',
+        place: 'field-toolbar',
+        buttons: () => [
+          {
+            id: 'add',
+            icon: '#',
+            label: 'Add a tag',
+            onClick: (ctx) => {
+              pressed.push(ctx.targetField.id);
+            },
+          },
+        ],
+      })
+    );
+    const { frame } = await fieldsOf([review, tags]);
+    expect(frame('tags').hasAttribute('omitted')).toBe(true);
+    const button = frame('review').shadowRoot?.querySelector(
+      '.field-toolbar button'
+    ) as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Add a tag');
+    button.click();
+    expect(pressed).toEqual(['review']);
+  });
+
+  it('gives a plugin’s input the post type and the values around it (a list’s saveField)', async () => {
+    stops.push(
+      registerField({
+        id: 'test-recording',
+        type: 'string[]',
+        inputTagName: 'test-recording-input',
+      })
+    );
+    const { frame } = await fieldsOf([venue, lists], { venue: { name: 'Cross Club' } });
+    const input = frame('lists').shadowRoot?.querySelector(
+      'test-recording-input'
+    ) as RecordingInput;
+    expect(input.manifest?.fields.map((f) => f.id)).toEqual(['venue', 'lists']);
+    expect(input.formData).toMatchObject({ venue: { name: 'Cross Club' } });
   });
 });

@@ -1,7 +1,10 @@
 import { css } from 'lit';
+import { composerStyle } from '../composerStyle';
 
 /** Styles of <str-field-frame> */
-export const fieldFrameStyles = css`
+export const fieldFrameStyles = [
+  composerStyle,
+  css`
   :host {
     display: block;
   }
@@ -24,4 +27,5 @@ export const fieldFrameStyles = css`
     gap: var(--str-space-1);
     font-size: var(--str-text-sm);
   }
-`;
+`,
+];
