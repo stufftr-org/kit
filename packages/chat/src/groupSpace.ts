@@ -26,7 +26,8 @@ export function groupSpace(
 ): GroupSpace {
   const keys = groupKeys(chat, conversation);
   const store = groupStore({ name: conversation, keys, open });
-  const remove = addSpace({ id: conversation, name, store, keys });
+  // Its lasting id: the same after the group moved to another conversation (#720)
+  const remove = addSpace({ id: keys.spaceId(), name, store, keys });
   return {
     store,
     keys,

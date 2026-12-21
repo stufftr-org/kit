@@ -108,13 +108,21 @@ import { spaceRows } from '@stufftr/local/evolu';
 
 const rows = await spaceRows(['wss://free.evoluhq.com']);
 const space = groupSpace(chat, conversation.id, 'Our group', rows);
-await space.start(); // an admin makes the first keys, others ask for them
+await space.start(); // an admin (any member in a NIP-17 group) makes the first keys, others ask for them
 ```
 
 `<str-chat>` does this from its menu (see below); call it yourself for your own UI.
-Composers then offer the space as a destination, and pages run in it (`<str-dashboard>`'s `host: { space: { id: conversation.id, name: 'Our group' } }`) keep their `space:community` values there, for its members ([keepers](../local/README.md#private-spaces)).
+Composers then offer the space as a destination, and pages run in it (`<str-dashboard>`'s `host: { space: { id: space.keys.spaceId(), name: 'Our group' } }`) keep their `space:community` values there, for its members ([keepers](../local/README.md#private-spaces)).
 Keys travel in the group's own messages (`groupKeys`).
 When someone leaves, an admin's app makes new ones and moves the posts.
+
+A NIP-17 group has no admins and no group key ([#720](https://github.com/stufftr-org/kit/issues/720)): any member makes a random secret (not one derived from the members' npubs, which are public) and may change it.
+If two members change it at once, they make the same generation; every member writes with the one made first, so they end with the same key.
+The member who shared the keys last answers requests from members who joined later.
+Removing someone from a NIP-17 group makes a new conversation of the others; `space.keys.moveTo(newConversation.id)` carries the space there: the ring with a new generation, which the one who left can't read.
+The space keeps its lasting id (`keys.spaceId()`, the first conversation's), so its posts and kept values stay the same space, and older generations stay readable.
+What someone removed writes with an old key after the change is ignored ([#719](https://github.com/stufftr-org/kit/issues/719)).
+
 See [private spaces](../local/README.md#private-spaces).
 
 ## Where messages are kept

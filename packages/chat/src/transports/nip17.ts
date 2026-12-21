@@ -7,7 +7,7 @@ import { fail, ok, type Result } from '@stufftr/local';
 import { EXPIRATION_TAG } from '../disappearing';
 import { encryptedFiles } from '../files';
 import { giftWrap } from '../giftWrap';
-import { DELETION_KIND, EDIT_KIND, FILE_KIND, REACTION_KIND } from '../messages';
+import { APP_DATA_KIND, DELETION_KIND, EDIT_KIND, FILE_KIND, REACTION_KIND } from '../messages';
 import { sendTo } from '../relays';
 import type {
   ChatSigner,
@@ -19,7 +19,8 @@ import type {
 } from '../types';
 
 export const NIP17_TEXT_KIND = 14;
-const KINDS = [NIP17_TEXT_KIND, FILE_KIND, REACTION_KIND, DELETION_KIND, EDIT_KIND];
+// App data: a group space's keys and requests for them (#720), wrapped for the members like the rest
+const KINDS = [NIP17_TEXT_KIND, FILE_KIND, REACTION_KIND, DELETION_KIND, EDIT_KIND, APP_DATA_KIND];
 
 const PUBKEY = /^[0-9a-f]{64}$/;
 

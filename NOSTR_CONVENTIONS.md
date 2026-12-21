@@ -173,3 +173,6 @@ Version 1:
   Messages from before the rename have `nostr-post-type`, `nostr-post-data` and `nostr-post-reshared`, still read.
 - Messages carry `["ms", <0-999>]`, the milliseconds of their time: it orders those of the same second.
 - **Kind 78** inside a private chat is data for apps and never shown: a space's keys (`stufftr/space-keys`) and the request for them (`stufftr/space-keys-request`).
+  The keys' data is `{ secrets, members, history?, space? }`: the ring, who was in the group, since when history is shared, and the space's lasting id.
+  In a group with admins (Marmot) only admins' keys are written with; in a NIP-17 group (no admins), any member's.
+  NIP-17 groups send them gift-wrapped like any message (#720); a group with fewer members is a new conversation, and the keys sent there keep `space`.

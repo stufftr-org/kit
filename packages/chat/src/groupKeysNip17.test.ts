@@ -1,0 +1,101 @@
+import { currentSecret } from '@stufftr/local/private';
+import type { SignedEvent } from '@stufftr/signer';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createChat } from './chat';
+import { groupKeys } from './groupKeys';
+import { memoryRelays, testAccount } from './testing';
+import { nip17Transport } from './transports/nip17';
+
+const relays = vi.hoisted(() => ({ current: undefined as unknown }));
+vi.mock('./relays', () => {
+  const now = () => relays.current as ReturnType<typeof memoryRelays>;
+  return {
+    INBOX_RELAYS_KIND: 10050,
+    followRelays: (...args: Parameters<ReturnType<typeof memoryRelays>['followRelays']>) =>
+      now().followRelays(...args),
+    sendTo: (event: SignedEvent) => now().sendTo(event),
+    inboxRelays: () => now().inboxRelays(),
+    announceInbox: async () => {},
+    accountLogin: () => undefined,
+  };
+});
+
+const alena = testAccount();
+const sebastian = testAccount();
+const carol = testAccount();
+const start = (account: typeof alena) =>
+  createChat({ signer: account.signer, transports: [nip17Transport()] });
+/** Waits until the chat has the conversation's messages (it reads them as it lists) */
+const arrived = (chat: Awaited<ReturnType<typeof start>>, id: string, count = 1) =>
+  vi.waitFor(async () => {
+    await chat.list();
+    expect(chat.messages(id).length).toBeGreaterThanOrEqual(count);
+  });
+const data = <T>(result: { success: true; data: T } | { success: false; error: Error }): T => {
+  if (!result.success) throw result.error;
+  return result.data;
+};
+
+describe('group spaces of NIP-17 groups (#720)', () => {
+  beforeEach(() => {
+    relays.current = memoryRelays();
+  });
+
+  it('any member makes a random secret; the others read it', async () => {
+    const [a, s] = await Promise.all([start(alena), start(sebastian)]);
+    const group = data(await a.create('nip17', { members: [sebastian.pubkey, carol.pubkey] }));
+    const mine = groupKeys(a, group.id);
+    expect(mine.canRotate()).toBe(true);
+    const made = data(await mine.rotate());
+    await arrived(s, group.id);
+    const theirs = groupKeys(s, group.id);
+    await vi.waitFor(() => expect(theirs.ring().map((k) => k.secret)).toEqual([made.secret]));
+    expect(theirs.canRotate()).toBe(true);
+    expect(theirs.spaceId()).toBe(group.id);
+    mine.stop();
+    theirs.stop();
+  });
+
+  it('removing someone moves the space to the new conversation, with its id and older keys', async () => {
+    const [a, s] = await Promise.all([start(alena), start(sebastian)]);
+    const group = data(await a.create('nip17', { members: [sebastian.pubkey, carol.pubkey] }));
+    const old = groupKeys(a, group.id);
+    const first = data(await old.rotate());
+    // Carol removed: a group of the others is a new conversation
+    const smaller = data(await a.create('nip17', { members: [sebastian.pubkey] }));
+    const next = data(await old.moveTo(smaller.id));
+    expect(next.generation).toBe(first.generation + 1);
+    await arrived(s, smaller.id);
+    const theirs = groupKeys(s, smaller.id);
+    await vi.waitFor(() =>
+      expect(theirs.ring().map((k) => k.generation)).toEqual([next.generation, first.generation])
+    );
+    expect(theirs.spaceId()).toBe(group.id);
+    const current = currentSecret(theirs.ring());
+    expect(current.success && current.data.secret).toBe(next.secret);
+    old.stop();
+    theirs.stop();
+  });
+
+  it('two members changing the key at once end with the same one', async () => {
+    const [a, s] = await Promise.all([start(alena), start(sebastian)]);
+    const group = data(await a.create('nip17', { members: [sebastian.pubkey] }));
+    const mine = groupKeys(a, group.id);
+    data(await mine.rotate());
+    await arrived(s, group.id);
+    const theirs = groupKeys(s, group.id);
+    await vi.waitFor(() => expect(theirs.ring()).toHaveLength(1));
+    await Promise.all([mine.rotate(), theirs.rotate()]);
+    await vi.waitFor(async () => {
+      await a.list();
+      await s.list();
+      expect(mine.ring()).toHaveLength(3);
+      expect(theirs.ring()).toHaveLength(3);
+    });
+    const ours = currentSecret(mine.ring());
+    const other = currentSecret(theirs.ring());
+    expect(ours.success && other.success && ours.data.id === other.data.id).toBe(true);
+    mine.stop();
+    theirs.stop();
+  });
+});
