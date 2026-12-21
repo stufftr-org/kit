@@ -660,7 +660,7 @@ Places:
 
 ## Components
 
-`registerComponent({ id, version?, input, output, tagName, properties?, events?, slots?, scope?, viewOnly?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
+`registerComponent({ id, version?, input, output, tagName, properties?, events?, slots?, scope?, viewOnly?, takesMode?, load? })` (`@stufftr/plugins/components`): an element a [dashboard](./MANIFEST.md#dashboards) places by registry id (ADR-0010, ADR-0016, ADR-0022); each platform registers its own implementation under the same id.
 Renaming an id or an input is a breaking change.
 
 A spec names a component by its type: `Str` and the registry id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`; a field `stars` → `StrStars`, #693).
@@ -689,6 +689,7 @@ registerComponent({
 - `slots`: where its children go (`default` for `children`, others by name, as `StrSplit`'s `start` and `end`).
 - `scope`: `post` or `dashboard` for a component with its own state (`StrPost`, `StrDashboard`).
 - `viewOnly`: it shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode.
+- `takesMode`: it gets the mode it's drawn in as `mode` (`compose`, `edit`, `view`), as a post does: `StrDisclosure` shows its content open in view mode.
 - `version`: its contract's version, default 1; a breaking change raises it and registers a migration ([contracts](#contracts)).
 - A component takes an unset input back to what the element had.
   Let it load its own data.

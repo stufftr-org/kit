@@ -45,16 +45,16 @@
               ]
             },
             "children": [
-              "image",
+              "imageDisclosure",
               "title",
               "when",
               "location",
               "place",
               "link",
-              "source",
-              "participants",
+              "sourceDisclosure",
+              "participantsDisclosure",
               "description",
-              "summary",
+              "summaryDisclosure",
               "tags"
             ]
           },
@@ -201,8 +201,7 @@
                   "target": "tag",
                   "tagName": "r"
                 }
-              ],
-              "expandable": true
+              ]
             },
             "children": []
           },
@@ -224,8 +223,7 @@
                   "tagName": "p"
                 }
               ],
-              "roles": ["host", "speaker", "organizer", "performer", "participant"],
-              "expandable": true
+              "roles": ["host", "speaker", "organizer", "performer", "participant"]
             },
             "children": []
           },
@@ -265,8 +263,7 @@
                   "target": "tag",
                   "tagName": "summary"
                 }
-              ],
-              "expandable": true
+              ]
             },
             "children": []
           },
@@ -291,8 +288,7 @@
                   "tagName": "image"
                 }
               ],
-              "accept": ["image/*"],
-              "expandable": true
+              "accept": ["image/*"]
             },
             "children": []
           },
@@ -317,6 +313,34 @@
               "attachTo": "description"
             },
             "children": []
+          },
+          "sourceDisclosure": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "Source"
+            },
+            "children": ["source"]
+          },
+          "participantsDisclosure": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "Participants"
+            },
+            "children": ["participants"]
+          },
+          "summaryDisclosure": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "Summary"
+            },
+            "children": ["summary"]
+          },
+          "imageDisclosure": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "Image"
+            },
+            "children": ["image"]
           }
         }
       }

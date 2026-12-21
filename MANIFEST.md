@@ -277,7 +277,6 @@ Every field also takes:
 | `description` | What the field means and where its value comes from: help text and label tooltip |
 | `placeholder` | Example input shown in an empty input |
 | `checks`      | Where a [rule](#rules)'s error shows: `[{ "type": "rule", "args": { "name": "…" } }]` |
-| `expandable`  | `true`: a field attached to another (`attachTo`) shows as a toggle on it, not always open |
 | `sources`     | Where the value comes from, by provider: `{ "osm": "opening_hours" }` when an entity page is made from OpenStreetMap (the [venue hub](#venue-hub)); `{ "share": "text" }` or `"url"` for what's shared into the app (a share from another app, a post preset: `sharedFormData`; without one, shared text goes to `content`) |
 
 Any other prop is an option of the field's component, checked against its contract ([component props](#component-props)).
@@ -1027,6 +1026,8 @@ It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were n
 - **Removable filters** (#700): the change stays in the list, not in the page's state.
   The host app's lock (`/host/lockFilters`) wins over the manifest's `lockFilters`.
 - **Cards side by side** are a `StrGrid`: its children in responsive columns, each drawn as a card (format 2's `view.layout: "cards"`), e.g. a support page's ways to pay and links under its intro.
+- **Optional fields behind a header** are a `StrDisclosure` (`label`, `open`) around them: while composing, its header opens and closes them; in view mode they show as they are.
+  A field attached to a text (`attachTo`) inside one shows its own input there; outside one it is the text's toolbar.
 - **Tabs** are `StrTabs` with `StrTab` children (`label`, `icon`, `disabled`); each tab can have `visible` and be changed by `extends`; `selected` is the shown tab's element id.
 - **A theme editor** is a `StrThemeEditor` (`<str-theme-editor>` of `@stufftr/ui`), e.g. on a settings page: `theme` (a [theme](packages/ui/README.md#themes): `design`, `scheme`, `seeds`, `darkSeeds`, `font`, `fontSize`, `roundness`, `elevation`, `size`, `spacing`, `parts`), `presets` (`{ label, theme }`), `fonts`, `mode` (`full`, the default: everything; `compact`: a switch of auto, light, dark and the presets, with Customize opening the full editor), `apply` (`preview` or `true`: the theme on the page while the editor is, as a live preview; `page`: it stays when the editor leaves) and `hideCode` (no JSON and CSS to copy).
   Its output `theme` changes on `str-theme-change`: bind it to the page's state (`$bindState`), and keep it with [`persist`](#keeping-state-persist) (e.g. `"/theme": "space:private"`); the element's own `keep` is the app's, set on the element.

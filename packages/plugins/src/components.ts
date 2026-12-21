@@ -49,6 +49,8 @@ export interface Component {
   scope?: 'post' | 'dashboard';
   /** It shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode */
   viewOnly?: boolean;
+  /** It takes the mode it's drawn in (`mode`: compose, edit, view), as a post does (a disclosure shows its content open in view mode) */
+  takesMode?: boolean;
   load?: () => Promise<unknown>;
 }
 

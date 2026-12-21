@@ -82,6 +82,19 @@ registerComponent({
 });
 
 registerComponent({
+  id: 'str-disclosure',
+  tagName: 'str-disclosure',
+  load: () => import('@stufftr/ui/web/disclosure'),
+  // Its children behind a header that opens them, e.g. a post's optional fields (#698); in view
+  // mode its children show as they are
+  slots: ['default'],
+  input: strictInput({ label: text, open: flag }, { required: ['label'] }),
+  takesMode: true,
+  output: object({ open: flag }),
+  events: { open: 'str-toggle' },
+});
+
+registerComponent({
   id: 'str-drawer',
   tagName: 'str-drawer',
   load: () => import('@stufftr/ui/web/drawer'),

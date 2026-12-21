@@ -13,6 +13,7 @@ const pieces = {
   datePicker: () => import('./datePicker'),
   combo: () => import('./combo'),
   tree: () => import('./tree'),
+  expansionPanel: () => import('./expansionPanel'),
 };
 
 export type IgnitePiece = keyof typeof pieces;

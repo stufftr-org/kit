@@ -59,4 +59,36 @@ describe('a post’s fields in <str-render> (#691)', () => {
     }
     expect(input?._presets?.map((preset) => preset.label)).toEqual(['Want to go', 'Visited']);
   });
+
+  it('draws an attached field in a disclosure with its own input; outside one, none (#698)', async () => {
+    const el = document.createElement('str-render') as StrRender;
+    el.spec = {
+      root: 'post',
+      elements: {
+        post: { type: 'StrPost', props: {}, children: ['review', 'linksDisclosure', 'tags'] },
+        review: {
+          type: 'StrTextarea',
+          props: { label: 'Review', mapTo: [{ kind: 1, target: 'content' }] },
+        },
+        linksDisclosure: { type: 'StrDisclosure', props: { label: 'Links' }, children: ['links'] },
+        links: { type: 'StrText', props: { label: 'Links', attachTo: 'review', mapTo: [] } },
+        tags: { type: 'StrText', props: { label: 'Tags', attachTo: 'review', mapTo: [] } },
+      },
+    } as never;
+    el.host = { mode: 'compose' };
+    document.body.append(el);
+    for (let i = 0; i < 10; i++) {
+      await settle();
+      for (const frame of el.shadowRoot?.querySelectorAll('str-field-frame') ?? [])
+        await (frame as unknown as StrRender).updateComplete;
+    }
+    const frame = (id: string) =>
+      [...(el.shadowRoot?.querySelectorAll('str-field-frame') ?? [])].find(
+        (f) => (f as unknown as { field?: { id: string } }).field?.id === id
+      ) as HTMLElement;
+    expect(frame('links').closest('str-disclosure')).not.toBeNull();
+    expect(frame('links').hasAttribute('omitted')).toBe(false);
+    expect(frame('links').shadowRoot?.querySelector('input')).not.toBeNull();
+    expect(frame('tags').hasAttribute('omitted')).toBe(true);
+  });
 });

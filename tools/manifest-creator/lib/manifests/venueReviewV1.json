@@ -63,7 +63,15 @@
                 "mode": "text"
               }
             },
-            "children": ["rating", "review", "venue", "venue_lists", "photos", "refs", "tags"]
+            "children": [
+              "rating",
+              "review",
+              "venue",
+              "venue_lists",
+              "photos",
+              "refsDisclosure",
+              "tags"
+            ]
           },
           "review": {
             "type": "StrTextarea",
@@ -202,8 +210,7 @@
                 }
               ],
               "mapBehavior": "all-active",
-              "attachTo": "review",
-              "expandable": true
+              "attachTo": "review"
             },
             "children": [],
             "visible": {
@@ -233,6 +240,17 @@
               "suggestions": ["restaurant", "cafe", "bar", "park", "museum", "hotel"]
             },
             "children": []
+          },
+          "refsDisclosure": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "Links"
+            },
+            "children": ["refs"],
+            "visible": {
+              "$state": "/host/mode",
+              "neq": "view"
+            }
           }
         }
       }

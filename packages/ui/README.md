@@ -29,6 +29,7 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui/web/removable-chip` | `<str-removable-chip>`: a chip the reader can remove (a filter, a picked person, a tag, a staged file): `label`, `value`, `locked`, a `start` slot; fires `str-remove` (`{ label, value }`). |
 | `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, and `<str-tab>`: one of them (`@stufftr/ui/web/tab`). |
 | `@stufftr/ui/web/tree` | `<str-tree>`: items in a tree, one picked (Ignite UI's tree): `.items` (`{ id, label, note?, badges?, children? }`), `selected`, `label`; fires `str-select` (`{ selected }`). |
+| `@stufftr/ui/web/disclosure` | `<str-disclosure>`: content behind a header that opens and closes it (Ignite UI's expansion panel): `label`, `open`; its children are the content; fires `str-toggle` (`{ open }`). |
 | `@stufftr/ui/web/grid` | `<str-grid>`: its children side by side in responsive columns (about 16rem wide at least, one on a phone), each drawn as a card (it gives each the `str-card` class). |
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
 | `@stufftr/ui/web/combo` | `<str-combo>`: one or more options, found by typing. |
@@ -426,6 +427,20 @@ html`<str-tree label="Elements" .items=${items} selected=${id} @str-select=${pic
 - Drawn by Ignite UI's tree, with its keyboard navigation; until that has loaded, as a list of buttons.
   It has no drag-and-drop: callers offer moving an item with buttons.
 - Parts: `container`, `item`.
+
+### `<str-disclosure>` (`@stufftr/ui/web/disclosure`)
+
+```ts
+import '@stufftr/ui/web/disclosure';
+
+html`<str-disclosure label="Links"><str-field-frame …></str-field-frame></str-disclosure>`;
+```
+
+- `label`: the header; `open`: whether the content shows (reflected as an attribute); `mode="view"` shows the content as it is, without the header (a post shown, not composed).
+- Its children are the content (the default slot), e.g. optional fields of a post (`StrDisclosure`).
+- Fires `str-toggle` with `{ open }` when the user opens or closes it.
+- Drawn by Ignite UI's expansion panel, with its keyboard handling and a compact header; until that has loaded, as `<details>`.
+- Parts: `container`, `header`, `content`.
 
 ### `<str-removable-chip>` (`@stufftr/ui/web/removable-chip`)
 

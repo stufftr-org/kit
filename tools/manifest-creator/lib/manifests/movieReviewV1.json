@@ -129,8 +129,7 @@
                 }
               ],
               "attachTo": "review",
-              "accept": ["image/*"],
-              "expandable": true
+              "accept": ["image/*"]
             },
             "children": []
           }

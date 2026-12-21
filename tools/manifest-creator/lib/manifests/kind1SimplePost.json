@@ -27,7 +27,7 @@
               ],
               "linkManifest": false
             },
-            "children": ["content", "media", "refs", "mentions", "tags"]
+            "children": ["content", "media", "refsDisclosure", "mentions", "tagsDisclosure"]
           },
           "content": {
             "type": "StrTextarea",
@@ -61,8 +61,7 @@
                 }
               ],
               "attachTo": "content",
-              "accept": ["image/*", "video/*"],
-              "expandable": true
+              "accept": ["image/*", "video/*"]
             },
             "children": []
           },
@@ -78,8 +77,7 @@
                   "tagName": "r"
                 }
               ],
-              "attachTo": "content",
-              "expandable": true
+              "attachTo": "content"
             },
             "children": [],
             "visible": {
@@ -122,10 +120,27 @@
                   "tagName": "t"
                 }
               ],
-              "attachTo": "content",
-              "expandable": true
+              "attachTo": "content"
             },
             "children": []
+          },
+          "refsDisclosure": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "Links"
+            },
+            "children": ["refs"],
+            "visible": {
+              "$state": "/host/mode",
+              "neq": "view"
+            }
+          },
+          "tagsDisclosure": {
+            "type": "StrDisclosure",
+            "props": {
+              "label": "Tags"
+            },
+            "children": ["tags"]
           }
         }
       }
