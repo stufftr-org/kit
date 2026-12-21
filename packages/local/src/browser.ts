@@ -2,7 +2,7 @@
  * @stufftr/local/browser - The outbox and the device in the browser, without UI (no Lit, no
  * elements): the page's outbox and its runner, IndexedDB storage, what the connection allows, and
  * what runs in this page, and the keepers of `space:private`, `nostr` and the group spaces of
- * `space:community` (`@stufftr/ui`'s `registerKeeper`). For any UI: the `/web` elements, React, an
+ * `space:community` (`registerKeeper`). For any UI: the `/web` elements, React, an
  * app's own.
  */
 
@@ -26,7 +26,6 @@ export {
   onKeptDataChange,
 } from './browser/keptData';
 export { legacyDatabaseName, moveLegacyDatabase } from './browser/legacyDatabase';
-export { localStorageSettings } from './browser/localSettings';
 export {
   browserOutbox,
   ensureOutboxRunner,

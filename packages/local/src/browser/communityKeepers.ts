@@ -1,11 +1,12 @@
 /**
- * Registers the page's group spaces as keepers with `@stufftr/ui` (#713): a value a page keeps in
+ * Registers the page's group spaces as keepers (#713): a value a page keeps in
  * `space:community` goes to the space the host names (`/host/space`, `space:community:<id>`), one
  * row per page and pointer that every member reads (`communityKeeper`). A space opened without
  * its keys (`Space.keys`), or that the user can only read, keeps nothing.
  */
 
-import { communityTarget, registerKeeper } from '@stufftr/ui';
+import { registerKeeper } from '../keep';
+import { communityTarget } from '../keepConsent';
 import { communityKeeper, spaceKeySigner } from '../private/communityKeeper';
 import type { SpaceKeyProvider } from '../private/keys';
 import { onSpacesChange, type Space, spaces } from '../private/spaces';

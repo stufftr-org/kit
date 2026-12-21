@@ -13,12 +13,12 @@
  *   seeing new values; the values they had stay with them.
  *
  * No browser and no UI: `@stufftr/local/browser`'s `registerCommunityKeeper` registers it with
- * `@stufftr/ui` as `space:community:<space id>`.
+ * `registerKeeper` as `space:community:<space id>`.
  */
 
 import type { SignedEvent } from '@stufftr/signer';
 import { finalizeEvent } from 'nostr-tools/pure';
-import type { ValueKeeper } from '../keepers';
+import type { Keeper } from '../keep';
 import { type EventStore, fail, ok, type Result } from '../store';
 import { currentSecret, generationKey, type SpaceKeyProvider } from './keys';
 
@@ -75,7 +75,7 @@ const parse = (content: string): Result<unknown> => {
  * Keeps values in a group's space, one row per key, the newest write winning (see the module).
  * Who can read it: the group's members (`reach: 'community'`, `group` its name)
  */
-export function communityKeeper(options: CommunityKeeperOptions): ValueKeeper {
+export function communityKeeper(options: CommunityKeeperOptions): Keeper {
   const { store, sign, now = () => Math.floor(Date.now() / 1000) } = options;
   return {
     read: async (key) => {

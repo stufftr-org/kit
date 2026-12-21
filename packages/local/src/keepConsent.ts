@@ -1,13 +1,13 @@
 /**
- * @stufftr/ui - The user's say over where their values are kept (#713, Q28). The manifest proposes
+ * @stufftr/local - The user's say over where their values are kept (#713, Q28). The manifest proposes
  * a target, the app may override it, and the user has the final say: the first time a value would
  * be kept outside this device, they are asked (where it goes, who can read it) and may keep it on
  * this device instead. `local` is never asked. Their answers are kept on this device
  * (`stufftr:keep-choices`), listed by `keepChoices` and changed by `setKeepChoice` (the value
  * moves with the choice).
  *
- * The question is asked through the prompt a UI registers (`setKeepPrompt`; `@stufftr/ui/web`'s
- * `<str-keep-prompt>`). Without one, nothing leaves the device: values are kept in `local`.
+ * The question is asked through the prompt a UI registers (`setKeepPrompt`; `/web/keep`'s
+ * `ensureKeepPrompt`, a `<str-keep-prompt>`). Without one, nothing leaves the device: values are kept in `local`.
  * A target nothing keeps in here falls back (`availableKeepTarget`): `space:community` (or the
  * group space the page runs in, `space:community:<id>`, when it isn't open here) to `space:private`
  * (the user's private space when sync runs), that one and any other to this device (Q30 on #713).

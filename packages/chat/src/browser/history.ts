@@ -1,8 +1,7 @@
 /** The history of every chat on the page: call `startChatHistory` once, at app start */
 
 import type { SettingsStore } from '@stufftr/local';
-import { fail, type Result } from '@stufftr/local';
-import { localStorageSettings } from '@stufftr/local/browser';
+import { fail, localStorageSettings, type Result } from '@stufftr/local';
 import { knownPublicKey } from '@stufftr/signer';
 import type { Chat } from '../chat';
 import { type ChatHistory, chatHistory } from '../history';

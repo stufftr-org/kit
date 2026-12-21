@@ -43,6 +43,8 @@ import '@stufftr/ui/web/segmented';
 import '@stufftr/ui/web/theme-editor';
 import '@stufftr/ui/web/keep-prompt';
 import '@stufftr/ui/web/kept-data';
+// Keeping wired to the elements: the prompt, <str-kept-settings>, the theme editor's `keep`
+import '@stufftr/local/web/keep';
 // Layout and controls; the library behind them loads when one is on the page (#645)
 import '@stufftr/ui/web/combo';
 import '@stufftr/ui/web/date-picker';
@@ -75,6 +77,7 @@ export {
 export { buildEmbed, buildPage, EMBED_COMPONENTS, embedForEvent } from '@stufftr/embed';
 export { loadEmbed } from '@stufftr/embed/web';
 // Event stores and posts published later: drafts, timed posts, upload later (@stufftr/local)
+// Keeping values where the app says, with the user's say (@stufftr/local, #713)
 export {
   applyBudget,
   budgetFromQuota,
@@ -82,6 +85,7 @@ export {
   cacheStore,
   captureEvents,
   combineStorage,
+  communityTarget,
   createOutbox,
   draftItem,
   type EventStore,
@@ -91,7 +95,14 @@ export {
   isInterrupted,
   isLate,
   itemActions,
+  type KeepChoice,
+  type Keeper,
   type KeepPlan,
+  type KeepQuestion,
+  keepChoices,
+  keeperOf,
+  keepPlace,
+  localStorageSettings,
   memoryStorage,
   memoryStore,
   nextStep,
@@ -111,15 +122,30 @@ export {
   precacheOwnEvents,
   publishTo,
   type RunConditions,
+  readKept,
+  readKeptTheme,
+  readKeptValue,
   readThrough,
+  registerKeeper,
+  registerSharedSetting,
+  registerThemeSettings,
   relayStore,
   reupload,
   runRelayHealth,
   type StorageBudget,
   type StoreCapabilities,
+  setKeepChoice,
+  setKeepPrompt,
+  sharedSettings,
+  shareKept,
+  shareKeptTheme,
   signedItem,
+  themeSettings,
   waitingFor,
   withState,
+  writeKept,
+  writeKeptAll,
+  writeKeptValue,
 } from '@stufftr/local';
 export {
   browserOutbox,
@@ -127,7 +153,6 @@ export {
   ensureCommunityKeepers,
   ensureOutboxRunner,
   indexedDbStorage,
-  localStorageSettings,
   registerCommunityKeeper,
   registerNostrKeeper,
   registerOutboxJobs,
@@ -153,6 +178,7 @@ export {
   spaces,
 } from '@stufftr/local/private';
 export { DEFAULT_OUTBOX_MESSAGES, type OutboxMessages } from '@stufftr/local/web';
+export { ensureKeepPrompt } from '@stufftr/local/web/keep';
 export { aggregate } from '@stufftr/manifest/aggregate';
 export { coordinateEvents, validateFormData } from '@stufftr/manifest/coordinator';
 export {
@@ -364,50 +390,27 @@ export {
 // Design system (@stufftr/ui): tokens, primitives, themes, the app's locale and style overrides
 export {
   clearStyles,
-  communityTarget,
   designSystems,
   getLocale,
   iconSvg,
-  type KeepChoice,
-  type Keeper,
-  type KeepQuestion,
-  keepChoices,
-  keeperOf,
-  keepPlace,
   NP_ICON_VIEW_BOX,
   parseTheme,
   parseThemeJson,
   primitivesCss,
-  readKept,
-  readKeptTheme,
-  readKeptValue,
-  registerKeeper,
-  registerSharedSetting,
   registerStyles,
-  registerThemeSettings,
   resolveTokens,
   type StrTheme,
-  setKeepChoice,
-  setKeepPrompt,
   setLocale,
-  sharedSettings,
-  shareKept,
-  shareKeptTheme,
   strClass,
   strIcons,
   strPart,
   themeCss,
   themeJson,
-  themeSettings,
   tokensCss,
   uiCss,
   unstyled,
-  writeKept,
-  writeKeptAll,
-  writeKeptValue,
 } from '@stufftr/ui';
 export { installTokens } from '@stufftr/ui/web';
-export { ensureKeepPrompt } from '@stufftr/ui/web/keep-prompt';
 export { applyPageTheme, applyTheme } from '@stufftr/ui/web/theme';
 // Publishing a submitted post yourself (composer without auto-publish): plugin hooks
 // Composer text (submit button, steps, errors) for overriding via its `messages` property

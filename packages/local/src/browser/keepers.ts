@@ -1,5 +1,5 @@
 /**
- * Registers this package's keepers with `@stufftr/ui`'s registry (`registerKeeper`), so a
+ * Registers this package's keepers (`registerKeeper`), so a
  * component that keeps something (`<str-theme-editor keep="nostr">`) finds them by name:
  * `space:private` (a settings store; `startEvolustrSync()` registers its own) and `nostr` (the
  * settings all the user's apps share, evolustr's settings event, with the page's signer and the
@@ -14,9 +14,10 @@ import {
   type SignedEvent,
   signEvent,
 } from '@stufftr/signer';
-import { isSharedSetting, registerKeeper } from '@stufftr/ui';
+import { registerKeeper } from '../keep';
 import { type NostrKeeperOptions, nostrKeeper, settingsKeeper } from '../keepers';
 import type { SettingsStore } from '../settings';
+import { isSharedSetting } from '../sharedSettings';
 
 /** The target of the user's private space */
 export const PRIVATE_SPACE_KEEPER = 'space:private';
@@ -67,7 +68,7 @@ export const pageNostrKeeperOptions = (): NostrKeeperOptions => ({
 /**
  * Keeps values on Nostr as `nostr`: the settings all the user's apps share (evolustr's settings
  * event, encrypted to themselves). Default the page's signer (NIP-07) and relays; any signer (a
- * bunker's account) with `options`. Writes only keys a component registered with `@stufftr/ui`
+ * bunker's account) with `options`. Writes only keys a component registered
  * (`isSharedSetting`, always: an `allowed` in `options` is replaced). Returns the function that
  * takes it out again
  */

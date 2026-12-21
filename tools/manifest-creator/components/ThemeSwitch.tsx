@@ -6,14 +6,8 @@
  * the page), puts it on the page and keeps it in this browser (`keep="local"`).
  */
 
-import {
-  type ColorScheme,
-  LOCAL_KEEP_PREFIX,
-  LOCAL_KEEPER,
-  parseColorScheme,
-  readKept,
-  type StrTheme,
-} from '@stufftr/ui';
+import { LOCAL_KEEP_PREFIX, LOCAL_KEEPER, readKept } from '@stufftr/local';
+import { type ColorScheme, parseColorScheme, type StrTheme } from '@stufftr/ui';
 import { useDefined } from '../lib/useDefined';
 
 /** The key the creator's theme is kept under */
@@ -47,7 +41,9 @@ export async function keptColorScheme(): Promise<ColorScheme> {
   return parseColorScheme(scheme ?? DEFAULT_THEME.scheme);
 }
 
-const loadThemeEditor = () => import('@stufftr/ui/web/theme-editor');
+// The editor, and the keeping that makes its `keep` save (the theme kept in this browser)
+const loadThemeEditor = () =>
+  Promise.all([import('@stufftr/ui/web/theme-editor'), import('@stufftr/local/web/keep')]);
 
 export function ThemeSwitch({
   theme,

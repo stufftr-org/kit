@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { localStorageSettings, moveLocalSettings } from './localSettings';
+import { localStorageSettings, moveLocalSettings } from './storageSettings';
 
 /** localStorage in memory: its keys are the object's own, as in a browser */
 const memoryStorage = (): Storage => {

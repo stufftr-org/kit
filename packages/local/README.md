@@ -135,16 +135,77 @@ The synced side is any store (`/evolustr`: an Evolu database through evolustr).
   `DEFAULT_SYNC_PARTS` is drafts only.
   `syncRules(parts, choices, localOnly?)` gives the item and setting rules from the parts on (without the settings kept on this device); `partList(parts, choices)`, `isPartOn`, `secretLabel(parts, name)` (a secret's label, also for one named like a secret).
 - `SettingsStore` (`get`, `all`, `set`, `remove`, `subscribe`), `memorySettings()`, and `splitSettings(local, synced, syncs)`: settings the app names (`syncs(name)`) go to the synced store, the others stay local.
+- `localStorageSettings(prefix = 'stufftr:setting:', storage?)`: a `SettingsStore` in this browser's `localStorage` (or `storage`, a `KeepStorage`), each value as JSON; without storage the values last for the page; works without a browser.
+  `moveLocalSettings(from, to, move)` moves the settings `move` names from one prefix to another, once.
   A Nostr secret key never syncs: `set` fails for a value holding `nsec1…` or `ncryptsec1…` (`isSafeSetting`; the signer keeps it).
   Settings named like a key, token or password (`looksSecret`) sync, encrypted, and count as secrets.
 
+## Keeping values
+
+Where a value is kept (a reader's theme, a dashboard's state, #713) is proposed by the manifest (`persist`, see [MANIFEST.md](../../MANIFEST.md)) or chosen by the app, by a target's name; a component that keeps something only names it.
+The user has the final say: nothing leaves this device before they agreed.
+Framework-free, in the main entry (#691: moved from `@stufftr/ui`, whose elements take plain data and are wired by [`/web/keep`](#webkeep)).
+Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
+
+```ts
+import { readKept, registerKeeper, writeKept } from '@stufftr/local';
+
+await writeKept('local', 'theme', { scheme: 'dark' }); // { success: true, data: undefined }
+const kept = await readKept('local', 'theme'); // { success: true, data: { scheme: 'dark' } }
+
+// An app's own place: anything with read and write by key
+registerKeeper('my-server', {
+  read: async (key) => ({ success: true, data: await myApi.get(key) }),
+  write: async (key, value) => ({ success: true, data: await myApi.put(key, value) }),
+});
+```
+
+- A keeper is `{ read(key), write(key, value) }`, async, with results (`Result`: `{ success, data }` or `{ success: false, error }`); values are JSON.
+  Optional: `writeAll(values)` (several keys in one write, e.g. one signed event; `writeKeptAll(target, values)` uses it, else one `write` each), `explicit` (written only on the user's explicit action, e.g. "Use for all apps": each write may sign, encrypt and prompt), `shared` (its keys are the settings all the user's apps share: evolustr's `theme`, `language`, `fontScale`, `density`, …, and new keys as `x-<vendor>-<name>`), `reach` (who can read it, `KeepReach`), `group` (a community's name, for the question: "Members of <group> will see this").
+  `readKept` and `writeKept` fail as a result when no keeper has the target, or when it throws.
+- `local`: built in, this device's `localStorage`, each value as JSON under `stufftr:kept:<key>` (`LOCAL_KEEP_PREFIX`): a `settingsKeeper` over `localStorageSettings`, the one store for settings and values on this device (`localKeeper(storage?, prefix?)` makes another); without storage they last for the page.
+- `space:private` and `nostr`: `startEvolustrSync()` registers `space:private`, `registerNostrKeeper()` of [`/browser`](#browser) `nostr`.
+- `space:community:<id>` (`communityTarget(id)`; `COMMUNITY_KEEPER` is `space:community`): the group space a page runs in, one target per space, which `/browser` registers for each group space the page opens with its keys (`ensureCommunityKeepers()`), with the group's name as `group`.
+  `@stufftr/render` turns a page's `space:community` into the one its host names (`/host/space`).
+  `nostr` is the settings all the user's apps share (evolustr's settings event): any app they let decrypt reads it, so it is for harmless preferences only, never for anything private; it is `explicit` and `shared`.
+  It is never written with a page's values (Q30 on #713): `writeKeptValue` keeps those on this device, and only `shareKept` (a component's own button) writes there, with keys a component registered (see below).
+- Shared settings (`sharedSettings`, Q31 on #713): any app the user lets decrypt reads them, so only keys a component registered are written there, each with a short description of what it holds: `registerSharedSetting(key, description)` (returns the function that takes it out), `isSharedSetting(key)`, `sharedSettingOf(key)`, `sharedSettings()`.
+  Today the theme editor's `theme` and `x-stufftr-theme` (`registerThemeSettings(messages?)`, called when `/web/keep` loads; an app sharing a theme with its own UI calls it once; descriptions in `DEFAULT_THEME_KEEP_MESSAGES`).
+  `shareKept` refuses any other key, and `/browser`'s Nostr keeper does too (it checks `isSharedSetting`).
+- A target with no keeper here falls back (`availableKeepTarget(target)`, the table `KEEP_FALLBACKS`): `space:community` (the page runs where there's no community) and `space:community:<id>` (that space isn't open here) to `space:private` when it has a keeper (`startEvolustrSync()`'s, on this device until sync is active), then to this device; any other target to this device.
+  `writeKeptValue`, `readKeptValue`, `keepPlace` and `knownKeepPlace` resolve it first, so the user is asked about where the value really goes.
+- `registerKeeper(target, keeper)` replaces the target's keeper and returns the function that takes it out; `keeperOf`, `keeperTargets`, `onKeepersChange(listener)`.
+
+### The user's say (`keepConsent`)
+
+Components keep values through the user's choices, not with `writeKept` directly:
+
+```ts
+import { readKeptValue, writeKeptValue } from '@stufftr/local';
+
+// Asked the first time (through the registered prompt); resolves to where it went
+await writeKeptValue('space:private', 'genres#/genre', 'jazz', { label: 'Genres: genre' }); // { success: true, data: 'space:private' } or 'local'
+await readKeptValue('space:private', 'genres#/genre');
+```
+
+- `writeKeptValue(target, key, value, { label?, explicit? })`: `local` at once; another target the first time asks the user (`keepPlace`) where it goes and who can read it (`KeepReach`: `devices`, only them on their devices; `community`, the members of the keeper's `group`, named in the question; `apps`, any app they let decrypt; `app`, the app's own handler), and they may keep it on this device instead.
+  Their answer is kept on this device (`stufftr:keep-choices`) and holds for that key and target; a question closed without an answer (`<str-keep-prompt>` closed with Close or Escape) keeps the value on this device for the page and is asked again later.
+  An `explicit` target is written only with `explicit: true`; otherwise the value stays on this device.
+  A `shared` target (the settings all the user's apps share) is never written here, not even with `explicit`.
+  Without a keeper for the target, or without a prompt (`setKeepPrompt`), the value stays on this device: nothing leaves it unannounced.
+- `readKeptValue(target, key)`: from where the user keeps it, never asking: an explicit target's copy on this device first, then the target; another target first, then this device (kept here before they agreed).
+- `shareKept(target, key, values, { label? })`: "Use for all apps", the user's action that writes `values` in one go to an explicit target after they agreed; to a `shared` one only registered keys (`isSharedSetting`), else it fails as a result before the user is asked, with nothing written; the question then carries the keys' descriptions (`settings`).
+- `keepChoices()`, `keepChoiceOf(key)`, `onKeepChoicesChange(listener)`: the user's choices (`{ key, target, keep: 'target' | 'device', label?, group?, at }`); `setKeepChoice(key, keep)` changes one and moves the value with it (an explicit target gets it on the next "Use for all apps"); `clearKeepChoices()`.
+- `setKeepPrompt(prompt)` registers the UI that asks (`/web/keep`'s `ensureKeepPrompt()` does, with a `<str-keep-prompt>`); `askKeep(question)`, `hasKeepPrompt()`.
+  A question is `{ kind: 'consent', key, target, reach, label?, settings? }` (`settings`: the shared settings "Use for all apps" writes, `{ key, description }[]`), or `{ kind: 'move', target, reach, count }` when values kept on this device could move (sync became active); the answer `'target'`, `'device'` or undefined.
+- A theme (`themeKeep`), as JSON (`KeptTheme`: `@stufftr/ui`'s `StrTheme`, parsed by the caller): `readKeptTheme(target, key)` and `shareKeptTheme(target, key, theme)`; in shared settings it is two keys, the standard `theme` (`light`, `dark`, `system`; `auto` is `system`) and the full theme as `x-stufftr-theme` (`themeSettings(theme)`, `themeFromSettings(full, scheme)`), read from the full one first.
+
 ## Keepers
 
-Where `@stufftr/ui`'s components keep a value (`<str-theme-editor keep="…">`, a dashboard's `persist` but never in `nostr`, [#713](https://github.com/stufftr-org/kit/issues/713)) is a target name with a keeper, `{ read(key), write(key, value) }`, async, returning a `Result` (`ValueKeeper`, the shape of `@stufftr/ui`'s `Keeper`).
-This package makes the ones it can reach; `/browser` registers them (`@stufftr/ui`'s `registerKeeper`), so the main entry stays free of `@stufftr/ui`.
+Where components keep a value (`@stufftr/ui`'s `<str-theme-editor keep="…">`, a dashboard's `persist` but never in `nostr`, [#713](https://github.com/stufftr-org/kit/issues/713)) is a target name with a keeper (`Keeper`, [above](#keeping-values)).
+This package makes the ones it can reach; `/browser` registers them (`registerKeeper`).
 The keeper of a group space (`space:community`) is in [`/private`](#private-spaces).
-Components write through the user's choices (`@stufftr/ui`'s `writeKeptValue`): nothing goes to either before the user agreed.
-Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
+Components write through the user's choices (`writeKeptValue`): nothing goes to either before the user agreed.
 
 - `settingsKeeper(store, prefix = '')`: each key the setting `prefix + key` of a `SettingsStore`, the value as JSON (`reach: 'devices'`).
   Over `startEvolustrSync()`'s `settings` (prefix `kept:`, `KEPT_SETTING_PREFIX`) it is the user's private space (`space:private`): on this device while sync isn't active, synced between their devices while it is and the part "Kept settings" is on (see [`/evolustr`](#evolustr)).
@@ -179,7 +240,7 @@ They load only when the user turns sync on.
   - `appSchema`: the app's own Evolu tables, so an app that keeps its data in evolustr has one database with the sync tables (`localSyncSchema`: `strOutboxItem`, `strSetting`).
   - `keepSettings` (default true): registers `settings` as the `space:private` [keeper](#keepers), each value the setting `kept:<key>`, with the built-in part "Kept settings" (`KEPT_SYNC_PART` `kept`, label `keptLabel` or `KEPT_SYNC_LABEL`; `keptSyncPart`, `withKeptPart`, `isKeptSetting`), on by default and listed in `<str-post-sync>` so the user can turn it off.
     While sync isn't active, kept settings stay on this device.
-    When it becomes active and some wait here, the user is asked once (`@stufftr/ui`'s `askKeep`, a `move` question, shown by `<str-keep-prompt>`) whether they move to the private space: yes turns the part on, "Only on this device" off (remembered, changeable in the sync settings); without an answer they stay here for the page and the question comes again next time.
+    When it becomes active and some wait here, the user is asked once (`askKeep`, a `move` question, shown by `<str-keep-prompt>`) whether they move to the private space: yes turns the part on, "Only on this device" off (remembered, changeable in the sync settings); without an answer they stay here for the page and the question comes again next time.
     `false`: no keeper is registered (the app may register its own, `registerSettingsKeeper`) and there is no such part.
   - The signer is the user's NIP-07 one by default; `signer`, `relays`, `cache` and `evolu` (Evolu's config, e.g. `transports`) are for other signers (NIP-46) and tests.
 
@@ -326,7 +387,6 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   `connectionConditions()`: `{ wifi }` from the Network Information API: true on wifi or ethernet, false on mobile data or with data saving on, unknown elsewhere (Safari, Firefox, desktop Chrome).
   Items with `wifiOnly` then wait for "Upload now".
 - `deviceId()`: this browser as one of the user's devices (random, in localStorage); `notifyOutboxChanged()` fires `OUTBOX_CHANGED_EVENT`.
-  `localStorageSettings(prefix?)`: a `SettingsStore` in this browser.
 - `waitingCount()`: how many of the user's posts and drafts wait on this device.
 - `moveLegacyDatabase(name)`: moves the database `name` had before the rename (`nostr-post-outbox` for `stufftr-outbox`, `legacyDatabaseName(name)`) to `name`, once per page; await it before opening `name`.
   The outbox, the offline cache and the chats' databases do.
@@ -337,10 +397,10 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   `keptData()`, `onKeptDataChange(listener)`.
   `indexedDbUsage(prefixes, counted?)`: the records and about the size of the IndexedDB databases whose name starts with one of `prefixes` (with `counted`, only those object stores' records are counted).
 - `storageEstimate()`: how much this site stores here, and how much it may.
-- [Keepers](#keepers) in `@stufftr/ui`'s registry: `registerSettingsKeeper(store, target = 'space:private', prefix = '')` (`startEvolustrSync()` registers its `settings` so, with the prefix `kept:`), `registerNostrKeeper(options?, target = 'nostr')` (evolustr's shared settings; default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`; it always writes only keys registered with `@stufftr/ui`'s `registerSharedSetting`, passing `isSharedSetting` as `allowed`).
+- [Keepers](#keepers) in the registry (`registerKeeper`): `registerSettingsKeeper(store, target = 'space:private', prefix = '')` (`startEvolustrSync()` registers its `settings` so, with the prefix `kept:`), `registerNostrKeeper(options?, target = 'nostr')` (evolustr's shared settings; default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`; it always writes only keys registered with `registerSharedSetting`, passing `isSharedSetting` as `allowed`).
   Each returns the function that takes it out again.
   `PRIVATE_SPACE_KEEPER`, `NOSTR_KEEPER`: the targets' names.
-- `ensureCommunityKeepers()`: registers a `communityKeeper` as `space:community:<id>` (`@stufftr/ui`'s `communityTarget`) for every group space the page opens with its keys (`addSpace`), not read-only, as they come and go, named by the space's `name`; once per page (`@stufftr/web`'s keeping calls it).
+- `ensureCommunityKeepers()`: registers a `communityKeeper` as `space:community:<id>` (`communityTarget`) for every group space the page opens with its keys (`addSpace`), not read-only, as they come and go, named by the space's `name`; once per page (`@stufftr/web`'s keeping calls it).
   `registerCommunityKeeper(space)` registers one space's yourself and returns the function that takes it out.
 
 ## `/web`
@@ -365,10 +425,21 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 - `<str-post-sync>` (`@stufftr/local/web/sync`): syncing drafts and settings between the user's devices.
   Give it `.sync` from `startEvolustrSync()`.
   It shows where sync is and asks what evolustr needs: "Turn sync on", the first-time confirmation on a device, Unlock (signer, passkey, or the recovery phrase it asks for), the choices when the vault on the relays changed or wasn't found (how many relays answered; "Try again", first when a relay didn't answer; restore this device's copy, use the relays' version, recovery phrase, start over: starting over only after a warning of what it leaves behind is confirmed), "Turn sync off on this device", and, when the app has more than one part (or one is off), "What syncs" with a checkbox per part ("Kept settings" among them).
-  It adds a `<str-keep-prompt>` (`@stufftr/ui`) to the page when there is none, for the question whether kept settings move when sync becomes active.
+  It makes sure the page has a keep prompt (`ensureKeepPrompt` of [`/web/keep`](#webkeep)), for the question whether kept settings move when sync becomes active.
   Secret settings (API keys, passwords) are listed under "Keys and passwords" with what syncing them means (in strict mode only the user can read them; otherwise anything with their signer could), each with "This device" / "All devices".
   Properties: `sync`, `messages` (`DEFAULT_SYNC_MESSAGES`).
   Parts: `container`, `title`, `label`, `input`, `hint`, `error`, `actions`, `button`, `primary`.
+
+## `/web/keep`
+
+Keeping wired to `@stufftr/ui`'s elements, which take plain data and fire events (#691).
+Loading it connects the theme editor's keeping (`setThemeKeeping`: `<str-theme-editor keep>` reads back, writes and shares through the user's choices, the theme parsed with `parseTheme`) and registers the theme's shared settings (`registerThemeSettings`).
+
+- `ensureKeepPrompt()`: the page's prompt (`setKeepPrompt`), shown in a `<str-keep-prompt>` one question at a time: the one on the page, else one added to `document.body`; a prompt the app registered itself stays.
+  `<str-dashboard>`'s keeping, the theme editor's and `<str-post-sync>` call it.
+  `keepPromptIn(element)` makes a given `<str-keep-prompt>` the prompt and returns the function that takes it out.
+- `<str-kept-settings>`: `<str-kept-data>` with the user's choices (`keepChoices`, as `keptDataItem(choice)`), following their changes; a switch moves the value (`setKeepChoice`) and shows why it failed.
+  Property: `messages` (`KeptDataMessages`); parts as `<str-kept-data>`'s.
 
 ## `/web/relay-health` and `/web/storage`
 

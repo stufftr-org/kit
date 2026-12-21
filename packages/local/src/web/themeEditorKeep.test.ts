@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
+
+import type { StrTheme } from '@stufftr/ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@stufftr/ui/web/theme-editor';
+import { type StrThemeEditor, THEME_KEEP_DELAY_MS } from '@stufftr/ui/web/theme-editor';
 import { type Keeper, registerKeeper } from '../keep';
 import { clearKeepChoices, setKeepPrompt } from '../keepConsent';
-import type { StrTheme } from '../theme';
-import './themeEditor';
-import { type StrThemeEditor, THEME_KEEP_DELAY_MS } from './themeEditor';
+import './keep';
 
 const stops: (() => void)[] = [];
 // The user agrees whenever asked (`keepConsent.test.ts` asks otherwise)

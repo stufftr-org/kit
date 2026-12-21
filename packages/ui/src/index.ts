@@ -12,56 +12,6 @@ export {
   isDarkScheme,
   parseColorScheme,
 } from './colorScheme';
-export {
-  type Keeper,
-  type KeepReach,
-  type KeepResult,
-  type KeepStorage,
-  keeperOf,
-  keeperTargets,
-  LOCAL_KEEP_PREFIX,
-  LOCAL_KEEPER,
-  localKeeper,
-  onKeepersChange,
-  readKept,
-  registerKeeper,
-  writeKept,
-  writeKeptAll,
-} from './keep';
-export {
-  askKeep,
-  availableKeepTarget,
-  COMMUNITY_KEEPER,
-  clearKeepChoices,
-  communityTarget,
-  hasKeepPrompt,
-  KEEP_CHOICES_KEY,
-  KEEP_FALLBACKS,
-  type KeepAnswer,
-  type KeepChoice,
-  type KeepConsentQuestion,
-  type KeepMoveQuestion,
-  type KeepPrompt,
-  type KeepQuestion,
-  keepChoiceOf,
-  keepChoices,
-  keepPlace,
-  keepReach,
-  knownKeepPlace,
-  onKeepChoicesChange,
-  readKeptValue,
-  setKeepChoice,
-  setKeepPrompt,
-  shareKept,
-  writeKeptValue,
-} from './keepConsent';
-export {
-  isSharedSetting,
-  registerSharedSetting,
-  type SharedSetting,
-  sharedSettingOf,
-  sharedSettings,
-} from './sharedSettings';
 export { iconSvg, NP_ICON_VIEW_BOX, type StrIconName, strIcons } from './icons';
 export { strClass, strExportParts, strModifier, type StrPart, strPart } from './names';
 export { getLocale, onLocaleChange, setLocale } from './locale';
@@ -119,16 +69,6 @@ export {
   themeIndex,
   themeJson,
 } from './themeEdit';
-export {
-  readKeptTheme,
-  registerThemeSettings,
-  SHARED_SCHEME_KEY,
-  SHARED_THEME_KEY,
-  shareKeptTheme,
-  themeFromSettings,
-  themeSettings,
-} from './themeKeep';
-export { DEFAULT_THEME_KEEP_MESSAGES, type ThemeKeepMessages } from './themeKeepMessages';
 export {
   type AccentRole,
   accentRoles,

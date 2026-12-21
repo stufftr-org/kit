@@ -39,10 +39,11 @@ describe('keeping values', () => {
     expect(await keeper.read('theme')).toEqual({ success: true, data: { scheme: 'dark' } });
   });
 
-  it('local without storage reads nothing and fails to write', async () => {
+  it('local without storage keeps values for the page (the settings store, #691)', async () => {
     const keeper = localKeeper(() => undefined);
     expect(await keeper.read('theme')).toEqual({ success: true, data: undefined });
-    expect((await keeper.write('theme', 1)).success).toBe(false);
+    expect((await keeper.write('theme', 1)).success).toBe(true);
+    expect(await keeper.read('theme')).toEqual({ success: true, data: 1 });
   });
 
   it('local fails on broken JSON, as a result', async () => {

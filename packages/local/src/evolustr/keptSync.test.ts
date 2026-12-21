@@ -1,14 +1,8 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto';
-import {
-  clearKeepChoices,
-  type KeepQuestion,
-  keeperOf,
-  registerKeeper,
-  setKeepPrompt,
-  writeKept,
-} from '@stufftr/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { keeperOf, registerKeeper, writeKept } from '../keep';
+import { clearKeepChoices, type KeepQuestion, setKeepPrompt } from '../keepConsent';
 import { memorySettings } from '../settings';
 
 /** The synced side: the settings in the user's Evolu database */

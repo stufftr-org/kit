@@ -1,11 +1,11 @@
 /**
- * @stufftr/ui - The settings a component may write to the settings all the user's apps share
+ * @stufftr/local - The settings a component may write to the settings all the user's apps share
  * (`Keeper.shared`: evolustr's settings event, the `nostr` target; Q31 on #713). Any app the user
  * lets decrypt reads that event, so only harmless preferences belong there: a component registers
  * each key it writes with a short description of what it holds (a list someone looked at, not a
  * key's shape), and a key that isn't registered is refused (`shareKept`, and the Nostr keeper of
- * `@stufftr/local/browser`, which checks `isSharedSetting`). Today the theme editor's `theme` and
- * `x-stufftr-theme` (`registerThemeSettings`). Framework-free module state.
+ * `/browser`, which checks `isSharedSetting`). Today the theme's `theme` and `x-stufftr-theme`
+ * (`registerThemeSettings`). Framework-free module state.
  */
 
 /** A key a component writes to the shared settings, and what it holds (for the user) */

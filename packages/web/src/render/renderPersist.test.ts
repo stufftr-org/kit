@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 
-import type { RenderComponent } from '@stufftr/render/components';
-import type { Spec } from '@stufftr/render/specTypes';
 import {
   clearKeepChoices,
   type Keeper,
   readKept,
   registerKeeper,
   setKeepPrompt,
-} from '@stufftr/ui';
+} from '@stufftr/local';
+import type { RenderComponent } from '@stufftr/render/components';
+import type { Spec } from '@stufftr/render/specTypes';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './dashboardElement';
 import './renderElement';

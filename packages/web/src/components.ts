@@ -195,7 +195,9 @@ const theme = {
 registerComponent({
   id: 'str-theme-editor',
   tagName: 'str-theme-editor',
-  load: () => import('@stufftr/ui/web/theme-editor'),
+  // The editor, and the keeping its `keep` saves through (#691)
+  load: () =>
+    Promise.all([import('@stufftr/ui/web/theme-editor'), import('@stufftr/local/web/keep')]),
   // E.g. on a settings page: the theme it edits goes to the page's state, the page keeps it
   input: strictInput({
     theme,

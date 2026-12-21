@@ -1,20 +1,25 @@
 /**
- * @stufftr/ui - Keeping a value where the app says: on this device, in the user's synced space, on
- * Nostr, … (#713). A target (`local`, `space:private`, `nostr`, an app's own name) is a keeper,
- * `{ read, write }` by key, registered by whoever can reach that place: `local` (this browser's
- * storage) is built in; packages above `@stufftr/ui` register the others (`@stufftr/local/browser`
- * registers `space:private`, `nostr` and each group space as `space:community:<id>`). Components that keep something (`<str-theme-editor>`'s
- * `keep`) only name the target; the app or the manifest picks it, and the user has the final say
- * (`keepConsent`: nothing is kept outside this device before they agreed).
+ * @stufftr/local - Keeping a value where the app says: on this device, in the user's synced space,
+ * on Nostr, … (#713). A target (`local`, `space:private`, `nostr`, an app's own name) is a keeper,
+ * `{ read, write }` by key, registered by whoever can reach that place: `local` (this device's
+ * storage, `localStorageSettings`) is built in; `/browser` registers `space:private`, `nostr` and
+ * each group space as `space:community:<id>`. Components that keep something (`@stufftr/ui`'s
+ * `<str-theme-editor keep>`, wired by `/web/keep`) only name the target; the app or the manifest
+ * picks it, and the user has the final say (`keepConsent`: nothing is kept outside this device
+ * before they agreed).
  *
  * Framework-free bookkeeping. Expected failures (no keeper, storage refused, signer missing) are
  * results, never throws.
  */
 
-/** An outcome that may fail; the same shape as `@stufftr/core`'s `Result` */
-export type KeepResult<T> =
-  | { readonly success: true; readonly data: T }
-  | { readonly success: false; readonly error: Error };
+import { settingsKeeper } from './keepers';
+import { type KeepStorage, localStorageSettings } from './storageSettings';
+import type { Result } from './store';
+
+export type { KeepStorage } from './storageSettings';
+
+/** An outcome that may fail (`Result`) */
+export type KeepResult<T> = Result<T>;
 
 /**
  * Who can read what a target keeps, as the user is told before anything goes there:
@@ -64,12 +69,6 @@ export const failed = (error: unknown): KeepResult<never> => ({
   error: error instanceof Error ? error : new Error(String(error)),
 });
 
-/** The storage `localKeeper` uses; `localStorage` fits */
-export interface KeepStorage {
-  getItem: (key: string) => string | null;
-  setItem: (key: string, value: string) => void;
-}
-
 /** The JSON value under `key` in `storage` (`undefined`: none, or no storage) */
 export function readStored(
   storage: () => KeepStorage | undefined,
@@ -101,16 +100,13 @@ export function writeStored(
 
 /**
  * A keeper over `storage` (default this browser's `localStorage`), each value as JSON under
- * `prefix + key`. Without storage (a server, storage refused) it reads nothing and writing fails.
+ * `prefix + key` (`localStorageSettings`): without storage, values last for the page
  */
 export function localKeeper(
-  storage: () => KeepStorage | undefined = () => globalThis.localStorage,
+  storage?: () => KeepStorage | undefined,
   prefix = LOCAL_KEEP_PREFIX
 ): Keeper {
-  return {
-    read: async (key) => readStored(storage, prefix + key),
-    write: async (key, value) => writeStored(storage, prefix + key, value),
-  };
+  return { ...settingsKeeper(localStorageSettings(prefix, storage)), reach: 'device' };
 }
 
 const keepers = new Map<string, Keeper>();

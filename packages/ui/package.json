@@ -122,6 +122,10 @@
       "types": "./dist/web/themeEditor.d.ts",
       "import": "./dist/web/themeEditor.js"
     },
+    "./web/theme-keeping": {
+      "types": "./dist/web/themeKeeping.d.ts",
+      "import": "./dist/web/themeKeeping.js"
+    },
     "./web/keep-prompt": {
       "types": "./dist/web/keepPrompt.d.ts",
       "import": "./dist/web/keepPrompt.js"

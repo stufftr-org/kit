@@ -8,7 +8,7 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 
 | Entry | Contents |
 |---|---|
-| `@stufftr/ui` | Tokens as data and as CSS, the primitives as CSS, class and part names, the style overrides registry, color scheme choice, where a panel opens beside its button (`placePanel`), [keeping values](#keeping-values) (`registerKeeper`, `readKept`, `writeKept`; `local` built in) and the user's say over where (`writeKeptValue`, `keepChoices`, `setKeepPrompt`). No Lit, React or DOM. |
+| `@stufftr/ui` | Tokens as data and as CSS, the primitives as CSS, class and part names, the style overrides registry, color scheme choice, where a panel opens beside its button (`placePanel`). No Lit, React or DOM. Keeping values and the user's say over where are `@stufftr/local`'s ([keepers](../local/README.md#keepers)). |
 | `@stufftr/ui/web` | Lit styles for shadow DOM (`strStyles`), `StrElement` (the components' base class), `installTokens`, `followColorScheme`, `setSignerColorScheme`. |
 | `@stufftr/ui/web/dialog` | `<str-dialog>`: a modal dialog with a title, Close and its content. |
 | `@stufftr/ui/web/confirm-dialog` | `<str-confirm-dialog>`: asks before an action: a message, Cancel and the primary action (`variant="danger"`); fires `str-confirm` and `str-cancel`. |
@@ -34,9 +34,10 @@ The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `comb
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
 | `@stufftr/ui/web/combo` | `<str-combo>`: one or more options, found by typing. |
 | `@stufftr/ui/web/theme` | `applyTheme(theme, target?)`: a [theme](#themes) on the page or a part of it; `applyPageTheme(theme)`: the page's theme, one at a time. |
-| `@stufftr/ui/web/theme-editor` | `<str-theme-editor>`: edits a [theme](#themes), copies it as JSON and CSS; `mode="compact"` is a light/dark/presets switch with Customize; `apply` puts it on the page (`preview` or `page`), `keep` keeps it; fires `str-theme-change` (`{ theme }`). |
-| `@stufftr/ui/web/keep-prompt` | `<str-keep-prompt>`: asks the user before a value first leaves this device (where it goes, who can read it); `ensureKeepPrompt()`. |
-| `@stufftr/ui/web/kept-data` | `<str-kept-data>`: where the user keeps their data, page by page, a switch each. |
+| `@stufftr/ui/web/theme-editor` | `<str-theme-editor>`: edits a [theme](#themes), copies it as JSON and CSS; `mode="compact"` is a light/dark/presets switch with Customize; `apply` puts it on the page (`preview` or `page`), `keep` keeps it when a page connected keeping (`/web/theme-keeping`); fires `str-theme-change` (`{ theme }`). |
+| `@stufftr/ui/web/theme-keeping` | `setThemeKeeping(keeping)`: connects how `<str-theme-editor keep>` reads, writes and shares its theme (`@stufftr/local/web/keep` does when it loads); `themeKeeping()`, `onThemeKeepingChange(listener)`. |
+| `@stufftr/ui/web/keep-prompt` | `<str-keep-prompt>`: asks the user before a value first leaves this device (where it goes, who can read it): shows `.question`, fires `str-keep-answer`. |
+| `@stufftr/ui/web/kept-data` | `<str-kept-data>`: where the user keeps their data, a switch each: shows `.items`, fires `str-kept-change`. |
 | `@stufftr/ui/tokens.css` | The tokens, for any page. |
 | `@stufftr/ui/ui.css` | Tokens and primitives, for apps and plain HTML. |
 
@@ -256,65 +257,6 @@ If its script loads after `followColorScheme` ran, call `setSignerColorScheme(sc
 ## Clipboard
 
 `copyText(text)` copies text to the clipboard (`Promise<boolean>`: false when the browser refuses or has none), without Lit; `<str-copy>` of `/web` builds on it.
-
-## Keeping values
-
-Where a value is kept (a reader's theme, a dashboard's state, #713) is proposed by the manifest (`persist`, see [MANIFEST.md](../../MANIFEST.md)) or chosen by the app, by a target's name; a component that keeps something only names it.
-The user has the final say: nothing leaves this device before they agreed.
-Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
-
-```ts
-import { readKept, registerKeeper, writeKept } from '@stufftr/ui';
-
-await writeKept('local', 'theme', { scheme: 'dark' }); // { success: true, data: undefined }
-const kept = await readKept('local', 'theme'); // { success: true, data: { scheme: 'dark' } }
-
-// An app's own place: anything with read and write by key
-registerKeeper('my-server', {
-  read: async (key) => ({ success: true, data: await myApi.get(key) }),
-  write: async (key, value) => ({ success: true, data: await myApi.put(key, value) }),
-});
-```
-
-- A keeper is `{ read(key), write(key, value) }`, async, with results (`{ success, data }` or `{ success: false, error }`, the shape of `@stufftr/core`'s `Result`); values are JSON.
-  Optional: `writeAll(values)` (several keys in one write, e.g. one signed event; `writeKeptAll(target, values)` uses it, else one `write` each), `explicit` (written only on the user's explicit action, e.g. "Use for all apps": each write may sign, encrypt and prompt), `shared` (its keys are the settings all the user's apps share: evolustr's `theme`, `language`, `fontScale`, `density`, …, and new keys as `x-<vendor>-<name>`), `reach` (who can read it, `KeepReach`), `group` (a community's name, for the question: "Members of <group> will see this").
-  `readKept` and `writeKept` fail as a result when no keeper has the target, or when it throws.
-- `local`: built in, this device's `localStorage`, each value as JSON under `stufftr:kept:<key>` (`localKeeper(storage?, prefix?)` makes another); without storage it reads nothing and writing fails.
-- `space:private` and `nostr` are registered by `@stufftr/local` (`startEvolustrSync()` registers `space:private`, `registerNostrKeeper()` `nostr`): see its README.
-- `space:community:<id>` (`communityTarget(id)`; `COMMUNITY_KEEPER` is `space:community`): the group space a page runs in, one target per space, which `@stufftr/local/browser` registers for each group space the page opens with its keys (`ensureCommunityKeepers()`), with the group's name as `group`.
-  `@stufftr/render` turns a page's `space:community` into the one its host names (`/host/space`).
-  `nostr` is the settings all the user's apps share (evolustr's settings event): any app they let decrypt reads it, so it is for harmless preferences only, never for anything private; it is `explicit` and `shared`.
-  It is never written with a page's values (Q30 on #713): `writeKeptValue` keeps those on this device, and only `shareKept` (a component's own button) writes there, with keys a component registered (see below).
-- Shared settings (`sharedSettings`, Q31 on #713): any app the user lets decrypt reads them, so only keys a component registered are written there, each with a short description of what it holds: `registerSharedSetting(key, description)` (returns the function that takes it out), `isSharedSetting(key)`, `sharedSettingOf(key)`, `sharedSettings()`.
-  Today the theme editor's `theme` and `x-stufftr-theme` (`registerThemeSettings(messages?)`, called when `<str-theme-editor>` loads; an app sharing a theme with its own UI calls it once; descriptions in `DEFAULT_THEME_KEEP_MESSAGES`).
-  `shareKept` refuses any other key, and `@stufftr/local/browser`'s Nostr keeper does too (it checks `isSharedSetting`).
-- A target with no keeper here falls back (`availableKeepTarget(target)`, the table `KEEP_FALLBACKS`): `space:community` (the page runs where there's no community) and `space:community:<id>` (that space isn't open here) to `space:private` when it has a keeper (`startEvolustrSync()`'s, on this device until sync is active), then to this device; any other target to this device.
-  `writeKeptValue`, `readKeptValue`, `keepPlace` and `knownKeepPlace` resolve it first, so the user is asked about where the value really goes.
-- `registerKeeper(target, keeper)` replaces the target's keeper and returns the function that takes it out; `keeperOf`, `keeperTargets`, `onKeepersChange(listener)`.
-
-### The user's say (`keepConsent`)
-
-Components keep values through the user's choices, not with `writeKept` directly:
-
-```ts
-import { readKeptValue, setKeepPrompt, writeKeptValue } from '@stufftr/ui';
-
-// Asked the first time (through the registered prompt); resolves to where it went
-await writeKeptValue('space:private', 'genres#/genre', 'jazz', { label: 'Genres: genre' }); // { success: true, data: 'space:private' } or 'local'
-await readKeptValue('space:private', 'genres#/genre');
-```
-
-- `writeKeptValue(target, key, value, { label?, explicit? })`: `local` at once; another target the first time asks the user (`keepPlace`) where it goes and who can read it (`KeepReach`: `devices`, only them on their devices; `community`, the members of the keeper's `group`, named in the question; `apps`, any app they let decrypt; `app`, the app's own handler), and they may keep it on this device instead.
-  Their answer is kept on this device (`stufftr:keep-choices`) and holds for that key and target; a question closed without an answer (`<str-keep-prompt>` closed with Close or Escape) keeps the value on this device for the page and is asked again later.
-  An `explicit` target is written only with `explicit: true`; otherwise the value stays on this device.
-  A `shared` target (the settings all the user's apps share) is never written here, not even with `explicit`.
-  Without a keeper for the target, or without a prompt (`setKeepPrompt`), the value stays on this device: nothing leaves it unannounced.
-- `readKeptValue(target, key)`: from where the user keeps it, never asking: an explicit target's copy on this device first, then the target; another target first, then this device (kept here before they agreed).
-- `shareKept(target, key, values, { label? })`: "Use for all apps", the user's action that writes `values` in one go to an explicit target after they agreed; to a `shared` one only registered keys (`isSharedSetting`), else it fails as a result before the user is asked, with nothing written; the question then carries the keys' descriptions (`settings`).
-- `keepChoices()`, `keepChoiceOf(key)`, `onKeepChoicesChange(listener)`: the user's choices (`{ key, target, keep: 'target' | 'device', label?, group?, at }`); `setKeepChoice(key, keep)` changes one and moves the value with it (an explicit target gets it on the next "Use for all apps"); `clearKeepChoices()`.
-- `setKeepPrompt(prompt)` registers the UI that asks (`<str-keep-prompt>` does); `askKeep(question)`, `hasKeepPrompt()`.
-  A question is `{ kind: 'consent', key, target, reach, label?, settings? }` (`settings`: the shared settings "Use for all apps" writes, `{ key, description }[]`), or `{ kind: 'move', target, reach, count }` when values kept on this device could move (sync became active); the answer `'target'`, `'device'` or undefined.
-- A theme (`themeKeep`): `readKeptTheme(target, key)` and `shareKeptTheme(target, key, theme)`; in shared settings it is two keys, the standard `theme` (`light`, `dark`, `system`; `auto` is `system`) and the full theme as `x-stufftr-theme` (`themeSettings(theme)`, `themeFromSettings(full, scheme)`), read from the full one first.
 
 ## `/web`: building a component
 
@@ -605,11 +547,13 @@ html`<str-theme-editor mode="compact" apply="page" keep="local"></str-theme-edit
   `preview` (also `apply` without a value, or `true`): on the page (`applyTheme`) while the editor is, a live preview; it comes off when the editor leaves.
   `page`: on the page as its theme (`applyPageTheme`), and it stays when the editor leaves, until another page theme replaces it.
   Without it, the caller applies the theme.
-- `keep`: where the theme is kept, a [keeper](#keeping-values)'s target (`local`, `space:private`, `nostr`, an app's own), under `keep-key` (default `theme`); the app chooses it, the editor never does.
-  It keeps it through [the user's say](#the-users-say-keepconsent): the first time the theme would leave this device, the user is asked (a `<str-keep-prompt>` is added to the page when there is none), and may keep it on this device.
-  When the editor connects it reads the kept theme back (waiting for the target's keeper to be registered) and shows and applies it, unless the user changed the theme meanwhile; the app's `.theme` until then is only the start.
+- `keep`: where the theme is kept, a keeper's target (`local`, `space:private`, `nostr`, an app's own; [`@stufftr/local`'s keepers](../local/README.md#keepers)), under `keep-key` (default `theme`); the app chooses it, the editor never does.
+  The editor only names it: keeping is connected by the page (`setThemeKeeping` of `@stufftr/ui/web/theme-keeping`), which `@stufftr/local/web/keep` does when it loads (the CDN bundle, `@stufftr/web`'s components and the manifest creator load it).
+  On a plain page without it, a theme editor with `keep` saves nothing: the theme still applies and fires `str-theme-change`.
+  Connected, it keeps through the user's say: the first time the theme would leave this device, the user is asked (in a `<str-keep-prompt>`), and may keep it on this device.
+  When the editor connects it reads the kept theme back (waiting for keeping and the target's keeper) and shows and applies it, unless the user changed the theme meanwhile; the app's `.theme` until then is only the start.
   It writes the theme half a second (`THEME_KEEP_DELAY_MS`) after it last changed, by the user or by the app's `.theme`, and at once when the editor leaves; an unchanged theme isn't written again.
-  A target written only on request (`explicit`: `nostr`) keeps those writes on this device, and the full editor shows "Use for all apps", which writes the theme there (`shareKeptTheme`: the standard `theme` and `x-stufftr-theme`, registered as shared settings with their descriptions when the editor's module loads) and says where it went; reading takes this device's copy first, then the shared one.
+  A target written only on request (`explicit`: `nostr`) keeps those writes on this device, and the full editor shows "Use for all apps", which writes the theme there (the standard `theme` and `x-stufftr-theme`) and says where it went; reading takes this device's copy first, then the shared one.
   `keep` works with any `apply`.
   Without `keep` the app keeps the theme itself: from `str-theme-change`, setting `.theme` on load (a custom handler).
 - Fires `str-theme-change` (`{ theme }`, checked) on each change and when the kept theme was read back; `.theme` follows it.
@@ -621,16 +565,17 @@ html`<str-theme-editor mode="compact" apply="page" keep="local"></str-theme-edit
 ### `<str-keep-prompt>` (`@stufftr/ui/web/keep-prompt`)
 
 ```ts
-import { ensureKeepPrompt } from '@stufftr/ui/web/keep-prompt';
+import '@stufftr/ui/web/keep-prompt';
 
-ensureKeepPrompt(); // or place <str-keep-prompt> once on the page, e.g. with .messages
+prompt.question = { kind: 'consent', reach: 'community', group: 'Jazz club', label: 'Your genre' };
+prompt.addEventListener('str-keep-answer', (e) => use(e.detail.answer)); // 'target', 'device' or none
 ```
 
-- Asks the user before a value is first kept outside this device ([the user's say](#the-users-say-keepconsent)): where it goes and who can read it, by the target's reach (in your private space, synced between your devices, only you; in your settings on Nostr, any app you let decrypt, harmless preferences only; a community, by its group: "Members of <group> will see this"; the app's own storage), with "Keep it there" and "Only on this device" (kept as the user's choice); Close and Escape answer nothing: the value stays on this device for the page and the question comes back on a later visit.
-  Before "Use for all apps" writes shared settings, it also says what each holds (their registered descriptions, `messages.settings`).
-  When sync became active, it asks whether settings kept on this device meanwhile move.
-- Registers itself as the page's prompt (`setKeepPrompt`) while connected; questions wait their turn.
-  `ensureKeepPrompt()` adds one to `document.body` when no prompt is registered; the theme editor, `<str-dashboard>` and `<str-post-sync>` call it.
+- Asks the user before a value is first kept outside this device: where it goes and who can read it, by the question's `reach` (`devices`: in your private space, synced between your devices, only you; `apps`: in your settings on Nostr, any app you let decrypt, harmless preferences only; `community`: by its `group`, "Members of <group> will see this"; `app`: the app's own storage), with "Keep it there" and "Only on this device".
+  Before "Use for all apps" writes shared settings, it also says what each holds (the question's `settings`, `{ description }[]`; `messages.settings`).
+  A `move` question (`{ kind: 'move', reach, count }`) asks whether values kept on this device meanwhile move (sync became active).
+- Plain data in, an event out: it shows `.question` (`KeepPromptQuestion`; none: nothing) and fires `str-keep-answer` (`{ answer }`: `target`, `device`, or none when closed with Close or Escape, or when it leaves the page while asking), then clears `.question`.
+  It asks nothing by itself: `@stufftr/local/web/keep`'s `ensureKeepPrompt()` makes it the page's prompt, one question at a time ([the user's say](../local/README.md#the-users-say-keepconsent)).
 - Built on `<str-confirm-dialog>`; parts as its (`dialog`, `header`, `content`, `actions`, `button`, `primary`).
 - Messages: `KeepPromptMessages` (`DEFAULT_KEEP_PROMPT_MESSAGES`); `keepQuestionText(question, messages)` words a question for an app's own UI.
 
@@ -639,12 +584,14 @@ ensureKeepPrompt(); // or place <str-keep-prompt> once on the page, e.g. with .m
 ```ts
 import '@stufftr/ui/web/kept-data';
 
-html`<str-kept-data></str-kept-data>`; // e.g. in the app's settings
+html`<str-kept-data .items=${[{ key: 'genres#/genre', label: 'Genre', on: true, reach: 'devices' }]}
+  @str-kept-change=${(e) => move(e.detail.key, e.detail.on)}></str-kept-data>`;
 ```
 
-- Where the user keeps their data, page by page: each choice they made (`keepChoices`), named by its label, with where it is kept (a community's by its group: `messages.sharedWith`) and a switch: on, there; off, only on this device.
-  Switching moves the value (`setKeepChoice`); the list follows changes.
-  Nothing chosen yet: "Everything is kept on this device."
+- Where the user keeps their data: each of `.items` (`KeptDataItem`: `{ key, label?, on, reach, group? }`), named by its label, with where it is kept (by `reach`; a community's by its group: `messages.sharedWith`) and a switch: on, there; off, only on this device.
+  A switch fires `str-kept-change` (`{ key, on }`); `.error` shows why the last one failed.
+  No items: "Everything is kept on this device."
+- `@stufftr/local/web/keep`'s `<str-kept-settings>` fills it with the user's choices and moves the value when they switch.
 - Parts: `content`, `label`, `hint`, `error`.
 - Messages: `KeptDataMessages` (`DEFAULT_KEPT_DATA_MESSAGES`).
 

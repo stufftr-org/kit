@@ -1,10 +1,11 @@
 /**
  * User-facing text of `<str-keep-prompt>` and `<str-kept-data>`, with English defaults apps can
- * override (`messages`): where a value would be kept and who can read it, by `KeepReach` (a
+ * override (`messages`): where a value would be kept and who can read it, by reach (a
  * community's by its group's name).
  */
 
-import type { KeepReach } from '../keep';
+/** Who a value kept there reaches (`KeepReach` of the keeping logic) */
+export type KeepPromptReach = 'device' | 'devices' | 'community' | 'apps' | 'app';
 
 export interface KeepPromptMessages {
   /** The question before a value is first kept outside this device */
@@ -12,7 +13,7 @@ export interface KeepPromptMessages {
   /** What is kept, when the component names nothing */
   something: string;
   /** Where `what` would go and who could read it; `group`: a community's group, when named */
-  where: Record<KeepReach, (what: string, group?: string) => string>;
+  where: Record<KeepPromptReach, (what: string, group?: string) => string>;
   /** What the shared settings it writes hold ("Use for all apps"), each setting's description */
   settings: (descriptions: string[]) => string;
   keepThere: string;
@@ -54,7 +55,7 @@ export interface KeptDataMessages {
   /** Nothing is kept outside this device */
   empty: string;
   /** Where each entry is kept while its switch is on */
-  place: Record<KeepReach, string>;
+  place: Record<KeepPromptReach, string>;
   /** Where a community's entry is kept, naming its group */
   sharedWith: (group: string) => string;
   /** What an entry is, when it has no label */

@@ -7,11 +7,11 @@
  * `ensureCommunityKeepers`); without one, it falls back to the private space or this device.
  */
 
+import { LOCAL_KEEPER, readKeptValue, writeKeptValue } from '@stufftr/local';
 import { ensureCommunityKeepers } from '@stufftr/local/browser';
+import { ensureKeepPrompt } from '@stufftr/local/web/keep';
 import { keepState, type PersistKeeping } from '@stufftr/render/persist';
 import type { RenderRuntime } from '@stufftr/render/runtime';
-import { LOCAL_KEEPER, readKeptValue, writeKeptValue } from '@stufftr/ui';
-import { ensureKeepPrompt } from '@stufftr/ui/web/keep-prompt';
 import type { RenderMessages } from './renderMessages';
 
 /** Keeping through the user's choices, asked with `<str-keep-prompt>` */

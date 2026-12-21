@@ -1,18 +1,21 @@
 /**
- * @stufftr/ui - Keeping a reader's theme (#713, Q29): through the user's choices (`keepConsent`).
+ * @stufftr/local - Keeping a reader's theme (#713, Q29): through the user's choices (`keepConsent`).
  * In the settings all the user's apps share (`Keeper.shared`: evolustr's settings event, the
  * `nostr` target) the theme is two settings: the standard `theme` (`light`, `dark` or `system`),
  * which every app reads, and the full theme (design system, colours, roundness) as
  * `x-stufftr-theme`. Reading prefers the full one, else builds a theme from `theme`. Both are
- * registered as shared settings (`registerThemeSettings`, Q31 on #713): the theme editor does it
- * when it loads; an app that shares a theme with its own UI calls it once.
+ * registered as shared settings (`registerThemeSettings`, Q31 on #713): `/web/keep` does it when
+ * it loads; an app that shares a theme with its own UI calls it once. The theme is `@stufftr/ui`'s
+ * `StrTheme` as JSON: kept as it is, and read back as it was; the caller parses it (`parseTheme`).
  */
 
 import { type KeepResult, keeperOf, LOCAL_KEEPER, readKept } from './keep';
 import { knownKeepPlace, readKeptValue, shareKept } from './keepConsent';
 import { registerSharedSetting } from './sharedSettings';
-import { parseTheme, type StrTheme } from './theme';
 import { DEFAULT_THEME_KEEP_MESSAGES, type ThemeKeepMessages } from './themeKeepMessages';
+
+/** A theme as JSON (`@stufftr/ui`'s `StrTheme`): only its `scheme` is read here */
+export type KeptTheme = { readonly scheme?: unknown } & Readonly<Record<string, unknown>>;
 
 /** The shared setting every app reads: `light`, `dark` or `system` (evolustr's standard key) */
 export const SHARED_SCHEME_KEY = 'theme';
@@ -36,25 +39,23 @@ export function registerThemeSettings(messages: Partial<ThemeKeepMessages> = {})
 }
 
 /** The theme as the shared settings keep it: its scheme as `theme`, the whole as `x-stufftr-theme` */
-export function themeSettings(theme: StrTheme): Record<string, unknown> {
+export function themeSettings(theme: KeptTheme): Record<string, unknown> {
   const { scheme } = theme;
   return {
     [SHARED_SCHEME_KEY]: scheme === 'light' || scheme === 'dark' ? scheme : 'system',
-    [SHARED_THEME_KEY]: parseTheme(theme),
+    [SHARED_THEME_KEY]: theme,
   };
 }
 
 /** A theme from the shared settings: the full one, else one with only the scheme; else none */
-export function themeFromSettings(full: unknown, scheme: unknown): StrTheme | undefined {
-  if (typeof full === 'object' && full !== null) return parseTheme(full);
+export function themeFromSettings(full: unknown, scheme: unknown): KeptTheme | undefined {
+  if (typeof full === 'object' && full !== null && !Array.isArray(full)) return full as KeptTheme;
   if (scheme === 'light' || scheme === 'dark') return { scheme };
   return scheme === 'system' ? { scheme: 'auto' } : undefined;
 }
 
-const asTheme = (read: KeepResult<unknown>): KeepResult<StrTheme | undefined> =>
-  read.success
-    ? { success: true, data: read.data === undefined ? undefined : parseTheme(read.data) }
-    : read;
+const asTheme = (read: KeepResult<unknown>): KeepResult<KeptTheme | undefined> =>
+  read.success ? { success: true, data: themeFromSettings(read.data, null) } : read;
 
 /**
  * The theme kept for `key` in `target`: where the user keeps it (`readKeptValue`); from shared
@@ -63,7 +64,7 @@ const asTheme = (read: KeepResult<unknown>): KeepResult<StrTheme | undefined> =>
 export async function readKeptTheme(
   target: string,
   key: string
-): Promise<KeepResult<StrTheme | undefined>> {
+): Promise<KeepResult<KeptTheme | undefined>> {
   if (!keeperOf(target)?.shared) return asTheme(await readKeptValue(target, key));
   const own = await readKept(LOCAL_KEEPER, key);
   if (!own.success || own.data !== undefined) return asTheme(own);
@@ -84,9 +85,9 @@ export async function readKeptTheme(
 export function shareKeptTheme(
   target: string,
   key: string,
-  theme: StrTheme,
+  theme: KeptTheme,
   options: { label?: string } = {}
 ): Promise<KeepResult<string>> {
-  const values = keeperOf(target)?.shared ? themeSettings(theme) : { [key]: parseTheme(theme) };
+  const values = keeperOf(target)?.shared ? themeSettings(theme) : { [key]: theme };
   return shareKept(target, key, values, options);
 }

@@ -1,6 +1,14 @@
 // @vitest-environment happy-dom
 
-import { fail, ok } from '@stufftr/local';
+import {
+  clearKeepChoices,
+  fail,
+  type Keeper,
+  type KeepQuestion,
+  ok,
+  registerKeeper,
+  setKeepPrompt,
+} from '@stufftr/local';
 import {
   addSpace,
   communityKeeper,
@@ -14,13 +22,6 @@ import type { RenderComponent } from '@stufftr/render/components';
 import { loadForRender } from '@stufftr/render/load';
 import type { Spec } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
-import {
-  clearKeepChoices,
-  type Keeper,
-  type KeepQuestion,
-  registerKeeper,
-  setKeepPrompt,
-} from '@stufftr/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './renderElement';
 import type { StrRender } from './renderElement';

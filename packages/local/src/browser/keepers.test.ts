@@ -1,7 +1,8 @@
 import type { SignedEvent } from '@stufftr/signer';
-import { readKept, registerSharedSetting, writeKept, writeKeptAll } from '@stufftr/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readKept, writeKept, writeKeptAll } from '../keep';
 import { memorySettings } from '../settings';
+import { registerSharedSetting } from '../sharedSettings';
 
 const relay: SignedEvent[] = [];
 const sent = vi.hoisted(() => ({ success: 1 }));

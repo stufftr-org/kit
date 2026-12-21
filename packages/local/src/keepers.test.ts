@@ -32,7 +32,7 @@ function nostrUser() {
       relay.push(event);
     },
     now: () => 1_700_000_000 + relay.length,
-    // The keys components registered (`@stufftr/ui`'s `isSharedSetting` in the page)
+    // The keys components registered (`isSharedSetting` in the page)
     allowed: (key) => ['theme', 'x-stufftr-theme', 'theme-full', 'language'].includes(key),
   };
   return { pubkey, secret, relay, options };

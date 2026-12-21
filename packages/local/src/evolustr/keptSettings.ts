@@ -1,12 +1,12 @@
 /**
- * Kept settings in sync (#713, Q29): what components keep in `space:private` (`@stufftr/ui`'s
+ * Kept settings in sync (#713, Q29): what components keep in `space:private` (the
  * keepers) are the sync's settings `kept:<key>`, in a built-in part "Kept settings" that is on by
  * default and listed in the sync settings, so the user can turn it off. While sync isn't active
  * they stay on this device; when it becomes active, the user is asked once whether those kept
  * meanwhile move to their private space (their answer is the part's choice).
  */
 
-import { askKeep, type KeepAnswer } from '@stufftr/ui';
+import { askKeep, type KeepAnswer } from '../keepConsent';
 import { KEPT_SETTING_PREFIX } from '../keepers';
 import type { SyncPart, SyncParts } from '../syncParts';
 

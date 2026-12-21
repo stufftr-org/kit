@@ -54,6 +54,10 @@
       "types": "./dist/web/sync.d.ts",
       "import": "./dist/web/sync.js"
     },
+    "./web/keep": {
+      "types": "./dist/web/keep.d.ts",
+      "import": "./dist/web/keep.js"
+    },
     "./build": {
       "types": "./scripts/sqliteWasmFallback.d.mts",
       "default": "./scripts/sqliteWasmFallback.mjs"

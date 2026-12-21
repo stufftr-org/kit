@@ -1,6 +1,6 @@
 /**
- * Keepers: where a value is kept by key (`{ read, write }`), the shape `@stufftr/ui`'s
- * `registerKeeper` takes (#713). Here the two this package can reach: a settings store (the user's
+ * Keepers: where a value is kept by key (`Keeper`, `{ read, write }`, what `registerKeeper` takes;
+ * #713). Here the two this package can reach: a settings store (the user's
  * private space, synced between their devices by evolustr) and the settings all the user's apps
  * share on Nostr (evolustr's settings event, `evolustrSettings`). Built on what they're given, no
  * browser and no UI; `/browser` registers them with the page's signer and stores.
@@ -18,24 +18,9 @@ import {
   settingsKey,
   settingValue,
 } from './evolustrSettings';
+import type { Keeper } from './keep';
 import type { SettingsStore, SettingValue } from './settings';
 import { fail, ok, type Result } from './store';
-
-/** Reads and writes values by key; a failure is a result (`@stufftr/ui`'s `Keeper`) */
-export interface ValueKeeper {
-  read: (key: string) => Promise<Result<unknown>>;
-  write: (key: string, value: unknown) => Promise<Result<void>>;
-  /** Several keys in one write (one event) */
-  writeAll?: (values: Readonly<Record<string, unknown>>) => Promise<Result<void>>;
-  /** Written only on the user's explicit action (each write signs and encrypts) */
-  explicit?: boolean;
-  /** Its keys are the settings all the user's apps share */
-  shared?: boolean;
-  /** Who can read it (`@stufftr/ui`'s `KeepReach`) */
-  reach?: 'device' | 'devices' | 'community' | 'apps' | 'app';
-  /** Whom it shares with, for the user: a group's name (`@stufftr/ui`'s `Keeper.group`) */
-  group?: string;
-}
 
 const failed = (error: unknown): Result<never> =>
   fail(error instanceof Error ? error : String(error));
@@ -51,7 +36,7 @@ export const KEPT_SETTING_PREFIX = 'kept:';
  * `startEvolustrSync()`'s `settings` keeps them in the user's private space (synced while its
  * "Kept settings" part is on and sync is active, else on this device)
  */
-export function settingsKeeper(store: SettingsStore, prefix = ''): ValueKeeper {
+export function settingsKeeper(store: SettingsStore, prefix = ''): Keeper {
   return {
     read: async (key) => {
       try {
@@ -124,7 +109,7 @@ export interface NostrKeeperOptions {
   publish: (event: SignedEvent) => Promise<void>;
   /**
    * Whether a component registered `key` (as given, before `settingsKey`) for the shared settings:
-   * `@stufftr/ui`'s `isSharedSetting`, which `/browser`'s `registerNostrKeeper` passes (Q31 on
+   * `isSharedSetting`, which `/browser`'s `registerNostrKeeper` passes (Q31 on
    * #713). Without it every write is refused
    */
   allowed?: (key: string) => boolean;
@@ -138,12 +123,12 @@ export interface NostrKeeperOptions {
  * standard ones (`theme`, `language`, `fontScale`, `density`, …) as they are, any other as
  * `x-stufftr-<key>` (`settingsKey`). Writing reads the event, sets the keys over the other apps'
  * (newest wins per key) and publishes it signed: only on the user's explicit action (`explicit`).
- * Only keys a component registered are written (`allowed`, `@stufftr/ui`'s allowlist: today
+ * Only keys a component registered are written (`allowed`, the shared settings registered: today
  * `theme` and `x-stufftr-theme`); any other key fails as a result with nothing published, and so
  * does every write without `allowed`. Any app they let decrypt reads it: never keep anything
  * private there
  */
-export function nostrKeeper(options: NostrKeeperOptions): ValueKeeper {
+export function nostrKeeper(options: NostrKeeperOptions): Keeper {
   const { signer, now = () => Math.floor(Date.now() / 1000) } = options;
   /** The last event decrypted: read again only when a newer one came */
   let cache: { id: string; pubkey: string; doc: SettingsDoc } | undefined;

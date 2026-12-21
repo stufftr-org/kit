@@ -4,6 +4,7 @@
  * properties as props (`strComponent`). `StrPost` composes, edits and shows posts.
  */
 
+import type { StrKeptSettings as StrKeptSettingsElement } from '@stufftr/local/web/keep';
 import type { StrButton as StrButtonElement } from '@stufftr/ui/web/button';
 import type { StrCombo as StrComboElement } from '@stufftr/ui/web/combo';
 import type { StrDatePicker as StrDatePickerElement } from '@stufftr/ui/web/date-picker';
@@ -90,13 +91,20 @@ export const StrDatePicker = strComponent<StrDatePickerElement, { onChange: stri
   'str-date-picker',
   { onChange: 'str-change' }
 );
-/** Where the user keeps their data, page by page: a switch per choice (`setKeepChoice`) */
-export const StrKeptData = strComponent<StrKeptDataElement>(
+/** Where the user keeps their data: `items`, a switch each; `onChange` gets `{ key, on }` */
+export const StrKeptData = strComponent<StrKeptDataElement, { onChange: string }>(
   'str-kept-data',
-  () => import('@stufftr/ui/web/kept-data')
+  () => import('@stufftr/ui/web/kept-data'),
+  { onChange: 'str-kept-change' }
+);
+/** `StrKeptData` with the user's choices; a switch moves the value (`setKeepChoice`) */
+export const StrKeptSettings = strComponent<StrKeptSettingsElement>(
+  'str-kept-settings',
+  () => import('@stufftr/local/web/keep')
 );
 /**
- * Edits a theme (`StrTheme`; `mode`, `apply`, `keep`, `keepKey` as the element's); `onThemeChange`
+ * Edits a theme (`StrTheme`; `mode`, `apply`, `keep`, `keepKey` as the element's; `keep` saves once
+ * `@stufftr/local/web/keep` is loaded); `onThemeChange`
  * gets each change (`detail.theme`), `onKeepError` a failure to keep it (`detail.error`)
  */
 export const StrThemeEditor = strComponent<
