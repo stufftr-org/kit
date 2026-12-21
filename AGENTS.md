@@ -71,6 +71,15 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   Its classes and RxJS are its code; wrap them in functions where our API needs it.
   Don't add another Nostr library (NDK, Nostrify, …).
 
+### Reuse
+
+- Before adding a function, module, component or flow, search the packages for one that does the same job (by behaviour, not name), and extend it instead.
+  One job, one path.
+- When a new format or element replaces an old path, move or adapt the old module and delete what it replaced in the same PR; don't keep both running (a feature then lives in only one).
+- Do it in the main session while making the change: you know what is new.
+  For an occasional repo-wide audit (a large PR, before a release), run the read-only `duplicate-sweep` agent (`.claude/agents/duplicateSweep.md`, Sonnet).
+  It reports candidates; deciding and moving stays with the main session.
+
 ### Types
 
 - TypeScript strict mode (`strict: true` in the root tsconfig).
@@ -135,10 +144,7 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
   Keep a component's own class next to the primitive's when code or tests use it (`class="preview-btn str-icon-button"`).
 - **Shared components in `@stufftr/ui/web`**: a Lit component (or a template part) that two places need, or that would repeat markup another component already has (a dialog with a title and Close, a lightbox), becomes a generic component in `packages/ui/src/web` with its own `*Messages.ts` and `*Styles.ts` and a subpath export (`@stufftr/ui/web/dialog`); the places use it instead of copying the markup.
   Domain or Nostr logic stays out of it: the component takes plain data (`.slides`, `heading`), the caller maps its events to it.
-  - Before adding a component, or markup like a dialog, overlay, menu, picker or lightbox, search `packages/ui/src/web` (`<str-dialog>`, `<str-lightbox>`, …) and the other packages for the same pattern (`<dialog`, `showModal`, `role="dialog"`, `popover`, the same `np-*` structure).
-    Do it in the main session while making the change: you know what markup is new.
-  - For an occasional repo-wide audit (a large PR, before a release), run the read-only `component-sweep` agent (`.claude/agents/componentSweep.md`, Sonnet).
-    It reports candidates; deciding and moving stays with the main session.
+  - Before adding a component or markup like a dialog, overlay, menu, picker or lightbox, apply **Reuse** (Technical Standards): search `packages/ui/src/web` (`<str-dialog>`, `<str-lightbox>`, …) and the other packages for the same pattern (`<dialog`, `showModal`, `role="dialog"`, `popover`, the same `str-*` structure).
 - **Tokens only**: colors, font sizes, radii, spacing and shadows come from `--str-*` tokens; no hex/rgb values or px font sizes in component or app styles (no colors in React style objects).
   A new token goes into the token data in `packages/ui/src/tokens.ts` and its README.
 - **Dark theme from the tokens**: the `dark` class on an ancestor swaps token values.
