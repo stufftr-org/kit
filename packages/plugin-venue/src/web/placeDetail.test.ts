@@ -5,12 +5,10 @@ import './placeDetail';
 
 const PAGE = '30818:author:bar-venue';
 
-const post = { found: true };
+const post = { found: true, manifest: { fields: [] }, values: {} };
 class Post extends HTMLElement {
   connectedCallback() {
-    queueMicrotask(() =>
-      this.dispatchEvent(new CustomEvent('str-post-loaded', { detail: { found: post.found } }))
-    );
+    queueMicrotask(() => this.dispatchEvent(new CustomEvent('str-post-loaded', { detail: post })));
   }
 }
 customElements.define('test-post', Post);
@@ -27,7 +25,7 @@ afterEach(() => {
 
 const show = async () => {
   const el = document.createElement('str-place-detail');
-  Object.assign(el, { address: PAGE, postType: 'place-v1' });
+  Object.assign(el, { address: PAGE, postType: 'place-v1', facts: { hours: 'Mo' } });
   const ready: unknown[] = [];
   el.addEventListener('str-place-detail-ready', (e) => ready.push((e as CustomEvent).detail));
   document.body.append(el);
@@ -36,10 +34,10 @@ const show = async () => {
 };
 
 it('is ready once StrPost has drawn the page', async () => {
-  expect(await show()).toEqual({ drawn: true, page: PAGE });
+  expect(await show()).toEqual({ drawn: true, page: PAGE, missing: ['hours', 'website', 'phone'] });
 });
 
 it('says nothing is drawn when StrPost found nothing, so a card keeps its facts', async () => {
   post.found = false;
-  expect(await show()).toEqual({ drawn: false, page: undefined });
+  expect(await show()).toEqual({ drawn: false, page: undefined, missing: [] });
 });

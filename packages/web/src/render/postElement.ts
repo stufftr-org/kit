@@ -388,7 +388,11 @@ export class StrPostForm extends StrElement {
     });
     if (load !== this._pageLoads) return;
     this._page = page;
-    this.dispatchEvent(new CustomEvent('str-post-loaded', { detail: { found: page !== null } }));
+    this.dispatchEvent(
+      new CustomEvent('str-post-loaded', {
+        detail: { found: page !== null, manifest: page?.post, values: page?.view.values },
+      })
+    );
   }
 
   /** A field's issues, by the frame they came through */

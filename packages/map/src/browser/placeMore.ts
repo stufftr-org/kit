@@ -30,15 +30,23 @@ async function mountPlaceReviews(
   return true;
 }
 
-/** Puts the place's page in `container`; false when the app has no element for it or nothing to draw */
+interface PageReady {
+  drawn: boolean;
+  missing?: readonly string[];
+}
+
+/**
+ * Puts the place's page in `container` and gives the ids of the facts it lacks; undefined when the
+ * app has no element for it or there is nothing to draw
+ */
 async function mountPlaceDetail(
   container: HTMLElement,
   item: MapItem,
   placeType: string,
   relays?: readonly string[]
-): Promise<boolean> {
+): Promise<readonly string[] | undefined> {
   const detail = await loadComponent('str-place-detail').catch(() => undefined);
-  if (!detail?.tagName) return false;
+  if (!detail?.tagName) return undefined;
   const element = document.createElement(detail.tagName);
   const { category, website, phone, hours } = item;
   Object.assign(element, {
@@ -50,17 +58,18 @@ async function mountPlaceDetail(
   });
   // The card's own facts stay until it is drawn
   element.hidden = true;
-  const drawn = new Promise<boolean>((resolve) => {
+  const drawn = new Promise<PageReady>((resolve) => {
     element.addEventListener(
       'str-place-detail-ready',
-      (event) => resolve((event as CustomEvent<{ drawn: boolean }>).detail.drawn),
+      (event) => resolve((event as CustomEvent<PageReady>).detail),
       { once: true }
     );
   });
   container.replaceChildren(element);
-  if (!(await drawn)) return false;
+  const ready = await drawn;
+  if (!ready.drawn) return undefined;
   element.hidden = false;
-  return true;
+  return ready.missing ?? [];
 }
 
 export interface PlaceMoreOptions {
@@ -71,16 +80,25 @@ export interface PlaceMoreOptions {
   relays?: readonly string[];
 }
 
+export interface PlaceMore {
+  shows?: 'page' | 'posts';
+  /** With a page: the ids of the card's facts (`placeDetails`) the page doesn't say */
+  missing?: readonly string[];
+}
+
 /** What a card shows below or instead of its own facts: the place's page, else the posts about it */
 export async function mountPlaceMore(
   container: HTMLElement,
   item: MapItem,
   { placeType, reviews, relays }: PlaceMoreOptions
-): Promise<'page' | 'posts' | undefined> {
-  if (placeType && !item.offMap && (await mountPlaceDetail(container, item, placeType, relays)))
-    return 'page';
+): Promise<PlaceMore> {
+  const missing =
+    placeType && !item.offMap
+      ? await mountPlaceDetail(container, item, placeType, relays)
+      : undefined;
+  if (missing) return { shows: 'page', missing };
   container.replaceChildren();
-  return reviews && (await mountPlaceReviews(container, item, relays)) ? 'posts' : undefined;
+  return reviews && (await mountPlaceReviews(container, item, relays)) ? { shows: 'posts' } : {};
 }
 
 /** What `mountPlaceMore` depends on: another key, another mount */

@@ -2,7 +2,12 @@
 
 import { Fragment, type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { fitGoogleCard } from '../browser/googleCard';
-import { mountPlaceMore, type PlaceMoreOptions, placeMoreKey } from '../browser/placeMore';
+import {
+  mountPlaceMore,
+  type PlaceMore,
+  type PlaceMoreOptions,
+  placeMoreKey,
+} from '../browser/placeMore';
 import { onMapConfigChange } from '../mapConfig';
 import type { MapItem } from '../mapItem';
 import { DEFAULT_MAP_MESSAGES, type MapMessages } from '../mapMessages';
@@ -32,25 +37,25 @@ export interface StrPlaceProps {
 /** Draws the place's page or the posts about it into `holder`; says which it is */
 function usePlaceMore(item: MapItem, options: PlaceMoreOptions) {
   const holder = useRef<HTMLDivElement>(null);
-  const [shows, setShows] = useState<'page' | 'posts'>();
+  const [shown, setShown] = useState<PlaceMore>({});
   const key = placeMoreKey(item, options);
   const latest = useRef({ item, options });
   latest.current = { item, options };
   useEffect(() => {
-    setShows(undefined);
+    setShown({});
     if (!key) return;
     const container = document.createElement('div');
     let gone = false;
     holder.current?.replaceChildren(container);
     void mountPlaceMore(container, latest.current.item, latest.current.options).then((found) => {
-      if (!gone) setShows(found);
+      if (!gone) setShown(found);
     });
     return () => {
       gone = true;
       container.remove();
     };
   }, [key]);
-  return { holder, shows };
+  return { holder, ...shown };
 }
 
 function Facts({
@@ -71,32 +76,37 @@ function Facts({
         <img src={details.photo} alt={item.name} loading="lazy" referrerPolicy="no-referrer" />
       )}
       {details.summary && <p className="muted">{details.summary}</p>}
-      {details.facts.length > 0 && (
-        <dl>
-          {details.facts.map(({ id, label, value, href }) => (
-            <Fragment key={id}>
-              <dt>{label}</dt>
-              <dd>
-                {href ? (
-                  <a
-                    data-link={id}
-                    href={href}
-                    target={id === 'phone' ? undefined : '_blank'}
-                    rel="noopener noreferrer"
-                  >
-                    {value}
-                  </a>
-                ) : (
-                  value
-                )}
-              </dd>
-            </Fragment>
-          ))}
-        </dl>
-      )}
+      <FactRows facts={details.facts} />
       {item.description && !ofPost && <p>{item.description}</p>}
       {details.googleOnly && <p className="str-message str-info">{text.googleOnly}</p>}
     </>
+  );
+}
+
+function FactRows({ facts }: { facts: PlaceDetails['facts'] }) {
+  if (facts.length === 0) return null;
+  return (
+    <dl>
+      {facts.map(({ id, label, value, href }) => (
+        <Fragment key={id}>
+          <dt>{label}</dt>
+          <dd>
+            {href ? (
+              <a
+                data-link={id}
+                href={href}
+                target={id === 'phone' ? undefined : '_blank'}
+                rel="noopener noreferrer"
+              >
+                {value}
+              </a>
+            ) : (
+              value
+            )}
+          </dd>
+        </Fragment>
+      ))}
+    </dl>
   );
 }
 
@@ -161,6 +171,7 @@ export function StrPlace(props: StrPlaceProps) {
           </button>
         )}
       </header>
+      {paged && <FactRows facts={details.facts.filter(({ id }) => more.missing?.includes(id))} />}
       {!paged && (
         <Facts
           item={item}

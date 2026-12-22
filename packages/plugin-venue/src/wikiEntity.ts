@@ -44,7 +44,7 @@ export function syncedOsmVersion(event: WikiEvent): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
-const osmSourceKey = (field: NostrPostManifest['fields'][number]): string | undefined =>
+export const osmSourceKey = (field: NostrPostManifest['fields'][number]): string | undefined =>
   (field.input?.sources as { osm?: unknown } | undefined)?.osm as string | undefined;
 
 /** Ids of the manifest fields that are filled from OSM */

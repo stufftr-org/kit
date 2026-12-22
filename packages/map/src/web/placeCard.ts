@@ -15,7 +15,7 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { ref } from 'lit/directives/ref.js';
 import { fitGoogleCard } from '../browser/googleCard';
 import { mapCss } from '../browser/mapCss';
-import { mountPlaceMore, placeMoreKey } from '../browser/placeMore';
+import { mountPlaceMore, type PlaceMore, placeMoreKey } from '../browser/placeMore';
 import { onMapConfigChange } from '../mapConfig';
 import type { MapItem } from '../mapItem';
 import { DEFAULT_MAP_MESSAGES, type MapMessages } from '../mapMessages';
@@ -29,6 +29,9 @@ const renderFact = ({
   href,
 }: PlaceDetails['facts'][number]) => html`<dt>${label}</dt>
   <dd>${href ? html`<a part="link" data-link=${id} href=${href} target=${id === 'phone' ? nothing : '_blank'} rel="noopener noreferrer">${value}</a>` : value}</dd>`;
+
+const renderFacts = (facts: PlaceDetails['facts']) =>
+  facts.length > 0 ? html`<dl part="facts">${facts.map(renderFact)}</dl>` : nothing;
 
 @customElement('str-map-place')
 export class StrMapPlace extends StrElement {
@@ -48,7 +51,7 @@ export class StrMapPlace extends StrElement {
 
   @state() _cardOpen = false;
   /** What is below the facts; `page`: instead of them */
-  @state() _shows?: 'page' | 'posts';
+  @state() _shown: PlaceMore = {};
   @query('.more') _more?: HTMLElement;
   /** The place it was drawn for */
   _moreFor = '';
@@ -79,13 +82,13 @@ export class StrMapPlace extends StrElement {
     const key = item ? placeMoreKey(item, options) : '';
     if (key === this._moreFor || !this._more) return;
     this._moreFor = key;
-    this._shows = undefined;
+    this._shown = {};
     this._more.replaceChildren();
     if (!key || !item) return;
     const holder = document.createElement('div');
     this._more.append(holder);
-    void mountPlaceMore(holder, item, options).then((shows) => {
-      if (this._moreFor === key) this._shows = shows;
+    void mountPlaceMore(holder, item, options).then((shown) => {
+      if (this._moreFor === key) this._shown = shown;
     });
   }
 
@@ -93,7 +96,7 @@ export class StrMapPlace extends StrElement {
     const m = this._m;
     return html`${details.photo ? html`<img src=${details.photo} alt=${item.name} loading="lazy" referrerpolicy="no-referrer" />` : nothing}
       ${details.summary ? html`<p class="muted">${details.summary}</p>` : nothing}
-      ${details.facts.length > 0 ? html`<dl part="facts">${details.facts.map(renderFact)}</dl>` : nothing}
+      ${renderFacts(details.facts)}
       ${item.description && !(this.reviews && item.events) ? html`<p>${item.description}</p>` : nothing}
       ${details.googleOnly ? html`<p class="str-message str-info">${m.googleOnly}</p>` : nothing}`;
   }
@@ -139,7 +142,7 @@ export class StrMapPlace extends StrElement {
     const m = this._m;
     const { page } = this;
     // The page has its own
-    const paged = this._shows === 'page';
+    const paged = this._shown.shows === 'page';
     return html`<div class="links">
       ${
         this.reviews && !paged
@@ -162,7 +165,7 @@ export class StrMapPlace extends StrElement {
     if (!item) return nothing;
     const m = this._m;
     const details = placeDetails(item, m);
-    const paged = this._shows === 'page';
+    const paged = this._shown.shows === 'page';
     return html`<article class="str-place">
       <header part="header">
         ${paged ? this._renderLinks(details) : html`<h2>${item.name}</h2>`}
@@ -173,10 +176,10 @@ export class StrMapPlace extends StrElement {
             : nothing
         }
       </header>
-      ${paged ? nothing : this._renderFacts(item, details)}
+      ${paged ? renderFacts(details.facts.filter(({ id }) => this._shown.missing?.includes(id))) : this._renderFacts(item, details)}
       ${paged ? nothing : this._renderLinks(details)}
       ${this._renderGoogle(details)} ${this._renderActions(item)}
-      ${this._shows === 'posts' ? html`<h3>${m.reviews}</h3>` : nothing}
+      ${this._shown.shows === 'posts' ? html`<h3>${m.reviews}</h3>` : nothing}
       <slot name="reviews"><div class="more"></div></slot>
     </article>`;
   }

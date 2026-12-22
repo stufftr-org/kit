@@ -6,8 +6,8 @@
  * OpenStreetMap, with a button to create it (`placePage`).
  *
  * Draws with `StrPost`, which the app registers (`@stufftr/web/components`); nothing without it.
- * Fires `str-place-detail-ready` (`{ drawn, page }`: `page` its wiki page's address, if it has
- * one). Parts: `button`.
+ * Fires `str-place-detail-ready` (`{ drawn, page, missing }`: `page` its wiki page's address, if it has
+ * one; `missing` the `.facts` that page doesn't say). Parts: `button`.
  */
 
 import { resolveManifestRef } from '@stufftr/manifest/registered';
@@ -26,6 +26,7 @@ import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import type { VenueData } from '../core';
 import {
   asWikiEvent,
+  missingFacts,
   type PlaceFacts,
   type PlacePage,
   placePage,
@@ -36,6 +37,13 @@ import './entityCreate';
 
 /** `StrPost`'s id in the component registry */
 const POST = 'str-post';
+
+/** What `StrPost` tells of the page it loaded (`str-post-loaded`) */
+interface LoadedPost {
+  found: boolean;
+  manifest?: NostrPostManifest;
+  values?: Record<string, unknown>;
+}
 
 @customElement('str-place-detail')
 export class StrPlaceDetail extends StrElement {
@@ -129,14 +137,17 @@ export class StrPlaceDetail extends StrElement {
   }
 
   /** `drawn`: the page is there, or a draft; only StrPost knows, its post type may not load */
-  _ready(drawn: boolean): void {
+  _ready(drawn: boolean, missing: string[] = []): void {
     const page = this._found?.kind === 'page' ? this._found.address : undefined;
-    this.dispatchEvent(new CustomEvent('str-place-detail-ready', { detail: { drawn, page } }));
+    this.dispatchEvent(
+      new CustomEvent('str-place-detail-ready', { detail: { drawn, page, missing } })
+    );
   }
 
-  _loaded(event: CustomEvent<{ found: boolean }>): void {
-    if (!event.detail.found) this._found = null;
-    this._ready(event.detail.found);
+  _loaded(event: CustomEvent<LoadedPost>): void {
+    const { found, manifest, values } = event.detail;
+    if (!found) this._found = null;
+    this._ready(found, found ? missingFacts(this.facts ?? {}, manifest, values) : []);
   }
 
   _created(event: CustomEvent<CreatedEntity>): void {

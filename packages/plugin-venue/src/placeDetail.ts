@@ -13,7 +13,7 @@ import type { SignedEvent } from '@stufftr/signer';
 import { buildWikiATag, entityTitleFor, manifestToWikiEvent, type WikiEvent } from '@stufftr/wiki';
 import { nominatimToVenue, type VenueData } from './core';
 import { fetchOsmElement, type OsmElement } from './osm';
-import { venueDTag, venueEntityTags, venueToEntityData } from './wikiEntity';
+import { osmSourceKey, venueDTag, venueEntityTags, venueToEntityData } from './wikiEntity';
 import { findVenuePage } from './wikiSync';
 
 /** What the caller knows beyond the venue, e.g. from its own list; OpenStreetMap's data wins */
@@ -79,6 +79,31 @@ const factTags = (
       opening_hours: hours,
     }).flatMap(([key, value]) => (value ? [[key, value]] : []))
   );
+
+/** The OpenStreetMap tag of a fact, as the entity type's fields name it */
+const FACT_TAGS = { hours: 'opening_hours', website: 'website', phone: 'phone' } as const;
+
+/**
+ * The facts a page drawn with `manifest` and `values` doesn't say, for the caller to show: also those
+ * the caller doesn't know (yet)
+ */
+export function missingFacts(
+  facts: PlaceFacts,
+  manifest: NostrPostManifest | undefined,
+  values: Record<string, unknown> = {}
+): (keyof typeof FACT_TAGS)[] {
+  // Another post type's page may have it in its text
+  const all = JSON.stringify(values);
+  const says = (tag: string) =>
+    manifest?.fields.some(
+      (field) => osmSourceKey(field)?.split('|').includes(tag) && values[field.id]
+    );
+  return (['hours', 'website', 'phone'] as const).filter((fact) => {
+    const known = facts[fact];
+    const inText = known && all.includes(JSON.stringify(known).slice(1, -1));
+    return !inText && !says(FACT_TAGS[fact]);
+  });
+}
 
 /** The venue's page as it would be created: its fields' values and hub tags; not signed */
 export function venuePageDraft(

@@ -13,9 +13,10 @@ const bar: MapItem = {
   lat: 1,
   lon: 2,
   hours: 'Mo',
+  phone: '+1',
   ids: ['gplace:X'],
 };
-const outcome = { drawn: true };
+const outcome = { drawn: true, missing: ['hours'] };
 class Detail extends HTMLElement {
   connectedCallback() {
     queueMicrotask(() =>
@@ -41,7 +42,10 @@ describe('what a card shows of a place (#681)', () => {
   it('its whole page with a post type, filled from the item', async () => {
     register('str-place-detail', 'test-detail');
     const box = holder();
-    expect(await mountPlaceMore(box, bar, { placeType: 'place-v1', reviews: true })).toBe('page');
+    expect(await mountPlaceMore(box, bar, { placeType: 'place-v1', reviews: true })).toEqual({
+      shows: 'page',
+      missing: ['hours'],
+    });
     expect(box.firstElementChild).toMatchObject({
       localName: 'test-detail',
       hidden: false,
@@ -55,16 +59,16 @@ describe('what a card shows of a place (#681)', () => {
     register('str-feed', 'test-feed');
     const options = { placeType: 'place-v1', reviews: true };
     const box = holder();
-    expect(await mountPlaceMore(box, bar, options)).toBe('posts');
+    expect(await mountPlaceMore(box, bar, options)).toEqual({ shows: 'posts' });
     register('str-place-detail', 'test-detail');
     outcome.drawn = false;
-    expect(await mountPlaceMore(box, bar, options)).toBe('posts');
+    expect(await mountPlaceMore(box, bar, options)).toEqual({ shows: 'posts' });
     // `#i`: relays ignore a filter named `i` and send any posts
     expect(box.firstElementChild).toMatchObject({
       localName: 'test-feed',
       tagFilters: { '#i': ['osm:node:1', 'gplace:X'] },
     });
-    expect(await mountPlaceMore(box, bar, { placeType: 'place-v1' })).toBeUndefined();
+    expect(await mountPlaceMore(box, bar, { placeType: 'place-v1' })).toEqual({});
     expect(box.childElementCount).toBe(0);
   });
 
@@ -83,9 +87,11 @@ describe('what a card shows of a place (#681)', () => {
     await card.updateComplete;
     const text = () => card.shadowRoot?.querySelector('.str-place')?.textContent ?? '';
     expect(text()).toContain('Mo');
-    await vi.waitFor(() => expect(card._shows).toBe('page'));
+    await vi.waitFor(() => expect(card._shown.shows).toBe('page'));
     await card.updateComplete;
-    expect(text()).not.toContain('Mo');
+    // Only what the page lacks
+    expect(text()).toContain('Mo');
+    expect(text()).not.toContain('+1');
     expect(text()).not.toContain('Add a review');
     expect(card.shadowRoot?.querySelector('[data-link="osm"]')).toBeTruthy();
   });

@@ -9,7 +9,7 @@ export type { MapOptions } from './browser/leafletMap';
 export { locateUser } from './browser/locate';
 export { ensureMapStyles, mapCss } from './browser/mapCss';
 export { type MountedMap, mountMap } from './browser/mountMap';
-export { mountPlaceMore, type PlaceMoreOptions } from './browser/placeMore';
+export { mountPlaceMore, type PlaceMore, type PlaceMoreOptions } from './browser/placeMore';
 export {
   currentMapSettings,
   keepMapSettingsIn,

@@ -1,7 +1,8 @@
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VenueData } from './core';
 import { venueManifest as manifest } from './fixtures.testHelpers';
-import { placePage, venueFromIds, venuePageDraft } from './placeDetail';
+import { missingFacts, placePage, venueFromIds, venuePageDraft } from './placeDetail';
 
 const mocks = vi.hoisted(() => ({
   page: vi.fn(async (): Promise<unknown> => undefined),
@@ -100,4 +101,15 @@ describe("a place's page (#681)", () => {
       googlePlaceId: 'X',
     });
   });
+});
+
+it('tells the facts a page lacks, by its fields’ OpenStreetMap sources or its text', () => {
+  const field = (id: string, osm: string) => ({ id, input: { sources: { osm } } });
+  const manifest = {
+    fields: [field('open', 'opening_hours'), field('site', 'website|contact:website')],
+  } as unknown as NostrPostManifest;
+  const facts = { hours: 'Mo', website: 'https://list', phone: '+1', category: 'pub' };
+  expect(missingFacts(facts, manifest, { site: 'https://own' })).toEqual(['hours', 'phone']);
+  expect(missingFacts(facts, undefined, { content: 'Hours: Mo, phone +1' })).toEqual(['website']);
+  expect(missingFacts({}, manifest, { site: 'x' })).toEqual(['hours', 'phone']);
 });

@@ -145,6 +145,7 @@ It adds its styles once to the document or shadow root it is in (`mapCss`; `styl
 `place-type` (React: `placeType`) names the post type of a place's page, by its manifest's id or `30078:` address, e.g. a venue's.
 The card then shows that page as the post type lays it out: its facts, wiki versions, photos, reviews with their numbers and events, each with its "Add".
 A place without a wiki page is drawn the same way from OpenStreetMap and the source's item, its lists by the place's ids (`osm:…`, `gplace:…`), with a button to create the page.
+Opening hours, website and phone the page doesn't say stay in the card, above it.
 The card keeps its links, Google's card and Google's id; until the page is there, or when there is none to draw, it shows its own facts and, with `reviews`, the posts.
 
 ```ts
@@ -158,7 +159,7 @@ map.placeType = '30078:<pubkey>:stufftr:venue-entity-v1';
 ```
 
 `<str-place-detail>` works without a map too: `.place` (a venue field's value, `venueOf(item)`) with `.facts` (`category`, `website`, `phone`, `hours`), `.ids` (one of them OpenStreetMap's) or `address` (its wiki page); `post-type`, `.relays`, `.messages`.
-It fires `str-place-detail-ready` (`{ drawn, page }`) once `StrPost` has drawn the page, or `drawn: false` when there is none to draw; part: `button`.
+It fires `str-place-detail-ready` (`{ drawn, page, missing }`, `missing` the `.facts` the page doesn't say) once `StrPost` has drawn the page, or `drawn: false` when there is none to draw; part: `button`.
 Without a UI: `placePage(venue, { manifest, facts, relays })` of `@stufftr/plugin-venue` gives the page's address or the draft, an unsigned event.
 
 ## `@stufftr/map/react`: React
