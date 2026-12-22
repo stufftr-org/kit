@@ -38,6 +38,12 @@ const styles = {
   },
 } as const;
 
+/** A phone's tabs: the editor or the preview */
+const PANELS = [
+  { value: 'editor', label: 'Editor' },
+  { value: 'preview', label: 'Preview' },
+];
+
 /** A parent of `extends`: an example (by id or address), else the manifest at that address */
 async function findParent(ref: string): Promise<Envelope | undefined> {
   const example = exampleByRef(ref);
@@ -85,6 +91,13 @@ export default function Home() {
   const { post, resolving } = usePost(written);
   /** The page's theme: the header's switch and the Theme panel edit this one */
   const [theme, setTheme] = useState<StrTheme>(DEFAULT_THEME);
+  /** On a phone: the editor or the preview */
+  const [tab, setTab] = useState<'editor' | 'preview'>('editor');
+  // Its options are a property: drawn once the element is defined
+  const [tabsReady, setTabsReady] = useState(false);
+  useEffect(() => {
+    void import('@stufftr/ui/web/segmented').then(() => setTabsReady(true));
+  }, []);
 
   const open = (manifest: Envelope, ref?: string) => {
     setOpened(structuredClone(manifest));
@@ -112,7 +125,19 @@ export default function Home() {
       <div className="creator-container">
         <ThemePanel theme={theme} onThemeChange={setTheme} />
         {post ? <EmbedPanel manifest={post} manifestRef={manifestRef} /> : null}
-        <div className="creator-grid">
+        <div className="creator-tabs">
+          {tabsReady && (
+            <str-segmented
+              label="Panel"
+              options={PANELS}
+              value={tab}
+              onstr-segmented-change={(e: CustomEvent<{ value: string }>) =>
+                setTab(e.detail.value === 'preview' ? 'preview' : 'editor')
+              }
+            />
+          )}
+        </div>
+        <div className="creator-grid" data-tab={tab}>
           <div>
             <ExamplePicker current={written?.id} onOpen={(manifest) => open(manifest)} />
             <ManifestComposer

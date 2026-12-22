@@ -120,7 +120,7 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 
 `@stufftr/render/componentVersions`: `migrateEnvelope(envelope, versionOf)` (the above, pure), `catalogVersions(catalog)` (a type's current version from a catalog), and `recordComponentVersions(envelope, versionOf)`, which a writer calls before publishing: `components` set to the current versions above 1 of the types its json-render bodies use (a type without a contract keeps its recorded version; the key left out when there's nothing to record, and the same envelope when nothing changes).
 
-`@stufftr/render/publishManifest`: the one path for publishing a manifest, a post type or a page, as its kind-30078 event (#560); the dashboard composer and the creator use it.
+`@stufftr/render/publishManifest`: the one path for publishing a manifest, a post type or a page, as its kind-30078 event (#560); `manifestPublisher` publishes the manifest form's post with it, and the spec field an inline post type.
 `manifestToPublish(manifest, versionOf?)` records the registered components' versions (as above).
 `manifestEvent(manifest, pubkey, versionOf?)` gives its unsigned event (`envelopeToEvent`: `d`, labels, `alt`), as written.
 `publishManifest(manifest, { relays?, versionOf? })` signs and publishes it with the page's signer, giving a `Result` of `{ event, address, relays }`; it fails with the relays' errors when none took it.
@@ -136,7 +136,7 @@ What they and `outdatedComponents` read of a manifest (unknown JSON, read defens
 - `migrateComponent(manifest, outdated)`: the manifest with every element of that type migrated and `components` recording the current version (before `body`); a failed `Result` when a step is missing or fails. Applied on the author's request, never automatically.
 
 Drawing doesn't check the spec against the catalog (Q24 on #698): specs are checked fully where they are written and published.
-`checkManifest(raw, options)` (`@stufftr/render/checkManifest`; the manifest creator, the dashboard composer, an app or bot before publishing one) loads it the same way, then checks the spec (`specIssues`, with `checks`: the app's own check functions) and adds its issues with pointers into the envelope; Zod loads with the check.
+`checkManifest(raw, options)` (`@stufftr/render/checkManifest`; the manifest creator, the spec field, an app or bot before publishing one) loads it the same way, then checks the spec (`specIssues`, with `checks`: the app's own check functions) and adds its issues with pointers into the envelope; Zod loads with the check.
 
 What drawing relies on still runs without Zod:
 - the envelope loader's limits (`MAX_SPEC_TEXT`, `MAX_SPEC_ELEMENTS`, `MAX_SPEC_DEPTH`; the renderer also stops at `MAX_SPEC_DEPTH` and at an element placed inside itself) and its `pattern` checks (too long, or open to catastrophic backtracking: `unsafePatterns` of `@stufftr/manifest/schemaPatterns`, wherever a pattern is read);
@@ -206,5 +206,5 @@ An element's props as a post type (`propsForm`), so a composer edits them with t
 
 ## Elements
 
-The Lit elements that draw a spec (`<str-render>`, `<str-post-form>`, `<str-field-frame>`, `<str-dashboard>`, `<str-dashboard-composer>`, `<str-spec-editor>`, `<str-compose-linked>`, `<str-aggregate>`) are `@stufftr/web`'s: see [its README](../web/README.md#rendering-a-spec-stufftrwebrender) (#698, Q15).
+The Lit elements that draw a spec (`<str-render>`, `<str-post-form>`, `<str-field-frame>`, `<str-dashboard>`, `<str-spec-editor>`, `<str-compose-linked>`, `<str-aggregate>`) are `@stufftr/web`'s: see [its README](../web/README.md#rendering-a-spec-stufftrwebrender) (#698, Q15).
 `web` builds on this package's main entry; this package depends on no UI framework.

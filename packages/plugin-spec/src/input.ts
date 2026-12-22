@@ -15,5 +15,10 @@ export const specInput: JsonSchema = {
         properties: { format: { type: 'string' }, spec: { type: 'object' } },
       },
     },
+    /**
+     * In a form whose values are by element id (the manifest form, #560): each id's key in the
+     * manifest, so the body is checked with the manifest's other keys
+     */
+    keys: { type: 'object', additionalProperties: { type: 'string' } },
   },
 };

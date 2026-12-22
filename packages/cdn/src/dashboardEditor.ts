@@ -1,17 +1,27 @@
 /**
- * @stufftr/cdn - dashboard-editor: writing pages of components (#696, #697):
- * <str-dashboard-composer> and <str-spec-editor>, checking a page before publishing, and warnings
- * about components changed since it was written. It loads `dashboard`'s elements (the composer
- * previews with <str-dashboard>); their names are exported by `dashboard`. A page that only shows
- * pages loads `dashboard` alone.
+ * @stufftr/cdn - dashboard-editor: writing pages and post types (#696, #697, Q40.2 on #560). A
+ * manifest is written as a post of the manifest form: `editManifest(post, manifest?)` makes a
+ * `<str-post-form>` its editor (a `<str-post-form mode="edit">` given a manifest's own event does
+ * it by itself); its body is the spec field (<str-spec-editor>, checks, "Migrate", publishing
+ * post types placed inline). It loads `dashboard`'s elements (preview a page with
+ * <str-dashboard>); their names are exported by `dashboard`. A page that only shows pages loads
+ * `dashboard` alone.
  */
 
 import './dashboard';
-import '@stufftr/web/dashboard-composer';
+import '@stufftr/web/built-in-fields';
+import '@stufftr/plugin-spec/web';
 import '@stufftr/web/spec-editor';
 
 // Where a page is written and published: its spec checked too (Zod loads with the check; Q24)
 export { checkManifest } from '@stufftr/render/checkManifest';
+export {
+  type JsonCodec,
+  manifestForm,
+  manifestFormEnvelope,
+  manifestFormJson,
+  manifestOf,
+} from '@stufftr/render/manifestForm';
 // Components changed since a page was written: warnings and migrations in an editor (Q32 on #698)
 export {
   canMigrateComponent,
@@ -20,8 +30,11 @@ export {
   outdatedComponents,
   unchangedOutdated,
 } from '@stufftr/render/outdatedComponents';
+export { manifestPublisher } from '@stufftr/render/publishManifest';
 export {
-  type DashboardComposerMessages,
-  DEFAULT_DASHBOARD_COMPOSER_MESSAGES,
-} from '@stufftr/web/dashboard-composer';
+  type EditManifestOptions,
+  editManifest,
+  manifestOfEvent,
+} from '@stufftr/web/manifest-editor';
+export { DEFAULT_MANIFEST_MESSAGES, type ManifestMessages } from '@stufftr/web/manifest-messages';
 export { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from '@stufftr/web/spec-editor';

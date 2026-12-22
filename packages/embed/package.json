@@ -57,6 +57,7 @@
   "devDependencies": {
     "@stufftr/plugin-group": "workspace:*",
     "@stufftr/plugin-markdown": "workspace:*",
+    "@stufftr/plugin-spec": "workspace:*",
     "@stufftr/plugin-stars": "workspace:*",
     "@stufftr/plugin-venue": "workspace:*",
     "@stufftr/plugin-wiki-entity": "workspace:*",

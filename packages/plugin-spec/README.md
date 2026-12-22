@@ -29,11 +29,13 @@ import "@stufftr/plugin-spec/web"; // or "/stub": loads when a manifest uses a s
 ```
 
 - `<str-spec-input>`: `<str-spec-editor>` of `@stufftr/web` on the manifest the body makes with the post's values (`.formData`): the elements as a tree, the picked element's form, and its issues; with `extends`, the inherited elements, the body written as changes.
-  `.value`, `.field`, `.formData`; fires `str-value-changed` with the body.
-  Its issues read with the dashboard composer's texts (`DEFAULT_DASHBOARD_COMPOSER_MESSAGES.issue`).
-  Part: `input`.
+  By its own width (`@stufftr/ui/web/width-layout`) the tree and the form stand side by side (from 40rem), stacked (from 24rem), or one at a time with tabs (`treeTab`, `elementTab`; picking an element shows its form).
+  A body given from outside (loaded, or pasted in the post's JSON) is what it was opened as: components changed since then whose elements are unchanged are warnings (`str-field-issues`, so Publish asks first), with "Migrate" where a migration is registered (`migrated`, `stillOutdated`; ADR-0024, Q32 on #698).
+  Each post type the body places inline gets "Publish … as its own post type": published as its own manifest (`inlineTypeToPublish`, `<page id>-<element id>`), after which the body names it by `postType` (#701).
+  `.value`, `.field`, `.formData`, `.messages` (`SpecMessages` and `ManifestMessages` of `@stufftr/web/manifest-messages`); fires `str-value-changed` with the body.
+  Parts: `input`, `button`, `inline-types`.
 - `<str-spec-view>`: the elements as a read-only tree (`<str-tree>`), `specTreeItems(spec, label)`.
   `.value`, `.messages` (`SpecMessages`, `DEFAULT_SPEC_MESSAGES`).
   Part: `container`.
 
-The spec editor stays in `@stufftr/web` while the dashboard composer uses it too (#560 step 7 moves the composer onto these parts).
+The spec editor itself is `@stufftr/web`'s (`@stufftr/web/spec-editor`); a manifest's editor is a post of the manifest form (`editManifest` of `@stufftr/web/manifest-editor`).

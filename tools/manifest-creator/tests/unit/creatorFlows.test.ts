@@ -1,38 +1,47 @@
 // @vitest-environment happy-dom
 /**
- * The creator's main flows (#697) in its editor, `<str-dashboard-composer>`: create a post type,
- * add fields, add sections (StrFeed, StrGallery, StrAgenda, StrAggregate), publish. Each step
- * goes through the editor's own controls, and what's published loads back as the same post type.
+ * The creator's main flows (#697) in its editor, a post of the manifest form (Q40.2 on #560):
+ * create a post type, add fields, add sections (StrFeed, StrGallery, StrAgenda, StrAggregate) in
+ * its body's spec field, publish. Each step goes through the editor's own controls, and what
+ * Publish sends loads back as the same post type.
  */
 import '@stufftr/web/render';
-import '@stufftr/web/dashboard-composer';
 import '@stufftr/web/built-in-fields';
+import '@stufftr/plugin-spec/web';
 import '@stufftr/web/components';
 import '@stufftr/calendar/components';
 import '@stufftr/plugin-stars/stub';
+import type { Envelope } from '@stufftr/manifest/envelope';
 import { eventToEnvelope } from '@stufftr/manifest/envelopeNostr';
+import type { StrSpecInput } from '@stufftr/plugin-spec/web';
 import { checkManifest } from '@stufftr/render';
-import type { StrDashboardComposer } from '@stufftr/web/dashboard-composer';
+import { manifestForm } from '@stufftr/render/manifestForm';
+import { manifestPublisher } from '@stufftr/render/publishManifest';
 import { afterEach, describe, expect, it } from 'vitest';
-import { exampleByRef, NEW_POST_TYPE } from '../../lib/examples';
+import { NEW_POST_TYPE } from '../../lib/examples';
 
 type Updating = HTMLElement & { updateComplete: Promise<unknown> };
 
+/** The body field's input on the new post type, and the bodies it sends */
 async function open() {
-  const composer = document.createElement('str-dashboard-composer') as StrDashboardComposer;
-  composer.pubkey = 'b'.repeat(64);
-  composer.resolve = async (ref) => exampleByRef(ref);
-  document.body.append(composer);
-  composer.manifest = structuredClone(NEW_POST_TYPE);
-  await composer.updateComplete;
-  await composer.checked;
-  await composer.updateComplete;
-  const editor = composer.shadowRoot?.querySelector('str-spec-editor') as Updating;
+  const { body, ...keys } = structuredClone(NEW_POST_TYPE) as Envelope;
+  const input = document.createElement('str-spec-input') as StrSpecInput;
+  const sent: Envelope['body'][] = [body];
+  input.addEventListener('str-value-changed', (e) => {
+    const value = (e as CustomEvent<{ value: Envelope['body'] }>).detail.value;
+    sent.push(value);
+    // As its post's state gives it back
+    input.value = value;
+  });
+  input.formData = keys;
+  input.value = body;
+  document.body.append(input);
+  await input.updateComplete;
+  const editor = input.shadowRoot?.querySelector('str-spec-editor') as Updating;
   await editor.updateComplete;
-  return { composer, editor };
+  const written = (): Envelope => ({ ...keys, body: sent.at(-1) ?? [] }) as Envelope;
+  return { input, editor, written };
 }
-
-const written = (composer: StrDashboardComposer) => JSON.parse(composer._text);
 
 /** Picks an element in the editor's tree */
 async function pick(editor: Updating, id: string) {
@@ -44,7 +53,7 @@ async function pick(editor: Updating, id: string) {
 }
 
 /** Adds an element of a type to the picked one with the editor's add form */
-async function add(composer: StrDashboardComposer, editor: Updating, type: string, id: string) {
+async function add(input: Updating, editor: Updating, type: string, id: string) {
   const root = editor.shadowRoot as ShadowRoot;
   const select = root.querySelector<HTMLSelectElement>('#add-type');
   const name = root.querySelector<HTMLInputElement>('#add-id');
@@ -58,23 +67,24 @@ async function add(composer: StrDashboardComposer, editor: Updating, type: strin
   const form = root.querySelector<HTMLFormElement>('form.add');
   form?.dispatchEvent(new Event('submit', { cancelable: true }));
   await editor.updateComplete;
-  await composer.checked;
-  await composer.updateComplete;
+  await input.updateComplete;
 }
 
 afterEach(() => document.body.replaceChildren());
 
 describe('the creator’s flows (#697)', () => {
   it('creates a post type, adds a field and sections, and publishes it', async () => {
-    const { composer, editor } = await open();
+    const { input, editor, written } = await open();
     // Create a post type: the new one has a post with a text field and no problems
-    expect(composer._checked.issues.filter((i) => i.severity === 'fatal')).toEqual([]);
+    const checked = await checkManifest(written());
+    expect(checked.issues.filter((i) => i.severity === 'fatal')).toEqual([]);
 
     // Add a field to the post
     await pick(editor, 'post');
-    await add(composer, editor, 'StrStars', 'rating');
-    const spec = () => written(composer).body[0].spec;
-    expect(spec().elements.post.children).toEqual(['text', 'rating']);
+    await add(input, editor, 'StrStars', 'rating');
+    const spec = () =>
+      written().body[0]?.spec as { elements: Record<string, { children?: string[] }> };
+    expect(spec().elements.post?.children).toEqual(['text', 'rating']);
     // A new field starts as one: its plugin's value type, and `mapTo` to fill
     expect(spec().elements.rating).toMatchObject({
       type: 'StrStars',
@@ -89,10 +99,10 @@ describe('the creator’s flows (#697)', () => {
       ['StrAgenda', 'events'],
       ['StrAggregate', 'numbers'],
     ] as const) {
-      await add(composer, editor, type, id);
+      await add(input, editor, type, id);
       await pick(editor, 'post');
     }
-    expect(spec().elements.post.children).toEqual([
+    expect(spec().elements.post?.children).toEqual([
       'text',
       'rating',
       'reviews',
@@ -101,14 +111,13 @@ describe('the creator’s flows (#697)', () => {
       'numbers',
     ]);
 
-    // Publish: the manifest event, loaded back, is the same post type
-    const button = composer.shadowRoot?.querySelector<HTMLButtonElement>('[part~=primary]');
-    const sent = new Promise<CustomEvent>((done) =>
-      composer.addEventListener('str-post-submit', (e) => done(e as CustomEvent))
-    );
-    button?.click();
-    const { event } = (await sent).detail;
-    const back = eventToEnvelope({ ...event, id: 'x', sig: 'y' });
+    // Publish: the event the manifest form's publisher sends, loaded back, is the same post type
+    const { body, ...keys } = written();
+    const form = manifestForm(keys);
+    const made = manifestPublisher(form).unsigned({ values: { ...form.values, body } });
+    if (!('events' in made)) throw new Error(made.problems.join(', '));
+    const event = { ...made.events[0], pubkey: 'b'.repeat(64), created_at: 0 };
+    const back = eventToEnvelope({ ...event, id: 'x', sig: 'y' } as never);
     const loaded = await checkManifest(back);
     expect(loaded.post?.id).toBe('my-post-type');
     expect(loaded.post?.fields.map((field) => field.id)).toEqual(['text', 'rating']);

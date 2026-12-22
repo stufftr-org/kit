@@ -14,6 +14,7 @@ import type { FieldCheckResult, FieldPlugin, PostField } from '@stufftr/plugins/
 import { fetchManifestAt } from '@stufftr/render/byAddress';
 import { checkManifest } from '@stufftr/render/checkManifest';
 import type { LoadedRender } from '@stufftr/render/load';
+import { registeredCatalog } from '@stufftr/render/registry';
 import { RENDER_FORMAT, RENDER_VERSIONS } from '@stufftr/render/schema';
 import { specInput } from './input';
 
@@ -39,16 +40,58 @@ export const isBody = (value: unknown): value is Body =>
   );
 
 /**
- * The manifest a body makes with the post's other values: theirs (`id`, `version`, `metadata`,
- * `extends`, …) where given and not empty, else a placeholder id and version
+ * A value as the manifest has it: the manifest form holds a key with no field of its own as JSON
+ * text (`extends` as `"kind1-standard-post"`), so text that is JSON (starting with `"`, `[` or
+ * `{`) is read; other text stays as it is
+ */
+const keyValue = (value: unknown): unknown => {
+  if (typeof value !== 'string' || !/^\s*["[{]/.test(value)) return value;
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return value;
+  }
+};
+
+/**
+ * Values by element id under their keys' names (`keys`), a group's rows too; JSON text read, and
+ * a row's empty inputs left out
+ */
+const named = (
+  values: Readonly<Record<string, unknown>>,
+  keys: Readonly<Record<string, string>>,
+  inner = false
+): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(values).flatMap(([id, value]) => {
+      if (inner && (value === undefined || value === null || value === '')) return [];
+      const read =
+        value !== null && typeof value === 'object' && !Array.isArray(value)
+          ? named(value as Record<string, unknown>, keys, true)
+          : keyValue(value);
+      return [[keys[id] ?? id, read]];
+    })
+  );
+
+/** The ids → keys a field's element gives (`keys`, the manifest form's) */
+export const keysOf = (field?: { input?: unknown }): Record<string, string> => {
+  const keys = (field?.input as { keys?: unknown } | undefined)?.keys;
+  return keys !== null && typeof keys === 'object' ? (keys as Record<string, string>) : {};
+};
+
+/**
+ * The manifest a body makes with the post's other values (by element id: named with `keys`):
+ * theirs (`id`, `version`, `metadata`, `extends`, …; JSON text read) where given and not empty,
+ * else a placeholder id and version
  */
 export const specEnvelope = (
   body: Body,
   values: Readonly<Record<string, unknown>> = {},
-  field = 'body'
+  field = 'body',
+  keys: Readonly<Record<string, string>> = {}
 ): Envelope => {
   // An empty input (null, '') doesn't replace the placeholders
-  const given = Object.entries(values).filter(
+  const given = Object.entries(named(values, keys)).filter(
     ([key, value]) => key !== field && value !== undefined && value !== null && value !== ''
   );
   return {
@@ -60,16 +103,19 @@ export const specEnvelope = (
   } as Envelope;
 };
 
-let last: { key: string; found: Promise<LoadedRender> } | undefined;
+let last: { key: string; catalog: object; found: Promise<LoadedRender> } | undefined;
 
 /**
  * The manifest loaded and checked (`checkManifest`, parents by address: the app's, else relays'),
- * the last one kept: the field's input and its check ask for the same one
+ * the last one kept while the registered components stay: the field's input and its check ask for
+ * the same one
  */
 export function checkedSpec(manifest: Envelope): Promise<LoadedRender> {
   const key = JSON.stringify(manifest);
-  if (last?.key !== key) {
-    last = { key, found: checkManifest(manifest, { resolve: (ref) => fetchManifestAt(ref) }) };
+  const catalog = registeredCatalog();
+  if (last?.key !== key || last.catalog !== catalog) {
+    const found = checkManifest(manifest, { resolve: (ref) => fetchManifestAt(ref) });
+    last = { key, catalog, found };
   }
   return last.found;
 }
@@ -98,7 +144,7 @@ export const specCheck =
     // Answered at once when there's nothing to load, so publishing sees a value of the wrong type
     if (value === undefined || value === null) return { errors: [], warnings: [] };
     if (!isBody(value)) return { errors: ['Must be a list of specs'], warnings: [] };
-    return checkedSpec(specEnvelope(value, values, field.id)).then((loaded) =>
+    return checkedSpec(specEnvelope(value, values, field.id, keysOf(field))).then((loaded) =>
       splitIssues(loaded.issues, text)
     );
   };

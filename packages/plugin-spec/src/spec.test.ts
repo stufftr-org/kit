@@ -16,6 +16,20 @@ describe('the spec field (#560)', () => {
     });
   });
 
+  it("reads the manifest form's JSON text for a key, and leaves other text", () => {
+    const body = emptyBody();
+    const manifest = specEnvelope(body, {
+      id: 'kid',
+      version: '1.0.0',
+      extends: '"kind1-standard-post"',
+      components: '{"StrStars":2}',
+      metadata: { name: '[beta] page' },
+    });
+    expect(manifest.extends).toBe('kind1-standard-post');
+    expect(manifest.components).toEqual({ StrStars: 2 });
+    expect(manifest.id).toBe('kid');
+  });
+
   it('takes only a list of formats with specs', () => {
     expect(isBody(emptyBody())).toBe(true);
     expect(isBody([{ format: 'json-render@0.24' }])).toBe(false);

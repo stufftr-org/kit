@@ -1,7 +1,6 @@
 /**
  * User-facing text of <str-dashboard>, with English defaults. Apps override any of it with its
- * `messages` property (e.g. translations). <str-dashboard-composer>'s are in
- * ./dashboardComposerMessages.
+ * `messages` property (e.g. translations).
  */
 
 export interface DashboardMessages {

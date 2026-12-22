@@ -598,6 +598,9 @@ importers:
       '@stufftr/plugin-markdown':
         specifier: workspace:*
         version: link:../plugin-markdown
+      '@stufftr/plugin-spec':
+        specifier: workspace:*
+        version: link:../plugin-spec
       '@stufftr/plugin-stars':
         specifier: workspace:*
         version: link:../plugin-stars
@@ -1013,12 +1016,18 @@ importers:
 
   packages/plugin-spec:
     dependencies:
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../core
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest
       '@stufftr/plugins':
         specifier: workspace:*
         version: link:../plugins
+      '@stufftr/posts':
+        specifier: workspace:*
+        version: link:../posts
       '@stufftr/render':
         specifier: workspace:*
         version: link:../render
@@ -1473,6 +1482,9 @@ importers:
       '@stufftr/plugin-reference':
         specifier: workspace:*
         version: link:../../packages/plugin-reference
+      '@stufftr/plugin-spec':
+        specifier: workspace:*
+        version: link:../../packages/plugin-spec
       '@stufftr/plugin-stars':
         specifier: workspace:*
         version: link:../../packages/plugin-stars

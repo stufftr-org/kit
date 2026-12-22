@@ -5,7 +5,7 @@
 
 // <str-render> draws the registered components unless given its own `components` (./render/lookup).
 // The editors are entries of their own, so a page that only shows posts doesn't load them:
-// `@stufftr/web/dashboard-composer` and `@stufftr/web/spec-editor`
+// `@stufftr/web/manifest-editor` (a `StrPost` writing a manifest) and `@stufftr/web/spec-editor`
 
 export { AGGREGATE_DELAY, StrAggregate } from './render/aggregateElement';
 export { type AggregateMessages, DEFAULT_AGGREGATE_MESSAGES } from './render/aggregateMessages';

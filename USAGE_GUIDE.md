@@ -512,16 +512,14 @@ Import the components it may place (`@stufftr/web/components`, `@stufftr/calenda
 - `.state`: the page's state now; `str-state-change` (detail `{ changes, state, scope }`) comes from it when it changed
 - Parts: `container`, `message`, `error`
 
-#### `<str-dashboard-composer>`
+#### Writing a page or post type
 
-Writes a page, or any manifest, element by element (`<str-spec-editor>`: the elements as a tree, each one's props as a form from its contract) or as raw JSON, from `@stufftr/web/dashboard-composer`: checked while typing, with a preview beside it (below it on a narrow screen) as a new post's form, a post edited, or shown.
-Text around the JSON is ignored, so an AI's answer can be pasted whole.
-A paste that replaces the whole text counts as opening that manifest: components changed since it was written are warned about, and Publish asks first while their elements are unchanged (Q33 on #698).
-`<str-spec-editor>` alone is `@stufftr/web/spec-editor`; neither is part of `@stufftr/web/render`, so pages that only show posts don't load them.
-
-- `.manifest` or `src`: the one to start from; `relays`, `pubkey`, `auto-publish`, `.messages` (`DashboardComposerMessages`)
-- `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`)
-- Parts: `container`, `input`, `error`, `button`, `primary`, `content`
+A manifest is written as a post of the manifest form: `editManifest(postForm, manifest?)` of `@stufftr/web/manifest-editor` makes a `<str-post-form>` its editor, its keys as fields and its body as the spec field (`@stufftr/plugin-spec/web`: the elements as a tree, each one's props as a form from its contract).
+The post's ⋯ menu switches between the form and the manifest as JSON, and shows the event Publish would send.
+Components changed since the manifest was opened are warned about at the body, with "Migrate" where a migration is registered, and Publish asks first while their elements are unchanged (Q32, Q33 on #698).
+A `<str-post-form mode="edit">` given a manifest's own event opens it by itself.
+Preview a page beside it with `<str-dashboard .manifest>`.
+See the [web README](packages/web/README.md#writing-a-manifest-stufftrwebmanifest-editor).
 
 ### Advanced Composer Features
 

@@ -37,8 +37,10 @@
 
     <section id="editor" aria-labelledby="editor-title">
       <h2 id="editor-title">2. The dashboard editor</h2>
-      <p>The same dashboard as raw JSON. Change a label, or misspell a component, and watch the checks and the preview. Publish shows the event here instead of sending it.</p>
-      <str-dashboard-composer id="dashboard-composer"></str-dashboard-composer>
+      <p>The same dashboard as a post of the manifest form: its elements as a tree, each one's props as a form, or the whole manifest as JSON from the post's ⋯ menu. Change a label, or misspell a component, and watch the checks and the preview. Publish shows the event here instead of sending it.</p>
+      <str-post-form id="manifest-editor"></str-post-form>
+      <p class="str-label">Preview</p>
+      <str-dashboard id="editor-preview" anchors="false"></str-dashboard>
       <pre id="dashboard-event" hidden></pre>
     </section>
 

@@ -35,6 +35,7 @@ import { composeFormStyles } from '../composeFormStyles';
 import { composerDefaults } from '../composerDefaults';
 import type { PostMenuMessages } from '../postMenuMessages';
 import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
+import { bindManifestEvent } from './manifestEditor';
 import type { PostCardMessages } from './postCard';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderFormatPicker, renderReplyPart } from './postFormParts';
@@ -291,6 +292,7 @@ export class StrPostForm extends StrElement {
 
   override willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('manifest')) void bindManifest(this, this.manifest);
+    if (changed.has('event')) bindManifestEvent(this);
     if (
       this._isPage &&
       ['address', 'event', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>

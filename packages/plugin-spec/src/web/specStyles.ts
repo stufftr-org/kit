@@ -5,4 +5,13 @@ export const specStyles = css`
   :host {
     display: block;
   }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--str-space-2);
+    margin-top: var(--str-space-2);
+  }
+  str-segmented {
+    margin-bottom: var(--str-space-2);
+  }
 `;

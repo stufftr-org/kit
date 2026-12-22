@@ -1,33 +1,17 @@
 /**
- * User-facing text of <str-dashboard-composer> (and the <str-dashboard> it previews), with English
- * defaults. Apps override any of it with its `messages` property (e.g. translations).
+ * User-facing text about a manifest being written (#560), with English defaults: what its check
+ * found (`issue`, one sentence each), components changed since it was written (ADR-0024) and
+ * publishing a post type placed inline as its own (#701). The spec field and `<str-spec-editor>`
+ * use it; apps override any of it (e.g. translations).
  */
 
 import type { ManifestIssue } from '@stufftr/manifest/loader';
-import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
 
-export interface DashboardComposerMessages extends DashboardMessages {
-  json: string;
-  /** The page edited element by element (#697) */
-  elements: string;
-  /** How the preview draws it: a new post's form, a post edited, a post or page shown */
-  modes: Record<'compose' | 'edit' | 'view', string>;
-  hint: string;
-  preview: string;
-  /** A phone's tabs (UI finding 6 on #691): the tree, the picked element's form */
-  treeTab: string;
-  elementTab: string;
-  noPreview: string;
+export interface ManifestMessages {
   issues: (count: number) => string;
   noIssues: string;
-  /** Text that isn't JSON; the parser's message follows */
-  notJson: (problem: string) => string;
   /** What one issue says, as a sentence; where it is (`path`) shows beside it, quieter */
   issue: (issue: ManifestIssue) => string;
-  format: string;
-  publish: string;
-  publishing: string;
-  published: string;
   /** Offers to publish a post type placed inline as its own manifest (#701) */
   publishPart: (name: string) => string;
   /** It was published, and the page now names it */
@@ -36,13 +20,10 @@ export interface DashboardComposerMessages extends DashboardMessages {
   failed: string;
   /** A component changed since the manifest was written (ADR-0024, Q32 on #698) */
   outdated: (type: string, recorded: number, current: number) => string;
-  /** The button that applies its registered migration to the text */
+  /** The button that applies its registered migration */
   migrate: (type: string, recorded: number, current: number) => string;
   /** The migration couldn't be applied; its problem follows */
   migrateFailed: (problem: string) => string;
-  /** The confirmation before publishing while such components are unchanged */
-  outdatedHeading: string;
-  publishAnyway: string;
 }
 
 /** A sentence: capitalized, with a full stop */
@@ -106,24 +87,10 @@ const wrongValue = ({ code, keyword, limit, detail }: ManifestIssue): string => 
     : `This value doesn’t fit (${keyword}: ${limit})`;
 };
 
-export const DEFAULT_DASHBOARD_COMPOSER_MESSAGES: DashboardComposerMessages = {
-  ...DEFAULT_DASHBOARD_MESSAGES,
-  json: 'JSON',
-  elements: 'Elements',
-  modes: { compose: 'New post', edit: 'Editing', view: 'Viewing' },
-  hint: 'The page as JSON: a manifest whose body is a json-render spec. Text around the JSON (an AI’s answer) is ignored.',
-  preview: 'Preview',
-  treeTab: 'Tree',
-  elementTab: 'Element',
-  noPreview: 'Nothing to show yet',
+export const DEFAULT_MANIFEST_MESSAGES: ManifestMessages = {
   issues: (count) => (count === 1 ? '1 thing to check' : `${count} things to check`),
   noIssues: 'No problems found',
-  notJson: (problem) => `Not valid JSON: ${problem}`,
   issue: (issue) => sentence((issueTexts[issue.code] ?? wrongValue)(issue)),
-  format: 'Format',
-  publish: 'Publish',
-  publishing: 'Publishing…',
-  published: 'Published',
   publishPart: (name) => `Publish “${name}” as its own post type`,
   partPublished: (name) => `“${name}” is published; the page now names it. Publish the page too.`,
   signIn: 'Sign in to publish',
@@ -132,6 +99,4 @@ export const DEFAULT_DASHBOARD_COMPOSER_MESSAGES: DashboardComposerMessages = {
     `${type} has changed since this manifest was written (version ${recorded} → ${current}): check and test it before publishing.`,
   migrate: (type, recorded, current) => `Migrate ${type} (${recorded} → ${current})`,
   migrateFailed: (problem) => `The migration couldn’t be applied: ${problem}`,
-  outdatedHeading: 'Publish with the current versions?',
-  publishAnyway: 'Publish',
 };

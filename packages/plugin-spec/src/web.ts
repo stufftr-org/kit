@@ -1,16 +1,16 @@
 /**
  * @stufftr/plugin-spec/web - Defines <str-spec-input> and <str-spec-view> and registers the `spec`
- * field with them, its issues read with the dashboard composer's texts
+ * field with them, its issues read with `@stufftr/web`'s manifest texts
  */
 
 import { registerField } from '@stufftr/plugins/fields';
-import { DEFAULT_DASHBOARD_COMPOSER_MESSAGES } from '@stufftr/web/dashboard-composer-messages';
+import { DEFAULT_MANIFEST_MESSAGES } from '@stufftr/web/manifest-messages';
 import { specCheck, specPlugin } from './core';
 import './web/specField';
 
 registerField({
   ...specPlugin,
-  check: specCheck(DEFAULT_DASHBOARD_COMPOSER_MESSAGES.issue),
+  check: specCheck(DEFAULT_MANIFEST_MESSAGES.issue),
   inputTagName: 'str-spec-input',
   viewTagName: 'str-spec-view',
 });

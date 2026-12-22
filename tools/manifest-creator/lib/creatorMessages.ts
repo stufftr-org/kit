@@ -1,7 +1,7 @@
 /**
  * The creator's own user-facing text (beside the messages of the elements it composes), in
  * English: what its Publish panel says about components changed since the manifest was written
- * (ADR-0024, Q32 on #698). The editor (`<str-dashboard-composer>`) has its own.
+ * (ADR-0024, Q32 on #698). The editor (the manifest form's spec field) has its own.
  */
 
 import type { OutdatedComponent } from '@stufftr/render/outdatedComponents';

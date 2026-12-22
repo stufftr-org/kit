@@ -20,6 +20,7 @@ import {
   fieldValues,
   formProps,
   PROPS_FORM_ROOT,
+  type PropNode,
   type PropProblem,
   type PropsForm,
   propsForm,
@@ -32,6 +33,12 @@ export const MANIFEST_BODY = 'body';
 const NOT_FIELDS = new Set(['$schema', MANIFEST_BODY]);
 
 export type ManifestForm = PropsForm;
+
+/** Element ids → prop names, a group's columns too (ids are unique in the form) */
+const keyNames = (nodes: readonly PropNode[]): Record<string, string> =>
+  Object.fromEntries(
+    nodes.flatMap((node) => [[node.id, node.name], ...Object.entries(keyNames(node.columns ?? []))])
+  );
 
 /**
  * The form for a manifest (`envelope`: one to edit), its labels from `labels` (an editor's
@@ -66,6 +73,8 @@ export function manifestForm(
           type: 'object[]',
           required: true,
           mapTo: [],
+          // The keys' element ids → names: the spec field reads the manifest from the values
+          keys: keyNames(form.nodes),
         },
         children: [],
       },

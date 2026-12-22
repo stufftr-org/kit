@@ -125,36 +125,29 @@ Properties: `src`, `manifest`, `relays`, `host`, `persist`, `section`, `anchors`
 `.state` is the page's state now; `str-state-change` comes from it when it changed.
 Parts: `container`, `message`, `error`.
 
-### `<str-dashboard-composer>`
+### Writing a manifest (`@stufftr/web/manifest-editor`)
 
-The editors are entries of their own, not part of `@stufftr/web/render`, so a page that only shows posts or pages doesn't load them: import them where the page switches to editing (`await import('@stufftr/web/dashboard-composer')`).
+Writing a manifest, a post type or a page, is composing a post of the manifest form (#560, Q40.2): its keys are fields (`manifestForm` of `@stufftr/render`), its body the `spec` field of `@stufftr/plugin-spec` (load `@stufftr/plugin-spec/web` with the built-in fields).
+The editors are entries of their own, not part of `@stufftr/web/render`, so a page that only shows posts or pages doesn't load them: import them where the page switches to editing.
 
-`@stufftr/web/dashboard-composer` (with `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`, which `@stufftr/web/dashboard-composer-messages` gives alone, without the element; `@stufftr/plugin-spec` reads its issues with them): a page written as raw JSON, checked while typing with `checkManifest` (issues at their JSON pointers), with a live `<str-dashboard>` preview (anchors off: a preview never changes the URL).
-Its panels follow its width (UI finding 6 on #691): from 64rem the tree, the element's form and the preview side by side; from 40rem the tree above the form, beside the preview; editor and preview in a `<str-split>` the user resizes.
-Below 40rem, one panel at a time, with tabs: Tree, Element and Preview (`messages.treeTab`, `elementTab`, `preview`; with the JSON, JSON and Preview); picking an element in the tree shows its form.
-`<str-spec-editor>` takes the same as its `layout`: `columns`, `stacked`, `tree` or `element` (unset: by its own width).
-For each post type the page places inline (a `StrPost` with children and no `postType`), it offers to publish it as its own manifest (`<page id>-<element id>`, #701): published like the page (`str-post-submit`, or by itself with `auto-publish`), after which the page's `StrPost` names it by `postType` instead of holding it (part `inline-types`).
-Text around the JSON (an AI's answer) is ignored.
-It opens on "Elements", the page in `<str-spec-editor>`; "JSON" is the text itself, and the two follow each other.
-The switch between them is on the editor's first line, with the editor or the JSON under it and the preview beside them.
-Each issue reads as a sentence (`messages.issue`: "The tag “rating” isn’t standard in kind 1 posts (NIP-10)."), with its JSON pointer after it in a quieter style.
-The preview draws it as a new post's form, a post being edited, or shown ("New post", "Editing", "Viewing": the host's `mode`).
-With `extends`, its parents are loaded (`loadParents`): the editor marks what's inherited, and the JSON keeps only the changes.
-Parents come from `resolve`, the app's own manifests by reference (an id or an address, e.g. its examples), then from relays.
-A page `checkManifest` can't load (a `fatal` issue) can't be published; spec issues (`presentation`) are shown and don't block it.
+```ts
+import { editManifest } from '@stufftr/web/manifest-editor';
+import '@stufftr/plugin-spec/web';
+import '@stufftr/web/built-in-fields';
 
-Properties: `manifest` or `src` (where it starts), `resolve`, `relays`, `pubkey`, `auto-publish`, `messages` (`DEFAULT_DASHBOARD_COMPOSER_MESSAGES`).
-Publishing records the versions of the components the body uses above version 1 in the envelope's `components` (`recordComponentVersions` of `@stufftr/render`, ADR-0024); with only version-1 components the manifest is published as written.
-A manifest opened (`manifest`, `src`) that records an older version of a component it uses than the app's (absent: 1) gets a warning above the editor per type (`messages.outdated`: "StrStars has changed since this manifest was written (version 1 → 2): check and test it before publishing."), with a "Migrate" button (`messages.migrate`) where a migration chain is registered, which rewrites that type's props in the text and records its version (`migrateComponent` of `@stufftr/render`).
-While such a type is still recorded older and its elements' props are as opened, Publish asks first in a `<str-confirm-dialog>` (`messages.outdatedHeading`, `publishAnyway`), so stamping the current versions is a conscious choice (Q32 on #698).
-A paste into the JSON box that replaces the whole text (the box was empty, or all of it was selected) counts as opening what it pastes: the same warnings, and the same question before Publish (Q33 on #698); a paste into part of the text is an edit, measured from the manifest opened before.
-Events: `str-post-published` (the event) with `auto-publish`, else `str-post-submit` (`{ event, manifest }`, the event from `envelopeToEvent`); `str-post-form-change` (`{ manifest, issues }`) after each check; `str-post-error` (`{ message }`).
-`checked` is a promise of the current check.
-Parts: `container`, `input`, `error`, `button`, `primary`, `content`.
+await editManifest(document.querySelector('str-post-form'), manifest /* none: a new one */, { relays });
+```
+
+`editManifest(post, manifest?, { relays, labels })` sets the post's `.manifest` (the form, `manifestFormEnvelope`), `.values` (the manifest's keys and body), `.jsonCodec` (its Form / JSON switch shows the manifest itself, `manifestFormJson`) and `.publisher` (Publish publishes it as its kind-30078 event, `manifestPublisher`: the components' versions recorded, ADR-0024).
+A `<str-post-form mode="edit">` given a manifest's own event (`.event`: kind 30078 with a manifest's d tag; `manifestOfEvent` reads it) does this by itself.
+The post's own parts do the rest: the fields' checks (the body's issues as the spec field's errors and warnings), "Event to publish" in its ⋯ menu, `str-post-published` and the other post events.
+Parents named by `extends` come from the manifests registered on the page (`registerManifestAt`, e.g. an app's examples), then from relays.
+Preview it beside the editor with `<str-dashboard .manifest>` for a page, or a `StrPost` with `.manifest` and the mode to try for a post type.
+`DEFAULT_MANIFEST_MESSAGES` (`@stufftr/web/manifest-messages`, `ManifestMessages`) are the texts about a manifest being written: each issue as a sentence (`issue`: "The tag “rating” isn’t standard in kind 1 posts (NIP-10)."), components changed since it was written (`outdated`, `migrate`, `migrateFailed`) and publishing a post type placed inline (`publishPart`, `partPublished`, `signIn`, `failed`).
 
 ### `<str-spec-editor>`
 
-A manifest's body edited element by element (#697), from `@stufftr/web/spec-editor` (with `DEFAULT_SPEC_EDITOR_MESSAGES`; `@stufftr/web/dashboard-composer` loads it too): the elements as a tree on the left (`<str-tree>` of `@stufftr/ui/web/tree`; an element in a slot notes the slot; an element that holds others has a "+", which picks it and moves to the form that adds into it; Esc or a second click deselects), the picked element's form beside it with ↑ ↓ ✕ (`<str-reorder>`) under it, a form to add an element of a registered type (a field plugin's too while only its stub is loaded) to the picked one (in a slot of its, with an id: by default `freeId`; a field starts with `newElementProps`: its plugin's value type and an empty `mapTo` to fill), and the picked element's props as a form from its catalog contract: a `<str-render>` of `propsForm`'s post, drawn with the field plugins, kept while it's typed into; the props it leaves out, and `visible`, `repeat` and `on`, as JSON.
+A manifest's body edited element by element (#697), from `@stufftr/web/spec-editor` (with `DEFAULT_SPEC_EDITOR_MESSAGES`; the spec field's input is one): the elements as a tree on the left (`<str-tree>` of `@stufftr/ui/web/tree`; an element in a slot notes the slot; an element that holds others has a "+", which picks it and moves to the form that adds into it; Esc or a second click deselects), the picked element's form beside it with ↑ ↓ ✕ (`<str-reorder>`) under it, a form to add an element of a registered type (a field plugin's too while only its stub is loaded) to the picked one (in a slot of its, with an id: by default `freeId`; a field starts with `newElementProps`: its plugin's value type and an empty `mapTo` to fill), and the picked element's props as a form from its catalog contract: a `<str-render>` of `propsForm`'s post, drawn with the field plugins, kept while it's typed into; the props it leaves out, and `visible`, `repeat` and `on`, as JSON.
 A value that doesn't parse stays in its control with the parser's message and changes nothing.
 Issues are shown at their element (a count in the tree, whose hover text and screen-reader text are the issues; the list in its form), the others below the tree, each as `issueText` says it with its pointer after it.
 

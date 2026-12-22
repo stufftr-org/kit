@@ -1,7 +1,7 @@
 /**
  * @stufftr/cdn - dashboard: pages of components as data (#696): <str-dashboard>, <str-render>. A
  * page is a manifest whose body is a json-render spec. The components of web and the domains are
- * stubs here: in the split build each loads when placed. Writing pages (<str-dashboard-composer>,
+ * stubs here: in the split build each loads when placed. Writing pages (`editManifest`,
  * <str-spec-editor>, checking) is `dashboard-editor`'s, so a page that only shows them doesn't
  * load the editor.
  */

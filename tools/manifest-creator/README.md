@@ -6,8 +6,9 @@ A visual tool for creating and testing stufftr manifests.
 
 ## Features
 
-- 📝 One editor for post types and pages (`<str-dashboard-composer>` of `@stufftr/render`, #697): the manifest's elements as a tree (add, remove and order children; `visible`, `repeat`, `on`), and each element's props as a form generated from its component's contract, drawn with the same field components posts use
-- 🔍 The manifest as JSON beside the tree, both ways
+- 📝 One editor for post types and pages (#697, Q40.2 on #560): a post of the manifest form (`editManifest` of `@stufftr/web/manifest-editor`, the same parts plain-HTML pages use), its keys as fields and its body as the spec field: the manifest's elements as a tree (add, remove and order children; `visible`, `repeat`, `on`), and each element's props as a form generated from its component's contract, drawn with the same field components posts use
+- 🔍 The manifest as JSON in the editor's ⋯ menu (Form / JSON), both ways; components changed since it was written are warned about at the body, with "Migrate"
+- 📐 Panels by width: the editor beside the preview, its tree and element form side by side or stacked by its width; on a phone, Editor / Preview tabs and the field's own Tree / Element tabs
 - ✅ Issues while editing, shown at the element: the envelope's checks and the spec against the registered components' contracts
 - 🧬 `extends`: what a manifest inherits from its parents, and only its changes written
 - 👁️ Preview: one control sets the post's mode (new, edited, shown) with the values typed kept; a dashboard is drawn as written

@@ -33,8 +33,10 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugins": "workspace:*",
+    "@stufftr/posts": "workspace:*",
     "@stufftr/render": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "@stufftr/web": "workspace:*",

@@ -67,8 +67,12 @@ async function drawn(props: Partial<StrPostForm>) {
     (el.shadowRoot?.querySelector('str-render') as StrRender | null)?.shadowRoot?.querySelector(
       'str-post-form'
     ) as StrPostForm | null;
-  for (let i = 0; i < 80 && !inner(); i++) {
-    await settle();
+  // By time, not ticks: the first draw loads its parts, slower on a slow machine
+  const until = Date.now() + 5000;
+  const ready = () =>
+    inner()?.shadowRoot?.querySelector('str-split-button, button.str-filled') ?? null;
+  while (Date.now() < until && !ready()) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
     await el.updateComplete;
   }
   return { el, render: el.shadowRoot?.querySelector('str-render') as StrRender, inner: inner() };
@@ -80,6 +84,9 @@ async function publish(inner: StrPostForm | null) {
   const split = inner?.shadowRoot?.querySelector('str-split-button');
   if (split) split.dispatchEvent(new CustomEvent('str-press'));
   else inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
+  const before = requests.length;
+  const until = Date.now() + 2000;
+  while (Date.now() < until && requests.length === before) await settle();
   for (let i = 0; i < 10; i++) await settle();
 }
 

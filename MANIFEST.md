@@ -127,7 +127,7 @@ So every event has a spec that `StrPost` draws.
 Publishing, updates, roles, AI fill, chat forms, the wiki and drafts read only that post, never the spec.
 `resolveEnvelope(raw, resolve)` first looks the parents up with `resolve` (an id or address → envelope); `builtInPost(envelope)` is the post of one written in code, and throws if it doesn't load.
 `loadForRender` of `@stufftr/render` then loads the components' stubs to draw it; it doesn't check the spec against the catalog (Q24 on #698).
-Where a manifest is written and published (the manifest creator, the dashboard composer, an app before publishing), `checkManifest` also checks the spec against the catalog (the registered components' contracts); those are `presentation` issues, and when such a spec is drawn anyway, an element whose props its component can't take is left out.
+Where a manifest is written and published (the manifest creator, the spec field, an app before publishing), `checkManifest` also checks the spec against the catalog (the registered components' contracts); those are `presentation` issues, and when such a spec is drawn anyway, an element whose props its component can't take is left out.
 
 What it finds is a list of issues, each with a JSON pointer into the envelope (`/body/0/spec/elements/rating/props/schema`) and a severity:
 
@@ -364,15 +364,15 @@ The envelope records the version each type was written for:
 ```
 
 - A type absent, or the whole key, is version 1: only types above 1 are written, so manifests of version-1 components carry no `components` at all.
-  The dashboard composer and the manifest creator write it when publishing, for the types the body uses (`recordComponentVersions` of `@stufftr/render`): the spec was checked against the current contracts, so it records their versions.
+  Publishing a manifest (`publishManifest`, the manifest form's Publish) writes it, for the types the body uses (`recordComponentVersions` of `@stufftr/render`): the spec was checked against the current contracts, so it records their versions.
 - Keys are element types (registered or not), values whole numbers from 1; anything else fails the envelope's schema (`fatal`).
 - Loading (`loadForRender`) compares it with the registered contracts: props written for an older version are migrated, step by step, with the migrations the component registered (`registerPropsMigration` of `@stufftr/plugins/propsMigrations`), before the spec is drawn or checked; nothing is republished.
   A step that's missing or fails leaves that element's props as written, drawn tolerantly, with a `component-migration` warning.
 - A manifest written for a newer version than the app's component (an older app) is drawn as written, tolerantly, with a `component-newer` warning at `/components/<type>`.
 - `extends` merges it per type, the child's version winning.
-- Republishing stamps the current versions, after a warning (Q32 on #698): when a manifest is opened in the manifest creator or the dashboard composer and it records an older version than the app's for a type it uses, the editor warns ("`StrStars` has changed since this manifest was written (version 1 → 2): check and test it before publishing."; `outdatedComponents` of `@stufftr/render`).
+- Republishing stamps the current versions, after a warning (Q32 on #698): when a manifest is opened in an editor (the spec field) and it records an older version than the app's for a type it uses, the editor warns ("`StrStars` has changed since this manifest was written (version 1 → 2): check and test it before publishing."; `outdatedComponents` of `@stufftr/render`).
   Publishing asks again while that type's elements are unchanged since the manifest was opened (`unchangedOutdated`), so the new stamp is a conscious choice.
-  Where the component registered migrations from the recorded version to the current one, a button beside the warning applies them to the text (`migrateComponent`): the props are rewritten and `components` records the current version; nothing is migrated in the text automatically.
+  Where the component registered migrations from the recorded version to the current one, a button beside the warning applies them to the body (`migrateComponent`): the props are rewritten; nothing is migrated automatically.
 
 ## Component props
 

@@ -1,6 +1,11 @@
 /** Wires the page: the CDN bundle is at the site's root, as for the other plain HTML examples */
 
-import { loadForRender, registerManifestAt, validateAndCoordinate } from '../../stufftr.js';
+import {
+  editManifest,
+  loadForRender,
+  registerManifestAt,
+  validateAndCoordinate,
+} from '../../stufftr.js';
 import { DEFAULT_THEME, GIG, GIG_MANIFEST, SCENE, ZINE_THEME } from './data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -21,12 +26,25 @@ dashboard.updateComplete.then(showState);
 $('scene-json').textContent = json(SCENE);
 
 // ── 2. The editor ────────────────────────────────────────────────────
-const editor = $('dashboard-composer');
-editor.pubkey = NOBODY;
-editor.manifest = SCENE;
-editor.addEventListener('str-post-submit', (e) => {
-  $('dashboard-event').hidden = false;
-  $('dashboard-event').textContent = json(e.detail.event);
+// A manifest is written as a post of the manifest form; Publish shows its event instead of
+// sending it, and the preview draws the page as written
+const editor = $('manifest-editor');
+const preview = $('editor-preview');
+preview.manifest = SCENE;
+editManifest(editor, SCENE).then(() => {
+  const { unsigned } = editor.publisher;
+  editor.publisher = Object.assign(
+    async (request) => {
+      $('dashboard-event').hidden = false;
+      $('dashboard-event').textContent = json(unsigned(request));
+      return { events: [], afterPublishErrors: [] };
+    },
+    { unsigned }
+  );
+});
+editor.addEventListener('str-state-change', (e) => {
+  const values = e.detail.state?.post;
+  if (values) preview.manifest = editor.jsonCodec.toJson(values);
 });
 
 // ── 3. Layout and controls ───────────────────────────────────────────

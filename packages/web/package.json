@@ -64,13 +64,13 @@
       "types": "./dist/render/postsAround.d.ts",
       "import": "./dist/render/postsAround.js"
     },
-    "./dashboard-composer": {
-      "types": "./dist/render/dashboardComposer.d.ts",
-      "import": "./dist/render/dashboardComposer.js"
+    "./manifest-editor": {
+      "types": "./dist/render/manifestEditor.d.ts",
+      "import": "./dist/render/manifestEditor.js"
     },
-    "./dashboard-composer-messages": {
-      "types": "./dist/render/dashboardComposerMessages.d.ts",
-      "import": "./dist/render/dashboardComposerMessages.js"
+    "./manifest-messages": {
+      "types": "./dist/render/manifestMessages.d.ts",
+      "import": "./dist/render/manifestMessages.js"
     },
     "./spec-editor": {
       "types": "./dist/render/specEditor.d.ts",

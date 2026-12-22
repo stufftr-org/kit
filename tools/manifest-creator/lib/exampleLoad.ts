@@ -2,7 +2,7 @@
  * Loads a manifest with its parents taken from the examples (by id or address) or the registered
  * post types, synchronously:
  * what the creator's panels and the entity pickers read. Parents not among the examples are
- * missing here; `<str-dashboard-composer>` fetches those from relays.
+ * missing here; the editor fetches those from relays.
  */
 
 import type { Envelope } from '@stufftr/manifest/envelope';

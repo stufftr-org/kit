@@ -12,3 +12,4 @@ export {
   specPlugin,
   splitIssues,
 } from './core';
+export { inlineTypeToPublish, migrated, stillOutdated } from './actions';
