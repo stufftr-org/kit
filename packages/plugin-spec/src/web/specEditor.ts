@@ -39,13 +39,13 @@ import {
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import './renderElement';
+import '@stufftr/web/render';
 import { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './specEditorMessages';
 import '@stufftr/ui/web/tree';
 import { issueLine, movedIndex, renderForm, treeItems } from './specEditorParts';
 import { specEditorStyles } from './specEditorStyles';
 
-// The subpath `@stufftr/web/spec-editor` gives its texts too
+// The subpath `@stufftr/plugin-spec/spec-editor` gives its texts too
 export { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from './specEditorMessages';
 
 /** The index of the renderer's body */

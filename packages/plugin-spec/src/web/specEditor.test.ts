@@ -2,7 +2,7 @@
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { afterEach, describe, expect, it } from 'vitest';
 import '@stufftr/render/renderComponents';
-import '../components';
+import '@stufftr/web/components';
 import './specEditor';
 import type { StrTree, TreeItem } from '@stufftr/ui/web/tree';
 import type { StrSpecEditor } from './specEditor';

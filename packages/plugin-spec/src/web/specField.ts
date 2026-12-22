@@ -26,7 +26,7 @@ import '@stufftr/ui/web/segmented';
 import '@stufftr/ui/web/tree';
 import { followLayout, type WidthLayout } from '@stufftr/ui/web/width-layout';
 import { DEFAULT_MANIFEST_MESSAGES, type ManifestMessages } from '@stufftr/web/manifest-messages';
-import '@stufftr/web/spec-editor';
+import './specEditor';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { inlineTypeToPublish, migrated, stillOutdated } from '../actions';

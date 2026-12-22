@@ -6,6 +6,7 @@
 
 import type { StrKeptSettings as StrKeptSettingsElement } from '@stufftr/local/web/keep';
 import type { StrKeptPlace as StrKeptPlaceElement } from '@stufftr/local/web/kept-place';
+import type { StrSpecEditor as StrSpecEditorElement } from '@stufftr/plugin-spec/spec-editor';
 import type { StrButton as StrButtonElement } from '@stufftr/ui/web/button';
 import type { StrCombo as StrComboElement } from '@stufftr/ui/web/combo';
 import type { StrDatePicker as StrDatePickerElement } from '@stufftr/ui/web/date-picker';
@@ -24,7 +25,6 @@ import type {
   StrPostForm,
   StrRender as StrRenderElement,
 } from '@stufftr/web/render';
-import type { StrSpecEditor as StrSpecEditorElement } from '@stufftr/web/spec-editor';
 import { type StrComponent, strComponent } from './strComponent';
 
 /** A post (`StrPost`): composed, edited or shown, with its card in view mode */
@@ -61,7 +61,7 @@ export const StrComposeLinked = strComponent<StrComposeLinkedElement>(
 export const StrSpecEditor = strComponent<StrSpecEditorElement, { onSpecChange: string }>(
   'str-spec-editor',
   // An entry of its own: pages that only draw specs don't load the editor
-  () => import('@stufftr/web/spec-editor'),
+  () => import('@stufftr/plugin-spec/spec-editor'),
   { onSpecChange: 'str-spec-change' }
 );
 

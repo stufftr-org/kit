@@ -148,17 +148,6 @@ Parents named by `extends` come from the manifests registered on the page (`regi
 Preview it beside the editor with `<str-dashboard .manifest>` for a page, or a `StrPost` with `.manifest` and the mode to try for a post type.
 `DEFAULT_MANIFEST_MESSAGES` (`@stufftr/web/manifest-messages`, `ManifestMessages`) are the texts about a manifest being written: each issue as a sentence (`issue`: "The tag “rating” isn’t standard in kind 1 posts (NIP-10)."), components changed since it was written (`outdated`, `migrate`, `migrateFailed`) publishing a post type placed inline (`publishPart`, `partPublished`, `signIn`, `failed`) and what Publish will do (`publishesNew`, `replaces`).
 
-### `<str-spec-editor>`
-
-A manifest's body edited element by element (#697), from `@stufftr/web/spec-editor` (with `DEFAULT_SPEC_EDITOR_MESSAGES`; the spec field's input is one): the elements as a tree on the left (`<str-tree>` of `@stufftr/ui/web/tree`; an element in a slot notes the slot; an element that holds others has a "+", which picks it and moves to the form that adds into it; Esc or a second click deselects), the picked element's form beside it with ↑ ↓ ✕ (`<str-reorder>`) under it, a form to add an element of a registered type (a field plugin's too while only its stub is loaded) to the picked one (in a slot of its, with an id: by default `freeId`; a field starts with `newElementProps`: its plugin's value type and an empty `mapTo` to fill), and the picked element's props as a form from its catalog contract: a `<str-render>` of `propsForm`'s post, drawn with the field plugins, kept while it's typed into; the props it leaves out, and `visible`, `repeat` and `on`, as JSON.
-A value that doesn't parse stays in its control with the parser's message and changes nothing.
-Issues are shown at their element (a count in the tree, whose hover text and screen-reader text are the issues; the list in its form), the others below the tree, each as `issueText` says it with its pointer after it.
-
-Properties: `manifest` (as written), `parent` (the merged parents of its `extends`: elements are marked inherited, changed or added, and what's written is `ownChanges`), `issues` (from `checkManifest`), `issueText`, `catalog` (default the registered one), `messages` (`DEFAULT_SPEC_EDITOR_MESSAGES`).
-It fires `str-spec-change` (`{ manifest }`, the envelope as written) after each change.
-The renderer's body is edited; other bodies are kept.
-Parts: `container`, `tree`, `button`, `input`, `error`, `actions`.
-
 ### `<str-compose-linked>`
 
 Opens the composer of a `composeLinked` request in a dialog: put it around the `<str-render>` (or `<str-post-form>`) of an entity page.

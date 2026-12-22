@@ -11,8 +11,12 @@
 import './dashboard';
 import '@stufftr/web/built-in-fields';
 import '@stufftr/plugin-spec/web';
-import '@stufftr/web/spec-editor';
+import '@stufftr/plugin-spec/spec-editor';
 
+export {
+  DEFAULT_SPEC_EDITOR_MESSAGES,
+  type SpecEditorMessages,
+} from '@stufftr/plugin-spec/spec-editor';
 // Where a page is written and published: its spec checked too (Zod loads with the check; Q24)
 export { checkManifest } from '@stufftr/render/checkManifest';
 export {
@@ -37,4 +41,3 @@ export {
   manifestOfEvent,
 } from '@stufftr/web/manifest-editor';
 export { DEFAULT_MANIFEST_MESSAGES, type ManifestMessages } from '@stufftr/web/manifest-messages';
-export { DEFAULT_SPEC_EDITOR_MESSAGES, type SpecEditorMessages } from '@stufftr/web/spec-editor';
