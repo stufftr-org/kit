@@ -16,6 +16,7 @@
  * `registerKeeper` as `space:community:<space id>`.
  */
 
+import { newestFirst } from '@stufftr/core/helpers/compare';
 import type { SignedEvent } from '@stufftr/signer';
 import { finalizeEvent } from 'nostr-tools/pure';
 import type { Keeper } from '../keep';
@@ -66,9 +67,7 @@ const asError = (error: unknown): Error =>
 async function newest(store: EventStore, key: string): Promise<Result<SignedEvent | undefined>> {
   const found = await store.query([{ kinds: [KEPT_VALUE_KIND], '#d': [keptValueTag(key)] }]);
   if (!found.success) return found;
-  const [first] = [...found.data].sort(
-    (a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-  );
+  const [first] = [...found.data].sort(newestFirst);
   return ok(first);
 }
 

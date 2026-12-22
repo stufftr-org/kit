@@ -28,6 +28,7 @@ Every module is its own subpath (there is no root entry):
 
 | Module | What |
 |---|---|
+| `compare` | `compareText` (a tie-break, 0 only for equal text) and `newestFirst` (events newest first, then the lower id, NIP-01), for `sort` |
 | `result` | `Result<T, E>`, for expected failures without throwing |
 | `textNormalize` | Slugs, NIP-54 d-tags, comparable words |
 | `textCompletion` | Completions while typing (`@name` mentions) |

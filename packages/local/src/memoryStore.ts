@@ -3,6 +3,7 @@
  * of a replaceable or addressable event replaces the older one, an older one is ignored).
  */
 
+import { newestFirst } from '@stufftr/core/helpers/compare';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { type EventStore, ok, selectEvents } from './store';
@@ -32,8 +33,7 @@ export function versionKey(event: SignedEvent): string {
  * the lower id (NIP-01)
  */
 export const isNewerVersion = (next: SignedEvent, current: SignedEvent): boolean =>
-  next.created_at > current.created_at ||
-  (next.created_at === current.created_at && next.id < current.id);
+  newestFirst(next, current) < 0;
 
 /** Ephemeral kinds (NIP-01) aren't meant to be kept */
 export const isEphemeral = (kind: number): boolean => kind >= 20000 && kind < 30000;
