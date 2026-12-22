@@ -1,9 +1,10 @@
+import type { NostrTag } from '@stufftr/core/nostr/event';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
 import { deletionRequest } from './deletePost';
 
 const me = 'a'.repeat(64);
-const event = (kind: number, tags: string[][] = []): SignedEvent => ({
+const event = (kind: number, tags: NostrTag[] = []): SignedEvent => ({
   id: '1'.padStart(64, '0'),
   pubkey: me,
   sig: 's',
