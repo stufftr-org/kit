@@ -70,8 +70,10 @@ async function drawn(props: Partial<StrPostForm>) {
     (el.shadowRoot?.querySelector('str-render') as StrRender | null)?.shadowRoot?.querySelector(
       'str-post-form'
     ) as StrPostForm | null;
-  for (let i = 0; i < 80 && !inner()?.shadowRoot?.querySelector('button.str-filled'); i++) {
-    await settle();
+  // By time, not ticks: the first draw loads its parts, slower on a slow machine
+  const until = Date.now() + 5000;
+  while (Date.now() < until && !inner()?.shadowRoot?.querySelector('button.str-filled')) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
     await el.updateComplete;
   }
   return { el, inner: inner() };
@@ -245,6 +247,23 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     root.value = 'r1';
     root.dispatchEvent(new Event('input'));
     expect((el as StrPostForm).replyTo).toEqual({ ...replyTo, rootEventId: 'r1' });
+    el.remove();
+    unregister();
+  });
+
+  it('leaves out an editable reply context in view mode', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    const replyTo = { replyToEventId: 'e1', replyToPubkey: 'p1', editable: true };
+    const el = document.createElement('str-post-form') as StrPostForm;
+    Object.assign(el, { mode: 'view', postType: 'two-formats', replyTo, values: { text: 'Hi' } });
+    document.body.append(el);
+    const until = Date.now() + 5000;
+    while (Date.now() < until && !el.shadowRoot?.querySelector('str-render')) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await el.updateComplete;
+    }
+    expect(el.shadowRoot?.querySelector('str-render')).not.toBeNull();
+    expect(el.shadowRoot?.querySelector('.reply-target-panel')).toBeNull();
     el.remove();
     unregister();
   });

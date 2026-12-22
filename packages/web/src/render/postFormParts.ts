@@ -39,15 +39,18 @@ export function renderFormatPicker(post: PickingPost, messages: PostMessages) {
 
 interface ReplyingPost extends Element {
   replyTo?: PostReplyTo;
+  mode?: string;
 }
 
 /**
  * The reply context (the `reply` part, Q21 on #698): shown whenever `replyTo` is set, unless
- * `hideParts` has `reply`; with `replyTo.editable` the author edits it, which replaces `replyTo`
+ * `hideParts` has `reply`; with `replyTo.editable` the author edits it, which replaces `replyTo`.
+ * Editable only while composing or editing: in view mode it isn't drawn.
  */
 export function renderReplyPart(post: ReplyingPost, messages: PostMessages) {
   const replyTo = post.replyTo;
   if (!replyTo || postHiddenParts(post).has('reply')) return nothing;
+  if (replyTo.editable && post.mode === 'view') return nothing;
   const { editable, ...target } = replyTo;
   return renderReplyTargetPanel({
     target,

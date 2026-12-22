@@ -10,7 +10,7 @@ A visual tool for creating and testing stufftr manifests.
 - 🔍 The manifest as JSON beside the tree, both ways
 - ✅ Issues while editing, shown at the element: the envelope's checks and the spec against the registered components' contracts
 - 🧬 `extends`: what a manifest inherits from its parents, and only its changes written
-- 👁️ Preview as a new post, an edited one and a shown one
+- 👁️ Preview: one control sets the post's mode (new, edited, shown) with the values typed kept; a dashboard is drawn as written
 - 🧪 Test mode (header toggle): events are signed but not published (the log survives a reload); the banner lists them as JSON, each with "Publish for real" (with the logged pages it created or links), and feeds, pickers and the wiki panel include them (uses the signer's `setDryRun`)
 - 📤 Outbox (under the composer): drafts ("Save draft"), timed posts ("Publish at") and posts whose photos upload later, kept in this browser; Edit reopens a draft in the composer
 - 📚 Example manifests (`lib/manifests/*.json`: posts, reviews, beer/brewery/venue wiki entities, saving places to lists)

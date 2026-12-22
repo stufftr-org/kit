@@ -3,31 +3,30 @@
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { getManifestAvailableKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { manifestPostsFilter } from '@stufftr/posts';
 import {
   NostrPostFeed,
   type NostrPostFeedRef,
   NostrPostOutbox,
   type OutboxItem,
-  type SignedEvent,
+  StrDashboard,
   StrPost,
 } from '@stufftr/react';
+import type { RenderMode } from '@stufftr/render/components';
 import type { StrPostForm } from '@stufftr/web/post';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { registerEntityManifests } from '../lib/entityManifests';
-import { PreviewExisting } from './PreviewExisting';
-import { type Picked, PreviewPick } from './PreviewPick';
 import { styles } from './previewPaneStyles';
 import { openDraftIn, type PreviewType, useExamples } from './previewPost';
 
 /** The preview's reply context: empty, for the author to fill in (Q21 on #698) */
 const EDITABLE_REPLY = { editable: true };
 
-/** What the preview's post does (#560 step 6): compose a new one, edit or view one picked */
-type Mode = 'new' | 'edit' | 'view';
-
-const MODES = [
-  { value: 'new', label: 'New post' },
+/**
+ * The preview post's mode (Q40.3 on #560): the one control only sets it, and the values typed stay,
+ * so a post type is tried as new, edited and shown. Existing posts are edited from the feed below.
+ */
+const MODES: { value: RenderMode; label: string }[] = [
+  { value: 'compose', label: 'New post' },
   { value: 'edit', label: 'Editing' },
   { value: 'view', label: 'Viewing' },
 ];
@@ -35,12 +34,10 @@ const MODES = [
 interface PreviewPaneProps {
   /** The manifest as written: the preview's posts draw it (its parents resolved as it loads) */
   envelope: Envelope;
-  /** Its post, parents merged: what the feed and the pickers read */
-  manifest: NostrPostManifest;
+  /** Its post, parents merged: what the feed reads; none for a dashboard (Q40.2 on #560) */
+  manifest?: NostrPostManifest;
   /** The published manifest's address, when it is published: a wiki type's pages link it */
   manifestRef?: string;
-  /** A wiki type: entities are picked by their search, and have versions */
-  wiki?: boolean;
   /** True while parent manifests referenced by `extends` are being fetched and merged */
   isResolvingParents?: boolean;
 }
@@ -49,27 +46,19 @@ export const PreviewPane = ({
   envelope,
   manifest,
   manifestRef,
-  wiki = false,
   isResolvingParents,
 }: PreviewPaneProps) => {
-  const [mode, setMode] = useState<Mode>('new');
-  const [picked, setPicked] = useState<Picked>();
+  const [mode, setMode] = useState<RenderMode>('compose');
   const [currentPubkey, setCurrentPubkey] = useState<string>('');
   const composerRef = useRef<StrPostForm>(null);
   // The values typed, kept when the manifest is edited and drawn again
   const typed = useRef<Record<string, unknown>>({});
   const examples = useExamples();
   const type: PreviewType = useMemo(
-    () => ({ manifest: envelope, ...(wiki && manifestRef ? { postType: manifestRef } : {}) }),
-    [envelope, wiki, manifestRef]
+    () => ({ manifest: envelope, ...(manifestRef ? { postType: manifestRef } : {}) }),
+    [envelope, manifestRef]
   );
   const feedRef = useRef<NostrPostFeedRef>(null);
-  const manifestKinds = getManifestAvailableKinds(manifest);
-  // The feed asks for this manifest's posts (its label), not every event of its kinds (#668)
-  const feedFilterKey = JSON.stringify(manifestPostsFilter(manifest));
-  // Another post type: what was picked may not be of it
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the type's filter changes
-  useEffect(() => setPicked(undefined), [feedFilterKey]);
 
   // Dynamically import web components and plugins (client-only, avoids SSR issues)
   useEffect(() => {
@@ -103,7 +92,7 @@ export const PreviewPane = ({
 
   // Let entity pickers ("+ Create") open a composer for the referenced entity manifest
   useEffect(() => {
-    void registerEntityManifests(manifest);
+    if (manifest) void registerEntityManifests(manifest);
   }, [manifest]);
 
   // Edit a draft from the outbox in the preview (its own post type, if another)
@@ -111,7 +100,7 @@ export const PreviewPane = ({
     const composer = composerRef.current;
     if (!composer) return;
     await openDraftIn(composer, item);
-    setMode('new');
+    setMode('compose');
     composer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
@@ -147,20 +136,6 @@ export const PreviewPane = ({
   // Published: the feed shows it
   const onPublished = () => void feedRef.current?.refresh?.();
 
-  // A new version published from Editing: shown in Viewing
-  const showPublished = (event: SignedEvent) => {
-    setPicked((before) => ({ ...before, event, events: [event, ...(before?.events ?? [])] }));
-    setMode('view');
-  };
-
-  // A wiki type's "+ New": the name searched for, composed as a new page
-  const composeNew = (values: Record<string, unknown>) => {
-    // What the post is drawn with from now on, also when this renders again
-    typed.current = { ...values };
-    if (composerRef.current) composerRef.current.values = typed.current;
-    setMode('new');
-  };
-
   return (
     <div style={styles.panel}>
       <div style={styles.panelHeader}>
@@ -183,100 +158,83 @@ export const PreviewPane = ({
         </div>
       )}
 
-      <str-segmented
-        label="Preview"
-        options={MODES}
-        value={mode}
-        onstr-segmented-change={(e: CustomEvent<{ value: string }>) =>
-          setMode(MODES.find((m) => m.value === e.detail.value)?.value as Mode)
-        }
-      />
-
-      {mode !== 'new' && (
-        <div style={styles.divider}>
-          <PreviewPick
-            manifest={manifest}
-            wiki={wiki}
-            picked={picked}
-            onPick={setPicked}
-            onNew={composeNew}
+      {!manifest ? (
+        // A dashboard isn't a post type: it is drawn as written (Q40.2 on #560)
+        <StrDashboard anchors={false} manifest={envelope} />
+      ) : (
+        <>
+          <str-segmented
+            label="Preview"
+            options={MODES}
+            value={mode}
+            onstr-segmented-change={(e: CustomEvent<{ value: string }>) =>
+              setMode(MODES.find((m) => m.value === e.detail.value)?.value ?? 'compose')
+            }
           />
-          <PreviewExisting
-            type={type}
-            mode={mode}
-            picked={picked}
-            onEditFrom={(event) => {
-              setPicked((before) => (before ? { ...before, event } : { event }));
-              setMode('edit');
-            }}
-            onPublished={showPublished}
-          />
-        </div>
-      )}
-
-      {/* Kept in the page while another mode shows, so the form keeps its values */}
-      <div hidden={mode !== 'new'}>
-        <div className="composer-scroll">
-          {examples && (
-            <StrPost
-              ref={composerRef}
-              mode="compose"
-              {...type}
-              values={typed.current}
-              onStateChange={onStateChange}
-              onPublished={onPublished}
-              drafts
-              schedule
-              uploadLater
-              replyTo={EDITABLE_REPLY}
-            />
-          )}
-        </div>
-
-        <div style={styles.divider}>
-          <NostrPostOutbox pubkey={currentPubkey || undefined} onEdit={(i) => void editDraft(i)} />
-        </div>
-        <div style={styles.divider}>
-          <div style={styles.headerRow}>
-            <h3 style={styles.feedHeader}>Feed (Published events)</h3>
+          <div className="composer-scroll">
+            {examples && (
+              <StrPost
+                ref={composerRef}
+                mode={mode}
+                {...type}
+                values={typed.current}
+                onStateChange={onStateChange}
+                onPublished={onPublished}
+                drafts
+                schedule
+                uploadLater
+                replyTo={EDITABLE_REPLY}
+              />
+            )}
           </div>
-          {!currentPubkey ? (
-            <div style={styles.emptyState}>
-              <p>Connect a signer to load your feed and enable comments/reactions.</p>
-              <button
-                type="button"
-                onClick={() => void reloadCurrentPubkey()}
-                style={{
-                  marginTop: '0.75rem',
-                  padding: '0.5rem 1.25rem',
-                  background: 'var(--str-color-primary)',
-                  color: 'var(--str-color-on-primary)',
-                  border: 'none',
-                  borderRadius: 'var(--str-radius-sm)',
-                  fontSize: 'var(--str-text-md)',
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                }}
-              >
-                Retry signer
-              </button>
-            </div>
-          ) : (
-            <NostrPostFeed
-              ref={feedRef}
-              authors={[currentPubkey]}
-              kinds={manifestKinds}
-              limit={20}
-              manifest={manifest}
-              commentsEnabled
-              reactionsEnabled
-              showKind
-              showTags
-              editable
+          <div style={styles.divider}>
+            <NostrPostOutbox
+              pubkey={currentPubkey || undefined}
+              onEdit={(i) => void editDraft(i)}
             />
-          )}
-        </div>
-      </div>
+          </div>
+          <div style={styles.divider}>
+            <div style={styles.headerRow}>
+              <h3 style={styles.feedHeader}>Feed (Published events)</h3>
+            </div>
+            {!currentPubkey ? (
+              <div style={styles.emptyState}>
+                <p>Connect a signer to load your feed and enable comments/reactions.</p>
+                <button
+                  type="button"
+                  onClick={() => void reloadCurrentPubkey()}
+                  style={{
+                    marginTop: '0.75rem',
+                    padding: '0.5rem 1.25rem',
+                    background: 'var(--str-color-primary)',
+                    color: 'var(--str-color-on-primary)',
+                    border: 'none',
+                    borderRadius: 'var(--str-radius-sm)',
+                    fontSize: 'var(--str-text-md)',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Retry signer
+                </button>
+              </div>
+            ) : (
+              <NostrPostFeed
+                ref={feedRef}
+                authors={[currentPubkey]}
+                kinds={getManifestAvailableKinds(manifest)}
+                limit={20}
+                manifest={manifest}
+                commentsEnabled
+                reactionsEnabled
+                showKind
+                showTags
+                editable
+              />
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 };

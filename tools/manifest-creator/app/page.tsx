@@ -38,13 +38,6 @@ const styles = {
   },
 } as const;
 
-/** A wiki entity's post: has wikiConfig, or maps only to kind 30818 */
-function isWikiManifest(m: NostrPostManifest): boolean {
-  if ('wikiConfig' in m) return true;
-  const targets = m.fields.flatMap((f) => f.mapTo);
-  return targets.length > 0 && targets.every((t) => t.kind === 30818);
-}
-
 /** A parent of `extends`: an example (by id or address), else the manifest at that address */
 async function findParent(ref: string): Promise<Envelope | undefined> {
   const example = exampleByRef(ref);
@@ -56,6 +49,7 @@ async function findParent(ref: string): Promise<Envelope | undefined> {
 
 /** The post a manifest describes (its parents merged), as the panels read it */
 function usePost(manifest: Envelope | undefined): {
+  /** None for a dashboard (its body's root isn't a `StrPost`) */
   post?: NostrPostManifest;
   resolving: boolean;
 } {
@@ -68,7 +62,7 @@ function usePost(manifest: Envelope | undefined): {
     setState((was) => ({ ...was, resolving: true }));
     resolveEnvelope(manifest, findParent)
       .then(({ post }) => {
-        if (current) setState((was) => ({ post: post ?? was.post, resolving: false }));
+        if (current) setState({ ...(post ? { post } : {}), resolving: false });
       })
       .catch(() => {
         if (current) setState((was) => ({ ...was, resolving: false }));
@@ -140,12 +134,11 @@ export default function Home() {
               onManifestRef={setManifestRef}
             />
           </div>
-          {post && written ? (
+          {written ? (
             <PreviewPane
               envelope={written}
-              manifest={post}
-              manifestRef={manifestRef}
-              wiki={isWikiManifest(post)}
+              {...(post ? { manifest: post } : {})}
+              {...(manifestRef ? { manifestRef } : {})}
               isResolvingParents={resolving}
             />
           ) : null}
