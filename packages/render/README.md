@@ -75,7 +75,7 @@ No UI framework; usable by any renderer.
   - its slots, and the DOM event of each of its events and outputs.
 
   Helpers:
-  - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element.
+  - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element, and a spec's `relays` only as public `wss://` relays (`publicRelayUrls` of core, #705: a page from relays isn't trusted, so drawing it never connects to this device or its network; an app sets other relays on the element itself).
   - `outputValue(component, output, event)` reads an output's value from its event (by default `detail[<output>]`).
   - `typeName(id)` turns a registry id into a type: `Str` and the id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`, the field `stars` → `StrStars`).
 

@@ -995,6 +995,7 @@ The manifest creator's `venue-entity-v1` example does both.
 A page of components (#696) is a manifest whose body is a json-render spec without a `StrPost` at its root.
 It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were never published.
 `<str-dashboard>` (`@stufftr/web/render`) draws one given inline (`.manifest`) or by its address (`src`), with its own state.
+A component's `relays` in a spec (`StrPost`, `StrDashboard`, `StrAggregate`, a feed) are where it reads, never where the user's posts publish, and only public `wss://` relays are used: not `ws://`, this device or its network (#705), since a page from relays isn't trusted.
 
 ```json
 {
