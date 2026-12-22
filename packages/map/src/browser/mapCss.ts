@@ -11,7 +11,8 @@ const mapLooks = `
 .leaflet-control-attribution { padding: 0 var(--str-space-1); font-size: var(--str-text-xs); background: color-mix(in srgb, var(--str-color-surface) 80%, transparent); color: var(--str-color-on-surface-variant); }
 .leaflet-bottom .leaflet-control-attribution { margin: 0; }
 .leaflet-control-attribution a { color: inherit; }
-.leaflet-top.leaflet-right { top: 3rem; right: var(--str-space-2); }
+/* Under the row of 2.5rem buttons, as far from it as they are from each other */
+.leaflet-top.leaflet-right { top: calc(2.5rem + 2 * var(--str-space-2)); right: var(--str-space-2); }
 .leaflet-right .leaflet-control-zoom { margin: 0; }
 .leaflet-control-zoom { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--str-radius-sm); box-shadow: var(--str-elevation-2); }
 .leaflet-control-zoom a { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; font-size: var(--str-text-lg); text-decoration: none; background: var(--str-color-surface-container-lowest); color: var(--str-color-on-surface); }
