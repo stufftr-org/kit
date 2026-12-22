@@ -60,11 +60,16 @@ export async function editManifest(
   manifest: Partial<Envelope> = {},
   options: EditManifestOptions = {}
 ): Promise<void> {
+  const call = (calls.get(post) ?? 0) + 1;
+  calls.set(post, call);
+  const event = (post as { event?: unknown }).event;
   const [{ manifestForm, manifestFormEnvelope, manifestFormJson }, { manifestPublisher }] =
     await Promise.all([
       import('@stufftr/render/manifestForm'),
       import('@stufftr/render/publishManifest'),
     ]);
+  // Asked again meanwhile (another manifest, or the post's event changed): the later one wins (#705)
+  if (calls.get(post) !== call || (post as { event?: unknown }).event !== event) return;
   const relays = options.relays ?? post.relays;
   const form = manifestForm(manifest, options.labels, relays);
   post.jsonCodec = manifestFormJson(form);
@@ -73,6 +78,9 @@ export async function editManifest(
   post.manifest = manifestFormEnvelope(form);
   followPublishTarget(post, relays, { ...DEFAULT_MANIFEST_MESSAGES, ...options.messages });
 }
+
+// Module state: how often each post was asked to edit a manifest, so only the last one sets it
+const calls = new WeakMap<EventTarget, number>();
 
 // Module state: the posts that follow their manifest's id, and how to stop each
 const following = new WeakMap<EventTarget, () => void>();

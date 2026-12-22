@@ -3,7 +3,8 @@
  *
  * The `spec` field plugin (#560): a field whose value is a manifest's body, the list of its
  * formats and specs (`[{ format: "json-render@0.24", spec: { root, elements } }]`). Its check loads
- * the manifest it makes with the post's other values (`id`, `version`, `extends`, …) and checks its
+ * the manifest it makes with the post's other values (`id`, `version`, `extends`, …; as publishing
+ * makes it, `fieldManifest`) and checks its
  * spec against the registered components (`checkManifest`): fatal issues block publishing,
  * the others are warnings. No DOM.
  */
@@ -14,6 +15,8 @@ import type { FieldCheckResult, FieldPlugin, PostField } from '@stufftr/plugins/
 import { fetchManifestAt } from '@stufftr/render/byAddress';
 import { checkManifest } from '@stufftr/render/checkManifest';
 import type { LoadedRender } from '@stufftr/render/load';
+import { manifestAsFar } from '@stufftr/render/manifestForm';
+import type { PropNode, PropProblem } from '@stufftr/render/propsForm';
 import { registeredCatalog } from '@stufftr/render/registry';
 import { RENDER_FORMAT, RENDER_VERSIONS } from '@stufftr/render/schema';
 import { specInput } from './input';
@@ -39,44 +42,10 @@ export const isBody = (value: unknown): value is Body =>
       typeof (entry as { spec?: unknown }).spec === 'object'
   );
 
-/**
- * A value as the manifest has it: the manifest form holds a key with no field of its own as JSON
- * text (`extends` as `"kind1-standard-post"`), so text that is JSON (starting with `"`, `[` or
- * `{`) is read; other text stays as it is
- */
-const keyValue = (value: unknown): unknown => {
-  if (typeof value !== 'string' || !/^\s*["[{]/.test(value)) return value;
-  try {
-    return JSON.parse(value) as unknown;
-  } catch {
-    return value;
-  }
-};
-
-/**
- * Values by element id under their keys' names (`keys`), a group's rows too; JSON text read, and
- * a row's empty inputs left out
- */
-const named = (
-  values: Readonly<Record<string, unknown>>,
-  keys: Readonly<Record<string, string>>,
-  inner = false
-): Record<string, unknown> =>
-  Object.fromEntries(
-    Object.entries(values).flatMap(([id, value]) => {
-      if (inner && (value === undefined || value === null || value === '')) return [];
-      const read =
-        value !== null && typeof value === 'object' && !Array.isArray(value)
-          ? named(value as Record<string, unknown>, keys, true)
-          : keyValue(value);
-      return [[keys[id] ?? id, read]];
-    })
-  );
-
-/** The ids → keys a field's element gives (`keys`, the manifest form's) */
-export const keysOf = (field?: { input?: unknown }): Record<string, string> => {
-  const keys = (field?.input as { keys?: unknown } | undefined)?.keys;
-  return keys !== null && typeof keys === 'object' ? (keys as Record<string, string>) : {};
+/** The manifest form's keys a field's element gives (`input.form`, `manifestForm`'s), if any */
+export const formOf = (field?: { input?: unknown }): PropNode[] | undefined => {
+  const form = (field?.input as { form?: unknown } | undefined)?.form;
+  return Array.isArray(form) ? (form as PropNode[]) : undefined;
 };
 
 /** Where the field publishes a post type placed inline (`input.relays`), if set */
@@ -88,27 +57,20 @@ export const relaysOf = (field?: { input?: unknown }): string[] | undefined => {
 };
 
 /**
- * The manifest a body makes with the post's other values (by element id: named with `keys`):
- * theirs (`id`, `version`, `metadata`, `extends`, …; JSON text read) where given and not empty,
- * else a placeholder id and version
+ * The manifest a body makes with the post's other values, as publishing makes it
+ * (`manifestAsFar` of `@stufftr/render/manifestForm`, by the form's keys `formOf(field)`), and the
+ * keys whose JSON doesn't parse. A body alone (a spec field outside the manifest form) gets a
+ * placeholder id and version: nothing else could give them
  */
-export const specEnvelope = (
+export const fieldManifest = (
   body: Body,
   values: Readonly<Record<string, unknown>> = {},
-  field = 'body',
-  keys: Readonly<Record<string, string>> = {}
-): Envelope => {
-  // An empty input (null, '') doesn't replace the placeholders
-  const given = Object.entries(named(values, keys)).filter(
-    ([key, value]) => key !== field && value !== undefined && value !== null && value !== ''
-  );
-  return {
-    $schema: ENVELOPE_SCHEMA_ID,
-    id: 'spec',
-    version: '1.0.0',
-    ...Object.fromEntries(given),
-    body,
-  } as Envelope;
+  field?: { input?: unknown }
+): { manifest: Envelope; problems: PropProblem[] } => {
+  const form = formOf(field);
+  if (form) return manifestAsFar({ nodes: form }, values, body);
+  const manifest = { $schema: ENVELOPE_SCHEMA_ID, id: 'spec', version: '1.0.0', body } as Envelope;
+  return { manifest, problems: [] };
 };
 
 let last: { key: string; catalog: object; found: Promise<LoadedRender> } | undefined;
@@ -152,9 +114,11 @@ export const specCheck =
     // Answered at once when there's nothing to load, so publishing sees a value of the wrong type
     if (value === undefined || value === null) return { errors: [], warnings: [] };
     if (!isBody(value)) return { errors: ['Must be a list of specs'], warnings: [] };
-    return checkedSpec(specEnvelope(value, values, field.id, keysOf(field))).then((loaded) =>
-      splitIssues(loaded.issues, text)
-    );
+    const { manifest, problems } = fieldManifest(value, values, field);
+    // A key that doesn't parse: publishing refuses it, its own field says why
+    if (problems.length > 0)
+      return { errors: problems.map((p) => `${p.name}: ${p.problem}`), warnings: [] };
+    return checkedSpec(manifest).then((loaded) => splitIssues(loaded.issues, text));
   };
 
 export const specPlugin: FieldPlugin = {

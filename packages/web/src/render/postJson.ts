@@ -17,7 +17,11 @@ export interface JsonPost extends HTMLElement {
   _asJson: boolean;
   _jsonText?: string;
   _jsonProblem?: string;
-  _m: { jsonHint: string; notJson: (problem: string) => string };
+  _m: {
+    jsonHint: string;
+    notJson: (problem: string) => string;
+    jsonRefused: (problem: string) => string;
+  };
   requestUpdate(): void;
 }
 
@@ -48,12 +52,13 @@ function typed(post: JsonPost, text: string): void {
     if (typeof values !== 'object' || values === null || Array.isArray(values)) {
       throw new Error('{ … }');
     }
-    post._jsonProblem = undefined;
-    // As the composer's `restart` sets them (`restartPost`)
+    // As the composer's `restart` sets them (`restartPost`); what the codec refuses, not at all
     const json = values as Record<string, unknown>;
-    drawingRender(post)?.runtime?.set('/post', codecOf(post)?.fromJson(json) ?? { ...json });
+    const made = codecOf(post)?.fromJson(json) ?? { success: true, data: { ...json } };
+    post._jsonProblem = made.success ? undefined : post._m.jsonRefused(made.error);
+    if (made.success) drawingRender(post)?.runtime?.set('/post', made.data);
   } catch (error) {
-    post._jsonProblem = error instanceof Error ? error.message : String(error);
+    post._jsonProblem = post._m.notJson(error instanceof Error ? error.message : String(error));
   }
   post.requestUpdate();
 }
@@ -82,7 +87,7 @@ export function renderPostJson(post: JsonPost): TemplateResult {
       .value=${textOf(post)}
       @input=${(e: Event) => typed(post, (e.target as HTMLTextAreaElement).value)}
     ></textarea>
-    ${problem ? html`<span class="str-message str-error" part="error" role="alert">${post._m.notJson(problem)}</span>` : nothing}
+    ${problem ? html`<span class="str-message str-error" part="error" role="alert">${problem}</span>` : nothing}
     ${
       errors.length > 0
         ? html`<ul class="str-message str-error" part="error">${errors.map((e) => html`<li>${e}</li>`)}</ul>`

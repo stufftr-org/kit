@@ -11,8 +11,10 @@ import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import { buildManifestATag, buildManifestDTag, NIP78_KIND } from '@stufftr/manifest/nip78';
 import type { PublishOutcome, PublishRequest } from '@stufftr/posts';
 import { DEFAULT_RELAYS, fetchEvents, type SignedEvent } from '@stufftr/signer';
+import { fetchManifestAt } from './byAddress';
+import { checkManifest } from './checkManifest';
 import { catalogVersions, recordComponentVersions, type VersionOf } from './componentVersions';
-import { type ManifestForm, manifestOf } from './manifestForm';
+import { MANIFEST_BODY, type ManifestForm, manifestOf } from './manifestForm';
 import { registeredCatalog } from './registry';
 
 /** The manifest as published: the registered components' versions above 1 recorded */
@@ -85,6 +87,17 @@ export function manifestPublisher(
       return {
         refused: {
           errors: Object.fromEntries(made.error.map((p) => [idOf(p.name), p.problem])),
+        },
+      };
+    }
+    // Checked here, before signing: the field's check may not have finished (#705)
+    const checked = await checkManifest(made.data, { resolve: (ref) => fetchManifestAt(ref) });
+    const fatal = checked.issues.filter((issue) => issue.severity === 'fatal');
+    if (fatal.length > 0) {
+      const said = fatal.map((issue) => [issue.detail ?? issue.code, issue.path].filter(Boolean));
+      return {
+        refused: {
+          errors: { [MANIFEST_BODY]: said.map((parts) => parts.join(' at ')).join('; ') },
         },
       };
     }

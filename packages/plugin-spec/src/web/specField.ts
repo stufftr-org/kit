@@ -30,7 +30,7 @@ import '@stufftr/web/spec-editor';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { inlineTypeToPublish, migrated, stillOutdated } from '../actions';
-import { checkedSpec, emptyBody, isBody, keysOf, relaysOf, specEnvelope } from '../core';
+import { checkedSpec, emptyBody, fieldManifest, isBody, relaysOf } from '../core';
 import { inlineTypesTemplate, outdatedTemplate, outdatedTexts } from './specActions';
 import { DEFAULT_SPEC_MESSAGES, type SpecMessages } from './specMessages';
 import { specStyles } from './specStyles';
@@ -115,12 +115,8 @@ export class StrSpecInput extends StrElement {
 
   /** The manifest being written: the body with the post's other values */
   _manifest(): Envelope {
-    return specEnvelope(
-      isBody(this.value) ? this.value : emptyBody(),
-      this.formData,
-      this.field?.id,
-      keysOf(this.field)
-    );
+    return fieldManifest(isBody(this.value) ? this.value : emptyBody(), this.formData, this.field)
+      .manifest;
   }
 
   /** Components changed since it was opened, their elements unchanged */

@@ -17,7 +17,7 @@ registerField(specPlugin); // the body's shape, and its check
 | ------ | ----------- |
 | `specPlugin` | The field: its `check` takes a list of formats with specs (else an error) and loads the manifest the body makes with the post's other values and checks it against the registered components (`checkManifest` of `@stufftr/render`): fatal issues are errors that block publishing, the others are warnings |
 | `specCheck(text?)` | That check, with issues read by `text` (default: the issue's detail and where) |
-| `specEnvelope(body, values?, field?)` | The manifest a body makes with the post's values (`id`, `version`, `metadata`, `extends`, …; the field's own key left out), else a placeholder id and version |
+| `fieldManifest(body, values?, field?)` | The manifest a body makes with the post's values, as publishing makes it (`manifestAsFar` of `@stufftr/render/manifestForm`, by the manifest form's keys the field's element gives, `formOf(field)`: its `input.form`), and the keys whose JSON doesn't parse (the check refuses them); a body alone gets a placeholder id and version |
 | `checkedSpec(manifest)` | `checkManifest` with parents by address (the app's, else relays'); the last result is kept, so the input and the check share it |
 | `splitIssues(issues, text)` | Issues as `{ errors, warnings }`: fatal ones are errors |
 | `emptyBody()`, `isBody(value)` | A body to start from (one spec with an empty `StrSection`), and whether a value is a body |

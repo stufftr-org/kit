@@ -6,9 +6,10 @@
 export {
   checkedSpec,
   emptyBody,
+  fieldManifest,
+  formOf,
   isBody,
   specCheck,
-  specEnvelope,
   specPlugin,
   splitIssues,
 } from './core';

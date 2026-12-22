@@ -39,3 +39,23 @@ describe('what Publish will do (Q40.6 on #560)', () => {
     await vi.waitFor(() => expect(target.asked).toEqual(['gigs', 'scene', 'scene']));
   });
 });
+
+describe('editManifest asked twice (#705)', () => {
+  it('sets the later manifest, whatever finishes first', async () => {
+    const post = document.createElement('div') as HTMLElement & ManifestEditing;
+    const first = editManifest(post, { id: 'first' });
+    const second = editManifest(post, { id: 'second' });
+    await Promise.all([second, first]);
+    expect((post.jsonCodec?.toJson(post.values ?? {}) as { id?: string }).id).toBe('second');
+  });
+
+  it("stops when the post's event changed meanwhile", async () => {
+    const post = document.createElement('div') as HTMLElement &
+      ManifestEditing & { event?: unknown };
+    post.event = { id: 'a' };
+    const asked = editManifest(post, { id: 'gigs' });
+    post.event = { id: 'b' };
+    await asked;
+    expect(post.values).toBeUndefined();
+  });
+});
