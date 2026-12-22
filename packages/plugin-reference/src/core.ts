@@ -248,8 +248,6 @@ export const referencePlugin: FieldPlugin = {
    */
   serializeValue: () => '',
 
-  validate: () => ({ success: true, data: undefined }),
-
   /** An `r`, `p`, `q` or `a` tag per item */
   extraTags: (value): [string, ...string[]][] =>
     referenceList(value).flatMap((item) => {

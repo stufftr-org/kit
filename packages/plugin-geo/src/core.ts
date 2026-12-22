@@ -13,6 +13,7 @@
  *   9 chars ≈ ±2.4 m  (a door; chat shares places this way)
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import { geoInput } from './input';
 import { decodeGeohash, isValidGeohash } from '@stufftr/core/helpers/geohash';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
@@ -35,7 +36,7 @@ export const geoPlugin: FieldPlugin = {
   id: 'geo',
   type: 'geo',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     if (!isValidGeohash(value)) {
       return {
         success: false,
@@ -47,7 +48,7 @@ export const geoPlugin: FieldPlugin = {
       };
     }
     return { success: true, data: undefined };
-  },
+  }),
 
   formatValue: (value: unknown): string => {
     if (typeof value !== 'string' || value.length === 0) return 'Unknown location';

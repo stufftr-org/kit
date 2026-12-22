@@ -124,10 +124,12 @@ export class StrFieldFrame extends StrElement {
     if (!check || this.mode === 'view') return;
     const run = ++this._checking;
     const values = { ...(this._at?.values() ?? {}), [field.id]: this.value };
-    const found = await check(this.value, field, { values }).catch((error: unknown) => ({
-      errors: [error instanceof Error ? error.message : String(error)],
-      warnings: [],
-    }));
+    const found = await Promise.resolve()
+      .then(() => check(this.value, field, { values }))
+      .catch((error: unknown) => ({
+        errors: [error instanceof Error ? error.message : String(error)],
+        warnings: [],
+      }));
     if (run === this._checking) this._checked = found;
   }
 

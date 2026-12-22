@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 import { afterEach, describe, expect, it } from 'vitest';
 import { linkEntries, linksPlugin, storedEntry } from './core';
@@ -149,9 +150,10 @@ describe('entries', () => {
       label: 'A',
     });
     expect(
-      linksPlugin.validate?.(['coff.ee/x', { url: 'https://a.test', icon: '🍺' }], field()).success
+      checkResult(linksPlugin, ['coff.ee/x', { url: 'https://a.test', icon: '🍺' }], field())
+        .success
     ).toBe(true);
-    expect(linksPlugin.validate?.([{ label: 'no url' }], field()).success).toBe(false);
+    expect(checkResult(linksPlugin, [{ label: 'no url' }], field()).success).toBe(false);
     const raw = linksPlugin.serializeValue?.({ url: 'https://a.test', label: 'A' }, field()) ?? '';
     expect(linksPlugin.deserializeValue?.(raw, field())).toEqual({
       url: 'https://a.test',

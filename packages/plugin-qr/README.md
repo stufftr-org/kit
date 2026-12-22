@@ -17,7 +17,7 @@ if (svg.success) container.innerHTML = svg.data;
 | `qrSvg(text, options?)` | The QR code as an SVG string (`Result`): one path of dark modules on a light square, scaled to any size. Options: `ecc` (`L`, `M` default, `Q`, `H`), `border` (light modules around it, default 2), `label` (accessible name), `dark` / `light` colors (default black on white: codes scan best that way, also in dark themes). Fails with `empty` or `too-long` |
 | `qrMatrix(text, options?)` | The modules (`{ size, data: boolean[][] }`), to draw it yourself |
 | `isQrPayload(text)`, `qrScheme(text)` | Whether text is a URI with one of `QR_SCHEMES` (`lightning:`, `bitcoin:`, `nostr:`, `https:`), and which |
-| `qrPlugin`, `qrTexts(value)` | The field plugin (`validate`: text that fits in a QR code) and the texts of a field's value |
+| `qrPlugin`, `qrTexts(value)` | The field plugin (`check`: text that fits in a QR code) and the texts of a field's value |
 
 Encoding uses [`uqr`](https://github.com/unjs/uqr) (MIT, no dependencies).
 

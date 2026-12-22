@@ -9,6 +9,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import type { ExtractAction } from '@stufftr/plugins/actions';
 import { dateInput } from './input';
 import type {
@@ -165,7 +166,7 @@ export const datePlugin: FieldPlugin = {
   id: 'date',
   type: 'date',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     const tzid =
       typeof value === 'object' && value !== null ? Reflect.get(value, 'tzid') : undefined;
     if (typeof tzid === 'string' && !isValidTimeZone(tzid)) {
@@ -187,7 +188,7 @@ export const datePlugin: FieldPlugin = {
       };
     }
     return { success: true, data: undefined };
-  },
+  }),
 
   formatValue: (value: unknown): string => (isDateValue(value) ? formatDateValue(value) : ''),
 

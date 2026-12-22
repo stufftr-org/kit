@@ -58,14 +58,11 @@ describe('validateWikiForm', () => {
     expect(validateWikiForm(m, {})).toBeUndefined();
   });
 
-  it('uses the plugin validate hook when present', () => {
+  it('uses the plugin check hook when present', () => {
     unregister = registerField({
       id: 'test-validating',
       type: 'ref',
-      validate: (value: unknown) =>
-        value
-          ? { success: true, data: undefined }
-          : { success: false, error: { field: 'ref', message: 'Pick one', code: 'REQUIRED' } },
+      check: (value: unknown) => ({ errors: value ? [] : ['Pick one'], warnings: [] }),
     } as never);
     const m = manifest([
       {

@@ -1,4 +1,5 @@
 import { encodeLnurl, encodeNpub } from '@stufftr/core/nostr/nip19';
+import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import { paymentPlugin, presetAmounts } from './core';
@@ -302,10 +303,10 @@ describe('paying', () => {
 
 describe('paymentPlugin', () => {
   it('validates payees and reads preset amounts', () => {
-    expect(paymentPlugin.validate?.(['alice@getalby.com', encodeNpub(PAYEE)], field).success).toBe(
-      true
-    );
-    expect(paymentPlugin.validate?.('alice', field).success).toBe(false);
+    expect(
+      checkResult(paymentPlugin, ['alice@getalby.com', encodeNpub(PAYEE)], field).success
+    ).toBe(true);
+    expect(checkResult(paymentPlugin, 'alice', field).success).toBe(false);
     expect(presetAmounts({ ...field, input: { amounts: [10, -1, 2.5, 50] } })).toEqual([10, 50]);
     expect(presetAmounts(field)).toEqual([21, 100, 1000, 5000]);
   });

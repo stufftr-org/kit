@@ -33,7 +33,7 @@ NIP-52 defines them for timed events only; all-day events get them too, so relay
 
 | Export                                      | Does                                                                              |
 | ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `datePlugin`                                | The plugin: `validate`, `serializeValue`, `extraTags`, `resolveFromTags`          |
+| `datePlugin`                                | The plugin: `check`, `serializeValue`, `extraTags`, `resolveFromTags`          |
 | `datePrecision(field, activeKinds?)`        | `'day'` or `'time'` for the kind the field writes                                 |
 | `calendarExtraTags(value, precision)`       | `end`, time zone and `D` tags of a calendar event                                 |
 | `dateValueFromTags(tags, tagName?)`         | A `DateValue` from an event's tags (`start`, `end`, `start_tzid`); a timed event without `start_tzid` gets the zone guessed from its place (`guessTimeZoneOfTags`) with `zoneGuessed: true`, else no `tzid` (read in the viewer's zone) |

@@ -5,6 +5,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import { starsInput } from './input';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
@@ -25,7 +26,7 @@ export const starsPlugin: FieldPlugin = {
   id: 'stars',
   type: 'number',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     if (typeof value !== 'number') {
       return {
         success: false,
@@ -67,7 +68,7 @@ export const starsPlugin: FieldPlugin = {
     }
 
     return { success: true, data: undefined };
-  },
+  }),
 
   jsonSchema: (field: PostField) => {
     const { min, max } = starsRange(field);

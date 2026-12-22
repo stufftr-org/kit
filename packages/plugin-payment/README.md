@@ -33,7 +33,7 @@ A method (`PaymentMethod`):
 | `detectPayment(text)`, `paymentMethods()`, `registerPaymentMethod(method, { first? })` | The method that recognises a value and its stored form; the methods in order; adding one (an id given again replaces it; it returns the function that removes it; `registerAll` takes methods as data with `sort: 'paymentMethod'`) |
 | `bitcoinMethod`, `bitcoinAddress(text)`, `bitcoinUri(address, amountSats?)`, `btcAmount(sats)` | On-chain Bitcoin: stored as `bitcoin:<address>`. Segwit and taproot (`bc1…`) are checked fully (bech32/bech32m checksum), legacy (`1…`, `3…`) by format. BIP-21 URIs give the amount in BTC |
 | `lightningMethod` | Lightning: a Lightning address, an LNURL or an npub (below) |
-| `paymentPlugin`, `paymentTexts(value)`, `presetAmounts(field)`, `DEFAULT_AMOUNTS` | The field plugin: `validate` takes what a method recognises; preset amounts (`input.amounts`, default 21, 100, 1000, 5000 sats) |
+| `paymentPlugin`, `paymentTexts(value)`, `presetAmounts(field)`, `DEFAULT_AMOUNTS` | The field plugin: `check` takes what a method recognises; preset amounts (`input.amounts`, default 21, 100, 1000, 5000 sats) |
 
 ## Lightning (no UI)
 

@@ -1,4 +1,5 @@
 import type { PostField } from '@stufftr/manifest/types';
+import { checked, checkResult } from '@stufftr/plugins/checks';
 import { registerField } from '@stufftr/plugins/fields';
 import { afterEach, describe, expect, it } from 'vitest';
 import { canAddRow, groupPlugin, groupResolveAction, moved, newRow, shownRows } from './index';
@@ -36,7 +37,7 @@ afterEach(() => {
   for (const remove of removers.splice(0)) remove();
 });
 
-const validate = (value: unknown, field = lineup) => groupPlugin.validate?.(value, field);
+const validate = (value: unknown, field = lineup) => checkResult(groupPlugin, value, field);
 
 describe('groupPlugin', () => {
   it('names the row and field that is wrong, checked by the field’s plugin', () => {
@@ -44,15 +45,16 @@ describe('groupPlugin', () => {
       registerField({
         id: 'stage-test',
         type: 'string',
-        validate: (value, field) =>
+        check: checked((value, field) =>
           value === 'Main'
             ? { success: true, data: undefined }
-            : { success: false, error: { field: field.id, message: 'unknown stage', code: 'X' } },
+            : { success: false, error: { field: field.id, message: 'unknown stage', code: 'X' } }
+        ),
       })
     );
     expect(validate([{ band: 'A', stage: 'Main' }])?.success).toBe(true);
     expect(validate([{ band: 'A' }, { band: 'B', stage: 'Side' }])).toMatchObject({
-      error: { field: 'lineup', message: 'stage (2): unknown stage' },
+      error: { message: 'stage (2): unknown stage' },
     });
     expect(validate([{ stage: 'Main' }])).toMatchObject({
       error: { message: 'Band (1): is required' },

@@ -27,13 +27,10 @@ const seenKinds: number[][] = [];
 registerField({
   id: 'test-date',
   type: 'date',
-  validate: (value, field) => {
-    const targets = field.mapTo;
-    seenKinds.push(targets.map((t) => t.kind));
+  check: (value, field) => {
+    seenKinds.push(field.mapTo.map((t) => t.kind));
     const { start, end } = value as { start: string; end?: string };
-    return end && end < start
-      ? { success: false, error: { field: field.id, message: 'End before start', code: 'X' } }
-      : { success: true, data: undefined };
+    return { errors: end && end < start ? ['End before start'] : [], warnings: [] };
   },
 });
 

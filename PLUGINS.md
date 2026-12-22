@@ -87,7 +87,7 @@ Each field plugin is a **separate npm package** with three entry points:
 
 | Entry point | Purpose | Dependencies |
 | --- | --- | --- |
-| Main (`.`) | The field's logic: validate, serialise, tags, JSON. No DOM. | `@stufftr/plugins` |
+| Main (`.`) | The field's logic: check, serialise, tags, JSON. No DOM. | `@stufftr/plugins` |
 | `/stub` | Registers the field as a stub, so it loads by id | `@stufftr/plugins` |
 | `/web` | Lit elements for input and view; registers the whole field | `@stufftr/plugins`, `@stufftr/ui`, `lit` |
 
@@ -138,18 +138,9 @@ export const myPlugin: FieldPlugin = {
     properties: { value: { type: "string" }, minHeight: { type: "integer" } },
   },
 
-  validate(value: unknown, field: PostField) {
-    if (typeof value !== "string") {
-      return {
-        success: false,
-        error: {
-          field: field.id,
-          message: "Must be a string",
-          code: "INVALID_TYPE",
-        },
-      };
-    }
-    return { success: true, data: undefined };
+  // Its one check: errors block publishing, warnings ask first; answered directly or with a Promise
+  check(value: unknown) {
+    return { errors: typeof value === "string" ? [] : ["Must be a string"], warnings: [] };
   },
 
   // Plain text representation for non-plugin views
@@ -460,17 +451,17 @@ interface FieldPlugin {
   load?: () => Promise<unknown>; // A stub's loader (its /web entry)
 
   // Core (no DOM)
-  // The composer runs it on submit for fields with a value; the field's mapTo is narrowed to
-  // the selected publish format's kinds. An error blocks publishing and shows at the field.
-  validate?(value: unknown, field: PostField): Result<void, ValidationError>;
-  // A check that needs the post's values or takes time (#560): the field frame runs it on each
-  // change (the latest wins); errors block publishing like a field error, warnings show under the
-  // field and Publish asks first ("Publish anyway")
+  // The field's one check (Q40 on #560), answered directly or with a Promise: the field frame
+  // runs it on each change (the latest wins); errors block publishing like a field error,
+  // warnings show under the field and Publish asks first ("Publish anyway"). Publishing also uses
+  // what it answers directly for fields with a value, their mapTo narrowed to the selected
+  // format's kinds (`checkNow` of `@stufftr/plugins/checks`; `checked(fn)` makes one from a
+  // `Result` check, `checkResult` reads one as a `Result`)
   check?(
     value: unknown,
     field: PostField,
     context: { values: Record<string, unknown> }
-  ): Promise<{ errors: string[]; warnings: string[] }>;
+  ): FieldCheckResult | Promise<FieldCheckResult>; // { errors: string[]; warnings: string[] }
   formatValue?(value: unknown): string;
   serializeValue?(value: unknown): string;
   deserializeValue?(raw: string, field: PostField): unknown;
@@ -781,7 +772,7 @@ An app adds its own message types with `registerView({ id, target: { message: ty
 ## Custom Field Types
 
 The `FieldType` union supports one value, `'string' | 'number' | 'boolean' | 'enum' | 'geo' | 'ref' | 'date' | 'profile' | 'object'`, and a list of each, `'string[]'`, `'geo[]'`, … (#651).
-`'object'` is for a plugin's structured value (e.g. `plugin-links`' entries): core only checks that it is an object, the plugin's `validate` checks the rest.
+`'object'` is for a plugin's structured value (e.g. `plugin-links`' entries): core only checks that it is an object, the plugin's `check` checks the rest.
 
 A plugin that takes several values holds a list (`media`, `hashtag`, `list`, `profile`, `qr`, `payment`, `venue`, `entity`), also when its field allows one (`maxItems: 1` in the value schema): its `type` is the list type, its input dispatches a list, and readers give it one.
 `allowsSeveral(field)`, `canAddItem(field, count)`, `isListField(field)` and `listValue(value)` of `@stufftr/manifest/valueSchema` say what the field takes and read a single value (an old post's) as the list of it.

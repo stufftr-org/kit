@@ -13,6 +13,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { checked, checkNow } from '@stufftr/plugins/checks';
 import { venueInput } from './input';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
 import { isListField, listValue } from '@stufftr/manifest/valueSchema';
@@ -294,17 +295,17 @@ export const venuePlugin: FieldPlugin = {
   // A list of venues (#651); `maxItems: 1` for one
   type: 'geo[]',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     // An empty field is fine unless it's required
     const empty =
       value === undefined || value === null || (Array.isArray(value) && value.length === 0);
     if (empty && !field.required) return { success: true, data: undefined };
     // A list of venues, each checked (a single one is read as one)
     if (Array.isArray(value)) {
-      const invalid = value
-        .map((v) => venuePlugin.validate?.(v, field))
-        .find((r) => r && !r.success);
-      return invalid ?? { success: true, data: undefined };
+      const invalid = value.map((v) => checkNow(venuePlugin, v, field)?.errors[0]).find(Boolean);
+      return invalid
+        ? { success: false, error: { field: field.id, message: invalid, code: 'INVALID_VENUE' } }
+        : { success: true, data: undefined };
     }
     // A link-only venue read back from a post or page: only its wiki page
     if (isLinkOnly(field) && (value as VenueData | null)?.wikiEntity) {
@@ -334,7 +335,7 @@ export const venuePlugin: FieldPlugin = {
     }
 
     return { success: true, data: undefined };
-  },
+  }),
 
   /** A place as text ("JAM, Bangkok"), looked up on OpenStreetMap (`venueJson.ts`) */
   jsonSchema: venueJsonSchema,

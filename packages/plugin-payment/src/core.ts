@@ -6,6 +6,7 @@
  * methods add. `input?.amounts`: the preset amounts in sats. No DOM dependencies.
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import { paymentInput } from './input';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
@@ -34,7 +35,7 @@ export const paymentPlugin: FieldPlugin = {
   id: 'payment',
   type: 'string[]',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     const items = Array.isArray(value) ? value : [value];
     const bad = items.find((item) => typeof item !== 'string' || !detectPayment(item));
     return bad === undefined
@@ -47,7 +48,7 @@ export const paymentPlugin: FieldPlugin = {
             code: 'INVALID_VALUE',
           },
         };
-  },
+  }),
 
   jsonSchema: (field: PostField) => {
     const one = {

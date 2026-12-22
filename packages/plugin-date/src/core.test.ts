@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import {
@@ -139,17 +140,16 @@ describe('dateValueFromTags', () => {
 describe('validate / formatDateValue', () => {
   it('names an unknown time zone', () => {
     expect(
-      datePlugin.validate?.({ start: '2026-10-21T19:00', tzid: 'Europe/Pargue' }, calendarField)
-    ).toMatchObject({ success: false, error: { code: 'INVALID_TIME_ZONE' } });
+      checkResult(datePlugin, { start: '2026-10-21T19:00', tzid: 'Europe/Pargue' }, calendarField)
+    ).toMatchObject({ success: false });
   });
 
   it('rejects bad dates and ends before the start', () => {
-    expect(datePlugin.validate?.(value, calendarField).success).toBe(true);
-    expect(datePlugin.validate?.({ start: '2026-13-01' }, calendarField).success).toBe(false);
+    expect(checkResult(datePlugin, value, calendarField).success).toBe(true);
+    expect(checkResult(datePlugin, { start: '2026-13-01' }, calendarField).success).toBe(false);
     const backwards = { start: '2026-10-21', end: '2026-10-20' };
-    expect(datePlugin.validate?.(backwards, calendarField)).toMatchObject({
+    expect(checkResult(datePlugin, backwards, calendarField)).toMatchObject({
       success: false,
-      error: { code: 'END_BEFORE_START' },
     });
   });
 

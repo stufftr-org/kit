@@ -7,6 +7,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import { templateFieldIds } from '@stufftr/manifest/template';
 import { wikiEntityInput } from './input';
 import { getManifest } from '@stufftr/manifest/registered';
@@ -245,7 +246,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
   // A list of entities (#651); `maxItems: 1` for one
   type: 'ref[]',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     const empty =
       value === undefined || value === null || (Array.isArray(value) && value.length === 0);
     if (empty) {
@@ -278,7 +279,7 @@ export const wikiEntityPickerPlugin: FieldPlugin = {
       if (problem) return problem;
     }
     return { success: true, data: undefined };
-  },
+  }),
 
   /**
    * Serialises the field value into the canonical string that becomes the tag

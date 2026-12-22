@@ -12,6 +12,10 @@
       "types": "./dist/types.d.ts",
       "import": "./dist/types.js"
     },
+    "./checks": {
+      "types": "./dist/checks.d.ts",
+      "import": "./dist/checks.js"
+    },
     "./publish": {
       "types": "./dist/publish.d.ts",
       "import": "./dist/publish.js"

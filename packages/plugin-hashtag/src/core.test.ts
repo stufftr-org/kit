@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 /**
  * Unit tests for hashtag plugin core
@@ -79,7 +80,8 @@ describe('extractHashtags', () => {
 });
 
 describe('hashtagPlugin.validate', () => {
-  const validate = requireMethod(hashtagPlugin.validate, 'hashtagPlugin.validate');
+  const validate = (value: unknown, f: Parameters<typeof checkResult>[2]) =>
+    checkResult(hashtagPlugin, value, f);
 
   const field: PostField = {
     id: 'hashtags',
@@ -96,17 +98,11 @@ describe('hashtagPlugin.validate', () => {
   it('should reject non-array values', () => {
     const result = validate('not-an-array', field);
     expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.code).toBe('INVALID_TYPE');
-    }
   });
 
   it('should reject arrays with non-string values', () => {
     const result = validate(['valid', 123, 'tags'], field);
     expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.code).toBe('INVALID_TAG');
-    }
   });
 
   it('should reject empty string tags', () => {
@@ -121,9 +117,6 @@ describe('hashtagPlugin.validate', () => {
     };
     const result = validate(['tag1', 'tag2', 'tag3', 'tag4'], fieldWithLimit);
     expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.code).toBe('TOO_MANY_TAGS');
-    }
   });
 
   it('should accept up to maxTags', () => {

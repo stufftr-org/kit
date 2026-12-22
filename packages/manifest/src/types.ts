@@ -75,7 +75,7 @@ export interface PublishFormat {
 
 /**
  * The type of one value. `object` is a plugin's structured value, checked by the plugin's
- * `validate`.
+ * `check`.
  */
 export type BaseFieldType =
   | 'string'

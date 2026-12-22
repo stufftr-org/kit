@@ -6,6 +6,7 @@
  * mention). No DOM dependencies — safe for SSR/Node.
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import type { CompletionAction, ExtractAction, ResolveAction } from '@stufftr/plugins/actions';
 import { profileInput } from './input';
@@ -143,7 +144,7 @@ export const profilePlugin: FieldPlugin = {
   consent: profileConsent,
   type: 'profile[]',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     const items = Array.isArray(value) ? value : [value];
     if (!items.every(isPerson))
       return invalid(field, 'Pick people from the list', 'INVALID_PERSON');
@@ -152,7 +153,7 @@ export const profilePlugin: FieldPlugin = {
       return invalid(field, `At most ${max} people`, 'TOO_MANY_PEOPLE');
     }
     return { success: true, data: undefined };
-  },
+  }),
 
   formatValue: (value: unknown): string =>
     peopleOf(value)

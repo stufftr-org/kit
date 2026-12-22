@@ -21,6 +21,7 @@ import { publishedFormData } from '@stufftr/manifest/visibility';
 import { getAction } from '@stufftr/plugins/actions';
 import { publishBlockers, waitForPublishBlockers } from '@stufftr/plugins/activity';
 import { prepareFormData } from '@stufftr/plugins/attached';
+import { checkNow } from '@stufftr/plugins/checks';
 import { getField } from '@stufftr/plugins/fields';
 import { publishByKind } from '@stufftr/plugins/kindPublishers';
 import { runAfterPublish, runBeforePublish } from '@stufftr/plugins/publish';
@@ -84,7 +85,7 @@ export interface FieldValidationErrors {
 export type ValidationResult = ManifestValidationError | FieldValidationErrors | null;
 
 /**
- * Plugins' own checks (their `validate` hook) of the fields that have a value, e.g. a date's
+ * Plugins' own checks (what their `check` answers at once) of the fields that have a value, e.g. a date's
  * end not before its start. Each field is checked as written for the selected format: its
  * `mapTo` narrowed to the active kinds. Returns errors by field id.
  */
@@ -97,14 +98,17 @@ export const validateWithPlugins = (
   const errors: Record<string, string> = {};
   for (const field of manifest.fields) {
     const value = formData[field.id];
-    const validate = getField(field.uiPlugin)?.validate;
-    if (value === undefined || !validate) continue;
+    const plugin = getField(field.uiPlugin);
+    if (value === undefined || !plugin?.check) continue;
     const activeTargets = getFieldTargets(field).filter((t) => activeKinds.includes(t.kind));
-    const result = validate(
+    const found = checkNow(
+      plugin,
       value,
-      activeTargets.length > 0 ? { ...field, mapTo: activeTargets } : field
+      activeTargets.length > 0 ? { ...field, mapTo: activeTargets } : field,
+      formData
     );
-    if (!result.success) errors[field.id] = result.error.message;
+    const [error] = found?.errors ?? [];
+    if (error) errors[field.id] = error;
   }
   return errors;
 };

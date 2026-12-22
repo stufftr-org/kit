@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import { describe, expect, it } from 'vitest';
 import { type NominatimResult, nominatimToVenue, venueFromTags, venuePlugin } from './core';
 import { levelPrecision, resultLevel, searchFeatureType, venueLevels } from './levels';
@@ -96,11 +97,11 @@ describe('venue validation', () => {
     mapTo: [{ kind: 1, target: 'tag' as const, tagName: 'g' }],
   };
   it('accepts an empty optional field and checks each venue of a list', () => {
-    expect(venuePlugin.validate?.(undefined, field).success).toBe(true);
-    expect(venuePlugin.validate?.([], field).success).toBe(true);
-    expect(venuePlugin.validate?.(undefined, { ...field, required: true }).success).toBe(false);
+    expect(checkResult(venuePlugin, undefined, field).success).toBe(true);
+    expect(checkResult(venuePlugin, [], field).success).toBe(true);
+    expect(checkResult(venuePlugin, undefined, { ...field, required: true }).success).toBe(false);
     expect(
-      venuePlugin.validate?.([{ geohash: 'u2fk', lat: 0, lon: 0 }, { lat: 0 }], field).success
+      checkResult(venuePlugin, [{ geohash: 'u2fk', lat: 0, lon: 0 }, { lat: 0 }], field).success
     ).toBe(false);
   });
 });

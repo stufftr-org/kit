@@ -10,13 +10,7 @@
 
 import { ENVELOPE_SCHEMA_ID, type Envelope } from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
-import type {
-  FieldCheckResult,
-  FieldPlugin,
-  PostField,
-  Result,
-  ValidationError,
-} from '@stufftr/plugins/types';
+import type { FieldCheckResult, FieldPlugin, PostField } from '@stufftr/plugins/types';
 import { fetchManifestAt } from '@stufftr/render/byAddress';
 import { checkManifest } from '@stufftr/render/checkManifest';
 import type { LoadedRender } from '@stufftr/render/load';
@@ -96,28 +90,23 @@ const plainText = (issue: ManifestIssue): string =>
 /** The field's check, issues read with `text` */
 export const specCheck =
   (text: (issue: ManifestIssue) => string = plainText) =>
-  async (
+  (
     value: unknown,
     field: PostField,
     { values }: { values: Readonly<Record<string, unknown>> }
-  ): Promise<FieldCheckResult> => {
-    if (!isBody(value)) return { errors: [], warnings: [] };
-    const loaded = await checkedSpec(specEnvelope(value, values, field.id));
-    return splitIssues(loaded.issues, text);
+  ): FieldCheckResult | Promise<FieldCheckResult> => {
+    // Answered at once when there's nothing to load, so publishing sees a value of the wrong type
+    if (value === undefined || value === null) return { errors: [], warnings: [] };
+    if (!isBody(value)) return { errors: ['Must be a list of specs'], warnings: [] };
+    return checkedSpec(specEnvelope(value, values, field.id)).then((loaded) =>
+      splitIssues(loaded.issues, text)
+    );
   };
 
 export const specPlugin: FieldPlugin = {
   id: 'spec',
   type: 'object[]',
   input: specInput,
-
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> =>
-    isBody(value)
-      ? { success: true, data: undefined }
-      : {
-          success: false,
-          error: { field: field.id, message: 'Must be a list of specs', code: 'INVALID_TYPE' },
-        },
 
   check: specCheck(),
 };

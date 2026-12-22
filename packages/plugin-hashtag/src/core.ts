@@ -8,6 +8,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import type { ExtractAction } from '@stufftr/plugins/actions';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
@@ -78,7 +79,7 @@ export const hashtagPlugin: FieldPlugin = {
   id: 'hashtag',
   type: 'string[]',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     if (!Array.isArray(value)) {
       return {
         success: false,
@@ -117,7 +118,7 @@ export const hashtagPlugin: FieldPlugin = {
     }
 
     return { success: true, data: undefined };
-  },
+  }),
 
   /**
    * Serialize: array → comma-separated string.

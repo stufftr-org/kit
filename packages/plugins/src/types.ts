@@ -204,21 +204,17 @@ export interface FieldPlugin {
   consent?: readonly ConsentSetting[];
 
   /**
-   * Validate field value. The composer runs it on submit for fields with a value, with the
-   * field's mapTo narrowed to the selected publish format's kinds; an error blocks publishing.
-   */
-  validate?: (value: unknown, field: PostField) => Result<void, ValidationError>;
-
-  /**
-   * A check that needs more than the value or takes time (#560), run by the field frame on each
-   * change (the latest wins): `errors` block publishing like a field error, `warnings` show under
-   * the field and Publish asks first. `values` are the post's values.
+   * The field's one check (Q40 on #560), answered directly or with a Promise: `errors` block
+   * publishing like a field error, `warnings` show under the field and Publish asks first. The
+   * field frame runs it on each change (the latest wins); publishing uses what it answers directly
+   * (`checkNow` of `@stufftr/plugins/checks`), with the field's `mapTo` narrowed to the selected
+   * format's kinds. `values` are the post's values. `checked` writes one from a `Result` check.
    */
   check?: (
     value: unknown,
     field: PostField,
     context: { values: Readonly<Record<string, unknown>> }
-  ) => Promise<FieldCheckResult>;
+  ) => FieldCheckResult | Promise<FieldCheckResult>;
 
   /** Format value for display as plain text */
   formatValue?: (value: unknown) => string;

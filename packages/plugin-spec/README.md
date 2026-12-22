@@ -15,7 +15,7 @@ registerField(specPlugin); // the body's shape, and its check
 
 | Export | Description |
 | ------ | ----------- |
-| `specPlugin` | The field: `validate` takes a list of formats with specs; `check` loads the manifest the body makes with the post's other values and checks it against the registered components (`checkManifest` of `@stufftr/render`): fatal issues are errors that block publishing, the others are warnings |
+| `specPlugin` | The field: its `check` takes a list of formats with specs (else an error) and loads the manifest the body makes with the post's other values and checks it against the registered components (`checkManifest` of `@stufftr/render`): fatal issues are errors that block publishing, the others are warnings |
 | `specCheck(text?)` | That check, with issues read by `text` (default: the issue's detail and where) |
 | `specEnvelope(body, values?, field?)` | The manifest a body makes with the post's values (`id`, `version`, `metadata`, `extends`, …; the field's own key left out), else a placeholder id and version |
 | `checkedSpec(manifest)` | `checkManifest` with parents by address (the app's, else relays'); the last result is kept, so the input and the check share it |

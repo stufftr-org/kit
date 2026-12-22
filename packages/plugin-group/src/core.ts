@@ -5,6 +5,7 @@
  * table, tags) is `@stufftr/manifest`'s (`groupFields`, `groupTable`). No DOM.
  */
 
+import { checked, checkNow } from '@stufftr/plugins/checks';
 import {
   GROUP_PLUGIN,
   type GroupRow,
@@ -31,8 +32,7 @@ function cellIssue(sub: PostField, value: unknown): string | undefined {
     const always = typeof sub.visibility?.edit !== 'object';
     return sub.required && always ? 'is required' : undefined;
   }
-  const result = getField(sub.uiPlugin)?.validate?.(value, sub);
-  return result && !result.success ? result.error.message : undefined;
+  return checkNow(getField(sub.uiPlugin), value, sub)?.errors[0];
 }
 
 const fail = (field: PostField, message: string, code: string): Result<void, ValidationError> => ({
@@ -67,7 +67,7 @@ export const groupPlugin: FieldPlugin = {
   input: groupInput,
   id: GROUP_PLUGIN,
   type: ['object', 'object[]'],
-  validate,
+  check: checked(validate),
   jsonSchema: (field) => {
     const row = formJsonSchema(groupManifest(field));
     return isRepeating(field) ? { type: 'array', items: row } : row;

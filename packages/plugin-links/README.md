@@ -64,7 +64,7 @@ Text with `@` (an email, a Lightning address) or spaces is not.
 | `linkProvider(link, rules?)` | The provider of a link, also of a Bandcamp page (which gets no player) |
 | `linkEntries(value, field?)`, `linksOf(value, field?)` | The entries (`LinkEntry`: `{ url, label?, icon?, description? }`), or links, of a field's value that its rules can show |
 | `parseLinkEntry(raw)`, `storedEntry(entry)` | An entry from stored data (a link, an object or its JSON); the stored form (the link alone when it has nothing else) |
-| `linksPlugin` | The plugin: `validate`; one entry per tag (JSON when it has a label); profile links also written as `i` tags |
+| `linksPlugin` | The plugin: `check`; one entry per tag (JSON when it has a label); profile links also written as `i` tags |
 | `showsUrl(field?, own?)` | Whether a player shows its link: the element's own choice, else the field's `input.showUrl`, else the app's setting, else yes |
 | `profileLink(link)`   | The profile a link points to, in canonical form: `{ platform, url, handle? }`, or undefined for links that aren't profiles |
 | `profileUrls(links)`  | The canonical profile URLs among links, without repeats                            |

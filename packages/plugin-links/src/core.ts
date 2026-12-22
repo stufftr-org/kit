@@ -9,6 +9,7 @@
  * No DOM dependencies.
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import { linksInput } from './input';
 import { baseType, schemaNumber } from '@stufftr/manifest/valueSchema';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
@@ -134,7 +135,7 @@ export const linksPlugin: FieldPlugin = {
   id: 'links',
   type: ['string[]', 'object[]'],
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     const rules = linkRules(field);
     const items = Array.isArray(value) ? value : [value];
     const valid = items.every((item) => {
@@ -147,7 +148,7 @@ export const linksPlugin: FieldPlugin = {
           success: false,
           error: { field: field.id, message: 'Enter a web link (https://…)', code: 'INVALID_URL' },
         };
-  },
+  }),
 
   jsonSchema: (field: PostField) => {
     const max = schemaNumber(field, 'maxItems');

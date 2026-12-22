@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import { embedFor, holdsEntries, linkProvider, linksOf, linksPlugin, linkValue } from './core';
@@ -58,10 +59,10 @@ describe('linksPlugin', () => {
   };
 
   it('accepts links only', () => {
-    expect(linksPlugin.validate?.(['https://a.example', 'https://b.example'], field).success).toBe(
-      true
-    );
-    expect(linksPlugin.validate?.('nope', field).success).toBe(false);
+    expect(
+      checkResult(linksPlugin, ['https://a.example', 'https://b.example'], field).success
+    ).toBe(true);
+    expect(checkResult(linksPlugin, 'nope', field).success).toBe(false);
     expect(linksOf(['https://a.example', 'x', 3])).toEqual(['https://a.example']);
   });
 });

@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import { describe, expect, it } from 'vitest';
 import { type VenueData, venueFromTags, venuePlugin } from './core';
 
@@ -115,7 +116,7 @@ describe('a venue field holds a list (#651)', () => {
       ['location', 'Blue Monkey'],
     ]);
     expect(names(one)).toEqual([['location', 'U Fleků']]);
-    expect(venuePlugin.validate?.([one], field(1))).toEqual({ success: true, data: undefined });
+    expect(checkResult(venuePlugin, [one], field(1))).toEqual({ success: true, data: undefined });
   });
 });
 

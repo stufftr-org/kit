@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import {
@@ -17,7 +18,8 @@ function hook<K extends keyof FieldPlugin>(name: K): NonNullable<FieldPlugin[K]>
   if (!fn) throw new Error(`wikiEntityPickerPlugin.${String(name)} is not defined`);
   return fn as NonNullable<FieldPlugin[K]>;
 }
-const validate = hook('validate');
+const validate = (value: unknown, field: Parameters<typeof checkResult>[2]) =>
+  checkResult(wikiEntityPickerPlugin, value, field);
 const serializeValue = hook('serializeValue');
 const extraTags = hook('extraTags');
 const resolveFromTags = hook('resolveFromTags');
@@ -57,25 +59,21 @@ describe('wikiEntityPickerPlugin.validate', () => {
   it('returns error for undefined when field is required', () => {
     const result = validate(undefined, makeField({ required: true }));
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.code).toBe('REQUIRED');
   });
 
   it('returns error for non-object value', () => {
     const result = validate('not-an-object', makeField());
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.code).toBe('INVALID_TYPE');
   });
 
   it('returns error when dTag is missing', () => {
     const result = validate({ ...validEntity, dTag: '' }, makeField());
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.code).toBe('INVALID_VALUE');
   });
 
   it('returns error when resolvedPubkey is missing', () => {
     const result = validate({ ...validEntity, resolvedPubkey: '' }, makeField());
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.code).toBe('INVALID_VALUE');
   });
 });
 

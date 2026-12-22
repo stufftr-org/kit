@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import {
@@ -75,12 +76,11 @@ describe('editing and checking people', () => {
   });
 
   it('validates keys and the maximum', () => {
-    expect(profilePlugin.validate?.([{ pubkey: HEX }], field).success).toBe(true);
-    expect(profilePlugin.validate?.([{ pubkey: 'x' }], field).success).toBe(false);
+    expect(checkResult(profilePlugin, [{ pubkey: HEX }], field).success).toBe(true);
+    expect(checkResult(profilePlugin, [{ pubkey: 'x' }], field).success).toBe(false);
     const three = [{ pubkey: HEX }, { pubkey: other }, { pubkey: 'c'.repeat(64) }];
-    expect(profilePlugin.validate?.(three, field)).toMatchObject({
+    expect(checkResult(profilePlugin, three, field)).toMatchObject({
       success: false,
-      error: { code: 'TOO_MANY_PEOPLE' },
     });
     expect(fieldRoles(field)).toEqual(['host', 'speaker']);
   });

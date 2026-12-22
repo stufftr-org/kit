@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import { describe, expect, it } from 'vitest';
 import { emptyBody, isBody, specCheck, specEnvelope, specPlugin } from './core';
 
@@ -18,7 +19,7 @@ describe('the spec field (#560)', () => {
   it('takes only a list of formats with specs', () => {
     expect(isBody(emptyBody())).toBe(true);
     expect(isBody([{ format: 'json-render@0.24' }])).toBe(false);
-    expect(specPlugin.validate?.({}, field).success).toBe(false);
+    expect(checkResult(specPlugin, {}, field).success).toBe(false);
   });
 
   it('checks it: fatal issues are errors, the others warnings', async () => {

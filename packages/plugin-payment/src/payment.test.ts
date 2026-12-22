@@ -1,4 +1,5 @@
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
+import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import { bitcoinAddress, bitcoinUri, btcAmount } from './bitcoin';
@@ -101,7 +102,7 @@ describe('detectPayment', () => {
 
 describe('paymentPlugin', () => {
   it('validates values any method recognises', () => {
-    expect(paymentPlugin.validate?.([SEGWIT, 'alice@getalby.com'], field).success).toBe(true);
-    expect(paymentPlugin.validate?.(['alice'], field).success).toBe(false);
+    expect(checkResult(paymentPlugin, [SEGWIT, 'alice@getalby.com'], field).success).toBe(true);
+    expect(checkResult(paymentPlugin, ['alice'], field).success).toBe(false);
   });
 });
