@@ -1,0 +1,68 @@
+// @vitest-environment happy-dom
+import { configureMap } from '@stufftr/map';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VenueData } from '../core';
+import './input';
+
+vi.mock('@stufftr/map/browser', async (original) => ({
+  ...(await original<object>()),
+  mountMap: () => ({ update: () => {}, destroy: () => {}, ready: Promise.resolve(undefined) }),
+}));
+
+const asked = vi.fn(async (_url: string | URL | Request) => Response.json([]));
+
+const show = async () => {
+  const input = document.createElement('str-venue-input');
+  document.body.append(input);
+  await input.updateComplete;
+  const values: (VenueData | null)[] = [];
+  input.addEventListener('str-value-changed', (e) => values.push((e as CustomEvent).detail.value));
+  const box = input.shadowRoot?.querySelector<HTMLInputElement>('.search-input');
+  if (!box) throw new Error('no search box');
+  const type = (text: string) => {
+    box.value = text;
+    box.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(1000);
+  };
+  return { input, box, type, values };
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', asked);
+  asked.mockClear();
+});
+afterEach(() => {
+  configureMap({ nominatimAsYouType: false });
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('<str-venue-input>', () => {
+  it('asks the public Nominatim on Enter, not while typing', async () => {
+    const { box, type } = await show();
+    type('u fleku');
+    expect(asked).not.toHaveBeenCalled();
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+    expect(String(asked.mock.calls[0]?.[0])).toContain('nominatim');
+  });
+
+  it('searches while typing on a server that allows it', async () => {
+    configureMap({ nominatimAsYouType: true });
+    const { type } = await show();
+    type('u fleku');
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+  });
+
+  it('keeps the point clicked on the map, not 0, 0', async () => {
+    const { input, values } = await show();
+    input.shadowRoot
+      ?.querySelector('str-geo-input')
+      ?.dispatchEvent(new CustomEvent('str-value-changed', { detail: { value: 'u2fkbh' } }));
+    expect(values[0]?.geohash).toBe('u2fkbh');
+    expect(values[0]?.lat).toBeCloseTo(50.08, 1);
+    expect(values[0]?.lon).toBeCloseTo(14.42, 1);
+  });
+});

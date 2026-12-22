@@ -36,6 +36,7 @@ const sources = [
 
 - `nostrSource`: `kinds` (default 1), `authors`, `tags`, `relays`, `limit`, `toItem`.
   It asks by the area's geohash cells (`areaFilter` of `@stufftr/core/helpers/geoArea`).
+  Posts kept in the user's private spaces are included while a space is open (`addSpace` of `@stufftr/local/private`), as in every read.
 - `overpassSource`: `filters`, `limit`, `toItem`, `locale`, `proxyUrl`.
   Answers are kept for an hour for areas near each other; a busy server is asked again, then the next one.
 - `listSource`: reads common names of fields (`lat`/`latitude`/`coordinates`, `lng`/`lon`, `category`/`type`, `rating`, `googlePlaceId`, …, also under `extensions`); `toItem` for others.
@@ -65,7 +66,7 @@ return answer.success ? Response.json({ elements: answer.data }) : new Response(
 
 ### Search
 
-By default (`defaultProviders()`) a search asks the map's own places while typing, and OpenStreetMap's Nominatim on Enter: its public server doesn't allow searching while typing (`configureMap({ nominatimAsYouType: true })` for a server of your own).
+By default (`defaultProviders()`) a search asks the map's own places while typing, and OpenStreetMap's Nominatim on Enter: its public server doesn't allow searching while typing (`configureMap({ nominatimAsYouType: true })` for a server of your own); the venue field follows the same setting.
 Google is asked too when it is turned on and has a key.
 Give `search` your own list of `SearchProvider`s to change that.
 

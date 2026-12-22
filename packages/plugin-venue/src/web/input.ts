@@ -13,8 +13,9 @@
  * more it shows <str-venue-list>. Dispatches 'str-value-changed' with { detail: { value } }.
  */
 
+import { decodeGeohash } from '@stufftr/core/helpers/geohash';
 import { allowsSeveral, isListField, listValue } from '@stufftr/manifest/valueSchema';
-import { type GooglePlace, nominatimLookup } from '@stufftr/map';
+import { type GooglePlace, mapConfig, nominatimLookup } from '@stufftr/map';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -167,12 +168,12 @@ export class StrVenueInput extends StrElement {
       this._shortLink = undefined;
       this._googlePlaces = [];
     }
-    if (this.searchQuery.length < 3) {
-      this.searchResults = [];
-      this.showResults = false;
-      return;
-    }
-
+    // The public Nominatim forbids searching while typing: names wait for Enter or Search. A pasted
+    // Google Maps link is looked up at once
+    this.searchResults = [];
+    this.showResults = false;
+    if (this.searchQuery.length < 3) return;
+    if (!mapConfig().nominatimAsYouType && !parseGoogleMapsUrl(this.searchQuery)) return;
     this.searchTimeout = setTimeout(() => this.doSearch(), 400);
   }
 
@@ -316,7 +317,7 @@ export class StrVenueInput extends StrElement {
       void venueAtPoint(link, geohash, this.precision).then((venue) => this.emitValue(venue));
       return;
     }
-    this.emitValue({ geohash, lat: 0, lon: 0 });
+    this.emitValue({ geohash, ...decodeGeohash(geohash) });
   }
 
   // ── Value management ───────────────────────────────────────────
@@ -336,16 +337,13 @@ export class StrVenueInput extends StrElement {
     }
 
     const { osmType, osmId, geohash } = this.value;
-    if (osmType && osmId && !geohash) {
-      // Try to resolve one more time before submit
-      const resolved = await this.resolveVenueFromOsm(osmType, osmId);
-      if (!resolved) {
-        throw new Error(this.resolutionError || `Cannot resolve OSM ${osmType}:${osmId}`);
-      }
-      this.value = { ...this.value, ...resolved };
-      return true;
+    if (!osmType || !osmId || geohash) return true;
+    // Try to resolve one more time before submit
+    const resolved = await this.resolveVenueFromOsm(osmType, osmId);
+    if (!resolved) {
+      throw new Error(this.resolutionError || `Cannot resolve OSM ${osmType}:${osmId}`);
     }
-
+    this.value = { ...this.value, ...resolved };
     return true;
   }
 
