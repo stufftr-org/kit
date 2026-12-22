@@ -32,6 +32,11 @@ import type { Rule } from './rules';
 export const MAX_SPEC_TEXT = 200_000;
 export const MAX_SPEC_ELEMENTS = 300;
 export const MAX_SPEC_DEPTH = 30;
+/**
+ * How deep a manifest's JSON may nest (objects and arrays): its rules, schemas and templates are
+ * read by recursive walkers, which a deeper one from anyone could overflow (#705)
+ */
+export const MAX_JSON_NESTING = 64;
 
 /** The `$schema` of manifests this code reads */
 export const ENVELOPE_SCHEMA_ID = 'stufftr:manifest@0.1.0';

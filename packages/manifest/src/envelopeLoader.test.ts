@@ -379,3 +379,24 @@ describe('extends', () => {
     expect(codes(missing.issues)).toContain('parent-missing /extends');
   });
 });
+
+describe('a manifest nesting too deep (#705)', () => {
+  it('is refused before its rules and schemas are walked', () => {
+    let deep: unknown = { op: 'eq', args: [] };
+    for (let i = 0; i < 50_000; i++) deep = { not: deep };
+    const loaded = loadEnvelope({
+      id: 'deep',
+      version: '1.0.0',
+      rules: [{ id: 'r', check: deep }],
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: { root: 'p', elements: { p: { type: 'StrPost', props: {}, children: [] } } },
+        },
+      ],
+    });
+    expect(loaded.issues).toEqual([
+      { severity: 'fatal', code: 'too-deep', path: '', detail: '64' },
+    ]);
+  });
+});

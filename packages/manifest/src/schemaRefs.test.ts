@@ -84,3 +84,36 @@ describe('$ref cycles (#651)', () => {
     ]);
   });
 });
+
+describe('anchors, dynamic refs and other documents (#705)', () => {
+  it('finds a cycle through a plain anchor, also beside an $id', () => {
+    expect(refsAreSafe({ $id: 'http://x.test/s', $anchor: 'a', $ref: '#a' })).toBe(false);
+    expect(refsAreSafe({ $defs: { b: { $anchor: 'b', allOf: [{ $ref: '#b' }] } } })).toBe(false);
+    // Into the value: allowed
+    expect(
+      refsAreSafe({ $anchor: 'tree', properties: { kids: { items: { $ref: '#tree' } } } })
+    ).toBe(true);
+  });
+
+  it('checks $dynamicRef like $ref, and refuses an anchor that isn’t there', () => {
+    expect(refsAreSafe({ $dynamicAnchor: 'm', $dynamicRef: '#m' })).toBe(false);
+    expect(refsAreSafe({ $ref: '#nowhere' })).toBe(false);
+  });
+
+  it('reads a pointer in another document against that document', () => {
+    const doc = {
+      $defs: {
+        sub: { $ref: '#/$defs/leaf' },
+        leaf: { type: 'string' },
+        loop: { $ref: '#/$defs/loop' },
+      },
+    };
+    const lookup = { 'http://d.test/doc': doc };
+    expect(refsAreSafe({ $ref: 'http://d.test/doc#/$defs/sub' }, lookup)).toBe(true);
+    expect(refsAreSafe({ $ref: 'http://d.test/doc#/$defs/loop' }, lookup)).toBe(false);
+  });
+
+  it('takes a % that isn’t percent-encoding as written', () => {
+    expect(refsAreSafe({ $defs: { '100%': { type: 'number' } }, $ref: '#/$defs/100%' })).toBe(true);
+  });
+});

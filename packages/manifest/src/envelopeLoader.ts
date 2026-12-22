@@ -14,6 +14,7 @@
  * `pattern`s), plugin types and inputs, rules, kinds, declared actions.
  */
 
+import { nestedDeeperThan } from '@stufftr/core/helpers/json';
 import type { ActionOutput } from './actionTypes';
 import {
   type BodyEntry,
@@ -21,6 +22,7 @@ import {
   type Envelope,
   type EnvelopeRule,
   isEnvelope,
+  MAX_JSON_NESTING,
   MAX_SPEC_DEPTH,
   MAX_SPEC_ELEMENTS,
   MAX_SPEC_TEXT,
@@ -299,6 +301,8 @@ function postResult(
 
 /** A manifest (an envelope, parsed) loaded: merged, spread, picked, checked */
 export function loadEnvelope(raw: unknown, options: EnvelopeOptions = {}): LoadedEnvelope {
+  if (nestedDeeperThan(raw, MAX_JSON_NESTING))
+    return fatal('too-deep', '', String(MAX_JSON_NESTING));
   const child = typeof raw === 'object' && raw !== null && 'extends' in raw;
   if (!isEnvelope(raw) && !child) return fatal('format');
   const shape = shapeIssues(raw, child);
