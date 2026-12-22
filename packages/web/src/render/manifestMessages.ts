@@ -58,6 +58,7 @@ const issueTexts: Readonly<Record<string, (issue: ManifestIssue) => string>> = {
   'parent-missing': (i) => `The page it extends (“${i.detail}”) wasn’t found`,
   'extends-cycle': () => 'It extends itself',
   'schema-ref': () => 'A $ref leads nowhere or in a circle',
+  'relay-not-used': (i) => `This relay isn’t asked (only public wss:// relays are): ${i.detail}`,
   'schema-pattern': (i) => `This pattern can’t be used${i.detail ? `: ${i.detail}` : ''}`,
   'standard-content': ({ data: d }) =>
     `Kind ${d?.kind} posts take ${d?.content === 'plain' ? 'plain text' : d?.content} as their content (${d?.nip}), and this field writes ${written(d?.format)}`,
