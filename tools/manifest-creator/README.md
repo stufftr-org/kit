@@ -129,4 +129,6 @@ Compose a post with your manifest in `StrPost` (`<str-post-form>` of `@stufftr/w
 </script>
 ```
 
-The preview draws the manifest as written this way, with the outbox and an editable reply context.
+The preview draws the manifest as written with `StrPost`'s `.manifest`, which registers it this way (#560).
+Its New post / Editing / Viewing setting is the post's mode: New post composes one, with the outbox and an editable reply context; Editing and Viewing pick an existing post, an entity of a wiki type by its search (with its versions, each to open or edit from) and of any other type from its latest posts.
+The event a post would publish, and its values as JSON, are in the post's ⋯ menu.

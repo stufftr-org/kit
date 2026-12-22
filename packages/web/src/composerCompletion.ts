@@ -191,6 +191,7 @@ export class StrCompletingTextarea extends StrElement {
     return html`
       <div class="completing">
         <textarea
+          class="str-input"
           .value=${live(showMentions(this.value, this._mentions))}
           @input=${this._onInput}
           @keydown=${this._onKeydown}

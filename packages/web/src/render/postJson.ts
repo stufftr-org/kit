@@ -6,8 +6,9 @@
  * envelope, so this is the manifest editor's JSON mode.
  */
 
-import { coordinateEvents } from '@stufftr/manifest/coordinator';
+import { buildPostEvents } from '@stufftr/posts';
 import { html, nothing, type TemplateResult } from 'lit';
+import { postPublishing, postSettings } from './postSettings';
 import { drawingRender, postValuesOf } from './postsAround';
 
 /** What the switch needs of its `StrPost` */
@@ -87,21 +88,42 @@ export interface UnsignedPreview {
   content: string;
 }
 
+/** Stands in for the author: nothing is signed */
+const NOBODY = '0'.repeat(64);
+
 /**
- * The events the post's values would publish now, as its post type maps them (#560), or why it
- * can't yet (the fields' problems); files not uploaded yet are as the form holds them
+ * The events the post's values would publish now, built as publishing builds them
+ * (`buildPostEvents`, with the post's own settings: format, reply, d-tag, manifest link), or why
+ * they can't be yet; files not uploaded yet are as the form holds them (#560)
  */
 export function unsignedEvents(
-  post: HTMLElement & { format?: string }
+  post: HTMLElement
 ): { events: UnsignedPreview[] } | { problems: string[] } {
   const render = drawingRender(post);
   if (!render?.post) return { events: [] };
-  const result = coordinateEvents(render.post, postValuesOf(render), {
-    pubkey: '',
-    createdAt: Math.floor(Date.now() / 1000),
-    ...(post.format ? { selectedFormatId: post.format } : {}),
+  const settings = postSettings(postPublishing(post));
+  const built = buildPostEvents(render.post, postValuesOf(render), {
+    pubkey: NOBODY,
+    selectedFormatId: settings.format ?? '',
+    ...(settings.manifestRef ? { manifestRef: settings.manifestRef } : {}),
+    ...(settings.dTag ? { dTag: settings.dTag } : {}),
+    ...settings.replyTo,
+    ...(settings.extraTags ? { extraTags: settings.extraTags } : {}),
+    ...(settings.advanced ? { advanced: true } : {}),
   });
-  return result.success
-    ? { events: result.data.events.map(({ kind, tags, content }) => ({ kind, tags, content })) }
-    : { problems: result.error.map((error) => `${error.field}: ${error.message}`) };
+  if ('bundle' in built) {
+    return {
+      events: built.bundle.events.map(({ kind, tags, content }) => ({ kind, tags, content })),
+    };
+  }
+  const error = built.validationError;
+  if (!error) return { events: [] };
+  return error.type === 'manifest'
+    ? { problems: [error.message] }
+    : {
+        problems: [
+          ...Object.entries(error.errors).map(([field, message]) => `${field}: ${message}`),
+          ...(error.message ? [error.message] : []),
+        ],
+      };
 }

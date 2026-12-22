@@ -37,6 +37,7 @@ import type { PostCardMessages } from './postCard';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderFormatPicker, renderReplyPart } from './postFormParts';
 import { renderPostJson } from './postJson';
+import { bindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart } from './postPagePart';
 import type { PostReplyTo } from './postSettings';
@@ -79,6 +80,8 @@ export class StrPostForm extends StrElement {
   @property() mode: RenderMode = 'compose';
   /** A post type to load and draw (its manifest's address) */
   @property({ attribute: 'post-type' }) postType?: string;
+  /** A post type as written (an envelope), drawn instead of loaded (#560, `bindManifest`) */
+  @property({ attribute: false }) manifest?: unknown;
   /** Its element id in the spec drawing it: posts from a published dashboard name it (#701) */
   @property({ attribute: false }) specId?: string;
   /** In view mode, the post at this address (when nothing is placed inside) */
@@ -284,6 +287,7 @@ export class StrPostForm extends StrElement {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has('manifest')) void bindManifest(this, this.manifest);
     if (
       this._isPage &&
       ['address', 'event', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>

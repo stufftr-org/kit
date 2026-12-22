@@ -193,6 +193,17 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     unregister();
   });
 
+  it('draws a post type given as written, and again when it changes (#560)', async () => {
+    const { el, inner } = await drawn({ mode: 'compose', manifest: TWO_FORMATS });
+    expect(el.postType).toMatch(/^str-post-manifest-/);
+    expect(inner?.shadowRoot?.querySelector('str-segmented')).not.toBeNull();
+    const first = el.postType;
+    el.manifest = { ...TWO_FORMATS, version: '1.0.1' };
+    for (let i = 0; i < 20 && el.postType === first; i++) await settle();
+    expect(el.postType).not.toBe(first);
+    el.remove();
+  });
+
   it('leaves the picker out with hideParts "format" (Q19)', async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     const { el, inner } = await drawn({

@@ -1,57 +1,31 @@
 /**
- * The post type the preview's StrPost draws: the manifest as written, registered under a ref of
- * its own for each version (so the post loads it again), with the examples as the parents its
- * `extends` names. The values typed so far are kept when it's drawn again.
+ * What the preview's posts draw (#560 step 6): the manifest as written (`StrPost`'s `.manifest`),
+ * with the examples registered as the parents its `extends` names. A wiki type is drawn under its
+ * published address, when it has one, so its pages link it.
  */
 
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { type OutboxItem, openDraft } from '@stufftr/react';
 import type { StrPostForm } from '@stufftr/web/post';
-import { type RefObject, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { EXAMPLES } from '../lib/examples';
 
-let previews = 0;
-
-const registerExamples = async () => {
-  const { registerManifestAt } = await import('@stufftr/render/byAddress');
-  for (const example of Object.values(EXAMPLES)) registerManifestAt(example.id, example);
-  return registerManifestAt;
-};
-
-export interface Preview {
-  /** The post type's ref for `postType` */
-  ref: string;
-  /** Counts registrations: a post drawn under a fixed address is keyed by it, to draw it again */
-  version: number;
-  values: Record<string, unknown>;
+/** The props of a preview `StrPost` that pick its post type */
+export interface PreviewType {
+  manifest: Envelope;
+  postType?: string;
 }
 
-/**
- * The envelope registered for the preview's StrPost, under `address` when given (a published
- * manifest's: its events link it), else under a ref of the preview's own
- */
-export function usePreview(
-  envelope: Envelope,
-  typed: RefObject<Record<string, unknown>>,
-  address?: string
-): Preview | undefined {
-  const [preview, setPreview] = useState<Preview>();
+/** True once the examples are registered (the parents a manifest's `extends` may name) */
+export function useExamples(): boolean {
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    let unregister: (() => void) | undefined;
-    let current = true;
-    void registerExamples().then((registerManifestAt) => {
-      if (!current) return;
-      previews += 1;
-      const ref = address ?? `creator-preview-${previews}`;
-      unregister = registerManifestAt(ref, envelope);
-      setPreview({ ref, version: previews, values: { ...typed.current } });
+    void import('@stufftr/render/byAddress').then(({ registerManifestAt }) => {
+      for (const example of Object.values(EXAMPLES)) registerManifestAt(example.id, example);
+      setReady(true);
     });
-    return () => {
-      current = false;
-      unregister?.();
-    };
-  }, [envelope, typed, address]);
-  return preview;
+  }, []);
+  return ready;
 }
 
 /** A draft from the outbox in the preview's post: its post type if another, d-tag and values */

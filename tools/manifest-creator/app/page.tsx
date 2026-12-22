@@ -15,7 +15,6 @@ import { PreviewPane } from '../components/PreviewPane';
 import { TestModeLog, TestModeToggle } from '../components/TestModePanel';
 import { ThemePanel } from '../components/ThemePanel';
 import { DEFAULT_THEME, ThemeSwitch } from '../components/ThemeSwitch';
-import { WikiPreviewPanel } from '../components/WikiPreviewPanel';
 import { EXAMPLES, exampleByRef } from '../lib/examples';
 import '../lib/localParts';
 
@@ -141,13 +140,12 @@ export default function Home() {
               onManifestRef={setManifestRef}
             />
           </div>
-          {post && written && isWikiManifest(post) ? (
-            <WikiPreviewPanel envelope={written} manifest={post} manifestRef={manifestRef} />
-          ) : post && written ? (
+          {post && written ? (
             <PreviewPane
               envelope={written}
               manifest={post}
               manifestRef={manifestRef}
+              wiki={isWikiManifest(post)}
               isResolvingParents={resolving}
             />
           ) : null}
