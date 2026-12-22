@@ -22,7 +22,7 @@ import { baseStyles, NostrPostElement } from '../baseComponent';
 import '@stufftr/local/web/spaces';
 import { noteTextStyles } from '../noteTextStyles';
 import { renderPostMenu } from '../postMenu';
-import type { PostMenuMessages } from '../postMenuMessages';
+import { DEFAULT_POST_MENU_MESSAGES, type PostMenuMessages } from '../postMenuMessages';
 import { fetchProfile, getPublicKey } from '../signer';
 import { renderEventActions } from '../viewActions';
 import {
@@ -78,6 +78,22 @@ export class StrPostCard extends NostrPostElement {
   @state() _fetchedLinked?: DisplayableEvent[];
   @state() _editing = false;
   @state() _editPubkey?: string;
+  /** Its author deleted it from its menu (Q40.4 on #560) */
+  @state() _deleted = false;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener('str-post-deleted', this._onDeleted);
+  }
+
+  override disconnectedCallback(): void {
+    this.removeEventListener('str-post-deleted', this._onDeleted);
+    super.disconnectedCallback();
+  }
+
+  _onDeleted = (): void => {
+    this._deleted = true;
+  };
   _profileOf?: string;
   _linkedOf?: string;
 
@@ -177,6 +193,10 @@ export class StrPostCard extends NostrPostElement {
     const m = this._m;
     const linked = this.linkedEvents ?? this._fetchedLinked ?? [];
     const shows = (part: string) => !this.hiddenParts.has(part);
+    if (this._deleted) {
+      const text = { ...DEFAULT_POST_MENU_MESSAGES, ...this.menuMessages }.deleted;
+      return html`<p class="str-message str-info" part="deleted" role="status">${text}</p>`;
+    }
     return html`<div class="view str-card str-outlined" part="card">
       ${this._header(event)}
       <div class="view-content" part="content">

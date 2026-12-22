@@ -35,6 +35,8 @@ export {
   type ReactionSummaryWithAuthors,
   summarizeReactionsWithAuthors,
 } from './reactions';
+// Deleting one's own post (NIP-09; Q40.4 on #560)
+export { deletePost, deletionRequest, isOwnPost } from './deletePost';
 
 // Feeds: relay filters for posts and their interactions
 export {

@@ -283,6 +283,7 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
 - `publishBeside(event, publish)` publishes a reaction or comment where the event is.
   If that space isn't open, it refuses.
 - `makePublic(event, relays?)`: the author signs it again without the `-` tag and publishes it.
+- A space's store keeps deletion requests (NIP-09) as events: reading a space leaves out what its own author asked to delete there, by id, or by address up to the request (`withoutDeleted(events, deletions)` and `deletionFilters(events)` of `@stufftr/local`; `deletePost` of `@stufftr/posts` publishes them).
 - `groupStore({ name, keys, open, readonly? })`: the event store of a group.
   `keys` is a `SpaceKeyProvider`, `open` keeps the rows (`memoryRows`, or `evoluRows` below).
   When the key changes, what older generations hold moves to the current one, except what someone removed wrote with the old key after the change ([#719](https://github.com/stufftr-org/kit/issues/719); `countsInGeneration`, `replacedAt`): an older generation's event counts only if its author is a current member (the provider's `members()`, which chat's `groupKeys` gives), and a kept value, or any event when the members aren't known, only if dated before that generation was replaced.

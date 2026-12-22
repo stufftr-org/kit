@@ -38,7 +38,8 @@
     "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugins": "workspace:*",
-    "@stufftr/signer": "workspace:*"
+    "@stufftr/signer": "workspace:*",
+    "applesauce-core": "7.1.3"
   },
   "devDependencies": {
     "@stufftr/test-fixtures": "workspace:*",

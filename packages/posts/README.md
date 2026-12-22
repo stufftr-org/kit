@@ -64,6 +64,7 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 | `FeedThread`, `addressOf(event)`, `mergeUniqueEvents` | Threads' shape, an addressable event's address, merging events |
 | `buildReactionEvent(event, reaction, pubkey)` | A NIP-25 reaction (`e`, `p`, `k`, and `a` on addressable events) |
 | `publishReaction({ event, reaction, relays, interactionEvents, profileMap })` | Signs and publishes one, with the reactor's profile |
+| `deletePost(event, relays?)`, `deletionRequest(event)`, `isOwnPost(event)` | Deleting one's own post (Q40.4 on #560): its NIP-09 request (`e`, `k`, and `a` on addressable and replaceable posts, so later versions go too; applesauce's `setDeleteEvents`), published where the post is (`publishBeside`: the relays, or the private space it is in); `Result` with the request, or why not (another author, no relay took it). `isOwnPost`: the signed-in user wrote it, as the signer last said (no prompt) |
 | `summarizeReactions`, `summarizeReactionsWithAuthors`, `DEFAULT_REACTION_OPTIONS`, `DEFAULT_COMMENT_MANIFEST` | Counts per reaction; the feed's defaults |
 
 ## Feeds

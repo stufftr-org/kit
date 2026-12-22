@@ -33,6 +33,21 @@ export interface PostMenuMessages {
   tags: string;
   json: string;
   signature: string;
+  /** Delete for the reader's own post, and its confirmation (Q40.4 on #560) */
+  deletePost: string;
+  deleteHeading: string;
+  deleteMessage: string;
+  /** A composer's open draft, removed from the outbox */
+  deleteDraft: string;
+  deleteDraftHeading: string;
+  deleteDraftMessage: string;
+  /** The confirmation's button */
+  deleteConfirm: string;
+  cancel: string;
+  /** Shown in place of a post deleted here */
+  deleted: string;
+  /** The deletion couldn't be sent */
+  deleteFailed: (problem: string) => string;
 }
 
 export const DEFAULT_POST_MENU_MESSAGES: PostMenuMessages = {
@@ -58,4 +73,15 @@ export const DEFAULT_POST_MENU_MESSAGES: PostMenuMessages = {
   tags: 'Tags',
   json: 'JSON',
   signature: 'Signature',
+  deletePost: 'Delete…',
+  deleteHeading: 'Delete this post?',
+  deleteMessage:
+    'Asks the relays (or the private space) that have it to delete it. Apps that copied it may still show it.',
+  deleteDraft: 'Delete draft…',
+  deleteDraftHeading: 'Delete this draft?',
+  deleteDraftMessage: 'It is removed from this device’s outbox.',
+  deleteConfirm: 'Delete',
+  cancel: 'Cancel',
+  deleted: 'You deleted this post.',
+  deleteFailed: (problem) => `It couldn’t be deleted: ${problem}`,
 };

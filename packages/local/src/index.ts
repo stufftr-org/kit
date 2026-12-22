@@ -290,3 +290,5 @@ export {
   secretLabel,
   syncRules,
 } from './syncParts';
+// Deletion requests (NIP-09) in a store that keeps them: what a reader leaves out (Q40.4 on #560)
+export { DELETION_KIND, deletionFilters, withoutDeleted } from './deletions';
