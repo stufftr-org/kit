@@ -34,3 +34,6 @@ export type DisplayableEvent = UnsignedNostrEvent & { id?: string; sig?: string 
 
 /** A pubkey that is nobody's: stands in for the author of events only looked at, never signed */
 export const NOBODY_PUBKEY = '0'.repeat(64);
+
+/** A deletion request (NIP-09) */
+export const DELETION_KIND = 5;

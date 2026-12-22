@@ -5,14 +5,8 @@
  */
 
 import { compareText } from '@stufftr/core/helpers/compare';
-import {
-  DELETION_KIND,
-  EDIT_KIND,
-  HIDE_KIND,
-  isShownMessage,
-  MUTE_KIND,
-  REACTION_KIND,
-} from './messages';
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
+import { EDIT_KIND, HIDE_KIND, isShownMessage, MUTE_KIND, REACTION_KIND } from './messages';
 import type { ChatMessage } from './types';
 
 export interface ReactionCount {

@@ -6,12 +6,10 @@
 
 import { parseAddress } from '@stufftr/core/nostr/address';
 import { isAddressableKind } from '@stufftr/core/nostr/comments';
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
 import { getDeleteAddressStrings, getDeleteIds } from 'applesauce-core/helpers/delete';
-
-/** The deletion request kind (NIP-09) */
-export const DELETION_KIND = 5;
 
 /** An addressable event's address (`kind:pubkey:d`); undefined for other events */
 export const eventAddress = (event: {

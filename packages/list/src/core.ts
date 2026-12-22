@@ -5,6 +5,7 @@
  * create and delete lists. No relays, signer or DOM here (see lists.ts for those).
  */
 
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { parseAddress } from '@stufftr/core/nostr/address';
 import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
 import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
@@ -16,7 +17,6 @@ import {
   BOOKMARKS_KIND,
   type BookmarkList,
   CALENDAR_KIND,
-  DELETION_KIND,
   type ListEvent,
   type ListItem,
   type ListKind,

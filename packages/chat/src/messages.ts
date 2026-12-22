@@ -3,11 +3,11 @@
  * (structured data other code reads, e.g. a flow engine).
  */
 
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import type { ChatMessage, MessageDraft, Rumor } from './types';
 
 export const REACTION_KIND = 7;
-export const DELETION_KIND = 5;
 export const EDIT_KIND = 1009;
 export const FILE_KIND = 15;
 /** Data for apps, e.g. a group's keys: never shown */

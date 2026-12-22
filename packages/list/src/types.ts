@@ -7,8 +7,6 @@ export const BOOKMARKS_KIND = 10003;
 export const BOOKMARK_SET_KIND = 30003;
 /** Calendars (NIP-52): named lists of calendar events, many per user */
 export const CALENDAR_KIND = 31924;
-/** Deletion requests (NIP-09) */
-export const DELETION_KIND = 5;
 export { WIKI_KIND };
 
 /** A Nostr event as lists read and write it */

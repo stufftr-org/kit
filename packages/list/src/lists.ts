@@ -7,6 +7,7 @@
 
 import { fail, type Result } from '@stufftr/core/helpers/result';
 import type { NostrTag } from '@stufftr/core/nostr/event';
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import {
   DEFAULT_RELAYS,
   type FetchFilter,
@@ -29,7 +30,6 @@ import {
 import {
   BOOKMARK_LISTS,
   type BookmarkList,
-  DELETION_KIND,
   type ListEvent,
   type ListItem,
   type ListRelayOptions,
