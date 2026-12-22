@@ -44,9 +44,11 @@ registerComponent({
     {
       postType,
       address: { type: 'string', description: 'One post by its address, shown in view mode' },
+      // A post type placed inline in a dashboard: its name (`postTypePart`, #691)
+      title: text,
       thread: flag,
       // In view mode, leave out fields without a value (default true; Q13 on #698)
-      hideEmpty: flag,
+      hideEmpty: { ...flag, default: true },
       // Field ids whose views aren't drawn; still published and in the values (Q12 on #698)
       hideFields: texts,
       // Parts of the card and the composer left out (Q18, Q19 on #698); the page's list wins

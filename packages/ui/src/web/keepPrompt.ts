@@ -71,7 +71,7 @@ export function keepQuestionText(question: KeepPromptQuestion, m: KeepPromptMess
   const [one, ...more] = question.values;
   if (!one || more.length > 0) {
     return {
-      heading: m.heading,
+      heading: m.severalHeading,
       message: m.several(question.label ?? m.something),
       there: m.keepChosen,
       here: m.allHere,

@@ -110,6 +110,7 @@ Posts from before labels existed (`a` tag only) don't show up in such a list.
 
 A post type can also be placed inline in a dashboard: a `StrPost` element with its children (#701).
 Elsewhere it is named `<dashboard address>#<element id>` (`postType` of a `StrPost` or a feed, e.g. `30078:<pubkey>:stufftr:prague-gigs#addGig`): the dashboard is loaded with its parents, and the element's subtree, with the `fields` it takes and the `rules`, is the post type.
+The element's `title` prop names it (its `metadata.name`, else the element id).
 An id that isn't there or isn't a `StrPost` is an issue (`part-not-found`, `part-not-a-post`).
 Posts made with it, there or in the published dashboard itself, carry the dashboard's plain `a` tag and the label `["l", "<element id>", "stufftr.part"]` ([NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#which-manifest-an-event-was-made-with)); their manifest label is `<dashboard id>#<element id>`.
 
@@ -138,7 +139,7 @@ What it finds is a list of issues, each with a JSON pointer into the envelope (`
 | `presentation` | Text, an element the catalog doesn't accept, a prop of a component (`plugin-input`), `lists` | publishes              | shown                 |
 | `warning`      | Allowed but odd: a field with both `type` and a schema that replaces it | publishes            | shown                 |
 
-Codes of the envelope: `contract-twice` (a contract both inline and in `fields`), `field-unused` (a `fields` entry with no element of that id), `contract-inline` (inline contracts with several bodies), `rule-unknown` (a rule name nothing defines), `removed-in-use` (an element a child removes that is still named), `parent-missing` (a parent that wasn't found: `event`), `extends-cycle`, `too-large`, `too-deep` (fatal).
+Codes of the envelope: `contract-twice` (a contract both inline and in `fields`), `field-unused` (a `fields` entry with no element of that id), `contract-inline` (inline contracts with several bodies), `rule-unknown` (a rule name nothing defines), `removed-in-use` (an element a child removes that is still named), `parent-missing` (a parent that wasn't found: `event`), `extends-cycle`, `too-large`, `too-deep` (fatal: more elements or deeper placement than the spec limits, or JSON nesting more than 64 levels anywhere, `MAX_JSON_NESTING`, #705).
 Other `event` issues: `structure` (a field the merged manifest leaves incomplete), `schema-ref` (a value schema whose `$ref` points nowhere or back to itself) and `schema-pattern` (a `pattern`, or a `patternProperties` key, that is over 512 characters, doesn't compile as a `u` regex, or repeats a group that repeats inside, like `(a+)+`, which can freeze the page; `detail` says which).
 Such a pattern never runs: the value fails with a `pattern` issue instead.
 Other warnings: `bare-ref` (`extends`, a field's manifest reference or an "Add"'s `composeLinked` `params.manifest` given as a bare id, which only resolves where an app registered it or at the same author; publish with its `30078:` address) and `rule-object` (a rule comparing a field that holds an object or a list with `==`, `<` and the like: JSON Logic compares those by identity, so the rule never holds as meant).
@@ -996,6 +997,7 @@ The manifest creator's `venue-entity-v1` example does both.
 A page of components (#696) is a manifest whose body is a json-render spec without a `StrPost` at its root.
 It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were never published.
 `<str-dashboard>` (`@stufftr/web/render`) draws one given inline (`.manifest`) or by its address (`src`), with its own state.
+A component's `relays` in a spec (`StrPost`, `StrDashboard`, `StrAggregate`, a feed) are where it reads, never where the user's posts publish, and only public `wss://` relays are used: not `ws://`, this device or its network (#705), since a page from relays isn't trusted; each one left out is an issue (`relay-not-used`, presentation).
 
 ```json
 {

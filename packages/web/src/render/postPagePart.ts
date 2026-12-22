@@ -58,6 +58,12 @@ const manifestHideParts = (page: PostPage | null | undefined): unknown =>
     ? (page.spec.elements[page.spec.root]?.props as { hideParts?: unknown })?.hideParts
     : undefined;
 
+/** The post type the post names wasn't found: it says so above the post drawn by its kind */
+export const typeNote = (post: { _m: PostMessages }, missing: string | undefined) =>
+  missing
+    ? html`<p class="str-message type-note" part="hint" role="note">${post._m.typeNotFound(missing)}</p>`
+    : nothing;
+
 export function renderPagePart(post: PagePost): TemplateResult | typeof nothing {
   const hidden = postHiddenParts(post, manifestHideParts(post._page));
   if (post.thread && !hidden.has('comments')) return threadPart(post);
@@ -70,7 +76,7 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
     trustedEditors: post.trustedEditors,
     accepted: post._accepted,
   });
-  const body = html`<str-compose-linked .relays=${post.relays}>
+  const body = html`${typeNote(post, loaded.missingType)}<str-compose-linked .relays=${post.relays}>
     <str-render
       .spec=${page.spec}
       .post=${page.post}

@@ -117,6 +117,8 @@ function formPart(ctx: FormContext): TemplateResult | typeof nothing {
   const drawn = ctx.form;
   if (!drawn || drawn.form.nodes.length === 0) return nothing;
   const change = (e: Event) => {
+    // The element's props, not the post around the editor: it mustn't read them as its own (#705)
+    e.stopPropagation();
     const { state, scope } = (e as CustomEvent<{ state: Record<string, unknown>; scope: string }>)
       .detail;
     if (scope === '') ctx.formChange((state.post ?? {}) as Record<string, unknown>);

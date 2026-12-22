@@ -99,6 +99,104 @@ describe('keepState', () => {
     expect(writes.map((w) => w[1])).toEqual(['p#/genre']);
   });
 
+  it('tells once that a value wasn’t kept, and when it is kept again (#705)', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec);
+    let full = true;
+    const told: [string, string | undefined][] = [];
+    keepState(runtime, {
+      persist: { '/genre': 'device' },
+      page: 'p',
+      keeping: {
+        read: async () => ({ success: true }),
+        write: async () =>
+          full ? { success: false, error: new Error('storage full') } : { success: true },
+      },
+      onUnsaved: (entry, error) => told.push([entry.key, error?.message]),
+    });
+    await settle();
+    runtime.set('/genre', 'punk');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    runtime.set('/genre', 'ska');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    expect(told).toEqual([['p#/genre', 'storage full']]);
+    full = false;
+    runtime.set('/genre', 'blues');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    expect(told).toEqual([
+      ['p#/genre', 'storage full'],
+      ['p#/genre', undefined],
+    ]);
+  });
+
+  it('a write that throws is told too', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec);
+    const told: unknown[] = [];
+    keepState(runtime, {
+      persist: { '/genre': 'device' },
+      page: 'p',
+      keeping: {
+        read: async () => ({ success: true }),
+        write: () => Promise.reject(new Error('This is too long for a private space')),
+      },
+      onUnsaved: (_entry, error) => told.push(error?.message),
+    });
+    await settle();
+    runtime.set('/genre', 'punk');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    expect(told).toEqual(['This is too long for a private space']);
+  });
+
+  it('writes the newest value once the user agreed, one write at a time per value (#705)', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec);
+    const { keeping, writes } = memoryKeeping();
+    let agree: () => void = () => {};
+    const answered = new Promise<void>((resolve) => {
+      agree = resolve;
+    });
+    keepState(runtime, {
+      persist: { '/genre': 'private' },
+      page: 'p',
+      keeping: { ...keeping, agree: () => answered },
+    });
+    await settle();
+    runtime.set('/genre', 'punk');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    // Still changing while the question is open: a second flush waits for the same answer
+    runtime.set('/genre', 'ska');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    agree();
+    await settle();
+    expect(writes.map((w) => w[2])).toEqual(['ska', 'ska']);
+  });
+
+  it('asks nothing when the page goes away: what waits is written quietly (#705)', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec);
+    const quiet: unknown[] = [];
+    const asked: unknown[] = [];
+    const stop = keepState(runtime, {
+      persist: { '/genre': 'private' },
+      page: 'p',
+      keeping: {
+        read: async () => ({ success: true }),
+        write: async (_target, _key, value, _label, options) => {
+          quiet.push([value, options?.quiet]);
+        },
+        agree: async (values) => {
+          asked.push(values);
+        },
+      },
+    });
+    await settle();
+    runtime.set('/genre', 'punk');
+    stop();
+    expect(asked).toEqual([]);
+    expect(quiet).toEqual([['punk', true]]);
+  });
+
   it('doesn’t replace what the user changed before the kept value came', async () => {
     vi.useFakeTimers();
     const runtime = createRuntime(spec);

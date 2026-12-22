@@ -2,17 +2,19 @@
  * @stufftr/render - Loading a post shown by its address (#698), as `StrPost` in view mode does:
  * its versions (a domain's kind reader's, e.g. every author's version of a wiki page; else the
  * address's), the one shown (the reader's pick, else the newest), its post type (`StrPost`'s
- * `postType`, else `postTypeFor`) and its values (given, the reader's, else read with the post type).
+ * `postType`, else the event's, `loadEventPostType`: its kind's when the one it names isn't found)
+ * and its values (given, the reader's, else read with the post type).
  */
 
 import type { Spec } from '@json-render/core';
+import { parseAddress } from '@stufftr/core/nostr/address';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
-import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { readerForKind } from '@stufftr/plugins/kindReaders';
 import type { SignedEvent } from '@stufftr/signer';
-import { loadManifestAt } from './byAddress';
-import { loadPostAt, newestVersion, type PostView, postTypeFor, postView } from './postAt';
+import { loadEventPostType, loadManifestAt } from './byAddress';
+import type { LoadedRender } from './load';
+import { loadPostAt, newestVersion, type PostView, postView } from './postAt';
 
 /** A post shown by its address: its post type's body and its view */
 export interface PostPage {
@@ -25,6 +27,8 @@ export interface PostPage {
   shown: SignedEvent;
   /** Its values were read from the shown event with its post type (not given, not a reader's) */
   read: boolean;
+  /** The post type the event names, not found: it is drawn with its kind's (#691) */
+  missingType?: string;
 }
 
 export interface PostPageInput {
@@ -48,30 +52,37 @@ async function versionsOf(input: PostPageInput, kind: number | undefined): Promi
   return (await reader.versions(address, input.relays).catch(() => [])) as SignedEvent[];
 }
 
-/**
- * The post type it is drawn with: `postType`, else the one it names. A kind 1 post whose own isn't
- * found (no longer published, or in a format from before this one) is still text to read: a note.
- */
-async function typeOf(input: PostPageInput, shown: SignedEvent | undefined) {
-  const load = (ref: string) => loadManifestAt(ref, input.relays).catch(() => undefined);
-  const ref = input.postType ?? (shown && postTypeFor(shown));
-  const loaded = ref ? await load(ref) : undefined;
-  if (loaded?.spec || input.postType || shown?.kind !== 1) return loaded;
-  return load(kindPostType(1).id);
-}
-
 /** Loads a post's page; null when it or its post type couldn't be loaded */
 export async function loadPostPage(input: PostPageInput): Promise<PostPage | null> {
-  const kind = Number((input.address ?? '').split(':')[0]) || input.events?.[0]?.kind;
+  // `naddr1…` too (#705)
+  const kind = parseAddress(input.address ?? '')?.kind ?? input.events?.[0]?.kind;
   const reader = kind === undefined ? undefined : readerForKind(kind);
   const events = await versionsOf(input, kind);
   const shown =
     input.shown ?? (reader?.pick?.(events) as SignedEvent | undefined) ?? newestVersion(events);
-  const loaded = await typeOf(input, shown);
-  if (!shown || !loaded?.post || !loaded.spec) return null;
+  if (!shown) return null;
+  let loaded: LoadedRender | undefined;
+  let missingType: string | undefined;
+  if (input.postType) {
+    loaded = await loadManifestAt(input.postType, input.relays).catch(() => undefined);
+  } else {
+    const found = await loadEventPostType(shown, input.relays).catch(() => undefined);
+    loaded = found?.loaded;
+    missingType = found?.missing;
+  }
+  if (!loaded?.post || !loaded.spec) return null;
   const values = input.values ?? reader?.values?.(shown, loaded.post);
   const view = postView(events, loaded.post, { shown, ...(values ? { values } : {}) });
   if (!view) return null;
   const { spec, post, output } = loaded;
-  return { spec, post, output, view, events, shown, read: !values };
+  return {
+    spec,
+    post,
+    output,
+    view,
+    events,
+    shown,
+    read: !values,
+    ...(missingType ? { missingType } : {}),
+  };
 }

@@ -6,10 +6,13 @@
  * when it is timed (`sendAt`) or its files upload later, else the relays.
  */
 
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { isAddressableKind } from '@stufftr/core/nostr/comments';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { deferredUploadsIn, type OutboxItem } from '@stufftr/local';
 import { publishToSpace, spaceById, spaces } from '@stufftr/local/private';
+import { NIP78_KIND } from '@stufftr/manifest/nip78';
+import { splitPostTypeRef } from '@stufftr/manifest/postTypeRef';
 import type { PublishOutcome, PublishRequest, ReplyTarget } from '@stufftr/posts';
 import { signedInPubkey } from '@stufftr/posts';
 import { advancedMode } from '@stufftr/posts/browser';
@@ -17,6 +20,7 @@ import type { SignedEvent } from '@stufftr/signer';
 import { publishOrQueue } from '../composerOutbox';
 import { composerSpace } from '../composerSpace';
 import type { Publisher, PublishSettings } from './postEvents';
+import { manifestAddressOf } from './postManifest';
 import { postsAround } from './postsAround';
 
 /** A post published later: put in the outbox (timed, or its files upload later) */
@@ -94,8 +98,8 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
   // A post type placed inline in a published dashboard: `<address>#<element id>` (#701, Q36)
   const src = postsAround<Element & { src?: string }>(element, 'str-dashboard')[0]?.src;
   const part = postsAround<Element & PostPublishing>(element)[0]?.specId;
-  if (found.postType === undefined && part && publishedManifest(src))
-    found.postType = `${src}#${part}`;
+  const published = publishedManifest(src);
+  if (found.postType === undefined && part && published) found.postType = `${published}#${part}`;
   // The page's group (`/host/space`, the reader's "Shared with" choice), when it is open here (#721)
   if (found.space === undefined) {
     const host = postsAround<Element & { host?: { space?: { id?: string } } }>(
@@ -108,9 +112,21 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
   return found;
 }
 
-/** A published manifest's address (`30078:<pubkey>:<d>`, `naddr` aside), else undefined */
-const publishedManifest = (ref: string | undefined): string | undefined =>
-  ref && /^30078:[0-9a-f]{64}:.+/.test(ref) ? ref : undefined;
+/**
+ * A published manifest's address as `30078:<pubkey>:<d>` (an `naddr1…` too, #705), with its
+ * `#<part>` when it names a post type placed inline; else undefined
+ */
+function publishedManifest(ref: string | undefined): string | undefined {
+  if (!ref) return undefined;
+  const { address, part } = splitPostTypeRef(ref);
+  const parsed = parseAddress(address);
+  if (parsed?.kind !== NIP78_KIND || !parsed.d) return undefined;
+  return part ? `${formatAddress(parsed)}#${part}` : formatAddress(parsed);
+}
+
+/** The published manifest a post names: its `postType`, or the one its `.manifest` stands for */
+const manifestRefOf = (post: PostPublishing): string | undefined =>
+  publishedManifest(post.postType) ?? manifestAddressOf(post);
 
 /** A `StrPost`'s own settings for publishing */
 export function postSettings(post: PostPublishing | undefined): PublishSettings {
@@ -125,7 +141,7 @@ export function postSettings(post: PostPublishing | undefined): PublishSettings 
     ...(edited ? { editing: true } : {}),
     ...(post.extraTags ? { extraTags: post.extraTags } : {}),
     // A published post type is linked (`a`); an app's own ids (previews, built-ins) aren't
-    ...(publishedManifest(post.postType) ? { manifestRef: publishedManifest(post.postType) } : {}),
+    ...(manifestRefOf(post) ? { manifestRef: manifestRefOf(post) } : {}),
     // The device's advanced mode (any kind), as the composer read it
     ...(advancedMode() ? { advanced: true } : {}),
   };

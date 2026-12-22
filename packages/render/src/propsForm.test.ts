@@ -123,6 +123,24 @@ describe('propsForm (#697)', () => {
   });
 });
 
+describe('a yes/no prop that is on by default (#705)', () => {
+  it('is written false when unticked, so it stays off', () => {
+    const form = propsForm({
+      hideEmpty: { type: 'boolean', default: true },
+      thread: { type: 'boolean' },
+    });
+    const [hideEmpty, thread] = form.nodes;
+    expect(formProps(form, { [hideEmpty?.id ?? '']: false, [thread?.id ?? '']: false })).toEqual({
+      success: true,
+      data: { hideEmpty: false },
+    });
+    expect(formProps(form, { [hideEmpty?.id ?? '']: true })).toEqual({
+      success: true,
+      data: { hideEmpty: true },
+    });
+  });
+});
+
 describe('prop labels (UI finding 5 on #691)', () => {
   it('writes a key as English, with a few of its own', () => {
     expect(propTitle('hideEmpty')).toBe('Hide empty');

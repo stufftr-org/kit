@@ -1,33 +1,46 @@
 /**
  * `StrPost`'s `.manifest` (#560): a post type given as written (an envelope, e.g. the manifest an
  * editor is writing) instead of by address. It is registered under a ref of the post's own and drawn
- * as its `postType`; each new manifest is registered again, the one before it taken back. With a
- * published manifest's address as `postType` it is registered there instead, so its posts link it.
+ * as its `postType`; each new manifest is registered again, the one before it taken back, and so
+ * is it when the post leaves the page (`unbindManifest`). With a published manifest's address as
+ * `postType`, that address isn't taken over for the rest of the page (other posts, feeds and
+ * `extends` still find the published one there, #705): its posts link it (`manifestAddressOf`).
  */
 
 let bound = 0;
 /** Takes back each post's registration */
-const unbinds = new WeakMap<HTMLElement, () => void>();
+const unbinds = new WeakMap<object, () => void>();
 /** The manifest each post was given last: an older one's late registration is dropped */
-const latest = new WeakMap<HTMLElement, unknown>();
+const latest = new WeakMap<object, unknown>();
+/** The published address each post's manifest stands for, when its `postType` was one */
+const addresses = new WeakMap<object, string>();
 
 const PUBLISHED = /^30078:[0-9a-f]{64}:.+/;
+const OWN_REF = 'str-post-manifest-';
+
+/** The published address a post's `.manifest` stands for (its `postType` before it was given) */
+export const manifestAddressOf = (post: object): string | undefined => addresses.get(post);
+
+/** Takes back the post's registration (it left the page); `bindManifest` makes it again */
+export function unbindManifest(post: object): void {
+  unbinds.get(post)?.();
+  unbinds.delete(post);
+}
 
 export async function bindManifest(
   post: HTMLElement & { postType?: string },
   manifest: unknown
 ): Promise<void> {
   latest.set(post, manifest);
-  unbinds.get(post)?.();
-  unbinds.delete(post);
+  unbindManifest(post);
+  const given = post.postType;
+  if (given && PUBLISHED.test(given)) addresses.set(post, given);
+  else if (!given?.startsWith(OWN_REF)) addresses.delete(post);
   if (!manifest) return;
-  const { registerManifestAt } = await import('@stufftr/render/byAddress');
+  const { registerManifestAt } = await import('@stufftr/manifest/lookup');
   if (latest.get(post) !== manifest) return;
   bound += 1;
-  const ref =
-    post.postType && PUBLISHED.test(post.postType) ? post.postType : `str-post-manifest-${bound}`;
+  const ref = `${OWN_REF}${bound}`;
   unbinds.set(post, registerManifestAt(ref, manifest));
-  // Drawn again under the same address: the post type is loaded again
-  post.postType = undefined;
   post.postType = ref;
 }

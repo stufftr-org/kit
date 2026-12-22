@@ -39,11 +39,30 @@ describe('keeping values', () => {
     expect(await keeper.read('theme')).toEqual({ success: true, data: { scheme: 'dark' } });
   });
 
-  it('device without storage keeps values for the page (the settings store, #691)', async () => {
+  it('device without storage keeps values for the page, and says it did not keep them (#691, #705)', async () => {
     const keeper = localKeeper(() => undefined);
     expect(await keeper.read('theme')).toEqual({ success: true, data: undefined });
-    expect((await keeper.write('theme', 1)).success).toBe(true);
+    expect((await keeper.write('theme', 1)).success).toBe(false);
     expect(await keeper.read('theme')).toEqual({ success: true, data: 1 });
+  });
+
+  it('device with full storage: the value lasts for the page, and the write fails with why (#705)', async () => {
+    const storage = memory();
+    storage.setItem('stufftr:kept:theme', '0');
+    const full = {
+      ...storage,
+      getItem: (key: string) => storage.getItem(key),
+      setItem: () => {
+        throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' });
+      },
+    };
+    const keeper = localKeeper(() => full as never);
+    const written = await keeper.write('theme', 2);
+    expect(written).toMatchObject({
+      success: false,
+      error: { message: 'This device’s storage for the page is full' },
+    });
+    expect(await keeper.read('theme')).toEqual({ success: true, data: 2 });
   });
 
   it('device fails on broken JSON, as a result', async () => {

@@ -45,7 +45,7 @@ import { composeLinkedHandler } from './composeLinked';
 import type { Publisher, PublishSettings } from './postEvents';
 import { placeNodes } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
-import { confirmPart, issuesPart } from './renderParts';
+import { confirmPart, issuesPart, unsavedPart } from './renderParts';
 import { keepRenderState } from './renderPersist';
 import {
   eventBindings,
@@ -108,6 +108,8 @@ export class StrRender extends StrElement {
   _loopReported = false;
   /** Actions that failed since the spec was set */
   _failures: string[] = [];
+  /** The kept values that couldn't be saved, by key: what the reader is told (#705) */
+  @state() _unsaved = new Map<string, string>();
   /** Field errors publishing reported, per post scope */
   _postErrors = new WeakMap<RenderRuntime, Readonly<Record<string, string>>>();
 
@@ -169,7 +171,19 @@ export class StrRender extends StrElement {
     this._loopReported = false;
     this._runtime = this._createRuntime(this.state, () => `/${this.spec?.root ?? ''}`, this.post);
     this._listen(this._runtime, '');
-    const keeping = keepRenderState(this._runtime, this.persist, this.keepPage, this._m);
+    this._unsaved = new Map();
+    const keeping = keepRenderState(
+      this._runtime,
+      this.persist,
+      this.keepPage,
+      this._m,
+      (entry, error) => {
+        const unsaved = new Map(this._unsaved);
+        if (error) unsaved.set(entry.key, this._m.unsaved(entry.label, error.message));
+        else unsaved.delete(entry.key);
+        this._unsaved = unsaved;
+      }
+    );
     if (keeping) this._unsubscribes.push(keeping);
   }
 
@@ -258,7 +272,7 @@ export class StrRender extends StrElement {
   override render() {
     const c = this._confirming;
     return html`<div class="body" part="container"></div>
-      ${issuesPart(this._issues)}
+      ${unsavedPart([...this._unsaved.values()])} ${issuesPart(this._issues)}
       ${c ? confirmPart(c.confirmation, this._m, (yes) => this._answer(yes)) : nothing}`;
   }
 

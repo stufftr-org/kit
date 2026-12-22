@@ -127,4 +127,34 @@ describe('<str-dashboard> persist', () => {
     expect(drawn.persist).toEqual({ '/genre': 'private', '/other': 'device' });
     expect(drawn.keepPage).toEqual({ key: 'genres', name: 'Genres' });
   });
+
+  it('tells the reader when this device’s storage is full, until it is kept again (#705)', async () => {
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' });
+    });
+    vi.useFakeTimers();
+    const el = await render((el) => {
+      el.persist = { '/genre': 'device' };
+      el.keepPage = { key: 'genres', name: 'Genres' };
+    });
+    el.runtime?.set('/genre', 'ska');
+    await vi.advanceTimersByTimeAsync(500);
+    await el.updateComplete;
+    const warnings = () =>
+      [...(el.shadowRoot?.querySelectorAll('.unsaved p') ?? [])].map((p) => p.textContent);
+    expect(warnings()).toEqual([
+      'Couldn’t save Genres: genre: it will be gone when you close the page (This device’s storage for the page is full)',
+    ]);
+    // Told once: a second change that fails says nothing new
+    el.runtime?.set('/genre', 'punk');
+    await vi.advanceTimersByTimeAsync(500);
+    await el.updateComplete;
+    expect(warnings()).toHaveLength(1);
+    setItem.mockRestore();
+    el.runtime?.set('/genre', 'blues');
+    await vi.advanceTimersByTimeAsync(500);
+    await el.updateComplete;
+    expect(warnings()).toEqual([]);
+    expect(await readKept('device', 'genres#/genre')).toEqual({ success: true, data: 'blues' });
+  });
 });

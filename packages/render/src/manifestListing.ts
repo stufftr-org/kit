@@ -7,8 +7,8 @@
  */
 
 import type { Envelope } from '@stufftr/manifest/envelope';
+import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { NIP78_KIND, TYPE_LABEL_NAMESPACE } from '@stufftr/manifest/nip78';
-import { registerManifestAt } from './byAddress';
 
 /** The listing's id, as a feed's `manifestRef` names it */
 export const MANIFEST_LISTING_ID = 'stufftr-manifest-listing';

@@ -4,6 +4,7 @@
  * events and outputs. The catalog (#693) builds these from the registered components and fields;
  * tests and apps may give their own.
  */
+import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import type { PostField } from '@stufftr/manifest/types';
 
 /** The page's mode: a post's form, the form of a post being edited, or a post shown */
@@ -70,14 +71,23 @@ export const typeName = (id: string): string =>
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('')}`;
 
-/** The props of `props` the component takes, as element properties */
+/**
+ * A spec's `relays` (a page from relays isn't trusted, #705): only public `wss://` ones, so
+ * drawing it never connects to this device or its network; an app sets others on the element
+ */
+const specRelays = (value: unknown): unknown =>
+  Array.isArray(value) ? publicRelayUrls(value) : undefined;
+
+/** The props of `props` the component takes, as element properties (`relays` filtered) */
 export function elementProperties(
   component: RenderComponent,
   props: Readonly<Record<string, unknown>>,
   ctx: PropertyContext
 ): Record<string, unknown> {
   const known = Object.fromEntries(
-    component.props.filter((name) => Object.hasOwn(props, name)).map((name) => [name, props[name]])
+    component.props
+      .filter((name) => Object.hasOwn(props, name))
+      .map((name) => [name, name === 'relays' ? specRelays(props[name]) : props[name]])
   );
   return component.properties ? component.properties(known, ctx) : known;
 }

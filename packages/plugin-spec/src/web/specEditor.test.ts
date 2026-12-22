@@ -102,6 +102,21 @@ describe('<str-spec-editor> (#697)', () => {
     expect(root.querySelector('str-render.props-form')).toBe(form);
   });
 
+  it('keeps the props form’s state changes inside the editor (#705)', async () => {
+    const { el, pick, set } = await open(page);
+    const outside: unknown[] = [];
+    const listen = (e: Event) => outside.push(e);
+    document.body.addEventListener('str-state-change', listen);
+    try {
+      await pick('feed');
+      await set('Limit', 20);
+      expect(outside).toEqual([]);
+      expect(el).toBeDefined();
+    } finally {
+      document.body.removeEventListener('str-state-change', listen);
+    }
+  });
+
   it('keeps JSON that doesn’t parse as a draft, and sets visible', async () => {
     const { root, pick, type, spec, changes } = await open(page);
     await pick('topic');

@@ -47,7 +47,7 @@ const PANELS = [
 async function findParent(ref: string): Promise<Envelope | undefined> {
   const example = exampleByRef(ref);
   if (example) return example;
-  const { fetchManifestAt } = await import('@stufftr/render');
+  const { fetchManifestAt } = await import('@stufftr/manifest/lookup');
   const found = await fetchManifestAt(ref).catch(() => undefined);
   return (found as Envelope | undefined) ?? undefined;
 }

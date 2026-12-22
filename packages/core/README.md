@@ -22,7 +22,8 @@ Every module is its own subpath (there is no root entry):
 | `imeta` | Media metadata tags (NIP-92) |
 | `blossom` | Blossom servers and URLs, upload auth (BUD-01/02/03) |
 | `comments` | Kind-1 replies (NIP-10) and NIP-22 comments |
-| `noteContent` | A note's content as tokens (links, media, mentions) |
+| `relays` | Relay URLs from a source that isn't trusted (a spec): `isPublicRelayUrl`, `publicRelayUrls` keep public `wss://` relays only, not `ws://`, this device or its network (`localhost`, private and link-local IPs, `.local`, …) |
+| `noteContent` | A note's content as tokens (links, media, mentions); `urlMediaType(url, tags?)`: what a URL is (`image`, `video`) by the event's `imeta`, else its extension |
 
 ## `@stufftr/core/helpers/*`: plain helpers
 
@@ -37,7 +38,7 @@ Every module is its own subpath (there is no root entry):
 | `registry` | `createRegistry<T>()`: items by id, later registration wins (a stub registered after the full item stays below it), `register` returns its unregister, lazy items with `load`, `onChange`; the base of `@stufftr/plugins` and packages' own sorts |
 | `jsonSchema` | `JsonSchema`, the type of contracts |
 | `values` | `isEmptyValue`: a field's value not given (`undefined`, `null`, `''`, an empty list; `0`, `false` and `{}` are values), the one rule for "required", "hide when empty" and publishing |
-| `json` | JSON values: `isObject` (a plain object), `sameValue` (the same value, objects in any key order), JSON Pointers (`escapePointer`, `unescapePointer`, `pointer(...keys)`) |
+| `json` | JSON values: `isObject` (a plain object), `sameValue` (the same value, objects in any key order), JSON Pointers (`escapePointer`, `unescapePointer`, `pointer(...keys)`), `nestedDeeperThan(value, limit)` (iterative, for values from anyone) |
 
 ```ts
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';

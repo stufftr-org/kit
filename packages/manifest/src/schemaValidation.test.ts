@@ -71,3 +71,13 @@ describe('schemaIssueText', () => {
     expect(schemaIssueText({ keyword: 'dependentRequired', location: '' })).toBe("Isn't valid");
   });
 });
+
+describe('a property name with % (#705)', () => {
+  it('validates without throwing', () => {
+    const result = validateValue({ '100%': 5 }, {
+      type: 'object',
+      properties: { '100%': { type: 'number', maximum: 1 } },
+    } as never);
+    expect(result.success).toBe(false);
+  });
+});

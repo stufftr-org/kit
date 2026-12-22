@@ -10,7 +10,7 @@
 import { DEVICE_KEEPER, keepPlaces, readKeptValue, writeKeptValue } from '@stufftr/local';
 import { ensureCommunityKeepers } from '@stufftr/local/browser';
 import { ensureKeepPrompt } from '@stufftr/local/web/keep';
-import { keepState, type PersistKeeping } from '@stufftr/render/persist';
+import { type KeepStateOptions, keepState, type PersistKeeping } from '@stufftr/render/persist';
 import type { RenderRuntime } from '@stufftr/render/runtime';
 import type { RenderMessages } from './renderMessages';
 
@@ -24,7 +24,8 @@ const uiKeeping = (page: string): PersistKeeping => ({
     if (values.some((value) => value.target !== DEVICE_KEEPER)) ensureKeepPrompt();
     return keepPlaces(values, { label: page, alongside: all });
   },
-  write: (target, key, value, label) => writeKeptValue(target, key, value, { label }),
+  write: (target, key, value, label, options) =>
+    writeKeptValue(target, key, value, { label, ...options }),
 });
 
 /** Keeps the state at `persist`'s pointers for `page`; the stop, or none when nothing is kept */
@@ -32,7 +33,8 @@ export function keepRenderState(
   runtime: RenderRuntime,
   persist: Readonly<Record<string, string>> | undefined,
   page: { key: string; name?: string } | undefined,
-  m: Pick<RenderMessages, 'keptValue'>
+  m: Pick<RenderMessages, 'keptValue'>,
+  onUnsaved?: KeepStateOptions['onUnsaved']
 ): (() => void) | undefined {
   if (!page || !persist || Object.keys(persist).length === 0) return undefined;
   // `community` goes to the group space the host names, when the page opened it
@@ -42,5 +44,6 @@ export function keepRenderState(
     page: page.key,
     keeping: uiKeeping(page.name ?? page.key),
     label: (pointer) => m.keptValue(page.name ?? page.key, pointer),
+    ...(onUnsaved ? { onUnsaved } : {}),
   });
 }

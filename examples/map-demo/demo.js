@@ -1,5 +1,6 @@
 // The fields a place's page and its "Add" forms use
 import '../../split/base.js';
+import { registerManifestAt } from '../../split/dashboard.js';
 import {
   linkFromParams,
   listSource,
@@ -20,13 +21,16 @@ const link = linkFromParams(params);
 map.center = link.view ?? { lat: 50.0833, lon: 14.4233 };
 map.zoom = link.view?.zoom ?? 13;
 if (link.placeId || link.placeName) map.link = link;
-// The post types of places' pages and of what they list, this example's own copies
-// (`tools/manifest-creator/lib/manifests`); published ones work by their `30078:` address
+// The post types of places' pages and of what they list: this example's own copies
+// (`tools/manifest-creator/lib/manifests`), used wherever a post names the published ones
 const TYPES = ['venueEntityV1', 'venueReviewV1', 'venueMediaV1', 'calendarEventVenueV1'];
+const AUTHOR = '6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d';
 for (const name of TYPES) {
-  registerManifest(await (await fetch(`./manifests/${name}.json`)).json());
+  const manifest = await (await fetch(`./manifests/${name}.json`)).json();
+  registerManifest(manifest);
+  registerManifestAt(`30078:${AUTHOR}:stufftr:${manifest.id}`, manifest);
 }
-map.placeType = 'venue-entity-v1';
+map.placeType = `30078:${AUTHOR}:stufftr:venue-entity-v1`;
 map.sources = [
   // Reviews with a place, of any kind; `tags` narrows them to one post type
   nostrSource({ id: 'reviews', label: 'Reviews', icon: '★' }),

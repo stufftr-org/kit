@@ -379,3 +379,56 @@ describe('extends', () => {
     expect(codes(missing.issues)).toContain('parent-missing /extends');
   });
 });
+
+describe('a manifest nesting too deep (#705)', () => {
+  it('is refused before its rules and schemas are walked', () => {
+    let deep: unknown = { op: 'eq', args: [] };
+    for (let i = 0; i < 50_000; i++) deep = { not: deep };
+    const loaded = loadEnvelope({
+      id: 'deep',
+      version: '1.0.0',
+      rules: [{ id: 'r', check: deep }],
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: { root: 'p', elements: { p: { type: 'StrPost', props: {}, children: [] } } },
+        },
+      ],
+    });
+    expect(loaded.issues).toEqual([
+      { severity: 'fatal', code: 'too-deep', path: '', detail: '64' },
+    ]);
+  });
+});
+
+describe('relays a manifest names (#705)', () => {
+  it('reports each one that won’t be asked', () => {
+    const loaded = loadEnvelope({
+      id: 'feed',
+      version: '1.0.0',
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: {
+            root: 'page',
+            elements: {
+              page: {
+                type: 'StrFeed',
+                props: { relays: ['wss://nos.lol', 'ws://127.0.0.1:7777'] },
+                children: [],
+              },
+            },
+          },
+        },
+      ],
+    });
+    expect(loaded.issues.filter((i) => i.code === 'relay-not-used')).toEqual([
+      {
+        severity: 'presentation',
+        code: 'relay-not-used',
+        path: '/body/0/spec/elements/page/props/relays/1',
+        detail: 'ws://127.0.0.1:7777',
+      },
+    ]);
+  });
+});

@@ -18,6 +18,8 @@ export interface PostMessages {
   typeNotLoaded: string;
   /** A post shown by its address couldn't be found, or its post type couldn't be loaded */
   postNotLoaded: string;
+  /** The post type a post names wasn't found: it is drawn as a plain post of its kind (#691) */
+  typeNotFound: (ref: string) => string;
   /** What the post would publish that the NIPs don't define (a warning: it still publishes) */
   notStandard: (issue: EventStandardsIssue) => string;
   /** The Form / JSON switch (#560): above the text, and when it isn't JSON of an object */
@@ -67,6 +69,8 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   loading: 'Loading…',
   typeNotLoaded: 'This post type couldn’t be loaded.',
   postNotLoaded: 'This post couldn’t be loaded.',
+  typeNotFound: (ref) =>
+    `This post was made with a post type that couldn’t be found (${ref}), so it’s shown as a plain post.`,
   jsonHint: "The post's values as JSON, by field. Changes here fill the form.",
   notJson: (problem) => `Not a JSON object: ${problem}`,
   jsonRefused: (problem) => `Not applied, the form is unchanged: ${problem}`,

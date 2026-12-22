@@ -12,10 +12,10 @@
 
 import type { Envelope, Spec } from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
+import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { onComponentsChange } from '@stufftr/plugins/components';
 import { onFieldsChange } from '@stufftr/plugins/fields';
 import type { PostField } from '@stufftr/plugins/types';
-import { fetchManifestAt } from '@stufftr/render/byAddress';
 import { loadParents } from '@stufftr/render/load';
 import type { OutdatedComponent } from '@stufftr/render/outdatedComponents';
 import { registeredCatalog } from '@stufftr/render/registry';

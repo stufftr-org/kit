@@ -14,6 +14,8 @@
  * `pattern`s), plugin types and inputs, rules, kinds, declared actions.
  */
 
+import { escapePointer, nestedDeeperThan } from '@stufftr/core/helpers/json';
+import { isPublicRelayUrl } from '@stufftr/core/nostr/relays';
 import type { ActionOutput } from './actionTypes';
 import {
   type BodyEntry,
@@ -21,6 +23,7 @@ import {
   type Envelope,
   type EnvelopeRule,
   isEnvelope,
+  MAX_JSON_NESTING,
   MAX_SPEC_DEPTH,
   MAX_SPEC_ELEMENTS,
   MAX_SPEC_TEXT,
@@ -133,6 +136,29 @@ function limitIssues(spec: Spec, at: string): ManifestIssue[] {
   return deepest >= MAX_SPEC_DEPTH
     ? [{ severity: 'fatal', code: 'too-deep', path: `${at}/root`, limit: MAX_SPEC_DEPTH }]
     : [];
+}
+
+/**
+ * Relays an element names (`relays`) that won't be asked: only public `wss://` ones are
+ * (`publicRelayUrls`, render's `elementProperties`), a manifest being from anyone (#705)
+ */
+function relayIssues(spec: Spec, at: string): ManifestIssue[] {
+  return Object.entries(spec.elements).flatMap(([id, element]) => {
+    const relays = (element.props as Record<string, unknown> | undefined)?.relays;
+    if (!Array.isArray(relays)) return [];
+    return relays.flatMap((url, i) =>
+      typeof url === 'string' && isPublicRelayUrl(url)
+        ? []
+        : [
+            {
+              severity: 'presentation' as const,
+              code: 'relay-not-used',
+              path: `${at}/${escapePointer(id)}/props/relays/${i}`,
+              detail: String(url),
+            },
+          ]
+    );
+  });
 }
 
 /** A format 2 pointer (`/fields/1/input/value/schema/maxLength`) as one into the body */
@@ -299,6 +325,8 @@ function postResult(
 
 /** A manifest (an envelope, parsed) loaded: merged, spread, picked, checked */
 export function loadEnvelope(raw: unknown, options: EnvelopeOptions = {}): LoadedEnvelope {
+  if (nestedDeeperThan(raw, MAX_JSON_NESTING))
+    return fatal('too-deep', '', String(MAX_JSON_NESTING));
   const child = typeof raw === 'object' && raw !== null && 'extends' in raw;
   if (!isEnvelope(raw) && !child) return fatal('format');
   const shape = shapeIssues(raw, child);
@@ -315,6 +343,7 @@ export function loadEnvelope(raw: unknown, options: EnvelopeOptions = {}): Loade
   envelope.body.forEach((entry, b) => {
     issues.push(...limitIssues(entry.spec, `/body/${b}/spec`));
     issues.push(...composeLinkedRefIssues(entry.spec, `/body/${b}/spec/elements`));
+    issues.push(...relayIssues(entry.spec, `/body/${b}/spec/elements`));
   });
   if (issues.some((issue) => issue.severity === 'fatal')) return { merged, fields: [], issues };
 

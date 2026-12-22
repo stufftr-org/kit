@@ -41,6 +41,11 @@ export interface PropNode {
   kind: PropNodeKind;
   /** A group's columns */
   columns?: PropNode[];
+  /**
+   * A yes/no prop that is on unless set (`default: true`): unticked, it is written `false`, since
+   * leaving it out would turn it back on (#705)
+   */
+  onByDefault?: true;
 }
 
 export interface PropsForm {
@@ -186,7 +191,13 @@ function build(b: Builder, name: string, schema: Schema, kind: PropNodeKind, top
     },
     children: columns.map((column) => column.id),
   };
-  return { id, name, kind, ...(columns.length > 0 ? { columns } : {}) };
+  return {
+    id,
+    name,
+    kind,
+    ...(columns.length > 0 ? { columns } : {}),
+    ...(kind === 'checkbox' && schema.default === true ? { onByDefault: true as const } : {}),
+  };
 }
 
 /** A prop's value as its field holds it */
@@ -254,21 +265,28 @@ export interface PropProblem {
   problem: string;
 }
 
+/** A JSON field's value, parsed; a problem when it doesn't parse */
+function parsedField(node: PropNode, value: unknown, problems: PropProblem[]): unknown {
+  try {
+    return JSON.parse(String(value)) as unknown;
+  } catch (error) {
+    problems.push({
+      name: node.name,
+      text: String(value),
+      problem: error instanceof Error ? error.message : '',
+    });
+    return undefined;
+  }
+}
+
 /** A field's value as the prop's (`undefined`: unset) */
 function fromField(node: PropNode, value: unknown, problems: PropProblem[]): unknown {
-  if (isEmptyValue(value)) return undefined;
-  if (node.kind === 'json') {
-    try {
-      return JSON.parse(String(value)) as unknown;
-    } catch (error) {
-      problems.push({
-        name: node.name,
-        text: String(value),
-        problem: error instanceof Error ? error.message : '',
-      });
-      return undefined;
-    }
+  if (node.kind === 'checkbox') {
+    if (value === true) return true;
+    return node.onByDefault ? false : undefined;
   }
+  if (isEmptyValue(value)) return undefined;
+  if (node.kind === 'json') return parsedField(node, value, problems);
   const row = (given: unknown) => {
     const entries = (node.columns ?? []).flatMap((column) => {
       const v = fromField(column, (given as Record<string, unknown> | null)?.[column.id], problems);
@@ -281,7 +299,6 @@ function fromField(node: PropNode, value: unknown, problems: PropProblem[]): unk
     return Object.keys(result).length > 0 ? result : undefined;
   }
   if (node.kind === 'rows') return (value as unknown[]).map(row);
-  if (node.kind === 'checkbox') return value === true ? true : undefined;
   if (node.kind === 'lines') {
     const items = String(value)
       .split('\n')

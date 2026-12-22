@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
 import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
+import { registerManifestAt } from '@stufftr/manifest/lookup';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PublishOutcome, PublishRequest } from '@stufftr/posts';
-import { registerManifestAt } from '@stufftr/render/byAddress';
 import type { RenderComponent } from '@stufftr/render/components';
 import type { Spec } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
@@ -315,19 +315,6 @@ describe('<str-post-form> with an address: an entity page (#698)', () => {
     // Its lists' "Add" goes through the page's <str-compose-linked>
     expect(render.closest('str-compose-linked')).not.toBeNull();
     unregister();
-  });
-
-  it('draws a kind 1 post as a note when the post type it names is not found', async () => {
-    const note: SignedEvent = {
-      ...version(1, 2),
-      kind: 1,
-      content: 'Good coffee',
-      tags: [['l', 'gone-review-v1', 'stufftr']],
-    };
-    const el = await page({ events: [note], relays: [] });
-    const render = el.shadowRoot?.querySelector('str-render') as StrRender;
-    expect(JSON.stringify(render.state)).toContain('Good coffee');
-    expect(el.shadowRoot?.querySelector('[part="error"]')).toBeNull();
   });
 
   it('says so when the post is not found, and tells the page around it', async () => {

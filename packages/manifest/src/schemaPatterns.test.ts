@@ -96,3 +96,27 @@ describe('patterns from untrusted manifests (#651)', () => {
     });
   });
 });
+
+describe('more forms of slow patterns (#705)', () => {
+  it('refuses a repeated group whose alternatives could match the same input', () => {
+    for (const pattern of ['^(a|a)+$', '^(a|ab)+$', '^(\\d|x)*$', '^(?:.|a)+$', '^(a|)+$'])
+      expect(patternProblem(pattern), pattern).toBe('nested-quantifier');
+  });
+
+  it('refuses three overlapping variable repeats in a row', () => {
+    for (const pattern of ['^.*.*.*.*b$', '^.*.*.*b$', '^\\w+\\d*\\w+!$', '^a+a*a+$'])
+      expect(patternProblem(pattern), pattern).toBe('nested-quantifier');
+  });
+
+  it('lets alternatives starting differently and repeats that don’t overlap run', () => {
+    for (const pattern of [
+      '^(ab|cd)+$',
+      '^(?:jpg|png|gif)$',
+      '^(a|b)?$',
+      '^\\d+\\s*\\w+$',
+      '^[a-z]+-[a-z]+-[a-z]+$',
+      '^.*@.*\\..*$',
+    ])
+      expect(patternProblem(pattern), pattern).toBeUndefined();
+  });
+});

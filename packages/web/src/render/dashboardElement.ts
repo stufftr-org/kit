@@ -14,7 +14,8 @@
  */
 
 import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
-import { fetchManifestAt, loadManifestAt } from '@stufftr/render/byAddress';
+import { fetchManifestAt } from '@stufftr/manifest/lookup';
+import { loadManifestAt } from '@stufftr/render/byAddress';
 import { type LoadedRender, loadForRender } from '@stufftr/render/load';
 import { COMMUNITY_PERSIST_TARGET, mergePersist } from '@stufftr/render/persist';
 import '@stufftr/local/web/kept-place';

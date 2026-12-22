@@ -40,9 +40,9 @@ import type { PostCardMessages } from './postCard';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderReplyPart } from './postFormParts';
 import { renderPostJson } from './postJson';
-import { bindManifest } from './postManifest';
+import { bindManifest, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
-import { renderPagePart } from './postPagePart';
+import { renderPagePart, typeNote } from './postPagePart';
 import { renderPublishPart } from './postPublishPart';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
@@ -183,6 +183,8 @@ export class StrPostForm extends StrElement {
   @state() _status?: PostStatusDetail;
   @state() _type?: { spec: Spec; post?: NostrPostManifest; output?: ActionOutput };
   @state() _typeError?: string;
+  /** The post type the edited event names, not found: drawn with its kind's (#691) */
+  @state() _typeMissing?: string;
   _loadedType?: string;
   /** The post shown by address: its type's body and its values */
   @state() _page?: PostPage | null;
@@ -219,12 +221,16 @@ export class StrPostForm extends StrElement {
     const root = this.getRootNode();
     this._drawing = root instanceof ShadowRoot ? root.host : undefined;
     this._drawing?.addEventListener('str-state-change', this._onValues);
+    // Back on the page: its manifest registered again
+    if (this.manifest && this.hasUpdated) void bindManifest(this, this.manifest);
   }
 
   override disconnectedCallback(): void {
     this.removeEventListener(POST_STATUS_EVENT, this._onStatus);
     this.removeEventListener(FIELD_ISSUES_EVENT, this._onIssues);
     this._drawing?.removeEventListener('str-state-change', this._onValues);
+    // Its manifest's registration is the page's: taken back when it leaves (#705)
+    unbindManifest(this);
     super.disconnectedCallback();
   }
 
@@ -322,29 +328,36 @@ export class StrPostForm extends StrElement {
     }
   }
 
-  /** The post type to draw: `postType`; editing or composing from an `event`, the one it names */
-  async _typeRef(): Promise<string | undefined> {
+  /**
+   * The post type to draw: `postType`; editing or composing from an `event`, its post type
+   * (`loadEventPostType`: the one it names, else its kind's)
+   */
+  async _typeRef(): Promise<string | SignedEvent | undefined> {
     if (this.postType) return this.postType;
     if (this.mode === 'view') return undefined;
-    if (!this.event) {
-      if (!this._composesNote) return undefined;
-      return (await import('@stufftr/manifest/kindPostTypes')).kindPostType(1).id;
-    }
-    const { postTypeFor } = await import('@stufftr/render/postAt');
-    return postTypeFor(this.event);
+    if (this.event) return this.event;
+    if (!this._composesNote) return undefined;
+    return (await import('@stufftr/manifest/kindPostTypes')).kindPostType(1).id;
   }
 
   async _loadType(): Promise<void> {
-    const wanted = await this._typeRef();
-    if (!wanted || wanted === this._loadedType) return;
+    const ref = await this._typeRef();
+    const wanted = typeof ref === 'string' ? ref : ref && `event:${ref.id}`;
+    if (!ref || !wanted || wanted === this._loadedType) return;
     this._loadedType = wanted;
     this._type = undefined;
     this._typeError = undefined;
-    const { loadManifestAt } = await import('@stufftr/render/byAddress');
-    const loaded = await loadManifestAt(wanted, this.relays).catch(() => undefined);
+    this._typeMissing = undefined;
+    const { loadEventPostType, loadManifestAt } = await import('@stufftr/render/byAddress');
+    const found =
+      typeof ref === 'string'
+        ? { loaded: await loadManifestAt(ref, this.relays).catch(() => undefined) }
+        : await loadEventPostType(ref, this.relays).catch(() => undefined);
     if (this._loadedType !== wanted) return;
+    const loaded = found?.loaded;
     if (loaded?.spec) this._type = { spec: loaded.spec, post: loaded.post, output: loaded.output };
     else this._typeError = this._m.typeNotLoaded;
+    this._typeMissing = found && 'missing' in found ? found.missing : undefined;
   }
 
   /** The values the post type is drawn with: given, else the edited event's */
@@ -418,7 +431,10 @@ export class StrPostForm extends StrElement {
     if (this._isPage) return this._pagePart();
     if (this.postType || (this.event && this.mode !== 'view') || this._composesNote)
       return this._typePart();
-    return html`<div class="post" part="container">
+    // The ⋯ menu in the post's top right corner, as in view mode (#691)
+    const menu = this.mode === 'view' ? undefined : outbox?.renderComposeMenu(this);
+    return html`<div class="post ${menu ? 'has-menu' : ''}" part="container">
+      ${menu ? html`<div class="corner">${menu}</div>` : nothing}
       <slot ?hidden=${this._asJson}></slot>
       ${this._asJson && this.mode !== 'view' ? renderPostJson(this) : nothing}
       ${this.mode === 'view' ? nothing : this._publishPart()}
@@ -433,7 +449,7 @@ export class StrPostForm extends StrElement {
     if (this._typeError)
       return html`<p class="str-message str-error" part="error">${this._typeError}</p>`;
     if (!this._type) return html`<p class="str-hint">${this._m.loading}</p>`;
-    return html`${renderReplyPart(this, this._m)}<str-render
+    return html`${typeNote(this, this._typeMissing)}${renderReplyPart(this, this._m)}<str-render
       .spec=${this._type.spec}
       .post=${this._type.post}
       .output=${this._type.output}

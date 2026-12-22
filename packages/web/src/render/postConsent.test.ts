@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
+
+import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { registerField } from '@stufftr/plugins/fields';
 import type { ConsentSetting } from '@stufftr/plugins/types';
 import type { PublishRequest } from '@stufftr/posts';
-import { registerManifestAt } from '@stufftr/render/byAddress';
 import { describe, expect, it, vi } from 'vitest';
 import './postElement';
 import type { StrPostForm } from './postElement';

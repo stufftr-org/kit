@@ -158,8 +158,7 @@ map.placeType = '30078:<pubkey>:stufftr:venue-entity-v1';
 ```
 
 `<str-place-detail>` works without a map too: `.place` (a venue field's value, `venueOf(item)`) with `.facts` (`category`, `website`, `phone`, `hours`), `.ids` (one of them OpenStreetMap's) or `address` (its wiki page); `post-type`, `.relays`, `.messages`.
-A page whose own post type isn't found is drawn with `post-type`.
-It fires `str-place-detail-ready` (`{ drawn, page }`) once that is drawn, or `drawn: false` when neither is found; part: `button`.
+It fires `str-place-detail-ready` (`{ drawn, page }`) once `StrPost` has drawn the page, or `drawn: false` when there is none to draw; part: `button`.
 Without a UI: `placePage(venue, { manifest, facts, relays })` of `@stufftr/plugin-venue` gives the page's address or the draft, an unsigned event.
 
 ## `@stufftr/map/react`: React
