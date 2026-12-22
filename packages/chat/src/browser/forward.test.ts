@@ -1,4 +1,4 @@
-import { fail, ok } from '@stufftr/local';
+import { fail, ok } from '@stufftr/core/helpers/result';
 import { describe, expect, it } from 'vitest';
 import type { Chat } from '../chat';
 import type { ChatMessage } from '../types';

@@ -3,7 +3,7 @@
  * `groups.example.com'pizza`. Messages are kind 9 events on that relay.
  */
 
-import { fail, ok } from '@stufftr/local';
+import { fail, ok } from '@stufftr/core/helpers/result';
 import { fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { publicFiles } from '../files';
 import { DELETION_KIND, REACTION_KIND } from '../messages';

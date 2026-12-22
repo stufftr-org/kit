@@ -6,11 +6,12 @@
  * last use and the relays known to hold it, for the storage budget (#455) and relay health (#454).
  */
 
+import { fail, ok } from '@stufftr/core/helpers/result';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import type { CacheBackend, CachedRecord } from './cacheBackend';
 import { followsIn, type KeepPlan, keepCategory, type References, referencesIn } from './keepPlan';
 import { isEphemeral, isNewerVersion, versionKey } from './memoryStore';
-import { type EventStore, fail, ok, selectEvents } from './store';
+import { type EventStore, selectEvents } from './store';
 
 export interface CacheStoreOptions {
   /** Which events to keep; a function, so it follows the signed-in user */

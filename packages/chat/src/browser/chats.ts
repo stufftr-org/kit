@@ -3,8 +3,8 @@
  * own code. Messages are kept in IndexedDB, settings in localStorage.
  */
 
+import type { Result } from '@stufftr/core/helpers/result';
 import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
-import type { Result } from '@stufftr/local';
 import { addKeptData, indexedDbUsage } from '@stufftr/local/browser';
 import { getPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import { type Chat, createChat } from '../chat';

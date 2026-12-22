@@ -22,7 +22,7 @@ import {
   sendTo,
   type TransportContext,
 } from '@stufftr/chat';
-import { fail, ok } from '@stufftr/local';
+import { fail, ok } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { KEY_PACKAGE_KIND } from './keyPackages';
 import type { MarmotStorage } from './storage';

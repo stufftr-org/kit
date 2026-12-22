@@ -11,3 +11,9 @@ export type Result<T, E = Error> = { success: true; data: T } | { success: false
 /** What was thrown, as an `Error` (a thrown string or value wrapped) */
 export const asError = (error: unknown): Error =>
   error instanceof Error ? error : new Error(String(error));
+
+/** A success */
+export const ok = <T>(data: T): Result<T, never> => ({ success: true, data });
+
+/** A failure: an `Error`, else a message or anything thrown, wrapped (`asError`) */
+export const fail = (error: unknown): Result<never> => ({ success: false, error: asError(error) });

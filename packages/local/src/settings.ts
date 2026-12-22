@@ -5,7 +5,7 @@
  * Nostr secret key never does (`isSafeSetting`): the signer keeps it.
  */
 
-import { fail, ok, type Result } from './store';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 
 /** A setting's value: anything JSON can hold */
 export type SettingValue =

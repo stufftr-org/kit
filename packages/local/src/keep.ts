@@ -12,10 +12,9 @@
  * results, never throws.
  */
 
-import { asError } from '@stufftr/core/helpers/result';
+import { asError, type Result } from '@stufftr/core/helpers/result';
 import { settingsKeeper } from './keepers';
 import { type KeepStorage, localStorageSettings } from './storageSettings';
-import type { Result } from './store';
 
 export type { KeepStorage } from './storageSettings';
 

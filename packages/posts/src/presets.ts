@@ -10,15 +10,9 @@
  */
 
 import { isObject } from '@stufftr/core/helpers/json';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { isEmptyValue } from '@stufftr/core/helpers/values';
-import {
-  fail,
-  ok,
-  type Result,
-  type SettingsStore,
-  type SettingValue,
-  type SyncPart,
-} from '@stufftr/local';
+import type { SettingsStore, SettingValue, SyncPart } from '@stufftr/local';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 
 /** The manifest a preset posts with: a published one's address, a built-in id, or its JSON */

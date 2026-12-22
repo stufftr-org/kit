@@ -5,7 +5,8 @@
  * that a key of this browser is its own.
  */
 
-import type { Result, SettingsStore } from '@stufftr/local';
+import type { Result } from '@stufftr/core/helpers/result';
+import type { SettingsStore } from '@stufftr/local';
 import type { SignedEvent } from '@stufftr/signer';
 import { generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
 import type { Chat } from './chat';

@@ -6,10 +6,10 @@
  * list of chats serve every transport.
  */
 
-import type { Result } from '@stufftr/local';
+import type { Result } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 
-export type { Result } from '@stufftr/local';
+export type { Result } from '@stufftr/core/helpers/result';
 
 /** The transports of this repo; an app may add its own under another id */
 export type TransportId = 'marmot' | 'nip17' | 'nip28' | 'nip29' | (string & {});

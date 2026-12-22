@@ -4,9 +4,9 @@
  * Without storage (private mode, a server) they last for the page. Works without a browser.
  */
 
+import { ok } from '@stufftr/core/helpers/result';
 import { moveLegacyKeys } from '@stufftr/signer';
 import type { SettingsStore, SettingValue } from './settings';
-import { ok } from './store';
 
 /** The storage `localStorageSettings` uses; `localStorage` fits */
 export interface KeepStorage {

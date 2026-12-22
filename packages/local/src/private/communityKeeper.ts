@@ -17,11 +17,11 @@
  */
 
 import { newestFirst } from '@stufftr/core/helpers/compare';
-import { asError } from '@stufftr/core/helpers/result';
+import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { finalizeEvent } from 'nostr-tools/pure';
 import type { Keeper } from '../keep';
-import { type EventStore, fail, ok, type Result } from '../store';
+import type { EventStore } from '../store';
 import { currentSecret, generationKey, type SpaceKeyProvider } from './keys';
 
 /** The kind of a kept value's event (app data) */

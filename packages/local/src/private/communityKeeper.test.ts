@@ -1,6 +1,6 @@
+import { fail, ok } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { describe, expect, it } from 'vitest';
-import { fail, ok } from '../store';
 import { communityKeeper, KEPT_VALUE_KIND, keptValueTag, spaceKeySigner } from './communityKeeper';
 import { groupStore, memoryRows } from './groupStore';
 import { type GenerationSecret, type KeyRing, mergeRings, type SpaceKeyProvider } from './keys';

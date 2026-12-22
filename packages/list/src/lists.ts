@@ -5,8 +5,7 @@
  * (`signAndPublish`), so test mode (dry run) and the user's relays apply.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
-import { asError } from '@stufftr/core/helpers/result';
+import { fail, type Result } from '@stufftr/core/helpers/result';
 import type { NostrTag } from '@stufftr/core/nostr/event';
 import {
   DEFAULT_RELAYS,
@@ -84,11 +83,6 @@ async function latestEvent(list: BookmarkList, options: ListRelayOptions): Promi
   );
 }
 
-const failure = (error: unknown): { success: false; error: Error } => ({
-  success: false,
-  error: asError(error),
-});
-
 /** Sign and publish to the user's relays; fails when no relay accepted it */
 async function publish(event: ListEvent, options: ListRelayOptions): Promise<Result<ListEvent>> {
   try {
@@ -99,10 +93,10 @@ async function publish(event: ListEvent, options: ListRelayOptions): Promise<Res
     }
     const relays = await getPublishRelays(event.pubkey, options.relays ?? DEFAULT_RELAYS);
     const { signedEvent, publishResults } = await signAndPublish({ ...event, tags }, relays);
-    if (publishResults.success === 0) return failure(new Error('No relay accepted the event'));
+    if (publishResults.success === 0) return fail('No relay accepted the event');
     return { success: true, data: signedEvent };
   } catch (error) {
-    return failure(error);
+    return fail(error);
   }
 }
 
@@ -113,7 +107,7 @@ async function publishList(
   const published = await publish(event, options);
   if (!published.success) return published;
   const list = parseList(published.data);
-  return list ? { success: true, data: list } : failure(new Error('Not a list event'));
+  return list ? { success: true, data: list } : fail('Not a list event');
 }
 
 /** Add `item` to the newest version of `list` */
@@ -138,7 +132,7 @@ export async function addItemsToList(
     if (unchanged) return { success: true, data: unchanged };
     return publishList({ ...added, created_at: Math.max(at, latest.created_at + 1) }, options);
   } catch (error) {
-    return failure(error);
+    return fail(error);
   }
 }
 
@@ -152,7 +146,7 @@ export async function removeFromList(
     const latest = await latestEvent(list, options);
     return publishList(withoutItem(latest, item, now()), options);
   } catch (error) {
-    return failure(error);
+    return fail(error);
   }
 }
 
@@ -171,11 +165,11 @@ export async function createList(
     const dTag = newSetDTag(params.title, Math.random().toString(36).slice(2, 8));
     const kind = (options.listKind ?? BOOKMARK_LISTS).set;
     const list = parseList(newSetEvent({ ...params, pubkey, dTag, kind }, 0));
-    if (!list) return failure(new Error('Not a list event'));
+    if (!list) return fail('Not a list event');
     // Unpublished (createdAt 0): addItemsToList starts from the user's copy if there is one
     return addItemsToList(list, params.items ?? [], options);
   } catch (error) {
-    return failure(error);
+    return fail(error);
   }
 }
 
@@ -185,7 +179,7 @@ export async function deleteList(
   options: ListRelayOptions = {}
 ): Promise<Result<void>> {
   if (list.dTag === '') {
-    return failure(new Error('Only sets can be deleted'));
+    return fail('Only sets can be deleted');
   }
   const published = await publish(deletionEvent(list, now()), options);
   return published.success ? { success: true, data: undefined } : published;

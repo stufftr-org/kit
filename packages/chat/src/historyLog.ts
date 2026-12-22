@@ -3,8 +3,8 @@
  * the keys reads. An entry has a name; writing it again replaces it.
  */
 
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import { fail, ok, type Result } from '@stufftr/local';
 import {
   currentSecret,
   type GenerationKeys,

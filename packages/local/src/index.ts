@@ -219,11 +219,8 @@ export { planReupload, type ReuploadPlan, reupload } from './reupload';
 export { type RelayStoreOptions, relayStore } from './relayStore';
 export {
   type EventStore,
-  fail,
-  ok,
   publishTo,
   type ReadThroughOptions,
-  type Result,
   readThrough,
   selectEvents,
   type StoreCapabilities,

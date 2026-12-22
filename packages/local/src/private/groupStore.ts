@@ -4,10 +4,10 @@
  * interface, so this works without Evolu too.
  */
 
-import { asError } from '@stufftr/core/helpers/result';
+import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { isEphemeral, isNewerVersion, versionKey } from '../memoryStore';
-import { type EventStore, fail, ok, type Result, selectEvents } from '../store';
+import { type EventStore, selectEvents } from '../store';
 import {
   currentSecret,
   type GenerationKeys,

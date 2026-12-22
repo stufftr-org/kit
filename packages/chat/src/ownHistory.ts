@@ -4,7 +4,8 @@
  * the user signs out, the browser's chat keys wait there too, for one browser to take back.
  */
 
-import type { Result, SettingsStore, SyncPart } from '@stufftr/local';
+import type { Result } from '@stufftr/core/helpers/result';
+import type { SettingsStore, SyncPart } from '@stufftr/local';
 import {
   currentSecret,
   deriveKey,

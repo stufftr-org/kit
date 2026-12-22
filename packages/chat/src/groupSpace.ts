@@ -1,6 +1,6 @@
 /** A group chat's private space: what its members publish there, only they can read */
 
-import type { Result } from '@stufftr/local';
+import type { Result } from '@stufftr/core/helpers/result';
 import type { GenerationKeys } from '@stufftr/local/private';
 import { addSpace, type GroupRows, type GroupStore, groupStore } from '@stufftr/local/private';
 import type { Chat } from './chat';

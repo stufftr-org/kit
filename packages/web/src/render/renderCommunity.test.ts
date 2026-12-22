@@ -1,11 +1,10 @@
 // @vitest-environment happy-dom
 
+import { fail, ok } from '@stufftr/core/helpers/result';
 import {
   clearKeepChoices,
-  fail,
   type Keeper,
   type KeepQuestion,
-  ok,
   registerKeeper,
   setKeepPrompt,
 } from '@stufftr/local';

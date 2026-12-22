@@ -3,7 +3,7 @@
  * (NIP-59) and sent to their inbox relays (kind 10050); a chat is its set of members.
  */
 
-import { fail, ok, type Result } from '@stufftr/local';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { EXPIRATION_TAG } from '../disappearing';
 import { encryptedFiles } from '../files';
 import { giftWrap } from '../giftWrap';

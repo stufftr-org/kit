@@ -4,9 +4,10 @@
  */
 
 import { newestFirst } from '@stufftr/core/helpers/compare';
+import { ok } from '@stufftr/core/helpers/result';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
-import { type EventStore, ok, selectEvents } from './store';
+import { type EventStore, selectEvents } from './store';
 
 /** Replaceable kinds (NIP-01): one event per author and kind */
 const isReplaceable = (kind: number): boolean =>

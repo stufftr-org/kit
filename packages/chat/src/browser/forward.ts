@@ -1,6 +1,6 @@
 /** Forwarding messages to another chat, and saving their files */
 
-import { ok, type Result } from '@stufftr/local';
+import { ok, type Result } from '@stufftr/core/helpers/result';
 import { copyText as copyToClipboard } from '@stufftr/ui';
 import type { Chat } from '../chat';
 import { textMessage, typedContent, typedMessage } from '../messages';

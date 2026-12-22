@@ -4,7 +4,7 @@
  * so two people sharing the same thing the same way make the same files.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { fail, type Result } from '@stufftr/core/helpers/result';
 import { buildWebManifest } from '@stufftr/pwa';
 import { embedComponent } from './components';
 
@@ -66,11 +66,6 @@ const quoted = (value: string): string =>
 const js = (text: string): string => JSON.stringify(text).replace(/</g, '\\u003c');
 
 const isWebUrl = (url: string): boolean => /^https?:\/\/[^\s]+$/i.test(url);
-
-const fail = (message: string): { success: false; error: Error } => ({
-  success: false,
-  error: new Error(message),
-});
 
 /** An attribute's name; event handlers (`onclick`) would run code, so they aren't ones */
 const isAttribute = (name: string): boolean =>

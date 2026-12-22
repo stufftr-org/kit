@@ -160,7 +160,7 @@ registerKeeper('my-server', {
 });
 ```
 
-- A keeper is `{ read(key), write(key, value) }`, async, with results (`Result`: `{ success, data }` or `{ success: false, error }`); values are JSON.
+- A keeper is `{ read(key), write(key, value) }`, async, with results (`Result` of `@stufftr/core/helpers/result`: `{ success, data }` or `{ success: false, error }`); values are JSON.
   Optional: `writeAll(values)` (several keys in one write, e.g. one signed event; `writeKeptAll(target, values)` uses it, else one `write` each), `explicit` (written only on the user's explicit action, e.g. "Use for all apps": each write may sign, encrypt and prompt), `shared` (its keys are the settings all the user's apps share: evolustr's `theme`, `language`, `fontScale`, `density`, …, and new keys as `x-<vendor>-<name>`), `reach` (who can read it, `KeepReach`), `group` (a community's name, for the question: "Members of <group> will see this").
   `readKept` and `writeKept` fail as a result when no keeper has the target, or when it throws.
 - `local`: built in, this device's `localStorage`, each value as JSON under `stufftr:kept:<key>` (`LOCAL_KEEP_PREFIX`): a `settingsKeeper` over `localStorageSettings`, the one store for settings and values on this device (`localKeeper(storage?, prefix?)` makes another); without storage they last for the page.

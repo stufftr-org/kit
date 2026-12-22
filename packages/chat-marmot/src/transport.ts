@@ -23,8 +23,7 @@ import type {
   TransportContext,
   TransportSession,
 } from '@stufftr/chat';
-import { asError } from '@stufftr/core/helpers/result';
-import { fail, ok, type Result } from '@stufftr/local';
+import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { DEFAULT_RELAYS, type SignedEvent } from '@stufftr/signer';
 import { deviceLinks, isAdmin, leaveGroup } from './deviceLinks';
 import { allowSeveralDevices } from './devices';

@@ -5,7 +5,7 @@
  */
 
 import { compareText } from '@stufftr/core/helpers/compare';
-import { fail, ok, type Result } from '../store';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 
 /** One generation's secret, as a group's key messages carry it */
 export interface GenerationSecret {

@@ -7,6 +7,7 @@
  */
 
 import { newestFirst } from '@stufftr/core/helpers/compare';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { AccountSigner, FetchFilter, SignedEvent } from '@stufftr/signer';
 import {
@@ -21,7 +22,6 @@ import {
 } from './evolustrSettings';
 import type { Keeper } from './keep';
 import type { SettingsStore, SettingValue } from './settings';
-import { fail, ok, type Result } from './store';
 
 const failed = (error: unknown): Result<never> =>
   fail(error instanceof Error ? error : String(error));
