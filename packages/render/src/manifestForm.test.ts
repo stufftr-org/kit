@@ -15,7 +15,7 @@ const page = {
   version: '1.2.0',
   metadata: { name: 'Gigs', description: 'Upcoming gigs', tags: ['music'] },
   extends: '30078:abc:stufftr:base',
-  components: { StrFeed: 2 },
+  components: { StrFeed: '0.2' },
   body: [
     {
       format: 'json-render@0.24',
@@ -41,6 +41,13 @@ describe('the manifest of manifests (#560)', () => {
       label: 'Id',
       hint: 'id',
     });
+  });
+
+  it("hands the relays to the body's field, for the post types it places inline (#701)", () => {
+    const props = (relays?: string[]) =>
+      manifestForm({}, {}, relays).spec.elements[MANIFEST_BODY]?.props as Record<string, unknown>;
+    expect(props(['wss://a.example'])?.relays).toEqual(['wss://a.example']);
+    expect(props()).not.toHaveProperty('relays');
   });
 
   it('gives back the manifest it was opened with', () => {

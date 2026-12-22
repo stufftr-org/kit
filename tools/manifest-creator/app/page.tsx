@@ -2,7 +2,6 @@
 
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { resolveEnvelope } from '@stufftr/manifest/envelopeLoader';
-import type { ManifestIssue } from '@stufftr/manifest/loader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { StrTheme } from '@stufftr/ui';
 import { useEffect, useState } from 'react';
@@ -10,10 +9,9 @@ import { AdvancedModeToggle } from '../components/AdvancedModeToggle';
 import { EmbedPanel } from '../components/EmbedPanel';
 import { ExamplePicker } from '../components/ExamplePicker';
 import { ManifestComposer } from '../components/ManifestComposer';
-import { ManifestNostrPanel } from '../components/ManifestNostrPanel';
+import { ManifestList } from '../components/ManifestList';
 import { PreviewPane } from '../components/PreviewPane';
 import { TestModeLog, TestModeToggle } from '../components/TestModePanel';
-import { ThemePanel } from '../components/ThemePanel';
 import { DEFAULT_THEME, ThemeSwitch } from '../components/ThemeSwitch';
 import { EXAMPLES, exampleByRef } from '../lib/examples';
 import '../lib/localParts';
@@ -85,11 +83,10 @@ export default function Home() {
   const [opened, setOpened] = useState<Envelope>(EXAMPLES.simple as Envelope);
   /** The manifest as written in the editor, after its last check */
   const [written, setWritten] = useState<Envelope | undefined>(opened);
-  const [issues, setIssues] = useState<readonly ManifestIssue[]>([]);
   /** The `a` tag reference to the currently active manifest on Nostr */
   const [manifestRef, setManifestRef] = useState<string | undefined>();
   const { post, resolving } = usePost(written);
-  /** The page's theme: the header's switch and the Theme panel edit this one */
+  /** The page's theme: the header's switch edits it (its Customize opens the full editor) */
   const [theme, setTheme] = useState<StrTheme>(DEFAULT_THEME);
   /** On a phone: the editor or the preview */
   const [tab, setTab] = useState<'editor' | 'preview'>('editor');
@@ -123,7 +120,6 @@ export default function Home() {
       </header>
 
       <div className="creator-container">
-        <ThemePanel theme={theme} onThemeChange={setTheme} />
         {post ? <EmbedPanel manifest={post} manifestRef={manifestRef} /> : null}
         <div className="creator-tabs">
           {tabsReady && (
@@ -142,22 +138,15 @@ export default function Home() {
             <ExamplePicker current={written?.id} onOpen={(manifest) => open(manifest)} />
             <ManifestComposer
               manifest={opened}
-              onChange={(manifest, found) => {
+              onChange={(manifest) => {
                 if (manifest) setWritten(manifest);
-                setIssues(found);
               }}
               onPublished={(event) => {
                 const d = event.tags.find((t) => t[0] === 'd')?.[1];
                 if (d) setManifestRef(`30078:${event.pubkey}:${d}`);
               }}
             />
-            <ManifestNostrPanel
-              manifest={written}
-              opened={opened}
-              blocked={issues.some((issue) => issue.severity === 'fatal')}
-              onOpen={open}
-              onManifestRef={setManifestRef}
-            />
+            <ManifestList onOpen={open} />
           </div>
           {written ? (
             <PreviewPane

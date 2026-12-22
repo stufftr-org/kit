@@ -50,7 +50,6 @@ const styles = {
     gap: '1rem',
     flexWrap: 'wrap',
   },
-  buttons: { display: 'flex', gap: '0.5rem' },
   entry: { marginTop: '0.75rem' },
   entryLabel: {
     display: 'flex',
@@ -122,7 +121,7 @@ const LoggedEvent = ({ entry }: { entry: DryRunEntry }) => {
       <div style={styles.entryLabel}>
         {entryLabel(entry)}
         {!publishing && (
-          <button type="button" className="str-button str-filled" onClick={open}>
+          <button type="button" className="str-button str-text str-small" onClick={open}>
             Publish for real…
           </button>
         )}
@@ -176,19 +175,19 @@ export const TestModeLog = () => {
           <strong>Test mode:</strong> events are signed but not sent to relays. Feeds and pickers
           include them, and they can still be published for real. {entries.length} test event(s).
         </span>
-        <div style={styles.buttons}>
+        <div className="str-toolbar">
           <button
             type="button"
-            className="str-button str-filled"
+            className="str-button str-text str-small"
             onClick={() => setOpen(!open)}
             disabled={entries.length === 0}
           >
             {open ? 'Hide events' : 'Show events'}
           </button>
-          <str-copy text={json} label="Copy JSON" variant="filled" />
+          <str-copy text={json} label="Copy JSON" variant="text" />
           <button
             type="button"
-            className="str-button str-filled"
+            className="str-button str-text str-small"
             onClick={clearDryRunEntries}
             disabled={entries.length === 0}
           >

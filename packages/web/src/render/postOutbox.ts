@@ -104,6 +104,16 @@ function menuComposer(post: OutboxPost) {
       if (outer) outer.dTag = value;
     },
     restart: (values?: Record<string, unknown>) => restartPost(post, values),
+    // An open draft: "Delete draft…" removes it from the outbox and starts the post anew (Q40.4)
+    get deleteDraft() {
+      const id = around.find((p) => p.draftId)?.draftId;
+      if (!id) return undefined;
+      return async () => {
+        await removeDraft(id);
+        for (const p of around) p.draftId = undefined;
+        restartPost(post);
+      };
+    },
   };
 }
 

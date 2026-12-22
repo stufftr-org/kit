@@ -21,6 +21,8 @@ const COMMENT_TYPE = kindPostType(1).id;
 
 export interface FeedThreadContext {
   manifest?: NostrPostManifest;
+  /** The post type every post is drawn with (the feed's `manifestRef`), else each one's own */
+  postType?: string;
   /** Where the feed reads from: its posts' post types and linked events are loaded there too */
   relays?: string[];
   commentManifest?: NostrPostManifest;
@@ -64,6 +66,7 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
       <str-post-form
         exportparts=${strExportParts}
         .mode=${'view'}
+        .postType=${ctx.postType}
         .event=${thread.root}
         .relays=${ctx.relays}
         .interactionEvents=${thread.replies}

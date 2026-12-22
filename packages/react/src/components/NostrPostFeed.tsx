@@ -24,6 +24,8 @@ interface NostrPostFeedElement extends HTMLElement {
   excludeFields?: string[];
   filters?: FetchFilter[];
   manifest?: import('@stufftr/manifest/types').NostrPostManifest;
+  /** The post type its posts are shown with, by address or registered id (e.g. `MANIFEST_LISTING_ID`) */
+  manifestRef?: string;
   commentManifest?: import('@stufftr/manifest/types').NostrPostManifest;
   showKind?: boolean;
   showTags?: boolean;
@@ -89,6 +91,8 @@ export interface NostrPostFeedProps {
   filters?: FetchFilter[];
   /** Manifest for plugin-aware rendering */
   manifest?: import('@stufftr/manifest/types').NostrPostManifest;
+  /** The post type its posts are shown with, by address or registered id (e.g. `MANIFEST_LISTING_ID`) */
+  manifestRef?: string;
   /** Manifest used for standard kind 1 comment composer in the feed */
   commentManifest?: import('@stufftr/manifest/types').NostrPostManifest;
   /** Show each post's collapsed "All data" section (kind, author, ID, time, all tags, content) */
@@ -153,6 +157,7 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       excludeFields,
       filters,
       manifest,
+      manifestRef,
       commentManifest,
       showKind = false,
       showTags = false,
@@ -192,6 +197,7 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       element.tagFilters = tagFilters;
       element.filters = filters;
       element.manifest = manifest;
+      element.manifestRef = manifestRef;
       element.commentManifest = commentManifest;
       element.excludeFields = excludeFields;
       element.showKind = showKind;

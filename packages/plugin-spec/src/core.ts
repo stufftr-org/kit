@@ -79,6 +79,14 @@ export const keysOf = (field?: { input?: unknown }): Record<string, string> => {
   return keys !== null && typeof keys === 'object' ? (keys as Record<string, string>) : {};
 };
 
+/** Where the field publishes a post type placed inline (`input.relays`), if set */
+export const relaysOf = (field?: { input?: unknown }): string[] | undefined => {
+  const relays = (field?.input as { relays?: unknown } | undefined)?.relays;
+  return Array.isArray(relays)
+    ? relays.filter((r): r is string => typeof r === 'string')
+    : undefined;
+};
+
 /**
  * The manifest a body makes with the post's other values (by element id: named with `keys`):
  * theirs (`id`, `version`, `metadata`, `extends`, …; JSON text read) where given and not empty,

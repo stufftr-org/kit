@@ -2,8 +2,7 @@
 
 /**
  * The page's theme in the header: `<str-theme-editor mode="compact">` (auto, light, dark;
- * Customize opens the full editor). It edits the same theme as the Theme panel (one state, in
- * the page), puts it on the page and keeps it in this browser (`keep="local"`).
+ * Customize opens the full editor). It edits the page's theme (one state, in the page), puts it on the page and keeps it in this browser (`keep="local"`).
  */
 
 import { LOCAL_KEEP_PREFIX, LOCAL_KEEPER, readKept } from '@stufftr/local';

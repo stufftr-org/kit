@@ -42,34 +42,6 @@ body {
   gap: var(--str-space-2);
 }
 
-.theme-panel {
-  margin-bottom: var(--str-space-6);
-}
-
-.theme-panel summary {
-  cursor: pointer;
-}
-
-.theme-level {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--str-space-2);
-}
-
-.theme-level > .str-field,
-.theme-level > .str-message,
-.theme-level > .str-toolbar,
-.theme-level > textarea,
-.theme-level > pre {
-  align-self: stretch;
-}
-
-.theme-code {
-  font-family: var(--str-font-family-mono);
-  font-size: var(--str-text-sm);
-}
-
 input[type="range"],
 input[type="checkbox"] {
   accent-color: var(--str-color-primary);
@@ -82,8 +54,9 @@ input[type="checkbox"] {
   border-bottom: 1px solid var(--str-color-outline-variant);
 }
 
+/* Grows past 1400px on wide screens so the editor gets three panels there (Q40.2 on #560) */
 .creator-container {
-  max-width: 1400px;
+  max-width: 2400px;
   margin: 0 auto;
   padding: var(--str-space-8);
 }

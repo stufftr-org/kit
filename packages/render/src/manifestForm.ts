@@ -42,11 +42,13 @@ const keyNames = (nodes: readonly PropNode[]): Record<string, string> =>
 
 /**
  * The form for a manifest (`envelope`: one to edit), its labels from `labels` (an editor's
- * messages), else the keys' titles
+ * messages), else the keys' titles; `relays`: where the body's field publishes a post type placed
+ * inline (#701), as the manifest itself is (default: the user's relays)
  */
 export function manifestForm(
   envelope: Partial<Envelope> = {},
-  labels: Readonly<Record<string, string>> = {}
+  labels: Readonly<Record<string, string>> = {},
+  relays?: readonly string[]
 ): ManifestForm {
   const all = (ENVELOPE_JSON_SCHEMA as { properties?: Record<string, JsonSchema> }).properties;
   const properties = Object.fromEntries(
@@ -75,6 +77,7 @@ export function manifestForm(
           mapTo: [],
           // The keys' element ids → names: the spec field reads the manifest from the values
           keys: keyNames(form.nodes),
+          ...(relays ? { relays: [...relays] } : {}),
         },
         children: [],
       },

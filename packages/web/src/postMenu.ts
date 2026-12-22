@@ -5,12 +5,15 @@
  * found on) and its JSON, or open the raw-data panel (`rawEventData`, `@stufftr/posts`).
  * `StrPost`'s card shows it in every post's header; `hideParts` with `menu` turns it off. A post in
  * the test-mode log also gets "Publish for real", which opens <str-dry-run-publish>. Packages
- * add items of their own (`registerAction` at `event-menu`); "On this device" is one.
+ * add items of their own (`registerAction` at `event-menu`); "On this device" is one. The reader's
+ * own post gets "Delete…" (NIP-09, where it is: `deletePost` of `@stufftr/posts`; fires
+ * `str-post-deleted` with `{ event, deletion }`), a composer's open draft "Delete draft…" (from the
+ * outbox: `MenuComposer.deleteDraft`), each after a confirmation (Q40.4 on #560).
  * `no-<id>` on the menu or anything around it leaves an item out (`no-embed`, `no-local`).
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { type RawEventData, rawEventData } from '@stufftr/posts';
+import { deletePost, isOwnPost, type RawEventData, rawEventData } from '@stufftr/posts';
 import { DRY_RUN_CHANGE_EVENT, getDryRunEntries, type SignedEvent } from '@stufftr/signer';
 import { isWithin, StrElement, strStyles } from '@stufftr/ui/web';
 import { copyText as copyToClipboard } from '@stufftr/ui/web/copy';
@@ -21,6 +24,7 @@ import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import '@stufftr/ui/web/dialog';
 import type { StrDialog } from '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/menu-button';
+import '@stufftr/ui/web/confirm-dialog';
 import './dryRunPublish';
 import './localMenuItem';
 import { type Action, actionsAt } from '@stufftr/plugins/actions';
@@ -45,6 +49,14 @@ export interface MenuComposer {
   unsigned?: () =>
     | { events: readonly { kind: number; tags: string[][]; content: string }[] }
     | { problems: readonly string[] };
+  /** Set while a draft is open: removes it from the outbox and starts the post anew (Q40.4) */
+  deleteDraft?: () => Promise<void>;
+}
+
+/** What `str-post-deleted` carries: the post, and the deletion request published */
+export interface PostDeletedDetail {
+  event: SignedEvent;
+  deletion: SignedEvent;
 }
 
 /**
@@ -97,6 +109,12 @@ export class NostrPostMenu extends StrElement {
   /** The package's item whose dialog is open */
   @state() _item?: Action;
   @state() _counts: Record<string, number> = {};
+  /** The reader wrote the post (known when the menu opens) */
+  @state() _own = false;
+  /** Asking before deleting */
+  @state() _asking = false;
+  @state() _deleting = false;
+  @state() _problem?: string;
   @query('str-dialog.raw-dialog') _dialog?: StrDialog;
   @query('str-dialog.publish-dialog') _publishDialog?: StrDialog;
 
@@ -136,8 +154,9 @@ export class NostrPostMenu extends StrElement {
     }, 1500);
   }
 
-  /** The menu opened: the packages' items' numbers */
+  /** The menu opened: the packages' items' numbers, and whether the reader wrote the post */
   _onOpen(): void {
+    this._own = !!this.event && isOwnPost(this.event);
     for (const { id, count } of actionsAt('event-menu')) {
       void count?.().then(
         (n) => {
@@ -166,6 +185,49 @@ export class NostrPostMenu extends StrElement {
     this._dialog?.showModal();
   }
 
+  /** "Delete…", for the reader's own post or a composer's open draft */
+  _deleteItem(m: PostMenuMessages): { label: string; run: () => void } | undefined {
+    const ask = () => {
+      this._problem = undefined;
+      this._asking = true;
+    };
+    if (this.composer?.deleteDraft) return { label: m.deleteDraft, run: ask };
+    return this.event && this._own ? { label: m.deletePost, run: ask } : undefined;
+  }
+
+  /** Confirmed: the draft removed, or the post's deletion request published */
+  async _delete(): Promise<void> {
+    const { event, composer } = this;
+    this._deleting = true;
+    try {
+      if (composer?.deleteDraft) {
+        await composer.deleteDraft();
+        this._asking = false;
+        return;
+      }
+      if (!event) return;
+      const sent = await deletePost(event, this.relays);
+      if (!sent.success) {
+        this._problem = this._messages.deleteFailed(sent.error.message);
+        return;
+      }
+      this._asking = false;
+      this.dispatchEvent(
+        new CustomEvent<PostDeletedDetail>('str-post-deleted', {
+          detail: { event, deletion: sent.data },
+          bubbles: true,
+          composed: true,
+        })
+      );
+    } catch (error) {
+      this._problem = this._messages.deleteFailed(
+        error instanceof Error ? error.message : String(error)
+      );
+    } finally {
+      this._deleting = false;
+    }
+  }
+
   override render() {
     const { event, composer } = this;
     if (!event && !composer) return nothing;
@@ -188,6 +250,7 @@ export class NostrPostMenu extends StrElement {
           counts: this._counts,
           ...(composer?.json ? { json: composer.json } : {}),
           ...(composer?.unsigned ? { onUnsigned: () => this._showRaw() } : {}),
+          onDelete: this._deleteItem(m),
           onPublish: this._logged
             ? () => {
                 this._publishOpen = true;
@@ -232,6 +295,20 @@ export class NostrPostMenu extends StrElement {
       >
         ${this._item ? renderItem(this._item, itemProperties(this._item, event, composer)) : nothing}
       </str-dialog>
+      <str-confirm-dialog
+        exportparts="dialog, header, button"
+        .open=${this._asking}
+        heading=${composer?.deleteDraft ? m.deleteDraftHeading : m.deleteHeading}
+        message=${this._problem ?? (composer?.deleteDraft ? m.deleteDraftMessage : m.deleteMessage)}
+        confirm-label=${m.deleteConfirm}
+        variant="danger"
+        ?busy=${this._deleting}
+        cancel-label=${m.cancel}
+        @str-confirm=${() => void this._delete()}
+        @str-cancel=${() => {
+          this._asking = false;
+        }}
+      ></str-confirm-dialog>
       <str-dialog
         class="raw-dialog"
         exportparts="dialog, header, button"

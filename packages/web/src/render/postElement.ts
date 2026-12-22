@@ -45,7 +45,7 @@ import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart } from './postPagePart';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
-import { renderWarningsDialog } from './postWarnings';
+import { renderPublishNotes, renderWarningsDialog } from './postWarnings';
 
 /** What `<str-post-form>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
@@ -173,6 +173,8 @@ export class StrPostForm extends StrElement {
 
   /** What the values would publish that the NIPs don't define (set by `<str-render>`) */
   @property({ attribute: false }) standardsWarnings: readonly EventStandardsIssue[] = [];
+  /** A line above Publish saying what it will do (`editManifest`); the posts drawn inside show it */
+  @property({ attribute: false }) publishNote?: string;
   @state() _status?: PostStatusDetail;
   @state() _type?: { spec: Spec; post?: NostrPostManifest; output?: ActionOutput };
   @state() _typeError?: string;
@@ -279,6 +281,10 @@ export class StrPostForm extends StrElement {
     if (was('hideEmpty') || was('hideFields')) {
       for (const frame of this._frames()) frame.requestUpdate();
     }
+    const inner = this.shadowRoot?.querySelector('str-render')?.shadowRoot;
+    if (changed.has('publishNote'))
+      for (const post of inner?.querySelectorAll<StrPostForm>('str-post-form') ?? [])
+        post.requestUpdate();
   }
 
   /** The field frames drawn in this post, and in the post page it draws itself */
@@ -432,7 +438,6 @@ export class StrPostForm extends StrElement {
     const status = this._status;
     const busy = this._busy;
     const said = this._said(status);
-    const warnings = this.standardsWarnings;
     const label = this.mode === 'edit' ? this._m.saveChanges : this._m.publish;
     const parts = outbox?.renderSendButton(this, {
       label,
@@ -444,13 +449,7 @@ export class StrPostForm extends StrElement {
       },
     });
     return html`<div class="actions">
-      ${
-        warnings.length > 0
-          ? html`<ul class="str-message str-warning" part="message">
-            ${warnings.map((issue) => html`<li>${this._m.notStandard(issue)}</li>`)}
-          </ul>`
-          : nothing
-      }
+      ${renderPublishNotes(this)}
       ${
         said
           ? html`<p

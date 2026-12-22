@@ -127,9 +127,26 @@ export function showOnlySections(root: ParentNode, ids: readonly string[]): void
  */
 export function sectionInView(root: ParentNode): string | undefined {
   const shown = sectionsOf(root).filter((section) => section.getClientRects().length > 0);
-  const line = (globalThis.innerHeight ?? 0) / 3;
+  const line = readingLine();
   const above = shown.filter((section) => section.getBoundingClientRect().top <= line);
   return (above[above.length - 1] ?? shown[0])?.id;
+}
+
+/** The reading line: a third down the viewport */
+const readingLine = (): number => (globalThis.innerHeight ?? 0) / 3;
+
+/**
+ * Whether the URL may follow the section in view (#691): only while the dashboard (`box`) covers
+ * the reading line, and only over an empty hash or one of its own sections (`own`), so the page's
+ * other anchors and an app's hash routes stay
+ */
+export function anchorFollows(
+  box: { top: number; bottom: number },
+  line: number,
+  hash: string,
+  own: readonly string[]
+): boolean {
+  return box.top <= line && box.bottom >= line && (hash === '' || own.includes(hash));
 }
 
 /** `section` as given: one id, a list, or ids separated by commas or spaces */
@@ -152,7 +169,8 @@ export interface SectionWatch {
 /**
  * Follows the sections drawn in `root` (a `<str-render>`'s): applies `section` after each redraw,
  * opens the anchor the page was opened with and those it moves to, tells the sections and the one
- * in view, and with anchors keeps the URL on it (`history.replaceState`) once the reader moved.
+ * in view, and with anchors keeps the URL on it (`history.replaceState`) once the reader moved,
+ * while the dashboard covers the reading line and the hash is none of the page's own (`anchorFollows`).
  * Returns its stop, and `refresh` for when `section` changed
  */
 export function watchSections(
@@ -172,7 +190,19 @@ export function watchSections(
       last = now;
       watch.changed(sections, inView);
     }
-    if (moved && watch.anchors() && inView && inView !== hashId()) {
+    const box = ((root as Partial<ShadowRoot>).host ?? root) as Element;
+    if (
+      moved &&
+      watch.anchors() &&
+      inView &&
+      inView !== hashId() &&
+      anchorFollows(
+        box.getBoundingClientRect(),
+        readingLine(),
+        hashId(),
+        sectionsOf(root).map((section) => section.id)
+      )
+    ) {
       history.replaceState(history.state, '', `#${encodeURIComponent(inView)}`);
     }
   };

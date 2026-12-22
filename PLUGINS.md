@@ -63,22 +63,24 @@ Each plugin declares what it takes and gives as JSON Schema (#559): a field its 
 The built-in fields declare theirs in their `src/input.ts`.
 In a manifest, a field's options are its element's props, checked against its plugin's contract: `@stufftr/render` builds the catalog of components from the contracts, and the value's schema is the field's `schema` prop ([component props](./MANIFEST.md#component-props)).
 
-A contract has a `version` (a field's, a component's; default 1), raised by a breaking change (ADR-0024): a renamed or narrowed input.
-The change ships a migration of each step, keyed by the element type and the version it migrates from:
+A contract has a `version` (a field's, a component's): a string like the format's and the kit's, `"0.1"` by default, raised only by a breaking change (ADR-0024): a renamed or narrowed input.
+The component keeps its name.
+Until 1.0 the change may ship without a migration (the editor warns about old manifests); otherwise it ships one per step, keyed by the element type and the version it migrates from:
 
 ```ts
 import { registerPropsMigration } from "@stufftr/plugins/propsMigrations";
 
-// StrStars version 2 renamed `showNumber` to `showValue`
+// StrStars 0.2 renamed `showNumber` to `showValue`
 registerPropsMigration("StrStars", {
-  from: 1,
+  from: "0.1",
+  to: "0.2",
   migrate: ({ showNumber, ...rest }) => ({ ...rest, showValue: showNumber }),
 });
 ```
 
-- `migrate` is pure: props written for version `from` in, new props for `from + 1` out.
+- `migrate` is pure: props written for version `from` in, new props for `to` (a later version) out.
 - Manifests record the versions they were written for (`components`, [component versions](./MANIFEST.md#component-versions)); loading runs the steps from there up to the current version before drawing and checking.
-- `propsMigration(type, from)` finds one; `registerPropsMigration` returns the function that removes it.
+- `propsMigration(type, from)` finds one, `migrationChain(type, from, to)` the steps between two versions; `registerPropsMigration` returns the function that removes it.
   None is registered yet.
 
 ## Creating a field plugin
@@ -691,7 +693,7 @@ registerComponent({
 - `scope`: `post` or `dashboard` for a component with its own state (`StrPost`, `StrDashboard`).
 - `viewOnly`: it shows posts and has no part in composing one (a feed, an agenda): drawn as nothing in compose mode.
 - `takesMode`: it gets the mode it's drawn in as `mode` (`compose`, `edit`, `view`), as a post does: `StrDisclosure` shows its content open in view mode.
-- `version`: its contract's version, default 1; a breaking change raises it and registers a migration ([contracts](#contracts)).
+- `version`: its contract's version, default `"0.1"`; a breaking change raises it and registers a migration ([contracts](#contracts)).
 - A component takes an unset input back to what the element had.
   Let it load its own data.
 - `getComponent`, `loadComponent`, `listComponents`, `onComponentsChange(listener)` read the registry.

@@ -677,6 +677,9 @@ importers:
       '@stufftr/ui':
         specifier: workspace:*
         version: link:../ui
+      applesauce-core:
+        specifier: 7.1.3
+        version: 7.1.3(nostr-wasm@0.1.0)(typescript@7.0.2)
       lit:
         specifier: ^3.3.3
         version: 3.3.3

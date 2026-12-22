@@ -70,6 +70,21 @@ describe('StrPost’s card in view mode (#698, Q14)', () => {
     unregister();
   });
 
+  it('says the post was deleted once its author deleted it from the menu (Q40.4 on #560)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, card } = await shown({ event: review });
+    card.shadowRoot
+      ?.querySelector('str-post-menu')
+      ?.dispatchEvent(new CustomEvent('str-post-deleted', { bubbles: true, composed: true }));
+    await card.updateComplete;
+    expect(card.shadowRoot?.querySelector('[part="card"]')).toBeNull();
+    expect(card.shadowRoot?.querySelector('[part="deleted"]')?.textContent).toBe(
+      'You deleted this post.'
+    );
+    el.remove();
+    unregister();
+  });
+
   it('shows the author’s update comments applied, others’ as suggestions until accepted', async () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     const theirs = comment(other, 2, 30);

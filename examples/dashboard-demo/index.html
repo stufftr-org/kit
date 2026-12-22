@@ -12,7 +12,7 @@
     <h1>Dashboards and themes</h1>
     <p class="str-hint">Everything here is data: pages, forms and themes as JSON. Nothing on this page is published.</p>
     <nav aria-label="Sections">
-      <a href="#scene">Dashboard</a>
+      <a href="#scene-page">Dashboard</a>
       <a href="#editor">Editor</a>
       <a href="#components">Components</a>
       <a href="#theme">Theme</a>
@@ -21,7 +21,7 @@
   </header>
 
   <main>
-    <section id="scene" aria-labelledby="scene-title">
+    <section id="scene-page" aria-labelledby="scene-title">
       <h2 id="scene-title">1. A scene dashboard</h2>
       <p>The topics go into the dashboard's <code>state</code>; the agenda and the feed are bound to it. The feed's authors are the people on a public list on Nostr. Clear a topic to see both change.</p>
       <div class="beside">
@@ -101,14 +101,39 @@
           <div class="str-card str-elevated stack">
             <div class="row">
               <button type="button" class="str-button str-filled">Filled</button>
+              <button type="button" class="str-button str-tonal">Tonal</button>
               <button type="button" class="str-button">Outlined</button>
-              <span class="str-chip">Chip</span>
-              <span class="str-badge str-primary">Badge</span>
+              <button type="button" class="str-button str-text">Text</button>
+              <button type="button" class="str-button str-text str-danger">Delete</button>
             </div>
+            <label class="str-field">
+              <span class="str-label str-required">Text field</span>
+              <input class="str-input" placeholder="Placeholder" />
+              <span class="str-hint">A hint below the field</span>
+            </label>
+            <div class="row">
+              <span class="str-chip">Chip</span>
+              <span class="str-chip str-selected">Selected</span>
+              <span class="str-badge str-primary">Badge</span>
+              <span class="str-badge str-success">Success</span>
+              <span class="str-badge str-warning">Warning</span>
+              <span class="str-badge str-error">Error</span>
+              <span class="str-badge str-info">Info</span>
+            </div>
+            <p class="str-message str-info">An info message</p>
             <p class="str-message str-error">Errors keep their colour in every theme.</p>
             <str-combo id="combo-theme" label="Genre" single></str-combo>
           </div>
           <str-post-form id="sample-post" mode="view"></str-post-form>
+        </div>
+      </div>
+      <h3>What no theme carries</h3>
+      <p>A full override of the components' styles (<code>registerStyles</code>), and components with no styles at all (<code>unstyled</code>), for a page with a design system of its own.</p>
+      <div class="stack">
+        <textarea id="style-override" class="str-input" rows="3" aria-label="CSS added to every component"></textarea>
+        <div class="str-toolbar">
+          <button id="try-override" type="button" class="str-button str-text str-small">Try the example</button>
+          <label class="str-checkbox"><input id="unstyled" type="checkbox" /> Unstyled components</label>
         </div>
       </div>
     </section>

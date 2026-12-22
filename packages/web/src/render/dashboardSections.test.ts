@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
-import { pageSections, revealSection, sectionList, showOnlySections } from './dashboardSections';
+import {
+  anchorFollows,
+  pageSections,
+  revealSection,
+  sectionList,
+  showOnlySections,
+  watchSections,
+} from './dashboardSections';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -58,5 +65,53 @@ describe('dashboard sections (#696, Q35)', () => {
     expect(sectionList('scene, month')).toEqual(['scene', 'month']);
     expect(sectionList(['a', 1])).toEqual(['a']);
     expect(sectionList(undefined)).toEqual([]);
+  });
+
+  it('follows the section in view only over the dashboard and over its own anchors (#691)', () => {
+    const box = { top: -500, bottom: 900 };
+    expect(anchorFollows(box, 300, '', ['scene'])).toBe(true);
+    expect(anchorFollows(box, 300, 'scene', ['scene'])).toBe(true);
+    // The page's own anchor, an app's hash route
+    expect(anchorFollows(box, 300, 'editor', ['scene'])).toBe(false);
+    expect(anchorFollows(box, 300, '/settings', ['scene'])).toBe(false);
+    // Scrolled away: above the line, or still below it
+    expect(anchorFollows({ top: -900, bottom: -100 }, 300, '', ['scene'])).toBe(false);
+    expect(anchorFollows({ top: 600, bottom: 1600 }, 300, '', ['scene'])).toBe(false);
+  });
+
+  it('leaves a page anchor below the dashboard, and a hash route, when the reader scrolls', async () => {
+    const root = page();
+    // The dashboard scrolled away above the reading line; its sections are laid out
+    const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
+    root.getBoundingClientRect = () => rect(-900, -100);
+    for (const section of root.querySelectorAll('str-section')) {
+      section.getBoundingClientRect = () => rect(-900, -100);
+      section.getClientRects = () => [rect(-900, -100)] as unknown as DOMRectList;
+    }
+    const frame = () => new Promise((resolve) => setTimeout(resolve, 50));
+    for (const hash of ['#editor', '#/settings']) {
+      history.replaceState(null, '', hash);
+      const watching = watchSections(root, {
+        sections: () => [],
+        anchors: () => true,
+        changed: () => {},
+      });
+      document.dispatchEvent(new Event('scroll'));
+      await frame();
+      expect(location.hash).toBe(hash);
+      watching.stop();
+    }
+    // Over the dashboard with no hash, it follows
+    history.replaceState(null, '', location.pathname);
+    root.getBoundingClientRect = () => rect(-500, 900);
+    const watching = watchSections(root, {
+      sections: () => [],
+      anchors: () => true,
+      changed: () => {},
+    });
+    document.dispatchEvent(new Event('scroll'));
+    await frame();
+    expect(location.hash).toBe('#month');
+    watching.stop();
   });
 });

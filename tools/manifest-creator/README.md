@@ -17,9 +17,9 @@ A visual tool for creating and testing stufftr manifests.
 - 📚 Example manifests (`lib/manifests/*.json`: posts, reviews, beer/brewery/venue wiki entities, saving places to lists)
 - 🧾 Wiki entity manifests: `wikiConfig` on `StrPost`, and the entity type of picker fields (`entityManifest`) and of venue fields' wiki page (`wikiEntity`)
 - 🔎 Wiki panel for entity manifests: find an entity, view it, edit it (from the newest or any older version) and publish it with your signer (or into the test log in test mode), browse its versions and find its reviews
-- 🌗 Light, dark or the system's theme (the header's `<str-theme-editor mode="compact">`; Customize opens the full editor), for the page and every component in it, kept in this browser; the Theme panel edits the same theme
+- 🌗 Light, dark or the system's theme (the header's `<str-theme-editor mode="compact">`; Customize opens the full editor), for the page and every component in it, kept in this browser
+- 🌐 Published post types and pages (Mine, Everyone's): a feed of their kind-30078 events, each as its name, description, version and author (`MANIFEST_LISTING` of `@stufftr/render`); Edit opens one in the editor, which says above Publish whether it publishes a new post type or replaces yours; Delete is in each one's ⋯ menu
 - 🔗 Embed panel: the post type as a snippet for any website, or as a page to share
-- 🖌️ Theme and styling panel: try the customization of `@stufftr/ui` live on the previews: a theme in `<str-theme-editor>` (design system, light or dark, colors, font, roundness, …, and `::part()` styles in its JSON; copy it as JSON or CSS), `registerStyles` overrides and unstyled components, and see every shared primitive in light and dark
 - 🗂️ Lists on an event's page: `StrFeed`, `StrGallery`, `StrAgenda`, `StrEntities` and `StrAggregate` elements after the fields, e.g. its reviews, photos and videos, gigs, or wiki entities of another type in a role, each with an optional "Add" button
 
 ## Usage
@@ -83,8 +83,8 @@ A manifest is an envelope around a json-render spec ([MANIFEST.md](../../MANIFES
 2. **Add fields**: add a child to `StrPost` and pick its component (`StrText`, `StrStars`, `StrVenue`, …).
 3. **Set its props** in the form: its label, where it is stored (`mapTo`), its value's `schema`, `required`, and the component's own options.
 4. **Check** the issues and the preview, then publish the manifest (kind 30078) with your signer.
-   Publishing (and the event preview) records the versions of the components it uses above version 1 in the envelope's `components` (`recordComponentVersions` of `@stufftr/render`, ADR-0024); with only version-1 components the manifest is published as written.
-   A manifest opened (an example, one from Nostr) that records an older version of a component it uses than the app's is warned about in the editor, with "Migrate" where the component registered a migration; while those elements are unchanged, both the editor's Publish and the Nostr panel's ask first (Q32 on #698, ADR-0024; the panel's text in `lib/creatorMessages.ts`).
+   Publishing (and the event preview) records the versions of the components it uses above `"0.1"` in the envelope's `components` (`recordComponentVersions` of `@stufftr/render`, ADR-0024); with only unchanged components the manifest is published as written.
+   A manifest opened (an example, one from Nostr) that records an older version of a component it uses than the app's is warned about in the editor, with "Migrate" where the component registered a migration; while those elements are unchanged, Publish asks first (Q32 on #698, ADR-0024).
 
 A post type in the format:
 

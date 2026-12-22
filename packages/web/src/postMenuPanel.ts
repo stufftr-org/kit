@@ -36,6 +36,8 @@ export interface MenuItemsOptions {
   json?: { readonly on: boolean; toggle: () => void };
   /** A composer's "Event to publish": opens its unsigned events (#560) */
   onUnsigned?: () => void;
+  /** The reader's own post, or a composer's open draft: asks, then deletes it (Q40.4 on #560) */
+  onDelete?: { label: string; run: () => void };
 }
 
 export const renderMenuItems = ({
@@ -50,6 +52,7 @@ export const renderMenuItems = ({
   counts,
   json,
   onUnsigned,
+  onDelete,
 }: MenuItemsOptions): TemplateResult => {
   const item = (target: CopyTarget, label: string) => html`<button
     type="button"
@@ -105,7 +108,19 @@ export const renderMenuItems = ({
       ) => html`<button type="button" class="str-menu-item" role="menuitem" @click=${() => onItem(i)}>
         ${counts[i.id] ? `${i.label} (${counts[i.id]})` : i.label}
       </button>`
-    )}`;
+    )}${
+      onDelete
+        ? html`<button
+            type="button"
+            class="str-menu-item str-danger"
+            role="menuitem"
+            part="delete"
+            @click=${onDelete.run}
+          >
+            ${onDelete.label}
+          </button>`
+        : nothing
+    }`;
 };
 
 /** The raw-data panel: who, what, where it was found, every tag, the JSON and the signature */

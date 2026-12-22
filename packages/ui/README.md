@@ -17,7 +17,7 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/lightbox` | `<str-lightbox>`: photos and videos large, one at a time, with previous and next. |
 | `@stufftr/ui/web/event-data` | `<str-event-data>`: an event's data: `.facts` (`{ label, value, code?, copy? }`), `.tags`, `.json`, `.signature`. |
 | `@stufftr/ui/web/button` | `<str-button>`: the button primitive as an element, for components drawn from data (a manifest's `StrButton`). |
-| `@stufftr/ui/web/copy` | `<str-copy>`: a button that copies text and says so (`variant`: `outlined`, `filled`, `tonal`, `text`); `copyText(text)`. |
+| `@stufftr/ui/web/copy` | `<str-copy>`: a button that copies text and says so (`variant`: `outlined`, `filled`, `tonal`, `text`; `size`); `copyText(text)`. |
 | `@stufftr/ui/web/dialog-button` | `<str-dialog-button>`: a button that opens its children in a dialog. |
 | `@stufftr/ui/web/menu-button` | `<str-menu-button>`: a ⋯ button that opens a menu of its children; fires `str-open` when it opens; an item whose click calls `preventDefault()` keeps it open. |
 | `@stufftr/ui/web/split-button` | `<str-split-button>`: one action with its options in ▾ (a `<str-menu-button>` of its `menu` slot); fires `str-press`. |
@@ -416,7 +416,7 @@ html`<str-copy .text=${address}></str-copy>`;
 ```
 
 - `text`: what it copies; `label`: the button's text instead of "Copy".
-- `variant`: the button's look (`outlined` default, `filled`, `tonal`, `text`).
+- `variant`: the button's look (`outlined` default, `filled`, `tonal`, `text`); `size`: `small` (default) or `medium`, beside buttons of the normal size.
 - Says "Copied" (or "Couldn't copy" when the browser refuses) for a moment; fires `str-copied` with `{ ok }`.
   `copyText(text)` copies without the button (`Promise<boolean>`); it is the main entry's too (`import { copyText } from '@stufftr/ui'`), for code without Lit.
 - Part: `button`.

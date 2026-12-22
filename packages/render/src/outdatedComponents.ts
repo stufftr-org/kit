@@ -3,7 +3,7 @@
  * components (ADR-0024, Q32 on #698). Publishing stamps the current versions
  * (`recordComponentVersions`), so the author is told first:
  *
- * - `outdatedComponents`: the types a manifest uses whose recorded version (absent: 1) is older
+ * - `outdatedComponents`: the types a manifest uses whose recorded version (absent: `"0.1"`) is older
  *   than the app's, when it is opened;
  * - `unchangedOutdated`: those still outdated and whose elements' props the author hasn't changed
  *   since it was opened, before publishing (the new stamp then is a conscious choice);
@@ -16,8 +16,13 @@
 
 import { isObject, sameValue } from '@stufftr/core/helpers/json';
 import type { Result } from '@stufftr/core/helpers/result';
-import type { Envelope } from '@stufftr/manifest/envelope';
-import { propsMigration } from '@stufftr/plugins/propsMigrations';
+import {
+  type ComponentVersion,
+  compareComponentVersions,
+  type Envelope,
+  FIRST_COMPONENT_VERSION,
+} from '@stufftr/manifest/envelope';
+import { migrationChain } from '@stufftr/plugins/propsMigrations';
 import {
   migrateProps,
   recordedVersions,
@@ -30,14 +35,14 @@ import {
 /** A type the manifest records an older version of than the app's */
 export interface OutdatedComponent {
   type: string;
-  /** The version the manifest was written for (absent: 1) */
-  recorded: number;
+  /** The version the manifest was written for (absent: `"0.1"`) */
+  recorded: ComponentVersion;
   /** The app's version */
-  current: number;
+  current: ComponentVersion;
 }
 
 /**
- * The types the manifest's json-render bodies use whose recorded version (absent: 1) is older
+ * The types the manifest's json-render bodies use whose recorded version (absent: `"0.1"`) is older
  * than the app's (`versionOf`, e.g. `catalogVersions(registeredCatalog())`), by type; types the app
  * has no contract for are left out
  */
@@ -45,8 +50,10 @@ export function outdatedComponents(manifest: unknown, versionOf: VersionOf): Out
   const recorded = recordedVersions(manifest);
   return usedTypes(manifest).flatMap((type) => {
     const current = versionOf(type);
-    const from = recorded[type] ?? 1;
-    return current !== undefined && from < current ? [{ type, recorded: from, current }] : [];
+    const from = recorded[type] ?? FIRST_COMPONENT_VERSION;
+    return current !== undefined && compareComponentVersions(from, current) < 0
+      ? [{ type, recorded: from, current }]
+      : [];
   });
 }
 
@@ -75,8 +82,10 @@ export function unchangedOutdated(
 
 /** Whether registered migrations lead `type`'s props from `recorded` to `current`, step by step */
 export function canMigrateComponent({ type, recorded, current }: OutdatedComponent): boolean {
-  for (let at = recorded; at < current; at++) if (!propsMigration(type, at)) return false;
-  return recorded < current;
+  return (
+    compareComponentVersions(recorded, current) < 0 &&
+    migrationChain(type, recorded, current).problem === undefined
+  );
 }
 
 /**

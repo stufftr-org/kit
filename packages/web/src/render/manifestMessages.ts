@@ -19,11 +19,15 @@ export interface ManifestMessages {
   signIn: string;
   failed: string;
   /** A component changed since the manifest was written (ADR-0024, Q32 on #698) */
-  outdated: (type: string, recorded: number, current: number) => string;
+  outdated: (type: string, recorded: string, current: string) => string;
   /** The button that applies its registered migration */
-  migrate: (type: string, recorded: number, current: number) => string;
+  migrate: (type: string, recorded: string, current: string) => string;
   /** The migration couldn't be applied; its problem follows */
   migrateFailed: (problem: string) => string;
+  /** Above Publish (Q40.6 on #560): no post type of the user's has this id yet */
+  publishesNew: string;
+  /** Above Publish: the user's post type with this id (`name`) is replaced */
+  replaces: (name: string) => string;
 }
 
 /** A sentence: capitalized, with a full stop */
@@ -99,4 +103,6 @@ export const DEFAULT_MANIFEST_MESSAGES: ManifestMessages = {
     `${type} has changed since this manifest was written (version ${recorded} → ${current}): check and test it before publishing.`,
   migrate: (type, recorded, current) => `Migrate ${type} (${recorded} → ${current})`,
   migrateFailed: (problem) => `The migration couldn’t be applied: ${problem}`,
+  publishesNew: 'Publishes a new post type',
+  replaces: (name) => `Replaces your post type “${name}”`,
 };

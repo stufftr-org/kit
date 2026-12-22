@@ -20,5 +20,7 @@ export const specInput: JsonSchema = {
      * manifest, so the body is checked with the manifest's other keys
      */
     keys: { type: 'object', additionalProperties: { type: 'string' } },
+    /** Where a post type placed inline is published as its own (#701; default: the user's relays) */
+    relays: { type: 'array', items: { type: 'string' } },
   },
 };
