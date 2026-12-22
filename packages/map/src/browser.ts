@@ -1,0 +1,17 @@
+/**
+ * @stufftr/map/browser - A map in the browser without a UI framework: Leaflet with vector or image
+ * tiles, the user's position and settings. `/web` and `/react` are built on it.
+ */
+
+export { followDark } from './browser/followDark';
+export type { MapOptions } from './browser/leafletMap';
+export { locateUser } from './browser/locate';
+export { ensureMapStyles, mapCss } from './browser/mapCss';
+export { type MountedMap, mountMap } from './browser/mountMap';
+export { mountPlaceReviews } from './browser/placeReviews';
+export {
+  currentMapSettings,
+  keepMapSettingsIn,
+  loadMapSettings,
+  saveMapSettings,
+} from './browser/userSettings';

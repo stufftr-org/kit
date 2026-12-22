@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>stufftr maps</title>
+  <link rel="stylesheet" href="../../ui.css" />
+  <link rel="stylesheet" href="./demo.css" />
+</head>
+<body class="str-app">
+  <header>
+    <h1>Maps</h1>
+    <p class="str-hint">Places from Nostr, OpenStreetMap and a list of your own on one map. Nothing on this page is published.</p>
+    <button id="theme" class="str-button str-small" type="button">Dark</button>
+  </header>
+
+  <main>
+    <section aria-labelledby="places-title">
+      <h2 id="places-title">1. Places from several sources</h2>
+      <p>Reviews on Nostr, OpenStreetMap places that take Bitcoin, and a JSON list. A place several of them know is one pin. Move the map to load its area; the address of this page follows it, so you can share it.</p>
+      <div class="beside">
+        <str-map id="places" reviews wiki>
+        </str-map>
+        <div>
+          <p class="str-label">In view: <span id="count"></span></p>
+          <ul id="list"></ul>
+        </div>
+      </div>
+      <p class="str-label">Last event</p>
+      <pre id="event" class="str-code"></pre>
+    </section>
+
+    <section aria-labelledby="pick-title">
+      <h2 id="pick-title">2. Choosing a point</h2>
+      <p>Press on the map, search, or use your position. Venue and location fields use this map.</p>
+      <str-map id="picker" mode="pick"></str-map>
+      <pre id="point" class="str-code">No point yet</pre>
+    </section>
+
+    <section aria-labelledby="settings-title">
+      <h2 id="settings-title">3. The user's own servers</h2>
+      <p>Kept in this browser and used by both maps above.</p>
+      <str-map-settings></str-map-settings>
+    </section>
+  </main>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@
 
 import { getManifest, type ManifestReference } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { metresBetween, placeNameKey } from '@stufftr/map';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import {
   type EntityTypeAffixes,
@@ -189,25 +190,8 @@ export function entitySyncAction(
     : { kind: 'none', base };
 }
 
-/** A venue name compared loosely: case, accents, spaces and punctuation ignored */
-export const venueNameKey = (name: string): string =>
-  name
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, '');
-
 /** How close (m) a venue page must be to count as the same place by its name */
 export const SAME_VENUE_METERS = 300;
-
-/** Distance in meters between two points (haversine) */
-const metersBetween = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
-  const rad = Math.PI / 180;
-  const h =
-    Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
-    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lon - a.lon) * rad) / 2) ** 2;
-  return 2 * 6371000 * Math.asin(Math.sqrt(h));
-};
 
 /**
  * Whether a venue page is this venue's though its IDs differ (picked from another source, e.g.
@@ -216,15 +200,16 @@ const metersBetween = (a: { lat: number; lon: number }, b: { lat: number; lon: n
  */
 export function isSameVenueByName(event: WikiEvent, venue: VenueData): boolean {
   // The venue's name is its label's first part ("Speakerbox, 1000/39 Soi Sukhumvit 55, …")
-  const key = venueNameKey(venue.name?.split(',')[0] ?? '');
+  const key = placeNameKey(venue.name?.split(',')[0] ?? '');
   const title = event.tags.find((t) => t[0] === 'title')?.[1] ?? '';
   const isHub = event.tags.some((t) => t[0] === 'i' && /^(osm|gplace|gcid|geo):/.test(t[1] ?? ''));
   const geohash = event.tags
     .filter((t) => t[0] === 'g' && t[1])
     .reduce((longest, t) => ((t[1] ?? '').length > longest.length ? (t[1] ?? '') : longest), '');
   if (!key || !isHub || !geohash || !venue.geohash) return false;
-  if (venueNameKey(title.replace(/\s*\([^)]*\)\s*$/, '')) !== key) return false;
-  return metersBetween(decodeGeohash(geohash), venue) <= SAME_VENUE_METERS;
+  if (placeNameKey(title.replace(/\s*\([^)]*\)\s*$/, '')) !== key) return false;
+  const at = decodeGeohash(geohash);
+  return metresBetween(at.lat, at.lon, venue.lat, venue.lon) <= SAME_VENUE_METERS;
 }
 
 /** Details that could tell this venue apart from another with the same name and city */

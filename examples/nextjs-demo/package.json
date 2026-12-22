@@ -10,7 +10,9 @@
   "dependencies": {
     "@stufftr/chat": "workspace:*",
     "@stufftr/chat-marmot": "workspace:*",
+    "@stufftr/map": "workspace:*",
     "@stufftr/react": "workspace:*",
+    "@stufftr/ui": "workspace:*",
     "@stufftr/web": "workspace:*",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

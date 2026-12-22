@@ -1,7 +1,7 @@
 {
   "name": "@stufftr/plugin-geo",
   "version": "0.1.0",
-  "description": "Geographic location plugin for stufftr (Leaflet/OSM map selector)",
+  "description": "Geographic location plugin for stufftr: a point chosen on a map",
   "type": "module",
   "exports": {
     ".": {
@@ -30,20 +30,18 @@
     "plugin",
     "geo",
     "location",
-    "map",
-    "leaflet"
+    "map"
   ],
   "author": "",
   "license": "MIT",
   "dependencies": {
     "@stufftr/core": "workspace:*",
+    "@stufftr/map": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",
-    "leaflet": "^1.9.4",
     "lit": "^3.3.3"
   },
   "devDependencies": {
-    "@types/leaflet": "^1.9.22",
     "typescript": "^7.0.2"
   }
 }

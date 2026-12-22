@@ -14,12 +14,12 @@
  */
 
 import { allowsSeveral, isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { type GooglePlace, nominatimLookup } from '@stufftr/map';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import {
-  lookupNominatimByOsmId,
   type NominatimResult,
   nominatimToVenue,
   searchNominatim,
@@ -30,7 +30,7 @@ import {
 // Ensure the geo input web component is registered
 import '@stufftr/plugin-geo/web';
 import { type GoogleMapsLink, parseGoogleMapsUrl } from '../googleLink';
-import { type GooglePlace, lookUpShortLink, placeLink } from '../googlePlaces';
+import { lookUpShortLink, placeLink } from '../googlePlaces';
 import { googleLinkFocus, searchGoogleLink, venueAtPoint } from '../googleSearch';
 import { type VenueLevel, venueLevels } from '../levels';
 import { loadVenueFromPage, needsPage } from '../venuePage';
@@ -103,7 +103,7 @@ export class StrVenueInput extends StrElement {
     this.resolutionError = null;
 
     try {
-      const result = await lookupNominatimByOsmId(osmType, osmId);
+      const result = await nominatimLookup(osmType, osmId);
       if (!result) {
         throw new Error(`OSM ${osmType}:${osmId} not found`);
       }

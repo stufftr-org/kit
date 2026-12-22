@@ -40,6 +40,7 @@
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
+    "@stufftr/map": "workspace:*",
     "@stufftr/plugin-geo": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*",

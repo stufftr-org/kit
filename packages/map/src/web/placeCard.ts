@@ -1,0 +1,166 @@
+/**
+ * <str-map-place>: a place's card (`.item`, a `MapItem`): what is known of it, its links (its
+ * website, OpenStreetMap, Google Maps with its id), its wiki page (`.page`), Google's card when
+ * there is a key, and the Nostr posts about it when the app has a feed. On <str-map> already.
+ *
+ * Fires `str-map-wiki`, `str-map-review` (with `reviews`) and `str-map-place-close`. Slots:
+ * `actions` (more buttons), `reviews` (instead of the feed). Parts: `header`, `button`, `link`.
+ */
+
+import { icon, StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/copy';
+import { html, nothing, unsafeCSS } from 'lit';
+import { customElement, property, query, state } from 'lit/decorators.js';
+import { mapCss } from '../browser/mapCss';
+import { mountPlaceReviews } from '../browser/placeReviews';
+import { onMapConfigChange } from '../mapConfig';
+import { type MapItem, placeIds } from '../mapItem';
+import { DEFAULT_MAP_MESSAGES, type MapMessages } from '../mapMessages';
+import { type PlaceDetails, placeDetails } from '../placeDetails';
+import { mapEvent } from './mapEvents';
+
+@customElement('str-map-place')
+export class StrMapPlace extends StrElement {
+  static override styles = [...strStyles, unsafeCSS(mapCss)];
+
+  @property({ attribute: false }) item?: MapItem;
+  /** Its wiki page's address, `null` when it has none; unset: not looked for */
+  @property({ attribute: false }) page?: string | null;
+  /** Shows "Add a review" and the posts about the place */
+  @property({ type: Boolean }) reviews = false;
+  /** Shows Close */
+  @property({ type: Boolean }) closable = false;
+  @property({ attribute: false }) relays?: readonly string[];
+  @property({ attribute: false }) messages?: Partial<MapMessages>;
+
+  @state() _cardOpen = false;
+  @state() _hasFeed = false;
+  @query('.feed') _feed?: HTMLElement;
+  /** The ids the feed shows */
+  _feedFor = '';
+  _stop?: () => void;
+
+  get _m(): MapMessages {
+    return { ...DEFAULT_MAP_MESSAGES, ...this.messages };
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._stop = onMapConfigChange(() => this.requestUpdate());
+  }
+
+  override disconnectedCallback(): void {
+    this._stop?.();
+    super.disconnectedCallback();
+  }
+
+  override willUpdate(changed: Map<string, unknown>): void {
+    const old = changed.get('item') as MapItem | undefined;
+    if (changed.has('item') && old?.id !== this.item?.id) this._cardOpen = false;
+  }
+
+  override updated(): void {
+    const ids = this.reviews && this.item ? placeIds(this.item).join() : '';
+    if (ids === this._feedFor || !this._feed) return;
+    this._feedFor = ids;
+    this._hasFeed = false;
+    this._feed.replaceChildren();
+    if (!ids || !this.item) return;
+    const holder = document.createElement('div');
+    this._feed.append(holder);
+    void mountPlaceReviews(holder, this.item, this.relays).then((shown) => {
+      if (this._feedFor === ids) this._hasFeed = shown;
+    });
+  }
+
+  _renderGoogle({ googleId, googleCard }: PlaceDetails) {
+    const m = this._m;
+    return html`${
+      googleId
+        ? html`<p class="muted">${m.googlePlaceId}: <code>${googleId}</code>
+            <str-copy variant="text" .text=${googleId}></str-copy></p>`
+        : nothing
+    }${
+      googleCard
+        ? html`<details
+            ?open=${this._cardOpen}
+            @toggle=${(e: Event) => {
+              this._cardOpen = (e.target as HTMLDetailsElement).open;
+            }}
+          >
+            <summary>${m.googleCard}</summary>
+            ${
+              this._cardOpen
+                ? html`<iframe src=${googleCard} title=${m.googleCard} loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`
+                : nothing
+            }
+          </details>`
+        : nothing
+    }`;
+  }
+
+  _renderActions(item: MapItem) {
+    const m = this._m;
+    const { page } = this;
+    return html`<div class="links">
+      ${
+        this.reviews
+          ? html`<button class="str-button str-filled str-small" part="button primary"
+              @click=${() => this.dispatchEvent(mapEvent('str-map-review', { item }))}>${m.addReview}</button>`
+          : nothing
+      }
+      ${
+        page === undefined
+          ? nothing
+          : html`<button class="str-button str-small" part="button"
+              @click=${() => this.dispatchEvent(mapEvent('str-map-wiki', { item, page }))}>${page ? m.wikiPage : m.addWikiPage}</button>`
+      }
+      <slot name="actions"></slot>
+    </div>`;
+  }
+
+  override render() {
+    const { item } = this;
+    if (!item) return nothing;
+    const m = this._m;
+    const details = placeDetails(item, m);
+    return html`<article class="str-place">
+      <header part="header">
+        <h2>${item.name}</h2>
+        ${
+          this.closable
+            ? html`<button class="str-icon-button" part="button" aria-label=${m.close} title=${m.close}
+                @click=${() => this.dispatchEvent(new CustomEvent('str-map-place-close'))}>${icon('close')}</button>`
+            : nothing
+        }
+      </header>
+      ${details.photo ? html`<img src=${details.photo} alt=${item.name} loading="lazy" referrerpolicy="no-referrer" />` : nothing}
+      ${details.summary ? html`<p class="muted">${details.summary}</p>` : nothing}
+      ${item.address ? html`<p>${item.address}</p>` : nothing}
+      ${item.description ? html`<p>${item.description}</p>` : nothing}
+      ${details.hours ? html`<p>${m.hours}: ${details.hours}</p>` : nothing}
+      ${details.googleOnly ? html`<p class="str-message str-info">${m.googleOnly}</p>` : nothing}
+      <div class="links">
+        ${details.links.map(
+          ({ id, label, href }) =>
+            html`<a class="str-chip" part="link" data-link=${id} href=${href}
+              target=${id === 'phone' ? nothing : '_blank'} rel="noopener noreferrer">${label}</a>`
+        )}
+      </div>
+      ${this._renderGoogle(details)} ${this._renderActions(item)}
+      ${
+        this.reviews
+          ? html`<section ?hidden=${!this._hasFeed}><h3>${m.reviews}</h3></section>
+              <slot name="reviews"><div class="feed"></div></slot>`
+          : nothing
+      }
+    </article>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-map-place': StrMapPlace;
+  }
+}

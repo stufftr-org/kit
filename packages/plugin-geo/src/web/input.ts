@@ -1,44 +1,33 @@
 /**
  * @stufftr/plugin-geo - <str-geo-input>
  *
- * Interactive map-based location picker using Leaflet (OpenStreetMap).
- * Features:
- *   - Click on map to place/move marker
- *   - Search box with Nominatim geocoding
- *   - Geohash + lat/lon display that syncs with the map
- *   - "Use my location" button on the map (Geolocation API)
+ * A point chosen on a map (<str-map mode="pick">, of @stufftr/map): pressed on the map, found by
+ * its search, the user's position, or typed as latitude and longitude.
  *
  * Accepts .value (geohash string | null) and .field (PostField).
  * Dispatches 'str-value-changed' with { detail: { value: geohash_string, label? } }: `label` is the
  * name of a place picked from the search.
  */
 
+import type { MapMessages, MapView } from '@stufftr/map';
+import type { MapEventDetails, StrMap } from '@stufftr/map/web';
+import '@stufftr/map/web';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import '@stufftr/ui/web/search-list';
-import type { SearchListPick } from '@stufftr/ui/web/search-list';
-import L from 'leaflet';
 import { html, nothing } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
 import { decodeGeohash, encodeGeohash, type GeoCoordinates, type GeoPluginConfig } from '../core';
 import { DEFAULT_GEO_MESSAGES, type GeoMessages } from './geoMessages';
 import { geoInputStyles } from './inputStyles';
 
-// Fix Leaflet default marker icons (broken by bundlers)
-delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+/** The zoom at which a chosen point is shown, at least */
+const POINT_ZOOM = 13;
+/** Looking at a place to set (`focusPoint`): its street */
+const FOCUS_ZOOM = 18;
+/** Without a value or focus */
+const START = { lat: 48.8566, lon: 2.3522, zoom: 3 };
 
-interface NominatimResult {
-  lat: string;
-  lon: string;
-  display_name: string;
-  /** The place's own name, when it has one */
-  name?: string;
-}
+const round = (degrees: number): number => Math.round(degrees * 100000) / 100000;
 
 @customElement('str-geo-input')
 export class StrGeoInput extends StrElement {
@@ -64,22 +53,19 @@ export class StrGeoInput extends StrElement {
 
   @property({ attribute: false }) messages: Partial<GeoMessages> = {};
 
-  @state() private locateError = '';
-
   private get m(): GeoMessages {
     return { ...DEFAULT_GEO_MESSAGES, ...this.messages };
   }
 
-  /** Decoded coordinates for internal map display */
+  /** The map's texts this field has its own for */
+  get _mapMessages(): Partial<MapMessages> {
+    const { searchPlaceholder, search, searching, locate, locateFailed } = this.m;
+    return { searchPlaceholder, search, searching, locate, locateFailed };
+  }
+
+  /** The value's point, as precise as it was set */
   @state() private coords: GeoCoordinates | null = null;
-
-  @state() private searchQuery = '';
-  @state() private searching = false;
-  @state() private searchResults: NominatimResult[] = [];
-
-  private map?: L.Map;
-  private marker?: L.Marker;
-  private _mapInitialized = false;
+  @query('str-map') _map?: StrMap;
 
   private get config(): GeoPluginConfig {
     return (this.field?.input as GeoPluginConfig) || {};
@@ -89,249 +75,68 @@ export class StrGeoInput extends StrElement {
     return this.config.precision ?? 6;
   }
 
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    if (this.map) {
-      this.map.remove();
-      this.map = undefined;
-      this.marker = undefined;
-      this._mapInitialized = false;
-    }
+  /** What the map shows before the user moves it */
+  _start: MapView = START;
+
+  override willUpdate(changed: Map<string, unknown>): void {
+    if (!changed.has('value') && !changed.has('focusPoint')) return;
+    const had = this.coords;
+    // Our own value: its point is known more precisely than the geohash says
+    const own = had && encodeGeohash(had.lat, had.lon, this.precision) === this.value;
+    if (changed.has('value') && !own) this.coords = this.value ? decodeGeohash(this.value) : null;
+    const look = this._lookAt(had);
+    if (!look) return;
+    if (this._map) this._map.state.goTo(look);
+    else this._start = look;
   }
 
-  protected updated(changed: Map<PropertyKey, unknown>) {
-    super.updated(changed);
-    // Initialize map after first render
-    if (!this._mapInitialized) {
-      this.initMap();
-    }
-    if (changed.has('focusPoint') && this.map && this.focusPoint && !this.value) {
-      const { lat, lon } = decodeGeohash(this.focusPoint);
-      this.map.setView([lat, lon], 18);
-    }
-    // If value changed externally, decode and update marker; the first one (e.g. an edited
-    // event's place, set after the map was made) also moves the map there
-    if (changed.has('value') && this.map && this.value) {
-      this.coords = decodeGeohash(this.value);
-      this.updateMarker(this.coords.lat, this.coords.lon, !this.marker);
-    }
-  }
-
-  private initMap() {
-    const mapEl = this.shadowRoot?.querySelector('.map-inner') as HTMLElement | null;
-    if (!mapEl) return;
-
-    this._mapInitialized = true;
-
-    // Decode geohash for initial position
-    if (this.value) {
-      this.coords = decodeGeohash(this.value);
-    }
-    // No value: the focus point (street level, no marker), else a world view
-    const focus = !this.coords && this.focusPoint ? decodeGeohash(this.focusPoint) : null;
-    const defaultLat = this.coords?.lat ?? focus?.lat ?? 48.8566;
-    const defaultLon = this.coords?.lon ?? focus?.lon ?? 2.3522;
-    const zoom = focus ? 18 : (this.config.defaultZoom ?? (this.coords ? 13 : 3));
-
-    this.map = L.map(mapEl, {
-      attributionControl: true,
-      zoomControl: true,
-    }).setView([defaultLat, defaultLon], zoom);
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>',
-      maxZoom: 19,
-    }).addTo(this.map);
-
-    // Place initial marker if value exists
-    if (this.coords) {
-      this.marker = L.marker([this.coords.lat, this.coords.lon]).addTo(this.map);
-    }
-
-    // Click to place marker
-    this.map.on('click', (e: L.LeafletMouseEvent) => {
-      this.setCoords(e.latlng.lat, e.latlng.lng);
-    });
-
-    // Leaflet needs a size recalc after being added to Shadow DOM
-    requestAnimationFrame(() => {
-      this.map?.invalidateSize();
-    });
-  }
-
-  private updateMarker(lat: number, lon: number, pan = true) {
-    if (!this.map) return;
-    if (this.marker) {
-      this.marker.setLatLng([lat, lon]);
-    } else {
-      this.marker = L.marker([lat, lon]).addTo(this.map);
-    }
-    if (pan) {
-      this.map.setView([lat, lon], Math.max(this.map.getZoom(), 13));
-    }
+  /**
+   * Where to look for the new value: the first one (e.g. an edited event's place) moves the map
+   * there, a later one doesn't; without one, the point to look at
+   */
+  _lookAt(had: GeoCoordinates | null): MapView | undefined {
+    const { defaultZoom } = this.config;
+    if (this.coords) return had ? undefined : { ...this.coords, zoom: defaultZoom ?? POINT_ZOOM };
+    if (this.focusPoint) return { ...decodeGeohash(this.focusPoint), zoom: FOCUS_ZOOM };
+    return this._map ? undefined : { ...START, zoom: defaultZoom ?? START.zoom };
   }
 
   /** `label`: the place's name, when picked from the search */
   private setCoords(lat: number, lon: number, label?: string) {
-    const roundedLat = Math.round(lat * 100000) / 100000;
-    const roundedLon = Math.round(lon * 100000) / 100000;
-
-    this.coords = { lat: roundedLat, lon: roundedLon };
-    this.updateMarker(roundedLat, roundedLon);
-
-    const geohash = encodeGeohash(roundedLat, roundedLon, this.precision);
-    this.value = geohash;
+    this.coords = { lat: round(lat), lon: round(lon) };
+    const zoom = Math.max(this._map?.state.get().view.zoom ?? 0, POINT_ZOOM);
+    this._map?.state.goTo({ ...this.coords, zoom });
+    this.value = encodeGeohash(this.coords.lat, this.coords.lon, this.precision);
     this.dispatchEvent(
       new CustomEvent('str-value-changed', {
-        detail: { value: geohash, ...(label ? { label } : {}) },
+        detail: { value: this.value, ...(label ? { label } : {}) },
         bubbles: true,
         composed: true,
       })
     );
-
-    // Clear search results after selection
-    this.searchResults = [];
   }
 
-  private async handleSearch() {
-    const query = this.searchQuery.trim();
-    if (!query) return;
-
-    this.searching = true;
-    this.searchResults = [];
-
-    try {
-      const resp = await fetch(
-        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5&addressdetails=0`,
-        {
-          headers: {
-            'Accept-Language': 'en',
-            'User-Agent': 'stufftr-plugin-geo/0.1',
-          },
-        }
-      );
-
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-
-      const results: NominatimResult[] = await resp.json();
-      this.searchResults = results;
-
-      // If exactly one result, auto-select it
-      if (results.length === 1) {
-        this.selectSearchResult(results[0]);
-      }
-    } catch (err) {
-      console.error('Geocoding failed:', err);
-    } finally {
-      this.searching = false;
-    }
+  _onPoint(event: CustomEvent<MapEventDetails['str-map-point']>): void {
+    event.stopPropagation();
+    const { point, item } = event.detail;
+    this.setCoords(point.lat, point.lon, item?.name);
   }
 
-  private selectSearchResult(result: NominatimResult) {
-    const name = result.name || result.display_name.split(',')[0]?.trim();
-    this.setCoords(Number.parseFloat(result.lat), Number.parseFloat(result.lon), name);
-    this.searchQuery = result.display_name;
-    this.searchResults = [];
-  }
-
-  private handleLocateMe() {
-    this.locateError = '';
-    if (!navigator.geolocation) {
-      this.locateError = this.m.locateFailed;
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        this.setCoords(pos.coords.latitude, pos.coords.longitude);
-      },
-      (err) => {
-        this.locateError = `${this.m.locateFailed}: ${err.message}`;
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  }
-
-  render() {
+  override render() {
     const m = this.m;
     return html`
-      <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      />
       <div class="container">
-        <!-- Search -->
-        ${
-          this.hideSearch
-            ? nothing
-            : html`<div class="search-row">
-                <input
-                  class="search-input str-input" part="input"
-                  id="geo-search"
-                  type="text"
-                  placeholder=${m.searchPlaceholder}
-                  .value=${this.searchQuery}
-                  @input=${(e: Event) => {
-                    this.searchQuery = (e.target as HTMLInputElement).value;
-                  }}
-                  @keydown=${(e: KeyboardEvent) => {
-                    // The results' list picks on Enter once ↑/↓ chose one
-                    if (e.key === 'Enter' && !e.defaultPrevented && !e.isComposing) {
-                      e.preventDefault();
-                      this.handleSearch();
-                    }
-                  }}
-                />
-                <button
-                  class="str-button str-filled" part="button primary"
-                  type="button"
-                  @click=${this.handleSearch}
-                  ?disabled=${this.searching}
-                >
-                  ${this.searching ? m.searching : m.search}
-                </button>
-              </div>
-
-              <!-- Search results: ↑/↓ choose, Enter picks, Escape closes -->
-              ${
-                this.searchResults.length > 0
-                  ? html`<div class="search-results">
-                      <str-search-list
-                        class="results-list"
-                        for="geo-search"
-                        option-class="result-item"
-                        no-preselect
-                        open
-                        .items=${this.searchResults.map((r) => ({
-                          id: `${r.lat},${r.lon},${r.display_name}`,
-                          label: r.display_name,
-                        }))}
-                        @str-search-list-pick=${(e: CustomEvent<SearchListPick>) => {
-                          const result = this.searchResults[e.detail.index];
-                          if (result) this.selectSearchResult(result);
-                        }}
-                        @str-search-list-close=${() => {
-                          this.searchResults = [];
-                        }}
-                      ></str-search-list>
-                    </div>`
-                  : nothing
-              }`
-        }
-
-        <!-- Map, with the locate button on it -->
-        <div class="map-wrapper">
-          <div class="map-inner"></div>
-          <button
-            class="locate str-button str-filled str-small"
-            part="button"
-            type="button"
-            title=${m.locate}
-            @click=${this.handleLocateMe}
-          >
-            📍 ${m.locate}
-          </button>
-        </div>
-        ${this.locateError ? html`<div class="str-message str-error" role="alert">${this.locateError}</div>` : nothing}
+        <str-map
+          class="map"
+          mode="pick"
+          exportparts="input, button, primary, menu"
+          .center=${this._start}
+          .zoom=${this._start.zoom}
+          .point=${this.coords}
+          .messages=${this._mapMessages}
+          ?hide-search=${this.hideSearch}
+          @str-map-point=${this._onPoint}
+        ></str-map>
 
         <!-- Coordinate inputs -->
         <div class="coords-row">
