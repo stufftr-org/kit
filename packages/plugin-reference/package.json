@@ -35,6 +35,7 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@stufftr/core": "workspace:*",
     "@stufftr/plugin-media": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",

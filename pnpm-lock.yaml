@@ -1000,6 +1000,9 @@ importers:
 
   packages/plugin-reference:
     dependencies:
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../core
       '@stufftr/plugin-media':
         specifier: workspace:*
         version: link:../plugin-media

@@ -4,9 +4,12 @@
  * a dashboard. For the packages' tests (no package's API uses them). As corrected on
  * 2026-12-18: `metadata` in the envelope, fields bound by id (no `value` binding), `/host`,
  * `options` as `{ value, label }`, `StrSection` children, a contract in the envelope's `fields`
- * (applied to the element with the same id by the loader, #694). `<pubkey>` stands for an
- * author's key, as in the issue.
+ * (applied to the element with the same id by the loader, #694). An author's key is
+ * `EXAMPLE_PUBKEY` (the issue wrote `<pubkey>`; addresses are parsed strictly, #705).
  */
+
+/** The example author's key */
+export const EXAMPLE_PUBKEY = 'e'.repeat(64);
 
 export const reviewManifest = {
   $schema: 'stufftr:manifest@0.1.0',
@@ -191,30 +194,30 @@ export const sceneManifest = {
           agenda: {
             type: 'StrAgenda',
             props: {
-              postType: '30078:<pubkey>:stufftr:gig',
-              authors: '30000:<pubkey>:prague-members',
+              postType: `30078:${EXAMPLE_PUBKEY}:stufftr:gig`,
+              authors: `30000:${EXAMPLE_PUBKEY}:prague-members`,
               tags: { t: { $state: '/genre' } },
             },
             children: [],
           },
           addGig: {
             type: 'StrPost',
-            props: { postType: '30078:<pubkey>:stufftr:gig' },
+            props: { postType: `30078:${EXAMPLE_PUBKEY}:stufftr:gig` },
             children: [],
           },
           reviews: {
             type: 'StrFeed',
             props: {
-              postType: '30078:<pubkey>:stufftr:venue-review',
-              authors: '30000:<pubkey>:prague-members',
+              postType: `30078:${EXAMPLE_PUBKEY}:stufftr:venue-review`,
+              authors: `30000:${EXAMPLE_PUBKEY}:prague-members`,
             },
             children: [],
           },
           stats: {
             type: 'StrAggregate',
             props: {
-              postType: '30078:<pubkey>:stufftr:venue-review',
-              authors: '30000:<pubkey>:prague-members',
+              postType: `30078:${EXAMPLE_PUBKEY}:stufftr:venue-review`,
+              authors: `30000:${EXAMPLE_PUBKEY}:prague-members`,
               maxEvents: 500,
               hideEmpty: true,
               aggregate: [

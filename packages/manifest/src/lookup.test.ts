@@ -108,7 +108,7 @@ describe('manifest helper', () => {
   });
 
   it('fetches a post type by a-tag, as its headless post, and caches it', async () => {
-    const pubkey = 'pubkey123';
+    const pubkey = 'a'.repeat(64);
     const aTag = buildManifestATag(pubkey, 'test-manifest');
     fetchEventsMock.mockResolvedValueOnce([manifestEvent(manifest, pubkey, 'evt1')]);
 
@@ -119,7 +119,7 @@ describe('manifest helper', () => {
   });
 
   it('dedupes concurrent fetches', async () => {
-    const pubkey = 'pubkey123';
+    const pubkey = 'a'.repeat(64);
     const aTag = buildManifestATag(pubkey, 'test-manifest');
     let resolver: ((value: ManifestEvent[]) => void) | undefined;
     const p = new Promise<ManifestEvent[]>((resolve) => {
@@ -139,7 +139,7 @@ describe('manifest helper', () => {
   });
 
   it('prefers the latest manifest event when relays return stale versions too', async () => {
-    const pubkey = 'pubkey123';
+    const pubkey = 'a'.repeat(64);
     fetchEventsMock.mockResolvedValueOnce([
       manifestEvent({ ...manifest, version: '1.0.0' }, pubkey, 'evt-old', 100),
       manifestEvent({ ...manifest, version: '2.0.0' }, pubkey, 'evt-new', 200),
@@ -156,13 +156,13 @@ describe('manifest helper', () => {
       version: '1',
       body: [{ format: FORMAT, spec: { root: 'f', elements: { f: { type: 'StrFeed' } } } }],
     };
-    fetchEventsMock.mockResolvedValueOnce([manifestEvent(page, 'pk', 'evt')]);
-    expect(await fetchManifestByATag(buildManifestATag('pk', 'page'))).toBeUndefined();
+    fetchEventsMock.mockResolvedValueOnce([manifestEvent(page, 'd'.repeat(64), 'evt')]);
+    expect(await fetchManifestByATag(buildManifestATag('d'.repeat(64), 'page'))).toBeUndefined();
   });
 });
 
 describe('fetchManifestByATag (inheritance)', () => {
-  const pubkey = 'pubkey123';
+  const pubkey = 'a'.repeat(64);
   const parent = postType(
     'base-review',
     { body: text({ label: 'Review', placeholder: 'Write your review...', required: true }) },
@@ -202,8 +202,8 @@ describe('fetchManifestByATag (inheritance)', () => {
       postType('app-base', { body: text({ label: 'From the app' }) }) as unknown as Envelope
     );
     const own = childType('app-child', 'app-base');
-    relaysWith([manifestEvent(own, 'pk-own', 'evt-own')]);
-    const stored = await fetchManifestByATag(buildManifestATag('pk-own', 'app-child'));
+    relaysWith([manifestEvent(own, 'c'.repeat(64), 'evt-own')]);
+    const stored = await fetchManifestByATag(buildManifestATag('c'.repeat(64), 'app-child'));
     expect(stored?.manifest.fields.find((f) => f.id === 'body')?.metadata?.label).toBe(
       'From the app'
     );
@@ -339,19 +339,23 @@ describe('reading envelopes only (#651, #698, ADR-0018)', () => {
   });
 
   it('takes the newest event that is an envelope, past a newer older-format one', async () => {
-    const envelope = manifestEvent(manifest, 'pk', 'new', 100);
+    const envelope = manifestEvent(manifest, 'd'.repeat(64), 'new', 100);
     const older = { ...envelope, id: 'old', created_at: 200, content: '{"id":"m","fields":[]}' };
     fetchEventsMock.mockResolvedValue([older, envelope]);
-    const stored = await fetchManifestByATag(buildManifestATag('pk', 'm'));
+    const stored = await fetchManifestByATag(buildManifestATag('d'.repeat(64), 'm'));
     expect(stored?.eventId).toBe('new');
   });
 
   it('asks relays only for stufftr:<id>, also for an old nostr-post: link (#651)', async () => {
-    fetchEventsMock.mockResolvedValue([manifestEvent(manifest, 'pk', 'v2')]);
-    const stored = await fetchManifestByATag('30078:pk:nostr-post:m', undefined, false);
+    fetchEventsMock.mockResolvedValue([manifestEvent(manifest, 'd'.repeat(64), 'v2')]);
+    const stored = await fetchManifestByATag(
+      `30078:${'d'.repeat(64)}:nostr-post:m`,
+      undefined,
+      false
+    );
     expect(stored?.eventId).toBe('v2');
     expect(fetchEventsMock).toHaveBeenCalledWith(
-      { kinds: [30078], authors: ['pk'], '#d': ['stufftr:m'] },
+      { kinds: [30078], authors: ['d'.repeat(64)], '#d': ['stufftr:m'] },
       undefined
     );
     for (const [filter] of fetchEventsMock.mock.calls) {
@@ -365,34 +369,41 @@ describe('reading envelopes only (#651, #698, ADR-0018)', () => {
   ])(
     'reads an old post’s nostr-post: link as the envelope while the old event is %s (#652)',
     async (_when, oldTime) => {
-      const current = manifestEvent(manifest, 'pk', 'v2', 100);
+      const current = manifestEvent(manifest, 'd'.repeat(64), 'v2', 100);
       // The untouched old event, still on relays for sites on the old bundle
-      const old = manifestEvent({ id: 'm', fields: [] }, 'pk', 'v1', oldTime, 'nostr-post:m');
+      const old = manifestEvent(
+        { id: 'm', fields: [] },
+        'd'.repeat(64),
+        'v1',
+        oldTime,
+        'nostr-post:m'
+      );
       fetchEventsMock.mockResolvedValue([old, current]);
-      const stored = await fetchManifestByATag('30078:pk:nostr-post:m');
+      const stored = await fetchManifestByATag(`30078:${'d'.repeat(64)}:nostr-post:m`);
       expect(stored?.eventId).toBe('v2');
       expect(stored?.dTag).toBe('stufftr:m');
     }
   );
 
   it('tries the extending manifest’s author first for a bare parent id', async () => {
+    const ME = 'f'.repeat(64);
     const parent = (author: string) =>
       postType('base', { f: text() }, { metadata: { name: `by ${author}` } });
     const events = [
-      manifestEvent(childType('child', 'base'), 'me', 'child', 300),
-      manifestEvent(parent('other'), 'other', 'other-base', 200),
-      manifestEvent(parent('me'), 'me', 'my-base', 100),
+      manifestEvent(childType('child', 'base'), ME, 'child', 300),
+      manifestEvent(parent('other'), 'e'.repeat(64), 'other-base', 200),
+      manifestEvent(parent('me'), ME, 'my-base', 100),
     ];
     relaysWith(events);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const stored = await fetchManifestByATag(buildManifestATag('me', 'child'));
+    const stored = await fetchManifestByATag(buildManifestATag(ME, 'child'));
     expect(stored?.manifest.metadata?.name).toBe('by me');
     expect(warn).not.toHaveBeenCalled();
 
     // Not by the author: any author's, with a warning
     clearManifestCache();
     events.splice(2, 1);
-    const fallback = await fetchManifestByATag(buildManifestATag('me', 'child'));
+    const fallback = await fetchManifestByATag(buildManifestATag(ME, 'child'));
     expect(fallback?.manifest.metadata?.name).toBe('by other');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('bare id'));
     warn.mockRestore();

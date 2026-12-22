@@ -10,7 +10,8 @@ import './listView';
 import type { StrListSave } from './listSave';
 import type { StrListView } from './listView';
 
-const venue = '30818:pk1:tap-house-venue';
+const venue =
+  '30818:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd:tap-house-venue';
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 async function openSave(target = venue): Promise<StrListSave> {
@@ -173,7 +174,10 @@ describe('preset lists', () => {
     await el.updateComplete;
     el.shadowRoot?.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
 
-    expect(values.at(-1)).toEqual(['30003:me:stufftr:venue:visited', 'new:Date night']);
+    expect(values.at(-1)).toEqual([
+      '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:stufftr:venue:visited',
+      'new:Date night',
+    ]);
     // Nothing is published before the post
     expect(relay.events).toEqual([]);
   });
@@ -205,7 +209,7 @@ describe('loading', () => {
     const shown = () => el.shadowRoot?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(shown()).toContain('Waiting for your signer…');
 
-    givePubkey('me');
+    givePubkey('eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee');
     await settle();
     await el.updateComplete;
     expect(shown()).toContain('Visited');
@@ -230,7 +234,7 @@ describe('lists with the same title', () => {
       fields: [],
     };
     const el = document.createElement('str-list-save');
-    el.target = '30818:pk1:pliny-beer';
+    el.target = '30818:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd:pliny-beer';
     el.manifest = beerManifest as never;
     document.body.append(el);
     await el.updateComplete;

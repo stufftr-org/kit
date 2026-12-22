@@ -5,6 +5,7 @@
  * create and delete lists. No relays, signer or DOM here (see lists.ts for those).
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
 import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
 import { slugify } from '@stufftr/core/helpers/textNormalize';
@@ -248,11 +249,12 @@ export const manifestListPresets = (manifest: NostrPostManifest | undefined): Li
 
 /** An unpublished list at `address` (createdAt 0), for one the user may not have yet */
 export function listAtAddress(address: string, title?: string): BookmarkList | null {
-  const [kind, pubkey = '', ...rest] = address.split(':');
-  const dTag = rest.join(':');
-  if (Number(kind) === BOOKMARKS_KIND) return parseList(newBookmarksEvent(pubkey, 0));
-  if (!SET_KINDS.includes(Number(kind)) || !pubkey || !dTag) return null;
-  return parseList(newSetEvent({ pubkey, dTag, title: title ?? dTag, kind: Number(kind) }, 0));
+  const parts = parseAddress(address);
+  if (!parts) return null;
+  const { kind, pubkey, d: dTag } = parts;
+  if (kind === BOOKMARKS_KIND) return parseList(newBookmarksEvent(pubkey, 0));
+  if (!SET_KINDS.includes(kind) || !dTag) return null;
+  return parseList(newSetEvent({ pubkey, dTag, title: title ?? dTag, kind }, 0));
 }
 
 /**

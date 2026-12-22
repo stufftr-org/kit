@@ -14,6 +14,7 @@ Every module is its own subpath (there is no root entry):
 | `event` | `NostrTag`, `UnsignedNostrEvent`, `DisplayableEvent` (NIP-01) |
 | `nip19` | `encodeNaddr`, `decodeNaddr`, `encodeNevent`, `encodeNpub`, `decodeProfile`, LNURL |
 | `nip33` | The newest addressable event per address |
+| `address` | `parseAddress(address)`: an address's (`<kind>:<pubkey>:<d-tag>`, or an `naddr1…`) kind, pubkey and d-tag, strictly (a 64-hex pubkey; the d-tag may hold `:` or be empty); `formatAddress`; the one parser (#705) |
 | `tags` | `tagValue(tags, name)`: the first such tag's value; `dTagOf(event)`: its `d` tag (the one helper for both, #705); `tagFiltersOf`; `dedupeTags`: a tag list without duplicates and without tags another one covers (`["a", addr]` beside `["a", addr, "", "stufftr:venue"]`); `isCoveredBy` |
 | `nip50` | Search (NIP-50) over any fetch function |
 | `nip54` | `WIKI_KIND` (30818), the kind of wiki pages |

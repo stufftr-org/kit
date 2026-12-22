@@ -5,14 +5,10 @@
  * Wiki entities are looked up by d-tag (every author's version), like the list compares them.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
 import { type ListEvent, type ListItem, WIKI_KIND } from './types';
-
-const parseAddress = (value: string) => {
-  const match = value.match(/^(\d+):([^:]*):(.*)$/);
-  return match ? { kind: Number(match[1]), pubkey: match[2] ?? '', dTag: match[3] ?? '' } : null;
-};
 
 /** An event's `title` tag, else its d-tag, else the start of its content */
 export function eventTitle(event: ListEvent): string {
@@ -34,8 +30,8 @@ export function itemFilters(items: ListItem[]): FetchFilter[] {
     }
     const address = parseAddress(item.value);
     if (!address) continue;
-    if (address.kind === WIKI_KIND) wikiDTags.push(address.dTag);
-    else filters.push({ kinds: [address.kind], authors: [address.pubkey], '#d': [address.dTag] });
+    if (address.kind === WIKI_KIND) wikiDTags.push(address.d);
+    else filters.push({ kinds: [address.kind], authors: [address.pubkey], '#d': [address.d] });
   }
   if (wikiDTags.length > 0) filters.push({ kinds: [WIKI_KIND], '#d': wikiDTags });
   if (ids.length > 0) filters.push({ ids });
@@ -44,10 +40,10 @@ export function itemFilters(items: ListItem[]): FetchFilter[] {
 
 /** The newest of `events` that `item` refers to */
 export function eventForItem(item: ListItem, events: ListEvent[]): ListEvent | undefined {
-  const address = item.tag === 'a' ? parseAddress(item.value) : null;
+  const address = item.tag === 'a' ? parseAddress(item.value) : undefined;
   const matches = events.filter((event) => {
     if (item.tag === 'e') return event.id === item.value;
-    if (!address || event.kind !== address.kind || tagValue(event.tags, 'd') !== address.dTag) {
+    if (!address || event.kind !== address.kind || tagValue(event.tags, 'd') !== address.d) {
       return false;
     }
     return address.kind === WIKI_KIND || event.pubkey === address.pubkey;

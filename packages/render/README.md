@@ -155,7 +155,7 @@ The post's `rules` name the envelope's rules, or are rules written whole.
 
 - Reading and publishing its values (`postValues`, `valuesFromEvents`, `publishPost`, `standardsWarnings`) is `@stufftr/posts`'s (see [its README](../posts/README.md#publishing)), so publishing needs neither json-render nor Zod.
 - `ruleCheck(post)`: the `rule` check (`{ "type": "rule", "args": { "name": "<rule id>" } }`); it holds when the post's rule holds for its values, also while the field is empty (the field only shows the rule).
-- `loadManifestAt(address, relays?)`: a manifest (a post type, a page) by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), the newest version on relays, loaded with `loadForRender` once per address, its parents too; `registerManifestAt(address, manifest)` makes one known without relays (an app's own, a demo's); `fetchManifestAt` and `addressParts` are its parts.
+- `loadManifestAt(address, relays?)`: a manifest (a post type, a page) by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), the newest version on relays, loaded with `loadForRender` once per address, its parents too; `registerManifestAt(address, manifest)` makes one known without relays (an app's own, a demo's); `fetchManifestAt` is its part (addresses read with `parseAddress` of `@stufftr/core/nostr/address`).
   `<address>#<element id>` is a post type placed inline in that dashboard (#701): `postTypePart(dashboard, id)` (`@stufftr/render/postTypePart`) takes the `StrPost` element's subtree, with the fields it takes, as a post type.
 
 ## Pages and numbers

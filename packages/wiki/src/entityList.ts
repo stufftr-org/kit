@@ -5,6 +5,7 @@
  * belong in the list; `<str-entity-list>` (`/web`) shows them with the shared list code.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import {
   type ListSource,
@@ -29,8 +30,8 @@ export interface EntityListRule {
 /** The d-tags of the wiki pages among the links (`30818:<pubkey>:<d-tag>`) */
 export const linkedPageTags = (links: unknown): string[] =>
   strings(links).flatMap((link) => {
-    const [kind, , ...dTag] = link.split(':');
-    return kind === String(WIKI_KIND) && dTag.length > 0 ? [dTag.join(':')] : [];
+    const parts = parseAddress(link);
+    return parts?.kind === WIKI_KIND && parts.d ? [parts.d] : [];
   });
 
 /** Whether an event is one of the list's entities: its kind, d-tag suffix and role */

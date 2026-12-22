@@ -4,6 +4,7 @@
  * counts; by address, it removes the versions published up to the request. Pure functions.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { isAddressableKind } from '@stufftr/core/nostr/comments';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
@@ -45,7 +46,7 @@ export function withoutDeleted(
     if (request.kind !== DELETION_KIND) continue;
     for (const id of getDeleteIds(request)) ids.add(`${request.pubkey}:${id}`);
     for (const address of getDeleteAddressStrings(request)) {
-      if (address.split(':')[1] !== request.pubkey) continue;
+      if (parseAddress(address)?.pubkey !== request.pubkey) continue;
       addresses.set(address, Math.max(addresses.get(address) ?? 0, request.created_at));
     }
   }

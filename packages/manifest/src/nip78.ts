@@ -21,6 +21,7 @@
  * tag, label namespace). New events get `stufftr`; reading accepts both (#648).
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { ManifestIssue } from './loader';
 import { getFieldTargets, getManifestAvailableKinds } from './manifestMappings';
@@ -128,20 +129,19 @@ export function buildManifestATag(pubkey: string, manifestId: string): string {
   return `${NIP78_KIND}:${pubkey}:${buildManifestDTag(manifestId)}`;
 }
 
+/** A manifest reference by id alone, any author's (`fetchManifestByATag`'s key for a bare id) */
+const ANY_AUTHOR = `${NIP78_KIND}::`;
+
 /**
- * Parse a manifest reference from an `a` tag value.
- * Returns undefined if the tag doesn't match our format.
+ * A manifest reference from an `a` tag value (`parseAddress`: strict), or `30078::<d-tag>`, a
+ * bare id's key (`pubkey` empty: any author's); undefined when it isn't a manifest's
  */
 export function parseManifestATag(aTagValue: string): ManifestRef | undefined {
-  const parts = aTagValue.split(':');
-  if (parts.length < 3) return undefined;
-
-  const kind = Number.parseInt(parts[0], 10);
-  if (kind !== NIP78_KIND) return undefined;
-
-  const pubkey = parts[1];
-  // Rejoin remaining parts since d-tag contains ':'
-  const dTag = parts.slice(2).join(':');
+  const parts = aTagValue.startsWith(ANY_AUTHOR)
+    ? { kind: NIP78_KIND, pubkey: '', d: aTagValue.slice(ANY_AUTHOR.length) }
+    : parseAddress(aTagValue);
+  if (parts?.kind !== NIP78_KIND) return undefined;
+  const { pubkey, d: dTag } = parts;
 
   if (!dTagPrefixOf(dTag)) return undefined;
 

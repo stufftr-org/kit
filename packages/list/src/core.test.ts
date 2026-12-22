@@ -23,7 +23,7 @@ import type { ListEvent } from './types';
 
 const set = (d: string, createdAt: number, tags: string[][] = []): ListEvent => ({
   kind: 30003,
-  pubkey: 'me',
+  pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
   created_at: createdAt,
   content: '',
   tags: [['d', d], ['title', d.toUpperCase()], ...tags],
@@ -42,7 +42,7 @@ describe('parseList', () => {
       ])
     );
     expect(list).toMatchObject({
-      address: '30003:me:pubs',
+      address: '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:pubs',
       dTag: 'pubs',
       title: 'PUBS',
       description: 'Where to go',
@@ -56,14 +56,32 @@ describe('parseList', () => {
 
   it('reads the bookmarks list (no d-tag) and ignores other kinds and sets without d-tag', () => {
     expect(
-      parseList({ kind: 10003, pubkey: 'me', created_at: 1, content: '', tags: [] })?.address
-    ).toBe('10003:me:');
-    expect(parseList({ kind: 30000, pubkey: 'me', created_at: 1, content: '', tags: [] })).toBe(
-      null
-    );
-    expect(parseList({ kind: 30003, pubkey: 'me', created_at: 1, content: '', tags: [] })).toBe(
-      null
-    );
+      parseList({
+        kind: 10003,
+        pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        created_at: 1,
+        content: '',
+        tags: [],
+      })?.address
+    ).toBe('10003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:');
+    expect(
+      parseList({
+        kind: 30000,
+        pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        created_at: 1,
+        content: '',
+        tags: [],
+      })
+    ).toBe(null);
+    expect(
+      parseList({
+        kind: 30003,
+        pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        created_at: 1,
+        content: '',
+        tags: [],
+      })
+    ).toBe(null);
   });
 });
 
@@ -121,9 +139,19 @@ describe('new and deleted lists', () => {
   });
 
   it('creates a set with title and description', () => {
-    expect(newSetEvent({ pubkey: 'me', dTag: 'd', title: 'T', description: 'D' }, 7)).toEqual({
+    expect(
+      newSetEvent(
+        {
+          pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+          dTag: 'd',
+          title: 'T',
+          description: 'D',
+        },
+        7
+      )
+    ).toEqual({
       kind: 30003,
-      pubkey: 'me',
+      pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
       created_at: 7,
       content: '',
       tags: [
@@ -140,7 +168,7 @@ describe('new and deleted lists', () => {
       kind: 5,
       created_at: 51,
       tags: [
-        ['a', '30003:me:pubs'],
+        ['a', '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:pubs'],
         ['k', '30003'],
       ],
     });
@@ -152,24 +180,59 @@ describe('new and deleted lists', () => {
       set('pubs', 3, [['a', venue('pk1')]]),
       set('old', 1),
       set('recreated', 9),
-      { kind: 5, pubkey: 'me', created_at: 2, content: '', tags: [['a', '30003:me:old']] },
-      { kind: 5, pubkey: 'me', created_at: 5, content: '', tags: [['a', '30003:me:recreated']] },
+      {
+        kind: 5,
+        pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        created_at: 2,
+        content: '',
+        tags: [['a', '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:old']],
+      },
+      {
+        kind: 5,
+        pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        created_at: 5,
+        content: '',
+        tags: [
+          ['a', '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:recreated'],
+        ],
+      },
       // Someone else can't delete my list
-      { kind: 5, pubkey: 'other', created_at: 9, content: '', tags: [['a', '30003:me:pubs']] },
-      { kind: 10003, pubkey: 'me', created_at: 1, content: '', tags: [] },
+      {
+        kind: 5,
+        pubkey: 'other',
+        created_at: 9,
+        content: '',
+        tags: [
+          ['a', '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:pubs'],
+        ],
+      },
+      {
+        kind: 10003,
+        pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        created_at: 1,
+        content: '',
+        tags: [],
+      },
     ]);
     expect(lists.map((l) => l.address)).toEqual([
-      '10003:me:',
-      '30003:me:pubs',
-      '30003:me:recreated',
+      '10003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:',
+      '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:pubs',
+      '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:recreated',
     ]);
     expect(lists[1]?.items).toHaveLength(1);
   });
 
   it('adds an empty bookmarks list for a user without one', () => {
-    const lists = withBookmarks([], 'me');
-    expect(lists.map((l) => [l.address, l.createdAt])).toEqual([['10003:me:', 0]]);
-    expect(withBookmarks(lists, 'me')).toBe(lists);
+    const lists = withBookmarks(
+      [],
+      'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+    );
+    expect(lists.map((l) => [l.address, l.createdAt])).toEqual([
+      ['10003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:', 0],
+    ]);
+    expect(
+      withBookmarks(lists, 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee')
+    ).toBe(lists);
   });
 });
 
@@ -195,13 +258,29 @@ describe('presets and saved things', () => {
     const visited = parseList(set('stufftr:venue:visited', 5));
     const other = parseList(set('pubs', 5));
     if (!visited || !other) throw new Error('parse');
-    const lists = withPresets([other, visited], presets, 'me');
+    const lists = withPresets(
+      [other, visited],
+      presets,
+      'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+    );
     expect(lists.map((l) => [l.address, l.title, l.createdAt])).toEqual([
-      ['30003:me:stufftr:venue:want-to-go', 'Want to go', 0],
+      [
+        '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:stufftr:venue:want-to-go',
+        'Want to go',
+        0,
+      ],
       // The user's own copy, with its own title
-      ['30003:me:stufftr:venue:visited', 'STUFFTR:VENUE:VISITED', 5],
-      ['30003:me:stufftr:favourites', 'Favourites', 0],
-      ['30003:me:pubs', 'PUBS', 5],
+      [
+        '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:stufftr:venue:visited',
+        'STUFFTR:VENUE:VISITED',
+        5,
+      ],
+      [
+        '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:stufftr:favourites',
+        'Favourites',
+        0,
+      ],
+      ['30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:pubs', 'PUBS', 5],
     ]);
   });
 
@@ -210,27 +289,53 @@ describe('presets and saved things', () => {
     const renamed = parseList(set('stufftr:venue:visited', 6));
     if (!old || !renamed) throw new Error('parse');
     const visited = (lists: NonNullable<typeof old>[]) =>
-      withPresets(lists, presets, 'me').find((l) => l.title?.endsWith('VISITED'))?.address;
-    expect(visited([old])).toBe('30003:me:nostr-post:venue:visited');
-    expect(visited([old, renamed])).toBe('30003:me:stufftr:venue:visited');
+      withPresets(
+        lists,
+        presets,
+        'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+      ).find((l) => l.title?.endsWith('VISITED'))?.address;
+    expect(visited([old])).toBe(
+      '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:nostr-post:venue:visited'
+    );
+    expect(visited([old, renamed])).toBe(
+      '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:stufftr:venue:visited'
+    );
     expect(listTypeOf({ dTag: 'nostr-post:beer:liked' })).toBe('beer');
   });
 
   it('makes an unpublished list from an address', () => {
-    expect(listAtAddress('30003:me:x', 'X')).toMatchObject({ dTag: 'x', title: 'X', createdAt: 0 });
-    expect(listAtAddress('10003:me:')?.kind).toBe(10003);
-    expect(listAtAddress('1:me:x')).toBe(null);
+    expect(
+      listAtAddress('30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:x', 'X')
+    ).toMatchObject({ dTag: 'x', title: 'X', createdAt: 0 });
+    expect(
+      listAtAddress('10003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:')?.kind
+    ).toBe(10003);
+    expect(
+      listAtAddress('1:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:x')
+    ).toBe(null);
   });
 
   it('finds the wiki entities in field values', () => {
     expect(
       entityItems([
-        { wikiEntity: { pubkey: 'hub', dTag: 'a-venue' } },
-        { dTag: 'b-beer', resolvedPubkey: 'pk' },
-        '30818:pk:c-beer',
+        {
+          wikiEntity: {
+            pubkey: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+            dTag: 'a-venue',
+          },
+        },
+        {
+          dTag: 'b-beer',
+          resolvedPubkey: 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+        },
+        '30818:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:c-beer',
         { name: 'not linked' },
       ]).map((i) => i.value)
-    ).toEqual(['30818:hub:a-venue', '30818:pk:b-beer', '30818:pk:c-beer']);
+    ).toEqual([
+      '30818:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:a-venue',
+      '30818:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:b-beer',
+      '30818:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:c-beer',
+    ]);
   });
 
   it('saves an addressable event by address, others by id', () => {

@@ -13,7 +13,8 @@
  * `container`, `message`, `error`.
  */
 
-import { addressParts, fetchManifestAt, loadManifestAt } from '@stufftr/render/byAddress';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
+import { fetchManifestAt, loadManifestAt } from '@stufftr/render/byAddress';
 import { type LoadedRender, loadForRender } from '@stufftr/render/load';
 import { COMMUNITY_PERSIST_TARGET, mergePersist } from '@stufftr/render/persist';
 import '@stufftr/local/web/kept-place';
@@ -172,8 +173,8 @@ export class StrDashboard extends StrElement {
   /** What is kept, and for which page: its address (`src`), else the manifest's id */
   _keeping(): void {
     const loaded = this._loaded;
-    const parts = this.src ? addressParts(this.src) : undefined;
-    const key = parts ? `${parts.kind}:${parts.pubkey}:${parts.d}` : loaded?.merged?.id;
+    const parts = this.src ? parseAddress(this.src) : undefined;
+    const key = parts?.d ? formatAddress(parts) : loaded?.merged?.id;
     const name = loaded?.merged?.metadata?.name;
     this._keepPage = key ? { key, ...(name ? { name } : {}) } : undefined;
     this._persist = mergePersist(loaded?.persist, this.persist);
