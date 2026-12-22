@@ -318,7 +318,7 @@ describe('<str-post-form> with an address: an entity page (#698)', () => {
   });
 
   it('draws a kind 1 post as a note when the post type it names is not found', async () => {
-    const note = {
+    const note: SignedEvent = {
       ...version(1, 2),
       kind: 1,
       content: 'Good coffee',
