@@ -8,6 +8,7 @@
  */
 
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { KindCheckContext, KindCheckResult } from '@stufftr/plugins/kindPublishers';
 import { checkEntityDTag } from './fetch';
 import { DEFAULT_WIKI_RELAYS } from './nip54';
@@ -32,7 +33,7 @@ export const wikiPageCheck =
   (messages: WikiCheckMessages = DEFAULT_WIKI_CHECK_MESSAGES) =>
   async (event: UnsignedNostrEvent, context: KindCheckContext): Promise<KindCheckResult> => {
     if (context.editing) return undefined;
-    const dTag = event.tags.find((tag) => tag[0] === 'd')?.[1];
+    const dTag = dTagOf(event);
     if (!dTag) return undefined;
     const relays = context.relays?.length ? [...context.relays] : DEFAULT_WIKI_RELAYS;
     const status = await checkEntityDTag(dTag, relays).catch(() => 'unknown' as const);

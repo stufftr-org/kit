@@ -39,6 +39,7 @@
   "dependencies": {
     "@internet-privacy/marmot-ts": "0.9.0",
     "@stufftr/chat": "workspace:*",
+    "@stufftr/core": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/signer": "workspace:*"
   },

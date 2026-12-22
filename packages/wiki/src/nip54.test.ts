@@ -1,3 +1,4 @@
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { registerField } from '@stufftr/plugins/fields';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -102,13 +103,13 @@ describe('manifestToWikiEvent', () => {
 
   it('derives d-tag from title field', () => {
     const event = manifestToWikiEvent(beerManifest, beerFormData);
-    const dTag = event.tags.find((t) => t[0] === 'd')?.[1];
+    const dTag = dTagOf(event);
     expect(dTag).toBe('pliny-the-elder');
   });
 
   it('uses explicit dTag when provided', () => {
     const event = manifestToWikiEvent(beerManifest, beerFormData, { dTag: 'custom-slug' });
-    expect(event.tags.find((t) => t[0] === 'd')?.[1]).toBe('custom-slug');
+    expect(dTagOf(event)).toBe('custom-slug');
   });
 
   it('emits d tag as first tag', () => {
@@ -551,12 +552,12 @@ describe('wikiConfig identity generation', () => {
 
   it('generates d-tag from dTagTemplate', () => {
     const ev = manifestToWikiEvent(templateManifest, { name: 'Bitcoin' });
-    expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('bitcoin-beer');
+    expect(dTagOf(ev)).toBe('bitcoin-beer');
   });
 
   it('normalizes d-tag correctly', () => {
     const ev = manifestToWikiEvent(templateManifest, { name: "What's Up?" });
-    expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('whats-up-beer');
+    expect(dTagOf(ev)).toBe('whats-up-beer');
   });
 
   it('falls back to titleTemplate for d-tag when dTagTemplate absent', () => {
@@ -565,7 +566,7 @@ describe('wikiConfig identity generation', () => {
       titleTemplate: { pattern: '{name} (Beer)', mode: 'raw' },
     };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
-    expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('bitcoin-beer');
+    expect(dTagOf(ev)).toBe('bitcoin-beer');
   });
 
   it('does not emit duplicate title tags when template is active', () => {
@@ -580,7 +581,7 @@ describe('wikiConfig identity generation', () => {
       dTagTemplate: { pattern: 'beer-{name}', mode: 'raw' },
     };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
-    expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('beer-bitcoin');
+    expect(dTagOf(ev)).toBe('beer-bitcoin');
     expect(ev.tags.find((t) => t[0] === 'title')?.[1]).toBe('Bitcoin (Beer)');
   });
 
@@ -591,12 +592,12 @@ describe('wikiConfig identity generation', () => {
       dTagTemplate: { pattern: '{missing}', mode: 'raw' },
     };
     const ev = manifestToWikiEvent(m, { name: 'Bitcoin' });
-    expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('bitcoin-beer');
+    expect(dTagOf(ev)).toBe('bitcoin-beer');
   });
 
   it('explicit config.dTag overrides template-derived d-tag', () => {
     const ev = manifestToWikiEvent(templateManifest, { name: 'Bitcoin' }, { dTag: 'custom' });
-    expect(ev.tags.find((t) => t[0] === 'd')?.[1]).toBe('custom');
+    expect(dTagOf(ev)).toBe('custom');
   });
 });
 

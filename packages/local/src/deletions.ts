@@ -5,6 +5,7 @@
  */
 
 import { isAddressableKind } from '@stufftr/core/nostr/comments';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
 import { getDeleteAddressStrings, getDeleteIds } from 'applesauce-core/helpers/delete';
 
@@ -17,7 +18,7 @@ export const eventAddress = (event: {
   pubkey: string;
   tags: readonly string[][];
 }): string | undefined => {
-  const d = event.tags.find((tag) => tag[0] === 'd')?.[1];
+  const d = dTagOf(event);
   return isAddressableKind(event.kind) && d !== undefined
     ? `${event.kind}:${event.pubkey}:${d}`
     : undefined;

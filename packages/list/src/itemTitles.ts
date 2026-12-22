@@ -5,6 +5,7 @@
  * Wiki entities are looked up by d-tag (every author's version), like the list compares them.
  */
 
+import { tagValue } from '@stufftr/core/nostr/tags';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
 import { type ListEvent, type ListItem, WIKI_KIND } from './types';
 
@@ -13,11 +14,9 @@ const parseAddress = (value: string) => {
   return match ? { kind: Number(match[1]), pubkey: match[2] ?? '', dTag: match[3] ?? '' } : null;
 };
 
-const tagValue = (event: ListEvent, name: string) => event.tags.find((t) => t[0] === name)?.[1];
-
 /** An event's `title` tag, else its d-tag, else the start of its content */
 export function eventTitle(event: ListEvent): string {
-  const title = tagValue(event, 'title') || tagValue(event, 'd');
+  const title = tagValue(event.tags, 'title') || tagValue(event.tags, 'd');
   if (title) return title;
   const text = event.content.trim().replace(/\s+/g, ' ');
   return text.length > 80 ? `${text.slice(0, 79)}…` : text;
@@ -48,7 +47,7 @@ export function eventForItem(item: ListItem, events: ListEvent[]): ListEvent | u
   const address = item.tag === 'a' ? parseAddress(item.value) : null;
   const matches = events.filter((event) => {
     if (item.tag === 'e') return event.id === item.value;
-    if (!address || event.kind !== address.kind || tagValue(event, 'd') !== address.dTag) {
+    if (!address || event.kind !== address.kind || tagValue(event.tags, 'd') !== address.dTag) {
       return false;
     }
     return address.kind === WIKI_KIND || event.pubkey === address.pubkey;

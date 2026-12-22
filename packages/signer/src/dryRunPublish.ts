@@ -9,6 +9,7 @@
  * Building blocks for any queue of signed events (the outbox, #268).
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { type DryRunEntry, getDryRunEntries, removeDryRunEntries } from './dryRun';
 import { fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
@@ -23,7 +24,7 @@ export function addressOf(
 ): string | undefined {
   const { kind, pubkey } = event;
   if (kind >= 30000 && kind < 40000) {
-    return `${kind}:${pubkey}:${event.tags.find((t) => t[0] === 'd')?.[1] ?? ''}`;
+    return `${kind}:${pubkey}:${dTagOf(event) ?? ''}`;
   }
   const replaceable = kind === 0 || kind === 3 || (kind >= 10000 && kind < 20000);
   return replaceable ? `${kind}:${pubkey}:` : undefined;
@@ -98,9 +99,7 @@ export async function newerOnRelays(entries: DryRunEntry[]): Promise<Set<string>
   const filters = addressed.map(({ entry }) => ({
     kinds: [entry.event.kind],
     authors: [entry.event.pubkey],
-    ...(entry.event.kind >= 30000
-      ? { '#d': [entry.event.tags.find((t) => t[0] === 'd')?.[1] ?? ''] }
-      : {}),
+    ...(entry.event.kind >= 30000 ? { '#d': [dTagOf(entry.event) ?? ''] } : {}),
   }));
   const relays = [...new Set(entries.flatMap((e) => e.relays))];
   const logged = new Set(getDryRunEntries().map((e) => e.event.id));

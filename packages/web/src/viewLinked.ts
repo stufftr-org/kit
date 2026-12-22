@@ -6,6 +6,7 @@
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import {
@@ -209,7 +210,7 @@ const renderStructuredContentFields = (
 /** The address of an addressable event (kinds 30000–39999), from its d tag */
 const addressOfEvent = (event: DisplayableEvent): string | undefined => {
   if (event.kind < 30000 || event.kind >= 40000 || !event.pubkey) return undefined;
-  const d = event.tags.find((tag) => tag[0] === 'd')?.[1] ?? '';
+  const d = dTagOf(event) ?? '';
   return `${event.kind}:${event.pubkey}:${d}`;
 };
 

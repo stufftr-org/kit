@@ -11,6 +11,7 @@
  * (`manifestPublishTarget`): "Publishes a new post type" or "Replaces your post type …".
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { NIP78_KIND, parseManifestDTag } from '@stufftr/manifest/nip78';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
@@ -44,7 +45,7 @@ export function manifestOfEvent(event: {
   content: string;
 }): Envelope | undefined {
   if (event.kind !== NIP78_KIND) return undefined;
-  const d = event.tags.find((tag) => tag[0] === 'd')?.[1];
+  const d = dTagOf(event);
   if (!d || !parseManifestDTag(d)) return undefined;
   try {
     const parsed: unknown = JSON.parse(event.content);

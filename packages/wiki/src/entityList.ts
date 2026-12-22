@@ -5,6 +5,7 @@
  * belong in the list; `<str-entity-list>` (`/web`) shows them with the shared list code.
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import {
   type ListSource,
   listLinkFilters,
@@ -40,7 +41,7 @@ export function entityListMatches(
   const pages = linkedPageTags(rule.links);
   return (event) => {
     if (event.kind !== kind) return false;
-    const dTag = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+    const dTag = dTagOf(event) ?? '';
     if (rule.dTagSuffix && !dTag.endsWith(rule.dTagSuffix)) return false;
     if (!rule.role) return true;
     const linked = infoboxRowLinks(event.content, rule.role);

@@ -1,5 +1,5 @@
 /**
- * @stufftr/core/nostr - Tag lists
+ * @stufftr/core/nostr - Tags: a tag's value (`tagValue`, `dTagOf`) and tag lists
  *
  * Two tags for the same thing can differ in how much they say: `["a", addr]` and
  * `["a", addr, "", "stufftr:venue"]` (the second with a relay slot and a marker).
@@ -7,6 +7,14 @@
  */
 
 type Tag = readonly string[];
+
+/** The value of the first tag named `name`, if there is one */
+export const tagValue = (tags: readonly Tag[], name: string): string | undefined =>
+  tags.find((tag) => tag[0] === name)?.[1];
+
+/** An event's `d` tag (the identifier of an addressable event), if it has one */
+export const dTagOf = (event: { readonly tags: readonly Tag[] }): string | undefined =>
+  tagValue(event.tags, 'd');
 
 /**
  * Tag values by name as a relay filter's keys: `{ t: 'punk', g: ['u2fk'] }` → `{ '#t': ['punk'],

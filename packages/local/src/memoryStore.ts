@@ -3,6 +3,7 @@
  * of a replaceable or addressable event replaces the older one, an older one is ignored).
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { type EventStore, ok, selectEvents } from './store';
 
@@ -20,7 +21,7 @@ const isAddressable = (kind: number): boolean => kind >= 30000 && kind < 40000;
 export function versionKey(event: SignedEvent): string {
   if (isReplaceable(event.kind)) return `${event.kind}:${event.pubkey}`;
   if (isAddressable(event.kind)) {
-    const d = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+    const d = dTagOf(event) ?? '';
     return `${event.kind}:${event.pubkey}:${d}`;
   }
   return event.id;

@@ -9,6 +9,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { tagValue } from '@stufftr/core/nostr/tags';
 import { checked } from '@stufftr/plugins/checks';
 import type { ExtractAction } from '@stufftr/plugins/actions';
 import { dateInput } from './input';
@@ -84,9 +85,6 @@ export const calendarExtraTags = (
   for (const day of dayNumbers(value, precision)) tags.push(['D', day]);
   return tags;
 };
-
-const tagValue = (tags: string[][], name: string): string | undefined =>
-  tags.find((tag) => tag[0] === name)?.[1];
 
 /**
  * A timed event's zone: its `start_tzid`; without one (other clients may leave it out) the zone

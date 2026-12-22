@@ -1,5 +1,6 @@
 /** Key packages (kind 30443): how people say they can be added to Marmot chats, one per device */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEvents, fetchUserRelays, type SignedEvent } from '@stufftr/signer';
 
 export const KEY_PACKAGE_KIND = 30443;
@@ -12,7 +13,7 @@ export function devicePackages(events: readonly SignedEvent[]): Map<string, Sign
   const people = new Map<string, SignedEvent[]>();
   const seen = new Set<string>();
   for (const event of [...events].sort((a, b) => b.created_at - a.created_at)) {
-    const slot = `${event.pubkey}:${event.tags.find((t) => t[0] === 'd')?.[1] ?? ''}`;
+    const slot = `${event.pubkey}:${dTagOf(event) ?? ''}`;
     const devices = people.get(event.pubkey) ?? [];
     if (seen.has(slot) || devices.length >= MAX_DEVICES) continue;
     seen.add(slot);

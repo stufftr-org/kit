@@ -5,6 +5,7 @@
  * create and delete lists. No relays, signer or DOM here (see lists.ts for those).
  */
 
+import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
 import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
 import { slugify } from '@stufftr/core/helpers/textNormalize';
 import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
@@ -23,9 +24,6 @@ import {
 
 const STANDARD_KINDS = [BOOKMARKS_KIND];
 const SET_KINDS = [BOOKMARK_SET_KIND, CALENDAR_KIND];
-
-const tagValue = (tags: string[][], name: string): string | undefined =>
-  tags.find((t) => t[0] === name)?.[1];
 
 export const listAddress = (kind: number, pubkey: string, dTag: string): string =>
   `${kind}:${pubkey}:${dTag}`;
@@ -289,7 +287,7 @@ export function itemForEvent(event: {
   pubkey: string;
   tags: string[][];
 }) {
-  const dTag = event.tags.find((t) => t[0] === 'd')?.[1];
+  const dTag = dTagOf(event);
   if (event.kind >= 30000 && event.kind < 40000 && dTag !== undefined) {
     return itemFor(listAddress(event.kind, event.pubkey, dTag));
   }

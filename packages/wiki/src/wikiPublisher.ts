@@ -7,14 +7,12 @@
  */
 
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { tagValue } from '@stufftr/core/nostr/tags';
 import type { KindPublisherContext } from '@stufftr/plugins/kindPublishers';
 import { manifestToWikiEvent } from './nip54';
 
 /** Tags the page itself decides: one of each */
 const PAGE_ONLY = new Set(['d', 'title', 'alt']);
-
-const tagOf = (event: UnsignedNostrEvent, name: string) =>
-  event.tags.find((tag) => tag[0] === name)?.[1];
 
 /** The page as published: built from the same values, keeping `publishPost`'s other tags */
 export function publishedWikiPage(
@@ -25,8 +23,8 @@ export function publishedWikiPage(
   const page = manifestToWikiEvent(post, values, {
     pubkey,
     createdAt: event.created_at,
-    ...(tagOf(event, 'd') ? { dTag: tagOf(event, 'd') } : {}),
-    ...(tagOf(event, 'title') ? { title: tagOf(event, 'title') } : {}),
+    ...(tagValue(event.tags, 'd') ? { dTag: tagValue(event.tags, 'd') } : {}),
+    ...(tagValue(event.tags, 'title') ? { title: tagValue(event.tags, 'title') } : {}),
     ...(manifestRef ? { manifestRef } : {}),
   });
   const key = (tag: readonly string[]) => tag.join('\u0000');

@@ -5,6 +5,7 @@
  */
 
 import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
 import { addressOf } from './threads';
 
@@ -44,9 +45,6 @@ export function hostEventOf(events: readonly SignedEvent[]): {
     links: [...target.addresses, ...target.ids, ...target.links],
   };
 }
-
-const dTagOf = (event: SignedEvent): string | undefined =>
-  event.tags.find((t) => t[0] === 'd')?.[1];
 
 /**
  * The newest version of each item: per address, and per d-tag for wiki pages (every author's

@@ -4,12 +4,13 @@
  * (`wikiEntity`), so either field type takes it
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { WikiEvent } from './resolver';
 
 export const pageLinkValue = (
   page: Pick<WikiEvent, 'pubkey' | 'tags'>
 ): Record<string, unknown> => {
-  const dTag = page.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+  const dTag = dTagOf(page) ?? '';
   const title = page.tags.find((t) => t[0] === 'title')?.[1];
   return {
     dTag,

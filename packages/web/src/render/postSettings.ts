@@ -7,6 +7,7 @@
  */
 
 import { isAddressableKind } from '@stufftr/core/nostr/comments';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { deferredUploadsIn, type OutboxItem } from '@stufftr/local';
 import { publishToSpace, spaceById, spaces } from '@stufftr/local/private';
 import type { PublishOutcome, PublishRequest, ReplyTarget } from '@stufftr/posts';
@@ -115,11 +116,7 @@ const publishedManifest = (ref: string | undefined): string | undefined =>
 export function postSettings(post: PostPublishing | undefined): PublishSettings {
   if (!post) return {};
   const edited = post.mode === 'edit' ? post.event : undefined;
-  const dTag =
-    post.dTag ??
-    (edited && isAddressableKind(edited.kind)
-      ? edited.tags.find((tag) => tag[0] === 'd')?.[1]
-      : undefined);
+  const dTag = post.dTag ?? (edited && isAddressableKind(edited.kind) ? dTagOf(edited) : undefined);
   return {
     ...(post.format ? { format: post.format } : {}),
     ...(publishedReplyTo(post.replyTo) ? { replyTo: publishedReplyTo(post.replyTo) } : {}),

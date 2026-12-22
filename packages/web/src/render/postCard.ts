@@ -12,6 +12,7 @@
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { eventEditors, suggestedUpdates } from '@stufftr/manifest/eventUpdates';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { authorDisplayName, fetchLinkedEvents, truncatePubkey } from '@stufftr/posts';
@@ -140,7 +141,7 @@ export class StrPostCard extends NostrPostElement {
   }
 
   _editRequest(event: DisplayableEvent): void {
-    const dTag = event.tags.find((t) => t[0] === 'd')?.[1];
+    const dTag = dTagOf(event);
     const sent = this.dispatchCustomEvent(
       'str-post-edit-request',
       { event, dTag },

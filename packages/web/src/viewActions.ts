@@ -4,6 +4,7 @@
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { actionsFor } from '@stufftr/plugins/actions';
 import { nothing } from 'lit';
@@ -11,7 +12,7 @@ import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 
 /** The event's address if it's addressable, else its id (none for an unsigned preview) */
 export const eventTarget = (event: DisplayableEvent): string | undefined => {
-  const dTag = event.tags.find((t) => t[0] === 'd')?.[1];
+  const dTag = dTagOf(event);
   return event.kind >= 30000 && event.kind < 40000 && dTag !== undefined
     ? `${event.kind}:${event.pubkey}:${dTag}`
     : event.id;

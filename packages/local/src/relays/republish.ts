@@ -8,6 +8,7 @@
  * issues #146, #157), without the signer's own kinds (vaults, counter, link pointers).
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { isNewerVersion, versionKey } from '../memoryStore';
 
@@ -65,7 +66,7 @@ export function addressFilter(event: SignedEvent): FetchFilter {
   if (!replaceable && !addressable) return { ids: [event.id] };
   const filter: FetchFilter = { kinds: [event.kind], authors: [event.pubkey] };
   if (!addressable) return filter;
-  return { ...filter, '#d': [event.tags.find((t) => t[0] === 'd')?.[1] ?? ''] };
+  return { ...filter, '#d': [dTagOf(event) ?? ''] };
 }
 
 /** Whether `found` (everything at the event's address, from every relay) holds a newer version */

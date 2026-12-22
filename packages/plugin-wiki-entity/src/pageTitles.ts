@@ -5,6 +5,7 @@
  * after the post, with one of their links (`i` tag), shows them as linked.
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { isWebLink } from '@stufftr/manifest/refValues';
 import { fetchEvents } from '@stufftr/signer';
 import { type EntityTypeAffixes, WIKI_KIND, type WikiEvent } from '@stufftr/wiki';
@@ -44,7 +45,7 @@ export async function entityPages(value: unknown, relays: string[]): Promise<Wik
 export const titlesOf = (pages: WikiEvent[]): Map<string, string> => {
   const titles = new Map<string, string>();
   for (const event of [...pages].sort((a, b) => a.created_at - b.created_at)) {
-    const dTag = event.tags.find((t) => t[0] === 'd')?.[1];
+    const dTag = dTagOf(event);
     const title = event.tags.find((t) => t[0] === 'title')?.[1];
     if (dTag && title) titles.set(dTag, title);
   }
@@ -59,8 +60,6 @@ export async function pageTitles(
   return titlesOf(await entityPages(linkedEntities(entities), relays));
 }
 
-const dTagOf = (page: WikiEvent): string => page.tags.find((t) => t[0] === 'd')?.[1] ?? '';
-
 /** The newest page of the type with one of `ids` (an `i` tag) */
 const pageByLinks = (ids: string[], pages: WikiEvent[]): WikiEvent | undefined =>
   pages
@@ -68,7 +67,7 @@ const pageByLinks = (ids: string[], pages: WikiEvent[]): WikiEvent | undefined =
     .sort((a, b) => b.created_at - a.created_at)[0];
 
 const asLinked = (page: WikiEvent, entity: WikiEntityData): WikiEntityData => ({
-  dTag: dTagOf(page),
+  dTag: dTagOf(page) ?? '',
   resolvedPubkey: page.pubkey,
   externalIds: entity.externalIds,
   ...(entity.displayName ? { displayName: entity.displayName } : {}),
@@ -124,7 +123,7 @@ export const entityRows = (
   pages: WikiEvent[] = [],
   affixes?: EntityTypeAffixes
 ): EntityRows => {
-  const ofType = affixes ? pages.filter((p) => matchesEntityType(dTagOf(p), affixes)) : pages;
+  const ofType = affixes ? pages.filter((p) => matchesEntityType(dTagOf(p) ?? '', affixes)) : pages;
   const values = withLaterPages(splitEventLinks(pickedEntities(value), pages), ofType);
   const unlinked = values.filter((e) => e.unlinked);
   const linksOf = (e: WikiEntityData) => (e.externalIds ?? []).filter(isWebLink);
