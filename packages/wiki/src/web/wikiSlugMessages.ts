@@ -8,7 +8,7 @@ export interface WikiSlugMessages {
   slugFree: (dTag: string) => string;
   /** The slug is used by another entity: the user adds a detail */
   slugTaken: (dTag: string) => string;
-  /** A relay didn't answer: publishing may add a version to another entity */
+  /** Too few relays answered to tell: publishing may add a version to another entity */
   slugUnknown: (dTag: string) => string;
   checkAgain: string;
   distinguishBy: string;
@@ -22,7 +22,7 @@ export const DEFAULT_WIKI_SLUG_MESSAGES: WikiSlugMessages = {
   slugTaken: (dTag) =>
     `"${dTag}" is already used by another entity. Add a detail that tells them apart:`,
   slugUnknown: (dTag) =>
-    `Couldn't check whether "${dTag}" is free (a relay didn't answer). If it's taken, publishing adds a version to that entity.`,
+    `Couldn't check whether "${dTag}" is free (too few relays answered). If it's taken, publishing adds a version to that entity.`,
   checkAgain: 'Check again',
   distinguishBy: 'Distinguish by',
   distinguishPlaceholder: (fieldLabels) =>

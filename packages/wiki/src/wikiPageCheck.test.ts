@@ -24,7 +24,7 @@ describe('wikiPageCheck (Q23 on #698)', () => {
     });
   });
 
-  it("says it couldn't tell when a relay didn't answer, and passes a free one", async () => {
+  it("says it couldn't tell when too few relays answered, and passes a free one", async () => {
     availability.mockResolvedValue('unknown');
     expect(await wikiPageCheck()(page, context)).toEqual({
       unknown: expect.stringContaining('garage'),

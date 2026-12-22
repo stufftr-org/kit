@@ -70,6 +70,7 @@ Pure functions for reading and writing several relays carefully ([#469](https://
 
 - **Quorum reads:** `queryRelays(filters, relays, { all?, maxMs? })` answers once `QUERY_QUORUM` (3) relays answered and one holds an event, or what answered within `QUERY_WAIT_MS` (4 s); "nothing there" (`[]`) only when at least `MIN_EMPTY_ANSWERS` (2) relays answered empty, else `null` (can't say: don't create what isn't found).
   `all` waits for every relay.
+  Its own subpath, `@stufftr/local/quorum`, loads only these (the wiki's slug check and a manifest's "new or replaces" use it).
   Built from `firstAnswers(tasks, quorum, maxMs, found?)`, `readAnswers`, `queryEach` (with your own per-relay answer) and `queryOne(relay, filters)`, which rejects when a relay refuses or fails, so a refusal never counts as "nothing there".
 - **Republish rule:** before sending a signed copy again, read every relay and skip anything with a newer version anywhere, so an old copy never rolls back a replaceable event.
   `republishItems(events, appRelays)` (newest per address, with the author's NIP-65 write relays), `checkItems(items, query)` → `'none' | 'newer' | 'unknown'` per item, `tickedByDefault(kind, state)` (only `'none'`, and never profiles, follow lists and relay lists: the user ticks those), `newestPerAddress`, `addressFilter`, `newerState`, `writeRelaysOf`.
