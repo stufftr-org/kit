@@ -7,6 +7,7 @@
 
 import type { Spec } from '@json-render/core';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { readerForKind } from '@stufftr/plugins/kindReaders';
 import type { SignedEvent } from '@stufftr/signer';
@@ -47,6 +48,18 @@ async function versionsOf(input: PostPageInput, kind: number | undefined): Promi
   return (await reader.versions(address, input.relays).catch(() => [])) as SignedEvent[];
 }
 
+/**
+ * The post type it is drawn with: `postType`, else the one it names. A kind 1 post whose own isn't
+ * found (no longer published, or in a format from before this one) is still text to read: a note.
+ */
+async function typeOf(input: PostPageInput, shown: SignedEvent | undefined) {
+  const load = (ref: string) => loadManifestAt(ref, input.relays).catch(() => undefined);
+  const ref = input.postType ?? (shown && postTypeFor(shown));
+  const loaded = ref ? await load(ref) : undefined;
+  if (loaded?.spec || input.postType || shown?.kind !== 1) return loaded;
+  return load(kindPostType(1).id);
+}
+
 /** Loads a post's page; null when it or its post type couldn't be loaded */
 export async function loadPostPage(input: PostPageInput): Promise<PostPage | null> {
   const kind = Number((input.address ?? '').split(':')[0]) || input.events?.[0]?.kind;
@@ -54,8 +67,7 @@ export async function loadPostPage(input: PostPageInput): Promise<PostPage | nul
   const events = await versionsOf(input, kind);
   const shown =
     input.shown ?? (reader?.pick?.(events) as SignedEvent | undefined) ?? newestVersion(events);
-  const ref = input.postType ?? (shown && postTypeFor(shown));
-  const loaded = ref ? await loadManifestAt(ref, input.relays).catch(() => undefined) : undefined;
+  const loaded = await typeOf(input, shown);
   if (!shown || !loaded?.post || !loaded.spec) return null;
   const values = input.values ?? reader?.values?.(shown, loaded.post);
   const view = postView(events, loaded.post, { shown, ...(values ? { values } : {}) });

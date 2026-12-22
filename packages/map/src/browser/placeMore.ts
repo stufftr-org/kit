@@ -21,7 +21,7 @@ async function mountPlaceReviews(
   const element = document.createElement(feed.tagName);
   Object.assign(element, {
     kinds: [1],
-    tagFilters: { i: ids },
+    tagFilters: { '#i': ids },
     limit: 20,
     reactionsEnabled: true,
     ...(relays ? { relays } : {}),

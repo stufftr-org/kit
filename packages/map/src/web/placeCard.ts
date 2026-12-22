@@ -22,6 +22,14 @@ import { DEFAULT_MAP_MESSAGES, type MapMessages } from '../mapMessages';
 import { type PlaceDetails, placeDetails } from '../placeDetails';
 import { mapEvent } from './mapEvents';
 
+const renderFact = ({
+  id,
+  label,
+  value,
+  href,
+}: PlaceDetails['facts'][number]) => html`<dt>${label}</dt>
+  <dd>${href ? html`<a part="link" data-link=${id} href=${href} target=${id === 'phone' ? nothing : '_blank'} rel="noopener noreferrer">${value}</a>` : value}</dd>`;
+
 @customElement('str-map-place')
 export class StrMapPlace extends StrElement {
   static override styles = [...strStyles, unsafeCSS(mapCss)];
@@ -85,9 +93,8 @@ export class StrMapPlace extends StrElement {
     const m = this._m;
     return html`${details.photo ? html`<img src=${details.photo} alt=${item.name} loading="lazy" referrerpolicy="no-referrer" />` : nothing}
       ${details.summary ? html`<p class="muted">${details.summary}</p>` : nothing}
-      ${item.address ? html`<p>${item.address}</p>` : nothing}
-      ${item.description ? html`<p>${item.description}</p>` : nothing}
-      ${details.hours ? html`<p>${m.hours}: ${details.hours}</p>` : nothing}
+      ${details.facts.length > 0 ? html`<dl part="facts">${details.facts.map(renderFact)}</dl>` : nothing}
+      ${item.description && !(this.reviews && item.events) ? html`<p>${item.description}</p>` : nothing}
       ${details.googleOnly ? html`<p class="str-message str-info">${m.googleOnly}</p>` : nothing}`;
   }
 
@@ -95,8 +102,8 @@ export class StrMapPlace extends StrElement {
     return html`<div class="links">
         ${details.links.map(
           ({ id, label, href }) =>
-            html`<a class="str-chip" part="link" data-link=${id} href=${href}
-              target=${id === 'phone' ? nothing : '_blank'} rel="noopener noreferrer">${label}</a>`
+            html`<a part="link" data-link=${id} href=${href}
+              target="_blank" rel="noopener noreferrer">${label}</a>`
         )}
       </div>`;
   }

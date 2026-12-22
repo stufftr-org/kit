@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { fitGoogleCard } from '../browser/googleCard';
 import { mountPlaceMore, type PlaceMoreOptions, placeMoreKey } from '../browser/placeMore';
 import { onMapConfigChange } from '../mapConfig';
@@ -57,10 +57,13 @@ function Facts({
   item,
   details,
   text,
+  ofPost,
 }: {
   item: MapItem;
   details: PlaceDetails;
   text: MapMessages;
+  /** Its description is a post's text, shown below as that post */
+  ofPost: boolean;
 }) {
   return (
     <>
@@ -68,13 +71,30 @@ function Facts({
         <img src={details.photo} alt={item.name} loading="lazy" referrerPolicy="no-referrer" />
       )}
       {details.summary && <p className="muted">{details.summary}</p>}
-      {item.address && <p>{item.address}</p>}
-      {item.description && <p>{item.description}</p>}
-      {details.hours && (
-        <p>
-          {text.hours}: {details.hours}
-        </p>
+      {details.facts.length > 0 && (
+        <dl>
+          {details.facts.map(({ id, label, value, href }) => (
+            <Fragment key={id}>
+              <dt>{label}</dt>
+              <dd>
+                {href ? (
+                  <a
+                    data-link={id}
+                    href={href}
+                    target={id === 'phone' ? undefined : '_blank'}
+                    rel="noopener noreferrer"
+                  >
+                    {value}
+                  </a>
+                ) : (
+                  value
+                )}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
       )}
+      {item.description && !ofPost && <p>{item.description}</p>}
       {details.googleOnly && <p className="str-message str-info">{text.googleOnly}</p>}
     </>
   );
@@ -84,14 +104,7 @@ function Links({ details }: { details: PlaceDetails }) {
   return (
     <div className="links">
       {details.links.map(({ id, label, href }) => (
-        <a
-          key={id}
-          className="str-chip"
-          data-link={id}
-          href={href}
-          target={id === 'phone' ? undefined : '_blank'}
-          rel="noopener noreferrer"
-        >
+        <a key={id} data-link={id} href={href} target="_blank" rel="noopener noreferrer">
           {label}
         </a>
       ))}
@@ -148,7 +161,14 @@ export function StrPlace(props: StrPlaceProps) {
           </button>
         )}
       </header>
-      {!paged && <Facts item={item} details={details} text={m} />}
+      {!paged && (
+        <Facts
+          item={item}
+          details={details}
+          text={m}
+          ofPost={reviews === undefined && !!item.events}
+        />
+      )}
       {!paged && <Links details={details} />}
       {details.googleId && (
         <p className="muted">

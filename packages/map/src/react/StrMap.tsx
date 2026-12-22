@@ -25,6 +25,7 @@ import { findPlacePage } from '../placePage';
 import type { SearchProvider } from '../placeSearch';
 import { sourceStatus } from '../searchResults';
 import { Icon } from './icon';
+import { Layers } from './Layers';
 import { StrMapSearch } from './StrMapSearch';
 import { StrPlace } from './StrPlace';
 import { useMapState, useMapStore } from './useMapStore';
@@ -118,21 +119,19 @@ function useMapView(store: MapStore, { center, zoom, link }: StrMapProps): void 
   }, []);
 }
 
-function Sources({
+/** What is loading or failed */
+function Status({
   store,
   state,
   problem,
-  chips,
   text,
 }: {
   store: MapStore;
   state: MapState;
   problem: string;
-  chips: boolean;
   text: MapMessages;
 }) {
-  const sources = store.sources();
-  const status = sourceStatus(sources, state.sources, text);
+  const status = sourceStatus(store.sources(), state.sources, text);
   const lines = [...status.lines, ...(problem ? [problem] : [])];
   return (
     <div className="str-map-bottom">
@@ -146,25 +145,6 @@ function Sources({
           </button>
         )}
       </div>
-      {chips && sources.length > 1 && (
-        <fieldset className="str-map-sources" aria-label={text.sources}>
-          {sources.map((source) => {
-            const { hidden = false, count = 0 } = state.sources[source.id] ?? {};
-            return (
-              <button
-                key={source.id}
-                type="button"
-                className="str-chip"
-                aria-pressed={!hidden}
-                onClick={() => store.showSource(source.id, hidden)}
-              >
-                {source.icon} {source.label ?? source.id}
-                {count > 0 && ` (${count})`}
-              </button>
-            );
-          })}
-        </fieldset>
-      )}
     </div>
   );
 }
@@ -242,27 +222,24 @@ export function StrMap(props: StrMapProps) {
       <div className="str-map-top">
         {props.showSearch !== false && <StrMapSearch store={store} messages={messages} />}
         {props.children}
-        {props.showLocate !== false && (
-          <button
-            type="button"
-            className="str-icon-button str-map-locate"
-            aria-label={m.locate}
-            title={m.locate}
-            disabled={locating}
-            aria-busy={locating}
-            onClick={() => void locate()}
-          >
-            <Icon name="locate" />
-          </button>
-        )}
+        <div className="str-map-controls">
+          {props.showSources !== false && <Layers store={store} state={state} text={m} />}
+          {props.showLocate !== false && (
+            <button
+              type="button"
+              className="str-icon-button str-map-control"
+              aria-label={m.locate}
+              title={m.locate}
+              disabled={locating}
+              aria-busy={locating}
+              onClick={() => void locate()}
+            >
+              <Icon name="locate" />
+            </button>
+          )}
+        </div>
       </div>
-      <Sources
-        store={store}
-        state={state}
-        problem={problem}
-        chips={props.showSources !== false}
-        text={m}
-      />
+      <Status store={store} state={state} problem={problem} text={m} />
       {selected && renderDetail !== null && (
         // biome-ignore lint/a11y/noStaticElementInteractions: Escape from anything in the card closes it
         <div

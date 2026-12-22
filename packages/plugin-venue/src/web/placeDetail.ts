@@ -42,7 +42,13 @@ export class StrPlaceDetail extends StrElement {
   static override styles = [
     ...strStyles,
     css`
-      :host { display: block; }
+      :host {
+        display: block;
+        /* In a card or column: its facts across it, not beside the text */
+        --str-wiki-infobox-float: none;
+        --str-wiki-infobox-width: 100%;
+        --str-wiki-infobox-margin: 0;
+      }
       :host([hidden]) { display: none; }
       .no-page { display: flex; flex-wrap: wrap; align-items: center; gap: var(--str-space-2); }
     `,
@@ -64,6 +70,8 @@ export class StrPlaceDetail extends StrElement {
   @state() _found?: PlacePage | null;
   @state() _tag?: string;
   @state() _creating = false;
+  /** A page drawn with `postType` instead of its own */
+  @state() _asPostType = false;
   _manifest?: NostrPostManifest;
   _loads = 0;
   _dropDraft?: () => void;
@@ -118,11 +126,29 @@ export class StrPlaceDetail extends StrElement {
     this._dropDraft =
       found?.kind === 'draft' ? registerWikiDraft(asWikiEvent(found.event)) : undefined;
     this._tag = post?.tagName;
+    this._asPostType = false;
     this._found = (post?.tagName && found) || null;
+    if (!this._found) this._ready(false);
+  }
+
+  /** `drawn`: the page is there, or a draft; only StrPost knows, its post type may not load */
+  _ready(drawn: boolean): void {
     const page = this._found?.kind === 'page' ? this._found.address : undefined;
-    this.dispatchEvent(
-      new CustomEvent('str-place-detail-ready', { detail: { drawn: this._found !== null, page } })
-    );
+    this.dispatchEvent(new CustomEvent('str-place-detail-ready', { detail: { drawn, page } }));
+  }
+
+  _loaded(event: CustomEvent<{ found: boolean }>): void {
+    if (event.detail.found) {
+      this._ready(true);
+      return;
+    }
+    // A page whose own post type isn't found any more is drawn as this one's
+    if (this._found?.kind === 'page' && this.postType && !this._asPostType) {
+      this._asPostType = true;
+      return;
+    }
+    this._found = null;
+    this._ready(false);
   }
 
   _created(event: CustomEvent<CreatedEntity>): void {
@@ -154,10 +180,11 @@ export class StrPlaceDetail extends StrElement {
     // The page's body without a card around it: this is part of one already
     const hideParts = ['card'];
     if (found.kind === 'page')
-      return staticHtml`<${tag} mode="view" .address=${found.address} .hideParts=${hideParts} .relays=${this.relays}></${tag}>`;
+      return staticHtml`<${tag} mode="view" .address=${found.address}
+        .postType=${this._asPostType ? this.postType : undefined} @str-post-loaded=${this._loaded} .hideParts=${hideParts} .relays=${this.relays}></${tag}>`;
     return html`${this._renderCreate(found.venue)}
       ${staticHtml`<${tag} mode="view" .events=${[found.event]} .postType=${this.postType}
-        .linkValue=${found.venue} .hideParts=${hideParts} .relays=${this.relays}></${tag}>`}`;
+        .linkValue=${found.venue} @str-post-loaded=${this._loaded} .hideParts=${hideParts} .relays=${this.relays}></${tag}>`}`;
   }
 }
 

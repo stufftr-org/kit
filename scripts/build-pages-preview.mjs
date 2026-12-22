@@ -81,6 +81,13 @@ cpSync(join(root, 'examples/wiki-demo'), join(deployDir, 'examples/wiki-demo'), 
   recursive: true,
 });
 cpSync(join(root, 'examples/map-demo'), join(deployDir, 'examples/map-demo'), { recursive: true });
+// The post types it draws places' pages with: the manifest creator's examples
+for (const name of ['venueEntityV1', 'venueReviewV1', 'venueMediaV1', 'calendarEventVenueV1']) {
+  cpSync(
+    join(root, `tools/manifest-creator/lib/manifests/${name}.json`),
+    join(deployDir, `examples/map-demo/manifests/${name}.json`)
+  );
+}
 cpSync(join(root, 'examples/dashboard-demo'), join(deployDir, 'examples/dashboard-demo'), {
   recursive: true,
 });

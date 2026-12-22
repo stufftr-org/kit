@@ -89,6 +89,9 @@ const labelHint = (field: PostField) => {
     : nothing;
 };
 
+/** A text that is a web address and nothing else: shown as a link */
+const WEB_ADDRESS = /^https?:\/\/[^\s<>"]+$/i;
+
 @customElement('str-field-frame')
 export class StrFieldFrame extends StrElement {
   static override styles = [...strStyles, ...fieldFrameStyles];
@@ -308,6 +311,8 @@ export class StrFieldFrame extends StrElement {
       const name = unsafeStatic(tag);
       return staticHtml`<${name} .value=${this.value} .field=${field}></${name}>`;
     }
+    if (typeof this.value === 'string' && WEB_ADDRESS.test(this.value))
+      return html`<a class="value" href=${this.value} target="_blank" rel="noopener noreferrer nofollow">${this.value}</a>`;
     return html`<span class="value">${Array.isArray(this.value) ? this.value.join(', ') : shown(this.value)}</span>`;
   }
 
@@ -353,7 +358,7 @@ export class StrFieldFrame extends StrElement {
     if (!field) return nothing;
     const view = this.mode === 'view' || this._readonly(field.id);
     const description = fieldDescription(field);
-    return html`<div class="str-field">
+    return html`<div class="str-field ${view ? 'view' : ''}">
       ${this._label(field, view)}
       ${description && !view ? html`<span class="str-hint" part="hint">${description}</span>` : nothing}
       ${view ? this._view(field) : this._editing(field)}

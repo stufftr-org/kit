@@ -317,8 +317,26 @@ describe('<str-post-form> with an address: an entity page (#698)', () => {
     unregister();
   });
 
-  it('says so when the post is not found', async () => {
+  it('draws a kind 1 post as a note when the post type it names is not found', async () => {
+    const note = {
+      ...version(1, 2),
+      kind: 1,
+      content: 'Good coffee',
+      tags: [['l', 'gone-review-v1', 'stufftr']],
+    };
+    const el = await page({ events: [note], relays: [] });
+    const render = el.shadowRoot?.querySelector('str-render') as StrRender;
+    expect(JSON.stringify(render.state)).toContain('Good coffee');
+    expect(el.shadowRoot?.querySelector('[part="error"]')).toBeNull();
+  });
+
+  it('says so when the post is not found, and tells the page around it', async () => {
+    const found: boolean[] = [];
+    const heard = (e: Event) => found.push((e as CustomEvent<{ found: boolean }>).detail.found);
+    document.addEventListener('str-post-loaded', heard, true);
     const el = await page({ events: [] });
+    document.removeEventListener('str-post-loaded', heard, true);
+    expect(found).toEqual([false]);
     expect(el.shadowRoot?.querySelector('[part="error"]')?.textContent).toContain(
       'This post couldn’t be loaded.'
     );

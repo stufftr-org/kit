@@ -373,7 +373,9 @@ export class StrPostForm extends StrElement {
       postType: this.postType,
       relays: this.relays,
     });
-    if (load === this._pageLoads) this._page = page;
+    if (load !== this._pageLoads) return;
+    this._page = page;
+    this.dispatchEvent(new CustomEvent('str-post-loaded', { detail: { found: page !== null } }));
   }
 
   /** A field's issues, by the frame they came through */

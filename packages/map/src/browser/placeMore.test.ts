@@ -59,7 +59,11 @@ describe('what a card shows of a place (#681)', () => {
     register('str-place-detail', 'test-detail');
     outcome.drawn = false;
     expect(await mountPlaceMore(box, bar, options)).toBe('posts');
-    expect(box.firstElementChild?.localName).toBe('test-feed');
+    // `#i`: relays ignore a filter named `i` and send any posts
+    expect(box.firstElementChild).toMatchObject({
+      localName: 'test-feed',
+      tagFilters: { '#i': ['osm:node:1', 'gplace:X'] },
+    });
     expect(await mountPlaceMore(box, bar, { placeType: 'place-v1' })).toBeUndefined();
     expect(box.childElementCount).toBe(0);
   });

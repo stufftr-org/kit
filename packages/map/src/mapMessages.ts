@@ -30,7 +30,10 @@ export interface MapMessages {
   /** Details */
   close: string;
   rating: (rating: number, count?: number) => string;
+  address: string;
   hours: string;
+  website: string;
+  phone: string;
   openStreetMap: string;
   googleMaps: string;
   googlePlaceId: string;
@@ -67,7 +70,7 @@ export const DEFAULT_MAP_MESSAGES: MapMessages = {
   pressEnter: 'Press Enter to search all places',
   searchFailed: (group) => `${group}: search failed`,
   groups: { own: 'On this map', osm: 'OpenStreetMap', google: 'Google Maps' },
-  sources: 'Shown on the map',
+  sources: 'Map layers',
   loading: (source) => `Loading ${source}…`,
   zoomIn: (source) => `Zoom in to see ${source}`,
   sourceFailed: (source) => `${source} couldn't be loaded`,
@@ -78,7 +81,10 @@ export const DEFAULT_MAP_MESSAGES: MapMessages = {
   close: 'Close',
   rating: (rating, count) =>
     count === undefined ? `Rated ${rating}` : `Rated ${rating} (${count})`,
+  address: 'Address',
   hours: 'Opening hours',
+  website: 'Website',
+  phone: 'Phone',
   openStreetMap: 'OpenStreetMap',
   googleMaps: 'Google Maps',
   googlePlaceId: 'Google Maps ID',

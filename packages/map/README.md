@@ -132,7 +132,7 @@ It adds its styles once to the document or shadow root it is in (`mapCss`; `styl
 | `<str-map>` | |
 | --- | --- |
 | Properties | `sources`, `search`, `center`, `zoom`, `link`, `mode`, `point`, `cluster`, `pin`, `relays`, `messages`; `store` to share a state you made; `state` is the one in use |
-| Attributes | `place-type` ([a place's whole page](#a-places-whole-page)), `reviews` (Add a review, and the posts about the place when `@stufftr/web`'s feed is registered), `wiki` (its wiki page), `hide-search`, `hide-locate`, `hide-sources`, `hide-detail`, `no-wheel` |
+| Attributes | `place-type` ([a place's whole page](#a-places-whole-page)), `reviews` (Add a review, and the posts about the place when `@stufftr/web`'s feed is registered), `wiki` (its wiki page), `hide-search`, `hide-locate`, `hide-sources` (the layers button, which lists the sources to switch on and off; shown from two on), `hide-detail`, `no-wheel` |
 | Events | `str-map-select` (`{ item, links }`), `str-map-bounds` (`{ bounds, view, geohashes }`), `str-map-point` (`{ point, item? }`, `mode="pick"`), `str-map-review` (`{ item }`), `str-map-wiki` (`{ item, page }`) |
 | Slots | `detail` (instead of the card), `actions` and `reviews` (in the card), `controls` (beside the search) |
 | Parts | `container`, `card`, `header`, `input`, `button`, `primary`, `menu`, `link` |
@@ -158,7 +158,8 @@ map.placeType = '30078:<pubkey>:stufftr:venue-entity-v1';
 ```
 
 `<str-place-detail>` works without a map too: `.place` (a venue field's value, `venueOf(item)`) with `.facts` (`category`, `website`, `phone`, `hours`), `.ids` (one of them OpenStreetMap's) or `address` (its wiki page); `post-type`, `.relays`, `.messages`.
-It fires `str-place-detail-ready` (`{ drawn, page }`); part: `button`.
+A page whose own post type isn't found is drawn with `post-type`.
+It fires `str-place-detail-ready` (`{ drawn, page }`) once that is drawn, or `drawn: false` when neither is found; part: `button`.
 Without a UI: `placePage(venue, { manifest, facts, relays })` of `@stufftr/plugin-venue` gives the page's address or the draft, an unsigned event.
 
 ## `@stufftr/map/react`: React

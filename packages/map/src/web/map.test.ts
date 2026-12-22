@@ -48,6 +48,28 @@ describe('<str-map>', () => {
     expect(events[1]).toEqual({ type: 'select', detail: { item: null, links: [] } });
   });
 
+  it('lists its sources behind one button, to switch each on and off', async () => {
+    const { map } = await show('browse');
+    const root = map.shadowRoot;
+    expect(root?.querySelector('.str-map-layers')).toBeNull();
+    map.sources = ['a', 'b'].map((id) => ({
+      id,
+      label: id,
+      query: async () => ({ success: true, data: [] }) as const,
+    }));
+    await map.updateComplete;
+    const boxes = [...(root?.querySelectorAll<HTMLInputElement>('.str-map-layers input') ?? [])];
+    expect(boxes.map((box) => box.checked)).toEqual([true, true]);
+    boxes[1]?.click();
+    await map.updateComplete;
+    expect(map.state.get().sources.b?.hidden).toBe(true);
+    const menu = root?.querySelector('details') as HTMLDetailsElement;
+    menu.open = true;
+    menu.dispatchEvent(new Event('toggle'));
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    expect(menu.open).toBe(false);
+  });
+
   it('chooses a point or a place in pick mode; one only Google has stays open', async () => {
     const { map, events } = await show('pick');
     (drawn.options as MapOptions).onPoint?.({ lat: 5, lon: 6 });

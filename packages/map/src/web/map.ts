@@ -13,6 +13,9 @@ import type { GeoCoordinates } from '@stufftr/core/helpers/geohash';
 import { icon, StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues, unsafeCSS } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { ref } from 'lit/directives/ref.js';
+import { styleMap } from 'lit/directives/style-map.js';
+import { closeOnLeave } from '../browser/closeOnLeave';
 import type { MapOptions } from '../browser/leafletMap';
 import { locateUser } from '../browser/locate';
 import { mapCss } from '../browser/mapCss';
@@ -214,9 +217,9 @@ export class StrMap extends StrElement {
     if (this.mode === 'pick') this.dispatchEvent(mapEvent('str-map-point', { point: found.data }));
   }
 
-  _renderSources(state: MapState) {
-    const sources = this.state.sources();
-    const status = sourceStatus(sources, state.sources, this._m);
+  /** What is loading or failed */
+  _renderStatus(state: MapState) {
+    const status = sourceStatus(this.state.sources(), state.sources, this._m);
     const lines = [...status.lines, ...(this._problem ? [this._problem] : [])];
     return html`<div class="str-map-bottom">
       <div class="str-map-status" role="status" ?hidden=${lines.length === 0}>
@@ -227,18 +230,29 @@ export class StrMap extends StrElement {
             : nothing
         }
       </div>
-      ${
-        this.hideSources || sources.length < 2
-          ? nothing
-          : html`<div class="str-map-sources" role="group" aria-label=${this._m.sources}>
-              ${sources.map((source) => {
-                const { hidden = false, count = 0 } = state.sources[source.id] ?? {};
-                return html`<button class="str-chip" part="button" aria-pressed=${hidden ? 'false' : 'true'}
-                  @click=${() => this.state.showSource(source.id, hidden)}>${source.icon ?? nothing} ${source.label ?? source.id}${count ? ` (${count})` : ''}</button>`;
-              })}
-            </div>`
-      }
     </div>`;
+  }
+
+  /** The sources to switch on and off: a button with a list, however many there are */
+  _renderLayers(state: MapState) {
+    const sources = this.state.sources();
+    if (this.hideSources || sources.length < 2) return nothing;
+    const m = this._m;
+    return html`<details class="str-map-layers" ${ref(closeOnLeave)}>
+      <summary class="str-icon-button str-map-control" part="button" aria-label=${m.sources} title=${m.sources}>${icon('layers')}</summary>
+      <div class="str-map-layer-list" part="menu" role="group" aria-label=${m.sources}>
+        ${sources.map((source) => {
+          const { hidden = false, count = 0 } = state.sources[source.id] ?? {};
+          return html`<label>
+            <input type="checkbox" class="str-checkbox" .checked=${!hidden}
+              @change=${() => this.state.showSource(source.id, hidden)} />
+            <span class="icon" style=${styleMap({ color: source.color })}>${source.icon ?? '●'}</span>
+            <span class="name">${source.label ?? source.id}</span>
+            ${count > 0 ? html`<span class="muted">${count}</span>` : nothing}
+          </label>`;
+        })}
+      </div>
+    </details>`;
   }
 
   _renderDetail(item: MapItem, page: string | null | undefined) {
@@ -278,14 +292,17 @@ export class StrMap extends StrElement {
             : html`<str-map-search class="str-map-search" exportparts="input, button, primary, menu" .store=${this.state} .messages=${this.messages}></str-map-search>`
         }
         <slot name="controls"></slot>
+        <div class="str-map-controls">
+        ${this._renderLayers(state)}
         ${
           this.hideLocate
             ? nothing
-            : html`<button class="str-icon-button str-map-locate" part="button" aria-label=${m.locate} title=${m.locate}
+            : html`<button class="str-icon-button str-map-control" part="button" aria-label=${m.locate} title=${m.locate}
                 ?disabled=${this._locating} aria-busy=${this._locating ? 'true' : 'false'} @click=${this._locate}>${icon('locate')}</button>`
         }
+        </div>
       </div>
-      ${this._renderSources(state)}
+      ${this._renderStatus(state)}
       ${state.selected && !this.hideDetail ? this._renderDetail(state.selected, state.page) : nothing}
     </div>`;
   }

@@ -8,6 +8,7 @@ import {
   paramsForView,
   venueOf,
 } from '../../split/map.js';
+import { registerManifest } from '../../split/wiki.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -19,9 +20,13 @@ const link = linkFromParams(params);
 map.center = link.view ?? { lat: 50.0833, lon: 14.4233 };
 map.zoom = link.view?.zoom ?? 13;
 if (link.placeId || link.placeName) map.link = link;
-// The post type of places' pages: the venue page type published on Nostr
-map.placeType =
-  '30078:6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d:stufftr:venue-entity-v1';
+// The post types of places' pages and of what they list, this example's own copies
+// (`tools/manifest-creator/lib/manifests`); published ones work by their `30078:` address
+const TYPES = ['venueEntityV1', 'venueReviewV1', 'venueMediaV1', 'calendarEventVenueV1'];
+for (const name of TYPES) {
+  registerManifest(await (await fetch(`./manifests/${name}.json`)).json());
+}
+map.placeType = 'venue-entity-v1';
 map.sources = [
   // Reviews with a place, of any kind; `tags` narrows them to one post type
   nostrSource({ id: 'reviews', label: 'Reviews', icon: '★' }),

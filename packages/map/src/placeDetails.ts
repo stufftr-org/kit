@@ -18,8 +18,10 @@ export interface PlaceDetails {
   photo?: string;
   /** Category, rating and price, on one line */
   summary: string;
-  hours?: string;
-  links: readonly { id: 'website' | 'phone' | 'osm' | 'google'; label: string; href: string }[];
+  /** Its address, opening hours, website and phone, as rows of a table */
+  facts: readonly { id: string; label: string; value: string; href?: string }[];
+  /** The place elsewhere */
+  links: readonly { id: 'osm' | 'google'; label: string; href: string }[];
   /** The place's id on Google Maps, e.g. to find it elsewhere */
   googleId?: string;
   /** Google's card (Maps Embed API), when the app or user has a key */
@@ -42,20 +44,31 @@ export function placeDetails(item: MapItem, text: MapMessages): PlaceDetails {
     ]
       .filter(Boolean)
       .join(' · '),
-    hours: item.hours,
-    links: [
+    facts: [
+      ...(item.address ? [{ id: 'address', label: text.address, value: item.address }] : []),
+      ...(item.hours ? [{ id: 'hours', label: text.hours, value: item.hours }] : []),
       ...(website
         ? [
             {
-              id: 'website' as const,
-              label: new URL(website).hostname.replace(/^www\./, ''),
+              id: 'website',
+              label: text.website,
+              value: new URL(website).hostname.replace(/^www\./, ''),
               href: website,
             },
           ]
         : []),
       ...(phone
-        ? [{ id: 'phone' as const, label: phone, href: `tel:${phone.replace(/[^\d+]/g, '')}` }]
+        ? [
+            {
+              id: 'phone',
+              label: text.phone,
+              value: phone,
+              href: `tel:${phone.replace(/[^\d+]/g, '')}`,
+            },
+          ]
         : []),
+    ],
+    links: [
       ...(osmOf(item) || !item.offMap
         ? [{ id: 'osm' as const, label: text.openStreetMap, href: osmLink(item) }]
         : []),
