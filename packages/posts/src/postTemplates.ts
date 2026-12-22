@@ -30,9 +30,10 @@ export function templateDTag(
 /** The bundle's events with the template's `title` tag, replacing any they had */
 export function withTemplateTitle(
   bundle: EventBundle,
-  values: Record<string, unknown>
+  values: Record<string, unknown>,
+  given?: string
 ): EventBundle {
-  const title = templateTitle(bundle.manifest, values);
+  const title = given || templateTitle(bundle.manifest, values);
   if (!title) return bundle;
   return {
     ...bundle,

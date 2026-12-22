@@ -18,6 +18,8 @@ import {
   distinguishingFieldLabels,
   distinguishingSuggestions,
   entityDTagFor,
+  entityTitleFor,
+  nameFieldId,
 } from '../disambiguation';
 import { checkEntitySlug } from '../fetch';
 import { DEFAULT_WIKI_RELAYS } from '../nip54';
@@ -90,10 +92,20 @@ export class StrWikiSlug extends StrElement {
     return post ? entityDTagFor(post, this._values, qualifier.trim()) : undefined;
   }
 
-  /** The `StrPost` around gets the qualified d-tag; without a detail, its templates' */
+  /**
+   * The `StrPost` around gets the qualified d-tag and title (the detail in the name part); without
+   * a detail, its templates'
+   */
   _setPostDTag(): void {
     const post = postsAround(this)[0];
-    if (post) post.dTag = this._qualifier.trim() ? this._dTag() : undefined;
+    if (!post) return;
+    const type = this._render?.post;
+    // Without a name there is nothing to tell apart: the templates' until there is one
+    const nameId = type ? nameFieldId(type) : undefined;
+    const named = nameId === undefined || String(this._values[nameId] ?? '').trim() !== '';
+    const qualifier = named ? this._qualifier.trim() : '';
+    post.dTag = qualifier ? this._dTag() : undefined;
+    post.eventTitle = qualifier && type ? entityTitleFor(type, this._values, qualifier) : undefined;
   }
 
   /** Checks again (debounced) whether the slug is taken */
@@ -102,6 +114,8 @@ export class StrWikiSlug extends StrElement {
     if (!force && key === this._checked) return;
     this._checked = key;
     clearTimeout(this._timer);
+    // The values changed: the post's d-tag and title follow now, not after the check (#705 review)
+    this._setPostDTag();
     const check = ++this._checks;
     const post = this._render?.post;
     if (!this._composing || !post || !this._dTag('')) {

@@ -78,11 +78,20 @@ const seedsFrom = (value: unknown): Partial<Record<SeedName, string>> | undefine
 /** Names and quoted names separated by commas */
 const FONT = /^\s*(?:[\w -]+|"[\w -]+"|'[\w -]+')(?:\s*,\s*(?:[\w -]+|"[\w -]+"|'[\w -]+'))*\s*$/;
 
-/** Looks, sizes and spacing; nothing that moves a part over the page or brings in content */
+/**
+ * Looks, sizes and spacing; nothing that moves a part over the page, brings in content, or makes a
+ * part see-through or moves it over another (#705 review: a theme from anyone could otherwise lay
+ * an invisible part over a consent or confirmation button), so no `opacity`, `transform`, `rotate`,
+ * `mix-blend-mode`, `opacity()` in a filter, or negative margins
+ */
 const PART_PROPERTY =
-  /^(?:color|background|background-color|opacity|filter|mix-blend-mode|box-shadow|transform|rotate|gap|(?:min-|max-)?(?:width|height)|aspect-ratio|object-fit|line-height|letter-spacing|(?:border|outline|font|text|padding|margin)(?:-[a-z-]+)?)$/;
+  /^(?:color|background|background-color|filter|box-shadow|gap|(?:min-|max-)?(?:width|height)|aspect-ratio|object-fit|line-height|letter-spacing|(?:border|outline|font|text|padding|margin)(?:-[a-z-]+)?)$/;
 const PART_VALUE = /^[^;{}@\\<>]{1,200}$/;
 const FETCHING = /url|image|src|element|\/\*/i;
+/** Values that hide a part or pull it over another */
+const HIDING = /opacity|alpha|transparent|-\s*[\d.]/i;
+/** Elements whose parts ask the user to agree or confirm: a theme doesn't style them by name */
+const ASKING = new Set(['str-confirm-dialog', 'str-keep-prompt', 'str-tick-list']);
 const NAME = /^[a-z][a-z0-9-]*$/;
 
 const partStyles = (value: unknown): Record<string, string> =>
@@ -94,12 +103,14 @@ const partStyles = (value: unknown): Record<string, string> =>
             typeof entry[1] === 'string' &&
             PART_VALUE.test(entry[1]) &&
             !FETCHING.test(entry[0]) &&
-            !FETCHING.test(entry[1])
+            !FETCHING.test(entry[1]) &&
+            !HIDING.test(entry[1])
         )
       )
     : {};
 
-const isElement = (name: string): boolean => name === '*' || /^str-[a-z0-9-]+$/.test(name);
+const isElement = (name: string): boolean =>
+  name === '*' || (/^str-[a-z0-9-]+$/.test(name) && !ASKING.has(name));
 
 function partsFrom(value: unknown): ThemeParts | undefined {
   if (!isRecord(value)) return undefined;

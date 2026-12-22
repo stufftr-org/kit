@@ -114,6 +114,8 @@ export function buildEmbed(options: EmbedOptions): Result<string> {
   const component = embedComponent(options.component);
   if (!component) return fail(`Unknown component: ${options.component}`);
   const cdn = options.cdn ?? DEFAULT_CDN;
+  // Written into script src and an import: a web address only, as `buildPage` checks its URLs
+  if (!isWebUrl(cdn)) return fail(`Not a web address: ${cdn}`);
   const entries = Object.entries(options.attributes).sort(([a], [b]) => (a < b ? -1 : 1));
   const wrong = entries.find(([name]) => !isAttribute(name));
   if (wrong) return fail(`Not an attribute: ${wrong[0]}`);

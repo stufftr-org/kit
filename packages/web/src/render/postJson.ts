@@ -132,6 +132,7 @@ export function unsignedEvents(
     selectedFormatId: settings.format ?? '',
     ...(settings.manifestRef ? { manifestRef: settings.manifestRef } : {}),
     ...(settings.dTag ? { dTag: settings.dTag } : {}),
+    ...(settings.eventTitle ? { eventTitle: settings.eventTitle } : {}),
     ...settings.replyTo,
     ...(settings.extraTags ? { extraTags: settings.extraTags } : {}),
     ...(settings.advanced ? { advanced: true } : {}),

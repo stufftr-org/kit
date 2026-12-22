@@ -27,7 +27,7 @@ import "@stufftr/plugin-group/web"; // or "/stub": loads when a manifest uses a 
 
 - `<str-group-input>`: a form per row (`<str-post-fields>` of `@stufftr/web`) with Move up, Move down,
   Remove, and Add until `maxItems`. `.value`, `.field`, `.formData`, `.activeKinds`, `.pubkey`,
-  `.messages` (`GroupMessages`, `DEFAULT_GROUP_MESSAGES`); fires `str-value-changed`. Parts:
+  `.messages` (`GroupMessages`, `DEFAULT_GROUP_MESSAGES`); fires `str-value-changed`, and `str-field-issues` with the issues of all the fields in its rows together (each input's latest, so one row clearing its own doesn't clear another's). Parts:
   `container`, `card`, `header`, `button`, and those of the fields inside.
 - `<str-group-view>`: a table for `object[]` (it scrolls sideways when narrow), label and value for
   `object`; each value in its field's own view. Part: `list`.

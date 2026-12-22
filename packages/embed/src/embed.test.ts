@@ -28,6 +28,14 @@ describe('buildEmbed', () => {
     expect(buildEmbed({ component: 'nope', attributes: {} }).success).toBe(false);
   });
 
+  it('takes only a web address as its CDN (#705 review)', () => {
+    for (const cdn of ['javascript:alert(1)', '"><script>x</script>', 'data:text/javascript,x'])
+      expect(buildEmbed({ component: 'feed', attributes: {}, cdn }).success).toBe(false);
+    expect(
+      buildEmbed({ component: 'feed', attributes: {}, cdn: 'https://cdn.example' }).success
+    ).toBe(true);
+  });
+
   it('loads sync and the offline cache only when asked', () => {
     const plain = ok(buildEmbed({ component: 'feed', attributes: {} }));
     expect(plain).not.toMatch(/sync\.js|startOfflineCache|nostr-bridge/);

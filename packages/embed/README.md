@@ -10,7 +10,7 @@ const snippet = buildEmbed({ component: 'agenda', attributes: { days: '7' } });
 const files = buildPage({ component: 'feed', attributes: {} }, { title: 'News' });
 ```
 
-- `buildEmbed({ component, attributes, signIn?, offline?, sync?, cdn? })`: a `Result` with the HTML.
+- `buildEmbed({ component, attributes, signIn?, offline?, sync?, cdn? })`: a `Result` with the HTML (`cdn` must be an `http(s)` address).
   `component` is an id of `EMBED_COMPONENTS` (`feed`, `item`, `composer`, `agenda`, `event`,
   `article`, `wiki`, `list`, `chat`). Values are escaped; event handlers (`onclick`) are refused.
   With `signIn`, the signer's script tag declares the permission groups the component uses

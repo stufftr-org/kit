@@ -107,6 +107,8 @@ export class StrPostForm extends StrElement {
   @property({ attribute: 'extra-tags' }) extraTags?: string;
   /** The d-tag of the addressable event published (default: the edited event's; else new) */
   @property({ attribute: 'd-tag' }) dTag?: string;
+  /** The events' title instead of the title template's (set by `<str-wiki-slug>`) */
+  @property({ attribute: false }) eventTitle?: string;
   /** Publishes the post's values instead of `publishPost` (as `<str-render>`'s `publisher`) */
   @property({ attribute: false }) publisher?: Publisher;
   /** Offer "Publish at": a timed post waits in the outbox */
