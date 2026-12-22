@@ -183,7 +183,7 @@ The input element **must**:
 
 - Accept `.value` and `.field` properties
 - Dispatch `str-value-changed` CustomEvent with `{ detail: { value } }`
-- Optionally dispatch `str-field-warnings` with `{ detail: { warnings } }` (bubbling, composed) for what shouldn't block publishing
+- Optionally dispatch `str-field-issues` with `{ detail: { errors?, warnings? } }` (bubbling, composed) for what the input finds itself (#560): errors block publishing, warnings don't
 
 ```ts
 import type { PostField } from "@stufftr/plugins/types";
@@ -463,6 +463,14 @@ interface FieldPlugin {
   // The composer runs it on submit for fields with a value; the field's mapTo is narrowed to
   // the selected publish format's kinds. An error blocks publishing and shows at the field.
   validate?(value: unknown, field: PostField): Result<void, ValidationError>;
+  // A check that needs the post's values or takes time (#560): the field frame runs it on each
+  // change (the latest wins); errors block publishing like a field error, warnings show under the
+  // field and Publish asks first ("Publish anyway")
+  check?(
+    value: unknown,
+    field: PostField,
+    context: { values: Record<string, unknown> }
+  ): Promise<{ errors: string[]; warnings: string[] }>;
   formatValue?(value: unknown): string;
   serializeValue?(value: unknown): string;
   deserializeValue?(raw: string, field: PostField): unknown;
@@ -539,7 +547,7 @@ The media plugin has `upload-servers` and `keep-location`, the profile plugin `s
 | Event              | Detail               | When                                  |
 | ------------------ | -------------------- | ------------------------------------- |
 | `str-value-changed` | `{ value: unknown }` | Every time the user changes the value |
-| `str-field-warnings` | `{ warnings: string[] }` | What is worth saying but doesn't block (#560), bubbling and composed: shown under the field, and Publish asks first while any field has some; `[]` clears them |
+| `str-field-issues` | `{ errors?: string[], warnings?: string[] }` | What the input finds beyond the value's checks (#560), bubbling and composed: errors show as the field's error and block publishing; warnings show under it and Publish asks first; empty lists clear them |
 
 ### View Component Contract
 

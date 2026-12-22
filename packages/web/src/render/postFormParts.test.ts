@@ -101,7 +101,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     const frame = inner?.querySelector('str-field-frame') as StrFieldFrame;
     const input = frame.shadowRoot?.querySelector('textarea') as HTMLElement;
     input.dispatchEvent(
-      new CustomEvent('str-field-warnings', {
+      new CustomEvent('str-field-issues', {
         detail: { warnings: ['Not standard Nostr'] },
         bubbles: true,
         composed: true,
@@ -123,6 +123,31 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     dialog.dispatchEvent(new CustomEvent('str-confirm'));
     for (let i = 0; i < 10; i++) await settle();
     expect(requests).toHaveLength(1);
+    el.remove();
+    unregister();
+  });
+
+  it("refuses to publish while a field's input has errors (#560)", async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    requests.length = 0;
+    const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
+    const frame = inner?.querySelector('str-field-frame') as StrFieldFrame;
+    frame.shadowRoot?.querySelector('textarea')?.dispatchEvent(
+      new CustomEvent('str-field-issues', {
+        detail: { errors: ['The spec has no root'] },
+        bubbles: true,
+        composed: true,
+      })
+    );
+    await frame.updateComplete;
+    await inner?.updateComplete;
+    expect(frame.shadowRoot?.querySelector('[part=error]')?.textContent).toBe(
+      'The spec has no root'
+    );
+    inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
+    for (let i = 0; i < 5; i++) await settle();
+    expect(requests).toHaveLength(0);
+    expect(inner?.shadowRoot?.textContent).toContain('The spec has no root');
     el.remove();
     unregister();
   });

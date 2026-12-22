@@ -41,7 +41,7 @@ import { renderPagePart } from './postPagePart';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
 import '@stufftr/ui/web/confirm-dialog';
-import { FIELD_WARNINGS_EVENT } from './fieldWarnings';
+import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
 
 /** What `<str-post-form>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
@@ -177,8 +177,11 @@ export class StrPostForm extends StrElement {
   _drawing?: Element;
   /** Others' suggested changes the viewer shows applied (update comment ids) */
   @state() _accepted: ReadonlySet<string> = new Set();
-  /** What the fields say doesn't block, by field id (#560); Publish asks first while there is any */
-  @state() _fieldWarnings: ReadonlyMap<string, readonly string[]> = new Map();
+  /**
+   * What the fields found beyond their values' checks, by field id (#560): errors refuse
+   * publishing, warnings make Publish ask first
+   */
+  @state() _fieldIssues: ReadonlyMap<string, FieldIssues> = new Map();
   @state() _askingWarnings = false;
   _pageLoads = 0;
 
@@ -189,7 +192,7 @@ export class StrPostForm extends StrElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener(POST_STATUS_EVENT, this._onStatus);
-    this.addEventListener(FIELD_WARNINGS_EVENT, this._onWarnings);
+    this.addEventListener(FIELD_ISSUES_EVENT, this._onIssues);
     // The renderer (json-render's runtime) loads with the first post a page shows (Q15 on #698):
     // a page without posts loads none of it. `<str-render>` placed before then upgrades after
     void loadRenderer();
@@ -201,7 +204,7 @@ export class StrPostForm extends StrElement {
 
   override disconnectedCallback(): void {
     this.removeEventListener(POST_STATUS_EVENT, this._onStatus);
-    this.removeEventListener(FIELD_WARNINGS_EVENT, this._onWarnings);
+    this.removeEventListener(FIELD_ISSUES_EVENT, this._onIssues);
     this._drawing?.removeEventListener('str-state-change', this._onValues);
     super.disconnectedCallback();
   }
@@ -347,8 +350,8 @@ export class StrPostForm extends StrElement {
     if (load === this._pageLoads) this._page = page;
   }
 
-  /** A field's warnings, by the frame it came through */
-  _onWarnings = (e: Event): void => {
+  /** A field's issues, by the frame they came through */
+  _onIssues = (e: Event): void => {
     const frame = e
       .composedPath()
       .find((node) => node instanceof Element && node.localName === 'str-field-frame') as
@@ -356,16 +359,26 @@ export class StrPostForm extends StrElement {
       | undefined;
     const id = frame?.field?.id;
     if (!id) return;
-    const warnings = (e as CustomEvent<{ warnings?: unknown }>).detail?.warnings;
-    const next = new Map(this._fieldWarnings);
-    if (Array.isArray(warnings) && warnings.length > 0) next.set(id, warnings.map(String));
+    const issues = issuesOf(e);
+    const next = new Map(this._fieldIssues);
+    if (issues.errors.length + issues.warnings.length > 0) next.set(id, issues);
     else next.delete(id);
-    this._fieldWarnings = next;
+    this._fieldIssues = next;
   };
+
+  /** The fields' errors and warnings, all together */
+  _found(kind: keyof FieldIssues): string[] {
+    return [...this._fieldIssues.values()].flatMap((issues) => issues[kind]);
+  }
 
   /** Publishes; with fields' warnings, asks first (`force`: asked) */
   _submit(force = false): void {
-    if (!force && this._fieldWarnings.size > 0) {
+    const [error] = this._found('errors');
+    if (error) {
+      this._status = { state: 'refused', message: error };
+      return;
+    }
+    if (!force && this._found('warnings').length > 0) {
       this._askingWarnings = true;
       return;
     }
@@ -377,7 +390,7 @@ export class StrPostForm extends StrElement {
     return html`<str-confirm-dialog
       .open=${this._askingWarnings}
       heading=${this._m.warningsHeading}
-      message=${this._m.warningsMessage([...this._fieldWarnings.values()].flat())}
+      message=${this._m.warningsMessage(this._found('warnings'))}
       confirm-label=${this._m.publishAnyway}
       @str-confirm=${() => this._submit(true)}
       @str-cancel=${() => {

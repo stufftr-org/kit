@@ -8,9 +8,11 @@
  * the plugin's own or its native input's. Parts: `label`, `label-hint` (`metadata.hint`, code text after the label while composing),
  * `hint`, `input`, `error`, `warning`.
  *
- * A plugin's input may fire `str-field-warnings` (detail `{ warnings }`, texts) for what is worth
- * saying but doesn't block (#560): they show under the field, and its post asks before publishing
- * with them. `.warnings` sets them too.
+ * Beyond its value's checks (#560), a field's plugin may have a `check` (run on each change, the
+ * latest wins) and its input may fire `str-field-issues` (detail `{ errors?, warnings? }`, texts;
+ * `.warnings` sets warnings too). Their errors show as the field's error, their warnings under it;
+ * the frame fires them on to its post as one `str-field-issues`, which refuses to publish while a
+ * field has errors and asks first while one has warnings.
  *
  * In view mode an empty field isn't drawn while the posts around it keep `hideEmpty` on (Q13);
  * nor a field a post around it lists in `hideFields` (Q12). Either sets the attribute `omitted`.
@@ -34,10 +36,11 @@ import type { RenderMode } from '@stufftr/render/components';
 import { hidesEmptyField, hidesField } from '@stufftr/render/hideEmpty';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing, type TemplateResult } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { renderEnumInput } from '../composerEnum';
+import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
 import {
   attachedFields,
   type FieldPost,
@@ -50,7 +53,6 @@ import {
   toolbarActions,
 } from './fieldPost';
 import { fieldToolbar } from './fieldToolbar';
-import { FIELD_WARNINGS_EVENT } from './fieldWarnings';
 import { FIELD_HOSTS, postsAround } from './postsAround';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
@@ -70,7 +72,7 @@ interface PostAround {
 const shown = (value: unknown): string =>
   value === undefined || value === null ? '' : String(value);
 
-export { FIELD_WARNINGS_EVENT } from './fieldWarnings';
+export { FIELD_ISSUES_EVENT } from './fieldIssues';
 
 /** Short code text after the label while composing (`metadata.hint`, Q39 on #691) */
 const labelHint = (field: PostField) => {
@@ -91,13 +93,42 @@ export class StrFieldFrame extends StrElement {
   @property({ attribute: false }) warnings: readonly string[] = [];
   @property({ attribute: false }) mode: RenderMode = 'compose';
 
+  /** The input's errors (`str-field-issues`) and the plugin's `check` result */
+  @state() _inputErrors: readonly string[] = [];
+  @state() _checked: FieldIssues = { errors: [], warnings: [] };
+  _checking = 0;
+
   constructor() {
     super();
-    // From the plugin's input; it bubbles on to the post, which asks before publishing with them
-    this.addEventListener(FIELD_WARNINGS_EVENT, (e) => {
-      const warnings = (e as CustomEvent<{ warnings?: unknown }>).detail?.warnings;
-      this.warnings = Array.isArray(warnings) ? warnings.filter((w) => typeof w === 'string') : [];
+    // From the plugin's input: kept, and sent on to the post with the check's
+    this.addEventListener(FIELD_ISSUES_EVENT, (e) => {
+      if (e.composedPath()[0] === this) return;
+      e.stopPropagation();
+      const { errors, warnings } = issuesOf(e);
+      this._inputErrors = errors;
+      this.warnings = warnings;
     });
+  }
+
+  /** All it found: the input's and the check's */
+  _issues(): FieldIssues {
+    return {
+      errors: [...this._inputErrors, ...this._checked.errors],
+      warnings: [...this.warnings, ...this._checked.warnings],
+    };
+  }
+
+  /** Runs the plugin's `check` on the value; a later run wins */
+  async _check(field: PostField): Promise<void> {
+    const check = field.uiPlugin ? getField(field.uiPlugin)?.check : undefined;
+    if (!check || this.mode === 'view') return;
+    const run = ++this._checking;
+    const values = { ...(this._at?.values() ?? {}), [field.id]: this.value };
+    const found = await check(this.value, field, { values }).catch((error: unknown) => ({
+      errors: [error instanceof Error ? error.message : String(error)],
+      warnings: [],
+    }));
+    if (run === this._checking) this._checked = found;
   }
 
   /** The posts around the frame (and the forms of a group's rows), across shadow roots */
@@ -144,6 +175,15 @@ export class StrFieldFrame extends StrElement {
 
   /** A change of value: the fields around it that read the post's values draw again */
   override updated(changed: Map<string, unknown>): void {
+    if ((changed.has('value') || changed.has('field')) && this.field) void this._check(this.field);
+    if (changed.has('warnings') || changed.has('_inputErrors') || changed.has('_checked'))
+      this.dispatchEvent(
+        new CustomEvent(FIELD_ISSUES_EVENT, {
+          detail: this._issues(),
+          bubbles: true,
+          composed: true,
+        })
+      );
     if (!changed.has('value') || changed.get('value') === undefined) return;
     const host = postsAround(this, FIELD_HOSTS)[0];
     if (!host) return;
@@ -278,6 +318,18 @@ export class StrFieldFrame extends StrElement {
       ${renderFieldConsentOf(this, field.id, attached)}`;
   }
 
+  /** Its error (the value's, else what the input or check found) and its warnings */
+  _messages(view: boolean) {
+    const { errors, warnings } = this._issues();
+    const error = this.error ?? (view ? undefined : errors[0]);
+    return html`${error ? html`<span class="str-message str-error" part="error" role="alert">${error}</span>` : nothing}
+      ${
+        warnings.length > 0 && !view
+          ? html`<ul class="str-message str-warning" part="warning">${warnings.map((w) => html`<li>${w}</li>`)}</ul>`
+          : nothing
+      }`;
+  }
+
   override render() {
     const field = this.field;
     if (!field) return nothing;
@@ -287,12 +339,7 @@ export class StrFieldFrame extends StrElement {
       ${this._label(field, view)}
       ${description && !view ? html`<span class="str-hint" part="hint">${description}</span>` : nothing}
       ${view ? this._view(field) : this._editing(field)}
-      ${this.error ? html`<span class="str-message str-error" part="error" role="alert">${this.error}</span>` : nothing}
-      ${
-        this.warnings.length > 0 && !view
-          ? html`<ul class="str-message str-warning" part="warning">${this.warnings.map((w) => html`<li>${w}</li>`)}</ul>`
-          : nothing
-      }
+      ${this._messages(view)}
     </div>`;
   }
 }

@@ -167,6 +167,12 @@ export interface ConsentSetting {
   messages: { label: string; withheld: string; disabled?: string };
 }
 
+/** What a field's `check` found (#560): texts */
+export interface FieldCheckResult {
+  errors: readonly string[];
+  warnings: readonly string[];
+}
+
 export interface FieldPlugin {
   id: string;
   type: FieldType | FieldType[];
@@ -202,6 +208,17 @@ export interface FieldPlugin {
    * field's mapTo narrowed to the selected publish format's kinds; an error blocks publishing.
    */
   validate?: (value: unknown, field: PostField) => Result<void, ValidationError>;
+
+  /**
+   * A check that needs more than the value or takes time (#560), run by the field frame on each
+   * change (the latest wins): `errors` block publishing like a field error, `warnings` show under
+   * the field and Publish asks first. `values` are the post's values.
+   */
+  check?: (
+    value: unknown,
+    field: PostField,
+    context: { values: Readonly<Record<string, unknown>> }
+  ) => Promise<FieldCheckResult>;
 
   /** Format value for display as plain text */
   formatValue?: (value: unknown) => string;

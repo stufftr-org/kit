@@ -56,6 +56,31 @@ describe('<str-field-frame> number fields', () => {
   });
 });
 
+describe("<str-field-frame> a plugin's check (#560)", () => {
+  it('runs it on each change: errors as its error, warnings under it, sent to the post', async () => {
+    registerField({
+      id: 'checked',
+      type: 'string',
+      check: async (value, _field, { values }) => ({
+        errors: value === 'bad' ? ['Bad value'] : [],
+        warnings: [`Seen ${String(values.checked)}`],
+      }),
+    });
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.field = { id: 'checked', type: 'string', uiPlugin: 'checked', mapTo: [] };
+    const sent: unknown[] = [];
+    document.body.addEventListener('str-field-issues', (e) => sent.push((e as CustomEvent).detail));
+    document.body.append(frame);
+    frame.value = 'bad';
+    for (let i = 0; i < 4; i++) await frame.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await frame.updateComplete;
+    expect(frame.shadowRoot?.querySelector('[part=error]')?.textContent).toBe('Bad value');
+    expect(frame.shadowRoot?.querySelector('[part=warning]')?.textContent).toContain('Seen bad');
+    expect(sent[sent.length - 1]).toEqual({ errors: ['Bad value'], warnings: ['Seen bad'] });
+  });
+});
+
 describe('<str-field-frame> metadata.hint (Q39 on #691)', () => {
   it('shows the hint as code after the label while composing, not in view', async () => {
     const field: PostField = {
