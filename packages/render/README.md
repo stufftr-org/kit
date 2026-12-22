@@ -75,7 +75,7 @@ No UI framework; usable by any renderer.
   - its slots, and the DOM event of each of its events and outputs.
 
   Helpers:
-  - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element, and a spec's `relays` only as public `wss://` relays (`publicRelayUrls` of core, #705: a page from relays isn't trusted, so drawing it never connects to this device or its network; an app sets other relays on the element itself).
+  - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element, and a spec's `relays` only as public `wss://` relays (`publicRelayUrls` of core, #705: a page from relays isn't trusted, so drawing it never connects to this device or its network; an app sets other relays on the element itself). They also follow the page and the device (`ctx.manifestRelays`, #705): none when the page turned them off (`on: false`, and `manifestRelays: false` reaches the posts and pages inside it); with the device set to ask (`ctx.manifestRelays.onDevice`, which the browser's renderer passes: `namedRelaysOnDevice` of `@stufftr/local/browser`; render's main entry doesn't read the device itself), the reader's own (`getDefaultRelays`) plus those answered Connect, the unanswered ones given to `ctx.manifestRelays.asked`.
   - `outputValue(component, output, event)` reads an output's value from its event (by default `detail[<output>]`).
   - `typeName(id)` turns a registry id into a type: `Str` and the id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`, the field `stars` → `StrStars`).
 

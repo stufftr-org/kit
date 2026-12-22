@@ -51,6 +51,22 @@ describe('parseTheme', () => {
     expect(parseTheme('x')).toEqual({});
   });
 
+  it('leaves out what could hide a part or lay it over a consent button (#705 review)', () => {
+    expect(
+      parseTheme({
+        parts: {
+          '*': {
+            primary: { opacity: '0.001', transform: 'scale(500)' },
+            button: { filter: 'opacity(0)', 'margin-top': '-300px', color: 'transparent' },
+          },
+          'str-confirm-dialog': { primary: { color: '#111' } },
+          'str-keep-prompt': { primary: { color: '#111' } },
+          'str-tick-list': { input: { color: '#111' } },
+        },
+      })
+    ).toEqual({});
+  });
+
   it('keeps harmless part styles', () => {
     const parts = { 'str-post-form': { media: { filter: 'grayscale(1)' } } };
     expect(parseTheme({ parts })).toEqual({ parts });

@@ -24,6 +24,7 @@ export interface PagePost extends HTMLElement {
   event?: SignedEvent;
   relays?: string[];
   linkValue?: unknown;
+  manifestRelays?: boolean;
   thread: boolean;
   editable: boolean;
   hideFields?: string[];
@@ -82,6 +83,7 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
       .post=${page.post}
       .output=${page.output}
       .host=${{ mode: 'view', event: { ...page.view.event, value: post.linkValue } }}
+      .manifestRelays=${post.manifestRelays}
       .state=${{ post: page.view.values }}
     ></str-render>
   </str-compose-linked>`;

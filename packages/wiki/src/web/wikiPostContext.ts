@@ -12,6 +12,8 @@ export interface PostAround extends HTMLElement {
   mode?: string;
   event?: unknown;
   dTag?: string;
+  /** The events' title instead of the title template's */
+  eventTitle?: string;
 }
 
 /** The mode the post is drawn in */

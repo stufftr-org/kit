@@ -60,6 +60,8 @@ export interface PostPublishing {
   publisher?: Publisher;
   /** The d-tag of an addressable event published (default: the edited event's) */
   dTag?: string;
+  /** The events' title instead of the title template's (`<str-wiki-slug>`'s) */
+  eventTitle?: string;
   /** Tags added to every event, `tagname:value` comma separated (a preset's) */
   extraTags?: string;
   /** The post type drawn: linked from its events when it is a published manifest's address */
@@ -77,6 +79,7 @@ const PUBLISHING_KEYS = [
   'sendAt',
   'publisher',
   'dTag',
+  'eventTitle',
   'extraTags',
   'postType',
 ] as const;
@@ -137,6 +140,7 @@ export function postSettings(post: PostPublishing | undefined): PublishSettings 
     ...(post.format ? { format: post.format } : {}),
     ...(publishedReplyTo(post.replyTo) ? { replyTo: publishedReplyTo(post.replyTo) } : {}),
     ...(dTag !== undefined ? { dTag } : {}),
+    ...(post.eventTitle ? { eventTitle: post.eventTitle } : {}),
     // A new version of the post (the kind publishers' checks, Q23)
     ...(edited ? { editing: true } : {}),
     ...(post.extraTags ? { extraTags: post.extraTags } : {}),

@@ -119,4 +119,12 @@ describe('more forms of slow patterns (#705)', () => {
     ])
       expect(patternProblem(pattern), pattern).toBeUndefined();
   });
+
+  it('counts ? as varying, and an optional first atom as not deciding the alternative (#705 review)', () => {
+    expect(patternProblem('^(a?a?a)+$')).toBe('nested-quantifier');
+    expect(patternProblem('^(a?b|b)+$')).toBe('nested-quantifier');
+    expect(patternProblem('^(a{0,2}b|b)+$')).toBe('nested-quantifier');
+    expect(patternProblem('^-?\\d+(\\.\\d+)?$')).toBeUndefined();
+    expect(patternProblem('^(ab|cd)+$')).toBeUndefined();
+  });
 });

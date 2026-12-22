@@ -23,6 +23,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { canAddRow, moved, newRow, shownRows, valueOfRows } from '../rows';
 import { DEFAULT_GROUP_MESSAGES, type GroupMessages } from './groupMessages';
 import { groupInputStyles } from './groupStyles';
+import { combineIssues, FIELD_ISSUES_EVENT, type RowIssues } from './rowIssues';
 
 @customElement('str-group-input')
 export class StrGroupInput extends StrElement {
@@ -119,6 +120,20 @@ export class StrGroupInput extends StrElement {
     </div>`;
   }
 
+  /** The latest issues of each input in the rows */
+  _issues = new Map<EventTarget, RowIssues>();
+
+  /** An input's issues: kept, and passed on together with the other inputs' (`combineIssues`) */
+  _fieldIssues(e: Event): void {
+    const from = e.composedPath()[0];
+    if (!from) return;
+    e.stopPropagation();
+    const detail = combineIssues(this._issues, from, (e as CustomEvent).detail);
+    this.dispatchEvent(
+      new CustomEvent(FIELD_ISSUES_EVENT, { detail, bubbles: true, composed: true })
+    );
+  }
+
   override render() {
     const { field } = this;
     if (!field) return nothing;
@@ -127,7 +142,12 @@ export class StrGroupInput extends StrElement {
     const keys = this._keysFor(rows.length);
     // The fields' own events stay inside: the group's value is the whole
     return html`
-      <div class="rows" part="container" @str-value-changed=${(e: Event) => e.stopPropagation()}>
+      <div
+        class="rows"
+        part="container"
+        @str-value-changed=${(e: Event) => e.stopPropagation()}
+        @str-field-issues=${(e: Event) => this._fieldIssues(e)}
+      >
         ${repeat(
           keys,
           (key) => key,

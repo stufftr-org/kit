@@ -53,6 +53,11 @@ export interface PublishRequest {
   format?: string;
   /** The post's own address to publish a new version of (edit); its `d` tag is kept */
   dTag?: string;
+  /**
+   * The events' `title` instead of the title template's (a wiki page's name with the detail that
+   * tells it apart, `<str-wiki-slug>`)
+   */
+  eventTitle?: string;
   /** A new version of a post that exists (edit), for the kind publishers' checks (Q23) */
   editing?: boolean;
   /**
@@ -182,12 +187,13 @@ async function kindChecks(
 export function buildPostEvents(
   post: NostrPostManifest,
   formData: Record<string, unknown>,
-  options: Parameters<typeof validateAndCoordinate>[2]
+  options: Parameters<typeof validateAndCoordinate>[2] & { eventTitle?: string }
 ): ReturnType<typeof validateAndCoordinate> {
-  const dTag = options.dTag || templateDTag(post, formData);
-  const built = validateAndCoordinate(post, formData, { ...options, ...(dTag ? { dTag } : {}) });
+  const { eventTitle, ...rest } = options;
+  const dTag = rest.dTag || templateDTag(post, formData);
+  const built = validateAndCoordinate(post, formData, { ...rest, ...(dTag ? { dTag } : {}) });
   return 'bundle' in built
-    ? { ...built, bundle: withTemplateTitle(built.bundle, formData) }
+    ? { ...built, bundle: withTemplateTitle(built.bundle, formData, eventTitle) }
     : built;
 }
 
@@ -216,6 +222,7 @@ export async function publishPost(request: PublishRequest): Promise<PublishOutco
       selectedFormatId: request.format ?? '',
       ...(request.manifestRef ? { manifestRef: request.manifestRef } : {}),
       ...(request.dTag ? { dTag: request.dTag } : {}),
+      ...(request.eventTitle ? { eventTitle: request.eventTitle } : {}),
       ...request.replyTo,
       ...(request.extraTags ? { extraTags: request.extraTags } : {}),
       ...(request.advanced ? { advanced: true } : {}),
@@ -234,6 +241,7 @@ export async function publishPost(request: PublishRequest): Promise<PublishOutco
     isSigning: request.isSigning ?? (() => false),
     ...(request.choices ? { choices: request.choices } : {}),
     ...(request.advanced ? { advanced: true } : {}),
+    ...(request.output ? { output: request.output } : {}),
   });
   // Headless: published anyway, with what couldn't be checked
   return unknown.length > 0 && !request.confirmUnchecked && 'events' in outcome

@@ -5,6 +5,7 @@
  */
 
 import { dedupeTags } from '@stufftr/core/nostr/tags';
+import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { kindIssues } from '@stufftr/manifest/kindPolicy';
 import { composeIssues } from '@stufftr/manifest/loader';
@@ -276,7 +277,7 @@ export const linkToPrimary = (event: BundleEvent, primaryEventId: string): Bundl
  */
 export const checkPublishOutput = (
   bundle: EventBundle,
-  options: { advanced?: boolean } = {}
+  options: { advanced?: boolean; output?: ActionOutput } = {}
 ): void => {
   const restricted = options.advanced ? [] : kindIssues(bundle.manifest);
   if (restricted[0]) {
@@ -284,15 +285,17 @@ export const checkPublishOutput = (
       `The manifest may not publish this in normal mode (${restricted[0].code} at ${restricted[0].path}). Turn on advanced mode to allow it.`
     );
   }
-  const output = publishOutput(bundle.manifest);
+  const outputs = [publishOutput(bundle.manifest), ...(options.output ? [options.output] : [])];
   for (const event of bundle.events) {
-    const fits = eventFits(event, output);
-    if (!fits.success) {
-      const { kind, missingTags } = fits.error;
-      const why = missingTags.length
-        ? `without ${missingTags.join(', ')}`
-        : 'a kind it may not make';
-      throw new Error(`The manifest may not publish this kind ${kind} event (${why})`);
+    for (const output of outputs) {
+      const fits = eventFits(event, output);
+      if (!fits.success) {
+        const { kind, missingTags } = fits.error;
+        const why = missingTags.length
+          ? `without ${missingTags.join(', ')}`
+          : 'a kind it may not make';
+        throw new Error(`The manifest may not publish this kind ${kind} event (${why})`);
+      }
     }
   }
 };
@@ -300,7 +303,7 @@ export const checkPublishOutput = (
 export const signAndPublishBundle = async (
   bundle: EventBundle,
   relays: string[] | undefined,
-  options: { advanced?: boolean } = {}
+  options: { advanced?: boolean; output?: ActionOutput } = {}
 ): Promise<SignedEvent[]> => {
   checkPublishOutput(bundle, options);
   // A format without kinds: nothing to sign, no relays to look up
@@ -375,6 +378,11 @@ export interface PublishWithHooksInput {
   choices?: Record<string, boolean>;
   /** The app's advanced mode: the manifest may publish any kind (`kindPolicy`, #598) */
   advanced?: boolean;
+  /**
+   * A narrower output than the manifest's (`StrPost`'s `output`): the events as signed, after the
+   * hooks and kind publishers changed them, are checked against it too (#705 review)
+   */
+  output?: ActionOutput;
 }
 
 /** What publishWithHooks published, and the after-publish steps that failed */
@@ -422,6 +430,7 @@ export const publishWithHooks = async (
   };
   const events = await signAndPublishBundle(bundle, input.relays, {
     advanced: input.advanced === true,
+    ...(input.output ? { output: input.output } : {}),
   });
   input.onStep(m.stepAfterPublish);
   const afterPublishErrors = await runAfterPublish(input.manifest, before.formData, {

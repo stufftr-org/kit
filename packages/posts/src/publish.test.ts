@@ -61,6 +61,16 @@ describe('the post checked before signing (#598)', () => {
     expect(() => checkPublishOutput(ownD)).toThrow(/d-restricted/);
     expect(() => checkPublishOutput(ownD, { advanced: true })).not.toThrow();
   });
+
+  it('checks the events as signed against the post’s narrower output too (#705 review)', () => {
+    // A hook or kind publisher left the note without the tag the post's output requires
+    const note = { manifest: manifest(1), events: [event(1)] };
+    const output = { events: [{ kind: 1, requiredTags: ['t'] }] };
+    expect(() => checkPublishOutput(note)).not.toThrow();
+    expect(() => checkPublishOutput(note, { output })).toThrow(/without t/);
+    const tagged = { ...note, events: [event(1, [['t', 'x']])] };
+    expect(() => checkPublishOutput(tagged, { output })).not.toThrow();
+  });
 });
 
 describe('tags a publish hook adds (#24)', () => {

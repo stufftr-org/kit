@@ -22,7 +22,7 @@ Every module is its own subpath (there is no root entry):
 | `imeta` | Media metadata tags (NIP-92) |
 | `blossom` | Blossom servers and URLs, upload auth (BUD-01/02/03) |
 | `comments` | Kind-1 replies (NIP-10) and NIP-22 comments |
-| `relays` | Relay URLs from a source that isn't trusted (a spec): `isPublicRelayUrl`, `publicRelayUrls` keep public `wss://` relays only, not `ws://`, this device or its network (`localhost`, private and link-local IPs, `.local`, …) |
+| `relays` | Relay URLs from a source that isn't trusted (a spec): `isPublicRelayUrl`, `publicRelayUrls` keep public `wss://` relays only, not `ws://`, this device or its network (`localhost`, private and link-local IPs in any notation the URL parser reads, `127.1` and `[0::1]` too, `.local`, …), each once; `canonicalRelayUrl` (the form they're kept by: lower case, no port 443, no trailing slash, query or fragment) |
 | `noteContent` | A note's content as tokens (links, media, mentions); `urlMediaType(url, tags?)`: what a URL is (`image`, `video`) by the event's `imeta`, else its extension |
 
 ## `@stufftr/core/helpers/*`: plain helpers

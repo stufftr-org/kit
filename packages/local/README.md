@@ -397,6 +397,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 - `waitingCount()`: how many of the user's posts and drafts wait on this device.
 - `moveLegacyDatabase(name)`: moves the database `name` had before the rename (`nostr-post-outbox` for `stufftr-outbox`, `legacyDatabaseName(name)`) to `name`, once per page; await it before opening `name`.
   The outbox, the offline cache and the chats' databases do.
+- Relays named by pages (#705): `manifestRelaysMode()` (`allow`, the default, or `ask`; `localStorage` `stufftr:manifest-relays`), `setManifestRelaysMode(mode)`, the reader's answers per relay `relayAnswers()` / `setRelayAnswer(url, 'connect' | 'dont' | undefined)` and `setRelayAnswers({ url: answer })` (`stufftr:manifest-relays:answers`, by `canonicalRelayUrl` of core; no answer asks again), `onManifestRelaysChange(listener)` (`MANIFEST_RELAYS_EVENT`), and `namedRelaysOnDevice(named)`: the mode and, of a page's relays, those read on this device and those to ask about (`NamedRelaysOnDevice`). `<str-render>` passes it to render's `elementProperties`.
   For `localStorage`, `moveLegacyKeys()` of `@stufftr/signer` moves every `nostr-post…` key to `stufftr…`.
 - `runningParts()`, `onRunningPartsChange(listener)`: the offline cache and sync running in this page.
   `startOfflineCache` and `startEvolustrSync` announce themselves there.
@@ -422,7 +423,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 
 ## `/web/local`
 
-- `<str-post-local>`: everything kept on this device: the queue and storage, and sync and relay health if the app started them.
+- `<str-post-local>`: everything kept on this device: the queue and storage, sync and relay health if the app started them, where values are kept (`<str-kept-settings>`), and "Relays named by pages" (#705: Allow all / Ask, and the answered relays as a `<str-tick-list>`, ticked: connect; `relaysMessages`, `ManifestRelaysMessages`).
   Posts' and the composer's "⋯" menu opens it as "On this device", with how many posts wait (`no-local` leaves it out).
   `no-edit` hides drafts' Edit, where no composer opens them.
   Text: `DEFAULT_LOCAL_MESSAGES`.

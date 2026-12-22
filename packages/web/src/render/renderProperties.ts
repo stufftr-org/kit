@@ -5,7 +5,11 @@
 
 import { sameValue } from '@stufftr/core/helpers/json';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { elementProperties, type RenderMode } from '@stufftr/render/components';
+import {
+  elementProperties,
+  type ManifestRelaysContext,
+  type RenderMode,
+} from '@stufftr/render/components';
 import type { ResolvedElement } from '@stufftr/render/resolve';
 import { setAttribute } from './renderDom';
 import { fieldChecks, fieldErrors } from './renderPost';
@@ -19,6 +23,8 @@ export interface PropertiesContext {
   refused?: Readonly<Record<string, string>>;
   /** The field's entry in the loader's field list */
   field?: PostField;
+  /** Whether the spec's relays are used, and where unanswered ones go (#705) */
+  manifestRelays?: ManifestRelaysContext;
 }
 
 /** Sets the element's properties and attributes that changed; registers a field's checks */
@@ -39,6 +45,7 @@ export function setElementProperties(
     state: runtime.state(),
     ...(errors.length > 0 ? { errors } : {}),
     ...(context.field ? { field: context.field } : {}),
+    ...(context.manifestRelays ? { manifestRelays: context.manifestRelays } : {}),
   });
   const attributes = new Set(component.attributes ?? []);
   for (const [name, value] of Object.entries(properties)) {

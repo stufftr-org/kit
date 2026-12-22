@@ -79,8 +79,24 @@ describe('StrWikiSlug (Q20 on #698)', () => {
     expect(slug.shadowRoot?.querySelector('input')).not.toBeNull();
     slug._pick('Moonshine');
     expect(postElement.dTag).toBe('bitcoin-moonshine-beer');
+    // The detail goes into the title's name part too (#705 review)
+    expect(postElement.eventTitle).toBe('Bitcoin (Moonshine Beer)');
     await settle(450);
     expect(slug._status).toBe('free');
+    render.remove();
+  });
+
+  it('follows a changed name at once, not after the check (#705 review)', async () => {
+    const { render, slug, postElement } = await drawn('compose', { title: 'Bitcoin' });
+    slug._pick('Moonshine');
+    render.values = { title: 'Satoshi' };
+    slug._schedule();
+    expect(postElement.dTag).toBe('satoshi-moonshine-beer');
+    expect(postElement.eventTitle).toBe('Satoshi (Moonshine Beer)');
+    render.values = { title: '' };
+    slug._schedule();
+    expect(postElement.dTag).toBeUndefined();
+    expect(postElement.eventTitle).toBeUndefined();
     render.remove();
   });
 });

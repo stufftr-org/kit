@@ -11,8 +11,10 @@ export const renderStyles = css`
     flex-direction: column;
     gap: var(--str-space-3);
   }
-  .issues {
+  .issues,
+  .relays-ask {
     display: flex;
+    align-items: flex-start;
     flex-direction: column;
     gap: var(--str-space-2);
   }

@@ -1,13 +1,21 @@
 /**
  * <str-post-local>: everything kept on this device, in one place (#485): the outbox queue and
- * storage, and sync and relay health when the app turned them on (`runningParts`).
+ * storage, sync and relay health when the app turned them on (`runningParts`), where values are
+ * kept (`<str-kept-settings>`) and the relays named by pages (#705; `relaysMessages`).
  * Parts: `container`, and those of the elements inside.
  */
 
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
+import { onManifestRelaysChange } from '../browser/manifestRelays';
+import './keep';
+import {
+  DEFAULT_MANIFEST_RELAYS_MESSAGES,
+  type ManifestRelaysMessages,
+} from './manifestRelaysMessages';
+import { manifestRelaysPart } from './manifestRelaysPart';
 import './outboxElement';
 import './relayHealthElement';
 import './storageElement';
@@ -23,26 +31,45 @@ export class NostrPostLocal extends StrElement {
         display: grid;
         gap: var(--str-space-6);
       }
+      .manifest-relays {
+        display: grid;
+        gap: var(--str-space-3);
+      }
+      .manifest-relays > * {
+        margin: 0;
+      }
     `,
   ];
 
   /** Leaves out drafts' Edit: no composer here opens them */
   @property({ type: Boolean, attribute: 'no-edit' }) noEdit = false;
 
+  /** Text of "Relays named by pages" (#705) */
+  @property({ attribute: false }) relaysMessages?: Partial<ManifestRelaysMessages>;
+
+  /** Storage refused a change of the relays setting */
+  @state() _relaysFailed = false;
   _stop?: () => void;
+  _relaysStop?: () => void;
 
   override connectedCallback(): void {
     super.connectedCallback();
     this._stop = onRunningPartsChange(() => this.requestUpdate());
+    this._relaysStop = onManifestRelaysChange(() => {
+      this._relaysFailed = false;
+      this.requestUpdate();
+    });
   }
 
   override disconnectedCallback(): void {
     this._stop?.();
+    this._relaysStop?.();
     super.disconnectedCallback();
   }
 
   override render() {
     const { cache, sync } = runningParts();
+    const relays = { ...DEFAULT_MANIFEST_RELAYS_MESSAGES, ...this.relaysMessages };
     return html`<div class="sections" part="container">
       <str-post-outbox exportparts=${strExportParts} ?no-edit=${this.noEdit}></str-post-outbox>
       ${sync ? html`<str-post-sync exportparts=${strExportParts} .sync=${sync}></str-post-sync>` : nothing}
@@ -56,6 +83,11 @@ export class NostrPostLocal extends StrElement {
             ></str-post-relay-health>`
           : nothing
       }
+      <str-kept-settings exportparts=${strExportParts}></str-kept-settings>
+      ${manifestRelaysPart(relays, () => {
+        this._relaysFailed = true;
+      })}
+      ${this._relaysFailed ? html`<p class="str-message str-error" part="error">${relays.notSaved}</p>` : nothing}
     </div>`;
   }
 }

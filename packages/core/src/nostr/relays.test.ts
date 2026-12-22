@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPublicRelayUrl, publicRelayUrls } from './relays';
+import { canonicalRelayUrl, isPublicRelayUrl, publicRelayUrls } from './relays';
 
 describe('relays from a source that isn’t trusted (#705)', () => {
   it('keeps public wss relays', () => {
@@ -32,5 +32,31 @@ describe('relays from a source that isn’t trusted (#705)', () => {
     ])
       expect(isPublicRelayUrl(url), url).toBe(false);
     expect(publicRelayUrls(['wss://nos.lol', 'ws://127.0.0.1', 3])).toEqual(['wss://nos.lol']);
+  });
+
+  it('reads other notations of this device as the URL parser does (#705 review)', () => {
+    for (const url of [
+      'wss://127.1/',
+      'wss://0177.0.0.1/',
+      'wss://0x7f.1/',
+      'wss://2130706433/',
+      'wss://[0:0:0:0:0:0:0:1]/',
+      'wss://[0::1]/',
+      'wss://[0:0:0:0:0:0:0:0]/',
+      'wss://[0:0:0:0:0:ffff:7f00:1]/',
+      'wss://[::ffff:192.168.1.1]/',
+    ])
+      expect(isPublicRelayUrl(url), url).toBe(false);
+    expect(isPublicRelayUrl('wss://[::ffff:8.8.8.8]')).toBe(true);
+  });
+
+  it('keeps each relay once, in one form', () => {
+    expect(canonicalRelayUrl('WSS://Relay.Example:443/')).toBe('wss://relay.example');
+    expect(canonicalRelayUrl('wss://relay.example:7447/nostr/?x=1#y')).toBe(
+      'wss://relay.example:7447/nostr'
+    );
+    expect(
+      publicRelayUrls(['wss://relay.example', 'wss://relay.example/', 'wss://relay.example/?1'])
+    ).toEqual(['wss://relay.example']);
   });
 });

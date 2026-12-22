@@ -57,7 +57,10 @@ describe('setThemeValue and setThemeSeed', () => {
 
 describe('themeJson and parseThemeJson', () => {
   it('go there and back', () => {
-    const theme = { design: 'bootstrap' as const, parts: { '*': { media: { opacity: '0.5' } } } };
+    const theme = {
+      design: 'bootstrap' as const,
+      parts: { '*': { media: { filter: 'grayscale(0.5)' } } },
+    };
     expect(parseThemeJson(themeJson(theme))).toEqual({ ok: true, theme });
   });
 

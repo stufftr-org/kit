@@ -66,6 +66,8 @@ export class StrDashboard extends StrElement {
   /** The page itself, as JSON (checked and loaded: `loadForRender`) */
   @property({ converter: parsed }) manifest?: unknown;
   @property({ type: Array }) relays?: string[];
+  /** `false`: relays the page names aren't used (#705; `<str-render>`'s `manifestRelays`) */
+  @property({ attribute: false }) manifestRelays?: boolean;
   /**
    * Where the page's state is kept, over the manifest's `persist`: a target by JSON Pointer
    * (any registered target), `null` keeps a pointer in the page only
@@ -230,6 +232,7 @@ export class StrDashboard extends StrElement {
       .post=${loaded.post}
       .output=${loaded.output}
       .host=${this._pageHost()}
+      .manifestRelays=${this.manifestRelays}
       .persist=${this._persist}
       .keepPage=${this._keepPage}
     ></str-render>`;

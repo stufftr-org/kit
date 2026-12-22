@@ -161,12 +161,18 @@ export {
   ensureCommunityKeepers,
   ensureOutboxRunner,
   indexedDbStorage,
+  manifestRelaysMode,
+  onManifestRelaysChange,
   registerCommunityKeeper,
   registerNostrKeeper,
   registerOutboxJobs,
   registerSettingsKeeper,
+  relayAnswers,
   requestPersistentStorage,
   setBrowserOutboxItems,
+  setManifestRelaysMode,
+  setRelayAnswer,
+  setRelayAnswers,
   startOutboxRunner,
 } from '@stufftr/local/browser';
 // The offline cache in IndexedDB: every read goes through it once started
