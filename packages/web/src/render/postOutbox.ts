@@ -13,6 +13,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
 import { renderSendAt } from '../composerSubmit';
 import { postHiddenParts } from './postHidden';
+import { type JsonPost, toggleJson } from './postJson';
 import type { PostMessages } from './postMessages';
 import { postPublishing } from './postSettings';
 import { drawingRender, postsAround, postValuesOf } from './postsAround';
@@ -72,6 +73,13 @@ function menuComposer(post: OutboxPost) {
   const outer = around.find((p) => p.postType);
   return {
     hideMenu: postHiddenParts(post).has('menu'),
+    // The Form / JSON switch (#560): composing and editing
+    json: {
+      get on() {
+        return (post as unknown as JsonPost)._asJson;
+      },
+      toggle: () => toggleJson(post as unknown as JsonPost),
+    },
     get manifest() {
       return drawingRender(post)?.post;
     },

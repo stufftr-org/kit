@@ -20,6 +20,9 @@ export interface PostMessages {
   postNotLoaded: string;
   /** What the post would publish that the NIPs don't define (a warning: it still publishes) */
   notStandard: (issue: EventStandardsIssue) => string;
+  /** The Form / JSON switch (#560): above the text, and when it isn't JSON of an object */
+  jsonHint: string;
+  notJson: (problem: string) => string;
   /** Publishing while fields say what doesn't block (#560): asked first */
   warningsHeading: string;
   warningsMessage: (warnings: readonly string[]) => string;
@@ -62,6 +65,8 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   loading: 'Loading…',
   typeNotLoaded: 'This post type couldn’t be loaded.',
   postNotLoaded: 'This post couldn’t be loaded.',
+  jsonHint: "The post's values as JSON, by field. Changes here fill the form.",
+  notJson: (problem) => `Not a JSON object: ${problem}`,
   warningsHeading: 'Publish with warnings?',
   warningsMessage: (warnings) => warnings.join(' '),
   publishAnyway: 'Publish anyway',

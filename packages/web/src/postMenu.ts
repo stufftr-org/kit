@@ -33,6 +33,8 @@ import { postMenuStyles } from './postMenuStyles';
 export interface MenuComposer {
   manifest?: unknown;
   manifestRef?: string;
+  /** The Form / JSON switch of a composed post (#560) */
+  json?: { readonly on: boolean; toggle: () => void };
 }
 
 /**
@@ -174,6 +176,7 @@ export class NostrPostMenu extends StrElement {
           items: this._items(),
           onItem: (item) => void this._showItem(item),
           counts: this._counts,
+          ...(composer?.json ? { json: composer.json } : {}),
           onPublish: this._logged
             ? () => {
                 this._publishOpen = true;

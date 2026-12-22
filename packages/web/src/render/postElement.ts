@@ -36,6 +36,7 @@ import type { PostMenuMessages } from '../postMenuMessages';
 import type { PostCardMessages } from './postCard';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderFormatPicker, renderReplyPart } from './postFormParts';
+import { renderPostJson } from './postJson';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart } from './postPagePart';
 import type { PostReplyTo } from './postSettings';
@@ -183,6 +184,10 @@ export class StrPostForm extends StrElement {
    */
   @state() _fieldIssues: ReadonlyMap<string, FieldIssues> = new Map();
   @state() _askingWarnings = false;
+  /** The Form / JSON switch (#560): values as JSON instead of the form */
+  @state() _asJson = false;
+  _jsonText?: string;
+  _jsonProblem?: string;
   _pageLoads = 0;
 
   get _m(): PostMessages {
@@ -404,7 +409,8 @@ export class StrPostForm extends StrElement {
     if (this.postType || (this.event && this.mode !== 'view') || this._composesNote)
       return this._typePart();
     return html`<div class="post" part="container">
-      <slot></slot>
+      <slot ?hidden=${this._asJson}></slot>
+      ${this._asJson && this.mode !== 'view' ? renderPostJson(this) : nothing}
       ${this.mode === 'view' ? nothing : this._publishPart()}
     </div>`;
   }

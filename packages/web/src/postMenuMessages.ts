@@ -6,6 +6,9 @@
 export interface PostMenuMessages {
   /** The menu button's accessible name */
   menu: string;
+  /** A composer's Form / JSON switch (#560) */
+  asForm: string;
+  asJson: string;
   copyNpub: string;
   /** Copy the post's naddr or nevent; `prefix` is which */
   copyPointer: (prefix: string) => string;
@@ -31,6 +34,8 @@ export interface PostMenuMessages {
 
 export const DEFAULT_POST_MENU_MESSAGES: PostMenuMessages = {
   menu: 'More',
+  asForm: 'Form',
+  asJson: 'JSON',
   copyNpub: "Copy author's npub",
   copyPointer: (prefix) => `Copy ${prefix}`,
   copyJson: 'Copy event JSON',

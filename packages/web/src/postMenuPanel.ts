@@ -32,6 +32,8 @@ export interface MenuItemsOptions {
   onItem: (item: Action) => void;
   /** Items' numbers, by id */
   counts: Readonly<Record<string, number>>;
+  /** A composer's Form / JSON switch (#560) */
+  json?: { readonly on: boolean; toggle: () => void };
 }
 
 export const renderMenuItems = ({
@@ -44,6 +46,7 @@ export const renderMenuItems = ({
   items,
   onItem,
   counts,
+  json,
 }: MenuItemsOptions): TemplateResult => {
   const item = (target: CopyTarget, label: string) => html`<button
     type="button"
@@ -60,7 +63,18 @@ export const renderMenuItems = ({
         : nothing
     }
   </button>`;
-  return html`${
+  const view = (asJson: boolean, label: string) => html`<button
+    type="button"
+    class="str-menu-item"
+    role="menuitemradio"
+    aria-checked=${String(json?.on === asJson)}
+    @click=${() => {
+      if (json && json.on !== asJson) json.toggle();
+    }}
+  >
+    ${json?.on === asJson ? '✓ ' : ''}${label}
+  </button>`;
+  return html`${json ? html`${view(false, m.asForm)}${view(true, m.asJson)}` : nothing}${
     raw
       ? html`${item('npub', m.copyNpub)} ${item('pointer', m.copyPointer(pointerPrefix(raw)))}
             ${item('json', m.copyJson)}

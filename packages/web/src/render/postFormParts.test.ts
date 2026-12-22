@@ -4,6 +4,8 @@ import { registerManifestAt } from '@stufftr/render/byAddress';
 import type { StrSegmented } from '@stufftr/ui/web/segmented';
 import { describe, expect, it, vi } from 'vitest';
 import type { StrFieldFrame } from './fieldFrame';
+import { toggleJson } from './postJson';
+import { drawingRender, postValuesOf } from './postsAround';
 import './postElement';
 import '../builtInFields';
 import './renderLoaders';
@@ -148,6 +150,32 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     for (let i = 0; i < 5; i++) await settle();
     expect(requests).toHaveLength(0);
     expect(inner?.shadowRoot?.textContent).toContain('The spec has no root');
+    el.remove();
+    unregister();
+  });
+
+  it('switches to its values as JSON and back, the JSON filling the form (#560)', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
+    const post = inner as StrPostForm;
+    toggleJson(post);
+    await post.updateComplete;
+    const area = post.shadowRoot?.querySelector('.post-json textarea') as HTMLTextAreaElement;
+    expect(JSON.parse(area.value)).toEqual({});
+    expect(post.shadowRoot?.querySelector('slot')?.hidden).toBe(true);
+    area.value = '{ "text": "Hello" }';
+    area.dispatchEvent(new Event('input'));
+    await post.updateComplete;
+    expect(postValuesOf(drawingRender(post))).toEqual({ text: 'Hello' });
+    area.value = '{ "text": ';
+    area.dispatchEvent(new Event('input'));
+    await post.updateComplete;
+    expect(post.shadowRoot?.querySelector('.post-json [part=error]')?.textContent).toContain(
+      'Not a JSON object'
+    );
+    toggleJson(post);
+    await post.updateComplete;
+    expect(post.shadowRoot?.querySelector('.post-json')).toBeNull();
     el.remove();
     unregister();
   });
