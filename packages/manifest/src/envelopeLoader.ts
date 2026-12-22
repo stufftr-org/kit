@@ -397,15 +397,23 @@ export const parentRefs = (raw: unknown): string[] => {
   return named === undefined ? [] : [named].flat();
 };
 
+/** The author a full manifest address names (`30078:<pubkey>:…`), for that parent's own parents */
+const authorOfRef = (ref: string): string | undefined =>
+  /^30078:([0-9a-f]{64}):/i.exec(ref)?.[1]?.toLowerCase();
+
 /**
  * Loads a manifest with its parents: `resolve` finds each (a registered one, or fetched from
- * relays), whose own parents are resolved the same way; a cycle stops with an issue
+ * relays), whose own parents are resolved the same way; a cycle stops with an issue. `resolve`
+ * also gets the author of the manifest that names the parent, as far as known (`author` for this
+ * one; a parent named by its `30078:<pubkey>:…` address passes that pubkey to its own parents, a
+ * bare id the same author), so a bare id deep in a chain is looked up at its own author (#705)
  */
 export async function resolveEnvelope(
   raw: unknown,
-  resolve: (ref: string) => Promise<Envelope | undefined>,
+  resolve: (ref: string, author?: string) => Promise<Envelope | undefined>,
   options: Omit<EnvelopeOptions, 'parents'> = {},
-  seen: ReadonlySet<string> = new Set()
+  seen: ReadonlySet<string> = new Set(),
+  author?: string
 ): Promise<LoadedEnvelope> {
   const refs = parentRefs(raw);
   const parents: Envelope[] = [];
@@ -415,7 +423,7 @@ export async function resolveEnvelope(
       issues.push({ severity: 'fatal', code: 'extends-cycle', path: '/extends', detail: ref });
       continue;
     }
-    const found = await resolve(ref);
+    const found = await resolve(ref, author);
     if (!found) {
       issues.push({ severity: 'event', code: 'parent-missing', path: '/extends', detail: ref });
       continue;
@@ -424,7 +432,8 @@ export async function resolveEnvelope(
       found,
       resolve,
       { ...options, formats: undefined, migrate: undefined },
-      new Set([...seen, ref])
+      new Set([...seen, ref]),
+      authorOfRef(ref) ?? author
     );
     if (parent.merged) parents.push(parent.merged);
     issues.push(...parent.issues.filter((issue) => issue.severity === 'fatal'));

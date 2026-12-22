@@ -61,14 +61,31 @@ export function canonicalAddress(address: string): string {
 export function registerManifestAt(address: string, manifest: unknown): () => void {
   const key = canonicalAddress(address);
   atAddress.set(key, manifest);
-  manifestCache.clear();
+  forgetCached(key);
   for (const listener of atAddressListeners) listener(key);
   return () => {
     if (atAddress.get(key) !== manifest) return;
     atAddress.delete(key);
-    manifestCache.clear();
+    forgetCached(key);
     for (const listener of atAddressListeners) listener(key);
   };
+}
+
+/** Refs asked for as a parent: registering one changes the manifests that extend it */
+const askedAsParent = new Set<string>();
+
+/**
+ * What a manifest registered at `key` makes stale: everything when something extends it (asked
+ * for as a parent), else only its own entries; a live editor registering on each change doesn't
+ * empty the cache of the page's other posts (#705 review)
+ */
+function forgetCached(key: string): void {
+  if (askedAsParent.has(key)) {
+    manifestCache.clear();
+    return;
+  }
+  manifestCache.delete(key);
+  manifestCache.delete(toATag(key));
 }
 
 /** Called with the address whose registered manifest changed; returns the unsubscribe */
@@ -197,6 +214,7 @@ async function fetchParent(
   relays: string[] | undefined,
   fallbackToD: boolean
 ): Promise<Envelope | undefined> {
+  askedAsParent.add(canonicalAddress(ref));
   const registered = registeredAt(ref);
   if (registered) return registered;
   if (!isBareRef(ref)) return (await fetchEnvelope(ref, relays, fallbackToD))?.envelope;
@@ -223,13 +241,14 @@ export const fetchParentEnvelope = (
 ): Promise<Envelope | undefined> => fetchParent(ref, '', relays, true);
 
 /**
- * The parents of a manifest by `childAuthor` (`resolveEnvelope`'s resolve): a bare id is that
- * author's first, then any author's (#705)
+ * The parents of a manifest by `childAuthor` (`resolveEnvelope`'s resolve): a bare id is its
+ * extending manifest's author's first (`childAuthor`, or deeper in a chain the author
+ * `resolveEnvelope` passes), then any author's (#705)
  */
 export const parentResolver =
   (childAuthor: string | undefined, relays?: string[]) =>
-  (ref: string): Promise<Envelope | undefined> =>
-    fetchParent(ref, childAuthor ?? '', relays, true);
+  (ref: string, author?: string): Promise<Envelope | undefined> =>
+    fetchParent(ref, author ?? childAuthor ?? '', relays, true);
 
 /**
  * A manifest by address (the address rule), as written (its parents not resolved): the app's
@@ -258,8 +277,8 @@ async function resolveFound(
   relays: string[] | undefined,
   fallbackToD: boolean
 ): Promise<StoredManifest | undefined> {
-  const loaded = await resolveEnvelope(found.envelope, (ref) =>
-    fetchParent(ref, found.pubkey, relays, fallbackToD)
+  const loaded = await resolveEnvelope(found.envelope, (ref, author) =>
+    fetchParent(ref, author ?? found.pubkey, relays, fallbackToD)
   );
   if (!loaded.post) return undefined;
   return { ...found, manifest: loaded.post, issues: loaded.issues };
@@ -273,7 +292,10 @@ async function doFetchManifest(
   const found = await fetchEnvelope(aTag, relays, fallbackToD);
   const stored = found && (await resolveFound(found, relays, fallbackToD));
   if (!stored) return undefined;
-  manifestCache.set(aTag, stored);
+  // Found at another author by its d tag (`fallbackToD`): not what this author's address holds,
+  // so the address rule (no fallback) doesn't read it from the cache (#705 review)
+  const asked = parseManifestATag(aTag)?.pubkey;
+  if (!asked || asked === stored.pubkey) manifestCache.set(aTag, stored);
   manifestCache.set(`${NIP78_KIND}:${stored.pubkey}:${stored.dTag}`, stored);
   return stored;
 }

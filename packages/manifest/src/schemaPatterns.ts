@@ -30,6 +30,8 @@ interface Quantifier {
   variable: boolean;
   /** Can match more than once */
   repeats: boolean;
+  /** Can match no times (`?`, `*`, `{0,…}`): what follows may start the alternative instead */
+  optional: boolean;
 }
 
 const QUANTIFIER = /^(?:[*+?]|\{(\d+)(,(\d*))?\})\??/;
@@ -39,13 +41,16 @@ function quantifierAt(pattern: string, at: number): Quantifier | undefined {
   if (!match) return undefined;
   const length = match[0].length;
   const sign = match[0][0];
-  if (sign === '*' || sign === '+') return { length, variable: true, repeats: true };
-  if (sign === '?') return { length, variable: false, repeats: false };
+  if (sign === '*') return { length, variable: true, repeats: true, optional: true };
+  if (sign === '+') return { length, variable: true, repeats: true, optional: false };
+  // Once or not at all varies like {0,1} (#705 review: (a?a?a)+ backtracks exponentially)
+  if (sign === '?') return { length, variable: true, repeats: false, optional: true };
   const min = Number(match[1]);
-  if (match[2] === undefined) return { length, variable: false, repeats: min > 1 };
-  if (match[3] === '') return { length, variable: true, repeats: true };
+  const optional = min === 0;
+  if (match[2] === undefined) return { length, variable: false, repeats: min > 1, optional };
+  if (match[3] === '') return { length, variable: true, repeats: true, optional };
   const max = Number(match[3]);
-  return { length, variable: max > min, repeats: max > 1 };
+  return { length, variable: max > min, repeats: max > 1, optional };
 }
 
 /** The index after a character class that starts at `at` (`[…]`) */
@@ -199,9 +204,10 @@ function step(pattern: string, at: number, groups: Group[]): number {
     atom(groups, false);
     return at + 1;
   }
-  starts(groups[groups.length - 1] as Group, plainAt(pattern, at));
   const end = char === '\\' ? at + 2 : char === '[' ? classEnd(pattern, at) : at + 1;
   const quantifier = quantifierAt(pattern, end);
+  // An optional first atom doesn't decide how the alternative starts (`a?b|b`)
+  starts(groups[groups.length - 1] as Group, quantifier?.optional ? null : plainAt(pattern, at));
   if (atom(groups, quantifier?.variable === true, charsAt(pattern, at)) === -1) return -1;
   return end + (quantifier?.length ?? 0);
 }
