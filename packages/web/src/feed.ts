@@ -85,6 +85,7 @@ export class NostrPostFeed extends NostrPostElement {
 
   @property({ type: Object }) manifest?: NostrPostManifest;
 
+  /** The post type its posts are drawn with, by address or registered id (`registerManifestAt`) */
   @property({ type: String, attribute: 'manifest-ref' }) manifestRef?: string;
 
   @property({ type: Boolean, attribute: 'show-kind' }) showKind?: boolean;
@@ -415,6 +416,7 @@ export class NostrPostFeed extends NostrPostElement {
   private get _threadContext(): FeedThreadContext {
     return {
       manifest: this.manifest,
+      postType: this.manifestRef,
       commentManifest: this.commentManifest,
       relays: this.relays,
       excludeFields: this.excludeFields,

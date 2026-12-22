@@ -8,9 +8,9 @@ import type { Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
-import { buildManifestATag } from '@stufftr/manifest/nip78';
+import { buildManifestATag, buildManifestDTag, NIP78_KIND } from '@stufftr/manifest/nip78';
 import type { PublishOutcome, PublishRequest } from '@stufftr/posts';
-import type { SignedEvent } from '@stufftr/signer';
+import { DEFAULT_RELAYS, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { catalogVersions, recordComponentVersions, type VersionOf } from './componentVersions';
 import { type ManifestForm, manifestOf } from './manifestForm';
 import { registeredCatalog } from './registry';
@@ -103,4 +103,26 @@ export function manifestPublisher(
     return { events: [{ kind, tags: tags as string[][], content }] };
   };
   return Object.assign(publish, { unsigned });
+}
+
+/**
+ * What Publish of a manifest with this id does for `pubkey` (Q40.6 on #560): `replaces` when they
+ * published one under its d tag already (the newest such event), else `new`. Opening a manifest
+ * doesn't decide it: the id does
+ */
+export async function manifestPublishTarget(
+  id: string,
+  pubkey: string,
+  relays: string[] = DEFAULT_RELAYS
+): Promise<{ replaces?: SignedEvent }> {
+  const found = await fetchEvents(
+    [{ kinds: [NIP78_KIND], authors: [pubkey], '#d': [buildManifestDTag(id)] }],
+    relays
+  ).catch(() => [] as SignedEvent[]);
+  const newest = found.reduce<SignedEvent | undefined>(
+    (best, event) => (!best || event.created_at > best.created_at ? event : best),
+    undefined
+  );
+  // An empty replacement (an old way of deleting) is no post type to replace
+  return newest && newest.content.trim() !== '' ? { replaces: newest } : {};
 }

@@ -1,8 +1,10 @@
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { describe, expect, it, vi } from 'vitest';
 
-const sent = vi.hoisted(() => ({ relays: 1, events: [] as unknown[] }));
+const sent = vi.hoisted(() => ({ relays: 1, events: [] as unknown[], found: [] as unknown[] }));
 vi.mock('@stufftr/signer', () => ({
+  DEFAULT_RELAYS: ['wss://r'],
+  fetchEvents: async () => sent.found,
   getPublicKey: async () => 'a'.repeat(64),
   signAndPublish: async (event: Record<string, unknown>) => {
     sent.events.push(event);
@@ -17,7 +19,12 @@ vi.mock('@stufftr/signer', () => ({
 }));
 
 import { manifestForm } from './manifestForm';
-import { manifestEvent, manifestPublisher, publishManifest } from './publishManifest';
+import {
+  manifestEvent,
+  manifestPublisher,
+  manifestPublishTarget,
+  publishManifest,
+} from './publishManifest';
 
 const page = {
   $schema: 'stufftr:manifest@0.1.0',
@@ -60,5 +67,17 @@ describe('publishing a manifest (#560)', () => {
     // Its event, unsigned, for the post's "Event to publish" (Q40 on #560)
     const preview = publish.unsigned({ values: form.values });
     expect('events' in preview && preview.events[0]?.kind).toBe(30078);
+  });
+
+  it("says whether Publish replaces the user's post type with this id (Q40.6)", async () => {
+    sent.found = [];
+    expect(await manifestPublishTarget('gigs', 'a'.repeat(64))).toEqual({});
+    const older = { kind: 30078, created_at: 1, content: '{"id":"gigs"}', tags: [] };
+    const newer = { ...older, created_at: 2 };
+    sent.found = [older, newer];
+    expect((await manifestPublishTarget('gigs', 'a'.repeat(64))).replaces).toBe(newer);
+    // An empty replacement (deleted the old way) replaces nothing
+    sent.found = [{ ...older, created_at: 3, content: '' }];
+    expect(await manifestPublishTarget('gigs', 'a'.repeat(64))).toEqual({});
   });
 });

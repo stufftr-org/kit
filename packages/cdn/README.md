@@ -107,7 +107,7 @@ Loading the bundle automatically registers every custom element:
 | --------- | ----------------------- |
 | Post      | `<str-post-form>` (`StrPost`: composes, edits and shows posts; `mode`: `compose`, `edit`, `view`; see [@stufftr/web](../web/README.md#str-post-form)) |
 | Fields    | `<str-post-fields>` (a manifest's fields as a form, without publishing or sign-in: `manifest` or `manifest-ref`, `.value`, `change`; e.g. a preset's values and a post's options) |
-| Feed      | `<str-post-feed>`     |
+| Feed      | `<str-post-feed>` (`manifest-ref`: the post type its posts are drawn with, by address or a registered id, e.g. `MANIFEST_LISTING_ID` of `@stufftr/render/manifestListing`; else each its own) |
 | Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hideParts: ["menu"]` on a post, `hide-menu` on the feed or the wiki page's header turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local` and `no-embed` leave them out) |
 | Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [MANIFEST.md](../../MANIFEST.md#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post-form>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
 | Embed | `<str-post-embed>` after `loadEmbed()` (a component as a snippet or a page to share; see [@stufftr/embed](../embed/README.md)) |
