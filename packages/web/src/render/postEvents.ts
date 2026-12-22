@@ -30,4 +30,12 @@ export interface PostPublishedDetail {
 /** What the app gives for publishing: all of `PublishRequest` but the post and its values */
 export type PublishSettings = Omit<PublishRequest, 'post' | 'values' | 'output'>;
 
-export type Publisher = (request: PublishRequest) => Promise<PublishOutcome>;
+/**
+ * Publishes a post's values instead of `publishPost`; `unsigned` gives the events it would publish,
+ * unsigned, for the post's "Event to publish" (Q40 on #560), else they're built from the fields
+ */
+export type Publisher = ((request: PublishRequest) => Promise<PublishOutcome>) & {
+  unsigned?: (
+    request: Pick<PublishRequest, 'values'>
+  ) => { events: { kind: number; tags: string[][]; content: string }[] } | { problems: string[] };
+};

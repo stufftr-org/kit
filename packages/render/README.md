@@ -124,7 +124,7 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 `manifestToPublish(manifest, versionOf?)` records the registered components' versions (as above).
 `manifestEvent(manifest, pubkey, versionOf?)` gives its unsigned event (`envelopeToEvent`: `d`, labels, `alt`), as written.
 `publishManifest(manifest, { relays?, versionOf? })` signs and publishes it with the page's signer, giving a `Result` of `{ event, address, relays }`; it fails with the relays' errors when none took it.
-`manifestPublisher(form, { relays?, versionOf? })` is a `StrPost` `publisher` for the manifest form: it publishes the post's values as the manifest (`manifestOf`), refusing at the field a key whose JSON doesn't parse.
+`manifestPublisher(form, { relays?, versionOf? })` is a `StrPost` `publisher` for the manifest form: it publishes the post's values as the manifest (`manifestOf`), refusing at the field a key whose JSON doesn't parse; its `unsigned(request)` gives the manifest's event unsigned (`manifestEvent`), for the post's "Event to publish" (Q40 on #560).
 What they and `outdatedComponents` read of a manifest (unknown JSON, read defensively): `renderedElements(manifest)` (`[body index, id, element]` of its json-render bodies), `usedTypes(manifest)` (their types, sorted), `recordedVersions(manifest)` (its `components`), `migrateProps(type, props, from, to)` and `migrateType(manifest, type, from, to)` (every element of a type migrated, `components` recording `to`, before `body`).
 `CatalogEntry.version` is the component's or field's `version` (default 1).
 

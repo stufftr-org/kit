@@ -112,6 +112,9 @@ export function unsignedEvents(
   const render = drawingRender(post);
   if (!render?.post) return { events: [] };
   const settings = postSettings(postPublishing(post));
+  // A post the app publishes itself (e.g. a manifest): its publisher's events
+  const own = postPublishing(post)?.publisher?.unsigned;
+  if (own) return own({ values: postValuesOf(render) });
   const built = buildPostEvents(render.post, postValuesOf(render), {
     pubkey: NOBODY,
     selectedFormatId: settings.format ?? '',

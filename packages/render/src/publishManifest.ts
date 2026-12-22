@@ -21,6 +21,9 @@ export const manifestToPublish = (
   versionOf: VersionOf = catalogVersions(registeredCatalog())
 ): Envelope => recordComponentVersions(manifest, versionOf);
 
+/** Stands in for the author of an event only looked at */
+const NOBODY = '0'.repeat(64);
+
 /** Its unsigned event, as written (keys this version doesn't know are kept) */
 export const manifestEvent = (
   manifest: Envelope,
@@ -71,12 +74,14 @@ export async function publishManifest(
  * (`manifestOf`), published as its kind-30078 event; a key whose JSON doesn't parse refuses at its
  * field
  */
-export const manifestPublisher =
-  (form: ManifestForm, options: { relays?: string[]; versionOf?: VersionOf } = {}) =>
-  async (request: Pick<PublishRequest, 'values'>): Promise<PublishOutcome> => {
+export function manifestPublisher(
+  form: ManifestForm,
+  options: { relays?: string[]; versionOf?: VersionOf } = {}
+) {
+  const idOf = (name: string) => form.nodes.find((node) => node.name === name)?.id ?? name;
+  const publish = async (request: Pick<PublishRequest, 'values'>): Promise<PublishOutcome> => {
     const made = manifestOf(form, request.values);
     if (!made.success) {
-      const idOf = (name: string) => form.nodes.find((node) => node.name === name)?.id ?? name;
       return {
         refused: {
           errors: Object.fromEntries(made.error.map((p) => [idOf(p.name), p.problem])),
@@ -88,3 +93,14 @@ export const manifestPublisher =
       ? { events: [published.data.event], afterPublishErrors: [] }
       : { refused: { errors: {}, message: published.error.message } };
   };
+  /** Its event, unsigned (Q40 on #560): `manifestEvent`, or the keys whose JSON doesn't parse */
+  const unsigned = (
+    request: Pick<PublishRequest, 'values'>
+  ): { events: { kind: number; tags: string[][]; content: string }[] } | { problems: string[] } => {
+    const made = manifestOf(form, request.values);
+    if (!made.success) return { problems: made.error.map((p) => `${p.name}: ${p.problem}`) };
+    const { kind, tags, content } = manifestEvent(made.data, NOBODY, options.versionOf);
+    return { events: [{ kind, tags: tags as string[][], content }] };
+  };
+  return Object.assign(publish, { unsigned });
+}

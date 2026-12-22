@@ -55,5 +55,8 @@ describe('publishing a manifest (#560)', () => {
     const extendsId = form.nodes.find((node) => node.name === 'extends')?.id ?? '';
     const refused = await publish({ values: { ...form.values, [extendsId]: '{ broken' } });
     expect('refused' in refused && Object.keys(refused.refused.errors)).toEqual([extendsId]);
+    // Its event, unsigned, for the post's "Event to publish" (Q40 on #560)
+    const preview = publish.unsigned({ values: form.values });
+    expect('events' in preview && preview.events[0]?.kind).toBe(30078);
   });
 });
