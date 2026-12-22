@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
-import { StrPost, StrTabs } from './strComponents';
+import { StrDashboard, StrPost, StrTabs } from './strComponents';
 // Loaded up front: the wrappers load it by id, and a load still running when the file ends
 // would land after teardown.
 import '@stufftr/web/render';
@@ -44,6 +44,27 @@ describe('React wrappers of the components (#698, Q14)', () => {
     expect(element.values).toBe(values);
     element.dispatchEvent(new CustomEvent('str-post-published', { detail: { events: [] } }));
     expect(onPublished).toHaveBeenCalledTimes(1);
+    await act(async () => root.unmount());
+  });
+
+  it('gives a prop left out on a later render the element’s own value again (#705 review)', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => root.render(<StrPost mode="compose" postType="30078:a:b" />));
+    const element = host.querySelector('str-post-form') as unknown as Record<string, unknown>;
+    expect(element.postType).toBe('30078:a:b');
+    await act(async () => root.render(<StrPost mode="compose" />));
+    expect(element.postType).toBeUndefined();
+    expect(element.mode).toBe('compose');
+    await act(async () => root.unmount());
+  });
+
+  it('StrDashboard maps onStateChange to its state event', async () => {
+    const onStateChange = vi.fn();
+    const { host, root } = await mount(<StrDashboard onStateChange={onStateChange} />);
+    host.querySelector('str-dashboard')?.dispatchEvent(new CustomEvent('str-state-change'));
+    expect(onStateChange).toHaveBeenCalledTimes(1);
     await act(async () => root.unmount());
   });
 

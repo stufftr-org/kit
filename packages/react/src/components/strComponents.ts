@@ -42,7 +42,11 @@ export const StrPost: StrComponent<StrPostForm, typeof POST_EVENTS> = strCompone
   typeof POST_EVENTS
 >('str-post-form', 'str-post', POST_EVENTS);
 
-export const StrDashboard = strComponent<StrDashboardElement>('str-dashboard', 'str-dashboard');
+export const StrDashboard = strComponent<StrDashboardElement, { onStateChange: string }>(
+  'str-dashboard',
+  'str-dashboard',
+  { onStateChange: 'str-state-change' }
+);
 export const StrAggregate = strComponent<StrAggregateElement, { onChange: string }>(
   'str-aggregate',
   'str-aggregate',

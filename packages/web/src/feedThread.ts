@@ -34,6 +34,8 @@ export interface FeedThreadContext {
   trustedEditors?: string[];
   /** Posts without their "⋯" menu */
   hideMenu?: boolean;
+  /** `false`: relays the posts' post types name aren't used (`StrPost`'s `manifestRelays`) */
+  manifestRelays?: boolean;
   menuMessages?: Partial<PostMenuMessages>;
   activeReplyTarget?: ReplyTarget;
   /** The reply box's send button (`FeedMessages.sendComment`) */
@@ -75,6 +77,7 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
         .showKind=${Boolean(ctx.showKind)}
         .showTags=${Boolean(ctx.showTags)}
         .trustedEditors=${ctx.trustedEditors}
+        .manifestRelays=${ctx.manifestRelays}
         .hideParts=${ctx.hideMenu ? MENU : undefined}
         .menuMessages=${ctx.menuMessages}
       ></str-post-form>

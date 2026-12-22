@@ -45,6 +45,28 @@ describe('a post type placed inline in a dashboard (#701, Q36)', () => {
     expect(Object.keys(spec.elements)).toEqual(['addGig', 'venue']);
   });
 
+  it('takes the fields placed in slots too, and moves them all when published (#705 review)', () => {
+    const slotted = structuredClone(dashboard) as unknown as {
+      body: { spec: { elements: Record<string, object> } }[];
+    };
+    const elements = slotted.body[0]?.spec.elements ?? {};
+    elements.addGig = { type: 'StrPost', props: {}, children: ['split'] };
+    elements.split = {
+      type: 'StrSplit',
+      props: {},
+      children: [],
+      slots: { start: ['venue'], end: ['other'] },
+    };
+    elements.other = { type: 'StrText', props: { label: 'Other' }, children: [] };
+    const found = postTypePart(slotted as unknown as Envelope, 'addGig');
+    if (!found.success) throw new Error(found.error);
+    expect(found.data.fields?.map((f) => f.id)).toEqual(['venue', 'other']);
+    const published = withPartPublished(slotted as unknown as Envelope, 'addGig', address);
+    const left =
+      (published.body[0]?.spec as unknown as { elements: object } | undefined)?.elements ?? {};
+    expect(Object.keys(left).sort()).toEqual(['addGig', 'list', 'page']);
+  });
+
   it('is an issue when the element is missing or not a StrPost', () => {
     expect(postTypePart(dashboard, 'nope')).toEqual({ success: false, error: 'not-found' });
     expect(postTypePart(dashboard, 'list')).toEqual({ success: false, error: 'not-a-post' });

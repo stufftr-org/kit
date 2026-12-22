@@ -56,7 +56,7 @@ async function open(manifest: Envelope, parent?: Envelope) {
   };
   const press = async (label: string) => {
     // ↑ ↓ ✕ of <str-reorder>, by their accessible names
-    const reorder = root.querySelector('.element-actions str-reorder');
+    const reorder = root.querySelector('.element-head str-reorder');
     [...(reorder?.shadowRoot?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
       .find((b) => b.getAttribute('aria-label')?.startsWith(label))
       ?.click();
@@ -144,6 +144,18 @@ describe('<str-spec-editor> (#697)', () => {
     expect(root.textContent).toContain('Pick an element to edit it.');
   });
 
+  it('puts Move and Remove at the top of the form, before the props (#691)', async () => {
+    const { el, pick } = await open(page);
+    await pick('feed');
+    const props = el.shadowRoot?.querySelector('.form-panel .props');
+    const first = props?.firstElementChild;
+    expect(first?.classList.contains('element-head')).toBe(true);
+    expect(first?.querySelector('h3')).not.toBeNull();
+    expect(first?.querySelector('str-reorder')).not.toBeNull();
+    const control = props?.querySelector('str-render, textarea, input');
+    expect(control && first ? first.compareDocumentPosition(control) & 4 : 0).toBeTruthy();
+  });
+
   it('adds, orders and removes elements', async () => {
     const { el, pick, type, press, spec } = await open(page);
     await pick('page');
@@ -155,7 +167,7 @@ describe('<str-spec-editor> (#697)', () => {
     await el.updateComplete;
     expect(spec()?.elements.page?.slots?.end).toEqual(['feed', 'aggregate']);
     expect(spec()?.elements.aggregate?.type).toBe('StrAggregate');
-    // The added element is picked: its actions are under its form
+    // The added element is picked: its actions are at the top of its form
     await press('Move up');
     expect(spec()?.elements.page?.slots?.end).toEqual(['aggregate', 'feed']);
     await pick('feed');

@@ -184,6 +184,8 @@ export class NostrPostFeed extends NostrPostElement {
    */
   @property({ type: Array, attribute: false })
   trustedEditors?: string[];
+  /** `false`: relays the posts' post types name aren't used (`StrPost`'s `manifestRelays`) */
+  @property({ attribute: false }) manifestRelays?: boolean;
 
   @property({ type: Object, attribute: false })
   messages?: Partial<FeedMessages>;
@@ -426,6 +428,7 @@ export class NostrPostFeed extends NostrPostElement {
       activeReplyTarget: this.activeReplyTarget,
       sendComment: this._m.sendComment,
       trustedEditors: this.trustedEditors,
+      manifestRelays: this.manifestRelays,
       hideMenu: this.hideMenu,
       menuMessages: this.menuMessages,
       displayName: (pubkey) => this.displayName(pubkey),

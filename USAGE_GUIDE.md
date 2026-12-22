@@ -950,7 +950,7 @@ function UserFeed({ pubkey }: { pubkey: string }) {
 
 #### `<StrPost>` and the components' wrappers
 
-`StrPost` wraps `<str-post-form>` (`@stufftr/web/render`): a post composed, edited or shown with its card, with the element's properties as props (`mode`, `postType`, `event`, `values`, `replyTo`, `format`, `space`, `schedule`, `drafts`, `draftId`, `uploadLater`, `interactionEvents`, `editable`, `hideParts`, `thread`, …) and its events as `onPublished`, `onQueued`, `onStatus`, `onEditRequest`, `onSuggestions` and `onStateChange` (each gets the DOM event).
+`StrPost` wraps `<str-post-form>` (`@stufftr/web/render`): a post composed, edited or shown with its card, with the element's properties as props (`mode`, `postType`, `event`, `values`, `replyTo`, `format`, `space`, `schedule`, `drafts`, `draftId`, `uploadLater`, `interactionEvents`, `editable`, `hideParts`, `thread`, …) and its events as `onPublished`, `onQueued`, `onStatus`, `onEditRequest`, `onSuggestions` and `onStateChange` (each gets the DOM event). A prop left out on a later render gets the element's own value back.
 
 ```tsx
 import { StrPost } from "@stufftr/react";
@@ -959,7 +959,7 @@ import { StrPost } from "@stufftr/react";
 <StrPost mode="view" event={event} interactionEvents={replies} editable />
 ```
 
-Every registered component has its wrapper in the same way: `StrDashboard`, `StrAggregate` (`onChange`), `StrRender` (`onStateChange`), `StrComposeLinked`, `StrSpecEditor` (`onSpecChange`), and the layout and controls `StrSplit` (`onResize`, `onCollapse`), `StrTabs` (`onSelect`), `StrMenu` (`onSelect`), `StrSection`, `StrGrid`, `StrDrawer` (`onToggle`, `onSelect`), `StrButton`, `StrCombo` (`onChange`), `StrDatePicker` (`onChange`) and `StrThemeEditor` (`onThemeChange`, `onKeepError`); `StrKeptData` is `@stufftr/ui`'s `<str-kept-data>` (where the user keeps their data: `items`, `onChange`), `StrKeptSettings` `@stufftr/local/web/keep`'s `<str-kept-settings>` (it with the user's choices).
+Every registered component has its wrapper in the same way: `StrDashboard` (`onStateChange`), `StrAggregate` (`onChange`), `StrRender` (`onStateChange`), `StrComposeLinked`, `StrSpecEditor` (`onSpecChange`), and the layout and controls `StrSplit` (`onResize`, `onCollapse`), `StrTabs` (`onSelect`), `StrMenu` (`onSelect`), `StrSection`, `StrGrid`, `StrDrawer` (`onToggle`, `onSelect`), `StrButton`, `StrCombo` (`onChange`), `StrDatePicker` (`onChange`) and `StrThemeEditor` (`onThemeChange`, `onKeepError`); `StrKeptData` is `@stufftr/ui`'s `<str-kept-data>` (where the user keeps their data: `items`, `onChange`), `StrKeptSettings` `@stufftr/local/web/keep`'s `<str-kept-settings>` (it with the user's choices).
 A wrapper loads its element on first use (by its component id, `loadComponent`), sets its props as the element's properties (objects and arrays too), and keeps `className`, `slot`, `id`, `style` and `children` as React's.
 `strComponent(tagName, componentIdOrLoader, events)` makes one for another element, e.g. a domain's.
 

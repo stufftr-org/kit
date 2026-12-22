@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foldAccents, nip54DTag, slugify, textWords } from './textNormalize';
+import { decodeUriPart, foldAccents, nip54DTag, slugify, textWords } from './textNormalize';
 
 describe('nip54DTag', () => {
   it('follows NIP-54', () => {
@@ -34,5 +34,12 @@ describe('textWords / foldAccents', () => {
     ]);
     expect(textWords('')).toEqual([]);
     expect(foldAccents('Bières')).toBe('Bieres');
+  });
+});
+
+describe('decodeUriPart', () => {
+  it('decodes, and takes text that isn’t valid percent-encoding as written', () => {
+    expect(decodeUriPart('a%20b')).toBe('a b');
+    expect(decodeUriPart('100%')).toBe('100%');
   });
 });

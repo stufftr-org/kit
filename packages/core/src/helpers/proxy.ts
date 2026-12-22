@@ -9,6 +9,7 @@
  */
 
 import type { NostrTag } from '../nostr/event';
+import { decodeUriPart } from './textNormalize';
 
 /** NIP-48's protocols */
 export const PROXY_PROTOCOLS = ['activitypub', 'atproto', 'rss', 'web'] as const;
@@ -45,7 +46,7 @@ const atprotoUrl = (uri: string): string | undefined => {
 const rssUrl = (id: string): string | undefined => {
   const hash = id.indexOf('#');
   if (hash < 0) return isWebUrl(id) ? id : undefined;
-  const guid = decodeURIComponent(id.slice(hash + 1));
+  const guid = decodeUriPart(id.slice(hash + 1));
   if (isWebUrl(guid)) return guid;
   const feed = id.slice(0, hash);
   return isWebUrl(feed) ? feed : undefined;

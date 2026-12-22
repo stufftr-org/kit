@@ -2,7 +2,8 @@
  * @stufftr/core/nostr/relays - Relay URLs from a source that isn't trusted (#705): a spec from
  * relays names relays its page reads from, and only public `wss://` ones are asked. Not
  * `ws://`, not this device or its network (`localhost`, `127.0.0.1`, `192.168.…`, `.local`, …),
- * so opening a page never connects to them on the reader's behalf.
+ * so opening a page never connects to them on the reader's behalf. The same for web addresses
+ * content names to fetch from (`isPublicHttpsUrl`: a profile's media servers, an LNURL).
  */
 
 const LOCAL_NAMES = /(^|\.)(localhost|local|internal|lan|home|intranet)$/i;
@@ -66,7 +67,7 @@ const parseUrl = (url: string): ParsedUrl | undefined => {
  */
 export function canonicalRelayUrl(url: string): string | undefined {
   const parsed = parseUrl(url);
-  if (!parsed || parsed.protocol !== 'wss:' || parsed.username || parsed.password) return undefined;
+  if (parsed?.protocol !== 'wss:' || parsed.username || parsed.password) return undefined;
   const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
   if (!host) return undefined;
   const path = parsed.pathname.replace(/\/+$/, '');
@@ -76,13 +77,29 @@ export function canonicalRelayUrl(url: string): string | undefined {
 const hostOf = (canonical: string): string =>
   canonical.slice('wss://'.length).replace(/(:\d+)?(\/.*)?$/, '');
 
+/** A host on the internet: a dotted name or an address, not this device or its network */
+const isPublicHost = (host: string): boolean =>
+  (host.includes('.') || host.startsWith('[')) &&
+  !LOCAL_NAMES.test(host) &&
+  !isLocalIpv4(host) &&
+  !isLocalIpv6(host);
+
 /** Whether a relay URL is a public `wss://` one (see the module's doc) */
 export function isPublicRelayUrl(url: string): boolean {
   const canonical = canonicalRelayUrl(url);
-  if (!canonical) return false;
-  const host = hostOf(canonical);
-  if (!host.includes('.') && !host.startsWith('[')) return false;
-  return !LOCAL_NAMES.test(host) && !isLocalIpv4(host) && !isLocalIpv6(host);
+  return canonical !== undefined && isPublicHost(hostOf(canonical));
+}
+
+/**
+ * Whether a web address from content is a public `https://` one, read as `fetch` reads it (no
+ * credentials, not this device or its network); with `onion`, an `http://` `.onion` too (LUD-06)
+ */
+export function isPublicHttpsUrl(url: string, { onion = false } = {}): boolean {
+  const parsed = parseUrl(url);
+  if (!parsed || parsed.username || parsed.password) return false;
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
+  if (parsed.protocol === 'http:') return onion && host.endsWith('.onion');
+  return parsed.protocol === 'https:' && isPublicHost(host);
 }
 
 /**

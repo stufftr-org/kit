@@ -39,7 +39,9 @@ export interface PagePost extends HTMLElement {
 
 /** The post's page with its comments and reactions: the thread draws the post itself */
 function threadPart(post: PagePost): TemplateResult | typeof nothing {
-  const address = post.address ?? post._page?.view.event.address;
+  // An event that isn't addressable: by its id (#705 review)
+  const shown = post._page?.view.event;
+  const address = post.address ?? shown?.address ?? shown?.id ?? post.event?.id;
   if (!address) return nothing;
   void import('../addressView');
   return html`<str-post-address
@@ -49,6 +51,11 @@ function threadPart(post: PagePost): TemplateResult | typeof nothing {
     .manifest=${post._page?.post as NostrPostManifest | undefined}
     .excludeFields=${post.hideFields}
     ?editable=${post.editable}
+    .showTags=${post.showTags}
+    .showKind=${post.showKind}
+    .trustedEditors=${post.trustedEditors}
+    .manifestRelays=${post.manifestRelays}
+    .menuMessages=${post.menuMessages}
   ></str-post-address>`;
 }
 

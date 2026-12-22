@@ -5,7 +5,7 @@
  * e.g. for a gallery of an event and its comments (`<str-media-gallery>`).
  */
 
-import { parseAddress } from '@stufftr/core/nostr/address';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { addressOf } from './threads';
 
@@ -29,7 +29,15 @@ export function referenceFilters(
   { kinds, limit = REFERENCES_LIMIT }: { kinds?: number[]; limit?: number } = {}
 ): FetchFilter[] {
   const base = { ...(kinds ? { kinds } : {}), limit };
-  const addresses = targets.filter(isAddress);
+  // Tags hold `<kind>:<pubkey>:<d-tag>`: an `naddr1…` target is asked for in that form (#705 review)
+  const addresses = [
+    ...new Set(
+      targets.flatMap((t) => {
+        const parts = parseAddress(t);
+        return parts ? [formatAddress(parts)] : [];
+      })
+    ),
+  ];
   const ids = targets.filter((t) => !isAddress(t));
   return [
     ...batches(addresses).flatMap((batch) => [

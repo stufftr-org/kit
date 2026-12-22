@@ -5,6 +5,8 @@ import type { SignedEvent } from '@stufftr/signer';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it, vi } from 'vitest';
 import './postElement';
+// The thread's page, loaded up front: a load still running when the file ends lands after teardown
+import '../addressView';
 import type { StrPostCard } from './postCard';
 import type { StrPostForm } from './postElement';
 import type { StrRender } from './renderElement';
@@ -70,17 +72,41 @@ describe('StrPost’s card in view mode (#698, Q14)', () => {
     unregister();
   });
 
+  it('with thread, draws a note’s page by its id, with the view settings (#705 review)', async () => {
+    const note: SignedEvent = { ...comment(pk, 1, 40), content: 'hello', tags: [] };
+    const { el } = await shown({ event: note, thread: true, showTags: true });
+    const page = el.shadowRoot?.querySelector('str-post-address') as
+      | (HTMLElement & { address: string; showTags: boolean })
+      | null;
+    expect(page?.address).toBe(note.id);
+    expect(page?.showTags).toBe(true);
+    el.remove();
+    for (let i = 0; i < 20; i++) await settle();
+  });
+
   it('says the post was deleted once its author deleted it from the menu (Q40.4 on #560)', async () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     const { el, card } = await shown({ event: review });
-    card.shadowRoot
-      ?.querySelector('str-post-menu')
-      ?.dispatchEvent(new CustomEvent('str-post-deleted', { bubbles: true, composed: true }));
+    const deleted = (event: unknown) =>
+      card.shadowRoot
+        ?.querySelector('str-post-menu')
+        ?.dispatchEvent(
+          new CustomEvent('str-post-deleted', { detail: { event }, bubbles: true, composed: true })
+        );
+    // A quoted post's card inside deleting its own post isn't this one (#705 review)
+    deleted({ ...review, id: 'f'.repeat(64) });
+    await card.updateComplete;
+    expect(card._deleted).toBe(false);
+    deleted(review);
     await card.updateComplete;
     expect(card.shadowRoot?.querySelector('[part="card"]')).toBeNull();
     expect(card.shadowRoot?.querySelector('[part="deleted"]')?.textContent).toBe(
       'You deleted this post.'
     );
+    // Another post in the same card: not deleted
+    card.event = { ...review, id: 'e'.repeat(64) };
+    await card.updateComplete;
+    expect(card._deleted).toBe(false);
     el.remove();
     unregister();
   });

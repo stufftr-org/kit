@@ -22,7 +22,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { baseStyles, NostrPostElement } from '../baseComponent';
 import '@stufftr/local/web/spaces';
 import { noteTextStyles } from '../noteTextStyles';
-import { renderPostMenu } from '../postMenu';
+import { type PostDeletedDetail, renderPostMenu } from '../postMenu';
 import { DEFAULT_POST_MENU_MESSAGES, type PostMenuMessages } from '../postMenuMessages';
 import { fetchProfile, getPublicKey } from '../signer';
 import { renderEventActions } from '../viewActions';
@@ -92,8 +92,11 @@ export class StrPostCard extends NostrPostElement {
     super.disconnectedCallback();
   }
 
-  _onDeleted = (): void => {
-    this._deleted = true;
+  /** Only this card's post: a quoted or embedded post's card inside fires the same event (#705 review) */
+  _onDeleted = (e: Event): void => {
+    const deleted = (e as CustomEvent<Partial<PostDeletedDetail> | undefined>).detail?.event?.id;
+    const own = [this.event?.id, this.original?.id];
+    if (deleted !== undefined && own.includes(deleted)) this._deleted = true;
   };
   _profileOf?: string;
   _linkedOf?: string;
@@ -109,6 +112,12 @@ export class StrPostCard extends NostrPostElement {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has('event') && changed.get('event') !== undefined) {
+      // Another post: what was said of the one before doesn't carry over (#705 review)
+      this._deleted = false;
+      this._editing = false;
+      this._fetchedLinked = undefined;
+    }
     if (changed.has('event') || changed.has('post')) {
       void this._loadProfile();
       if (!this.linkedEvents) void this._loadLinked();
@@ -130,7 +139,8 @@ export class StrPostCard extends NostrPostElement {
     if (!event || !post || this._linkedOf === key) return;
     this._linkedOf = key;
     const linked = await fetchLinkedEvents(event, post);
-    if (linked.length > 0 && (this.original ?? this.event) === event) this._fetchedLinked = linked;
+    if ((this.original ?? this.event) === event)
+      this._fetchedLinked = linked.length > 0 ? linked : undefined;
   }
 
   _toggle(id: string): void {

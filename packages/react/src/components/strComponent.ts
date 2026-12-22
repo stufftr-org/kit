@@ -60,6 +60,30 @@ export type StrComponent<
 const REACT_PROPS = new Set(['className', 'slot', 'id', 'style', 'children']);
 
 /**
+ * The props as the element's properties; `defaults` keeps each one's value from before it was
+ * first set, and a prop left out since gets it back (#705 review)
+ */
+function setProperties(
+  target: Record<string, unknown>,
+  props: object,
+  events: Record<string, string>,
+  defaults: Map<string, unknown>
+): void {
+  const given = new Set<string>();
+  for (const [name, value] of Object.entries(props)) {
+    if (REACT_PROPS.has(name) || name in events) continue;
+    given.add(name);
+    if (!defaults.has(name)) defaults.set(name, target[name]);
+    target[name] = value;
+  }
+  for (const [name, value] of defaults) {
+    if (given.has(name)) continue;
+    target[name] = value;
+    defaults.delete(name);
+  }
+}
+
+/**
  * A wrapper of the element `tagName`, loaded by its component id in the registry (or by a loader,
  * for an element that isn't a component): `events` maps its `on…` props to the element's DOM
  * events, e.g. `{ onPublished: 'str-post-published' }`
@@ -74,6 +98,8 @@ export function strComponent<
 ): StrComponent<P, E> {
   const component = forwardRef<ElementOf<P>, StrComponentProps<P, E>>((props, ref) => {
     const element = useRef<ElementOf<P>>(null);
+    // The element's own value of each property this wrapper set, from before it set it
+    const defaults = useRef(new Map<string, unknown>());
     useImperativeHandle(ref, () => element.current as ElementOf<P>);
 
     useEffect(() => {
@@ -84,10 +110,7 @@ export function strComponent<
     useLayoutEffect(() => {
       const target = element.current as unknown as Record<string, unknown> | null;
       if (!target) return;
-      for (const [name, value] of Object.entries(props)) {
-        if (REACT_PROPS.has(name) || name in events) continue;
-        target[name] = value;
-      }
+      setProperties(target, props, events, defaults.current);
     });
 
     useEffect(() => {

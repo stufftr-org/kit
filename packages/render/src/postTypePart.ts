@@ -7,24 +7,18 @@
 
 import type { Result } from '@stufftr/core/helpers/result';
 import type { Envelope } from '@stufftr/manifest/envelope';
+import { subtree } from '@stufftr/manifest/envelopeFields';
 
 interface PartElement {
   type?: string;
   props?: Record<string, unknown>;
   children?: string[];
+  slots?: Record<string, string[]>;
 }
 
-/** The element ids of a subtree: the element and everything under it */
-function subtreeIds(elements: Record<string, PartElement>, root: string): Set<string> {
-  const ids = new Set<string>();
-  const queue = [root];
-  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-    if (ids.has(id) || !elements[id]) continue;
-    ids.add(id);
-    queue.push(...(elements[id]?.children ?? []));
-  }
-  return ids;
-}
+/** The element ids of a subtree: the element and everything it places, in children and slots */
+const subtreeIds = (elements: Record<string, PartElement>, root: string): Set<string> =>
+  new Set(subtree({ elements }, root).filter((id) => elements[id]));
 
 /**
  * The post type a dashboard places as its element `part`: an envelope whose body is the
@@ -122,11 +116,12 @@ export function withPartPublished(dashboard: Envelope, part: string, address: st
   const elements = Object.fromEntries(
     Object.entries(spec.elements)
       .filter(([id]) => !moved.has(id))
-      .map(([id, el]) =>
-        id === part
-          ? [id, { ...el, props: { ...el.props, postType: address }, children: [] }]
-          : [id, el]
-      )
+      .map(([id, el]) => {
+        if (id !== part) return [id, el];
+        // The part's subtree moved to the published post type: it places nothing here
+        const { slots: _moved, ...rest } = el;
+        return [id, { ...rest, props: { ...el.props, postType: address }, children: [] }];
+      })
   );
   const kept = new Set(Object.keys(elements));
   const fields = dashboard.fields?.filter((field) => !moved.has(field.id) || kept.has(field.id));

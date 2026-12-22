@@ -1,8 +1,8 @@
 /**
  * @stufftr/web - <str-post-address>
  *
- * One addressable event by its address (`.address`, `kind:<pubkey>:<d-tag>`): loads its newest
- * version and shows it with `.manifest` (`StrPost` in view mode). With `thread`, the event's own
+ * One event by its address (`.address`, `kind:<pubkey>:<d-tag>`; or an event id, for an event that
+ * isn't addressable): loads its newest version and shows it with `.manifest` (`StrPost` in view mode). With `thread`, the event's own
  * page: its comments, reactions and update comments too (a <str-post-feed> of the one event).
  * Domain packages build their kind views on it with their manifest (a calendar event, an
  * article); an entity page (`<str-post-form>` of `@stufftr/web/render` with an `address`) shows its
@@ -17,9 +17,13 @@ import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import type { PostMenuMessages } from './postMenuMessages';
 import './feed';
 import { type FeedLayout, renderFeedThread } from './feedThread';
 import './render/postElement';
+
+/** An address, or an event's id (64 hex characters) */
+const isTarget = (target: string): boolean => isAddress(target) || /^[0-9a-f]{64}$/.test(target);
 
 @customElement('str-post-address')
 export class NostrPostAddress extends StrElement {
@@ -46,6 +50,12 @@ export class NostrPostAddress extends StrElement {
   @property({ type: Boolean }) editable = false;
   /** Fields left out of the card (e.g. shown by the page around it) */
   @property({ type: Array, attribute: 'exclude-fields' }) excludeFields?: string[];
+  /** Passed on to the post (`StrPost`'s): the raw data, the kind, editors, relays named */
+  @property({ type: Boolean, attribute: 'show-tags' }) showTags = false;
+  @property({ type: Boolean, attribute: 'show-kind' }) showKind = false;
+  @property({ attribute: false }) trustedEditors?: string[];
+  @property({ attribute: false }) manifestRelays?: boolean;
+  @property({ attribute: false }) menuMessages?: Partial<PostMenuMessages>;
 
   @state() _event?: SignedEvent;
   /** The feed's filters: a new array only for a new address (the feed reloads on one) */
@@ -54,7 +64,7 @@ export class NostrPostAddress extends StrElement {
 
   override willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('address')) {
-      this._filters = isAddress(this.address) ? targetFilters([this.address]) : [];
+      this._filters = isTarget(this.address) ? targetFilters([this.address]) : [];
     }
   }
 
@@ -73,7 +83,7 @@ export class NostrPostAddress extends StrElement {
   async _load(): Promise<void> {
     const load = ++this._loads;
     this._event = undefined;
-    if (!isAddress(this.address)) return;
+    if (!isTarget(this.address)) return;
     const events = await fetchEvents(targetFilters([this.address]), this.relays ?? DEFAULT_RELAYS, {
       waitForAll: true,
     }).catch(() => []);
@@ -95,6 +105,11 @@ export class NostrPostAddress extends StrElement {
             .layout=${this._layout}
             .editable=${this.editable}
             .excludeFields=${this.excludeFields}
+            .showTags=${this.showTags}
+            .showKind=${this.showKind}
+            .trustedEditors=${this.trustedEditors}
+            .manifestRelays=${this.manifestRelays}
+            .menuMessages=${this.menuMessages}
           ></str-post-feed>`
         : nothing;
     }
@@ -106,6 +121,11 @@ export class NostrPostAddress extends StrElement {
           .relays=${this.relays}
           .editable=${this.editable}
           .hideFields=${this.excludeFields}
+          .showTags=${this.showTags}
+          .showKind=${this.showKind}
+          .trustedEditors=${this.trustedEditors}
+          .manifestRelays=${this.manifestRelays}
+          .menuMessages=${this.menuMessages}
         ></str-post-form>`
       : nothing;
   }

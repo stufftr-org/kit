@@ -107,7 +107,7 @@ Loading the bundle automatically registers every custom element:
 | --------- | ----------------------- |
 | Post      | `<str-post-form>` (`StrPost`: composes, edits and shows posts; `mode`: `compose`, `edit`, `view`; see [@stufftr/web](../web/README.md#str-post-form)) |
 | Fields    | `<str-post-fields>` (a manifest's fields as a form, without publishing or sign-in: `manifest` or `manifest-ref`, `.value`, `change`; e.g. a preset's values and a post's options) |
-| Feed      | `<str-post-feed>` (`manifest-ref`: the post type its posts are drawn with, by address or a registered id, e.g. `MANIFEST_LISTING_ID` of `@stufftr/render/manifestListing`; else each its own) |
+| Feed      | `<str-post-feed>` (`manifest-ref`: the post type its posts are drawn with, by address or a registered id, e.g. `MANIFEST_LISTING_ID` of `@stufftr/render/manifestListing`; else each its own; `.manifestRelays=false`: relays the post types name aren't used) |
 | Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hideParts: ["menu"]` on a post, `hide-menu` on the feed or the wiki page's header turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local` and `no-embed` leave them out) |
 | Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [MANIFEST.md](../../MANIFEST.md#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post-form>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
 | Embed | `<str-post-embed>` after `loadEmbed()` (a component as a snippet or a page to share; see [@stufftr/embed](../embed/README.md)) |
@@ -252,7 +252,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `ARTICLE_ENVELOPE`, the article manifest, and `ARTICLE_MANIFEST`, its post as headless code reads it: a long-form article (kind 30023): title, summary, image, Markdown text, topics, `published_at` (the first publishing, kept by edits)
 - `<str-article address>`: one article by address, formatted (also how a post linking one shows it); `thread` for its comments and reactions
 - `articleFilter({ authors?, topics?, limit? })`, `articleCard(event)`, `isArticleAddress`, `ARTICLE_KIND`
-- `<str-post-address address .manifest>` (web): any addressable event by address, shown with a manifest; `thread`, `editable`, `exclude-fields`
+- `<str-post-address address .manifest>` (web): any addressable event by address (or another event by its id), shown with a manifest; `thread`, `editable`, `exclude-fields`, `show-tags`, `show-kind`, `.trustedEditors`, `.manifestRelays`, `.menuMessages`
 
 **Calendars** (NIP-52, see [calendar](../calendar/README.md))
 
@@ -313,7 +313,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `fetchUserRelays(pubkeys, relays?)`: the NIP-65 relays of one or more users plus `relays` (default: `DEFAULT_RELAYS`); falls back to `relays` when no list is found
 - `getPublishRelays(pubkey, relays?)`: where to publish: the signer's write relays, the user's NIP-65 write relays and `relays` (default: `DEFAULT_RELAYS`)
 - `SIGNING_EVENT` (`'stufftr:signing'`): `window` gets it when `signEvent` starts or stops waiting for the signer (detail `{ pending, kind? }`, `pending` 0 when done), e.g. to show "waiting for approval"; the composer uses it
-- `fetchProfile(pubkey, { relays?, hints? })`, `fetchProfiles(pubkeys, { relays?, hints? })`: user profiles (newest kind 0) from `relays` (default: `DEFAULT_RELAYS`), the `INDEXER_RELAYS` (`wss://purplepag.es`) and up to 4 `hints` (e.g. an `nprofile`'s relays).
+- `fetchProfile(pubkey, { relays?, hints? })`, `fetchProfiles(pubkeys, { relays?, hints? })`: user profiles (newest kind 0) from `relays` (default: `DEFAULT_RELAYS`), the `INDEXER_RELAYS` (`wss://purplepag.es`) and up to 4 `hints` (e.g. an `nprofile`'s relays; public `wss://` ones only, and none while `setRelayHintsAllowed`'s check says no: `@stufftr/local/browser` sets it to the device's "Relays named by pages", none when that is `ask`).
   Shared cache: lookups in one tick go out as one request, a pubkey being fetched isn't asked for twice, and one that wasn't found is tried again next time.
   `getCachedProfile(pubkey)` reads the cache.
   The view and feed use them for author and mention names

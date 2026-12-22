@@ -8,6 +8,7 @@
  */
 
 import { decodeLnurl, decodeProfile, encodeLnurl } from '@stufftr/core/nostr/nip19';
+import { isPublicHttpsUrl, publicRelayUrls } from '@stufftr/core/nostr/relays';
 import type { Result } from '@stufftr/plugins/types';
 
 /** Who a payment goes to, as written in a field or profile */
@@ -59,7 +60,10 @@ export const parseLightningTarget = (text: string): LightningTarget | undefined 
   const url = decodeLnurl(value);
   if (url) return { type: 'lnurl', url };
   const profile = decodeProfile(value);
-  return profile ? { type: 'pubkey', pubkey: profile.pubkey, relays: profile.relays } : undefined;
+  // Only public relays from the text: no local or private hosts (#705 review)
+  return profile
+    ? { type: 'pubkey', pubkey: profile.pubkey, relays: publicRelayUrls(profile.relays ?? []) }
+    : undefined;
 };
 
 /** The Lightning of a Nostr profile: its `lud16`, else its `lud06` */
@@ -121,7 +125,7 @@ export const parsePayParams = (json: unknown): Result<PayParams, LightningError>
   if (
     data.tag !== 'payRequest' ||
     typeof callback !== 'string' ||
-    !/^https:\/\//i.test(callback) ||
+    !isPublicHttpsUrl(callback, { onion: true }) ||
     typeof minSendable !== 'number' ||
     typeof maxSendable !== 'number' ||
     minSendable > maxSendable
@@ -165,6 +169,9 @@ export const fetchPayParams = async (
   url: string,
   fetchJson: FetchJson = defaultFetchJson
 ): Promise<Result<PayParams, LightningError>> => {
+  // From a post or a profile: only a public https address (an .onion too, LUD-06) is asked (#705 review)
+  if (!isPublicHttpsUrl(url, { onion: true }))
+    return lightningFail('invalid-target', 'Not a public https address');
   const json = await getJson(url, fetchJson);
   return json.success ? parsePayParams(json.data) : json;
 };

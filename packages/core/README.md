@@ -22,7 +22,7 @@ Every module is its own subpath (there is no root entry):
 | `imeta` | Media metadata tags (NIP-92) |
 | `blossom` | Blossom servers and URLs, upload auth (BUD-01/02/03) |
 | `comments` | Kind-1 replies (NIP-10) and NIP-22 comments |
-| `relays` | Relay URLs from a source that isn't trusted (a spec): `isPublicRelayUrl`, `publicRelayUrls` keep public `wss://` relays only, not `ws://`, this device or its network (`localhost`, private and link-local IPs in any notation the URL parser reads, `127.1` and `[0::1]` too, `.local`, …), each once; `canonicalRelayUrl` (the form they're kept by: lower case, no port 443, no trailing slash, query or fragment) |
+| `relays` | Relay URLs from a source that isn't trusted (a spec): `isPublicRelayUrl`, `publicRelayUrls` keep public `wss://` relays only, not `ws://`, this device or its network (`localhost`, private and link-local IPs in any notation the URL parser reads, `127.1` and `[0::1]` too, `.local`, …), each once; `canonicalRelayUrl` (the form they're kept by: lower case, no port 443, no trailing slash, query or fragment); `isPublicHttpsUrl(url, { onion? })`, the same for a web address content names to fetch from (LNURLs, media servers; `.onion` over `http` with `onion`) |
 | `noteContent` | A note's content as tokens (links, media, mentions); `urlMediaType(url, tags?)`: what a URL is (`image`, `video`) by the event's `imeta`, else its extension |
 
 ## `@stufftr/core/helpers/*`: plain helpers
@@ -31,7 +31,7 @@ Every module is its own subpath (there is no root entry):
 |---|---|
 | `compare` | `compareText` (a tie-break, 0 only for equal text) and `newestFirst` (events newest first, then the lower id, NIP-01), for `sort` |
 | `result` | `Result<T, E>`, for expected failures without throwing; `ok(data)`, `fail(error)` (an `Error`, a message or anything thrown); `asError`, what was thrown as an `Error` |
-| `textNormalize` | Slugs, NIP-54 d-tags, comparable words |
+| `textNormalize` | Slugs, NIP-54 d-tags, comparable words; `decodeUriPart` (percent-decoding that takes invalid input as written) |
 | `textCompletion` | Completions while typing (`@name` mentions) |
 | `proxy` | Where an event comes from (NIP-48 `proxy` tags) |
 | `geohash` | Geohash values and prefix tags |

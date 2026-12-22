@@ -6,6 +6,7 @@
  * a pubkey already being fetched isn't asked for again.
  */
 
+import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { DEFAULT_RELAYS, fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
 import { INDEXER_RELAYS } from './relays';
@@ -65,12 +66,24 @@ export const newestProfiles = (events: readonly SignedEvent[]): Map<string, Nost
   return profiles;
 };
 
-/** Relays plus indexers plus up to MAX_RELAY_HINTS `wss://` hints, without duplicates */
+let hintsAllowed: () => boolean = () => true;
+
+/**
+ * Whether relay hints from content (a mention's `nprofile`, a payee's) may be used: the device's
+ * setting, which `@stufftr/local/browser` sets here (#705 review; asked: none are used)
+ */
+export const setRelayHintsAllowed = (allowed: () => boolean): void => {
+  hintsAllowed = allowed;
+};
+
+/** Relays plus indexers plus up to MAX_RELAY_HINTS public `wss://` hints, without duplicates */
 const requestRelays = (relays: string[], hints: Iterable<string>): string[] => {
   const base = [...new Set([...relays, ...INDEXER_RELAYS])];
-  const extra = [...hints]
-    .filter((url) => url.startsWith('wss://') && !base.includes(url))
-    .slice(0, MAX_RELAY_HINTS);
+  const extra = hintsAllowed()
+    ? publicRelayUrls([...hints])
+        .filter((url) => !base.includes(url))
+        .slice(0, MAX_RELAY_HINTS)
+    : [];
   return [...base, ...extra];
 };
 

@@ -5,6 +5,7 @@
  */
 
 import { unescapePointer } from '@stufftr/core/helpers/json';
+import { decodeUriPart } from '@stufftr/core/helpers/textNormalize';
 import {
   type BodyEntry,
   CONTRACT_KEYS,
@@ -58,7 +59,7 @@ export function issuesByElement(
     const field = FIELD.exec(issue.path ?? '');
     const id =
       element && Number(element[1]) === body
-        ? decodeURIComponent(unescapePointer(element[2] ?? ''))
+        ? decodeUriPart(unescapePointer(element[2] ?? ''))
         : field
           ? envelope.fields?.[Number(field[1])]?.id
           : undefined;

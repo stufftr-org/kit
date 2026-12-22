@@ -59,6 +59,12 @@ export const PreviewPane = ({
     [envelope, manifestRef]
   );
   const feedRef = useRef<NostrPostFeedRef>(null);
+  // Another manifest: the values typed for the one before don't carry over (#705 review)
+  const typedFor = useRef(envelope.id);
+  if (typedFor.current !== envelope.id) {
+    typedFor.current = envelope.id;
+    typed.current = {};
+  }
 
   // Dynamically import web components and plugins (client-only, avoids SSR issues)
   useEffect(() => {
@@ -128,9 +134,15 @@ export const PreviewPane = ({
   }, [reloadCurrentPubkey]);
 
   // The values typed, kept when the manifest is drawn again
+  // Only the post's own: a post or page drawn inside it fires the event too (#705 review)
   const onStateChange = (e: CustomEvent) => {
-    const data = (e.detail as { state: { post?: Record<string, unknown> } }).state.post;
-    typed.current = { ...data };
+    const from = e.composedPath()[0] as Node | undefined;
+    const { scope, state } = e.detail as {
+      scope?: string;
+      state: { post?: Record<string, unknown> };
+    };
+    if (scope !== '' || from?.getRootNode() !== composerRef.current?.shadowRoot) return;
+    typed.current = { ...state.post };
   };
 
   // Published: the feed shows it
