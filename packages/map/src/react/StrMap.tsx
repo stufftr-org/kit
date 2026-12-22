@@ -79,10 +79,11 @@ function useMapCallbacks(store: MapStore, props: StrMapProps): void {
   useEffect(() => {
     let last = store.get();
     return store.subscribe(() => {
-      const before = last;
-      last = store.get();
       const { mode, onPoint } = latest.current;
       if (mode === 'pick' && chooseSelected(store, (point, item) => onPoint?.(point, item))) return;
+      // After choosing, which closes the place again: that isn't a change to tell
+      const before = last;
+      last = store.get();
       const { selected, bounds, view } = last;
       if (before.selected?.id !== selected?.id) latest.current.onSelect?.(selected);
       if (bounds && before.bounds !== bounds) latest.current.onBoundsChange?.(bounds, view);

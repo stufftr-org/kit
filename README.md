@@ -210,7 +210,7 @@ If a field has multiple targets, `mapBehavior` controls how it publishes:
 
 Ready-to-use UI components via Web Components or React:
 
-- **plugin-geo** - Location picker (Leaflet map + geohash, NIP-52)
+- **plugin-geo** - Location picker (`@stufftr/map` + geohash, NIP-52)
 - **plugin-date** - Date or date and time with time zone (NIP-52 calendar event dates)
 - **plugin-profile** - People picker: search profiles or paste an npub, roles (NIP-52 participants)
 - **plugin-venue** - Business/POI search (Nominatim OSM, NIP-73)
@@ -426,6 +426,8 @@ Author name and avatar render when profile metadata is available.
 
 `<str-post-feed>` supports direct Nostr filtering (`authors`, `kinds`, `ids`, `since`, `until`, `limit`, `search`) plus universal tag filters via `tagFilters` / `filter-tags` (for example `#g` geohash and `#i` OSM identity tags).
 It also supports advanced multi-filter `REQ` queries through the `filters` property, a `layout` hook (how posts are laid out) and `trustedEditors`.
+Maps are [`@stufftr/map`](./packages/map/README.md): `<str-map>` and React's `StrMap` with places from Nostr, OpenStreetMap and your own lists, search, and the user's own servers.
+
 NIP-52 calendars are [`@stufftr/calendar`](./packages/calendar/README.md): `<str-calendar-agenda>` (a date window or a month, by day), RSVP, calendars and iCalendar.
 
 Detailed examples: [packages/cdn/README.md](./packages/cdn/README.md)

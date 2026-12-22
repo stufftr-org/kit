@@ -32,6 +32,7 @@ async function loadParts(): Promise<void> {
     import('@stufftr/plugin-spec/web'),
     import('@stufftr/web/components'),
     import('@stufftr/calendar/components'),
+    import('@stufftr/map/components'),
     import('@stufftr/wiki/components'),
   ]);
   // The examples are the parents an `extends` may name by id

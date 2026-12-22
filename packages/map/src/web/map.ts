@@ -148,7 +148,6 @@ export class StrMap extends StrElement {
   _changed(): void {
     const last = this._last;
     const now = this.state.get();
-    this._last = now;
     this.requestUpdate();
     if (this.mode === 'pick') {
       const picked = chooseSelected(this.state, (point, item) =>
@@ -156,6 +155,8 @@ export class StrMap extends StrElement {
       );
       if (picked) return;
     }
+    // After choosing, which closes the place again: that isn't a change to tell
+    this._last = now;
     if (last?.selected?.id !== now.selected?.id) {
       this.dispatchEvent(
         mapEvent('str-map-select', {

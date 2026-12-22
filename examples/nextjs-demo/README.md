@@ -1,5 +1,7 @@
 # NostrPost Next.js Demo
 
+`/map` shows `@stufftr/map/react` in a server-rendered page.
+
 This is a demo application showing how to use `@stufftr/react` components in a Next.js app with the App Router.
 
 ## Features
