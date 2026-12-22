@@ -41,6 +41,11 @@ export interface PropNode {
   kind: PropNodeKind;
   /** A group's columns */
   columns?: PropNode[];
+  /**
+   * A yes/no prop that is on unless set (`default: true`): unticked, it is written `false`, since
+   * leaving it out would turn it back on (#705)
+   */
+  onByDefault?: true;
 }
 
 export interface PropsForm {
@@ -186,7 +191,13 @@ function build(b: Builder, name: string, schema: Schema, kind: PropNodeKind, top
     },
     children: columns.map((column) => column.id),
   };
-  return { id, name, kind, ...(columns.length > 0 ? { columns } : {}) };
+  return {
+    id,
+    name,
+    kind,
+    ...(columns.length > 0 ? { columns } : {}),
+    ...(kind === 'checkbox' && schema.default === true ? { onByDefault: true as const } : {}),
+  };
 }
 
 /** A prop's value as its field holds it */
@@ -256,6 +267,10 @@ export interface PropProblem {
 
 /** A field's value as the prop's (`undefined`: unset) */
 function fromField(node: PropNode, value: unknown, problems: PropProblem[]): unknown {
+  if (node.kind === 'checkbox') {
+    if (value === true) return true;
+    return node.onByDefault ? false : undefined;
+  }
   if (isEmptyValue(value)) return undefined;
   if (node.kind === 'json') {
     try {
@@ -281,7 +296,6 @@ function fromField(node: PropNode, value: unknown, problems: PropProblem[]): unk
     return Object.keys(result).length > 0 ? result : undefined;
   }
   if (node.kind === 'rows') return (value as unknown[]).map(row);
-  if (node.kind === 'checkbox') return value === true ? true : undefined;
   if (node.kind === 'lines') {
     const items = String(value)
       .split('\n')

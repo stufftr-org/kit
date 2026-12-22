@@ -17,7 +17,7 @@ import type { Envelope } from '@stufftr/manifest/envelope';
 import { NIP78_KIND, parseManifestDTag } from '@stufftr/manifest/nip78';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import type { PublishTarget } from '@stufftr/render/publishManifest';
-import { knownPublicKey } from '@stufftr/signer';
+import { knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import { DEFAULT_MANIFEST_MESSAGES, type ManifestMessages } from './manifestMessages';
 import type { Publisher } from './postEvents';
 
@@ -182,7 +182,9 @@ const manifestName = (content: string): string | undefined => {
 /**
  * A post editing a manifest's own event: the editor of that manifest (`editManifest`). Someone
  * else's (the event's author isn't the signed-in user) is written as the user's extension of it
- * (`manifestExtension`, #701): their elements inherited, the user's changes written as changes
+ * (`manifestExtension`, #701): their elements inherited, the user's changes written as changes.
+ * Signed out, it can't tell: it opens as an extension (publishing a copy is what's avoided) and
+ * binds again once the user signs in (#705)
  */
 export async function bindManifestEvent(
   post: ManifestEditing & {
@@ -190,16 +192,32 @@ export async function bindManifestEvent(
     event?: Parameters<typeof manifestOfEvent>[0] & { pubkey?: string };
   }
 ): Promise<void> {
+  waitingForKey.get(post)?.();
+  waitingForKey.delete(post);
   if (post.mode === 'view' || !post.event) return;
-  const manifest = manifestOfEvent(post.event);
-  if (!manifest) return;
-  const author = post.event.pubkey;
-  const mine = knownPublicKey();
-  if (!author || !mine || author === mine) return editManifest(post, manifest);
   const event = post.event;
+  const manifest = manifestOfEvent(event);
+  if (!manifest) return;
+  const author = event.pubkey;
+  const mine = knownPublicKey();
+  if (!author || author === mine) return editManifest(post, manifest);
+  if (!mine) {
+    const stop = onKnownPublicKeyChange((pubkey) => {
+      if (!pubkey || post.event !== event) return;
+      void bindManifestEvent(post);
+    });
+    waitingForKey.set(post, stop);
+  }
   const { manifestExtension } = await import('@stufftr/render/publishManifest');
   // The post's event changed meanwhile: that one's editor wins
   if (post.event !== event) return;
-  const name = manifest.metadata?.name ?? manifest.id;
-  return editManifest(post, manifestExtension(manifest, author), { extending: String(name) });
+  // Its address is the event's own: its d tag, whatever its content says (#705)
+  const id = parseManifestDTag(dTagOf(event) ?? '') ?? manifest.id;
+  const name = manifest.metadata?.name ?? id;
+  return editManifest(post, manifestExtension({ ...manifest, id }, author), {
+    extending: String(name),
+  });
 }
+
+// Module state: the posts that wait for the user to sign in to know whose manifest it is
+const waitingForKey = new WeakMap<object, () => void>();

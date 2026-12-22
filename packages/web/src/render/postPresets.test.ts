@@ -5,6 +5,7 @@ import { newPreset } from '@stufftr/posts';
 import { registerManifestAt } from '@stufftr/render/byAddress';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
+import { setComposerDefaults } from '../composerDefaults';
 import type { StrPostForm } from './postElement';
 import * as presets from './postPresets';
 
@@ -58,6 +59,18 @@ describe('post presets on StrPost (Q19 on #698)', () => {
     expect(back[id('relays')]).toBe('wss://a\nwss://b');
     expect(back[id('hideParts')]).toEqual(['menu']);
     expect(presets.postOptionsFromForm(back, post)).toEqual(options);
+  });
+
+  it('turn an option the page has on by default off when unticked (#705)', () => {
+    setComposerDefaults({ drafts: true });
+    try {
+      const form = presets.postOptionsForm();
+      const drafts = form.nodes.find((n) => n.name === 'drafts');
+      expect(drafts?.onByDefault).toBe(true);
+      expect(presets.postOptionsFromForm({ [drafts?.id ?? '']: false })).toEqual({ drafts: false });
+    } finally {
+      setComposerDefaults({ drafts: false });
+    }
   });
 
   it('set up a StrPost: its post type, options and values; back as it was without one', async () => {

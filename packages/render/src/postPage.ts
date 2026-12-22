@@ -6,6 +6,7 @@
  */
 
 import type { Spec } from '@json-render/core';
+import { parseAddress } from '@stufftr/core/nostr/address';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { readerForKind } from '@stufftr/plugins/kindReaders';
@@ -49,7 +50,8 @@ async function versionsOf(input: PostPageInput, kind: number | undefined): Promi
 
 /** Loads a post's page; null when it or its post type couldn't be loaded */
 export async function loadPostPage(input: PostPageInput): Promise<PostPage | null> {
-  const kind = Number((input.address ?? '').split(':')[0]) || input.events?.[0]?.kind;
+  // `naddr1…` too (#705)
+  const kind = parseAddress(input.address ?? '')?.kind ?? input.events?.[0]?.kind;
   const reader = kind === undefined ? undefined : readerForKind(kind);
   const events = await versionsOf(input, kind);
   const shown =

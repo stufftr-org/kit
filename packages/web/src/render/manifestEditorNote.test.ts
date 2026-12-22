@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 const target = vi.hoisted(() => ({
+  me: 'a'.repeat(64) as string | undefined,
   replaces: undefined as unknown,
   unknown: false,
   asked: [] as string[],
@@ -18,9 +19,10 @@ vi.mock('@stufftr/render/publishManifest', async (original) => ({
 }));
 vi.mock('@stufftr/signer', async (original) => ({
   ...(await original<typeof import('@stufftr/signer')>()),
-  knownPublicKey: () => 'a'.repeat(64),
+  knownPublicKey: () => target.me,
 }));
 
+import { KNOWN_PUBKEY_EVENT } from '@stufftr/signer';
 import { bindManifestEvent, editManifest, type ManifestEditing } from './manifestEditor';
 
 const change = (post: HTMLElement, values: Record<string, unknown>) =>
@@ -136,5 +138,38 @@ describe("someone else's manifest (#701)", () => {
     const written = post.jsonCodec?.toJson(post.values ?? {}) as Record<string, unknown>;
     expect(written.extends).toBeUndefined();
     expect(written.version).toBe('1.0.0');
+  });
+
+  it('addresses the event by its d tag, whatever its content says (#705)', async () => {
+    const post = document.createElement('div') as HTMLElement &
+      ManifestEditing & { event?: typeof theirs; mode?: string };
+    post.mode = 'edit';
+    post.event = { ...theirs, tags: [['d', 'stufftr:gigs-2']] };
+    await bindManifestEvent(post);
+    const written = post.jsonCodec?.toJson(post.values ?? {}) as Record<string, unknown>;
+    expect(written).toMatchObject({
+      id: 'gigs-2',
+      extends: `30078:${'c'.repeat(64)}:stufftr:gigs-2`,
+    });
+  });
+
+  it('signed out, opens as an extension and binds again once the user signs in (#705)', async () => {
+    target.me = undefined;
+    try {
+      const post = document.createElement('div') as HTMLElement &
+        ManifestEditing & { event?: typeof theirs; mode?: string };
+      post.mode = 'edit';
+      post.event = theirs;
+      await bindManifestEvent(post);
+      const json = () => post.jsonCodec?.toJson(post.values ?? {}) as Record<string, unknown>;
+      expect(json().extends).toBeDefined();
+      // The author signs in: it's theirs, edited as it is
+      target.me = 'c'.repeat(64);
+      document.dispatchEvent(new CustomEvent(KNOWN_PUBKEY_EVENT, { detail: target.me }));
+      await vi.waitFor(() => expect(json().extends).toBeUndefined());
+      expect(json().version).toBe('1.0.0');
+    } finally {
+      target.me = 'a'.repeat(64);
+    }
   });
 });

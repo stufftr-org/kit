@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { memoryStore } from '@stufftr/local';
 import { addSpace } from '@stufftr/local/private';
 import { afterEach, describe, expect, it } from 'vitest';
-import { postPublishing } from './postSettings';
+import { postPublishing, postSettings } from './postSettings';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -29,5 +30,21 @@ describe("a post's destination (#721)", () => {
     expect(postPublishing(postOnPage({ id: 'g2', name: 'Brno jazz' }))?.space).toBeUndefined();
     expect(postPublishing(postOnPage())?.space).toBeUndefined();
     stop();
+  });
+});
+
+describe("a post's manifest reference (#705)", () => {
+  const address = `30078:${'a'.repeat(64)}:stufftr:gigs`;
+  it('reads an naddr as the address, with a part placed inline', () => {
+    const naddr = encodeNaddr(address) ?? '';
+    expect(naddr.startsWith('naddr1')).toBe(true);
+    expect(postSettings({ postType: naddr } as never).manifestRef).toBe(address);
+    expect(postSettings({ postType: `${naddr}#addGig` } as never).manifestRef).toBe(
+      `${address}#addGig`
+    );
+    expect(postSettings({ postType: 'gigs' } as never).manifestRef).toBeUndefined();
+    expect(
+      postSettings({ postType: `1:${'a'.repeat(64)}:x` } as never).manifestRef
+    ).toBeUndefined();
   });
 });

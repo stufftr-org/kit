@@ -40,7 +40,7 @@ import type { PostCardMessages } from './postCard';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderReplyPart } from './postFormParts';
 import { renderPostJson } from './postJson';
-import { bindManifest } from './postManifest';
+import { bindManifest, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart } from './postPagePart';
 import { renderPublishPart } from './postPublishPart';
@@ -214,12 +214,16 @@ export class StrPostForm extends StrElement {
     const root = this.getRootNode();
     this._drawing = root instanceof ShadowRoot ? root.host : undefined;
     this._drawing?.addEventListener('str-state-change', this._onValues);
+    // Back on the page: its manifest registered again
+    if (this.manifest && this.hasUpdated) void bindManifest(this, this.manifest);
   }
 
   override disconnectedCallback(): void {
     this.removeEventListener(POST_STATUS_EVENT, this._onStatus);
     this.removeEventListener(FIELD_ISSUES_EVENT, this._onIssues);
     this._drawing?.removeEventListener('str-state-change', this._onValues);
+    // Its manifest's registration is the page's: taken back when it leaves (#705)
+    unbindManifest(this);
     super.disconnectedCallback();
   }
 

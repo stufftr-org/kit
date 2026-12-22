@@ -17,6 +17,7 @@ import {
   sharedFormData,
 } from '@stufftr/posts';
 import { fieldValues, formPropsAsFar, type PropsForm, propsForm } from '@stufftr/render/propsForm';
+import { type ComposerOutboxDefaults, composerDefaults } from '../composerDefaults';
 import { StrPostForm } from './postElement';
 
 /** The loader (json-render and Zod) loads when a preset is applied, not with the page */
@@ -125,11 +126,15 @@ export function postOptionsSchema(post?: NostrPostManifest): Record<string, unkn
               : { type: 'string' },
           }
         : SCHEMAS[kind];
+      // On for every composer of the page (setComposerDefaults): unticked, a preset turns it off
+      const onByDefault =
+        kind === 'boolean' && composerDefaults()[name as keyof ComposerOutboxDefaults] === true;
       return [
         name,
         {
           ...schema,
           title: known?.label ?? words(name),
+          ...(onByDefault ? { default: true } : {}),
           ...(known?.description ? { description: known.description } : {}),
         },
       ];
