@@ -8,27 +8,27 @@
 
 import type { Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
-import { DELETION_KIND } from '@stufftr/local';
+import { DELETION_KIND, eventAddress } from '@stufftr/local';
 import { destinationOf, publishBeside } from '@stufftr/local/private';
 import { getPublicKey, knownPublicKey, type SignedEvent, signAndPublish } from '@stufftr/signer';
-import { setDeleteEvents } from 'applesauce-core/operations/delete';
 
 /** Whether the signed-in user (as known, without asking the signer) wrote the post */
 export const isOwnPost = (event: { pubkey: string }): boolean =>
   !!event.pubkey && knownPublicKey() === event.pubkey;
 
-/** The deletion request of `event` (NIP-09): its id, its address when addressable, its kind */
-export async function deletionRequest(
+/** The deletion request of `event` (NIP-09): its id and kind, and its address when it has one */
+export function deletionRequest(
   event: SignedEvent,
   now = Math.floor(Date.now() / 1000)
-): Promise<UnsignedNostrEvent> {
-  const draft = await setDeleteEvents([event])({
+): UnsignedNostrEvent {
+  const address = eventAddress(event);
+  return {
     kind: DELETION_KIND,
+    pubkey: event.pubkey,
     content: '',
-    tags: [],
     created_at: now,
-  });
-  return { ...draft, pubkey: event.pubkey } as UnsignedNostrEvent;
+    tags: [['e', event.id], ...(address ? [['a', address]] : []), ['k', String(event.kind)]],
+  };
 }
 
 /**
@@ -44,7 +44,7 @@ export async function deletePost(
     if ((await getPublicKey()) !== event.pubkey) {
       return { success: false, error: new Error('Only its author can delete it') };
     }
-    const request = await deletionRequest(event);
+    const request = deletionRequest(event);
     const { signedEvent, publishResults } = await publishBeside(event, () =>
       signAndPublish(request, relays)
     );

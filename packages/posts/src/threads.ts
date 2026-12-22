@@ -1,18 +1,14 @@
 import { commentRootOf } from '@stufftr/core/nostr/comments';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
+import { eventAddress } from '@stufftr/local';
 import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import type { ReplyTarget } from './replies';
 
 /** An addressable event's address (`kind:pubkey:d`); undefined for other events */
-export const addressOf = (event: SignedEvent): string | undefined => {
-  const dTag = event.tags.find((tag) => tag[0] === 'd')?.[1];
-  return event.kind >= 30000 && event.kind < 40000 && dTag !== undefined
-    ? `${event.kind}:${event.pubkey}:${dTag}`
-    : undefined;
-};
+export const addressOf: (event: SignedEvent) => string | undefined = eventAddress;
 
 export interface FeedThread {
   root: SignedEvent;

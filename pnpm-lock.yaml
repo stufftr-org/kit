@@ -1165,9 +1165,6 @@ importers:
       '@stufftr/signer':
         specifier: workspace:*
         version: link:../signer
-      applesauce-core:
-        specifier: 7.1.3
-        version: 7.1.3(nostr-wasm@0.1.0)(typescript@7.0.2)
     devDependencies:
       '@stufftr/test-fixtures':
         specifier: workspace:*
