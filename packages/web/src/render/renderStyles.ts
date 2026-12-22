@@ -11,9 +11,25 @@ export const renderStyles = css`
     flex-direction: column;
     gap: var(--str-space-3);
   }
-  .issues {
+  .issues,
+  .relays-ask {
     display: flex;
     flex-direction: column;
+    gap: var(--str-space-2);
+  }
+  .relay-ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--str-space-2);
+    margin: 0;
+  }
+  .relay {
+    flex: 1 1 12rem;
+    overflow-wrap: anywhere;
+  }
+  .relay-answers {
+    display: flex;
     gap: var(--str-space-2);
   }
 `;

@@ -4,8 +4,11 @@
  * events and outputs. The catalog (#693) builds these from the registered components and fields;
  * tests and apps may give their own.
  */
+
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
+import { namedRelaysOnDevice } from '@stufftr/local/browser';
 import type { PostField } from '@stufftr/manifest/types';
+import { getDefaultRelays } from '@stufftr/posts';
 
 /** The page's mode: a post's form, the form of a post being edited, or a post shown */
 export type RenderMode = 'compose' | 'edit' | 'view';
@@ -54,6 +57,17 @@ export interface PropertyContext {
   errors?: readonly string[];
   /** A field of the post being drawn: its entry in the loader's field list (#695) */
   field?: PostField;
+  /** The relays the spec names (`relays`): used, or not, and those to ask the reader about (#705) */
+  manifestRelays?: ManifestRelaysContext;
+}
+
+/**
+ * Whether a spec's relays are used (`on`: the page's `manifestRelays`, default true) and where
+ * relays the reader hasn't answered yet go (`asked`), with the device set to ask
+ */
+export interface ManifestRelaysContext {
+  on: boolean;
+  asked?: (relays: readonly string[]) => void;
 }
 
 /** Finds the component of an element type */
@@ -75,8 +89,19 @@ export const typeName = (id: string): string =>
  * A spec's `relays` (a page from relays isn't trusted, #705): only public `wss://` ones, so
  * drawing it never connects to this device or its network; an app sets others on the element
  */
-const specRelays = (value: unknown): unknown =>
-  Array.isArray(value) ? publicRelayUrls(value) : undefined;
+/**
+ * A spec's `relays` as an element gets them: public `wss://` ones only; none when the page turned
+ * them off; with the device set to ask, the reader's own plus those answered Connect, and the
+ * unanswered ones reported (`@stufftr/local/browser`'s `namedRelaysOnDevice`)
+ */
+function specRelays(value: unknown, ctx: PropertyContext): string[] | undefined {
+  if (!Array.isArray(value) || ctx.manifestRelays?.on === false) return undefined;
+  const named = publicRelayUrls(value);
+  const { connect, ask } = namedRelaysOnDevice(named);
+  if (ask.length > 0) ctx.manifestRelays?.asked?.(ask);
+  if (ask.length === 0 && connect.length === named.length) return named;
+  return connect.length > 0 ? [...new Set([...getDefaultRelays(), ...connect])] : undefined;
+}
 
 /** The props of `props` the component takes, as element properties (`relays` filtered) */
 export function elementProperties(
@@ -87,8 +112,11 @@ export function elementProperties(
   const known = Object.fromEntries(
     component.props
       .filter((name) => Object.hasOwn(props, name))
-      .map((name) => [name, name === 'relays' ? specRelays(props[name]) : props[name]])
+      .map((name) => [name, name === 'relays' ? specRelays(props[name], ctx) : props[name]])
   );
+  // A page with its relays turned off turns them off for the posts and pages placed in it
+  if (ctx.manifestRelays?.on === false && component.props.includes('manifestRelays'))
+    known.manifestRelays = false;
   return component.properties ? component.properties(known, ctx) : known;
 }
 

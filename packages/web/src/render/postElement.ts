@@ -156,6 +156,8 @@ export class StrPostForm extends StrElement {
    */
   @property({ type: Array, attribute: 'hide-fields' }) hideFields?: string[];
   @property({ type: Array }) relays?: string[];
+  /** `false`: relays its post type names aren't used (#705; `<str-render>`'s `manifestRelays`) */
+  @property({ attribute: false }) manifestRelays?: boolean;
   // The post's contract: read by the loader and publishing, not by the element
   @property({ attribute: false }) rules?: unknown[];
   @property({ attribute: false }) output?: unknown;
@@ -447,6 +449,7 @@ export class StrPostForm extends StrElement {
       .post=${this._type.post}
       .output=${this._type.output}
       .host=${{ mode: this.mode }}
+      .manifestRelays=${this.manifestRelays}
       .state=${this._typeState}
     ></str-render>`;
   }

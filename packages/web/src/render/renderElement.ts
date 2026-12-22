@@ -14,6 +14,7 @@
  */
 
 import { sameValue } from '@stufftr/core/helpers/json';
+import { onManifestRelaysChange, setRelayAnswer } from '@stufftr/local/browser';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { publishPost } from '@stufftr/posts';
@@ -55,6 +56,7 @@ import {
   warnStandards,
 } from './renderPost';
 import { type PropertiesContext, setElementProperties } from './renderProperties';
+import { manifestRelaysOn, relaysAskPart } from './renderRelays';
 import { renderStyles } from './renderStyles';
 import './fieldFrame';
 import { defaultLookup } from './lookup';
@@ -71,6 +73,12 @@ export class StrRender extends StrElement {
   @property({ attribute: false }) state?: Record<string, unknown>;
   /** The host's context, read-only for the spec at `/host` (`mode`, `user`, `signedIn`, …) */
   @property({ attribute: false }) host?: HostState;
+  /**
+   * `false`: the relays the spec names aren't used, here and in the posts and pages inside it
+   * (attribute `manifest-relays="false"`); unset, `/host/manifestRelays` or the root element's (#705)
+   */
+  @property({ attribute: 'manifest-relays', converter: { fromAttribute: (v) => v !== 'false' } })
+  manifestRelays?: boolean;
   /** The component of each element type (default: `defaultLookup()`) */
   @property({ attribute: false }) components?: ComponentLookup;
   /** Handlers of the catalog's actions by name */
@@ -110,6 +118,10 @@ export class StrRender extends StrElement {
   _failures: string[] = [];
   /** The kept values that couldn't be saved, by key: what the reader is told (#705) */
   @state() _unsaved = new Map<string, string>();
+  /** Relays the spec names that the reader hasn't answered (device set to ask, #705) */
+  @state() _askedRelays: readonly string[] = [];
+  _asking = new Set<string>();
+  _relaysStop?: () => void;
   /** Field errors publishing reported, per post scope */
   _postErrors = new WeakMap<RenderRuntime, Readonly<Record<string, string>>>();
 
@@ -129,11 +141,13 @@ export class StrRender extends StrElement {
 
   override disconnectedCallback(): void {
     this._stop();
+    this._relaysStop?.();
     super.disconnectedCallback();
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this._relaysStop = onManifestRelaysChange(() => this.requestUpdate());
     if (this._runtime && this._unsubscribes.length === 0) this._start();
   }
 
@@ -271,6 +285,9 @@ export class StrRender extends StrElement {
     const c = this._confirming;
     return html`<div class="body" part="container"></div>
       ${unsavedPart([...this._unsaved.values()])} ${issuesPart(this._issues)}
+      ${relaysAskPart(this._askedRelays, this._m, (relay, yes) => {
+        setRelayAnswer(relay, yes ? 'connect' : 'dont');
+      })}
       ${c ? confirmPart(c.confirmation, this._m, (yes) => this._answer(yes)) : nothing}`;
   }
 
@@ -298,6 +315,7 @@ export class StrRender extends StrElement {
     const body = this._body;
     const spec = this.spec;
     if (!body || !spec || !this._runtime) return;
+    this._asking = new Set();
     const walk: Walk = {
       spec,
       issues: [],
@@ -317,6 +335,8 @@ export class StrRender extends StrElement {
       ...(this._loopReported ? [this._m.loopStopped] : []),
     ];
     if (issues.join('\n') !== this._issues.join('\n')) this._issues = issues;
+    const asked = [...this._asking];
+    if (asked.join('\n') !== this._askedRelays.join('\n')) this._askedRelays = asked;
   }
 
   /**
@@ -388,6 +408,12 @@ export class StrRender extends StrElement {
       ...(this.post ? { post: this.post } : {}),
       ...(refused ? { refused } : {}),
       ...(loaded ? { field: loaded } : {}),
+      manifestRelays: {
+        on: manifestRelaysOn(this.manifestRelays, this.host, this.spec),
+        asked: (relays) => {
+          for (const relay of relays) this._asking.add(relay);
+        },
+      },
     };
   }
 

@@ -27,6 +27,17 @@ export {
 } from './browser/keptData';
 export { legacyDatabaseName, moveLegacyDatabase } from './browser/legacyDatabase';
 export {
+  MANIFEST_RELAYS_EVENT,
+  type ManifestRelaysMode,
+  manifestRelaysMode,
+  namedRelaysOnDevice,
+  onManifestRelaysChange,
+  type RelayAnswer,
+  relayAnswers,
+  setManifestRelaysMode,
+  setRelayAnswer,
+} from './browser/manifestRelays';
+export {
   browserOutbox,
   ensureOutboxRunner,
   type OutboxRunnerOptions,

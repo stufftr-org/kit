@@ -54,6 +54,8 @@ registerComponent({
       // Parts of the card and the composer left out (Q18, Q19 on #698); the page's list wins
       hideParts: { type: 'array', items: { enum: [...POST_PARTS] } },
       relays: texts,
+      // false: the relays this page names aren't used, in it and inside it (#705)
+      manifestRelays: flag,
       // The post's contract (#691): names of the envelope's rules, or rules written here
       rules: { type: 'array', items: { anyOf: [text, rule] } },
       output: object({ events: { type: 'array', items: eventContract } }, ['events']),
@@ -83,6 +85,7 @@ registerComponent({
     {
       src: { type: 'string', description: "A page's address (30078:…, naddr1…)" },
       relays: texts,
+      manifestRelays: flag,
     },
     { required: ['src'] }
   ),
