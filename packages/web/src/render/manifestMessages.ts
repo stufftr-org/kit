@@ -28,6 +28,10 @@ export interface ManifestMessages {
   publishesNew: string;
   /** Above Publish: the user's post type with this id (`name`) is replaced */
   replaces: (name: string) => string;
+  /** Above Publish: exactly this manifest is already published (#701) */
+  alreadyPublished: (name: string) => string;
+  /** Above Publish: too few relays answered to tell whether it's new or replaces one (#705) */
+  targetUnknown: string;
 }
 
 /** A sentence: capitalized, with a full stop */
@@ -105,4 +109,7 @@ export const DEFAULT_MANIFEST_MESSAGES: ManifestMessages = {
   migrateFailed: (problem) => `The migration couldn’t be applied: ${problem}`,
   publishesNew: 'Publishes a new post type',
   replaces: (name) => `Replaces your post type “${name}”`,
+  alreadyPublished: (name) =>
+    `“${name}” is already published as it is: publishing again changes nothing`,
+  targetUnknown: 'Couldn’t check whether you already have a post type with this id',
 };

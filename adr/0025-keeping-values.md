@@ -1,6 +1,6 @@
 # ADR-0025: What a page remembers for you, and where
 
-- **Status:** Proposed
+- **Status:** Accepted (Jan, 2026-12-22, on #713)
 - **Date:** 2026-12-19, rewritten 2026-12-22
 - **Issues:** #713 (Q28–Q31, Q37; Jan's comments of 2026-12-21 and 2026-12-22), #698 (Q27), #691, #707
 
@@ -90,4 +90,4 @@ They go to the shared settings event of [evolustr](https://github.com/saintego/e
 - A `community` value doesn't say which member wrote it, and any member can change it.
 - What the evolustr settings event holds is shared with other apps: our keys there, once a reader shares them, can't be renamed without reading both.
 - How it is built (functions, storage keys, event formats) is in `@stufftr/local`'s README and NOSTR_CONVENTIONS.md.
-- Still open (#713): limits on how much a page may remember.
+- Still open (#713): limits on how much a page may remember (proposed on #705).

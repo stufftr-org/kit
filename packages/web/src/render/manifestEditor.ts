@@ -8,13 +8,15 @@
  *
  * Opening a manifest makes no difference between composing and editing (Q40.6 on #560): above
  * Publish the post says what it will do, by the manifest's id and the signed-in user's events
- * (`manifestPublishTarget`): "Publishes a new post type" or "Replaces your post type …".
+ * (`manifestPublishTarget`): "Publishes a new post type", "Replaces your post type …", "… is
+ * already published as it is" (exactly this manifest, #701), or that it couldn't be checked.
  */
 
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { NIP78_KIND, parseManifestDTag } from '@stufftr/manifest/nip78';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
+import type { PublishTarget } from '@stufftr/render/publishManifest';
 import { knownPublicKey } from '@stufftr/signer';
 import { DEFAULT_MANIFEST_MESSAGES, type ManifestMessages } from './manifestMessages';
 import type { Publisher } from './postEvents';
@@ -34,7 +36,7 @@ export interface EditManifestOptions {
   relays?: string[];
   /** The form's labels by key (an app's texts), else the keys' titles */
   labels?: Readonly<Record<string, string>>;
-  /** The note above Publish (`publishesNew`, `replaces`) */
+  /** The note above Publish (`publishesNew`, `replaces`, `alreadyPublished`, `targetUnknown`) */
   messages?: Partial<ManifestMessages>;
 }
 
@@ -96,25 +98,48 @@ function followPublishTarget(
   m: ManifestMessages
 ): void {
   following.get(post)?.();
+  // The last lookup: for which user and id, and what it found
   let asked = '';
+  let target: PublishTarget | undefined;
   // The values as they stand: the form's state, as its changes tell it
   let values: Record<string, unknown> = post.values ?? {};
+  // `samePublished`, once its module is loaded
+  let samePublishedNow: (event: { content: string }, manifest: Envelope) => boolean = () => false;
+  const manifestNow = () => post.jsonCodec?.toJson(values) as Envelope | undefined;
+  const note = (): string | undefined => {
+    const id = manifestNow()?.id;
+    if (!target) return undefined;
+    if (target.status === 'unknown') return m.targetUnknown;
+    if (target.status === 'new') return m.publishesNew;
+    const name = manifestName(target.event.content) ?? String(id);
+    const manifest = manifestNow();
+    return manifest && samePublishedNow(target.event, manifest)
+      ? m.alreadyPublished(name)
+      : m.replaces(name);
+  };
   const check = async (): Promise<void> => {
-    const manifest = post.jsonCodec?.toJson(values) as { id?: unknown } | undefined;
+    const manifest = manifestNow();
     const id = typeof manifest?.id === 'string' ? manifest.id.trim() : '';
     const pubkey = knownPublicKey();
     const key = `${pubkey}:${id}`;
-    if (key === asked) return;
+    if (key === asked) {
+      post.publishNote = note();
+      return;
+    }
     asked = key;
+    target = undefined;
     if (!id || !pubkey) {
       post.publishNote = undefined;
       return;
     }
-    const { manifestPublishTarget } = await import('@stufftr/render/publishManifest');
-    const { replaces } = await manifestPublishTarget(id, pubkey, relays);
+    const { manifestPublishTarget, samePublished } = await import(
+      '@stufftr/render/publishManifest'
+    );
+    samePublishedNow = samePublished;
+    const found = await manifestPublishTarget(id, pubkey, relays);
     if (asked !== key) return;
-    const name = replaces ? manifestName(replaces.content) : undefined;
-    post.publishNote = replaces ? m.replaces(name ?? id) : m.publishesNew;
+    target = found;
+    post.publishNote = note();
   };
   const onChange = (e: Event) => {
     const changed = (e as CustomEvent<{ state?: { post?: Record<string, unknown> } }>).detail?.state

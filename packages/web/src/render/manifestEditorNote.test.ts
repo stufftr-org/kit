@@ -3,12 +3,17 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-const target = vi.hoisted(() => ({ replaces: undefined as unknown, asked: [] as string[] }));
+const target = vi.hoisted(() => ({
+  replaces: undefined as unknown,
+  unknown: false,
+  asked: [] as string[],
+}));
 vi.mock('@stufftr/render/publishManifest', async (original) => ({
   ...(await original<typeof import('@stufftr/render/publishManifest')>()),
   manifestPublishTarget: async (id: string) => {
     target.asked.push(id);
-    return target.replaces ? { replaces: target.replaces } : {};
+    if (target.unknown) return { status: 'unknown' };
+    return target.replaces ? { status: 'replaces', event: target.replaces } : { status: 'new' };
   },
 }));
 vi.mock('@stufftr/signer', async (original) => ({
@@ -37,6 +42,36 @@ describe('what Publish will do (Q40.6 on #560)', () => {
     // Published: asked again
     post.dispatchEvent(new CustomEvent('str-post-published', { detail: { events: [] } }));
     await vi.waitFor(() => expect(target.asked).toEqual(['gigs', 'scene', 'scene']));
+  });
+});
+
+describe('what Publish will do, when it is already out or unknown (#701, #705)', () => {
+  it('says so when exactly this manifest is published, and when relays could not be asked', async () => {
+    const { manifestEvent } = await import('@stufftr/render/publishManifest');
+    target.unknown = false;
+    target.replaces = undefined;
+    const post = document.createElement('div') as HTMLElement & ManifestEditing;
+    await editManifest(post, { id: 'same', version: '1.0.0', metadata: { name: 'Same' } });
+    await vi.waitFor(() => expect(post.publishNote).toBe('Publishes a new post type'));
+    // Published as the editor writes it: Publish would change nothing
+    const written = post.jsonCodec?.toJson(post.values ?? {});
+    target.replaces = manifestEvent(written as never, 'a'.repeat(64));
+    post.dispatchEvent(new CustomEvent('str-post-published', { detail: { events: [] } }));
+    await vi.waitFor(() =>
+      expect(post.publishNote).toBe(
+        '“Same” is already published as it is: publishing again changes nothing'
+      )
+    );
+    target.unknown = true;
+    const other = document.createElement('div') as HTMLElement & ManifestEditing;
+    await editManifest(other, { id: 'elsewhere' });
+    await vi.waitFor(() =>
+      expect(other.publishNote).toBe(
+        'Couldn’t check whether you already have a post type with this id'
+      )
+    );
+    target.unknown = false;
+    target.replaces = undefined;
   });
 });
 
