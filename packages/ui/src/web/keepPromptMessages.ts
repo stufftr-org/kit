@@ -18,6 +18,8 @@ export interface KeepPromptMessages {
   settings: (descriptions: string[]) => string;
   keepThere: string;
   keepHere: string;
+  /** The question's heading when it is about several values */
+  severalHeading: string;
   /** The question about several values: what the page keeps outside this device, a switch each */
   several: (what: string) => string;
   /** The answer keeping each value as switched */
@@ -34,6 +36,7 @@ export interface KeepPromptMessages {
 
 export const DEFAULT_KEEP_PROMPT_MESSAGES: KeepPromptMessages = {
   heading: 'Keep this outside this device?',
+  severalHeading: 'Keep these outside this device?',
   something: 'Your data on this page',
   where: {
     device: (what) => `${what} stays on this device.`,
