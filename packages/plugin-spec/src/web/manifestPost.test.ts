@@ -5,10 +5,12 @@ import { manifestForm, manifestFormEnvelope, manifestFormJson } from '@stufftr/r
 import '@stufftr/web/render';
 import '@stufftr/web/built-in-fields';
 import type { StrPostForm } from '@stufftr/web/post';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import '../web';
 
 afterEach(() => document.body.replaceChildren());
+// The post's Publish loads its split button lazily: loaded before the environment goes
+afterAll(() => import('@stufftr/ui/web/split-button'));
 
 const page = {
   $schema: 'stufftr:manifest@0.1.0',
