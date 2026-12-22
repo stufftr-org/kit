@@ -28,7 +28,7 @@ export interface FieldIssue {
 }
 
 const contractKeys = new Set<string>(CONTRACT_KEYS);
-const TEXT_KEYS = ['label', 'placeholder', 'description'] as const;
+const TEXT_KEYS = ['label', 'placeholder', 'description', 'hint'] as const;
 /** Props a field element takes that aren't its plugin's input */
 const OWN_KEYS = new Set<string>([...CONTRACT_KEYS, ...TEXT_KEYS, 'checks', 'value']);
 

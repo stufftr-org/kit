@@ -29,6 +29,8 @@ describe('propsForm (#697)', () => {
       ['options', 'StrGroup'],
     ]);
     expect(form.json).toEqual(['filter']);
+    // Each field shows its prop key after the label (Q39 on #691)
+    expect(form.post.fields.find((f) => f.id === form.nodes[1]?.id)?.metadata?.hint).toBe('limit');
     expect(form.spec.elements[PROPS_FORM_ROOT]?.type).toBe('StrPost');
     const layout = form.nodes.find((node) => node.name === 'layout');
     expect(form.spec.elements[layout?.id ?? '']?.props?.options).toEqual([

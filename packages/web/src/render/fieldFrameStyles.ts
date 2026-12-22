@@ -24,5 +24,11 @@ export const fieldFrameStyles = [
     flex-wrap: wrap;
     gap: var(--str-space-2);
   }
+  .label-hint {
+    font-family: var(--str-font-family-mono);
+    font-size: var(--str-text-xs);
+    font-weight: normal;
+    color: var(--str-color-on-surface-variant);
+  }
 `,
 ];

@@ -282,6 +282,7 @@ Every field also takes:
 | `label`       | Shown in composers and views; default: the field id |
 | `description` | What the field means and where its value comes from: help text and label tooltip |
 | `placeholder` | Example input shown in an empty input |
+| `hint`        | Short code text shown after the label in composers, not in views (Q39 on #691); a generated props form sets it to the prop's key |
 | `checks`      | Where a [rule](#rules)'s error shows: `[{ "type": "rule", "args": { "name": "…" } }]` |
 | `sources`     | Where the value comes from, by provider: `{ "osm": "opening_hours" }` when an entity page is made from OpenStreetMap (the [venue hub](#venue-hub)); `{ "share": "text" }` or `"url"` for what's shared into the app (a share from another app, a post preset: `sharedFormData`; without one, shared text goes to `content`) |
 
@@ -1091,7 +1092,7 @@ A format 2 manifest becomes an envelope so:
 | `fields: [...]`                                       | a `StrPost` at the body's root, each field an element among its `children` (the contract inline, or in the envelope's `fields` by id) |
 | a field's `uiPlugin`                                  | the element's type: `StrStars` for `stars`                                    |
 | a field's `input` (plugin options) and `input.value.schema` | props; the value's contract is `schema`                                  |
-| `metadata` of a field (`label`, `description`, `placeholder`) | props                                                                 |
+| `metadata` of a field (`label`, `description`, `placeholder`, `hint`) | props                                                                 |
 | `input.options`                                       | `options`, always `{ value, label }`                                          |
 | a group's `input.fields`                              | `StrGroup`'s children                                                         |
 | `visibility`                                          | `visible` on the element; a field required only when shown becomes a rule    |

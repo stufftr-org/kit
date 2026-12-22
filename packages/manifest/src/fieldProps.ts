@@ -1,7 +1,7 @@
 /**
  * @stufftr/manifest/fieldProps - The props every field shares (#693), as JSON Schema: its
  * contract (`type`, `schema`, `required`, `mapTo`, `mapBehavior`, `attachTo`), its texts (`label`,
- * `placeholder`, `description`), its `checks` and its `value`. A field component's props are these
+ * `placeholder`, `description`, `hint`), its `checks` and its `value`. A field component's props are these
  * plus its plugin's own input (a star field's `showNumber`); the catalog of `@stufftr/render`
  * builds them from both.
  *
@@ -73,6 +73,8 @@ export const FIELD_PROPS: Readonly<Record<string, JsonSchema>> = {
   label: { ...text, [BINDABLE]: true },
   placeholder: { ...text, [BINDABLE]: true },
   description: { ...text, [BINDABLE]: true },
+  /** Short code text after the label in composers (Q39 on #691) */
+  hint: { ...text, [BINDABLE]: true },
   sources: {
     type: 'object',
     properties: { share: { enum: ['text', 'url'] } },

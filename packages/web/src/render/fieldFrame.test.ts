@@ -56,6 +56,28 @@ describe('<str-field-frame> number fields', () => {
   });
 });
 
+describe('<str-field-frame> metadata.hint (Q39 on #691)', () => {
+  it('shows the hint as code after the label while composing, not in view', async () => {
+    const field: PostField = {
+      id: 'p1',
+      type: 'string',
+      uiPlugin: '',
+      mapTo: [],
+      metadata: { label: 'Post type', hint: 'postType' },
+    };
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.field = field;
+    document.body.append(frame);
+    await frame.updateComplete;
+    const hint = () => frame.shadowRoot?.querySelector('[part=label-hint]')?.textContent;
+    expect(hint()).toBe('postType');
+    frame.mode = 'view';
+    frame.value = 'x';
+    await frame.updateComplete;
+    expect(hint()).toBeUndefined();
+  });
+});
+
 describe('<str-field-frame> in its post (#691: attached fields, the post type)', () => {
   /** An input that records what the frame gives it */
   class RecordingInput extends HTMLElement {

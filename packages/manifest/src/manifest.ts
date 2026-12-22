@@ -122,7 +122,7 @@ export const validatePostField = (field: PostField): Result<void, ValidationErro
     }
   }
 
-  for (const key of ['label', 'placeholder', 'description'] as const) {
+  for (const key of ['label', 'placeholder', 'description', 'hint'] as const) {
     const value = field.metadata?.[key];
     if (value !== undefined && typeof value !== 'string') {
       return {

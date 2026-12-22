@@ -5,7 +5,8 @@
  * `number`, `select`, `checkbox`, which have no element) as native inputs (a number within its
  * schema's `minimum` and `maximum`, on its input's `step`). Takes `.field` (the loader's
  * `PostField`), `.value`, `.error` and `.mode`; fires `str-value-changed` (detail `{ value }`),
- * the plugin's own or its native input's. Parts: `label`, `hint`, `input`, `error`, `warning`.
+ * the plugin's own or its native input's. Parts: `label`, `label-hint` (`metadata.hint`, code text after the label while composing),
+ * `hint`, `input`, `error`, `warning`.
  *
  * A plugin's input may fire `str-field-warnings` (detail `{ warnings }`, texts) for what is worth
  * saying but doesn't block (#560): they show under the field, and its post asks before publishing
@@ -70,6 +71,14 @@ const shown = (value: unknown): string =>
   value === undefined || value === null ? '' : String(value);
 
 export { FIELD_WARNINGS_EVENT } from './fieldWarnings';
+
+/** Short code text after the label while composing (`metadata.hint`, Q39 on #691) */
+const labelHint = (field: PostField) => {
+  const hint = field.metadata?.hint;
+  return hint && hint !== fieldLabel(field)
+    ? html` <code class="label-hint" part="label-hint">${hint}</code>`
+    : nothing;
+};
 
 @customElement('str-field-frame')
 export class StrFieldFrame extends StrElement {
@@ -170,7 +179,9 @@ export class StrFieldFrame extends StrElement {
           id=${id} type="checkbox" part="input" .checked=${live(this.value === true)} @change=${(
             e: Event
           ) =>
-            this._changed((e.target as HTMLInputElement).checked)} />${fieldLabel(field)}</label>`;
+            this._changed(
+              (e.target as HTMLInputElement).checked
+            )} />${fieldLabel(field)}${labelHint(field)}</label>`;
       case 'enum':
         return renderEnumInput(field, this.value, (value) =>
           this._changed(value === '' ? null : value)
@@ -255,7 +266,7 @@ export class StrFieldFrame extends StrElement {
     // A built-in checkbox carries its label beside the box
     if (!view && !plugin?.inputTagName && field.type === 'boolean' && field.uiPlugin !== 'textarea')
       return nothing;
-    return html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}</label>`;
+    return html`<label class="str-label ${field.required && !view ? 'str-required' : ''}" part="label" for=${`input-${field.id}`}>${fieldLabel(field)}${view ? nothing : labelHint(field)}</label>`;
   }
 
   /** While composing: the toolbar of the fields attached to it, its input and its consent */

@@ -156,6 +156,8 @@ function build(b: Builder, name: string, schema: Schema, kind: PropNodeKind, top
     type: FIELDS[kind].element,
     props: {
       label,
+      // The prop's key after the label, as the raw controls show it (Q39 on #691)
+      hint: name,
       type: FIELDS[kind].type,
       ...description,
       ...(choices ? { options: options(choices) } : {}),

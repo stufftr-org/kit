@@ -139,6 +139,8 @@ export interface FieldMetadata {
    * or reading it: help text in composers, a tooltip on labels in views
    */
   description?: string;
+  /** Short code text shown after the label in composers, not in views (Q39 on #691) */
+  hint?: string;
 }
 
 /**
