@@ -10,6 +10,20 @@ export const postStyles = css`
     display: flex;
     flex-direction: column;
     gap: var(--str-space-3);
+    position: relative;
+  }
+  /* The ⋯ menu keeps the top right corner; the first field wraps before it (#691) */
+  .corner {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    z-index: 1;
+  }
+  .has-menu ::slotted(:first-child) {
+    --str-corner-space: calc(var(--str-space-8) + var(--str-space-2));
+  }
+  .has-menu > .post-json {
+    padding-inline-end: calc(var(--str-space-8) + var(--str-space-2));
   }
   .actions {
     display: flex;

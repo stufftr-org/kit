@@ -424,7 +424,10 @@ export class StrPostForm extends StrElement {
     if (this._isPage) return this._pagePart();
     if (this.postType || (this.event && this.mode !== 'view') || this._composesNote)
       return this._typePart();
-    return html`<div class="post" part="container">
+    // The ⋯ menu in the post's top right corner, as in view mode (#691)
+    const menu = this.mode === 'view' ? undefined : outbox?.renderComposeMenu(this);
+    return html`<div class="post ${menu ? 'has-menu' : ''}" part="container">
+      ${menu ? html`<div class="corner">${menu}</div>` : nothing}
       <slot ?hidden=${this._asJson}></slot>
       ${this._asJson && this.mode !== 'view' ? renderPostJson(this) : nothing}
       ${this.mode === 'view' ? nothing : this._publishPart()}

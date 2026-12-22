@@ -1,7 +1,7 @@
 /**
  * A `StrPost`'s publish area (#560): what Publish will do and the standards warnings
- * (`renderPublishNotes`), the post's status, the format picker, the consent, "Publish at" and the
- * outbox's menu when it is loaded, the Publish button, and the "Publish with warnings?" dialog
+ * (`renderPublishNotes`), the post's status, the format picker, the consent, "Publish at", the Publish
+ * button (the outbox's ⋯ menu is in the post's corner), and the "Publish with warnings?" dialog
  */
 
 import { html, nothing, type TemplateResult } from 'lit';
@@ -56,7 +56,6 @@ export function renderPublishPart(
             ${label}
           </button>`
         }
-        ${outbox?.renderComposeMenu(post) ?? nothing}
       </div>
       ${renderWarningsDialog(post)}
     </div>`;

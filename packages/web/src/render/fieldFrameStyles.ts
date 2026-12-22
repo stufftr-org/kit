@@ -15,6 +15,11 @@ export const fieldFrameStyles = [
   :host([omitted]) {
     display: none;
   }
+  /* The first field of a post leaves its label room for the post's ⋯ menu (#691) */
+  .str-label,
+  .str-checkbox {
+    padding-inline-end: var(--str-corner-space, 0);
+  }
   /* A yes/no field's box and label at the start of its row, not stretched to the middle */
   .str-checkbox {
     align-self: flex-start;
