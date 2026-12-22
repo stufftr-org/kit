@@ -42,34 +42,6 @@ body {
   gap: var(--str-space-2);
 }
 
-.theme-panel {
-  margin-bottom: var(--str-space-6);
-}
-
-.theme-panel summary {
-  cursor: pointer;
-}
-
-.theme-level {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--str-space-2);
-}
-
-.theme-level > .str-field,
-.theme-level > .str-message,
-.theme-level > .str-toolbar,
-.theme-level > textarea,
-.theme-level > pre {
-  align-self: stretch;
-}
-
-.theme-code {
-  font-family: var(--str-font-family-mono);
-  font-size: var(--str-text-sm);
-}
-
 input[type="range"],
 input[type="checkbox"] {
   accent-color: var(--str-color-primary);

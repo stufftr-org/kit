@@ -160,6 +160,7 @@ export const securityChoice = (
   <str-copy
     exportparts="button, button: primary"
     variant="filled"
+    size="medium"
     label=${m.invite}
     text=${m.inviteText}
     .messages=${{ copied: m.invited, failed: m.copyFailed }}

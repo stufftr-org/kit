@@ -101,14 +101,39 @@
           <div class="str-card str-elevated stack">
             <div class="row">
               <button type="button" class="str-button str-filled">Filled</button>
+              <button type="button" class="str-button str-tonal">Tonal</button>
               <button type="button" class="str-button">Outlined</button>
-              <span class="str-chip">Chip</span>
-              <span class="str-badge str-primary">Badge</span>
+              <button type="button" class="str-button str-text">Text</button>
+              <button type="button" class="str-button str-text str-danger">Delete</button>
             </div>
+            <label class="str-field">
+              <span class="str-label str-required">Text field</span>
+              <input class="str-input" placeholder="Placeholder" />
+              <span class="str-hint">A hint below the field</span>
+            </label>
+            <div class="row">
+              <span class="str-chip">Chip</span>
+              <span class="str-chip str-selected">Selected</span>
+              <span class="str-badge str-primary">Badge</span>
+              <span class="str-badge str-success">Success</span>
+              <span class="str-badge str-warning">Warning</span>
+              <span class="str-badge str-error">Error</span>
+              <span class="str-badge str-info">Info</span>
+            </div>
+            <p class="str-message str-info">An info message</p>
             <p class="str-message str-error">Errors keep their colour in every theme.</p>
             <str-combo id="combo-theme" label="Genre" single></str-combo>
           </div>
           <str-post-form id="sample-post" mode="view"></str-post-form>
+        </div>
+      </div>
+      <h3>What no theme carries</h3>
+      <p>A full override of the components' styles (<code>registerStyles</code>), and components with no styles at all (<code>unstyled</code>), for a page with a design system of its own.</p>
+      <div class="stack">
+        <textarea id="style-override" class="str-input" rows="3" aria-label="CSS added to every component"></textarea>
+        <div class="str-toolbar">
+          <button id="try-override" type="button" class="str-button str-text str-small">Try the example</button>
+          <label class="str-checkbox"><input id="unstyled" type="checkbox" /> Unstyled components</label>
         </div>
       </div>
     </section>

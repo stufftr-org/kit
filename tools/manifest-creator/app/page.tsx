@@ -13,7 +13,6 @@ import { ManifestComposer } from '../components/ManifestComposer';
 import { ManifestNostrPanel } from '../components/ManifestNostrPanel';
 import { PreviewPane } from '../components/PreviewPane';
 import { TestModeLog, TestModeToggle } from '../components/TestModePanel';
-import { ThemePanel } from '../components/ThemePanel';
 import { DEFAULT_THEME, ThemeSwitch } from '../components/ThemeSwitch';
 import { EXAMPLES, exampleByRef } from '../lib/examples';
 import '../lib/localParts';
@@ -89,7 +88,7 @@ export default function Home() {
   /** The `a` tag reference to the currently active manifest on Nostr */
   const [manifestRef, setManifestRef] = useState<string | undefined>();
   const { post, resolving } = usePost(written);
-  /** The page's theme: the header's switch and the Theme panel edit this one */
+  /** The page's theme: the header's switch edits it (its Customize opens the full editor) */
   const [theme, setTheme] = useState<StrTheme>(DEFAULT_THEME);
   /** On a phone: the editor or the preview */
   const [tab, setTab] = useState<'editor' | 'preview'>('editor');
@@ -123,7 +122,6 @@ export default function Home() {
       </header>
 
       <div className="creator-container">
-        <ThemePanel theme={theme} onThemeChange={setTheme} />
         {post ? <EmbedPanel manifest={post} manifestRef={manifestRef} /> : null}
         <div className="creator-tabs">
           {tabsReady && (

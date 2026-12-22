@@ -4,6 +4,8 @@ import {
   editManifest,
   loadForRender,
   registerManifestAt,
+  registerStyles,
+  unstyled,
   validateAndCoordinate,
 } from '../../stufftr.js';
 import { DEFAULT_THEME, GIG, GIG_MANIFEST, SCENE, ZINE_THEME } from './data.js';
@@ -100,6 +102,27 @@ $('sample-post').event = unsigned({
   created_at: Math.floor(Date.now() / 1000),
   tags: [['t', 'punk']],
   content: `Last night at the cellar #punk\n\n${new URL('./photo.png', location.href)}`,
+});
+
+// What no theme carries: CSS added to every component, or none of their styles
+const EXAMPLE_OVERRIDE =
+  '.str-button {\n  text-transform: uppercase;\n  letter-spacing: 0.06em;\n}';
+const override = $('style-override');
+override.placeholder = EXAMPLE_OVERRIDE;
+let removeOverride = () => {};
+const applyOverride = () => {
+  removeOverride();
+  removeOverride = override.value.trim() ? registerStyles('*', override.value) : () => {};
+};
+override.addEventListener('input', applyOverride);
+$('try-override').addEventListener('click', () => {
+  override.value = EXAMPLE_OVERRIDE;
+  applyOverride();
+});
+let restyle = () => {};
+$('unstyled').addEventListener('change', (e) => {
+  restyle();
+  restyle = e.target.checked ? unstyled() : () => {};
 });
 
 // ── 5. The gig ───────────────────────────────────────────────────────
