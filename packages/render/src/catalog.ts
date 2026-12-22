@@ -97,8 +97,8 @@ export const propTitle = (name: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/** Each prop with a `title` for editors' labels, unless its contract gives one */
-const titled = (properties: Record<string, JsonSchema>): Record<string, JsonSchema> =>
+/** Each prop with a `title` for editors' labels, unless its contract gives one (`propTitle`) */
+export const titled = (properties: Record<string, JsonSchema>): Record<string, JsonSchema> =>
   Object.fromEntries(
     Object.entries(properties).map(([name, schema]) => [
       name,

@@ -187,7 +187,9 @@ function toField(node: PropNode, value: unknown): unknown {
 export function propsForm(
   properties: Readonly<Record<string, unknown>>,
   props: Readonly<Record<string, unknown>> = {},
-  labels: Readonly<Record<string, string>> = {}
+  labels: Readonly<Record<string, string>> = {},
+  /** `jsonFields`: a prop with no field of its own is a text field holding JSON, not left out */
+  options: { jsonFields?: boolean } = {}
 ): PropsForm {
   const b: Builder = { elements: {}, next: 0, labels };
   const nodes: PropNode[] = [];
@@ -196,8 +198,9 @@ export function propsForm(
   for (const name of names) {
     const schema = isObject(properties[name]) ? (properties[name] as Schema) : {};
     const kind = kindOf(schema);
-    if (kind === 'json' || !fits(kind, props[name])) json.push(name);
-    else nodes.push(build(b, name, schema, kind));
+    const own = kind === 'json' || !fits(kind, props[name]) ? 'json' : kind;
+    if (own === 'json' && !options.jsonFields) json.push(name);
+    else nodes.push(build(b, name, schema, own));
   }
   const spec: Spec = {
     root: PROPS_FORM_ROOT,

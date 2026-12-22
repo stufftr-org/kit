@@ -1,0 +1,104 @@
+/**
+ * @stufftr/render/manifestForm - The manifest that describes manifests (#560): writing a manifest
+ * is composing a post of it. Its fields are the envelope's keys from the envelope's JSON Schema
+ * (`ENVELOPE_JSON_SCHEMA`) through `propsForm` (each a field by its schema, a key with no field of
+ * its own as JSON), and its body a `spec` field (`StrSpec`, `@stufftr/plugin-spec`). `manifestOf`
+ * turns the post's values back into the envelope.
+ */
+
+import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
+import type { Result } from '@stufftr/core/helpers/result';
+import {
+  ENVELOPE_JSON_SCHEMA,
+  ENVELOPE_SCHEMA_ID,
+  type Envelope,
+} from '@stufftr/manifest/envelope';
+import { fieldList } from '@stufftr/manifest/envelopeFields';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { titled } from './catalog';
+import {
+  formProps,
+  PROPS_FORM_ROOT,
+  type PropProblem,
+  type PropsForm,
+  propsForm,
+} from './propsForm';
+
+/** The body's field: its element id and the post's key */
+export const MANIFEST_BODY = 'body';
+
+/** The envelope's keys the form doesn't edit as fields: the format, and the body (its own field) */
+const NOT_FIELDS = new Set(['$schema', MANIFEST_BODY]);
+
+export type ManifestForm = PropsForm;
+
+/**
+ * The form for a manifest (`envelope`: one to edit), its labels from `labels` (an editor's
+ * messages), else the keys' titles
+ */
+export function manifestForm(
+  envelope: Partial<Envelope> = {},
+  labels: Readonly<Record<string, string>> = {}
+): ManifestForm {
+  const all = (ENVELOPE_JSON_SCHEMA as { properties?: Record<string, JsonSchema> }).properties;
+  const properties = Object.fromEntries(
+    Object.entries(all ?? {}).filter(([key]) => !NOT_FIELDS.has(key))
+  );
+  const given = Object.fromEntries(
+    Object.entries(envelope).filter(([key]) => !NOT_FIELDS.has(key))
+  );
+  const form = propsForm(titled(properties), given, labels, { jsonFields: true });
+  const root = form.spec.elements[PROPS_FORM_ROOT];
+  const spec = {
+    ...form.spec,
+    elements: {
+      ...form.spec.elements,
+      ...(root
+        ? { [PROPS_FORM_ROOT]: { ...root, children: [...(root.children ?? []), MANIFEST_BODY] } }
+        : {}),
+      [MANIFEST_BODY]: {
+        type: 'StrSpec',
+        props: {
+          label: labels[MANIFEST_BODY] ?? 'Body',
+          hint: MANIFEST_BODY,
+          description: 'What it draws: its elements, each with its props',
+          type: 'object[]',
+          required: true,
+          mapTo: [],
+        },
+        children: [],
+      },
+    },
+  };
+  const post = {
+    ...form.post,
+    id: 'manifest-form',
+    fields: fieldList(spec).map((placed) => placed.field),
+  } as NostrPostManifest;
+  const values = {
+    ...form.values,
+    ...(envelope.body ? { [MANIFEST_BODY]: envelope.body } : {}),
+  };
+  return { ...form, spec, post, values };
+}
+
+/** The manifest the form's values make (`/post`), or the keys whose JSON doesn't parse */
+export function manifestOf(
+  form: ManifestForm,
+  values: Readonly<Record<string, unknown>>
+): Result<Envelope, PropProblem[]> {
+  const props = formProps(form, values);
+  if (!props.success) return props;
+  const keys = Object.fromEntries(
+    Object.entries(props.data).filter(([, value]) => value !== undefined)
+  );
+  const body = values[MANIFEST_BODY];
+  return {
+    success: true,
+    data: {
+      $schema: ENVELOPE_SCHEMA_ID,
+      ...keys,
+      body: Array.isArray(body) ? body : [],
+    } as Envelope,
+  };
+}
