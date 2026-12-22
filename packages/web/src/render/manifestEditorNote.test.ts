@@ -46,7 +46,9 @@ describe('editManifest asked twice (#705)', () => {
     const first = editManifest(post, { id: 'first' });
     const second = editManifest(post, { id: 'second' });
     await Promise.all([second, first]);
-    expect((post.jsonCodec?.toJson(post.values ?? {}) as { id?: string }).id).toBe('second');
+    expect((post.jsonCodec?.toJson(post.values ?? {}) as { id?: string } | undefined)?.id).toBe(
+      'second'
+    );
   });
 
   it("stops when the post's event changed meanwhile", async () => {
