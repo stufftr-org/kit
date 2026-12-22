@@ -18,11 +18,11 @@ export interface Component {
   /** Its registry id, as data names it; renaming one is a breaking change */
   id: string;
   /**
-   * Its contract's version (default 1), raised by a breaking change to `input` (ADR-0024): a
+   * Its contract's version (default `"0.1"`, a string like `"0.2"`), raised by a breaking change to `input` (ADR-0024): a
    * manifest records the version it was written for (`components`), and older props are migrated
    * (`registerPropsMigration`, `@stufftr/plugins/propsMigrations`) before drawing
    */
-  version?: number;
+  version?: string;
   /** Its inputs (attributes), JSON Schema */
   input?: JsonSchema;
   /** What it gives out (events, values), JSON Schema */

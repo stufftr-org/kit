@@ -22,11 +22,11 @@ describe('the spec field (#560)', () => {
       id: 'kid',
       version: '1.0.0',
       extends: '"kind1-standard-post"',
-      components: '{"StrStars":2}',
+      components: '{"StrStars":"0.2"}',
       metadata: { name: '[beta] page' },
     });
     expect(manifest.extends).toBe('kind1-standard-post');
-    expect(manifest.components).toEqual({ StrStars: 2 });
+    expect(manifest.components).toEqual({ StrStars: '0.2' });
     expect(manifest.id).toBe('kid');
   });
 

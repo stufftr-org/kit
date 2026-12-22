@@ -13,11 +13,11 @@ afterEach(() => {
   for (const stop of stops.splice(0)) stop();
 });
 
-/** The app's versions: a dummy gauge at 2, the rest at 1 */
+/** The app's versions: a dummy gauge at 0.2, the rest at 0.1 */
 const versions: VersionOf = (type) =>
-  ({ StrTestGauge: 2, StrText: 1, StrPost: 1 })[type as 'StrTestGauge'];
+  ({ StrTestGauge: '0.2', StrText: '0.1', StrPost: '0.1' })[type as 'StrTestGauge'];
 
-const page = (gauge: Record<string, unknown>, components?: Record<string, number>) => ({
+const page = (gauge: Record<string, unknown>, components?: Record<string, string>) => ({
   id: 'gauges',
   version: '1.0.0',
   ...(components ? { components } : {}),
@@ -37,22 +37,23 @@ const page = (gauge: Record<string, unknown>, components?: Record<string, number
   ],
 });
 
-/** v1 had `maximum`, v2 calls it `max` */
+/** 0.1 had `maximum`, 0.2 calls it `max` */
 const migration = () =>
   stops.push(
     registerPropsMigration('StrTestGauge', {
-      from: 1,
+      from: '0.1',
+      to: '0.2',
       migrate: ({ maximum, ...rest }) => ({ ...rest, max: maximum }),
     })
   );
 
 describe('outdated components (Q32 on #698)', () => {
-  it('lists the types recorded older than the app’s, absent counting as 1', () => {
+  it('lists the types recorded older than the app’s, absent counting as 0.1', () => {
     expect(outdatedComponents(page({ maximum: 5 }), versions)).toEqual([
-      { type: 'StrTestGauge', recorded: 1, current: 2 },
+      { type: 'StrTestGauge', recorded: '0.1', current: '0.2' },
     ]);
-    expect(outdatedComponents(page({ max: 5 }, { StrTestGauge: 2 }), versions)).toEqual([]);
-    expect(outdatedComponents(page({ max: 5 }, { StrTestGauge: 3 }), versions)).toEqual([]);
+    expect(outdatedComponents(page({ max: 5 }, { StrTestGauge: '0.2' }), versions)).toEqual([]);
+    expect(outdatedComponents(page({ max: 5 }, { StrTestGauge: '0.3' }), versions)).toEqual([]);
     expect(outdatedComponents('not a manifest', versions)).toEqual([]);
   });
 
@@ -67,9 +68,9 @@ describe('outdated components (Q32 on #698)', () => {
     // The author changed the gauge's props: no warning
     expect(unchangedOutdated(opened, page({ max: 5 }), versions)).toEqual([]);
     // Recorded current now: no warning
-    expect(unchangedOutdated(opened, page({ maximum: 5 }, { StrTestGauge: 2 }), versions)).toEqual(
-      []
-    );
+    expect(
+      unchangedOutdated(opened, page({ maximum: 5 }, { StrTestGauge: '0.2' }), versions)
+    ).toEqual([]);
   });
 
   it('migrates a type’s props in the text on request, and records its version', () => {
@@ -85,7 +86,7 @@ describe('outdated components (Q32 on #698)', () => {
     const elements = migrated.data.body[0]?.spec.elements;
     expect(elements?.gauge?.props).toEqual({ max: 5, title: 'Speed' });
     expect(elements?.note?.props).toEqual({ label: 'Note' });
-    expect(migrated.data.components).toEqual({ StrTestGauge: 2 });
+    expect(migrated.data.components).toEqual({ StrTestGauge: '0.2' });
     expect(Object.keys(migrated.data)).toEqual(['id', 'version', 'components', 'body']);
     // Given unchanged
     expect(opened.body[0]?.spec.elements.gauge.props).toEqual({ maximum: 5, title: 'Speed' });

@@ -5,7 +5,7 @@
  * ```json
  * { "$schema": "stufftr:manifest@0.1.0", "id": "venue-review", "version": "0.1.0",
  *   "metadata": { "name": "Venue review" }, "extends": "…", "fields": [ … ], "rules": [ … ],
- *   "persist": { "/theme": "space:private" }, "components": { "StrStars": 2 },
+ *   "persist": { "/theme": "space:private" }, "components": { "StrStars": "0.2" },
  *   "body": [{ "format": "json-render@0.24", "spec": { "root": "post", "elements": { … } } }] }
  * ```
  *
@@ -17,8 +17,9 @@
  * `persist` says where a reader's state is kept between visits (#713): by JSON Pointer into the
  * body's state, a target each (`envelopePersist`).
  *
- * `components` records the contract version each component type was written for (ADR-0024): a
- * type absent, or the whole key, is version 1, so only types above 1 are written. The renderer
+ * `components` records the contract version each component type was written for (ADR-0024), a
+ * string like the format's (`"0.2"`): a type absent, or the whole key, is `"0.1"`, so only types
+ * above it are written. The renderer
  * migrates older props to its components' versions before drawing (`@stufftr/render`'s
  * `componentVersions`).
  */
@@ -85,9 +86,35 @@ export interface Envelope {
   rules?: EnvelopeRule[];
   /** Where the reader's state is kept, by JSON Pointer into the body's state (`envelopePersist`) */
   persist?: Record<string, string>;
-  /** The contract version each component type was written for; absent: 1 (ADR-0024) */
-  components?: Record<string, number>;
+  /** The contract version each component type was written for; absent: `"0.1"` (ADR-0024) */
+  components?: Record<string, ComponentVersion>;
   body: BodyEntry[];
+}
+
+/** A component's contract version (ADR-0024): two whole numbers (`0.2`), compared as numbers */
+export type ComponentVersion = string;
+
+/** The version of a component that records none, and of every component until it changes */
+export const FIRST_COMPONENT_VERSION: ComponentVersion = '0.1';
+
+/** What a contract version looks like (`0.1`, `0.10`, `1.0`); no nested quantifier, as schema patterns must */
+export const COMPONENT_VERSION_PATTERN = '^[0-9]+\\.[0-9]+$';
+
+const VERSION = new RegExp(COMPONENT_VERSION_PATTERN);
+
+/** Whether `value` is a contract version */
+export const isComponentVersion = (value: unknown): value is ComponentVersion =>
+  typeof value === 'string' && VERSION.test(value);
+
+/** Below zero when `a` is older than `b`, zero when the same, above when newer (`0.10` after `0.9`) */
+export function compareComponentVersions(a: ComponentVersion, b: ComponentVersion): number {
+  const as = a.split('.').map(Number);
+  const bs = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(as.length, bs.length); i++) {
+    const diff = (as[i] ?? 0) - (bs[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
 }
 
 /** An element type as `components` names it (`StrStars`; registered or not) */
@@ -169,7 +196,7 @@ export const ENVELOPE_JSON_SCHEMA: JsonSchema = {
       type: 'object',
       maxProperties: MAX_SPEC_ELEMENTS,
       propertyNames: { pattern: COMPONENT_TYPE_PATTERN },
-      additionalProperties: { type: 'integer', minimum: 1 },
+      additionalProperties: { type: 'string', pattern: COMPONENT_VERSION_PATTERN, maxLength: 20 },
     },
     body: {
       type: 'array',

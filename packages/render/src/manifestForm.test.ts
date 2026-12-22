@@ -15,7 +15,7 @@ const page = {
   version: '1.2.0',
   metadata: { name: 'Gigs', description: 'Upcoming gigs', tags: ['music'] },
   extends: '30078:abc:stufftr:base',
-  components: { StrFeed: 2 },
+  components: { StrFeed: '0.2' },
   body: [
     {
       format: 'json-render@0.24',

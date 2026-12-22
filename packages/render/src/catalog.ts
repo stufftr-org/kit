@@ -14,6 +14,7 @@
  */
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
+import { type ComponentVersion, FIRST_COMPONENT_VERSION } from '@stufftr/manifest/envelope';
 import { FIELD_PROPS } from '@stufftr/manifest/fieldProps';
 import type { Action } from '@stufftr/plugins/actions';
 import type { Component } from '@stufftr/plugins/components';
@@ -25,8 +26,8 @@ export interface CatalogEntry {
   type: string;
   /** Its registry id */
   id: string;
-  /** Its contract's version (the component's or field's `version`, default 1; ADR-0024) */
-  version: number;
+  /** Its contract's version (the component's or field's `version`, default `"0.1"`; ADR-0024) */
+  version: ComponentVersion;
   /** A field holds a post value; a view shows things (lists, layout, buttons) */
   kind: 'field' | 'view';
   /** Its props, a strict JSON Schema object */
@@ -123,7 +124,7 @@ export function fieldEntry(field: FieldPlugin): CatalogEntry | undefined {
   return {
     type: typeName(field.id),
     id: field.id,
-    version: field.version ?? 1,
+    version: field.version ?? FIRST_COMPONENT_VERSION,
     kind: 'field',
     props: strict(
       {
@@ -151,7 +152,7 @@ export function componentEntry(component: Component): CatalogEntry | undefined {
   return {
     type: typeName(component.id),
     id: component.id,
-    version: component.version ?? 1,
+    version: component.version ?? FIRST_COMPONENT_VERSION,
     kind: 'view',
     props: strict(own ?? {}, required),
     slots: component.slots ?? [],

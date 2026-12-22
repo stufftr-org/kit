@@ -1,6 +1,6 @@
 # ADR-0023: Manifests as an envelope around json-render bodies
 
-- **Status:** Proposed
+- **Status:** Accepted (Jan, 2026-12-22, on #691)
 - **Date:** 2026-12-18
 - **Issues:** #690, #691, #692–#700
 - **Supersedes:** the syntax of [ADR-0022](0022-dashboard-syntax.md) (`root`, node keys, `slot`, `$bind`, `output`, `visible` over `state.*`), and the parts of [ADR-0019](0019-manifest-format-2-keys.md) listed under "Replaced" below

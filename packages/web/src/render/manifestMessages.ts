@@ -19,9 +19,9 @@ export interface ManifestMessages {
   signIn: string;
   failed: string;
   /** A component changed since the manifest was written (ADR-0024, Q32 on #698) */
-  outdated: (type: string, recorded: number, current: number) => string;
+  outdated: (type: string, recorded: string, current: string) => string;
   /** The button that applies its registered migration */
-  migrate: (type: string, recorded: number, current: number) => string;
+  migrate: (type: string, recorded: string, current: string) => string;
   /** The migration couldn't be applied; its problem follows */
   migrateFailed: (problem: string) => string;
 }

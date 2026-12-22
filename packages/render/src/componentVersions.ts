@@ -1,7 +1,7 @@
 /**
  * @stufftr/render/componentVersions - The contract version each component was written for
- * (ADR-0024): a manifest records it in its envelope's `components` (`{ "StrStars": 2 }`; a type
- * absent, or the whole key, is version 1). Loading compares it with the registered contracts'
+ * (ADR-0024): a manifest records it in its envelope's `components` (`{ "StrStars": "0.2" }`; a
+ * type absent, or the whole key, is `"0.1"`). Loading compares it with the registered contracts'
  * versions (`CatalogEntry.version`):
  *
  * - older: the registered migrations (`@stufftr/plugins/propsMigrations`) run from the recorded
@@ -12,19 +12,27 @@
  *   (Q24 on #698), with a warning (`component-newer`).
  *
  * Writing a manifest (the dashboard composer, the manifest creator) records the current version of
- * each type its bodies use, only those above 1 (`recordComponentVersions`), so manifests of
- * version-1 components stay byte-identical. Pure functions over the envelope.
+ * each type its bodies use, only those above `"0.1"` (`recordComponentVersions`), so manifests
+ * of unchanged components stay byte-identical. Pure functions over the envelope.
  */
 
 import { escapePointer, isObject } from '@stufftr/core/helpers/json';
-import { bodyFormat, type Envelope, type SpecElement } from '@stufftr/manifest/envelope';
+import {
+  bodyFormat,
+  type ComponentVersion,
+  compareComponentVersions,
+  type Envelope,
+  FIRST_COMPONENT_VERSION,
+  isComponentVersion,
+  type SpecElement,
+} from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
-import { propsMigration } from '@stufftr/plugins/propsMigrations';
+import { migrationChain } from '@stufftr/plugins/propsMigrations';
 import type { BuiltCatalog } from './catalog';
 import { RENDER_FORMAT } from './schema';
 
 /** A type's current version: undefined for a type the app has no contract for */
-export type VersionOf = (type: string) => number | undefined;
+export type VersionOf = (type: string) => ComponentVersion | undefined;
 
 /** The registered contracts' versions, from a catalog */
 export const catalogVersions =
@@ -53,12 +61,12 @@ export const usedTypes = (manifest: unknown): string[] => {
   return [...new Set(types.filter((type) => typeof type === 'string'))].sort();
 };
 
-/** The versions the manifest records (`components`), numbers only */
-export function recordedVersions(manifest: unknown): Readonly<Record<string, number>> {
+/** The versions the manifest records (`components`), versions only */
+export function recordedVersions(manifest: unknown): Readonly<Record<string, ComponentVersion>> {
   const components = isObject(manifest) && isObject(manifest.components) ? manifest.components : {};
   return Object.fromEntries(
-    Object.entries(components).filter(
-      (entry): entry is [string, number] => typeof entry[1] === 'number'
+    Object.entries(components).filter((entry): entry is [string, ComponentVersion] =>
+      isComponentVersion(entry[1])
     )
   );
 }
@@ -96,18 +104,18 @@ export function replaceElements(
 export function migrateProps(
   type: string,
   props: Readonly<Record<string, unknown>>,
-  from: number,
-  to: number
+  from: ComponentVersion,
+  to: ComponentVersion
 ): { props: Readonly<Record<string, unknown>>; problem?: string } {
+  const chain = migrationChain(type, from, to);
+  if (chain.problem !== undefined) return { props, problem: chain.problem };
   let next = props;
-  for (let at = from; at < to; at++) {
-    const step = propsMigration(type, at);
-    if (!step) return { props, problem: `${type} ${at} → ${at + 1}: no migration` };
+  for (const step of chain.steps) {
     try {
       next = step.migrate(next);
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
-      return { props, problem: `${type} ${at} → ${at + 1}: ${why}` };
+      return { props, problem: `${type} ${step.from} → ${step.to}: ${why}` };
     }
   }
   return { props: next };
@@ -132,10 +140,10 @@ export function migrateEnvelope(
   const moved = new Map<unknown, Json>();
   for (const [b, id, element] of renderedElements(envelope)) {
     const type = element.type as SpecElement['type'];
-    const from = recorded[type] ?? 1;
+    const from = recorded[type] ?? FIRST_COMPONENT_VERSION;
     const current = versionOf(type);
-    if (current === undefined || from === current) continue;
-    if (from > current) {
+    if (current === undefined || compareComponentVersions(from, current) === 0) continue;
+    if (compareComponentVersions(from, current) > 0) {
       const path = `/components/${escapePointer(type)}`;
       add({
         severity: 'warning',
@@ -162,16 +170,18 @@ export function migrateEnvelope(
 
 /**
  * The envelope as a writer publishes it: `components` records the current version of each type its
- * json-render bodies use, only those above 1 (absent means 1); a type the app has no contract for
+ * json-render bodies use, only those above `"0.1"` (absent means `"0.1"`); a type the app has no contract for
  * keeps what was recorded. Without anything to record the key is left out; the same envelope when
  * nothing changes
  */
 export function recordComponentVersions(envelope: Envelope, versionOf: VersionOf): Envelope {
   const recorded = envelope.components ?? {};
-  const components: Record<string, number> = {};
+  const components: Record<string, ComponentVersion> = {};
   for (const type of usedTypes(envelope)) {
     const version = versionOf(type) ?? recorded[type];
-    if (version !== undefined && version > 1) components[type] = version;
+    if (version !== undefined && compareComponentVersions(version, FIRST_COMPONENT_VERSION) > 0) {
+      components[type] = version;
+    }
   }
   const names = Object.keys(components);
   const same =

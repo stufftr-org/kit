@@ -32,24 +32,26 @@ const page = {
 } as unknown as Envelope;
 
 describe('publishing a manifest (#560)', () => {
-  it('records the components versions above 1 in its event', () => {
-    const event = manifestEvent(page, 'a'.repeat(64), (type) => (type === 'StrFeed' ? 2 : 1));
+  it('records the components versions above 0.1 in its event', () => {
+    const event = manifestEvent(page, 'a'.repeat(64), (type) =>
+      type === 'StrFeed' ? '0.2' : '0.1'
+    );
     expect(event.kind).toBe(30078);
-    expect(JSON.parse(event.content).components).toEqual({ StrFeed: 2 });
+    expect(JSON.parse(event.content).components).toEqual({ StrFeed: '0.2' });
   });
 
   it('publishes it and gives its address, or fails with the relays errors', async () => {
-    const done = await publishManifest(page, { versionOf: () => 1 });
+    const done = await publishManifest(page, { versionOf: () => '0.1' });
     expect(done.success && done.data.address).toBe(`30078:${'a'.repeat(64)}:stufftr:gigs`);
     sent.relays = 0;
-    const refused = await publishManifest(page, { versionOf: () => 1 });
+    const refused = await publishManifest(page, { versionOf: () => '0.1' });
     expect(!refused.success && refused.error.message).toBe('blocked');
   });
 
   it("publishes the manifest form's values as the manifest, refusing a key's broken JSON", async () => {
     sent.relays = 1;
     const form = manifestForm(page);
-    const publish = manifestPublisher(form, { versionOf: () => 1 });
+    const publish = manifestPublisher(form, { versionOf: () => '0.1' });
     const done = await publish({ values: form.values });
     expect('events' in done && JSON.parse(done.events[0]?.content ?? '{}').id).toBe('gigs');
     const extendsId = form.nodes.find((node) => node.name === 'extends')?.id ?? '';

@@ -11,11 +11,11 @@ import type { StrSpecInput } from './specField';
 
 const stops: (() => void)[] = [];
 beforeEach(() => {
-  // A dummy component at version 2: version 1 called `max` `maximum`
+  // A dummy component at 0.2: 0.1 called `max` `maximum`
   stops.push(
     registerComponent({
       id: 'test-gauge',
-      version: 2,
+      version: '0.2',
       tagName: 'test-gauge',
       input: strictInput({ max: { type: 'number' } }),
     })
@@ -26,7 +26,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** A body written for version 1 of the gauge (the manifest records no `components`) */
+/** A body written for 0.1 of the gauge (the manifest records no `components`) */
 const written = (props: Record<string, unknown> = { maximum: 5 }) => [
   {
     format: 'json-render@0.24',
@@ -66,12 +66,12 @@ describe('<str-spec-input>: components changed since it was opened', () => {
   it('warns about a component written for an older version, not a current one', async () => {
     const { warnings, migrate } = await opened();
     expect(warnings()).toEqual([
-      'StrTestGauge has changed since this manifest was written (version 1 → 2): check and test it before publishing.',
+      'StrTestGauge has changed since this manifest was written (version 0.1 → 0.2): check and test it before publishing.',
     ]);
     // No migration registered: no button
     expect(migrate()).toBeNull();
     document.body.replaceChildren();
-    const current = await opened({ id: 'a', version: '1', components: { StrTestGauge: 2 } });
+    const current = await opened({ id: 'a', version: '1', components: { StrTestGauge: '0.2' } });
     expect(current.warnings()).toEqual([]);
   });
 
@@ -89,7 +89,8 @@ describe('<str-spec-input>: components changed since it was opened', () => {
   it('migrates on request: the props are rewritten and the warning goes away', async () => {
     stops.push(
       registerPropsMigration('StrTestGauge', {
-        from: 1,
+        from: '0.1',
+        to: '0.2',
         migrate: ({ maximum, ...rest }) => ({ ...rest, max: maximum }),
       })
     );
@@ -105,10 +106,10 @@ describe('<str-spec-input>: components changed since it was opened', () => {
     const { input, warnings } = await opened({
       id: 'a',
       version: '1',
-      components: { StrTestGauge: 2 },
+      components: { StrTestGauge: '0.2' },
     });
     expect(warnings()).toEqual([]);
-    // The post's other values say the body was written for version 1, given anew
+    // The post's other values say the body was written for 0.1, given anew
     input.formData = { id: 'a', version: '1' };
     input.value = written();
     await input.updateComplete;

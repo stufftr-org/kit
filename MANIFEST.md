@@ -8,7 +8,7 @@ Composers show field descriptions as help text, and views show them as a tooltip
 Write them for the people filling in and reading posts.
 This file documents the keys; a manifest's own descriptions document its fields.
 
-A manifest is an **envelope** around one or more **bodies**, each a [json-render](https://github.com/vercel-labs/json-render) spec (#691; the decisions are in [ADR-0023](./adr/0023-manifest-format-json-render.md), `Proposed`).
+A manifest is an **envelope** around one or more **bodies**, each a [json-render](https://github.com/vercel-labs/json-render) spec (#691; the decisions are in [ADR-0023](./adr/0023-manifest-format-json-render.md), accepted).
 A post type is a body whose root is a `StrPost` with its fields as children; any other root is a [page of components](#dashboards).
 What changed from format 2 is [at the end](#changes-from-format-2).
 
@@ -87,7 +87,7 @@ A venue review (#691's first example):
 | `fields`   | Field contracts shared by several bodies, by element id, see [fields](#fields) |
 | `rules`    | JSON Logic checks by id, named by the post and its fields, see [rules](#rules) |
 | `persist`  | Where a reader's state is kept between visits, a target by JSON Pointer into the body's state, see [keeping state](#keeping-state-persist) |
-| `components` | The contract version each component type was written for (`{ "StrStars": 2 }`); a type absent, or the whole key, is version 1, see [component versions](#component-versions) |
+| `components` | The contract version each component type was written for (`{ "StrStars": "0.2" }`); a type absent, or the whole key, is `"0.1"`, see [component versions](#component-versions) |
 | `body`     | Specs by format: `[{ "format": "json-render@0.24", "spec": { "root", "elements", "state"? } }]`. An app renders the body in its most preferred format, in the version its renderer lists first, else the next one it lists as readable (`pickBody`) |
 
 The spec is json-render's: `root` names an element, `elements` holds them by id, each with `type` (the component), `props`, `children` (element ids), and optionally `visible`, `on` (actions by event), `repeat`, `slots`.
@@ -356,21 +356,23 @@ The manifest creator's `beer-style-bjcp-2021` example (`tools/manifest-creator/l
 ## Component versions
 
 Components change with the kit while published manifests stay (ADR-0024).
-A component's contract has a version (`version` in its registration, default 1), raised by a breaking change, which ships a migration of old props to new ones.
+A component keeps its name; its contract's version (`version` in its registration) says which shape a manifest was written for.
+Versions are strings like the format's and the kit's: `"0.1"` by default, and only a breaking change raises it (`"0.2"`, …, `"0.10"`, compared as numbers).
+Until 1.0 a breaking change may ship without a migration: old manifests are still recognised and the editor warns; from 1.0 on it ships a migration of old props to new ones (or the old version's implementation is kept beside the new one, ADR-0024).
 The envelope records the version each type was written for:
 
 ```json
-"components": { "StrStars": 2 }
+"components": { "StrStars": "0.2" }
 ```
 
-- A type absent, or the whole key, is version 1: only types above 1 are written, so manifests of version-1 components carry no `components` at all.
+- A type absent, or the whole key, is `"0.1"`: only types above it are written, so manifests of unchanged components carry no `components` at all.
   Publishing a manifest (`publishManifest`, the manifest form's Publish) writes it, for the types the body uses (`recordComponentVersions` of `@stufftr/render`): the spec was checked against the current contracts, so it records their versions.
-- Keys are element types (registered or not), values whole numbers from 1; anything else fails the envelope's schema (`fatal`).
+- Keys are element types (registered or not), values versions (`COMPONENT_VERSION_PATTERN`: two whole numbers as a string, `"0.2"`); anything else fails the envelope's schema (`fatal`).
 - Loading (`loadForRender`) compares it with the registered contracts: props written for an older version are migrated, step by step, with the migrations the component registered (`registerPropsMigration` of `@stufftr/plugins/propsMigrations`), before the spec is drawn or checked; nothing is republished.
   A step that's missing or fails leaves that element's props as written, drawn tolerantly, with a `component-migration` warning.
 - A manifest written for a newer version than the app's component (an older app) is drawn as written, tolerantly, with a `component-newer` warning at `/components/<type>`.
 - `extends` merges it per type, the child's version winning.
-- Republishing stamps the current versions, after a warning (Q32 on #698): when a manifest is opened in an editor (the spec field) and it records an older version than the app's for a type it uses, the editor warns ("`StrStars` has changed since this manifest was written (version 1 → 2): check and test it before publishing."; `outdatedComponents` of `@stufftr/render`).
+- Republishing stamps the current versions, after a warning (Q32 on #698): when a manifest is opened in an editor (the spec field) and it records an older version than the app's for a type it uses, the editor warns ("`StrStars` has changed since this manifest was written (version 0.1 → 0.2): check and test it before publishing."; `outdatedComponents` of `@stufftr/render`).
   Publishing asks again while that type's elements are unchanged since the manifest was opened (`unchangedOutdated`), so the new stamp is a conscious choice.
   Where the component registered migrations from the recorded version to the current one, a button beside the warning applies them to the body (`migrateComponent`): the props are rewritten; nothing is migrated automatically.
 
