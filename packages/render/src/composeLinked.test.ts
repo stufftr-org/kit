@@ -41,6 +41,23 @@ describe('composeLinked', () => {
     ]);
   });
 
+  it('fills the field with the value of a page that is not published, never links it', () => {
+    const draft = { event: { address: venue, value: { name: 'Bar', geohash: 'u2' } } };
+    const request = composeLinkedRequest(
+      { manifest: 'm', links: [{ from: 'page', to: 'venue', checked: true }] },
+      draft
+    );
+    if (typeof request === 'string') throw new Error(request);
+    const field = { id: 'venue', type: 'geo[]' as const, uiPlugin: 'venue', mapTo: [] };
+    const manifest = { id: 'm', version: '1', fields: [field] } as unknown as NostrPostManifest;
+    expect(composeLinkedPrefill(manifest, request.pages)).toEqual({
+      venue: [draft.event.value],
+    });
+    expect(composeLinkedRequest({ manifest: 'm', links: [{ from: 'page' }] }, draft)).toMatchObject(
+      { pages: [] }
+    );
+  });
+
   it('gives a reason without params or a viewed post', () => {
     const links = [{ from: 'page' }];
     expect(typeof composeLinkedRequest({ links }, host)).toBe('string');

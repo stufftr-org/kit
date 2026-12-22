@@ -2,6 +2,8 @@
  * @stufftr/map - A place's wiki page on Nostr (kind 30818), found by any of the place's ids
  */
 
+import { newestFirst } from '@stufftr/core/helpers/compare';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEvents } from '@stufftr/signer';
 import { type MapItem, placeIds, wikiPageOf } from './mapItem';
 
@@ -14,7 +16,7 @@ export async function findPlacePage(item: MapItem, relays?: string[]): Promise<s
   const pages = await fetchEvents({ kinds: [30818], '#i': ids, limit: 20 }, relays, {
     waitForAll: true,
   }).catch(() => []);
-  const [newest] = [...pages].sort((a, b) => b.created_at - a.created_at);
-  const dTag = newest?.tags.find((t) => t[0] === 'd')?.[1];
+  const [newest] = [...pages].sort(newestFirst);
+  const dTag = newest && dTagOf(newest);
   return newest && dTag ? `30818:${newest.pubkey}:${dTag}` : undefined;
 }

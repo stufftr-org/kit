@@ -39,6 +39,8 @@ export interface LinkedPage {
   to?: string;
   /** Ticked to start with */
   checked: boolean;
+  /** What fills the field instead of the link: the page isn't published yet */
+  value?: unknown;
 }
 
 /** What to compose: the post type and the pages it may link */
@@ -75,12 +77,17 @@ export function composeLinkedRequest(
     return 'composeLinked needs `links`: [{ from, to?, checked? }]';
   const link = host?.event?.address ?? host?.event?.id;
   if (!link) return 'composeLinked runs on a viewed post (`/host/event`)';
+  const { value } = host?.event ?? {};
   const seen = new Set<string>();
   const pages = links.flatMap(({ from, to, checked = false }) =>
     (from === FROM_PAGE ? [link] : refAddresses(values[from])).flatMap((page) => {
-      if (seen.has(page)) return [];
+      const unpublished = from === FROM_PAGE && value !== undefined;
+      // A page that isn't published can't be linked, only fill a field
+      if (seen.has(page) || (unpublished && !to)) return [];
       seen.add(page);
-      return [{ link: page, from, ...(to ? { to } : {}), checked }];
+      return [
+        { link: page, from, ...(to ? { to } : {}), checked, ...(unpublished ? { value } : {}) },
+      ];
     })
   );
   return { manifest, link, pages };
@@ -97,9 +104,8 @@ export function composeLinkedPrefill(
     const field = post.fields.find((f) => f.id === page.to);
     if (!field || !ticked.has(page.link)) continue;
     const before = prefill[field.id];
-    prefill[field.id] = isListField(field)
-      ? [...listValue(before), page.link]
-      : (before ?? page.link);
+    const value = page.value ?? page.link;
+    prefill[field.id] = isListField(field) ? [...listValue(before), value] : (before ?? value);
   }
   return prefill;
 }

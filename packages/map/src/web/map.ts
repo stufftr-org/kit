@@ -56,6 +56,11 @@ export class StrMap extends StrElement {
   @property({ type: Boolean }) reviews = false;
   /** Looks up the open place's wiki page and offers to add one */
   @property({ type: Boolean }) wiki = false;
+  /**
+   * The post type of a place's page (its manifest's id or address): the card shows the whole page,
+   * with `@stufftr/plugin-venue/components` and `@stufftr/web/components` loaded
+   */
+  @property({ attribute: 'place-type' }) placeType?: string;
   @property({ attribute: false }) relays?: readonly string[];
   /** How places join (`ClusterOptions`), `false` never */
   @property({ attribute: false }) cluster?: MapOptions['cluster'];
@@ -237,7 +242,9 @@ export class StrMap extends StrElement {
   }
 
   _renderDetail(item: MapItem, page: string | null | undefined) {
-    return html`<div class="str-map-detail" part="card" @keydown=${(e: KeyboardEvent) => {
+    return html`<div class="str-map-detail ${this.placeType ? 'whole' : ''}" part="card" @keydown=${(
+      e: KeyboardEvent
+    ) => {
       if (e.key === 'Escape') this.state.select(undefined);
     }}>
       <slot name="detail">
@@ -247,6 +254,7 @@ export class StrMap extends StrElement {
           .item=${item}
           .page=${this.wiki ? page : undefined}
           .relays=${this.relays}
+          .placeType=${this.placeType}
           .messages=${this.messages}
           ?reviews=${this.reviews}
           @str-map-place-close=${() => this.state.select(undefined)}

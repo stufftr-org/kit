@@ -222,6 +222,19 @@ describe('<str-render>', () => {
     expect(publish).toHaveBeenCalledTimes(1);
   });
 
+  it('takes an equal host as no change, so an element that draws again on changes stops', async () => {
+    const spec = { root: 'x', elements: { x: { type: 'StrText', props: {} } } } as unknown as Spec;
+    const el = await draw(spec, { host: { mode: 'compose' } });
+    const changed = vi.fn();
+    el.addEventListener('str-state-change', changed);
+    el.host = { mode: 'compose' };
+    await settle(el);
+    expect(changed).not.toHaveBeenCalled();
+    el.host = { mode: 'edit' };
+    await settle(el);
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
   it('doesn’t draw an element placed inside itself', async () => {
     const spec = {
       root: 'a',

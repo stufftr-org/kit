@@ -380,6 +380,7 @@ Composing or editing a page is `StrPost` with the entity's post type: `<str-post
 
 The slug reads the values of the `<str-render>` drawing it and checks with `checkEntitySlug` (main entry), taking `relays`.
 The header, links and versions take `address` (any version's, on a page `/host/event/address`) and `relays`, and read the page with `wikiPageAt(address, relays)` (main entry; `wikiPageOf(dTag, relays)` from a d-tag, e.g. an app's route): every author's version of its d-tag and the resolver's pick, fetched once per page while it is open (`forgetWikiPages()` after publishing).
+`registerWikiDraft(event)` gives them a page that isn't published, by its address, until the function it returns is called; it has no versions.
 Their text is in `DEFAULT_WIKI_PAGE_MESSAGES` (`messages` property).
 The same entry registers the wiki's kind reader for 30818 (`registerKindReader`, so `StrPost` with a page's address shows that page) and `STANDARD_WIKI_ENVELOPE` as the post type of pages made without one (`registerKindPostType`).
 Parts: `header`, `title`, `badge`, `infobox`, `links`, `sources`, `data`, `versions`, `article`.

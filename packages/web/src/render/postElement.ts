@@ -126,6 +126,11 @@ export class StrPostForm extends StrElement {
   @property({ attribute: false }) shown?: SignedEvent;
   /** Its values, when the app reads its kind itself (default read with the post type) */
   @property({ attribute: false }) values?: Record<string, unknown>;
+  /**
+   * In view mode, a page that isn't published yet as a field linking it takes it (a venue): "Add"
+   * fills it in instead of a link (`composeLinked`)
+   */
+  @property({ attribute: false }) linkValue?: unknown;
   /** In view mode, after the post: its comments and reactions */
   @property({ type: Boolean }) thread = false;
   /** In view mode, an Edit button on its card */

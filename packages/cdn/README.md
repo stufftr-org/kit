@@ -258,7 +258,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 
 **Maps** (see [map](../map/README.md))
 
-- `<str-map>`, `<str-map-search>`, `<str-map-place>`, `<str-map-settings>`
+- `<str-map>`, `<str-map-search>`, `<str-map-place>`, `<str-map-settings>`; `<str-place-detail>`, a place's whole page (`place-type` on the map; in the split build load `split/base.js` too)
 - Sources: `nostrSource`, `overpassSource`, `listSource`; `eventToItem`, `osmToItem`, `overpassQuery`, `queryOverpass`, `venueOf`
 - Search: `defaultProviders`, `ownProvider`, `osmProvider`, `googleProvider`
 - State and links: `createMapStore`, `linkFromParams`, `paramsForView`; `mountMap`, `locateUser`

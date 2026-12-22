@@ -1,3 +1,5 @@
+// The fields a place's page and its "Add" forms use
+import '../../split/base.js';
 import {
   linkFromParams,
   listSource,
@@ -17,6 +19,9 @@ const link = linkFromParams(params);
 map.center = link.view ?? { lat: 50.0833, lon: 14.4233 };
 map.zoom = link.view?.zoom ?? 13;
 if (link.placeId || link.placeName) map.link = link;
+// The post type of places' pages: the venue page type published on Nostr
+map.placeType =
+  '30078:6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d:stufftr:venue-entity-v1';
 map.sources = [
   // Reviews with a place, of any kind; `tags` narrows them to one post type
   nostrSource({ id: 'reviews', label: 'Reviews', icon: '★' }),

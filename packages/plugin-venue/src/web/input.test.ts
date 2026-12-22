@@ -40,6 +40,14 @@ afterEach(() => {
 });
 
 describe('<str-venue-input>', () => {
+  it("reads the address of a venue's page as a venue, e.g. from Add on the page", async () => {
+    const page = `30818:${'a'.repeat(64)}:bar-venue`;
+    const { input } = await show();
+    input.value = [page] as never;
+    await input.updateComplete;
+    expect(input.value).toEqual({ wikiEntity: { pubkey: 'a'.repeat(64), dTag: 'bar-venue' } });
+  });
+
   it('asks the public Nominatim on Enter, not while typing', async () => {
     const { box, type } = await show();
     type('u fleku');

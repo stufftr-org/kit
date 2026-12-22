@@ -637,6 +637,7 @@ A venue entity's photos, reviews with their numbers, and events, each with "Add"
 ```
 
 `/host/event` is the viewed event: its `address`, `id` and `links`, everything posts linking it may link: its addresses (every version's author on a wiki page), its ids and its `i` values (`hostEventOf` of `@stufftr/posts`).
+For a page that isn't published yet (a place without a wiki page), the app gives its `value` too (`linkValue` of `<str-post-form>`): "Add" fills the field in with it instead of linking.
 
 **Which posts.** Each list takes, bindable:
 

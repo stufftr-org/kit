@@ -57,6 +57,11 @@ export interface StrMapProps {
   onPoint?: (point: GeoCoordinates, item?: MapItem) => void;
   /** Shows "Add a review" in the card */
   onReview?: (item: MapItem) => void;
+  /**
+   * The post type of a place's page (its manifest's id or address): the card shows the whole page,
+   * with `@stufftr/plugin-venue/components` and `@stufftr/web/components` loaded
+   */
+  placeType?: string;
   /** Looks up the place's wiki page and shows its button */
   onWiki?: (item: MapItem, page: string | null) => void;
   messages?: Partial<MapMessages>;
@@ -260,13 +265,17 @@ export function StrMap(props: StrMapProps) {
       />
       {selected && renderDetail !== null && (
         // biome-ignore lint/a11y/noStaticElementInteractions: Escape from anything in the card closes it
-        <div className="str-map-detail" onKeyDown={(event) => event.key === 'Escape' && close()}>
+        <div
+          className={props.placeType ? 'str-map-detail whole' : 'str-map-detail'}
+          onKeyDown={(event) => event.key === 'Escape' && close()}
+        >
           {renderDetail ? (
             renderDetail(selected, state)
           ) : (
             <StrPlace
               item={selected}
               page={state.page}
+              placeType={props.placeType}
               relays={relays}
               messages={messages}
               onClose={close}

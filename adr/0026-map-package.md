@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-12-22
-- **Issues:** #187, #508, #530
+- **Issues:** #187, #508, #530, #681
 
 ## Context
 
@@ -22,6 +22,9 @@ Dashboards, plain HTML and React apps need the same map.
 4. **Defaults need no key or account**: OpenFreeMap, the public Nominatim (asked on Enter, as its policy says) and Overpass.
    The page's configuration goes over them, the user's own settings over both.
 5. **Google only by the page's or user's key, off by default**: results in a list, never as pins, only the place id kept, as its terms say.
+
+6. **A place's whole page is a wiki page of a post type the app names**, drawn by `StrPost`; a place without one is a draft of it, never published by itself.
+   `<str-place-detail>` is `plugin-venue`'s: the map finds it in the component registry, so it still knows neither `web` nor the plugins.
 
 ## Consequences
 

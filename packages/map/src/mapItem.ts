@@ -105,10 +105,13 @@ const joined = (first: MapItem, second: MapItem): MapItem => {
     Object.entries(first).filter(([, value]) => value !== undefined && value !== '')
   );
   const events = [...(first.events ?? []), ...(second.events ?? [])];
+  // A post that doesn't name its place is named by its text: the other's name is the place's
+  const named = first.events && first.description?.startsWith(first.name) ? second : first;
   const unique = [...new Map(events.map((event) => [event.id, event])).values()];
   return {
     ...second,
     ...known,
+    name: named.name,
     ids: [...new Set([...placeIds(first), ...placeIds(second)])],
     sources: [...new Set([...(first.sources ?? []), ...(second.sources ?? [])])],
     ...(unique.length > 0 ? { events: unique } : {}),

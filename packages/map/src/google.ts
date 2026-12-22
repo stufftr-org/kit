@@ -8,9 +8,9 @@
  */
 
 import type { Result } from '@stufftr/core/helpers/result';
+import { fail } from '@stufftr/core/helpers/result';
 import { mapConfig } from './mapConfig';
 import { googleCidOf, googlePlaceIdOf, type MapItem } from './mapItem';
-import { failure } from './mapSource';
 
 const TEXT_SEARCH_URL = 'https://places.googleapis.com/v1/places:searchText';
 /** Only what picking and matching need */
@@ -59,7 +59,7 @@ export async function searchGooglePlaces(
       body: JSON.stringify(body),
     });
     const data = (await response.json()) as TextSearchResponse;
-    if (!response.ok) return failure(data.error?.message ?? `HTTP ${response.status}`);
+    if (!response.ok) return fail(data.error?.message ?? `HTTP ${response.status}`);
     const places = (data.places ?? []).flatMap((p): GooglePlace[] =>
       p.id
         ? [
@@ -75,7 +75,7 @@ export async function searchGooglePlaces(
     );
     return { success: true, data: places };
   } catch (error) {
-    return failure(error);
+    return fail(error);
   }
 }
 

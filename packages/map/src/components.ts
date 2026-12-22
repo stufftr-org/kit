@@ -99,6 +99,11 @@ registerComponent({
     zoom: { type: 'number', minimum: 2, maximum: 19 },
     reviews: { type: 'boolean', description: "An open place's card shows the posts about it" },
     wiki: { type: 'boolean', description: "An open place's card links its wiki page" },
+    placeType: {
+      ...text,
+      description:
+        "The post type of a place's page (its manifest's id or address): an open place's card shows the whole page",
+    },
     hideSearch: flag,
     hideSources: flag,
   }),
@@ -114,9 +119,9 @@ registerComponent({
   },
   events: { geohashes: 'str-map-bounds', links: 'str-map-select' },
   viewOnly: true,
-  properties: ({ center, zoom, reviews, wiki, hideSearch, hideSources, ...input }) => ({
+  properties: ({ center, zoom, reviews, wiki, placeType, hideSearch, hideSources, ...input }) => ({
     ...Object.fromEntries(
-      Object.entries({ center, zoom, reviews, wiki, hideSearch, hideSources }).filter(
+      Object.entries({ center, zoom, reviews, wiki, placeType, hideSearch, hideSources }).filter(
         ([, value]) => value !== undefined
       )
     ),

@@ -157,4 +157,12 @@ describe('recordToItem', () => {
     expect(items[1]).toBeUndefined();
     expect(recordToItem({ lat: 95, lon: 0 })).toBeUndefined();
   });
+
+  it("doesn't take a post's text as the name of a place another source names", () => {
+    const at = { id: 'osm:node:7', lat: 1, lon: 2 };
+    const post = { ...at, name: 'Lovely', description: 'Lovely spot', events: [] };
+    expect(mergeItems([post, { ...at, name: 'Bar' }])).toMatchObject([
+      { name: 'Bar', description: 'Lovely spot' },
+    ]);
+  });
 });

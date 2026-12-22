@@ -5,15 +5,31 @@
  * address, so it is fetched once per address and relays while the page is open.
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEntityVersions } from './fetch';
 import { DEFAULT_WIKI_RELAYS } from './nip54';
 import { defaultResolver, type WikiEvent } from './resolver';
 
 export interface WikiPage {
-  /** Every author's version, newest first */
+  /** Every author's version, newest first; none for a draft */
   events: WikiEvent[];
   /** The version shown: the resolver's pick */
   shown?: WikiEvent;
+}
+
+/** Pages not published yet, by address: drawn like the others while someone shows them */
+const drafts = new Map<string, WikiEvent>();
+
+/**
+ * A page that isn't published, for the elements drawing it: `wikiPageAt` its address (by its
+ * author, e.g. `NOBODY_PUBKEY`) gives it, with no versions. Returns the function that ends it
+ */
+export function registerWikiDraft(event: WikiEvent): () => void {
+  const address = `${event.kind}:${event.pubkey}:${dTagOf(event) ?? ''}`;
+  drafts.set(address, event);
+  return () => {
+    if (drafts.get(address) === event) drafts.delete(address);
+  };
 }
 
 const pages = new Map<string, Promise<WikiPage>>();
@@ -22,8 +38,12 @@ const pages = new Map<string, Promise<WikiPage>>();
 export const wikiDTagOf = (address: string): string => address.split(':').slice(2).join(':');
 
 /** The page at an address: every version of its d-tag and the resolver's pick (cached) */
-export const wikiPageAt = (address: string, relays?: string[]): Promise<WikiPage> =>
-  wikiPageOf(wikiDTagOf(address), relays);
+export const wikiPageAt = (address: string, relays?: string[]): Promise<WikiPage> => {
+  const draft = drafts.get(address);
+  return draft
+    ? Promise.resolve({ events: [], shown: draft })
+    : wikiPageOf(wikiDTagOf(address), relays);
+};
 
 /** The page of an entity by its d-tag, e.g. from an app's route: as `wikiPageAt` (cached) */
 export function wikiPageOf(

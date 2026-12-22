@@ -5,6 +5,11 @@
  */
 
 import '@stufftr/map/web';
+// A place's whole page (`place-type`): the pages' components, stubs until one opens
+import '@stufftr/list/components';
+import '@stufftr/plugin-venue/components';
+import '@stufftr/web/components';
+import '@stufftr/wiki/components';
 
 export {
   configureMap,

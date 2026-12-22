@@ -6,8 +6,8 @@
  */
 
 import type { Result } from '@stufftr/core/helpers/result';
+import { fail } from '@stufftr/core/helpers/result';
 import { mapConfig } from './mapConfig';
-import { failure } from './mapSource';
 
 export interface OverpassElement {
   type: 'node' | 'way' | 'relation';
@@ -88,5 +88,5 @@ export async function queryOverpass(
     const answer = first === 'overloaded' && !deadline.aborted ? await attempt(url) : first;
     if (typeof answer === 'object') return { success: true, data: answer.elements };
   }
-  return failure(signal?.aborted ? 'Cancelled' : 'No Overpass server answered');
+  return fail(signal?.aborted ? 'Cancelled' : 'No Overpass server answered');
 }

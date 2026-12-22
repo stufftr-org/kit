@@ -34,7 +34,7 @@ import { type GoogleMapsLink, parseGoogleMapsUrl } from '../googleLink';
 import { lookUpShortLink, placeLink } from '../googlePlaces';
 import { googleLinkFocus, searchGoogleLink, venueAtPoint } from '../googleSearch';
 import { type VenueLevel, venueLevels } from '../levels';
-import { loadVenueFromPage, needsPage } from '../venuePage';
+import { loadVenueFromPage, needsPage, venueFromAddress } from '../venuePage';
 import { renderGooglePlaces, renderShortLinkName } from './googleShortParts';
 import { renderOsmResults, renderVenueCard, VENUE_SEARCH_ID } from './inputParts';
 import { venueInputStyles } from './inputStyles';
@@ -369,10 +369,12 @@ export class StrVenueInput extends StrElement {
   /** A list field's value of one venue: this input edits the venue */
   override willUpdate(changed: Map<string, unknown>): void {
     super.willUpdate(changed);
-    const given = this.value as unknown;
-    if (changed.has('value') && Array.isArray(given) && !this._several) {
-      this.value = (given[0] as VenueData | undefined) ?? null;
-    }
+    if (!changed.has('value') || !this.value) return;
+    const several = Array.isArray(this.value);
+    const venues = listValue(this.value).map(venueFromAddress);
+    if (several && this._several) {
+      if (listValue(this.value).some((v) => typeof v === 'string')) this.value = venues as never;
+    } else this.value = (venues[0] as VenueData | undefined) ?? null;
   }
 
   private clearVenue() {

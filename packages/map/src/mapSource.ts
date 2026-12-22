@@ -34,8 +34,3 @@ export interface MapSource {
   whole?: boolean;
   query: (query: MapQuery) => Promise<Result<MapItem[]>>;
 }
-
-export const failure = (error: unknown): { success: false; error: Error } => ({
-  success: false,
-  error: error instanceof Error ? error : new Error(String(error)),
-});

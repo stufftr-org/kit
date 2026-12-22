@@ -145,7 +145,9 @@ export class StrRender extends StrElement {
       this._start();
       return;
     }
-    if (changed.has('host')) {
+    // An equal one is no change: an element that draws again on this one's changes gives a new
+    // object each time, and would never stop
+    if (changed.has('host') && !sameValue(changed.get('host'), this.host)) {
       for (const runtime of [this._runtime, ...this._scopes.values()])
         runtime.setHost(this.host ?? {});
     }

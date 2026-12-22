@@ -55,9 +55,10 @@ export interface HostState {
   screen?: { width: number; height: number };
   /**
    * The post being viewed: entity pages filter their lists by it. `links`: its addresses (every
-   * version), ids and `i` values, what posts linking it link (`hostEventOf` of `@stufftr/posts`)
+   * version), ids and `i` values, what posts linking it link (`hostEventOf` of `@stufftr/posts`).
+   * `value`: a page that isn't published yet, as a field linking it takes it (a venue)
    */
-  event?: { address?: string; id?: string; links?: string[] };
+  event?: { address?: string; id?: string; links?: string[]; value?: unknown };
   /**
    * The group space the page runs in: what it keeps in `community` goes there (`persist`,
    * #713). Without one, such values fall back to the user's private space or this device

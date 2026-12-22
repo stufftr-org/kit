@@ -1,7 +1,8 @@
 /**
  * <str-map-place>: a place's card (`.item`, a `MapItem`): what is known of it, its links (its
  * website, OpenStreetMap, Google Maps with its id), its wiki page (`.page`), Google's card when
- * there is a key, and the Nostr posts about it when the app has a feed. On <str-map> already.
+ * there is a key, and the Nostr posts about it when the app has a feed. With `place-type` its whole page
+ * instead, when the app has `@stufftr/plugin-venue`. On <str-map> already.
  *
  * Fires `str-map-wiki`, `str-map-review` (with `reviews`) and `str-map-place-close`. Slots:
  * `actions` (more buttons), `reviews` (instead of the feed). Parts: `header`, `button`, `link`.
@@ -14,9 +15,9 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { ref } from 'lit/directives/ref.js';
 import { fitGoogleCard } from '../browser/googleCard';
 import { mapCss } from '../browser/mapCss';
-import { mountPlaceReviews } from '../browser/placeReviews';
+import { mountPlaceMore, placeMoreKey } from '../browser/placeMore';
 import { onMapConfigChange } from '../mapConfig';
-import { type MapItem, placeIds } from '../mapItem';
+import type { MapItem } from '../mapItem';
 import { DEFAULT_MAP_MESSAGES, type MapMessages } from '../mapMessages';
 import { type PlaceDetails, placeDetails } from '../placeDetails';
 import { mapEvent } from './mapEvents';
@@ -30,16 +31,19 @@ export class StrMapPlace extends StrElement {
   @property({ attribute: false }) page?: string | null;
   /** Shows "Add a review" and the posts about the place */
   @property({ type: Boolean }) reviews = false;
+  /** The post type of a place's page (its manifest's id or address): shows the whole page */
+  @property({ attribute: 'place-type' }) placeType?: string;
   /** Shows Close */
   @property({ type: Boolean }) closable = false;
   @property({ attribute: false }) relays?: readonly string[];
   @property({ attribute: false }) messages?: Partial<MapMessages>;
 
   @state() _cardOpen = false;
-  @state() _hasFeed = false;
-  @query('.feed') _feed?: HTMLElement;
-  /** The ids the feed shows */
-  _feedFor = '';
+  /** What is below the facts; `page`: instead of them */
+  @state() _shows?: 'page' | 'posts';
+  @query('.more') _more?: HTMLElement;
+  /** The place it was drawn for */
+  _moreFor = '';
   _stop?: () => void;
 
   get _m(): MapMessages {
@@ -62,17 +66,39 @@ export class StrMapPlace extends StrElement {
   }
 
   override updated(): void {
-    const ids = this.reviews && this.item ? placeIds(this.item).join() : '';
-    if (ids === this._feedFor || !this._feed) return;
-    this._feedFor = ids;
-    this._hasFeed = false;
-    this._feed.replaceChildren();
-    if (!ids || !this.item) return;
+    const { item, placeType, reviews, relays } = this;
+    const options = { placeType, reviews, relays };
+    const key = item ? placeMoreKey(item, options) : '';
+    if (key === this._moreFor || !this._more) return;
+    this._moreFor = key;
+    this._shows = undefined;
+    this._more.replaceChildren();
+    if (!key || !item) return;
     const holder = document.createElement('div');
-    this._feed.append(holder);
-    void mountPlaceReviews(holder, this.item, this.relays).then((shown) => {
-      if (this._feedFor === ids) this._hasFeed = shown;
+    this._more.append(holder);
+    void mountPlaceMore(holder, item, options).then((shows) => {
+      if (this._moreFor === key) this._shows = shows;
     });
+  }
+
+  _renderFacts(item: MapItem, details: PlaceDetails) {
+    const m = this._m;
+    return html`${details.photo ? html`<img src=${details.photo} alt=${item.name} loading="lazy" referrerpolicy="no-referrer" />` : nothing}
+      ${details.summary ? html`<p class="muted">${details.summary}</p>` : nothing}
+      ${item.address ? html`<p>${item.address}</p>` : nothing}
+      ${item.description ? html`<p>${item.description}</p>` : nothing}
+      ${details.hours ? html`<p>${m.hours}: ${details.hours}</p>` : nothing}
+      ${details.googleOnly ? html`<p class="str-message str-info">${m.googleOnly}</p>` : nothing}`;
+  }
+
+  _renderLinks(details: PlaceDetails) {
+    return html`<div class="links">
+        ${details.links.map(
+          ({ id, label, href }) =>
+            html`<a class="str-chip" part="link" data-link=${id} href=${href}
+              target=${id === 'phone' ? nothing : '_blank'} rel="noopener noreferrer">${label}</a>`
+        )}
+      </div>`;
   }
 
   _renderGoogle({ googleId, googleCard }: PlaceDetails) {
@@ -105,15 +131,17 @@ export class StrMapPlace extends StrElement {
   _renderActions(item: MapItem) {
     const m = this._m;
     const { page } = this;
+    // The page has its own
+    const paged = this._shows === 'page';
     return html`<div class="links">
       ${
-        this.reviews
+        this.reviews && !paged
           ? html`<button class="str-button str-filled str-small" part="button primary"
               @click=${() => this.dispatchEvent(mapEvent('str-map-review', { item }))}>${m.addReview}</button>`
           : nothing
       }
       ${
-        page === undefined
+        page === undefined || paged
           ? nothing
           : html`<button class="str-button str-small" part="button"
               @click=${() => this.dispatchEvent(mapEvent('str-map-wiki', { item, page }))}>${page ? m.wikiPage : m.addWikiPage}</button>`
@@ -127,9 +155,10 @@ export class StrMapPlace extends StrElement {
     if (!item) return nothing;
     const m = this._m;
     const details = placeDetails(item, m);
+    const paged = this._shows === 'page';
     return html`<article class="str-place">
       <header part="header">
-        <h2>${item.name}</h2>
+        ${paged ? this._renderLinks(details) : html`<h2>${item.name}</h2>`}
         ${
           this.closable
             ? html`<button class="str-icon-button" part="button" aria-label=${m.close} title=${m.close}
@@ -137,26 +166,11 @@ export class StrMapPlace extends StrElement {
             : nothing
         }
       </header>
-      ${details.photo ? html`<img src=${details.photo} alt=${item.name} loading="lazy" referrerpolicy="no-referrer" />` : nothing}
-      ${details.summary ? html`<p class="muted">${details.summary}</p>` : nothing}
-      ${item.address ? html`<p>${item.address}</p>` : nothing}
-      ${item.description ? html`<p>${item.description}</p>` : nothing}
-      ${details.hours ? html`<p>${m.hours}: ${details.hours}</p>` : nothing}
-      ${details.googleOnly ? html`<p class="str-message str-info">${m.googleOnly}</p>` : nothing}
-      <div class="links">
-        ${details.links.map(
-          ({ id, label, href }) =>
-            html`<a class="str-chip" part="link" data-link=${id} href=${href}
-              target=${id === 'phone' ? nothing : '_blank'} rel="noopener noreferrer">${label}</a>`
-        )}
-      </div>
+      ${paged ? nothing : this._renderFacts(item, details)}
+      ${paged ? nothing : this._renderLinks(details)}
       ${this._renderGoogle(details)} ${this._renderActions(item)}
-      ${
-        this.reviews
-          ? html`<section ?hidden=${!this._hasFeed}><h3>${m.reviews}</h3></section>
-              <slot name="reviews"><div class="feed"></div></slot>`
-          : nothing
-      }
+      ${this._shows === 'posts' ? html`<h3>${m.reviews}</h3>` : nothing}
+      <slot name="reviews"><div class="more"></div></slot>
     </article>`;
   }
 }

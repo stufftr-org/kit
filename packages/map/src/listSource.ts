@@ -4,8 +4,9 @@
  */
 
 import type { Result } from '@stufftr/core/helpers/result';
+import { fail } from '@stufftr/core/helpers/result';
 import { type MapItem, webLink } from './mapItem';
-import { failure, type MapSource } from './mapSource';
+import type { MapSource } from './mapSource';
 
 type Data = Record<string, unknown>;
 
@@ -122,7 +123,7 @@ export function listSource(options: ListSourceOptions): MapSource {
         const places = entries.flatMap((entry, i) => toItem(entry as never, i) ?? []);
         return { success: true, data: places };
       } catch (error) {
-        return failure(error);
+        return fail(error);
       }
     },
   };

@@ -4,6 +4,7 @@
  * Safe to import on a server: Leaflet (which needs `window`) loads when a map is mounted.
  */
 
+import { asError } from '@stufftr/core/helpers/result';
 import type { MapStore } from '../mapStore';
 import type { LeafletMap, MapOptions } from './leafletMap';
 import { ensureMapStyles } from './mapCss';
@@ -33,7 +34,7 @@ export function mountMap(
       return drawn.map;
     })
     .catch((error: unknown) => {
-      current.onError?.(error instanceof Error ? error : new Error(String(error)));
+      current.onError?.(asError(error));
       return undefined;
     });
   return {

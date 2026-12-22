@@ -6,10 +6,11 @@
 
 import { areaFilter, isInBounds } from '@stufftr/core/helpers/geoArea';
 import { decodeGeohash, isValidGeohash } from '@stufftr/core/helpers/geohash';
+import { fail } from '@stufftr/core/helpers/result';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
 import { type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { type MapItem, normalizePlaceId } from './mapItem';
-import { failure, type MapSource } from './mapSource';
+import type { MapSource } from './mapSource';
 
 const PREVIEW_LENGTH = 280;
 const NAME_LENGTH = 80;
@@ -91,7 +92,7 @@ export function nostrSource(options: NostrSourceOptions = {}): MapSource {
         });
         return { success: true, data: placesOf(events) };
       } catch (error) {
-        return failure(error);
+        return fail(error);
       }
     },
   };

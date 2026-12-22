@@ -4,15 +4,14 @@
  */
 
 import type { GeoCoordinates } from '@stufftr/core/helpers/geohash';
-import type { Result } from '@stufftr/core/helpers/result';
-import { failure } from '../mapSource';
+import { fail, type Result } from '@stufftr/core/helpers/result';
 
 const EXACT_AFTER_MS = 2000;
 
 export function locateUser(
   geolocation: Geolocation | undefined = globalThis.navigator?.geolocation
 ): Promise<Result<GeoCoordinates>> {
-  if (!geolocation) return Promise.resolve(failure('No geolocation'));
+  if (!geolocation) return Promise.resolve(fail('No geolocation'));
   const ask = (exact: boolean): Promise<GeoCoordinates> =>
     new Promise((resolve, reject) => {
       geolocation.getCurrentPosition(
@@ -32,14 +31,12 @@ export function locateUser(
       resolve({ success: true, data: at });
     };
     // The last of the two to fail says why
-    const fail = (error: unknown) => {
-      if (failed) resolve(failure(error));
+    const missed = (error: unknown) => {
+      if (failed) resolve(fail(error));
       failed = true;
     };
-    const askExact = () => ask(true).then(done, fail);
+    const askExact = () => ask(true).then(done, missed);
     const timer = setTimeout(askExact, EXACT_AFTER_MS);
-    ask(false).then(done, (error: unknown) => {
-      fail(error);
-    });
+    ask(false).then(done, missed);
   });
 }

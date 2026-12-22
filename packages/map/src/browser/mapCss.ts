@@ -52,7 +52,7 @@ const partLooks = `
 .str-map-status { padding: var(--str-space-1) var(--str-space-2); border-radius: var(--str-radius-sm); background: var(--str-color-surface-container-lowest); box-shadow: var(--str-elevation-1); font-size: var(--str-text-xs); }
 .str-map-status[hidden], .str-map-results[hidden] { display: none; }
 .str-map-detail { position: absolute; z-index: 3; inset: auto auto var(--str-space-2) var(--str-space-2); width: min(22rem, calc(100% - 2 * var(--str-space-2))); max-height: calc(100% - 2 * var(--str-space-2)); overflow-y: auto; box-sizing: border-box; padding: var(--str-space-4); border-radius: var(--str-radius-md); background: var(--str-color-surface-container-lowest); box-shadow: var(--str-elevation-3); }
-@container (max-width: 40rem) { .str-map-detail { inset: auto 0 0; width: 100%; max-height: 55%; border-radius: var(--str-radius-md) var(--str-radius-md) 0 0; } }
+@container (max-width: 40rem) { .str-map-detail { inset: auto 0 0; width: 100%; max-height: 55%; border-radius: var(--str-radius-md) var(--str-radius-md) 0 0; } .str-map-detail.whole { max-height: 85%; } }
 .str-place { display: flex; flex-direction: column; gap: var(--str-space-2); font-size: var(--str-text-sm); overflow-wrap: anywhere; }
 .str-place > * { margin: 0; }
 .str-place header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--str-space-2); }

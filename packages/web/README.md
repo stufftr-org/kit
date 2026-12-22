@@ -162,7 +162,7 @@ Parts: `container`, `tree`, `button`, `input`, `error`, `actions`.
 ### `<str-compose-linked>`
 
 Opens the composer of a `composeLinked` request in a dialog: put it around the `<str-render>` (or `<str-post-form>`) of an entity page.
-It looks the post type up by id or address (`resolveManifestRef`: registered, else relays) and opens a `<str-post-form>` composing it with the pages that have a field in it (`composeLinkedPrefill`); the pages without one are checkboxes above it ("Also show on", part `also`, named by their titles: `loadPageNames` of `@stufftr/posts`), each ticked one an `a` tag.
+It looks the post type up by id or address (registered, else relays, an id by any author) and opens a `<str-post-form>` composing it with the pages that have a field in it (`composeLinkedPrefill`); the pages without one are checkboxes above it ("Also show on", part `also`, named by their titles: `loadPageNames` of `@stufftr/posts`), each ticked one an `a` tag.
 Publishing closes it, and a post queued in the outbox (its files upload later) says so.
 `open(request)` opens it for a request from elsewhere; `composeLinkedHandler(target, host, values)` is `<str-render>`'s handler (`values`: the viewed post's), for an app that builds its own.
 

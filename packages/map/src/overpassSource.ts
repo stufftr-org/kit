@@ -5,11 +5,12 @@
 
 import type { GeoBounds } from '@stufftr/core/helpers/geoArea';
 import type { Result } from '@stufftr/core/helpers/result';
+import { fail } from '@stufftr/core/helpers/result';
 import { getLocale } from '@stufftr/ui';
 import { createAreaCache } from './areaCache';
 import { OSM_ATTRIBUTION } from './mapConfig';
 import { type MapItem, webLink } from './mapItem';
-import { failure, type MapSource } from './mapSource';
+import type { MapSource } from './mapSource';
 import {
   type OverpassElement,
   type OverpassOptions,
@@ -103,11 +104,11 @@ async function askProxy(
   );
   try {
     const response = await fetchFn(`${proxyUrl}${proxyUrl.includes('?') ? '&' : '?'}${params}`);
-    if (!response.ok) return failure(`HTTP ${response.status}`);
+    if (!response.ok) return fail(`HTTP ${response.status}`);
     const elements = overpassElements(await response.json());
-    return elements ? { success: true, data: elements } : failure('Not an Overpass answer');
+    return elements ? { success: true, data: elements } : fail('Not an Overpass answer');
   } catch (error) {
-    return failure(error);
+    return fail(error);
   }
 }
 

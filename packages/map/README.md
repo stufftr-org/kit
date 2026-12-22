@@ -132,13 +132,34 @@ It adds its styles once to the document or shadow root it is in (`mapCss`; `styl
 | `<str-map>` | |
 | --- | --- |
 | Properties | `sources`, `search`, `center`, `zoom`, `link`, `mode`, `point`, `cluster`, `pin`, `relays`, `messages`; `store` to share a state you made; `state` is the one in use |
-| Attributes | `reviews` (Add a review, and the posts about the place when `@stufftr/web`'s feed is registered), `wiki` (its wiki page), `hide-search`, `hide-locate`, `hide-sources`, `hide-detail`, `no-wheel` |
+| Attributes | `place-type` ([a place's whole page](#a-places-whole-page)), `reviews` (Add a review, and the posts about the place when `@stufftr/web`'s feed is registered), `wiki` (its wiki page), `hide-search`, `hide-locate`, `hide-sources`, `hide-detail`, `no-wheel` |
 | Events | `str-map-select` (`{ item, links }`), `str-map-bounds` (`{ bounds, view, geohashes }`), `str-map-point` (`{ point, item? }`, `mode="pick"`), `str-map-review` (`{ item }`), `str-map-wiki` (`{ item, page }`) |
 | Slots | `detail` (instead of the card), `actions` and `reviews` (in the card), `controls` (beside the search) |
 | Parts | `container`, `card`, `header`, `input`, `button`, `primary`, `menu`, `link` |
 
 `<str-map-search .store>`, `<str-map-place .item>` and `<str-map-settings>` are its parts, to put elsewhere.
 `<str-map-settings>` lets the user name their own servers and Google key, over the page's; "This time" asks Google until the page closes.
+
+### A place's whole page
+
+`place-type` (React: `placeType`) names the post type of a place's page, by its manifest's id or `30078:` address, e.g. a venue's.
+The card then shows that page as the post type lays it out: its facts, wiki versions, photos, reviews with their numbers and events, each with its "Add".
+A place without a wiki page is drawn the same way from OpenStreetMap and the source's item, its lists by the place's ids (`osm:…`, `gplace:…`), with a button to create the page.
+The card keeps its links, Google's card and Google's id; until the page is there, or when there is none to draw, it shows its own facts and, with `reviews`, the posts.
+
+```ts
+import '@stufftr/map/web'; // or @stufftr/map/react
+import '@stufftr/plugin-venue/components'; // <str-place-detail>, loads when a place opens
+import '@stufftr/plugin-venue/stub'; // and the fields its post type and reviews use
+import '@stufftr/web/components';
+import '@stufftr/wiki/components';
+
+map.placeType = '30078:<pubkey>:stufftr:venue-entity-v1';
+```
+
+`<str-place-detail>` works without a map too: `.place` (a venue field's value, `venueOf(item)`) with `.facts` (`category`, `website`, `phone`, `hours`), `.ids` (one of them OpenStreetMap's) or `address` (its wiki page); `post-type`, `.relays`, `.messages`.
+It fires `str-place-detail-ready` (`{ drawn, page }`); part: `button`.
+Without a UI: `placePage(venue, { manifest, facts, relays })` of `@stufftr/plugin-venue` gives the page's address or the draft, an unsigned event.
 
 ## `@stufftr/map/react`: React
 
@@ -162,11 +183,12 @@ const sources = [listSource({ id: 'coffee', url: '/api/venues/coffee' })]; // ou
 />;
 ```
 
-Props as the element's, with `onSelect`, `onBoundsChange`, `onPoint`, `onReview` and `onWiki` (giving the last two shows their buttons), `renderDetail` (your own card, or `null`), `showSearch`, `showLocate`, `showSources`, `scrollWheelZoom`.
+Props as the element's, with `onSelect`, `onBoundsChange`, `onPoint`, `onReview` and `onWiki` (giving the last two shows their buttons), `placeType`, `renderDetail` (your own card, or `null`), `showSearch`, `showLocate`, `showSources`, `scrollWheelZoom`.
 `useMapStore(options)` and `useMapState(store)` share the state with the rest of your page (`<StrMap store={store} />`).
 Next.js needs no `dynamic(…, { ssr: false })`: the server renders an empty box.
 
 ## On dashboards
 
-`import '@stufftr/map/components'` registers `str-map` (`StrMap`): a list's inputs (`postType`, `authors`, `kinds`, `tags`, `manifests`, `links`, `relays`), `posts`, `postsLabel`, `osm` (Overpass filters), `osmLabel`, `center`, `zoom`, `reviews`, `wiki`, `hideSearch`, `hideSources`.
+`import '@stufftr/map/components'` registers `str-map` (`StrMap`): a list's inputs (`postType`, `authors`, `kinds`, `tags`, `manifests`, `links`, `relays`), `posts`, `postsLabel`, `osm` (Overpass filters), `osmLabel`, `center`, `zoom`, `reviews`, `wiki`, `placeType`, `hideSearch`, `hideSources`.
+`import '@stufftr/plugin-venue/components'` registers `str-place-detail` (`StrPlaceDetail`: `ids`, `address`, `postType`, `relays`), e.g. beside the map with its `links`.
 Its outputs let the page follow it: `geohashes` (the area in view) as a feed's `tags: { "g": … }`, `links` (the open place's ids) as its `links`.

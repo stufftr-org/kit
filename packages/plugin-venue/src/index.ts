@@ -60,6 +60,13 @@ export {
   venueToEntityData,
 } from './wikiEntity';
 export {
+  type PlaceFacts,
+  type PlacePage,
+  type PlacePageOptions,
+  placePage,
+  venueFromIds,
+} from './placeDetail';
+export {
   findVenueEntity,
   findVenueEntityByName,
   planVenueEntity,

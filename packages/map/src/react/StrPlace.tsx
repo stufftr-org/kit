@@ -2,9 +2,9 @@
 
 import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { fitGoogleCard } from '../browser/googleCard';
-import { mountPlaceReviews } from '../browser/placeReviews';
+import { mountPlaceMore, type PlaceMoreOptions, placeMoreKey } from '../browser/placeMore';
 import { onMapConfigChange } from '../mapConfig';
-import { type MapItem, placeIds } from '../mapItem';
+import type { MapItem } from '../mapItem';
 import { DEFAULT_MAP_MESSAGES, type MapMessages } from '../mapMessages';
 import { type PlaceDetails, placeDetails } from '../placeDetails';
 import { Icon } from './icon';
@@ -13,6 +13,8 @@ export interface StrPlaceProps {
   item: MapItem;
   /** Its wiki page's address, `null` when it has none; unset: not looked for */
   page?: string | null;
+  /** The post type of a place's page (its manifest's id or address): shows the whole page */
+  placeType?: string;
   relays?: readonly string[];
   messages?: Partial<MapMessages>;
   /** Shows Close */
@@ -27,39 +29,73 @@ export interface StrPlaceProps {
   reviews?: ReactNode;
 }
 
-function Reviews({
-  item,
-  relays,
-  title,
-}: {
-  item: MapItem;
-  relays?: readonly string[];
-  title: string;
-}) {
+/** Draws the place's page or the posts about it into `holder`; says which it is */
+function usePlaceMore(item: MapItem, options: PlaceMoreOptions) {
   const holder = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
-  const ids = placeIds(item).join();
-  const latest = useRef({ item, relays });
-  latest.current = { item, relays };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: asks again for another place only, not for the same one with more data
+  const [shows, setShows] = useState<'page' | 'posts'>();
+  const key = placeMoreKey(item, options);
+  const latest = useRef({ item, options });
+  latest.current = { item, options };
   useEffect(() => {
+    setShows(undefined);
+    if (!key) return;
     const container = document.createElement('div');
     let gone = false;
     holder.current?.replaceChildren(container);
-    setShown(false);
-    void mountPlaceReviews(container, latest.current.item, latest.current.relays).then((has) => {
-      if (!gone) setShown(has);
+    void mountPlaceMore(container, latest.current.item, latest.current.options).then((found) => {
+      if (!gone) setShows(found);
     });
     return () => {
       gone = true;
       container.remove();
     };
-  }, [ids]);
+  }, [key]);
+  return { holder, shows };
+}
+
+function Facts({
+  item,
+  details,
+  text,
+}: {
+  item: MapItem;
+  details: PlaceDetails;
+  text: MapMessages;
+}) {
   return (
-    <section>
-      {shown && <h3>{title}</h3>}
-      <div ref={holder} />
-    </section>
+    <>
+      {details.photo && (
+        <img src={details.photo} alt={item.name} loading="lazy" referrerPolicy="no-referrer" />
+      )}
+      {details.summary && <p className="muted">{details.summary}</p>}
+      {item.address && <p>{item.address}</p>}
+      {item.description && <p>{item.description}</p>}
+      {details.hours && (
+        <p>
+          {text.hours}: {details.hours}
+        </p>
+      )}
+      {details.googleOnly && <p className="str-message str-info">{text.googleOnly}</p>}
+    </>
+  );
+}
+
+function Links({ details }: { details: PlaceDetails }) {
+  return (
+    <div className="links">
+      {details.links.map(({ id, label, href }) => (
+        <a
+          key={id}
+          className="str-chip"
+          data-link={id}
+          href={href}
+          target={id === 'phone' ? undefined : '_blank'}
+          rel="noopener noreferrer"
+        >
+          {label}
+        </a>
+      ))}
+    </div>
   );
 }
 
@@ -86,16 +122,20 @@ function GoogleCard({ details, text }: { details: PlaceDetails; text: MapMessage
 
 /** A place's card: what is known of it, its links and ids, its wiki page and the posts about it */
 export function StrPlace(props: StrPlaceProps) {
-  const { item, page, relays, messages, onClose, onReview, onWiki, actions, reviews } = props;
+  const { item, page, placeType, relays, messages, onClose, onReview, onWiki, actions, reviews } =
+    props;
   const m = useMemo(() => ({ ...DEFAULT_MAP_MESSAGES, ...messages }), [messages]);
   // Google's card appears when the user enters a key
   const [, redraw] = useReducer((count: number) => count + 1, 0);
   useEffect(() => onMapConfigChange(redraw), []);
   const details = placeDetails(item, m);
+  const more = usePlaceMore(item, { placeType, relays, reviews: reviews === undefined });
+  // The page has the facts and buttons itself
+  const paged = more.shows === 'page';
   return (
     <article className="str-place">
       <header>
-        <h2>{item.name}</h2>
+        {paged ? <Links details={details} /> : <h2>{item.name}</h2>}
         {onClose && (
           <button
             type="button"
@@ -108,32 +148,8 @@ export function StrPlace(props: StrPlaceProps) {
           </button>
         )}
       </header>
-      {details.photo && (
-        <img src={details.photo} alt={item.name} loading="lazy" referrerPolicy="no-referrer" />
-      )}
-      {details.summary && <p className="muted">{details.summary}</p>}
-      {item.address && <p>{item.address}</p>}
-      {item.description && <p>{item.description}</p>}
-      {details.hours && (
-        <p>
-          {m.hours}: {details.hours}
-        </p>
-      )}
-      {details.googleOnly && <p className="str-message str-info">{m.googleOnly}</p>}
-      <div className="links">
-        {details.links.map(({ id, label, href }) => (
-          <a
-            key={id}
-            className="str-chip"
-            data-link={id}
-            href={href}
-            target={id === 'phone' ? undefined : '_blank'}
-            rel="noopener noreferrer"
-          >
-            {label}
-          </a>
-        ))}
-      </div>
+      {!paged && <Facts item={item} details={details} text={m} />}
+      {!paged && <Links details={details} />}
       {details.googleId && (
         <p className="muted">
           {m.googlePlaceId}: <code>{details.googleId}</code>
@@ -141,7 +157,7 @@ export function StrPlace(props: StrPlaceProps) {
       )}
       <GoogleCard key={item.id} details={details} text={m} />
       <div className="links">
-        {onReview && (
+        {onReview && !paged && (
           <button
             type="button"
             className="str-button str-filled str-small"
@@ -150,14 +166,16 @@ export function StrPlace(props: StrPlaceProps) {
             {m.addReview}
           </button>
         )}
-        {onWiki && page !== undefined && (
+        {onWiki && !paged && page !== undefined && (
           <button type="button" className="str-button str-small" onClick={() => onWiki(item, page)}>
             {page ? m.wikiPage : m.addWikiPage}
           </button>
         )}
         {actions}
       </div>
-      {reviews === undefined ? <Reviews item={item} relays={relays} title={m.reviews} /> : reviews}
+      {more.shows === 'posts' && <h3>{m.reviews}</h3>}
+      <div ref={more.holder} />
+      {reviews}
     </article>
   );
 }
