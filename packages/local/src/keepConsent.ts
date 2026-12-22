@@ -403,19 +403,26 @@ export async function readKeptValue(requested: string, key: string): Promise<Kee
  * where it went. A target with no keeper here is its fallback (`availableKeepTarget`). An
  * explicit target (`Keeper.explicit`) is written only with `explicit` (the user's own action);
  * otherwise it stays on this device. The settings all the user's apps share (`Keeper.shared`) are
- * never written here, not even with `explicit`: only `shareKept` writes there
+ * never written here, not even with `explicit`: only `shareKept` writes there. `quiet` (a page
+ * going away) asks nothing: a value the user hasn't placed yet stays on this device
  */
 export async function writeKeptValue(
   requested: string,
   key: string,
   value: unknown,
-  options: { label?: string; explicit?: boolean } = {}
+  options: { label?: string; explicit?: boolean; quiet?: boolean } = {}
 ): Promise<KeepResult<string>> {
   const target = availableKeepTarget(requested);
   const keeper = keeperOf(target);
   const automatic = keeper?.explicit === true && options.explicit !== true;
   const local = !keeper || keeper.shared === true || automatic;
-  const place = local ? DEVICE_KEEPER : await keepPlace(target, key, options);
+  // `quiet` asks nothing: a value the user hasn't placed yet stays on this device
+  const quietly = () => knownKeepPlace(target, key) ?? DEVICE_KEEPER;
+  const place = local
+    ? DEVICE_KEEPER
+    : options.quiet
+      ? quietly()
+      : await keepPlace(target, key, options);
   const written = await writeKept(place, key, value);
   return written.success ? ok(place) : written;
 }

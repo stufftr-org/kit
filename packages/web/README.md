@@ -53,11 +53,12 @@ document.body.append(el);
   - a loop of state changes that was stopped.
 
 - **Kept state** (`persist`, #713): with `persist` (a target by JSON Pointer, e.g. `mergePersist`'s) and `keepPage` (`{ key, name? }`: the manifest's address or id, and its name for the user), the root state at those pointers is read back and kept (`keepState` of `@stufftr/render`) through `@stufftr/local`'s keepers and the user's choices (`keepPlaces`, `readKeptValue`, `writeKeptValue`): at the first change that would leave this device the user is asked once about all the page's values, in a `<str-keep-prompt>` added to the page when there is none, naming each `messages.keptValue(page, pointer)`.
+  A value that couldn't be kept (this device's storage full, a value too long for a group space) is said above the page until it is kept again, with why: "Couldn’t save … : it will be gone when you close the page (…)" (`messages.unsaved`, part `warning`, #705).
 
 Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `registryLookup`, the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`), `post` and `output` (from `loadForRender`), `publishing` (`PublishSettings`: `PublishRequest` without the post, its values and `output`), `publisher` (default `publishPost`), `persist`, `keepPage`.
 `runtime` is the root scope's `createRuntime` result; `scopeRuntime(key)` is a post's or dashboard's.
 Event: `str-state-change` with `{ changes, state, scope }` after a scope's state changed (`scope`: the tree key of a post or dashboard, `''` for the root).
-Parts: `container`, `error`, `button`, `primary`.
+Parts: `container`, `error`, `warning`, `button`, `primary`.
 
 ### `<str-post-form>`
 

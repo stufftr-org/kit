@@ -11,6 +11,7 @@
  * (`nostr`, `REFUSED_PERSIST_TARGETS`): neither the manifest's nor the app's `persist` reaches it.
  */
 
+import { asError } from '@stufftr/core/helpers/result';
 import { persistProblem, REFUSED_PERSIST_TARGETS } from '@stufftr/manifest/envelopePersist';
 import { HOST_PATH, type HostState, type RenderRuntime, type StateChange } from './runtime';
 
@@ -18,8 +19,18 @@ import { HOST_PATH, type HostState, type RenderRuntime, type StateChange } from 
 export interface PersistKeeping {
   /** The value kept; `data` undefined when nothing is */
   read: (target: string, key: string) => Promise<{ success: boolean; data?: unknown }>;
-  /** Keeps `value`; `label` names it for the user when they are asked */
-  write: (target: string, key: string, value: unknown, label: string) => Promise<unknown>;
+  /**
+   * Keeps `value`; `label` names it for the user when they are asked. `quiet` (the page is going
+   * away): nothing is asked, a value the user hasn't placed yet stays on this device. Resolves to
+   * a `Result` (`{ success: false, error }`: it wasn't kept) or rejects
+   */
+  write: (
+    target: string,
+    key: string,
+    value: unknown,
+    label: string,
+    options?: { quiet?: boolean }
+  ) => Promise<unknown>;
   /**
    * Before writing `values`: the user's say about the page's values (`all`), asked once per page
    * (#713): the keeping layer asks about every value of `all` not asked yet when one of `values`
@@ -45,6 +56,11 @@ export interface KeepStateOptions {
   label?: (pointer: string) => string;
   /** How long the state stays unchanged before it is written (ms) */
   delayMs?: number;
+  /**
+   * A value couldn't be kept (`error`: why; it is gone when the page closes), told once until it
+   * is kept again, then without `error`
+   */
+  onUnsaved?: (entry: KeptEntry, error?: Error) => void;
 }
 
 /** How long a persisted value stays unchanged before it is written (ms) */
@@ -126,21 +142,51 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
       : { target, key: persistKey(page, pointer), label: label(pointer) };
   };
 
-  const flush = (): void => {
+  /** The keys whose last write failed: told once, until one is kept again */
+  const unsaved = new Set<string>();
+  /** The write running per key: the next waits for it, so the newest value is written last */
+  const writing = new Map<string, Promise<void>>();
+  const writeOne = (entry: KeptEntry, pointer: string, quiet: boolean): void => {
+    const run = async (): Promise<void> => {
+      // The value as it stands now, not when the write was asked for (#705)
+      const value = runtime.store.get(pointer);
+      const result = await keeping
+        .write(entry.target, entry.key, value, entry.label, quiet ? { quiet } : undefined)
+        .then(
+          (written) => written as { success?: boolean; error?: unknown } | undefined,
+          (error: unknown) => ({ success: false, error })
+        );
+      if (result?.success === false) {
+        if (unsaved.has(entry.key)) return;
+        unsaved.add(entry.key);
+        options.onUnsaved?.(entry, asError(result.error ?? 'Not kept'));
+      } else if (unsaved.delete(entry.key)) {
+        options.onUnsaved?.(entry);
+      }
+    };
+    // Started at once when none is running (a page going away writes before it's gone)
+    const running = writing.get(entry.key);
+    const next = running ? running.then(run, run) : run();
+    writing.set(entry.key, next);
+    void next.finally(() => {
+      if (writing.get(entry.key) === next) writing.delete(entry.key);
+    });
+  };
+
+  /** Writes what changed; `quiet` when the page goes away: nothing is asked then */
+  const flush = (quiet = false): void => {
     clearTimeout(timer);
     timer = undefined;
     const writes = [...waiting].flatMap((pointer) => {
       const entry = entryOf(pointer);
-      return entry ? [{ entry, value: runtime.store.get(pointer) }] : [];
+      return entry ? [{ entry, pointer }] : [];
     });
     waiting.clear();
     if (writes.length === 0) return;
     const write = () => {
-      for (const { entry, value } of writes) {
-        void keeping.write(entry.target, entry.key, value, entry.label).catch(() => {});
-      }
+      for (const { entry, pointer } of writes) writeOne(entry, pointer, quiet);
     };
-    if (!keeping.agree) {
+    if (!keeping.agree || quiet) {
       write();
       return;
     }
@@ -163,7 +209,7 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
     }
     if (waiting.size === 0) return;
     clearTimeout(timer);
-    timer = setTimeout(flush, delayMs);
+    timer = setTimeout(() => flush(), delayMs);
   });
 
   for (const pointer of pointers) {
@@ -184,6 +230,7 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
 
   return () => {
     stop();
-    flush();
+    // Leaving the page asks nothing (#705): what the user hasn't placed yet stays on this device
+    flush(true);
   };
 }

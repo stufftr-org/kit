@@ -4,7 +4,7 @@
  * Without storage (private mode, a server) they last for the page. Works without a browser.
  */
 
-import { ok } from '@stufftr/core/helpers/result';
+import { asError, fail, ok } from '@stufftr/core/helpers/result';
 import { moveLegacyKeys } from '@stufftr/signer';
 import type { SettingsStore, SettingValue } from './settings';
 
@@ -28,6 +28,14 @@ function storedNames(storage: KeepStorage): string[] {
     );
   }
   return Object.keys(storage);
+}
+
+/** Why the storage refused a value, for the user */
+function storageProblem(error: unknown): Error {
+  const name = (error as { name?: unknown } | null)?.name;
+  return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED'
+    ? new Error('This device’s storage for the page is full')
+    : asError(error);
 }
 
 /**
@@ -61,6 +69,8 @@ export function localStorageSettings(
     }
   };
   const read = (name: string): SettingValue | undefined => {
+    // A value the storage refused: this page's, newer than what's stored
+    if (memory.has(name)) return memory.get(name);
     const text = raw(name);
     if (text === undefined) return memory.get(name);
     return text === null ? undefined : (JSON.parse(text) as SettingValue);
@@ -91,15 +101,19 @@ export function localStorageSettings(
       return all;
     },
     set: async (name, value) => {
+      // Kept in memory for this page when the storage refuses it (full, none), and said so (#705)
+      let refused: Error | undefined;
       try {
         const from = store();
-        if (!from) throw new Error('No storage');
+        if (!from) throw new Error('This browser keeps no storage for this page');
         from.setItem(prefix + name, JSON.stringify(value));
-      } catch {
+        memory.delete(name);
+      } catch (error) {
         memory.set(name, value);
+        refused = storageProblem(error);
       }
       changed();
-      return ok(undefined);
+      return refused ? fail(refused) : ok(undefined);
     },
     remove: async (name) => {
       try {

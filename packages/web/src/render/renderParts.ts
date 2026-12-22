@@ -12,6 +12,14 @@ export const issuesPart = (issues: readonly string[]): TemplateResult | typeof n
       </div>`
     : nothing;
 
+/** The kept values that couldn't be saved (#705): a warning each, until it is saved again */
+export const unsavedPart = (unsaved: readonly string[]): TemplateResult | typeof nothing =>
+  unsaved.length > 0
+    ? html`<div class="unsaved" role="status">
+        ${unsaved.map((text) => html`<p class="str-message str-warning" part="warning">${text}</p>`)}
+      </div>`
+    : nothing;
+
 /** The dialog asking to confirm an action; `answer` gets whether the user did */
 export const confirmPart = (
   confirmation: Confirmation,

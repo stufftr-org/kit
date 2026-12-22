@@ -156,4 +156,28 @@ describe('community (#713)', () => {
     expect(asked[0]).not.toHaveProperty('group');
     expect(values.get('genres#/genre')).toBe('bebop');
   });
+
+  it('tells the reader when a value is too long for the group space (#705)', async () => {
+    const rows = new Map<string, Map<string, SignedEvent>>();
+    const store = groupStore({ name: 'group-long', keys, open: memoryRows(rows) });
+    stops.push(addSpace({ id: 'group-long', name: 'Jazz club', store, keys }), store.stop);
+    prompt('target');
+    const el = await render((el) => {
+      el.host = { space: { id: 'group-long', name: 'Jazz club' } };
+      el.persist = { '/genre': 'community' };
+      el.keepPage = { key: 'genres', name: 'Genres' };
+    });
+    // Over the 65,535 bytes an event in a group space may hold
+    el.runtime?.set('/genre', 'x'.repeat(70_000));
+    await vi.waitFor(
+      () => {
+        const warning = el.shadowRoot?.querySelector('.unsaved p')?.textContent ?? '';
+        expect(warning).toContain(
+          'Couldn’t save Genres: genre: it will be gone when you close the page'
+        );
+        expect(warning).toContain('too long for a private space');
+      },
+      { timeout: 3000 }
+    );
+  });
 });

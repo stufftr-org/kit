@@ -136,7 +136,7 @@ The synced side is any store (`/evolustr`: an Evolu database through evolustr).
   `DEFAULT_SYNC_PARTS` is drafts only.
   `syncRules(parts, choices, localOnly?)` gives the item and setting rules from the parts on (without the settings kept on this device); `partList(parts, choices)`, `isPartOn`, `secretLabel(parts, name)` (a secret's label, also for one named like a secret).
 - `SettingsStore` (`get`, `all`, `set`, `remove`, `subscribe`), `memorySettings()`, and `splitSettings(local, synced, syncs)`: settings the app names (`syncs(name)`) go to the synced store, the others stay local.
-- `localStorageSettings(prefix = 'stufftr:setting:', storage?)`: a `SettingsStore` in this browser's `localStorage` (or `storage`, a `KeepStorage`), each value as JSON; without storage the values last for the page; works without a browser.
+- `localStorageSettings(prefix = 'stufftr:setting:', storage?)`: a `SettingsStore` in this browser's `localStorage` (or `storage`, a `KeepStorage`), each value as JSON; without storage, or when it refuses a value (full: "This device’s storage for the page is full"), the value lasts for the page and `set` fails with why, so a caller can tell the user (#705); works without a browser.
   `moveLocalSettings(from, to, move)` moves the settings `move` names from one prefix to another, once.
   A Nostr secret key never syncs: `set` fails for a value holding `nsec1…` or `ncryptsec1…` (`isSafeSetting`; the signer keeps it).
   Settings named like a key, token or password (`looksSecret`) sync, encrypted, and count as secrets.
@@ -174,7 +174,7 @@ registerKeeper('my-server', {
   Today the theme editor's `theme` and `x-stufftr-theme` (`registerThemeSettings(messages?)`, called when `/web/keep` loads; an app sharing a theme with its own UI calls it once; descriptions in `DEFAULT_THEME_KEEP_MESSAGES`).
   `shareKept` refuses any other key, and `/browser`'s Nostr keeper does too (it checks `isSharedSetting`).
 - A target with no keeper here falls back (`availableKeepTarget(target)`, the table `KEEP_FALLBACKS`): `community` (the page runs where there's no community) and `community:<id>` (that space isn't open here) to `private` when it has a keeper (`startEvolustrSync()`'s, on this device until sync is active), then to this device; any other target to this device.
-  `writeKeptValue`, `readKeptValue`, `keepPlace` and `knownKeepPlace` resolve it first, so the user is asked about where the value really goes.
+  `writeKeptValue` (`{ label?, explicit?, quiet? }`; `quiet`, a page going away, asks nothing: a value not placed yet stays on this device), `readKeptValue`, `keepPlace` and `knownKeepPlace` resolve it first, so the user is asked about where the value really goes.
 - `registerKeeper(target, keeper)` replaces the target's keeper and returns the function that takes it out; `keeperOf`, `keeperTargets`, `onKeepersChange(listener)`.
 
 ### The user's say (`keepConsent`)

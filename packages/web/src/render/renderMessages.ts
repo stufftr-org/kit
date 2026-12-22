@@ -36,6 +36,8 @@ export interface RenderMessages {
   filesElsewhere: string;
   /** A kept value (`persist`), when the user is asked where it goes: the page's name and pointer */
   keptValue: (page: string, pointer: string) => string;
+  /** A kept value couldn't be saved (#705): `label` names it, `reason` says why */
+  unsaved: (label: string, reason: string) => string;
 }
 
 export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
@@ -58,4 +60,6 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   filesElsewhere:
     'Photos of this draft are on another device: publish it there, or remove those photos to publish it here.',
   keptValue: (page, pointer) => `${page}: ${pointer.slice(1).split('/').join(' › ')}`,
+  unsaved: (label, reason) =>
+    `Couldn’t save ${label}: it will be gone when you close the page (${reason})`,
 };
