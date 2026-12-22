@@ -110,6 +110,7 @@ Posts from before labels existed (`a` tag only) don't show up in such a list.
 
 A post type can also be placed inline in a dashboard: a `StrPost` element with its children (#701).
 Elsewhere it is named `<dashboard address>#<element id>` (`postType` of a `StrPost` or a feed, e.g. `30078:<pubkey>:stufftr:prague-gigs#addGig`): the dashboard is loaded with its parents, and the element's subtree, with the `fields` it takes and the `rules`, is the post type.
+The element's `title` prop names it (its `metadata.name`, else the element id).
 An id that isn't there or isn't a `StrPost` is an issue (`part-not-found`, `part-not-a-post`).
 Posts made with it, there or in the published dashboard itself, carry the dashboard's plain `a` tag and the label `["l", "<element id>", "stufftr.part"]` ([NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#which-manifest-an-event-was-made-with)); their manifest label is `<dashboard id>#<element id>`.
 

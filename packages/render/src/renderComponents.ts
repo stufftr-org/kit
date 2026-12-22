@@ -44,6 +44,8 @@ registerComponent({
     {
       postType,
       address: { type: 'string', description: 'One post by its address, shown in view mode' },
+      // A post type placed inline in a dashboard: its name (`postTypePart`, #691)
+      title: text,
       thread: flag,
       // In view mode, leave out fields without a value (default true; Q13 on #698)
       hideEmpty: { ...flag, default: true },

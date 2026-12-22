@@ -2,6 +2,8 @@ import type { Envelope } from '@stufftr/manifest/envelope';
 import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { describe, expect, it } from 'vitest';
 import { loadManifestAt } from './byAddress';
+import { checkManifest } from './checkManifest';
+import './renderComponents';
 import { inlinePostTypes, partAsManifest, postTypePart, withPartPublished } from './postTypePart';
 
 const address = `30078:${'b'.repeat(64)}:stufftr:prague-gigs`;
@@ -70,5 +72,11 @@ describe('publishing an inline post type as its own manifest (#701)', () => {
     expect(spec.elements.addGig).toMatchObject({ props: { postType: at }, children: [] });
     expect(after.fields?.map((f) => f.id)).toEqual(['other']);
     expect(inlinePostTypes(after)).toEqual([]);
+  });
+
+  it('names itself with title, which StrPost’s contract takes (#691)', async () => {
+    const checked = await checkManifest(dashboard);
+    const title = checked.issues.filter((issue) => issue.path.includes('addGig'));
+    expect(title.filter((issue) => `${issue.detail}`.includes('title'))).toEqual([]);
   });
 });
