@@ -16,6 +16,8 @@ import { drawingRender, postsAround, postValuesOf } from './postsAround';
 export interface JsonPost extends HTMLElement {
   _asJson: boolean;
   _jsonText?: string;
+  /** The values as typing left them: changed since (from outside, e.g. Migrate), the text follows */
+  _jsonValues?: string;
   _jsonProblem?: string;
   _m: {
     jsonHint: string;
@@ -36,10 +38,13 @@ export function toggleJson(post: JsonPost): void {
   post._jsonProblem = undefined;
 }
 
-/** The text: as typed, else the form's values */
+/** The text: as typed while the values are as typing left them, else the form's values */
 const textOf = (post: JsonPost): string => {
-  if (post._jsonText !== undefined) return post._jsonText;
   const values = postValuesOf(drawingRender(post));
+  if (post._jsonText !== undefined && JSON.stringify(values) === post._jsonValues)
+    return post._jsonText;
+  post._jsonText = undefined;
+  post._jsonProblem = undefined;
   const codec = codecOf(post);
   return JSON.stringify(codec ? codec.toJson(values) : values, null, 2);
 };
@@ -57,7 +62,9 @@ function typed(post: JsonPost, text: string): void {
     const made = codecOf(post)?.fromJson(json) ?? { success: true, data: { ...json } };
     post._jsonProblem = made.success ? undefined : post._m.jsonRefused(made.error);
     if (made.success) drawingRender(post)?.runtime?.set('/post', made.data);
+    post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
   } catch (error) {
+    post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
     post._jsonProblem = post._m.notJson(error instanceof Error ? error.message : String(error));
   }
   post.requestUpdate();
@@ -75,6 +82,8 @@ const fieldErrors = (post: JsonPost): string[] => {
 };
 
 export function renderPostJson(post: JsonPost): TemplateResult {
+  // First: values changed from outside drop the typed text and its problem
+  const text = textOf(post);
   const problem = post._jsonProblem;
   const errors = problem ? [] : fieldErrors(post);
   return html`<div class="post-json" part="json">
@@ -84,7 +93,7 @@ export function renderPostJson(post: JsonPost): TemplateResult {
       part="input"
       rows="12"
       spellcheck="false"
-      .value=${textOf(post)}
+      .value=${text}
       @input=${(e: Event) => typed(post, (e.target as HTMLTextAreaElement).value)}
     ></textarea>
     ${problem ? html`<span class="str-message str-error" part="error" role="alert">${problem}</span>` : nothing}

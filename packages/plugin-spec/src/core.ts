@@ -73,21 +73,41 @@ export const fieldManifest = (
   return { manifest, problems: [] };
 };
 
-let last: { key: string; catalog: object; found: Promise<LoadedRender> } | undefined;
+/** How many checked manifests are kept: a page's spec fields each keep theirs */
+const KEPT = 8;
+
+// Module state: the checks kept (newest last), for the registered components they ran with
+let kept = new Map<string, Promise<LoadedRender>>();
+let keptFor: object | undefined;
 
 /**
  * The manifest loaded and checked (`checkManifest`, parents by address: the app's, else relays'),
- * the last one kept while the registered components stay: the field's input and its check ask for
- * the same one
+ * the last few kept while the registered components stay: the field's input and its check ask for
+ * the same one, and spec fields on one page don't push each other out. A check that failed isn't
+ * kept: the next one asks again (#705)
  */
 export function checkedSpec(manifest: Envelope): Promise<LoadedRender> {
   const key = JSON.stringify(manifest);
   const catalog = registeredCatalog();
-  if (last?.key !== key || last.catalog !== catalog) {
-    const found = checkManifest(manifest, { resolve: (ref) => fetchManifestAt(ref) });
-    last = { key, catalog, found };
+  if (keptFor !== catalog) {
+    kept = new Map();
+    keptFor = catalog;
   }
-  return last.found;
+  const known = kept.get(key);
+  if (known) {
+    // Used again: the newest
+    kept.delete(key);
+    kept.set(key, known);
+    return known;
+  }
+  const found = checkManifest(manifest, { resolve: (ref) => fetchManifestAt(ref) });
+  const own = kept;
+  own.set(key, found);
+  found.catch(() => {
+    if (own.get(key) === found) own.delete(key);
+  });
+  while (own.size > KEPT) own.delete(own.keys().next().value as string);
+  return found;
 }
 
 /** The check's issues as texts: fatal ones block, the rest are warnings */

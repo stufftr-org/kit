@@ -24,25 +24,14 @@ import {
   type RenderMode,
 } from '@stufftr/render/components';
 import { ruleCheck } from '@stufftr/render/post';
-import {
-  fieldPath,
-  type Placed,
-  type ResolvedElement,
-  resolveElement,
-} from '@stufftr/render/resolve';
+import { type Placed, resolveElement } from '@stufftr/render/resolve';
 import {
   type Confirmation,
   createRuntime,
   type HostState,
   type RenderRuntime,
 } from '@stufftr/render/runtime';
-import {
-  MAX_SPEC_DEPTH,
-  postFieldIds,
-  postState,
-  postValues,
-  startValue,
-} from '@stufftr/render/scopes';
+import { MAX_SPEC_DEPTH, postValues } from '@stufftr/render/scopes';
 import type {
   ActionHandler,
   ComputedFunction,
@@ -70,6 +59,7 @@ import { renderStyles } from './renderStyles';
 import './fieldFrame';
 import { defaultLookup } from './lookup';
 import type { Drawn, StateChangeDetail, Walk } from './renderTypes';
+import { childNodes, innerWalk, readyTag } from './renderWalk';
 
 @customElement('str-render')
 export class StrRender extends StrElement {
@@ -349,7 +339,7 @@ export class StrRender extends StrElement {
         field,
       }
     );
-    const tag = resolved && this._readyTag(component);
+    const tag = resolved && readyTag(this, component);
     if (!resolved || !tag) return undefined;
     const key = `${parent}/${placed.key}`;
     walk.seen.add(key);
@@ -370,8 +360,8 @@ export class StrRender extends StrElement {
     const root = field && runtime === this._runtime;
     setElementProperties(element, drawn, resolved, this._context(runtime, root, placed.id));
     // A field's children are its own (a group draws its rows)
-    const inner = component.field ? undefined : this._inner(walk, component, placed, key);
-    this._place(element, inner ? this._children(inner, resolved, key) : []);
+    const inner = component.field ? undefined : innerWalk(this, walk, component, placed, key);
+    this._place(element, inner ? childNodes(this, inner, resolved, key) : []);
     return element;
   }
 
@@ -395,57 +385,6 @@ export class StrRender extends StrElement {
     if (!component) walk.issues.push(this._m.unknownType(type));
     // A feed or an agenda has no part in composing a post
     return component?.viewOnly && this._mode === 'compose' ? undefined : component;
-  }
-
-  /** The walk inside an element: in a new state scope when it is a post or a dashboard */
-  _inner(walk: Walk, component: RenderComponent, placed: Placed, key: string): Walk {
-    const ancestors = [...walk.ancestors, placed.id];
-    if (!component.scope) return { ...walk, ancestors };
-    const fields =
-      component.scope === 'post' ? postFieldIds(walk.spec, placed.id, this._lookup) : [];
-    const isRoot = walk.ancestors.length === 0;
-    const compose = this._mode === 'compose';
-    let runtime = isRoot ? walk.runtime : this._scopes.get(key);
-    if (!runtime) {
-      const start = component.scope === 'post' ? postState(fields, walk.spec, compose) : {};
-      runtime = this._createRuntime(start, () => key);
-      this._scopes.set(key, runtime);
-      this._listen(runtime, key);
-    }
-    // The root's runtime is the post's scope: its fields start the same way
-    for (const id of fields) {
-      if (runtime.store.get(fieldPath(id)) === undefined)
-        runtime.store.set(fieldPath(id), startValue(walk.spec, id, compose));
-    }
-    return { ...walk, runtime, post: component.scope === 'post', ancestors };
-  }
-
-  /** The elements drawn in an element's default slot and named slots */
-  _children(walk: Walk, resolved: ResolvedElement, key: string): Element[] {
-    return [
-      ...resolved.children.map((child) => ({ child, path: key, slot: '' })),
-      ...Object.entries(resolved.slots).flatMap(([slot, children]) =>
-        children.map((child) => ({ child, path: `${key}#${slot}`, slot }))
-      ),
-    ].flatMap(({ child, path, slot }) => {
-      const node = this._node(walk, child, path);
-      if (!node) return [];
-      if (slot) node.setAttribute('slot', slot);
-      else node.removeAttribute('slot');
-      return [node];
-    });
-  }
-
-  /** The component's tag in this mode once its code is loaded; starts loading it otherwise */
-  _readyTag(component: RenderComponent): string | undefined {
-    const tag = component.tagName(this._mode);
-    if (!tag || customElements.get(tag) || !component.load) return tag;
-    if (!this._loading.has(tag)) {
-      this._loading.add(tag);
-      const redraw = () => this.requestUpdate();
-      void component.load().then(redraw, redraw);
-    }
-    return undefined;
   }
 
   /** The element drawn at `key` before, or a new one when there was none or another tag */

@@ -68,6 +68,13 @@ interface PostAround {
   uploadLater?: boolean;
 }
 
+/**
+ * A plugin's tag name when it is a custom element's (lowercase, with a hyphen): it goes into the
+ * template as markup (`unsafeStatic`), so anything else isn't drawn (#705)
+ */
+const customTag = (tag: string | undefined): string | undefined =>
+  tag && /^[a-z][a-z0-9._]*-[a-z0-9._-]*$/.test(tag) ? tag : undefined;
+
 /** A value as a native input shows it */
 const shown = (value: unknown): string =>
   value === undefined || value === null ? '' : String(value);
@@ -146,7 +153,16 @@ export class StrFieldFrame extends StrElement {
     return !(hasOwnActions(field) && !isEmptyValue(this.value));
   }
 
-  override willUpdate(): void {
+  override willUpdate(changed: Map<string, unknown>): void {
+    // Shown, or another field: what was found for the last one goes, a check on its way too (#705)
+    const field = changed.get('field') as PostField | undefined;
+    const fieldChanged = changed.has('field') && field !== undefined && field.id !== this.field?.id;
+    if ((changed.has('mode') && this.mode === 'view') || fieldChanged) {
+      this._checking++;
+      this._checked = { errors: [], warnings: [] };
+      this._inputErrors = [];
+      this.warnings = [];
+    }
     const posts = this._posts();
     const before = this._at;
     const at = fieldPostOf(this);
@@ -200,8 +216,9 @@ export class StrFieldFrame extends StrElement {
   /** A plugin's element, or a native input for a built-in field */
   _input(field: PostField): TemplateResult {
     const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
-    if (plugin?.inputTagName) {
-      const tag = unsafeStatic(plugin.inputTagName);
+    const inputTag = customTag(plugin?.inputTagName);
+    if (inputTag) {
+      const tag = unsafeStatic(inputTag);
       // Its `str-value-changed` bubbles out of the frame as the field's
       const uploadLater = this._posts().some((post) => post.uploadLater);
       const at = this._at;
@@ -286,7 +303,7 @@ export class StrFieldFrame extends StrElement {
 
   _view(field: PostField): TemplateResult {
     const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
-    const tag = plugin?.viewTagName ?? plugin?.inputTagName;
+    const tag = customTag(plugin?.viewTagName ?? plugin?.inputTagName);
     if (tag) {
       const name = unsafeStatic(tag);
       return staticHtml`<${name} .value=${this.value} .field=${field}></${name}>`;

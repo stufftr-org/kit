@@ -78,6 +78,32 @@ describe("<str-field-frame> a plugin's check (#560)", () => {
     expect(frame.shadowRoot?.querySelector('[part=error]')?.textContent).toBe('Bad value');
     expect(frame.shadowRoot?.querySelector('[part=warning]')?.textContent).toContain('Seen bad');
     expect(sent[sent.length - 1]).toEqual({ errors: ['Bad value'], warnings: ['Seen bad'] });
+    // Shown: what was found goes (#705)
+    frame.mode = 'view';
+    for (let i = 0; i < 3; i++) await frame.updateComplete;
+    expect(frame._issues()).toEqual({ errors: [], warnings: [] });
+    expect(sent[sent.length - 1]).toEqual({ errors: [], warnings: [] });
+  });
+
+  it("forgets another field's issues, and a check still on its way for it (#705)", async () => {
+    let answer: (found: { errors: string[]; warnings: string[] }) => void = () => {};
+    registerField({
+      id: 'slow',
+      type: 'string',
+      check: () => new Promise((resolve) => (answer = resolve)),
+    });
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.field = { id: 'a', type: 'string', uiPlugin: 'slow', mapTo: [] };
+    document.body.append(frame);
+    frame.value = 'x';
+    await frame.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    frame.field = { id: 'b', type: 'string', uiPlugin: '', mapTo: [] };
+    await frame.updateComplete;
+    answer({ errors: ['For a'], warnings: [] });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await frame.updateComplete;
+    expect(frame._issues()).toEqual({ errors: [], warnings: [] });
   });
 });
 
@@ -205,5 +231,17 @@ describe('<str-field-frame> in its post (#691: attached fields, the post type)',
     ) as RecordingInput;
     expect(input.manifest?.fields.map((f) => f.id)).toEqual(['venue', 'lists']);
     expect(input.formData).toMatchObject({ venue: { name: 'Cross Club' } });
+  });
+});
+
+describe('<str-field-frame> a plugin tag that is no custom element (#705)', () => {
+  it('is not put into the markup', async () => {
+    registerField({ id: 'badTag', type: 'string', inputTagName: 'img src=x onerror=alert(1)' });
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.field = { id: 'b', type: 'string', uiPlugin: 'badTag', mapTo: [] };
+    document.body.append(frame);
+    await frame.updateComplete;
+    expect(frame.shadowRoot?.querySelector('img')).toBeNull();
+    expect(frame.shadowRoot?.querySelector('input')).not.toBeNull();
   });
 });
