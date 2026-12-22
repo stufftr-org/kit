@@ -24,33 +24,76 @@ function isLocalIpv4(host: string): boolean {
   );
 }
 
-/** An IPv6 address on this device or its network (loopback, unique local, link-local, mapped) */
+/** An IPv6 address on this device or its network: loopback, unspecified, unique local, link-local,
+ * IPv4-compatible (`::7f00:1`) and IPv4-mapped (`::ffff:7f00:1`) ones of a local IPv4 */
 function isLocalIpv6(host: string): boolean {
   const ip = host.replace(/^\[|\]$/g, '').toLowerCase();
   if (!ip.includes(':')) return false;
-  if (ip === '::' || ip === '::1') return true;
   if (/^f[cd][0-9a-f]{2}:/.test(ip) || /^fe[89ab][0-9a-f]:/.test(ip)) return true;
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  return mapped?.[1] ? isLocalIpv4(mapped[1]) : ip.startsWith('::ffff:');
+  const mapped = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(ip);
+  if (mapped?.[1] && mapped[2]) {
+    const [high, low] = [Number.parseInt(mapped[1], 16), Number.parseInt(mapped[2], 16)];
+    return isLocalIpv4(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`);
+  }
+  // ::, ::1 and the other IPv4-compatible forms all start with ::
+  return ip.startsWith('::');
 }
 
-/** A `wss://` URL's host (an IPv6 one in brackets), without credentials; undefined otherwise */
-function wssHost(url: string): string | undefined {
-  const authority = /^wss:\/\/([^/?#]*)/i.exec(url.trim())?.[1];
-  if (!authority || authority.includes('@')) return undefined;
-  const host = authority.startsWith('[')
-    ? authority.slice(0, authority.indexOf(']') + 1)
-    : authority.replace(/:\d*$/, '');
-  return host && !/[\s\\]/.test(host) ? host.toLowerCase().replace(/\.$/, '') : undefined;
+/** WHATWG URL parsing, as `new WebSocket(url)` does it; core has no DOM lib, every runtime has it */
+type ParsedUrl = {
+  protocol: string;
+  username: string;
+  password: string;
+  hostname: string;
+  port: string;
+  pathname: string;
+};
+const parseUrl = (url: string): ParsedUrl | undefined => {
+  const Url = (globalThis as { URL?: new (url: string) => ParsedUrl }).URL;
+  try {
+    return Url ? new Url(url.trim()) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * A `wss://` URL as the relay is reached (#705): the host as the URL parser writes it (so
+ * `wss://127.1`, `wss://0x7f.1` and `wss://[0::1]` read as the loopback they are), the port only if
+ * not 443, the path without a trailing slash, no query or fragment. Undefined for another scheme,
+ * credentials, or a URL that doesn't parse. Answers and lists of relays are kept by it, so
+ * `wss://relay.example/` and `WSS://RELAY.EXAMPLE:443` are one relay
+ */
+export function canonicalRelayUrl(url: string): string | undefined {
+  const parsed = parseUrl(url);
+  if (!parsed || parsed.protocol !== 'wss:' || parsed.username || parsed.password) return undefined;
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
+  if (!host) return undefined;
+  const path = parsed.pathname.replace(/\/+$/, '');
+  return `wss://${host}${parsed.port ? `:${parsed.port}` : ''}${path}`;
 }
+
+const hostOf = (canonical: string): string =>
+  canonical.slice('wss://'.length).replace(/(:\d+)?(\/.*)?$/, '');
 
 /** Whether a relay URL is a public `wss://` one (see the module's doc) */
 export function isPublicRelayUrl(url: string): boolean {
-  const host = wssHost(url);
-  if (!host || (!host.includes('.') && !host.startsWith('['))) return false;
+  const canonical = canonicalRelayUrl(url);
+  if (!canonical) return false;
+  const host = hostOf(canonical);
+  if (!host.includes('.') && !host.startsWith('[')) return false;
   return !LOCAL_NAMES.test(host) && !isLocalIpv4(host) && !isLocalIpv6(host);
 }
 
-/** The public `wss://` relays of a list from a source that isn't trusted; others left out */
-export const publicRelayUrls = (urls: readonly unknown[]): string[] =>
-  urls.filter((url): url is string => typeof url === 'string' && isPublicRelayUrl(url));
+/**
+ * The public `wss://` relays of a list from a source that isn't trusted, each once in its canonical
+ * form (`canonicalRelayUrl`); others left out
+ */
+export const publicRelayUrls = (urls: readonly unknown[]): string[] => [
+  ...new Set(
+    urls.flatMap((url) => {
+      const canonical = typeof url === 'string' ? canonicalRelayUrl(url) : undefined;
+      return canonical && isPublicRelayUrl(canonical) ? [canonical] : [];
+    })
+  ),
+];

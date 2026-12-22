@@ -11,25 +11,18 @@ export interface ManifestRelaysMessages {
   mode: string;
   allow: string;
   ask: string;
-  /** Above the relays answered on this device */
+  /** Over the relays answered on this device (ticked: read from) */
   answered: string;
-  connect: string;
-  dont: string;
-  /** Forgets an answer: the relay is asked about again */
-  forget: string;
   /** Storage refused the change */
   notSaved: string;
 }
 
 export const DEFAULT_MANIFEST_RELAYS_MESSAGES: ManifestRelaysMessages = {
   heading: 'Relays named by pages',
-  hint: 'A page can name relays to read from. Allow all uses them; Ask reads from your relays and asks you about each one, once.',
+  hint: 'A page can name relays to read from. Allow all uses them; Ask reads from the usual relays and asks you about each one, once.',
   mode: 'Relays named by pages',
   allow: 'Allow all',
   ask: 'Ask',
-  answered: 'Your answers',
-  connect: 'Connect',
-  dont: 'Don’t',
-  forget: 'Ask again',
+  answered: 'Relays you answered (ticked: read from)',
   notSaved: 'This device didn’t save the change',
 };

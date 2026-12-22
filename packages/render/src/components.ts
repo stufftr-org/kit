@@ -6,7 +6,6 @@
  */
 
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
-import { namedRelaysOnDevice } from '@stufftr/local/browser';
 import type { PostField } from '@stufftr/manifest/types';
 import { getDefaultRelays } from '@stufftr/posts';
 
@@ -62,11 +61,18 @@ export interface PropertyContext {
 }
 
 /**
- * Whether a spec's relays are used (`on`: the page's `manifestRelays`, default true) and where
- * relays the reader hasn't answered yet go (`asked`), with the device set to ask
+ * Whether a spec's relays are used (`on`: the page's `manifestRelays`, default true), what the
+ * reader's device does with them (`onDevice`: `@stufftr/local/browser`'s `namedRelaysOnDevice`,
+ * which the browser's renderer passes; without it they are used as named) and where relays the
+ * reader hasn't answered yet go (`asked`)
  */
 export interface ManifestRelaysContext {
   on: boolean;
+  onDevice?: (named: readonly string[]) => {
+    mode: 'allow' | 'ask';
+    connect: readonly string[];
+    ask: readonly string[];
+  };
   asked?: (relays: readonly string[]) => void;
 }
 
@@ -90,17 +96,19 @@ export const typeName = (id: string): string =>
  * drawing it never connects to this device or its network; an app sets others on the element
  */
 /**
- * A spec's `relays` as an element gets them: public `wss://` ones only; none when the page turned
- * them off; with the device set to ask, the reader's own plus those answered Connect, and the
- * unanswered ones reported (`@stufftr/local/browser`'s `namedRelaysOnDevice`)
+ * A spec's `relays` as an element gets them: public `wss://` ones only, each once; none when the
+ * page turned them off; with the device set to ask, the reader's own (`getDefaultRelays`) plus those
+ * answered Connect, or none (its own) until one is, the unanswered ones reported
  */
 function specRelays(value: unknown, ctx: PropertyContext): string[] | undefined {
   if (!Array.isArray(value) || ctx.manifestRelays?.on === false) return undefined;
   const named = publicRelayUrls(value);
-  const { connect, ask } = namedRelaysOnDevice(named);
-  if (ask.length > 0) ctx.manifestRelays?.asked?.(ask);
-  if (ask.length === 0 && connect.length === named.length) return named;
-  return connect.length > 0 ? [...new Set([...getDefaultRelays(), ...connect])] : undefined;
+  const device = ctx.manifestRelays?.onDevice?.(named);
+  if (!device || device.mode === 'allow') return named;
+  if (device.ask.length > 0) ctx.manifestRelays?.asked?.(device.ask);
+  return device.connect.length > 0
+    ? [...new Set([...getDefaultRelays(), ...device.connect])]
+    : undefined;
 }
 
 /** The props of `props` the component takes, as element properties (`relays` filtered) */

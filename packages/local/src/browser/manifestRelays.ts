@@ -11,7 +11,8 @@
  *   is added on every page that names it.
  *
  * Kept in `localStorage`: the mode at `stufftr:manifest-relays` (`ask`, absent for `allow`) and
- * the answers at `stufftr:manifest-relays:answers`. Without storage it is `allow` and nothing is
+ * the answers at `stufftr:manifest-relays:answers`, by the relay's canonical URL
+ * (`canonicalRelayUrl` of core: `wss://relay.example/` and `WSS://RELAY.EXAMPLE:443` are one). Without storage it is `allow` and nothing is
  * remembered. A page turns them off for itself with `manifestRelays: false` (then nothing is asked).
  */
 
@@ -19,6 +20,8 @@
 export type ManifestRelaysMode = 'allow' | 'ask';
 /** A reader's answer for one relay */
 export type RelayAnswer = 'connect' | 'dont';
+
+import { canonicalRelayUrl } from '@stufftr/core/nostr/relays';
 
 const MODE_KEY = 'stufftr:manifest-relays';
 const ANSWERS_KEY = 'stufftr:manifest-relays:answers';
@@ -61,26 +64,46 @@ export function relayAnswers(): Readonly<Record<string, RelayAnswer>> {
     const parsed: unknown = JSON.parse(storage()?.getItem(ANSWERS_KEY) ?? '{}');
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
     return Object.fromEntries(
-      Object.entries(parsed).filter(([, answer]) => answer === 'connect' || answer === 'dont')
+      Object.entries(parsed).flatMap(([url, answer]) => {
+        const canonical = canonicalRelayUrl(url);
+        return canonical && (answer === 'connect' || answer === 'dont')
+          ? [[canonical, answer]]
+          : [];
+      })
     ) as Record<string, RelayAnswer>;
   } catch {
     return {};
   }
 }
 
-/** Answers for one relay; no answer forgets it (it is asked again). False when storage refused it */
-export function setRelayAnswer(url: string, answer?: RelayAnswer): boolean {
+/**
+ * Answers for several relays at once (a page's list), `undefined` forgetting one (it is asked
+ * again). False when storage refused it
+ */
+export function setRelayAnswers(
+  answers: Readonly<Record<string, RelayAnswer | undefined>>
+): boolean {
   const store = storage();
   if (!store) return false;
-  const { [url]: _old, ...rest } = relayAnswers();
+  const next: Record<string, RelayAnswer> = { ...relayAnswers() };
+  for (const [url, answer] of Object.entries(answers)) {
+    const canonical = canonicalRelayUrl(url);
+    if (!canonical) continue;
+    if (answer) next[canonical] = answer;
+    else delete next[canonical];
+  }
   try {
-    store.setItem(ANSWERS_KEY, JSON.stringify(answer ? { ...rest, [url]: answer } : rest));
+    store.setItem(ANSWERS_KEY, JSON.stringify(next));
   } catch {
     return false;
   }
   changed();
   return true;
 }
+
+/** Answers for one relay; no answer forgets it (it is asked again). False when storage refused it */
+export const setRelayAnswer = (url: string, answer?: RelayAnswer): boolean =>
+  setRelayAnswers({ [url]: answer });
 
 /** Calls `listener` when the mode or an answer changes, in this tab or another; returns the stop */
 export function onManifestRelaysChange(listener: () => void): () => void {
@@ -97,18 +120,23 @@ export function onManifestRelaysChange(listener: () => void): () => void {
   };
 }
 
-/**
- * Of the relays a page names (already public `wss://` ones), those read on this device (`connect`,
- * all of them with `allow`) and those still to ask about (`ask`, none with `allow`)
- */
-export function namedRelaysOnDevice(named: readonly string[]): {
+/** What this device does with the relays a page names (`namedRelaysOnDevice`) */
+export interface NamedRelaysOnDevice {
+  mode: ManifestRelaysMode;
+  /** Read from: all of them with `allow`; with `ask`, those answered Connect */
   connect: string[];
+  /** Not answered yet (none with `allow`) */
   ask: string[];
-} {
-  if (manifestRelaysMode() === 'allow') return { connect: [...named], ask: [] };
+}
+
+/** Of the relays a page names (public `wss://` ones), those read on this device and those to ask */
+export function namedRelaysOnDevice(named: readonly string[]): NamedRelaysOnDevice {
+  const relays = [...new Set(named.flatMap((url) => canonicalRelayUrl(url) ?? []))];
+  if (manifestRelaysMode() === 'allow') return { mode: 'allow', connect: relays, ask: [] };
   const answers = relayAnswers();
   return {
-    connect: named.filter((url) => answers[url] === 'connect'),
-    ask: named.filter((url) => answers[url] === undefined),
+    mode: 'ask',
+    connect: relays.filter((url) => answers[url] === 'connect'),
+    ask: relays.filter((url) => answers[url] === undefined),
   };
 }

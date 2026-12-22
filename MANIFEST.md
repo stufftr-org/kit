@@ -997,7 +997,7 @@ It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were n
 `<str-dashboard>` (`@stufftr/web/render`) draws one given inline (`.manifest`) or by its address (`src`), with its own state.
 A component's `relays` in a spec (`StrPost`, `StrDashboard`, `StrAggregate`, a feed) are where it reads, never where the user's posts publish, and only public `wss://` relays are used: not `ws://`, this device or its network (#705), since a page from relays isn't trusted; each one left out is an issue (`relay-not-used`, presentation).
 A page turns the relays it names off with `manifestRelays: false` on its root `StrPost` or `StrDashboard` (then the posts and pages inside it don't use theirs either; the element's `manifest-relays` attribute and the app's `/host/manifestRelays` win over it): its elements read from the app's or the reader's relays.
-The reader decides for their device in "On this device" (`<str-post-local>`): Allow all (the default) or Ask, where the page reads from the reader's relays and lists each relay it names with Connect / Don't, remembered per relay.
+The reader decides for their device in "On this device" (`<str-post-local>`): Allow all (the default) or Ask, where the page reads from the usual relays and lists the relays it names as a tick list with one Remember button (ticked: read from), remembered per relay.
 
 ```json
 {

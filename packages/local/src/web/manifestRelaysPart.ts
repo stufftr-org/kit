@@ -1,14 +1,15 @@
 /**
  * "Relays named by pages" in <str-post-local> (#705): Allow all / Ask, and the answers per relay
+ * as a tick list (ticked: connect)
  * (`@stufftr/local/browser`'s `manifestRelaysMode`, `relayAnswers`)
  */
 
 import { html, nothing, type TemplateResult } from 'lit';
 import '@stufftr/ui/web/segmented';
+import '@stufftr/ui/web/tick-list';
 import {
   type ManifestRelaysMode,
   manifestRelaysMode,
-  type RelayAnswer,
   relayAnswers,
   setManifestRelaysMode,
   setRelayAnswer,
@@ -33,31 +34,17 @@ export function manifestRelaysPart(m: ManifestRelaysMessages, failed: () => void
     ></str-segmented>
     ${
       answers.length > 0
-        ? html`<p class="str-label" part="label">${m.answered}</p>
-            <ul>
-              ${answers.map(
-                ([relay, answer]) => html`<li class="str-list-item" part="card">
-                  <span class="label" part="label">${relay}</span>
-                  <str-segmented
-                    label=${relay}
-                    value=${answer}
-                    .options=${[
-                      { value: 'connect', label: m.connect },
-                      { value: 'dont', label: m.dont },
-                    ]}
-                    @str-segmented-change=${(e: CustomEvent<{ value: RelayAnswer }>) =>
-                      done(setRelayAnswer(relay, e.detail.value))}
-                  ></str-segmented>
-                  <button
-                    class="str-button str-text"
-                    part="button"
-                    @click=${() => done(setRelayAnswer(relay))}
-                  >
-                    ${m.forget}
-                  </button>
-                </li>`
-              )}
-            </ul>`
+        ? html`<str-tick-list
+            exportparts="card, input"
+            label=${m.answered}
+            .items=${answers.map(([relay, answer]) => ({
+              id: relay,
+              label: relay,
+              checked: answer === 'connect',
+            }))}
+            @change=${(e: CustomEvent<{ id: string; checked: boolean }>) =>
+              done(setRelayAnswer(e.detail.id, e.detail.checked ? 'connect' : 'dont'))}
+          ></str-tick-list>`
         : nothing
     }
   </section>`;

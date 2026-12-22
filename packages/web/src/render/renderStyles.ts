@@ -14,22 +14,8 @@ export const renderStyles = css`
   .issues,
   .relays-ask {
     display: flex;
+    align-items: flex-start;
     flex-direction: column;
-    gap: var(--str-space-2);
-  }
-  .relay-ask {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--str-space-2);
-    margin: 0;
-  }
-  .relay {
-    flex: 1 1 12rem;
-    overflow-wrap: anywhere;
-  }
-  .relay-answers {
-    display: flex;
     gap: var(--str-space-2);
   }
 `;

@@ -30,12 +30,14 @@ export {
   MANIFEST_RELAYS_EVENT,
   type ManifestRelaysMode,
   manifestRelaysMode,
+  type NamedRelaysOnDevice,
   namedRelaysOnDevice,
   onManifestRelaysChange,
   type RelayAnswer,
   relayAnswers,
   setManifestRelaysMode,
   setRelayAnswer,
+  setRelayAnswers,
 } from './browser/manifestRelays';
 export {
   browserOutbox,

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { setManifestRelaysMode, setRelayAnswer } from '@stufftr/local/browser';
+import { namedRelaysOnDevice, setManifestRelaysMode, setRelayAnswer } from '@stufftr/local/browser';
 import { getDefaultRelays } from '@stufftr/posts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { elementProperties, type RenderComponent } from './components';
@@ -42,7 +42,8 @@ describe("a spec's relays (#705)", () => {
     setRelayAnswer('wss://a.example', 'connect');
     setRelayAnswer('wss://b.example', 'dont');
     const asked = vi.fn();
-    const ctx = { id: 'f', mode: 'view', manifestRelays: { on: true, asked } } as never;
+    const onDevice = namedRelaysOnDevice;
+    const ctx = { id: 'f', mode: 'view', manifestRelays: { on: true, asked, onDevice } } as never;
     expect(elementProperties(feed, named, ctx).relays).toEqual([
       ...getDefaultRelays(),
       'wss://a.example',
@@ -50,5 +51,11 @@ describe("a spec's relays (#705)", () => {
     expect(asked).toHaveBeenCalledWith(['wss://c.example']);
     setRelayAnswer('wss://a.example', 'dont');
     expect(elementProperties(feed, named, ctx).relays).toBeUndefined();
+    // Connect to all of them: still added to the reader's own (#705 review)
+    for (const url of named.relays) setRelayAnswer(url, 'connect');
+    expect(elementProperties(feed, named, ctx).relays).toEqual([
+      ...getDefaultRelays(),
+      ...named.relays,
+    ]);
   });
 });

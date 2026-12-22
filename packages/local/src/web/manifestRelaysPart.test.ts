@@ -21,16 +21,20 @@ describe('"On this device": relays named by pages (#705)', () => {
     const local = await panel();
     const shadow = local.shadowRoot as ShadowRoot;
     expect(shadow.querySelector('str-kept-settings')).not.toBeNull();
-    const [mode, answer] = [...shadow.querySelectorAll('str-segmented')];
+    const mode = shadow.querySelector('str-segmented');
     expect(mode?.getAttribute('value')).toBe('allow');
     mode?.dispatchEvent(new CustomEvent('str-segmented-change', { detail: { value: 'ask' } }));
     expect(manifestRelaysMode()).toBe('ask');
-    answer?.dispatchEvent(new CustomEvent('str-segmented-change', { detail: { value: 'dont' } }));
+    await local.updateComplete;
+    const list = shadow.querySelector('.manifest-relays str-tick-list') as HTMLElement & {
+      items: Array<{ id: string; checked: boolean }>;
+    };
+    expect(list.items).toEqual([
+      { id: 'wss://a.example', label: 'wss://a.example', checked: true },
+    ]);
+    list.dispatchEvent(
+      new CustomEvent('change', { detail: { id: 'wss://a.example', checked: false } })
+    );
     expect(relayAnswers()).toEqual({ 'wss://a.example': 'dont' });
-    await local.updateComplete;
-    shadow.querySelector<HTMLButtonElement>('.manifest-relays button.str-text')?.click();
-    await local.updateComplete;
-    expect(relayAnswers()).toEqual({});
-    expect(shadow.querySelectorAll('.manifest-relays li')).toHaveLength(0);
   });
 });

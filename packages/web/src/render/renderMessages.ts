@@ -38,10 +38,10 @@ export interface RenderMessages {
   keptValue: (page: string, pointer: string) => string;
   /** A kept value couldn't be saved (#705): `label` names it, `reason` says why */
   unsaved: (label: string, reason: string) => string;
-  /** Above the relays a page would add that the reader hasn't answered (device set to ask, #705) */
+  /** Over the relays a page would add that the reader hasn't answered (device set to ask, #705) */
   relaysAsk: string;
-  relayConnect: string;
-  relayDont: string;
+  /** Remembers the ticked ones as connected, the others as not */
+  relaysRemember: string;
 }
 
 export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
@@ -66,7 +66,7 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   keptValue: (page, pointer) => `${page}: ${pointer.slice(1).split('/').join(' › ')}`,
   unsaved: (label, reason) =>
     `Couldn’t save ${label}: it will be gone when you close the page (${reason})`,
-  relaysAsk: 'This page reads from your relays. It would also read from:',
-  relayConnect: 'Connect',
-  relayDont: 'Don’t',
+  relaysAsk:
+    'This page reads from the usual relays. It names these too: tick the ones to read from',
+  relaysRemember: 'Remember',
 };

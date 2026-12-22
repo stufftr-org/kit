@@ -14,7 +14,7 @@
  */
 
 import { sameValue } from '@stufftr/core/helpers/json';
-import { onManifestRelaysChange, setRelayAnswer } from '@stufftr/local/browser';
+import { namedRelaysOnDevice, onManifestRelaysChange } from '@stufftr/local/browser';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { publishPost } from '@stufftr/posts';
@@ -120,6 +120,7 @@ export class StrRender extends StrElement {
   @state() _unsaved = new Map<string, string>();
   /** Relays the spec names that the reader hasn't answered (device set to ask, #705) */
   @state() _askedRelays: readonly string[] = [];
+  @state() _relayTicks: ReadonlySet<string> = new Set();
   _asking = new Set<string>();
   _relaysStop?: () => void;
   /** Field errors publishing reported, per post scope */
@@ -285,9 +286,7 @@ export class StrRender extends StrElement {
     const c = this._confirming;
     return html`<div class="body" part="container"></div>
       ${unsavedPart([...this._unsaved.values()])} ${issuesPart(this._issues)}
-      ${relaysAskPart(this._askedRelays, this._m, (relay, yes) => {
-        setRelayAnswer(relay, yes ? 'connect' : 'dont');
-      })}
+      ${relaysAskPart(this)}
       ${c ? confirmPart(c.confirmation, this._m, (yes) => this._answer(yes)) : nothing}`;
   }
 
@@ -410,6 +409,7 @@ export class StrRender extends StrElement {
       ...(loaded ? { field: loaded } : {}),
       manifestRelays: {
         on: manifestRelaysOn(this.manifestRelays, this.host, this.spec),
+        onDevice: namedRelaysOnDevice,
         asked: (relays) => {
           for (const relay of relays) this._asking.add(relay);
         },

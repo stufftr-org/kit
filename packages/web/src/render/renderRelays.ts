@@ -1,12 +1,14 @@
 /**
  * @stufftr/web/render - Relays a page names, in `<str-render>` (#705): whether they're used, and
- * the line asking the reader about those not answered yet (the device set to `ask`,
+ * the tick list asking the reader about those not answered yet (the device set to `ask`,
  * `@stufftr/local/browser`'s `manifestRelaysMode`)
  */
 
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import { html, nothing, type TemplateResult } from 'lit';
+import '@stufftr/ui/web/tick-list';
+import { setRelayAnswers } from '@stufftr/local/browser';
 import type { RenderMessages } from './renderMessages';
 
 /**
@@ -25,27 +27,51 @@ export function manifestRelaysOn(
   return root?.manifestRelays !== false;
 }
 
-/** Each relay the page would add, with Connect / Don't; `answer` gets the relay and the reply */
-export const relaysAskPart = (
+/** What the tick list reads from and writes to: `<str-render>`'s */
+export interface RelaysAsker {
+  /** The relays the page names that the reader hasn't answered */
+  _askedRelays: readonly string[];
+  /** Those ticked so far (connect when remembered) */
+  _relayTicks: ReadonlySet<string>;
+  _m: RenderMessages;
+}
+
+/** The answers the Remember button saves: ticked relays connect, the others don't */
+const rememberedRelays = (
   relays: readonly string[],
-  m: RenderMessages,
-  answer: (relay: string, connect: boolean) => void
-): TemplateResult | typeof nothing =>
-  relays.length > 0
-    ? html`<div class="relays-ask" role="status">
-        <p class="str-message str-hint" part="hint">${m.relaysAsk}</p>
-        ${relays.map(
-          (relay) => html`<p class="relay-ask" part="card">
-            <span class="relay" part="label">${relay}</span>
-            <span class="relay-answers">
-            <button class="str-button str-tonal" part="button" @click=${() => answer(relay, true)}>
-              ${m.relayConnect}
-            </button>
-            <button class="str-button str-text" part="button" @click=${() => answer(relay, false)}>
-              ${m.relayDont}
-            </button>
-            </span>
-          </p>`
-        )}
-      </div>`
-    : nothing;
+  ticked: ReadonlySet<string>
+): Record<string, 'connect' | 'dont'> =>
+  Object.fromEntries(relays.map((relay) => [relay, ticked.has(relay) ? 'connect' : 'dont']));
+
+const ticking = (ticked: ReadonlySet<string>, relay: string, on: boolean): Set<string> => {
+  const next = new Set(ticked);
+  if (on) next.add(relay);
+  else next.delete(relay);
+  return next;
+};
+
+/**
+ * The relays the page would add, as a tick list, and one button remembering all of them: ticked
+ * ones to connect, the others not
+ */
+export function relaysAskPart(asker: RelaysAsker): TemplateResult | typeof nothing {
+  const { _askedRelays: relays, _m: m } = asker;
+  if (relays.length === 0) return nothing;
+  return html`<div class="relays-ask" role="status">
+    <str-tick-list
+      exportparts="card, input"
+      label=${m.relaysAsk}
+      .items=${relays.map((relay) => ({ id: relay, label: relay, checked: asker._relayTicks.has(relay) }))}
+      @change=${(e: CustomEvent<{ id: string; checked: boolean }>) => {
+        asker._relayTicks = ticking(asker._relayTicks, e.detail.id, e.detail.checked);
+      }}
+    ></str-tick-list>
+    <button
+      class="str-button str-tonal"
+      part="button"
+      @click=${() => setRelayAnswers(rememberedRelays(relays, asker._relayTicks))}
+    >
+      ${m.relaysRemember}
+    </button>
+  </div>`;
+}

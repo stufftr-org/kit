@@ -16,7 +16,6 @@ import {
   type ManifestRelaysMessages,
 } from './manifestRelaysMessages';
 import { manifestRelaysPart } from './manifestRelaysPart';
-import { manifestRelaysStyles } from './manifestRelaysStyles';
 import './outboxElement';
 import './relayHealthElement';
 import './storageElement';
@@ -32,8 +31,14 @@ export class NostrPostLocal extends StrElement {
         display: grid;
         gap: var(--str-space-6);
       }
+      .manifest-relays {
+        display: grid;
+        gap: var(--str-space-3);
+      }
+      .manifest-relays > * {
+        margin: 0;
+      }
     `,
-    manifestRelaysStyles,
   ];
 
   /** Leaves out drafts' Edit: no composer here opens them */

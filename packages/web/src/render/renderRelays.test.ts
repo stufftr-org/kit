@@ -47,7 +47,12 @@ async function draw(page: Spec, setUp?: (render: StrRender) => void) {
     render,
     shadow,
     feed: shadow.querySelector('test-feed') as TestFeed,
-    asked: () => [...shadow.querySelectorAll('.relay')].map((el) => el.textContent),
+    asked: () => {
+      const list = shadow.querySelector('str-tick-list') as
+        | (HTMLElement & { items: Array<{ id: string }> })
+        | null;
+      return (list?.items ?? []).map((item) => item.id);
+    },
   };
 }
 
@@ -63,18 +68,23 @@ describe('relays a page names, in <str-render> (#705)', () => {
     expect(asked()).toEqual([]);
   });
 
-  it('with the device set to ask: each is listed; Connect adds it, Don’t leaves it out', async () => {
+  it('with the device set to ask: a tick list; Remember connects the ticked, not the others', async () => {
     setManifestRelaysMode('ask');
     const { render, shadow, feed: element, asked } = await draw(spec());
     expect(element.relays).toBeUndefined();
     expect(asked()).toEqual(['wss://a.example', 'wss://b.example']);
-    const [connectA] = shadow.querySelectorAll<HTMLButtonElement>('.relay-ask button');
-    connectA?.click();
+    shadow
+      .querySelector('str-tick-list')
+      ?.dispatchEvent(
+        new CustomEvent('change', { detail: { id: 'wss://a.example', checked: true } })
+      );
+    await render.updateComplete;
+    shadow.querySelector<HTMLButtonElement>('.relays-ask > button')?.click();
     for (let i = 0; i < 4; i++) await render.updateComplete;
-    expect(relayAnswers()).toEqual({ 'wss://a.example': 'connect' });
+    expect(relayAnswers()).toEqual({ 'wss://a.example': 'connect', 'wss://b.example': 'dont' });
     expect(element.relays).toContain('wss://a.example');
     expect(element.relays).not.toContain('wss://b.example');
-    expect(asked()).toEqual(['wss://b.example']);
+    expect(asked()).toEqual([]);
   });
 
   it('a page’s false: not used and nothing asked; the element’s attribute wins', async () => {
