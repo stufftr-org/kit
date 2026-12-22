@@ -11,7 +11,7 @@
  * heuristic: it stops the common forms of catastrophic backtracking, not every slow regex.
  */
 
-import { escapePointer } from '@stufftr/core/helpers/json';
+import { escapePointer, isObject } from '@stufftr/core/helpers/json';
 
 export const MAX_PATTERN_LENGTH = 512;
 
@@ -120,8 +120,7 @@ export function patternProblem(pattern: string): PatternProblem | undefined {
 
 type Node = Record<string, unknown>;
 
-const isNode = (value: unknown): value is Node =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isNode = (value: unknown): value is Node => isObject(value);
 
 /** Keywords whose values are data, not schemas */
 const DATA_KEYWORDS = new Set(['const', 'enum', 'default', 'examples']);

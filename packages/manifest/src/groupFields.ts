@@ -10,6 +10,7 @@
  * targets, written once per row.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import type { NostrPostManifest, PostField } from './types';
 
 /** The `uiPlugin` id of groups */
@@ -19,9 +20,6 @@ export const GROUP_PLUGIN = 'group';
 export type GroupRow = Readonly<Record<string, unknown>>;
 
 type GroupLike = Pick<PostField, 'input'> & Partial<Pick<PostField, 'uiPlugin'>>;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Whether a field is a group */
 export const isGroupField = (field: GroupLike): boolean =>
@@ -37,7 +35,7 @@ export const flatFields = (fields: readonly PostField[]): PostField[] =>
 
 /** A group's value as its rows: a single group's object is the one row, anything else is none */
 export const groupRows = (value: unknown): GroupRow[] =>
-  (Array.isArray(value) ? value : [value]).filter(isRecord);
+  (Array.isArray(value) ? value : [value]).filter(isObject);
 
 /** Whether a group is a list of rows (`object[]`), not one row */
 export const isRepeating = (field: Pick<PostField, 'type'>): boolean => field.type === 'object[]';

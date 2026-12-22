@@ -7,6 +7,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import { checked } from '@stufftr/plugins/checks';
 import { templateFieldIds } from '@stufftr/manifest/template';
 import { wikiEntityInput } from './input';
@@ -129,9 +130,7 @@ export const entityTypeSuffix = (field: PostField): string | undefined => {
 };
 
 export const pickedEntities = (value: unknown): WikiEntityData[] =>
-  (Array.isArray(value) ? value : [value]).filter(
-    (v): v is WikiEntityData => !!v && typeof v === 'object' && !Array.isArray(v)
-  );
+  (Array.isArray(value) ? value : [value]).filter((v): v is WikiEntityData => isObject(v));
 
 /**
  * Form data that puts `name` into the entity's name field: the first

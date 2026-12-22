@@ -1,3 +1,4 @@
+import { isObject } from '@stufftr/core/helpers/json';
 import { type Template, templateFieldIds, templateText } from '@stufftr/manifest/template';
 import { fillTemplate } from '@stufftr/manifest/templateFill';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
@@ -67,7 +68,7 @@ function suggestionText(value: unknown): string | undefined {
     return text && short && !text.includes('://') ? text : undefined;
   }
   // Reference fields (e.g. a picked brewery): its name without "(Brewery)"
-  if (value && typeof value === 'object' && !Array.isArray(value)) {
+  if (isObject(value)) {
     return suggestionText(templateText(value));
   }
   return undefined;

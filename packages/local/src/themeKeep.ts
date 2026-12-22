@@ -9,6 +9,7 @@
  * `StrTheme` as JSON: kept as it is, and read back as it was; the caller parses it (`parseTheme`).
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import { type KeepResult, keeperOf, LOCAL_KEEPER, readKept } from './keep';
 import { knownKeepPlace, readKeptValue, shareKept } from './keepConsent';
 import { registerSharedSetting } from './sharedSettings';
@@ -49,7 +50,7 @@ export function themeSettings(theme: KeptTheme): Record<string, unknown> {
 
 /** A theme from the shared settings: the full one, else one with only the scheme; else none */
 export function themeFromSettings(full: unknown, scheme: unknown): KeptTheme | undefined {
-  if (typeof full === 'object' && full !== null && !Array.isArray(full)) return full as KeptTheme;
+  if (isObject(full)) return full as KeptTheme;
   if (scheme === 'light' || scheme === 'dark') return { scheme };
   return scheme === 'system' ? { scheme: 'auto' } : undefined;
 }

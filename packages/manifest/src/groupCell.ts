@@ -7,6 +7,7 @@
  * plugin writes them in a tag (`CellCodec`), else as JSON. Line breaks become spaces.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import { decodeNaddr, decodeProfile, encodeNaddr, encodeNpub } from '@stufftr/core/nostr/nip19';
 import { fieldOptionLabel, matchFieldOption } from './enumOptions';
 import { entityFromAddress, entityFromName, namedRef, refAddress } from './refValues';
@@ -33,9 +34,6 @@ const unescaped = (text: string): string => text.replace(/\\([!-/:-@[-`{-~])/g, 
 
 const oneLine = (text: string): string => text.replace(/\s*\r?\n\s*/g, ' ').trim();
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const textOf = (value: unknown): string =>
   typeof value === 'string' ? value : value === undefined ? '' : JSON.stringify(value);
 
@@ -58,7 +56,7 @@ function refText(
 }
 
 function personText(value: unknown, text: (t: string) => string): string {
-  if (!isRecord(value) || typeof value.pubkey !== 'string') return '';
+  if (!isObject(value) || typeof value.pubkey !== 'string') return '';
   const npub = encodeNpub(value.pubkey);
   if (!npub) return '';
   return typeof value.role === 'string' && value.role
@@ -68,7 +66,7 @@ function personText(value: unknown, text: (t: string) => string): string {
 
 /** `2026-12-15T20:00/2026-12-15T21:00 Europe/Prague` */
 function dateText(value: unknown): string {
-  if (!isRecord(value) || typeof value.start !== 'string') return '';
+  if (!isObject(value) || typeof value.start !== 'string') return '';
   const end = typeof value.end === 'string' && value.end ? `/${value.end}` : '';
   const zone = typeof value.tzid === 'string' && value.tzid ? ` ${value.tzid}` : '';
   return `${value.start}${end}${zone}`;

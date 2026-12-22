@@ -5,6 +5,7 @@
  * are left out; each value is cut at `ALT_VALUE_MAX` characters.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import { templateText } from './template';
 import type { EnumOption, PostField } from './types';
 import { baseType, schemaNumber } from './valueSchema';
@@ -40,7 +41,7 @@ function itemText(field: PostField, value: unknown): string {
     const max = schemaNumber(field, 'maximum');
     return max === undefined ? String(value) : `${value}/${max}`;
   }
-  if (typeof value === 'object' && !Array.isArray(value)) return objectText(field, value);
+  if (isObject(value)) return objectText(field, value);
   // A place without a name is a bare geohash
   if (baseType(field.type) === 'geo') return '';
   return templateText(value);
