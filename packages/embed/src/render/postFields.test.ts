@@ -4,7 +4,7 @@
 
 import '@stufftr/test-fixtures/igniteDom';
 import { registerManifest } from '@stufftr/manifest/registered';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import '@stufftr/list/web';
 import '@stufftr/plugin-venue/web';
 import '@stufftr/render/renderComponents';
@@ -13,6 +13,8 @@ import '@stufftr/web/render';
 import type { StrRender } from '@stufftr/web/render';
 
 afterEach(() => document.body.replaceChildren());
+// A composing post loads its outbox part lazily: let it finish before the environment goes
+afterAll(() => import('@stufftr/ui/web/split-button'));
 
 // The venue's type, with the lists a venue is saved to
 registerManifest({
@@ -78,15 +80,19 @@ describe('a post’s fields in <str-render> (#691)', () => {
     } as never;
     el.host = { mode: 'compose' };
     document.body.append(el);
-    for (let i = 0; i < 10; i++) {
-      await settle();
-      for (const frame of el.shadowRoot?.querySelectorAll('str-field-frame') ?? [])
-        await (frame as unknown as StrRender).updateComplete;
-    }
     const frame = (id: string) =>
       [...(el.shadowRoot?.querySelectorAll('str-field-frame') ?? [])].find(
         (f) => (f as unknown as { field?: { id: string } }).field?.id === id
       ) as HTMLElement;
+    // By time, not ticks: the disclosure loads lazily, slower on a slow machine
+    const until = Date.now() + 5000;
+    const drawn = () =>
+      frame('links')?.hasAttribute('omitted') && frame('tags')?.hasAttribute('omitted');
+    while (Date.now() < until && !drawn()) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      for (const each of el.shadowRoot?.querySelectorAll('str-field-frame') ?? [])
+        await (each as unknown as StrRender).updateComplete;
+    }
     expect(frame('links').closest('str-disclosure')).not.toBeNull();
     expect(frame('links').hasAttribute('omitted')).toBe(true);
     expect(frame('tags').hasAttribute('omitted')).toBe(true);
