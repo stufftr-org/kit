@@ -7,9 +7,10 @@
  */
 
 import { buildPostEvents } from '@stufftr/posts';
+import type { JsonCodec } from '@stufftr/render/manifestForm';
 import { html, nothing, type TemplateResult } from 'lit';
 import { postPublishing, postSettings } from './postSettings';
-import { drawingRender, postValuesOf } from './postsAround';
+import { drawingRender, postsAround, postValuesOf } from './postsAround';
 
 /** What the switch needs of its `StrPost` */
 export interface JsonPost extends HTMLElement {
@@ -20,6 +21,10 @@ export interface JsonPost extends HTMLElement {
   requestUpdate(): void;
 }
 
+/** The codec of the post or a post around it (the app's, outside the drawn post type) */
+const codecOf = (post: JsonPost): JsonCodec | undefined =>
+  postsAround<Element & { jsonCodec?: JsonCodec }>(post).find((p) => p.jsonCodec)?.jsonCodec;
+
 /** Switches between the form and its values as JSON */
 export function toggleJson(post: JsonPost): void {
   post._asJson = !post._asJson;
@@ -28,8 +33,12 @@ export function toggleJson(post: JsonPost): void {
 }
 
 /** The text: as typed, else the form's values */
-const textOf = (post: JsonPost): string =>
-  post._jsonText ?? JSON.stringify(postValuesOf(drawingRender(post)), null, 2);
+const textOf = (post: JsonPost): string => {
+  if (post._jsonText !== undefined) return post._jsonText;
+  const values = postValuesOf(drawingRender(post));
+  const codec = codecOf(post);
+  return JSON.stringify(codec ? codec.toJson(values) : values, null, 2);
+};
 
 /** Typed: kept as typed, and the form's values when it is an object */
 function typed(post: JsonPost, text: string): void {
@@ -41,7 +50,8 @@ function typed(post: JsonPost, text: string): void {
     }
     post._jsonProblem = undefined;
     // As the composer's `restart` sets them (`restartPost`)
-    drawingRender(post)?.runtime?.set('/post', { ...(values as Record<string, unknown>) });
+    const json = values as Record<string, unknown>;
+    drawingRender(post)?.runtime?.set('/post', codecOf(post)?.fromJson(json) ?? { ...json });
   } catch (error) {
     post._jsonProblem = error instanceof Error ? error.message : String(error);
   }

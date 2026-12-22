@@ -214,11 +214,15 @@ export function propsForm(
     version: '1.0.0',
     fields: fieldList(spec).map((placed) => placed.field),
   } as NostrPostManifest;
-  const values = Object.fromEntries(
-    nodes.map((node) => [node.id, toField(node, props[node.name])])
-  );
-  return { spec, post, values, nodes, json };
+  return { spec, post, values: fieldValues({ nodes }, props), nodes, json };
 }
+
+/** The form's state (`/post`) for these props: each prop as its field holds it */
+export const fieldValues = (
+  form: Pick<PropsForm, 'nodes'>,
+  props: Readonly<Record<string, unknown>>
+): Record<string, unknown> =>
+  Object.fromEntries(form.nodes.map((node) => [node.id, toField(node, props[node.name])]));
 
 /** A column's text that isn't JSON */
 export interface PropProblem {

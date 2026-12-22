@@ -1,6 +1,12 @@
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { describe, expect, it } from 'vitest';
-import { MANIFEST_BODY, manifestForm, manifestOf } from './manifestForm';
+import {
+  MANIFEST_BODY,
+  manifestForm,
+  manifestFormEnvelope,
+  manifestFormJson,
+  manifestOf,
+} from './manifestForm';
 import { PROPS_FORM_ROOT } from './propsForm';
 
 const page = {
@@ -40,5 +46,22 @@ describe('the manifest of manifests (#560)', () => {
   it('gives back the manifest it was opened with', () => {
     const form = manifestForm(page);
     expect(manifestOf(form, form.values)).toEqual({ success: true, data: page });
+  });
+});
+
+describe("the manifest form's JSON and post type (#560)", () => {
+  it('shows the manifest itself as JSON, and turns its JSON back into the values', () => {
+    const form = manifestForm(page);
+    const codec = manifestFormJson(form);
+    expect(codec.toJson(form.values)).toEqual(page);
+    const changed = { ...page, version: '1.3.0' };
+    expect(manifestOf(form, codec.fromJson(changed))).toEqual({ success: true, data: changed });
+  });
+
+  it('draws the form as a post type: its spec as the body', () => {
+    const form = manifestForm(page);
+    const envelope = manifestFormEnvelope(form);
+    expect(envelope.id).toBe('manifest-form');
+    expect((envelope.body[0] as { spec: unknown }).spec).toBe(form.spec);
   });
 });

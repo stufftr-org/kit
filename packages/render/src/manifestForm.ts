@@ -17,6 +17,7 @@ import { fieldList } from '@stufftr/manifest/envelopeFields';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { titled } from './catalog';
 import {
+  fieldValues,
   formProps,
   PROPS_FORM_ROOT,
   type PropProblem,
@@ -102,3 +103,37 @@ export function manifestOf(
     } as Envelope,
   };
 }
+
+/** The form as a post type `StrPost` draws (its `.manifest`): its spec as the body */
+export const manifestFormEnvelope = (form: ManifestForm): Envelope =>
+  ({
+    $schema: ENVELOPE_SCHEMA_ID,
+    id: form.post.id,
+    version: form.post.version,
+    body: [{ format: 'json-render@0.24', spec: form.spec }],
+  }) as Envelope;
+
+/**
+ * How a post's values and JSON map (`StrPost`'s `jsonCodec`, its Form / JSON switch): the post's
+ * values by field, unless a post type writes them otherwise
+ */
+export interface JsonCodec {
+  toJson: (values: Readonly<Record<string, unknown>>) => unknown;
+  /** The values a JSON object makes */
+  fromJson: (json: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+}
+
+/**
+ * The manifest form's codec (#560): its JSON is the manifest itself (the editor's JSON mode), not
+ * the form's fields; while a JSON key doesn't parse, the values as they are
+ */
+export const manifestFormJson = (form: ManifestForm): JsonCodec => ({
+  toJson: (values) => {
+    const made = manifestOf(form, values);
+    return made.success ? made.data : values;
+  },
+  fromJson: (json) => ({
+    ...fieldValues(form, json),
+    [MANIFEST_BODY]: Array.isArray(json[MANIFEST_BODY]) ? json[MANIFEST_BODY] : [],
+  }),
+});

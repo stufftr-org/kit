@@ -16,7 +16,8 @@ vi.mock('@stufftr/signer', () => ({
   },
 }));
 
-import { manifestEvent, publishManifest } from './publishManifest';
+import { manifestForm } from './manifestForm';
+import { manifestEvent, manifestPublisher, publishManifest } from './publishManifest';
 
 const page = {
   $schema: 'stufftr:manifest@0.1.0',
@@ -43,5 +44,16 @@ describe('publishing a manifest (#560)', () => {
     sent.relays = 0;
     const refused = await publishManifest(page, { versionOf: () => 1 });
     expect(!refused.success && refused.error.message).toBe('blocked');
+  });
+
+  it("publishes the manifest form's values as the manifest, refusing a key's broken JSON", async () => {
+    sent.relays = 1;
+    const form = manifestForm(page);
+    const publish = manifestPublisher(form, { versionOf: () => 1 });
+    const done = await publish({ values: form.values });
+    expect('events' in done && JSON.parse(done.events[0]?.content ?? '{}').id).toBe('gigs');
+    const extendsId = form.nodes.find((node) => node.name === 'extends')?.id ?? '';
+    const refused = await publish({ values: { ...form.values, [extendsId]: '{ broken' } });
+    expect('refused' in refused && Object.keys(refused.refused.errors)).toEqual([extendsId]);
   });
 });

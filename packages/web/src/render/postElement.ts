@@ -24,6 +24,7 @@ import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { valuesFromEvents } from '@stufftr/posts';
 import type { RenderMode } from '@stufftr/render/components';
+import type { JsonCodec } from '@stufftr/render/manifestForm';
 import type { PostPage } from '@stufftr/render/postPage';
 import type { Spec } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
@@ -33,6 +34,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { composeFormStyles } from '../composeFormStyles';
 import { composerDefaults } from '../composerDefaults';
 import type { PostMenuMessages } from '../postMenuMessages';
+import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
 import type { PostCardMessages } from './postCard';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderFormatPicker, renderReplyPart } from './postFormParts';
@@ -42,8 +44,7 @@ import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart } from './postPagePart';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
-import '@stufftr/ui/web/confirm-dialog';
-import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
+import { renderWarningsDialog } from './postWarnings';
 
 /** What `<str-post-form>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
@@ -82,6 +83,8 @@ export class StrPostForm extends StrElement {
   @property({ attribute: 'post-type' }) postType?: string;
   /** A post type as written (an envelope), drawn instead of loaded (#560, `bindManifest`) */
   @property({ attribute: false }) manifest?: unknown;
+  /** How its Form / JSON switch shows the values (default: by field; `manifestFormJson`) */
+  @property({ attribute: false }) jsonCodec?: JsonCodec;
   /** Its element id in the spec drawing it: posts from a published dashboard name it (#701) */
   @property({ attribute: false }) specId?: string;
   /** In view mode, the post at this address (when nothing is placed inside) */
@@ -395,19 +398,6 @@ export class StrPostForm extends StrElement {
     this.dispatchEvent(new CustomEvent(POST_SUBMIT_EVENT));
   }
 
-  _warningsDialog() {
-    return html`<str-confirm-dialog
-      .open=${this._askingWarnings}
-      heading=${this._m.warningsHeading}
-      message=${this._m.warningsMessage(this._found('warnings'))}
-      confirm-label=${this._m.publishAnyway}
-      @str-confirm=${() => this._submit(true)}
-      @str-cancel=${() => {
-        this._askingWarnings = false;
-      }}
-    ></str-confirm-dialog>`;
-  }
-
   override render() {
     if (this._isPage) return this._pagePart();
     if (this.postType || (this.event && this.mode !== 'view') || this._composesNote)
@@ -487,7 +477,7 @@ export class StrPostForm extends StrElement {
         }
         ${outbox?.renderComposeMenu(this) ?? nothing}
       </div>
-      ${this._warningsDialog()}
+      ${renderWarningsDialog(this)}
     </div>`;
   }
 }

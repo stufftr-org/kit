@@ -9,8 +9,10 @@ import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import { buildManifestATag } from '@stufftr/manifest/nip78';
+import type { PublishOutcome, PublishRequest } from '@stufftr/posts';
 import type { SignedEvent } from '@stufftr/signer';
 import { catalogVersions, recordComponentVersions, type VersionOf } from './componentVersions';
+import { type ManifestForm, manifestOf } from './manifestForm';
 import { registeredCatalog } from './registry';
 
 /** The manifest as published: the registered components' versions above 1 recorded */
@@ -63,3 +65,26 @@ export async function publishManifest(
     return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
   }
 }
+
+/**
+ * The manifest form's publisher (`StrPost`'s `publisher`, #560): the post's values as the manifest
+ * (`manifestOf`), published as its kind-30078 event; a key whose JSON doesn't parse refuses at its
+ * field
+ */
+export const manifestPublisher =
+  (form: ManifestForm, options: { relays?: string[]; versionOf?: VersionOf } = {}) =>
+  async (request: Pick<PublishRequest, 'values'>): Promise<PublishOutcome> => {
+    const made = manifestOf(form, request.values);
+    if (!made.success) {
+      const idOf = (name: string) => form.nodes.find((node) => node.name === name)?.id ?? name;
+      return {
+        refused: {
+          errors: Object.fromEntries(made.error.map((p) => [idOf(p.name), p.problem])),
+        },
+      };
+    }
+    const published = await publishManifest(made.data, options);
+    return published.success
+      ? { events: [published.data.event], afterPublishErrors: [] }
+      : { refused: { errors: {}, message: published.error.message } };
+  };
