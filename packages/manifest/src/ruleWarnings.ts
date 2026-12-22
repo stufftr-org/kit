@@ -8,14 +8,12 @@
  * (`{ "var": "when.start" }`, `{ "var": "tags.0" }`).
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import type { ManifestRule, NostrPostManifest } from './types';
 import { isListType } from './valueSchema';
 
 const COMPARISONS = new Set(['==', '===', '!=', '!==', '<', '<=', '>', '>=']);
 const OBJECT_TYPES = new Set(['date', 'geo', 'ref', 'profile', 'object']);
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The path a `{ "var": … }` reads, if the value is one */
 function varPath(value: unknown): unknown {

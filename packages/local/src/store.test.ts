@@ -1,7 +1,8 @@
+import { fail, ok } from '@stufftr/core/helpers/result';
 import { clearEventCache, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { memoryStore, versionKey } from './memoryStore';
-import { type EventStore, fail, ok, publishTo, readThrough, selectEvents } from './store';
+import { type EventStore, publishTo, readThrough, selectEvents } from './store';
 
 const event = (id: string, created_at: number, extra: Partial<SignedEvent> = {}): SignedEvent => ({
   id,

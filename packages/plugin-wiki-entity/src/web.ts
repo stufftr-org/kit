@@ -10,6 +10,7 @@
  *   4. On selection: runs resolver → creates WikiEntityData → dispatches 'str-value-changed'
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import './entityView';
@@ -289,7 +290,7 @@ export class StrEntity extends StrElement {
   private _renderCreateOption() {
     const { dTag, exists } = createTarget(
       this._query,
-      this._results.map((r) => r.event.tags.find((t) => t[0] === 'd')?.[1] ?? ''),
+      this._results.map((r) => dTagOf(r.event) ?? ''),
       this._affixes
     );
     const m = this._m;

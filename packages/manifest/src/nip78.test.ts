@@ -18,6 +18,8 @@ import {
 } from './nip78';
 import type { NostrPostManifest } from './types';
 
+const PK = 'a'.repeat(64);
+
 describe('NIP-78 Constants', () => {
   it('should have correct NIP-78 kind', () => {
     expect(NIP78_KIND).toBe(30078);
@@ -72,9 +74,9 @@ describe('buildManifestATag', () => {
 
 describe('parseManifestATag', () => {
   it('should parse valid a-tag', () => {
-    const ref = parseManifestATag('30078:pubkey123:stufftr:restaurant-review-v1');
+    const ref = parseManifestATag(`30078:${PK}:stufftr:restaurant-review-v1`);
     expect(ref).toEqual({
-      pubkey: 'pubkey123',
+      pubkey: PK,
       dTag: 'stufftr:restaurant-review-v1',
     });
   });
@@ -94,10 +96,14 @@ describe('parseManifestATag', () => {
     expect(ref).toBeUndefined();
   });
 
+  it('refuses an address without a real pubkey (one strict parser, #705)', () => {
+    expect(parseManifestATag('30078:pubkey123:stufftr:x')).toBeUndefined();
+  });
+
   it('should handle a-tags with colons in d-tag', () => {
-    const ref = parseManifestATag('30078:pubkey123:stufftr:namespace:manifest:v1');
+    const ref = parseManifestATag(`30078:${PK}:stufftr:namespace:manifest:v1`);
     expect(ref).toEqual({
-      pubkey: 'pubkey123',
+      pubkey: PK,
       dTag: 'stufftr:namespace:manifest:v1',
     });
   });

@@ -1,3 +1,4 @@
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   groupRequiredErrors,
@@ -7,11 +8,9 @@ import {
 import { checkNow } from '@stufftr/plugins/checks';
 import { getField } from '@stufftr/plugins/fields';
 
+/** Empty as everywhere (`isEmptyValue`), and blank text too: a wiki page's text is trimmed */
 const isEmpty = (value: unknown): boolean =>
-  value === undefined ||
-  value === null ||
-  (typeof value === 'string' && value.trim() === '') ||
-  (Array.isArray(value) && value.length === 0);
+  isEmptyValue(typeof value === 'string' ? value.trim() : value);
 
 /** The first error a plugin's check answers at once */
 const firstError = (...args: Parameters<typeof checkNow>): string | undefined =>

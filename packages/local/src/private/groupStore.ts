@@ -4,9 +4,10 @@
  * interface, so this works without Evolu too.
  */
 
+import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { isEphemeral, isNewerVersion, versionKey } from '../memoryStore';
-import { type EventStore, fail, ok, type Result, selectEvents } from '../store';
+import { type EventStore, selectEvents } from '../store';
 import {
   currentSecret,
   type GenerationKeys,
@@ -53,9 +54,6 @@ interface Opened {
   keys: GenerationKeys;
   rows: GroupRows;
 }
-
-const asError = (error: unknown): Error =>
-  error instanceof Error ? error : new Error(String(error));
 
 /** The newest version of each event */
 export function newestVersions(events: readonly SignedEvent[]): Map<string, SignedEvent> {

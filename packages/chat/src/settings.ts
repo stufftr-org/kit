@@ -4,6 +4,7 @@
  * user's devices with evolustr (`chatSyncPart`).
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import type { SettingsStore, SettingValue, SyncPart } from '@stufftr/local';
 import type { TransportId } from './types';
 
@@ -39,8 +40,8 @@ const settingName = (pubkey: string, conversation: string): string =>
 const defaultName = (pubkey: string): string => `${CHAT_PREFIX}${pubkey}:default-transport`;
 const nicknamesName = (pubkey: string): string => `${CHAT_PREFIX}${pubkey}:nicknames`;
 
-const isObject = (value: SettingValue | undefined): value is { [key: string]: SettingValue } =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isSettings = (value: SettingValue | undefined): value is { [key: string]: SettingValue } =>
+  isObject(value);
 
 /** Preset timed-mute durations (s): 1 hour, 8 hours, 1 week */
 export const MUTE_CHOICES = [60 * 60, 8 * 60 * 60, 7 * 24 * 60 * 60] as const;
@@ -70,7 +71,7 @@ export async function chatSettings(
   conversation: string
 ): Promise<ChatSettings> {
   const value = await store.get(settingName(pubkey, conversation));
-  return isObject(value) ? (value as ChatSettings) : {};
+  return isSettings(value) ? (value as ChatSettings) : {};
 }
 
 export async function updateChatSettings(
@@ -115,7 +116,7 @@ export async function nicknames(
   pubkey: string
 ): Promise<Record<string, string>> {
   const value = await store.get(nicknamesName(pubkey));
-  if (!isObject(value)) return {};
+  if (!isSettings(value)) return {};
   const result: Record<string, string> = {};
   for (const [key, entry] of Object.entries(value)) {
     if (typeof entry === 'string' && entry.trim()) result[key] = entry.trim();

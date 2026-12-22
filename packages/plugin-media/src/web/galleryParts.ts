@@ -1,6 +1,7 @@
 /** Template parts of <str-media-gallery>: the grid, and a photo or video as a lightbox slide */
 
 import { encodeNaddr, encodeNevent, encodeNpub } from '@stufftr/core/nostr/nip19';
+import { tagValue } from '@stufftr/core/nostr/tags';
 import type { LightboxSlide } from '@stufftr/ui/web/lightbox';
 import { html, type TemplateResult } from 'lit';
 import type { MediaItem } from '../eventMedia';
@@ -9,7 +10,7 @@ import type { MediaGalleryMessages } from './galleryMessages';
 /** Where an item's post opens (a NIP-19 link: naddr for addressable posts, else nevent) */
 export const postLink = (item: MediaItem, base = 'https://njump.me/'): string => {
   const { id, pubkey, kind, tags } = item.event;
-  const dTag = tags.find((t) => t[0] === 'd')?.[1];
+  const dTag = tagValue(tags, 'd');
   const naddr =
     kind >= 30000 && kind < 40000 && dTag !== undefined
       ? encodeNaddr(`${kind}:${pubkey}:${dTag}`)

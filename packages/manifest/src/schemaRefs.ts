@@ -8,12 +8,11 @@
  * isn't a schema (`#/$defs/b/$ref`) is refused too.
  */
 
-import { unescapePointer } from '@stufftr/core/helpers/json';
+import { isObject, unescapePointer } from '@stufftr/core/helpers/json';
 
 type Node = Record<string, unknown>;
 
-const isNode = (value: unknown): value is Node =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isNode = (value: unknown): value is Node => isObject(value);
 
 /** Keywords whose schemas apply to the same value as their own */
 const IN_PLACE_LISTS = ['allOf', 'anyOf', 'oneOf'];

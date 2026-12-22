@@ -1,6 +1,6 @@
 /** What the public transports (NIP-28, NIP-29) share: signing, sending and following events */
 
-import { fail, ok, type Result } from '@stufftr/local';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { accountLogin, followRelays, sendTo } from '../relays';
 import type { ChatMessage, Conversation, EventTemplate, TransportContext } from '../types';

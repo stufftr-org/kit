@@ -1,11 +1,10 @@
 // @vitest-environment happy-dom
 
+import { fail, ok } from '@stufftr/core/helpers/result';
 import {
   clearKeepChoices,
-  fail,
   type Keeper,
   type KeepQuestion,
-  ok,
   registerKeeper,
   setKeepPrompt,
 } from '@stufftr/local';
@@ -61,12 +60,14 @@ const keys: SpaceKeyProvider = {
   subscribe: () => () => {},
 };
 
-/** Answers every question with `answer`, recording them */
+/** Answers every question with `answer`, recording the values asked about */
 function prompt(answer: 'target' | 'device') {
-  const asked: KeepQuestion[] = [];
+  const asked: unknown[] = [];
   stops.push(
-    setKeepPrompt(async (question) => {
-      asked.push(question);
+    setKeepPrompt(async (question: KeepQuestion) => {
+      if (question.kind === 'consent') {
+        asked.push(...question.values.map((value) => ({ kind: 'consent', ...value })));
+      } else asked.push(question);
       return answer;
     })
   );
@@ -83,7 +84,7 @@ async function render(setup: (el: StrRender) => void) {
   return el;
 }
 
-describe('space:community (#713)', () => {
+describe('community (#713)', () => {
   it('keeps the value in the group space the host names, where another member reads it', async () => {
     const rows = new Map<string, Map<string, SignedEvent>>();
     // This page's member opened the group's space with its keys
@@ -93,7 +94,7 @@ describe('space:community (#713)', () => {
     vi.useFakeTimers();
     const el = await render((el) => {
       el.host = { space: { id: 'group-1', name: 'Jazz club' } };
-      el.persist = { '/genre': 'space:community' };
+      el.persist = { '/genre': 'community' };
       el.keepPage = { key: 'genres', name: 'Genres' };
     });
     el.runtime?.set('/genre', 'bebop');
@@ -101,7 +102,7 @@ describe('space:community (#713)', () => {
     vi.useRealTimers();
     expect(asked[0]).toMatchObject({
       kind: 'consent',
-      target: 'space:community:group-1',
+      target: 'community:group-1',
       reach: 'community',
       group: 'Jazz club',
     });
@@ -118,7 +119,7 @@ describe('space:community (#713)', () => {
     expect((await other.write('genres#/genre', 'swing')).success).toBe(true);
     const again = await render((el) => {
       el.host = { space: { id: 'group-1', name: 'Jazz club' } };
-      el.persist = { '/genre': 'space:community' };
+      el.persist = { '/genre': 'community' };
       el.keepPage = { key: 'genres', name: 'Genres' };
     });
     await vi.waitFor(() => expect(again.runtime?.store.get('/genre')).toBe('swing'));
@@ -128,7 +129,7 @@ describe('space:community (#713)', () => {
     const loaded = await loadForRender({
       id: 'genres',
       version: '0.1.0',
-      persist: { '/genre': 'space:community' },
+      persist: { '/genre': 'community' },
       body: [{ format: 'json-render@0.24', spec }],
     });
     expect(loaded.issues).toContainEqual(
@@ -142,7 +143,7 @@ describe('space:community (#713)', () => {
         return { success: true, data: undefined };
       },
     };
-    stops.push(registerKeeper('space:private', privateSpace));
+    stops.push(registerKeeper('private', privateSpace));
     const asked = prompt('target');
     vi.useFakeTimers();
     const el = await render((el) => {
@@ -151,7 +152,7 @@ describe('space:community (#713)', () => {
     });
     el.runtime?.set('/genre', 'bebop');
     await vi.advanceTimersByTimeAsync(500);
-    expect(asked[0]).toMatchObject({ target: 'space:private', reach: 'devices' });
+    expect(asked[0]).toMatchObject({ target: 'private', reach: 'devices' });
     expect(asked[0]).not.toHaveProperty('group');
     expect(values.get('genres#/genre')).toBe('bebop');
   });

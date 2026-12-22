@@ -1,3 +1,4 @@
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEvents } from '@stufftr/signer';
 import type { Envelope } from './envelope';
 import { resolveEnvelope } from './envelopeLoader';
@@ -79,7 +80,7 @@ interface ManifestEvent {
  */
 function newestEnvelope(events: ManifestEvent[]): FoundEnvelope | undefined {
   for (const event of [...events].sort((left, right) => right.created_at - left.created_at)) {
-    const dTag = event.tags.find((t) => t[0] === 'd')?.[1];
+    const dTag = dTagOf(event);
     const envelope = event.kind === NIP78_KIND && dTag ? eventToEnvelope(event) : undefined;
     if (envelope && dTag) {
       return {

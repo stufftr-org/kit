@@ -6,7 +6,7 @@
  * may change it; removing someone is a new conversation, which `moveTo` carries the space into.
  */
 
-import { fail, ok, type Result } from '@stufftr/local';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import {
   deriveKey,
   type GenerationSecret,

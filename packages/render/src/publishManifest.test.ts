@@ -69,6 +69,17 @@ describe('publishing a manifest (#560)', () => {
     expect('events' in preview && preview.events[0]?.kind).toBe(30078);
   });
 
+  it('checks the manifest itself before signing: an invalid one is refused at the body (#705)', async () => {
+    sent.relays = 1;
+    sent.events = [];
+    // The field's check may still be running: the publisher doesn't rely on it
+    const form = manifestForm({ ...page, id: undefined } as unknown as Envelope);
+    const publish = manifestPublisher(form, { versionOf: () => '0.1' });
+    const refused = await publish({ values: form.values });
+    expect('refused' in refused && Object.keys(refused.refused.errors)).toEqual(['body']);
+    expect(sent.events).toEqual([]);
+  });
+
   it("says whether Publish replaces the user's post type with this id (Q40.6)", async () => {
     sent.found = [];
     expect(await manifestPublishTarget('gigs', 'a'.repeat(64))).toEqual({});

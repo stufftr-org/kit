@@ -211,10 +211,10 @@ describe('<str-theme-editor keep>', () => {
     expect(errors.map((e) => e.message)).toEqual(['offline']);
   });
 
-  it('keeps it in this browser with keep="local"', async () => {
+  it('keeps it in this browser with keep="device"', async () => {
     localStorage.setItem('stufftr:kept:my-theme', JSON.stringify({ scheme: 'dark' }));
     const { el } = await editor((el) => {
-      el.setAttribute('keep', 'local');
+      el.setAttribute('keep', 'device');
       el.setAttribute('keep-key', 'my-theme');
     });
     await settle();

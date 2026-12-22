@@ -1,6 +1,7 @@
 /** What can be embedded: each component's element and the CDN modules (`split/*.js`) it needs */
 
 import { isAddressableKind } from '@stufftr/core/nostr/comments';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 
 export type EmbedModule = 'base' | 'wiki' | 'calendar' | 'article' | 'list' | 'chat';
 
@@ -51,7 +52,7 @@ export function embedForEvent(event: EmbeddableEvent): {
 } {
   const component = ITEM_BY_KIND[event.kind];
   if (component || isAddressableKind(event.kind)) {
-    const d = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+    const d = dTagOf(event) ?? '';
     const address = `${event.kind}:${event.pubkey}:${d}`;
     return { component: component ?? 'item', attributes: { address } };
   }

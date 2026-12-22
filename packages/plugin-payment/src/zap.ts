@@ -7,6 +7,8 @@
  * and amount. Zaps are public: a receipt names the payer, the payee and the amount.
  */
 
+import { tagValue } from '@stufftr/core/nostr/tags';
+
 export const ZAP_REQUEST_KIND = 9734;
 export const ZAP_RECEIPT_KIND = 9735;
 
@@ -91,9 +93,6 @@ export const zapReceiptFilter = (recipient: string, since: number) => ({
   since,
 });
 
-const tagValue = (event: { tags: string[][] }, name: string): string | undefined =>
-  event.tags.find((tag) => tag[0] === name)?.[1];
-
 export interface ReceiptCheck {
   recipient: string;
   /** The service's `nostrPubkey`: only it signs this payee's receipts */
@@ -111,18 +110,18 @@ export interface ReceiptCheck {
  */
 export const isZapReceiptFor = (receipt: NostrEventLike, check: ReceiptCheck): boolean => {
   if (receipt.kind !== ZAP_RECEIPT_KIND || receipt.pubkey !== check.nostrPubkey) return false;
-  if (tagValue(receipt, 'p') !== check.recipient) return false;
-  const bolt11 = tagValue(receipt, 'bolt11');
+  if (tagValue(receipt.tags, 'p') !== check.recipient) return false;
+  const bolt11 = tagValue(receipt.tags, 'bolt11');
   if (check.invoice && bolt11?.toLowerCase() !== check.invoice.toLowerCase()) return false;
   let request: NostrEventLike;
   try {
-    request = JSON.parse(tagValue(receipt, 'description') ?? '');
+    request = JSON.parse(tagValue(receipt.tags, 'description') ?? '');
   } catch {
     return false;
   }
   if (request?.kind !== ZAP_REQUEST_KIND) return false;
   if (check.zapRequestId && request.id !== check.zapRequestId) return false;
-  const requested = tagValue(request, 'amount');
+  const requested = tagValue(request.tags, 'amount');
   const paid = bolt11 ? bolt11AmountMsat(bolt11) : undefined;
   return !requested || paid === undefined || Number(requested) === paid;
 };

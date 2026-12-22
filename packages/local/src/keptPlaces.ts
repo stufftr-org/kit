@@ -1,6 +1,6 @@
 /**
  * Where a page's community values can go (Q37 on #713): the group spaces open here with a keeper
- * (`space:community:<id>`), and where they stay without one (the private space, else this device).
+ * (`community:<id>`), and where they stay without one (the private space, else this device).
  * For an indicator like "Publish to" (`<str-kept-place>` of `/web/keptPlace`).
  */
 
@@ -13,7 +13,7 @@ export interface KeptPlace {
   name: string;
 }
 
-const COMMUNITY_PREFIX = 'space:community:';
+const COMMUNITY_PREFIX = 'community:';
 
 /** The group spaces open here that keep values */
 export const keptPlaces = (): KeptPlace[] =>
@@ -26,4 +26,4 @@ export const keptPlaces = (): KeptPlace[] =>
 
 /** Where community values stay without a group space: the user's private space, else the device */
 export const keptFallback = (): 'private' | 'device' =>
-  keeperOf('space:private') ? 'private' : 'device';
+  keeperOf('private') ? 'private' : 'device';

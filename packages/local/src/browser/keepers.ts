@@ -1,7 +1,7 @@
 /**
  * Registers this package's keepers (`registerKeeper`), so a
  * component that keeps something (`<str-theme-editor keep="nostr">`) finds them by name:
- * `space:private` (a settings store; `startEvolustrSync()` registers its own) and `nostr` (the
+ * `private` (a settings store; `startEvolustrSync()` registers its own) and `nostr` (the
  * settings all the user's apps share, evolustr's settings event, with the page's signer and the
  * user's relays; written only on the user's explicit action).
  */
@@ -20,13 +20,13 @@ import type { SettingsStore } from '../settings';
 import { isSharedSetting } from '../sharedSettings';
 
 /** The target of the user's private space */
-export const PRIVATE_SPACE_KEEPER = 'space:private';
+export const PRIVATE_SPACE_KEEPER = 'private';
 
 /** The target of the user's own settings on Nostr */
 export const NOSTR_KEEPER = 'nostr';
 
 /**
- * Keeps values in `store` as `target` (default `space:private`), each as the setting `prefix +
+ * Keeps values in `store` as `target` (default `private`), each as the setting `prefix +
  * key`; returns the function that takes it out again
  */
 export const registerSettingsKeeper = (

@@ -9,7 +9,8 @@
  * `StrTheme` as JSON: kept as it is, and read back as it was; the caller parses it (`parseTheme`).
  */
 
-import { type KeepResult, keeperOf, LOCAL_KEEPER, readKept } from './keep';
+import { isObject } from '@stufftr/core/helpers/json';
+import { DEVICE_KEEPER, type KeepResult, keeperOf, readKept } from './keep';
 import { knownKeepPlace, readKeptValue, shareKept } from './keepConsent';
 import { registerSharedSetting } from './sharedSettings';
 import { DEFAULT_THEME_KEEP_MESSAGES, type ThemeKeepMessages } from './themeKeepMessages';
@@ -49,7 +50,7 @@ export function themeSettings(theme: KeptTheme): Record<string, unknown> {
 
 /** A theme from the shared settings: the full one, else one with only the scheme; else none */
 export function themeFromSettings(full: unknown, scheme: unknown): KeptTheme | undefined {
-  if (typeof full === 'object' && full !== null && !Array.isArray(full)) return full as KeptTheme;
+  if (isObject(full)) return full as KeptTheme;
   if (scheme === 'light' || scheme === 'dark') return { scheme };
   return scheme === 'system' ? { scheme: 'auto' } : undefined;
 }
@@ -66,9 +67,9 @@ export async function readKeptTheme(
   key: string
 ): Promise<KeepResult<KeptTheme | undefined>> {
   if (!keeperOf(target)?.shared) return asTheme(await readKeptValue(target, key));
-  const own = await readKept(LOCAL_KEEPER, key);
+  const own = await readKept(DEVICE_KEEPER, key);
   if (!own.success || own.data !== undefined) return asTheme(own);
-  if (knownKeepPlace(target, key) === LOCAL_KEEPER) return { success: true, data: undefined };
+  if (knownKeepPlace(target, key) === DEVICE_KEEPER) return { success: true, data: undefined };
   const full = await readKept(target, SHARED_THEME_KEY);
   if (!full.success) return full;
   if (full.data !== undefined) return { success: true, data: themeFromSettings(full.data, null) };

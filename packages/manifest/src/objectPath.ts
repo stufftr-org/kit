@@ -6,6 +6,8 @@
  * issue), so writing a value can't reach an object's prototype. Reading follows own keys only.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
+
 /** Segments a path may not have */
 export const UNSAFE_SEGMENTS: readonly string[] = ['__proto__', 'constructor', 'prototype'];
 
@@ -18,9 +20,6 @@ export const SAFE_PATH_PATTERN = `^(?!(?:.*\\.)?(?:${UNSAFE_SEGMENTS.join('|')})
 /** Whether a path has none of the unsafe segments */
 export const isSafePath = (path: string): boolean =>
   !path.split('.').some((segment) => UNSAFE_SEGMENTS.includes(segment));
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The value at a path, by own keys; undefined if a step is missing or the path is unsafe */
 export function valueAtPath(root: unknown, path: string): unknown {
@@ -50,7 +49,7 @@ export function setValueAtPath(
   let current = root;
   for (const segment of segments) {
     const next = Object.hasOwn(current, segment) ? current[segment] : undefined;
-    if (!isRecord(next)) current[segment] = {};
+    if (!isObject(next)) current[segment] = {};
     current = current[segment] as Record<string, unknown>;
   }
   current[last] = value;

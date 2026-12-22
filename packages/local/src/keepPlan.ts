@@ -6,6 +6,7 @@
  * those events are worth keeping, so an app tells what matters to it (`kinds`).
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
 
 /** Why an event is kept */
@@ -54,7 +55,7 @@ export function addressOf(event: SignedEvent): string | undefined {
     event.kind === 0 || event.kind === 3 || (event.kind >= 10000 && event.kind < 20000);
   const addressable = event.kind >= 30000 && event.kind < 40000;
   if (!replaceable && !addressable) return undefined;
-  const d = addressable ? (event.tags.find((t) => t[0] === 'd')?.[1] ?? '') : '';
+  const d = addressable ? (dTagOf(event) ?? '') : '';
   return `${event.kind}:${event.pubkey}:${d}`;
 }
 

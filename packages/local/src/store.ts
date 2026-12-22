@@ -8,6 +8,7 @@
  * relays without changes of their own.
  */
 
+import type { Result } from '@stufftr/core/helpers/result';
 import {
   addReadSource,
   type FetchFilter,
@@ -16,15 +17,6 @@ import {
   type SignedEvent,
   type SignedPublishResult,
 } from '@stufftr/signer';
-
-/** An expected failure is a value, not a throw (same shape as `@stufftr/core`'s) */
-export type Result<T, E = Error> = { success: true; data: T } | { success: false; error: E };
-
-export const ok = <T>(data: T): Result<T, never> => ({ success: true, data });
-export const fail = (error: Error | string): Result<never> => ({
-  success: false,
-  error: typeof error === 'string' ? new Error(error) : error,
-});
 
 /** What a store can do, so a UI can say it and pick one */
 export interface StoreCapabilities {

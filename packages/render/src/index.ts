@@ -91,7 +91,7 @@ export {
   composeLinkedPrefill,
   composeLinkedRequest,
 } from './composeLinked';
-export { addressParts, fetchManifestAt, loadManifestAt, registerManifestAt } from './byAddress';
+export { fetchManifestAt, loadManifestAt, registerManifestAt } from './byAddress';
 // A post shown by its address, loaded as StrPost does it (#698)
 export { loadPostPage, type PostPage, type PostPageInput } from './postPage';
 // Empty fields in view mode (`hideEmpty`, #698)
@@ -159,6 +159,7 @@ export {
   keepState,
   mergePersist,
   PERSIST_DELAY_MS,
+  type KeptEntry,
   type PersistKeeping,
   pageKeepTarget,
   persistKey,

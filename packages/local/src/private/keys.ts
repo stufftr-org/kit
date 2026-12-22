@@ -4,7 +4,8 @@
  * generation starts; the older secrets stay in the ring, to read and move what they protect.
  */
 
-import { fail, ok, type Result } from '../store';
+import { compareText } from '@stufftr/core/helpers/compare';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 
 /** One generation's secret, as a group's key messages carry it */
 export interface GenerationSecret {
@@ -105,7 +106,7 @@ export const mergeRings = (...rings: readonly KeyRing[]): KeyRing => {
   return rings
     .flat()
     .sort(
-      (a, b) => b.generation - a.generation || a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1)
+      (a, b) => b.generation - a.generation || a.createdAt - b.createdAt || compareText(a.id, b.id)
     )
     .filter((s, i, all) => all.findIndex((other) => isSame(other, s)) === i);
 };

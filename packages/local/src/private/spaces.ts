@@ -3,6 +3,7 @@
  * and feeds read them like the relays (`addReadSource`); nothing here sends a private event to one.
  */
 
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import {
   addReadSource,
   getPublicKey,
@@ -13,7 +14,7 @@ import {
 } from '@stufftr/signer';
 import { captureEvents } from '../capture';
 import { deletionFilters, withoutDeleted } from '../deletions';
-import { type EventStore, fail, ok, type Result } from '../store';
+import type { EventStore } from '../store';
 import type { SpaceKeyProvider } from './keys';
 import { isProtected } from './protected';
 

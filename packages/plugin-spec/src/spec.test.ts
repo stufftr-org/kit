@@ -1,33 +1,47 @@
 import { checkResult } from '@stufftr/plugins/checks';
+import { manifestForm, manifestOf } from '@stufftr/render/manifestForm';
 import { describe, expect, it } from 'vitest';
-import { emptyBody, isBody, specCheck, specEnvelope, specPlugin } from './core';
+import { emptyBody, fieldManifest, isBody, specCheck, specPlugin } from './core';
 
 const field = { id: 'body', type: 'object[]' as const, uiPlugin: 'spec', mapTo: [] };
 
 describe('the spec field (#560)', () => {
-  it('makes the manifest from the body and the post values, without its own key', () => {
+  it('makes the manifest as publishing does: the form keys, no placeholders in the form', () => {
     const body = emptyBody();
-    const manifest = specEnvelope(body, { id: 'gigs', version: '2.0.0', body: 'old' });
+    const form = manifestForm({ id: 'gigs', version: '2.0.0' });
+    const field = { input: { form: form.nodes } };
+    const { manifest } = fieldManifest(body, form.values, field);
     expect(manifest).toMatchObject({ id: 'gigs', version: '2.0.0', body });
-    expect(specEnvelope(body).id).toBe('spec');
-    expect(specEnvelope(body, { id: null, version: '' })).toMatchObject({
-      id: 'spec',
-      version: '1.0.0',
-    });
+    expect(manifestOf(form, form.values, body)).toEqual({ success: true, data: manifest });
+    // An id left empty stays missing (the check names it); $schema is the format's
+    const idKey = form.nodes.find((node) => node.name === 'id')?.id ?? '';
+    const empty = fieldManifest(
+      body,
+      { ...form.values, [idKey]: '', $schema: 'x' },
+      field
+    ).manifest;
+    expect(empty.id).toBeUndefined();
+    expect(empty.$schema).toBe('stufftr:manifest@0.1.0');
+    // A body alone: a placeholder id and version
+    expect(fieldManifest(body).manifest).toMatchObject({ id: 'spec', version: '1.0.0' });
   });
 
-  it("reads the manifest form's JSON text for a key, and leaves other text", () => {
+  it("reads the form's JSON keys as JSON, other text as it is, and names JSON that doesn't parse", () => {
     const body = emptyBody();
-    const manifest = specEnvelope(body, {
+    const form = manifestForm({
       id: 'kid',
       version: '1.0.0',
-      extends: '"kind1-standard-post"',
-      components: '{"StrStars":"0.2"}',
+      extends: 'kind1-standard-post',
       metadata: { name: '[beta] page' },
     });
+    const field = { input: { form: form.nodes } };
+    const { manifest } = fieldManifest(body, form.values, field);
     expect(manifest.extends).toBe('kind1-standard-post');
-    expect(manifest.components).toEqual({ StrStars: '0.2' });
-    expect(manifest.id).toBe('kid');
+    expect(manifest.metadata?.name).toBe('[beta] page');
+    const extendsKey = form.nodes.find((node) => node.name === 'extends')?.id ?? '';
+    const broken = fieldManifest(body, { ...form.values, [extendsKey]: '"kind1' }, field);
+    expect(broken.problems.map((p) => p.name)).toEqual(['extends']);
+    expect(broken.manifest.extends).toBeUndefined();
   });
 
   it('takes only a list of formats with specs', () => {

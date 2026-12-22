@@ -1,6 +1,6 @@
 /** Deploying a site from the browser (or anywhere with fetch), and reusing one already there */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { fail, type Result } from '@stufftr/core/helpers/result';
 import {
   fetchBlossomServers,
   fetchEvents,
@@ -70,11 +70,6 @@ export interface Deployment {
 const bytes = (content: SiteFile['content']) =>
   typeof content === 'string' ? new TextEncoder().encode(content) : content;
 
-const failure = (error: unknown): { success: false; error: Error } => ({
-  success: false,
-  error: error instanceof Error ? error : new Error(String(error)),
-});
-
 /** Whether every file is still on one of the servers */
 const available = async (paths: readonly SitePath[], servers: readonly string[]) => {
   for (const { sha256 } of paths) {
@@ -132,7 +127,7 @@ const put = async (site: Prepared, options: DeployOptions): Promise<Result<Deplo
   const url = siteUrl(pubkey, name, options.gateway);
   if (isDryRun()) return { success: true, data: { url, reused: false, dryRun: true } };
   if (!options.replace && (await hasOther(pubkey, name, x, relays))) {
-    return failure(new Error(SITE_EXISTS));
+    return fail(SITE_EXISTS);
   }
 
   onStep?.('uploading');
@@ -146,7 +141,7 @@ const put = async (site: Prepared, options: DeployOptions): Promise<Result<Deplo
   const used = servers.filter((s) => uploaded.data.some((blob) => blob.servers.includes(s)));
   const info = { title: options.title, description: options.description, servers: used };
   const sent = await publishToRelays(await sign(siteTemplate(name, paths, x, info)), relays);
-  if (sent.success === 0) return failure(new Error('No relay accepted the site'));
+  if (sent.success === 0) return fail('No relay accepted the site');
   if (options.reuse) {
     // Refused or failed: the site is deployed all the same, others just can't reuse it
     await sign(snapshotTemplate(pubkey, name, paths, x, info))
@@ -163,7 +158,7 @@ export async function deploySite(
 ): Promise<Result<Deployment>> {
   const { name, gateway } = options;
   const relays = options.relays ?? DEFAULT_SITE_RELAYS;
-  if (!isSiteName(name)) return failure(new Error(`Not a site name: "${name}"`));
+  if (!isSiteName(name)) return fail(`Not a site name: "${name}"`);
   try {
     const blobs = files.map((file) => ({ data: bytes(file.content), type: file.type }));
     const hashes = await Promise.all(blobs.map((blob) => sha256Hex(blob.data)));
@@ -176,6 +171,6 @@ export async function deploySite(
     }
     return await put({ blobs, paths, x, relays }, options);
   } catch (error) {
-    return failure(error);
+    return fail(error);
   }
 }

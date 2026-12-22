@@ -8,6 +8,7 @@
  * Delete is in each post's ⋯ menu, publishing and its event in the editor's own.
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { eventToEnvelope } from '@stufftr/manifest/envelopeNostr';
 import { NIP78_KIND } from '@stufftr/manifest/nip78';
@@ -47,7 +48,7 @@ export function ManifestList({ onOpen }: { onOpen: (manifest: Envelope, ref: str
   const open = useCallback(
     (event: SignedEvent) => {
       const manifest = eventToEnvelope(event);
-      const d = event.tags.find((t) => t[0] === 'd')?.[1];
+      const d = dTagOf(event);
       if (!manifest || !d) {
         setProblem(creatorMessages.notReadable);
         return;

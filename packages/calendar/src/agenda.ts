@@ -6,6 +6,7 @@
  * agenda list and a month grid share it. No DOM dependencies.
  */
 
+import { tagValue } from '@stufftr/core/nostr/tags';
 import {
   ALL_DAY_EVENT_KIND,
   dateOfDayNumber,
@@ -67,9 +68,6 @@ export interface AgendaDay<T> {
   events: T[];
 }
 
-const tagValue = (tags: string[][], name: string): string | undefined =>
-  tags.find((tag) => tag[0] === name)?.[1]?.trim();
-
 /** Today's date (`YYYY-MM-DD`) in a time zone */
 export const todayIn = (tzid = defaultTimeZone(), now = Date.now()): string =>
   (unixToWall(Math.floor(now / 1000), tzid) ?? new Date(now).toISOString()).slice(0, 10);
@@ -82,7 +80,7 @@ export const todayIn = (tzid = defaultTimeZone(), now = Date.now()): string =>
 export const eventTimeZone = (event: CalendarEventLike, window: AgendaWindow): string => {
   const tzid = window.tzid ?? defaultTimeZone();
   if (!window.eventZones) return tzid;
-  const own = tagValue(event.tags, 'start_tzid');
+  const own = tagValue(event.tags, 'start_tzid')?.trim();
   if (own && isValidTimeZone(own)) return own;
   return (event.kind === TIMED_EVENT_KIND && guessTimeZoneOfTags(event.tags)) || tzid;
 };
@@ -134,9 +132,9 @@ export const agendaFilter = (
 
 /** When an event takes place, from its `start`/`end` tags; undefined without a valid start */
 export const eventTiming = (event: CalendarEventLike): EventTiming | undefined => {
-  const start = tagValue(event.tags, 'start');
+  const start = tagValue(event.tags, 'start')?.trim();
   if (!start) return undefined;
-  const end = tagValue(event.tags, 'end');
+  const end = tagValue(event.tags, 'end')?.trim();
   if (event.kind !== TIMED_EVENT_KIND && DATE_PATTERN.test(start)) {
     const firstDay = dayNumberOfDate(start);
     if (firstDay === undefined) return undefined;
@@ -179,7 +177,8 @@ export const latestByAddress = <T extends CalendarEventLike>(events: T[]): T[] =
   const latest = new Map<string, T>();
   const order: string[] = [];
   events.forEach((event, index) => {
-    const dTag = event.kind >= 30000 && event.kind < 40000 ? tagValue(event.tags, 'd') : undefined;
+    const dTag =
+      event.kind >= 30000 && event.kind < 40000 ? tagValue(event.tags, 'd')?.trim() : undefined;
     const key = dTag === undefined ? `#${index}` : `${event.kind}:${event.pubkey}:${dTag}`;
     const existing = latest.get(key);
     if (!existing) order.push(key);

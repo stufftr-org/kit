@@ -5,6 +5,7 @@
  * can fill the venue field.
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { PostField } from '@stufftr/plugins/types';
 import {
   DEFAULT_WIKI_RELAYS,
@@ -27,7 +28,7 @@ export function venueFromPage(page: WikiEvent, field: PostField): VenueData | un
   const fromTags = venueFromTags(page.tags, field);
   if (!fromTags) return undefined;
   const title = page.tags.find((t) => t[0] === 'title')?.[1];
-  const dTag = page.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+  const dTag = dTagOf(page) ?? '';
   return { ...fromTags, name: title ?? fromTags.name, wikiEntity: { pubkey: page.pubkey, dTag } };
 }
 

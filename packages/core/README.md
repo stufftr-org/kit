@@ -11,10 +11,11 @@ Every module is its own subpath (there is no root entry):
 
 | Module | What |
 |---|---|
-| `event` | `NostrTag`, `UnsignedNostrEvent`, `DisplayableEvent` (NIP-01) |
+| `event` | `NostrTag`, `UnsignedNostrEvent`, `DisplayableEvent` (NIP-01); `NOBODY_PUBKEY`, the author of events only looked at, never signed; `DELETION_KIND` (NIP-09) |
 | `nip19` | `encodeNaddr`, `decodeNaddr`, `encodeNevent`, `encodeNpub`, `decodeProfile`, LNURL |
 | `nip33` | The newest addressable event per address |
-| `tags` | `dedupeTags`: a tag list without duplicates and without tags another one covers (`["a", addr]` beside `["a", addr, "", "stufftr:venue"]`); `isCoveredBy` |
+| `address` | `parseAddress(address)`: an address's (`<kind>:<pubkey>:<d-tag>`, or an `naddr1…`) kind, pubkey and d-tag, strictly (a 64-hex pubkey; the d-tag may hold `:` or be empty); `formatAddress`; the one parser (#705) |
+| `tags` | `tagValue(tags, name)`: the first such tag's value; `dTagOf(event)`: its `d` tag (the one helper for both, #705); `tagFiltersOf`; `dedupeTags`: a tag list without duplicates and without tags another one covers (`["a", addr]` beside `["a", addr, "", "stufftr:venue"]`); `isCoveredBy` |
 | `nip50` | Search (NIP-50) over any fetch function |
 | `nip54` | `WIKI_KIND` (30818), the kind of wiki pages |
 | `nip73` | The `k` tag next to external content ids (`i` tags) |
@@ -27,7 +28,8 @@ Every module is its own subpath (there is no root entry):
 
 | Module | What |
 |---|---|
-| `result` | `Result<T, E>`, for expected failures without throwing |
+| `compare` | `compareText` (a tie-break, 0 only for equal text) and `newestFirst` (events newest first, then the lower id, NIP-01), for `sort` |
+| `result` | `Result<T, E>`, for expected failures without throwing; `ok(data)`, `fail(error)` (an `Error`, a message or anything thrown); `asError`, what was thrown as an `Error` |
 | `textNormalize` | Slugs, NIP-54 d-tags, comparable words |
 | `textCompletion` | Completions while typing (`@name` mentions) |
 | `proxy` | Where an event comes from (NIP-48 `proxy` tags) |

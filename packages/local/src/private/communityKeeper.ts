@@ -1,5 +1,5 @@
 /**
- * A keeper in a group's space (`space:community`, #713): each value a page keeps there is one row
+ * A keeper in a group's space (`community`, #713): each value a page keeps there is one row
  * of the space, by key (`<page>#<pointer>`), which every member syncs and reads. Built on the
  * space's event store (`groupStore`): a value is a kind 30078 event with the `-` tag, wrapped and
  * encrypted with the group's keys like everything in the space, so nothing reaches a relay.
@@ -13,13 +13,15 @@
  *   seeing new values; the values they had stay with them.
  *
  * No browser and no UI: `@stufftr/local/browser`'s `registerCommunityKeeper` registers it with
- * `registerKeeper` as `space:community:<space id>`.
+ * `registerKeeper` as `community:<space id>`.
  */
 
+import { newestFirst } from '@stufftr/core/helpers/compare';
+import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { finalizeEvent } from 'nostr-tools/pure';
 import type { Keeper } from '../keep';
-import { type EventStore, fail, ok, type Result } from '../store';
+import type { EventStore } from '../store';
 import { currentSecret, generationKey, type SpaceKeyProvider } from './keys';
 
 /** The kind of a kept value's event (app data) */
@@ -59,16 +61,11 @@ export interface CommunityKeeperOptions {
   now?: () => number;
 }
 
-const asError = (error: unknown): Error =>
-  error instanceof Error ? error : new Error(String(error));
-
 /** The newest event for `key` in `store` (any member's); of the same second, the lowest id */
 async function newest(store: EventStore, key: string): Promise<Result<SignedEvent | undefined>> {
   const found = await store.query([{ kinds: [KEPT_VALUE_KIND], '#d': [keptValueTag(key)] }]);
   if (!found.success) return found;
-  const [first] = [...found.data].sort(
-    (a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-  );
+  const [first] = [...found.data].sort(newestFirst);
   return ok(first);
 }
 

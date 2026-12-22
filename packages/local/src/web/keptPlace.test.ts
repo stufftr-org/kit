@@ -29,14 +29,14 @@ describe('<str-kept-place> (Q37 on #713)', () => {
   it('says where values stay without a group space', async () => {
     const el = await place();
     expect(el.shadowRoot?.textContent).toContain('Only on this device');
-    stops.push(registerKeeper('space:private', keeper()));
+    stops.push(registerKeeper('private', keeper()));
     await el.updateComplete;
     expect(el.shadowRoot?.textContent).toContain('Your private space');
   });
 
   it('picks among the open group spaces, the given one preselected', async () => {
-    stops.push(registerKeeper('space:community:g1', keeper('Prague punks')));
-    stops.push(registerKeeper('space:community:g2', keeper('Brno jazz')));
+    stops.push(registerKeeper('community:g1', keeper('Prague punks')));
+    stops.push(registerKeeper('community:g2', keeper('Brno jazz')));
     const el = await place('g2');
     const select = el.shadowRoot?.querySelector('select') as HTMLSelectElement;
     expect([...select.options].map((o) => o.textContent)).toEqual([

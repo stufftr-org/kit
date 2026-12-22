@@ -11,7 +11,10 @@ describe('<str-keep-prompt>', () => {
   it('shows .question and fires str-keep-answer, then clears it', async () => {
     const el = document.createElement('str-keep-prompt');
     document.body.append(el);
-    el.question = { kind: 'consent', reach: 'community', group: 'Jazz club', label: 'Your genre' };
+    el.question = {
+      kind: 'consent',
+      values: [{ key: 'g', reach: 'community', group: 'Jazz club', label: 'Your genre' }],
+    };
     await el.updateComplete;
     const confirm = el.shadowRoot?.querySelector('str-confirm-dialog');
     expect(confirm?.message).toBe(
@@ -20,8 +23,32 @@ describe('<str-keep-prompt>', () => {
     const answers: unknown[] = [];
     el.addEventListener('str-keep-answer', (e) => answers.push(e.detail.answer));
     confirm?.dispatchEvent(new CustomEvent('str-confirm'));
-    expect(answers).toEqual(['target']);
+    expect(answers).toEqual([{ g: 'target' }]);
     expect(el.question).toBeUndefined();
+  });
+
+  it("asks about a page's values in one question, a switch each (#713)", async () => {
+    const el = document.createElement('str-keep-prompt');
+    document.body.append(el);
+    el.question = {
+      kind: 'consent',
+      label: 'Gigs',
+      values: [
+        { key: 'a', reach: 'devices', label: 'Theme' },
+        { key: 'b', reach: 'community', group: 'Jazz club', label: 'Genre' },
+      ],
+    };
+    await el.updateComplete;
+    const confirm = el.shadowRoot?.querySelector('str-confirm-dialog');
+    expect(confirm?.message).toContain('Gigs keeps these outside this device');
+    const list = el.shadowRoot?.querySelector('str-kept-data');
+    expect(list?.items.map((item) => item.label)).toEqual(['Theme', 'Genre']);
+    list?.dispatchEvent(new CustomEvent('str-kept-change', { detail: { key: 'b', on: false } }));
+    await el.updateComplete;
+    const answers: unknown[] = [];
+    el.addEventListener('str-keep-answer', (e) => answers.push(e.detail.answer));
+    confirm?.dispatchEvent(new CustomEvent('str-confirm'));
+    expect(answers).toEqual([{ a: 'target', b: 'device' }]);
   });
 
   it('answers nothing when it leaves while asking', () => {

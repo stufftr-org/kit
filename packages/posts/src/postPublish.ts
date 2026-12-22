@@ -10,6 +10,7 @@
  * after, and the signer.
  */
 
+import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import { eventFits } from '@stufftr/manifest/manifestActions';
 import { type EventStandardsIssue, eventStandardsIssues } from '@stufftr/manifest/standardsCheck';
@@ -108,9 +109,6 @@ export function outputRefusal(
   return undefined;
 }
 
-/** Stands in for the author while the events are only looked at, not signed */
-const NOBODY = '0'.repeat(64);
-
 /**
  * What the post's values would publish that the NIPs don't define (#698): Markdown in a plain-text
  * content, a tag the kind doesn't define, a tag of several lines, an identifier NIP-73 doesn't
@@ -122,7 +120,7 @@ export function standardsWarnings(
   format = ''
 ): EventStandardsIssue[] {
   const coordinated = validateAndCoordinate(post, values, {
-    pubkey: NOBODY,
+    pubkey: NOBODY_PUBKEY,
     selectedFormatId: format,
   });
   if ('validationError' in coordinated) return [];

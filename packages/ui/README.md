@@ -42,7 +42,7 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/theme` | `applyTheme(theme, target?)`: a [theme](#themes) on the page or a part of it; `applyPageTheme(theme)`: the page's theme, one at a time. |
 | `@stufftr/ui/web/theme-editor` | `<str-theme-editor>`: edits a [theme](#themes), copies it as JSON and CSS; `mode="compact"` is a light/dark/presets switch with Customize; `apply` puts it on the page (`preview` or `page`), `keep` keeps it when a page connected keeping (`/web/theme-keeping`); fires `str-theme-change` (`{ theme }`). |
 | `@stufftr/ui/web/theme-keeping` | `setThemeKeeping(keeping)`: connects how `<str-theme-editor keep>` reads, writes and shares its theme (`@stufftr/local/web/keep` does when it loads); `themeKeeping()`, `onThemeKeepingChange(listener)`. |
-| `@stufftr/ui/web/keep-prompt` | `<str-keep-prompt>`: asks the user before a value first leaves this device (where it goes, who can read it): shows `.question`, fires `str-keep-answer`. |
+| `@stufftr/ui/web/keep-prompt` | `<str-keep-prompt>`: asks the user before a page's values first leave this device (where each goes, who can read it; several with a switch each): shows `.question`, fires `str-keep-answer`. |
 | `@stufftr/ui/web/kept-data` | `<str-kept-data>`: where the user keeps their data, a switch each: shows `.items`, fires `str-kept-change`. |
 | `@stufftr/ui/tokens.css` | The tokens, for any page. |
 | `@stufftr/ui/ui.css` | Tokens and primitives, for apps and plain HTML. |
@@ -569,7 +569,7 @@ html`<str-theme-editor apply .theme=${saved}
   @str-theme-change=${(e) => save(e.detail.theme)}></str-theme-editor>`;
 
 // A reader's switch in a header: kept on this device, on the page after the editor leaves
-html`<str-theme-editor mode="compact" apply="page" keep="local"></str-theme-editor>`;
+html`<str-theme-editor mode="compact" apply="page" keep="device"></str-theme-editor>`;
 ```
 
 - Edits a [theme](#themes): design system, light or dark (`<str-segmented>`: the app's, auto, light, dark), size, font (suggesting `.fonts`, default `themeFonts`), font size, roundness, shadows, spacing, the five seed colors, and the whole theme as JSON (for parts and dark seeds; text that isn't a theme shows an error and changes nothing).
@@ -581,7 +581,7 @@ html`<str-theme-editor mode="compact" apply="page" keep="local"></str-theme-edit
   `preview` (also `apply` without a value, or `true`): on the page (`applyTheme`) while the editor is, a live preview; it comes off when the editor leaves.
   `page`: on the page as its theme (`applyPageTheme`), and it stays when the editor leaves, until another page theme replaces it.
   Without it, the caller applies the theme.
-- `keep`: where the theme is kept, a keeper's target (`local`, `space:private`, `nostr`, an app's own; [`@stufftr/local`'s keepers](../local/README.md#keepers)), under `keep-key` (default `theme`); the app chooses it, the editor never does.
+- `keep`: where the theme is kept, a keeper's target (`device`, `private`, `nostr`, an app's own; [`@stufftr/local`'s keepers](../local/README.md#keepers)), under `keep-key` (default `theme`); the app chooses it, the editor never does.
   The editor only names it: keeping is connected by the page (`setThemeKeeping` of `@stufftr/ui/web/theme-keeping`), which `@stufftr/local/web/keep` does when it loads (the CDN bundle, `@stufftr/web`'s components and the manifest creator load it).
   On a plain page without it, a theme editor with `keep` saves nothing: the theme still applies and fires `str-theme-change`.
   Connected, it keeps through the user's say: the first time the theme would leave this device, the user is asked (in a `<str-keep-prompt>`), and may keep it on this device.
@@ -601,14 +601,18 @@ html`<str-theme-editor mode="compact" apply="page" keep="local"></str-theme-edit
 ```ts
 import '@stufftr/ui/web/keep-prompt';
 
-prompt.question = { kind: 'consent', reach: 'community', group: 'Jazz club', label: 'Your genre' };
-prompt.addEventListener('str-keep-answer', (e) => use(e.detail.answer)); // 'target', 'device' or none
+prompt.question = {
+  kind: 'consent',
+  label: 'Gigs',
+  values: [{ key: 'g', reach: 'community', group: 'Jazz club', label: 'Your genre' }],
+};
+prompt.addEventListener('str-keep-answer', (e) => use(e.detail.answer)); // { g: 'target' }, … or none
 ```
 
-- Asks the user before a value is first kept outside this device: where it goes and who can read it, by the question's `reach` (`devices`: in your private space, synced between your devices, only you; `apps`: in your settings on Nostr, any app you let decrypt, harmless preferences only; `community`: by its `group`, "Members of <group> will see this"; `app`: the app's own storage), with "Keep it there" and "Only on this device".
+- Asks the user before a page's values are first kept outside this device, once for the page (`values`, `KeepPromptValue`): one value in a sentence, where it goes and who can read it, by its `reach` (`devices`: in your private space, synced between your devices, only you; `apps`: in your settings on Nostr, any app you let decrypt, harmless preferences only; `community`: by its `group`, "Members of <group> will see this"; `app`: the app's own storage), with "Keep it there" and "Only on this device"; several values listed in a `<str-kept-data>`, a switch each (on: there; off: only on this device), with "Keep as chosen" and "All only on this device" (`messages.several`, `keepChosen`, `allHere`, `list`).
   Before "Use for all apps" writes shared settings, it also says what each holds (the question's `settings`, `{ description }[]`; `messages.settings`).
   A `move` question (`{ kind: 'move', reach, count }`) asks whether values kept on this device meanwhile move (sync became active).
-- Plain data in, an event out: it shows `.question` (`KeepPromptQuestion`; none: nothing) and fires `str-keep-answer` (`{ answer }`: `target`, `device`, or none when closed with Close or Escape, or when it leaves the page while asking), then clears `.question`.
+- Plain data in, an event out: it shows `.question` (`KeepPromptQuestion`; none: nothing) and fires `str-keep-answer` (`{ answer }`: per value by key for a consent, `target` or `device` for a move, or none when closed with Close or Escape, or when it leaves the page while asking), then clears `.question`.
   It asks nothing by itself: `@stufftr/local/web/keep`'s `ensureKeepPrompt()` makes it the page's prompt, one question at a time ([the user's say](../local/README.md#the-users-say-keepconsent)).
 - Built on `<str-confirm-dialog>`; parts as its (`dialog`, `header`, `content`, `actions`, `button`, `primary`).
 - Messages: `KeepPromptMessages` (`DEFAULT_KEEP_PROMPT_MESSAGES`); `keepQuestionText(question, messages)` words a question for an app's own UI.

@@ -3,7 +3,8 @@
  * group shares (an admin's choice), and in the user's own sync (the user's).
  */
 
-import { fail, type Result, type SettingsStore } from '@stufftr/local';
+import { fail, type Result } from '@stufftr/core/helpers/result';
+import type { SettingsStore } from '@stufftr/local';
 import type { Chat } from './chat';
 import { type GroupKeys, groupKeys } from './groupKeys';
 import type { OpenRows } from './historyLog';

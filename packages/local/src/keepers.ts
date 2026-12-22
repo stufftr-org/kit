@@ -6,6 +6,8 @@
  * browser and no UI; `/browser` registers them with the page's signer and stores.
  */
 
+import { newestFirst } from '@stufftr/core/helpers/compare';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { AccountSigner, FetchFilter, SignedEvent } from '@stufftr/signer';
 import {
@@ -20,7 +22,6 @@ import {
 } from './evolustrSettings';
 import type { Keeper } from './keep';
 import type { SettingsStore, SettingValue } from './settings';
-import { fail, ok, type Result } from './store';
 
 const failed = (error: unknown): Result<never> =>
   fail(error instanceof Error ? error : String(error));
@@ -79,12 +80,7 @@ export function newestSettingsEvent(
         event.tags.some((tag) => tag[0] === 'd' && tag[1] === SETTINGS_D_TAG)
     )
     .reduce<SignedEvent | undefined>(
-      (newest, event) =>
-        !newest ||
-        event.created_at > newest.created_at ||
-        (event.created_at === newest.created_at && event.id < newest.id)
-          ? event
-          : newest,
+      (newest, event) => (!newest || newestFirst(event, newest) < 0 ? event : newest),
       undefined
     );
 }

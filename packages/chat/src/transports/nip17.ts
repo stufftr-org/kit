@@ -3,11 +3,12 @@
  * (NIP-59) and sent to their inbox relays (kind 10050); a chat is its set of members.
  */
 
-import { fail, ok, type Result } from '@stufftr/local';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { EXPIRATION_TAG } from '../disappearing';
 import { encryptedFiles } from '../files';
 import { giftWrap } from '../giftWrap';
-import { APP_DATA_KIND, DELETION_KIND, EDIT_KIND, FILE_KIND, REACTION_KIND } from '../messages';
+import { APP_DATA_KIND, EDIT_KIND, FILE_KIND, REACTION_KIND } from '../messages';
 import { sendTo } from '../relays';
 import type {
   ChatSigner,

@@ -7,6 +7,7 @@
  * No DOM dependencies.
  */
 
+import { tagValue } from '@stufftr/core/nostr/tags';
 import {
   ALL_DAY_EVENT_KIND,
   type DateValue,
@@ -76,9 +77,6 @@ const compactDate = (date: string): string => date.replace(/-/g, '');
 
 const utcStamp = (unix: number): string =>
   `${new Date(unix * 1000).toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`;
-
-const tagValue = (tags: string[][], name: string): string | undefined =>
-  tags.find((tag) => tag[0] === name)?.[1];
 
 const eventAddress = (event: CalendarEventLike): string =>
   `${event.kind}:${event.pubkey}:${tagValue(event.tags, 'd') ?? ''}`;

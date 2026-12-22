@@ -1,7 +1,7 @@
+import { fail, ok } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { describe, expect, it } from 'vitest';
-import { fail, ok } from '../store';
 import { groupStore, memoryRows } from './groupStore';
 import { type GenerationSecret, generationKeys, type KeyRing, type SpaceKeyProvider } from './keys';
 import { countsInGeneration, replacedAt } from './oldGenerations';

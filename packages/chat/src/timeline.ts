@@ -4,14 +4,9 @@
  * Nostrautica's `timeline.ts`, MIT): only a message's author edits or deletes it.
  */
 
-import {
-  DELETION_KIND,
-  EDIT_KIND,
-  HIDE_KIND,
-  isShownMessage,
-  MUTE_KIND,
-  REACTION_KIND,
-} from './messages';
+import { compareText } from '@stufftr/core/helpers/compare';
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
+import { EDIT_KIND, HIDE_KIND, isShownMessage, MUTE_KIND, REACTION_KIND } from './messages';
 import type { ChatMessage } from './types';
 
 export interface ReactionCount {
@@ -39,7 +34,7 @@ export const MS_TAG = 'ms';
 const ms = ({ tags }: ChatMessage): number => Number(tags.find((t) => t[0] === MS_TAG)?.[1]) || 0;
 
 const byTime = (a: ChatMessage, b: ChatMessage): number =>
-  a.created_at - b.created_at || ms(a) - ms(b) || (a.id < b.id ? -1 : 1);
+  a.created_at - b.created_at || ms(a) - ms(b) || compareText(a.id, b.id);
 
 const groupByTarget = (messages: readonly ChatMessage[]): Map<string, ChatMessage[]> => {
   const groups = new Map<string, ChatMessage[]>();

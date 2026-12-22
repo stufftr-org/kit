@@ -9,6 +9,7 @@
  * (`minimum`, `maximum`, `default`). Pure: works on any field, loaded or written in code.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import type { Result } from '@stufftr/core/helpers/result';
 import { optionValue } from './enumOptions';
@@ -22,9 +23,6 @@ import type { BaseFieldType, FieldType, PostField, ValidationError } from './typ
 export type ValueField = Pick<PostField, 'type' | 'input'> & Partial<Pick<PostField, 'uiPlugin'>>;
 
 type SchemaObject = { readonly [keyword: string]: unknown };
-
-const isObject = (schema: unknown): schema is SchemaObject =>
-  typeof schema === 'object' && schema !== null && !Array.isArray(schema);
 
 /** Keywords by which a given schema replaces the short form instead of refining it */
 const REPLACING = ['type', '$ref', 'enum', 'const', 'anyOf', 'oneOf', 'allOf'];

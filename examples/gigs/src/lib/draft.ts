@@ -1,6 +1,7 @@
 /** A gig draft before publishing: as an event to preview, and gigs that may be the same one */
 
 import { agendaFilter, fromSource, importedFilter, similarEvents } from '@stufftr/calendar';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import type { PostField } from '@stufftr/manifest/types';
 import type { DateValue } from '@stufftr/plugin-date';
@@ -65,6 +66,6 @@ export const findDuplicates = async (formData: Record<string, unknown>): Promise
 
 /** An event's address (`kind:pubkey:d-tag`), for addressable events */
 export const addressOf = (event: { kind: number; pubkey: string; tags: string[][] }) => {
-  const d = event.tags.find((t) => t[0] === 'd')?.[1];
+  const d = dTagOf(event);
   return d === undefined ? undefined : `${event.kind}:${event.pubkey}:${d}`;
 };

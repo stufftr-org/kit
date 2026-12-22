@@ -4,6 +4,7 @@
  * through `publishToRelays`.
  */
 
+import { fail, ok } from '@stufftr/core/helpers/result';
 import {
   DEFAULT_RELAYS,
   type FetchFilter,
@@ -15,7 +16,7 @@ import {
   type SignedEvent,
   subscribeToRelay,
 } from '@stufftr/signer';
-import { type EventStore, fail, ok } from './store';
+import type { EventStore } from './store';
 
 export interface RelayStoreOptions {
   /** Relays to read; default `DEFAULT_RELAYS` */

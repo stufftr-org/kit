@@ -98,9 +98,9 @@ export interface EvolustrSyncOptions {
    */
   evolu?: Omit<Parameters<typeof createEvolu>[1], 'appName' | 'appOwner'>;
   /**
-   * What components keep in `space:private` (its keepers) goes to these settings
+   * What components keep in `private` (its keepers) goes to these settings
    * (`kept:<key>`), synced in the part "Kept settings" the user can turn off; default true.
-   * `false`: no `space:private` keeper is registered (the app may register its own)
+   * `false`: no `private` keeper is registered (the app may register its own)
    */
   keepSettings?: boolean;
   /** The label of the "Kept settings" part (e.g. translated) */
@@ -207,7 +207,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const waitingSettings = localStorageSettings(SYNCED_PREFIX);
   const settingsBridge = deferredSettings(waitingSettings);
   const combinedSettings = splitSettings(localSettings, settingsBridge.store, syncsSetting);
-  // What components keep in `space:private` (its keepers): these settings
+  // What components keep in `private` (its keepers): these settings
   if (keep) registerSettingsKeeper(combinedSettings, undefined, KEPT_SETTING_PREFIX);
 
   let opened: Extract<Opened, { ok: true }> | undefined;

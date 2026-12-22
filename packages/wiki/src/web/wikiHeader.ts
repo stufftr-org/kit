@@ -6,6 +6,7 @@
  * Props: `address` (`/host/event/address`), `relays`, `hideMenu`. Parts: `header`, `title`, `badge`.
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { actionsFor } from '@stufftr/plugins/actions';
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -21,7 +22,7 @@ export class StrWikiHeader extends WikiPagePart {
 
   _actions() {
     const shown = this._page?.shown;
-    const dTag = shown?.tags.find((t) => t[0] === 'd')?.[1];
+    const dTag = shown ? dTagOf(shown) : undefined;
     const manifest = this._found?.manifest;
     if (!shown || !dTag || !manifest) return nothing;
     const target = `${WIKI_KIND}:${shown.pubkey}:${dTag}`;
@@ -37,10 +38,7 @@ export class StrWikiHeader extends WikiPagePart {
     if (page === undefined) return html`<p class="str-hint">${this._m.loading}</p>`;
     if (!page?.shown) return html`<p class="str-hint">${this._m.notFound}</p>`;
     const { shown, events } = page;
-    const title =
-      shown.tags.find((t) => t[0] === 'title')?.[1] ??
-      shown.tags.find((t) => t[0] === 'd')?.[1] ??
-      '';
+    const title = shown.tags.find((t) => t[0] === 'title')?.[1] ?? dTagOf(shown) ?? '';
     return html`<header class="wiki-header" part="header">
       <h2 part="title">${title}</h2>
       <span class="str-badge" part="badge">${this._m.contributors(countContributors(events))}</span>

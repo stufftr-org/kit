@@ -62,7 +62,14 @@ describe("the manifest form's JSON and post type (#560)", () => {
     const codec = manifestFormJson(form);
     expect(codec.toJson(form.values)).toEqual(page);
     const changed = { ...page, version: '1.3.0' };
-    expect(manifestOf(form, codec.fromJson(changed))).toEqual({ success: true, data: changed });
+    const values = codec.fromJson(changed);
+    expect(values.success && manifestOf(form, values.data)).toEqual({
+      success: true,
+      data: changed,
+    });
+    // No body list (a typo): refused, so the form's body isn't emptied (#705)
+    const { body: _, ...typo } = { ...page, bodies: page.body };
+    expect(codec.fromJson(typo)).toEqual({ success: false, error: '"body" must be a list' });
   });
 
   it('draws the form as a post type: its spec as the body', () => {

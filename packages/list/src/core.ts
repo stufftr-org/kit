@@ -5,6 +5,9 @@
  * create and delete lists. No relays, signer or DOM here (see lists.ts for those).
  */
 
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
+import { parseAddress } from '@stufftr/core/nostr/address';
+import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
 import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
 import { slugify } from '@stufftr/core/helpers/textNormalize';
 import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
@@ -14,7 +17,6 @@ import {
   BOOKMARKS_KIND,
   type BookmarkList,
   CALENDAR_KIND,
-  DELETION_KIND,
   type ListEvent,
   type ListItem,
   type ListKind,
@@ -23,9 +25,6 @@ import {
 
 const STANDARD_KINDS = [BOOKMARKS_KIND];
 const SET_KINDS = [BOOKMARK_SET_KIND, CALENDAR_KIND];
-
-const tagValue = (tags: string[][], name: string): string | undefined =>
-  tags.find((t) => t[0] === name)?.[1];
 
 export const listAddress = (kind: number, pubkey: string, dTag: string): string =>
   `${kind}:${pubkey}:${dTag}`;
@@ -250,11 +249,12 @@ export const manifestListPresets = (manifest: NostrPostManifest | undefined): Li
 
 /** An unpublished list at `address` (createdAt 0), for one the user may not have yet */
 export function listAtAddress(address: string, title?: string): BookmarkList | null {
-  const [kind, pubkey = '', ...rest] = address.split(':');
-  const dTag = rest.join(':');
-  if (Number(kind) === BOOKMARKS_KIND) return parseList(newBookmarksEvent(pubkey, 0));
-  if (!SET_KINDS.includes(Number(kind)) || !pubkey || !dTag) return null;
-  return parseList(newSetEvent({ pubkey, dTag, title: title ?? dTag, kind: Number(kind) }, 0));
+  const parts = parseAddress(address);
+  if (!parts) return null;
+  const { kind, pubkey, d: dTag } = parts;
+  if (kind === BOOKMARKS_KIND) return parseList(newBookmarksEvent(pubkey, 0));
+  if (!SET_KINDS.includes(kind) || !dTag) return null;
+  return parseList(newSetEvent({ pubkey, dTag, title: title ?? dTag, kind }, 0));
 }
 
 /**
@@ -289,7 +289,7 @@ export function itemForEvent(event: {
   pubkey: string;
   tags: string[][];
 }) {
-  const dTag = event.tags.find((t) => t[0] === 'd')?.[1];
+  const dTag = dTagOf(event);
   if (event.kind >= 30000 && event.kind < 40000 && dTag !== undefined) {
     return itemFor(listAddress(event.kind, event.pubkey, dTag));
   }

@@ -5,7 +5,7 @@
  * ```json
  * { "$schema": "stufftr:manifest@0.1.0", "id": "venue-review", "version": "0.1.0",
  *   "metadata": { "name": "Venue review" }, "extends": "…", "fields": [ … ], "rules": [ … ],
- *   "persist": { "/theme": "space:private" }, "components": { "StrStars": "0.2" },
+ *   "persist": { "/theme": "private" }, "components": { "StrStars": "0.2" },
  *   "body": [{ "format": "json-render@0.24", "spec": { "root": "post", "elements": { … } } }] }
  * ```
  *

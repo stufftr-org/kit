@@ -2,10 +2,10 @@
 
 /**
  * The page's theme in the header: `<str-theme-editor mode="compact">` (auto, light, dark;
- * Customize opens the full editor). It edits the page's theme (one state, in the page), puts it on the page and keeps it in this browser (`keep="local"`).
+ * Customize opens the full editor). It edits the page's theme (one state, in the page), puts it on the page and keeps it in this browser (`keep="device"`).
  */
 
-import { LOCAL_KEEP_PREFIX, LOCAL_KEEPER, readKept } from '@stufftr/local';
+import { DEVICE_KEEPER, LOCAL_KEEP_PREFIX, readKept } from '@stufftr/local';
 import { type ColorScheme, parseColorScheme, type StrTheme } from '@stufftr/ui';
 import { useDefined } from '../lib/useDefined';
 
@@ -35,7 +35,7 @@ if (typeof window !== 'undefined') moveColorScheme();
 
 /** The kept theme's light or dark, for the sign-in widget (a frame the `dark` class doesn't reach) */
 export async function keptColorScheme(): Promise<ColorScheme> {
-  const kept = await readKept(LOCAL_KEEPER, THEME_KEY);
+  const kept = await readKept(DEVICE_KEEPER, THEME_KEY);
   const scheme = kept.success ? (kept.data as StrTheme | undefined)?.scheme : undefined;
   return parseColorScheme(scheme ?? DEFAULT_THEME.scheme);
 }
@@ -57,7 +57,7 @@ export function ThemeSwitch({
     <str-theme-editor
       mode="compact"
       apply="preview"
-      keep={LOCAL_KEEPER}
+      keep={DEVICE_KEEPER}
       keepKey={THEME_KEY}
       theme={theme}
       onstr-theme-change={(e: CustomEvent<{ theme: StrTheme }>) => onChange(e.detail.theme)}

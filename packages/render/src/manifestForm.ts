@@ -18,9 +18,8 @@ import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { titled } from './catalog';
 import {
   fieldValues,
-  formProps,
+  formPropsAsFar,
   PROPS_FORM_ROOT,
-  type PropNode,
   type PropProblem,
   type PropsForm,
   propsForm,
@@ -33,12 +32,6 @@ export const MANIFEST_BODY = 'body';
 const NOT_FIELDS = new Set(['$schema', MANIFEST_BODY]);
 
 export type ManifestForm = PropsForm;
-
-/** Element ids → prop names, a group's columns too (ids are unique in the form) */
-const keyNames = (nodes: readonly PropNode[]): Record<string, string> =>
-  Object.fromEntries(
-    nodes.flatMap((node) => [[node.id, node.name], ...Object.entries(keyNames(node.columns ?? []))])
-  );
 
 /**
  * The form for a manifest (`envelope`: one to edit), its labels from `labels` (an editor's
@@ -75,8 +68,8 @@ export function manifestForm(
           type: 'object[]',
           required: true,
           mapTo: [],
-          // The keys' element ids → names: the spec field reads the manifest from the values
-          keys: keyNames(form.nodes),
+          // The form's keys: the spec field makes the manifest from the values as publishing does
+          form: form.nodes,
           ...(relays ? { relays: [...relays] } : {}),
         },
         children: [],
@@ -95,25 +88,39 @@ export function manifestForm(
   return { ...form, spec, post, values };
 }
 
-/** The manifest the form's values make (`/post`), or the keys whose JSON doesn't parse */
-export function manifestOf(
-  form: ManifestForm,
-  values: Readonly<Record<string, unknown>>
-): Result<Envelope, PropProblem[]> {
-  const props = formProps(form, values);
-  if (!props.success) return props;
-  const keys = Object.fromEntries(
-    Object.entries(props.data).filter(([, value]) => value !== undefined)
+/**
+ * The manifest the form's values make (`/post`; `body`: the body's, if not its value), as far as
+ * they read, and the keys whose JSON doesn't parse (left out). The one builder: the spec field
+ * checks what publishing publishes. Unset keys stay unset (the check names a missing `id`), and
+ * `$schema` is the format's, whatever the values hold
+ */
+export function manifestAsFar(
+  form: Pick<ManifestForm, 'nodes'>,
+  values: Readonly<Record<string, unknown>>,
+  body: unknown = values[MANIFEST_BODY]
+): { manifest: Envelope; problems: PropProblem[] } {
+  const { props, problems } = formPropsAsFar(form, values);
+  const keys = Object.entries(props).filter(
+    ([name, value]) => value !== undefined && !NOT_FIELDS.has(name)
   );
-  const body = values[MANIFEST_BODY];
-  return {
-    success: true,
-    data: {
-      $schema: ENVELOPE_SCHEMA_ID,
-      ...keys,
-      body: Array.isArray(body) ? body : [],
-    } as Envelope,
-  };
+  const manifest = {
+    ...Object.fromEntries(keys),
+    $schema: ENVELOPE_SCHEMA_ID,
+    body: Array.isArray(body) ? body : [],
+  } as Envelope;
+  return { manifest, problems };
+}
+
+/** The manifest the form's values make (`manifestAsFar`), or the keys whose JSON doesn't parse */
+export function manifestOf(
+  form: Pick<ManifestForm, 'nodes'>,
+  values: Readonly<Record<string, unknown>>,
+  body?: unknown
+): Result<Envelope, PropProblem[]> {
+  const { manifest, problems } = manifestAsFar(form, values, body ?? values[MANIFEST_BODY]);
+  return problems.length > 0
+    ? { success: false, error: problems }
+    : { success: true, data: manifest };
 }
 
 /** The form as a post type `StrPost` draws (its `.manifest`): its spec as the body */
@@ -131,8 +138,8 @@ export const manifestFormEnvelope = (form: ManifestForm): Envelope =>
  */
 export interface JsonCodec {
   toJson: (values: Readonly<Record<string, unknown>>) => unknown;
-  /** The values a JSON object makes */
-  fromJson: (json: Readonly<Record<string, unknown>>) => Record<string, unknown>;
+  /** The values a JSON object makes, or why it makes none (the values then stay as they are) */
+  fromJson: (json: Readonly<Record<string, unknown>>) => Result<Record<string, unknown>, string>;
 }
 
 /**
@@ -144,8 +151,12 @@ export const manifestFormJson = (form: ManifestForm): JsonCodec => ({
     const made = manifestOf(form, values);
     return made.success ? made.data : values;
   },
-  fromJson: (json) => ({
-    ...fieldValues(form, json),
-    [MANIFEST_BODY]: Array.isArray(json[MANIFEST_BODY]) ? json[MANIFEST_BODY] : [],
-  }),
+  // A JSON without a body list (a typo, `"bodies"`) would empty the form's: refused (#705)
+  fromJson: (json) =>
+    Array.isArray(json[MANIFEST_BODY])
+      ? {
+          success: true,
+          data: { ...fieldValues(form, json), [MANIFEST_BODY]: json[MANIFEST_BODY] },
+        }
+      : { success: false, error: `"${MANIFEST_BODY}" must be a list` },
 });

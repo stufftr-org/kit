@@ -11,7 +11,7 @@
  * optional ones accept `null`, and objects allow no other properties.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { asError, type Result } from '@stufftr/core/helpers/result';
 import { getSelectablePublishFormats } from './manifestMappings';
 import type { FieldOption, NostrPostManifest, PostField } from './types';
 import { baseType, isListType } from './valueSchema';
@@ -164,7 +164,7 @@ export const findJsonObject = (answer: string): Result<unknown> => {
   try {
     return { success: true, data: JSON.parse(text.slice(start, end + 1)) };
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+    return { success: false, error: asError(error) };
   }
 };
 

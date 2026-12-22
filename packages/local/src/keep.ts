@@ -1,9 +1,9 @@
 /**
  * @stufftr/local - Keeping a value where the app says: on this device, in the user's synced space,
- * on Nostr, … (#713). A target (`local`, `space:private`, `nostr`, an app's own name) is a keeper,
- * `{ read, write }` by key, registered by whoever can reach that place: `local` (this device's
- * storage, `localStorageSettings`) is built in; `/browser` registers `space:private`, `nostr` and
- * each group space as `space:community:<id>`. Components that keep something (`@stufftr/ui`'s
+ * on Nostr, … (#713). A target (`device`, `private`, `nostr`, an app's own name) is a keeper,
+ * `{ read, write }` by key, registered by whoever can reach that place: `device` (this device's
+ * storage, `localStorageSettings`) is built in; `/browser` registers `private`, `nostr` and
+ * each group space as `community:<id>`. Components that keep something (`@stufftr/ui`'s
  * `<str-theme-editor keep>`, wired by `/web/keep`) only name the target; the app or the manifest
  * picks it, and the user has the final say (`keepConsent`: nothing is kept outside this device
  * before they agreed).
@@ -12,9 +12,9 @@
  * results, never throws.
  */
 
+import { asError, type Result } from '@stufftr/core/helpers/result';
 import { settingsKeeper } from './keepers';
 import { type KeepStorage, localStorageSettings } from './storageSettings';
-import type { Result } from './store';
 
 export type { KeepStorage } from './storageSettings';
 
@@ -56,9 +56,9 @@ export interface Keeper {
 }
 
 /** The target that is this device's storage, built in */
-export const LOCAL_KEEPER = 'local';
+export const DEVICE_KEEPER = 'device';
 
-/** Where `local` keeps values in `localStorage`: the prefix of every key */
+/** Where `device` keeps values in `localStorage`: the prefix of every key */
 export const LOCAL_KEEP_PREFIX = 'stufftr:kept:';
 
 /** A result that succeeded (for keepers) */
@@ -66,7 +66,7 @@ export const kept = <T>(data: T): KeepResult<T> => ({ success: true, data });
 /** A result that failed with `error` (a message, or what was thrown) */
 export const failed = (error: unknown): KeepResult<never> => ({
   success: false,
-  error: error instanceof Error ? error : new Error(String(error)),
+  error: asError(error),
 });
 
 /** The JSON value under `key` in `storage` (`undefined`: none, or no storage) */
@@ -131,12 +131,12 @@ export function registerKeeper(target: string, keeper: Keeper): () => void {
   };
 }
 
-/** The keeper of `target`: a registered one, `local` built in; else undefined */
+/** The keeper of `target`: a registered one, `device` built in; else undefined */
 export const keeperOf = (target: string): Keeper | undefined =>
-  keepers.get(target) ?? (target === LOCAL_KEEPER ? builtInLocal : undefined);
+  keepers.get(target) ?? (target === DEVICE_KEEPER ? builtInLocal : undefined);
 
 /** The targets there are keepers for */
-export const keeperTargets = (): string[] => [...new Set([LOCAL_KEEPER, ...keepers.keys()])];
+export const keeperTargets = (): string[] => [...new Set([DEVICE_KEEPER, ...keepers.keys()])];
 
 /** Calls `listener` when a keeper is registered or taken out; returns the function that stops it */
 export function onKeepersChange(listener: () => void): () => void {

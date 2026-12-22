@@ -175,6 +175,12 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     expect(post.shadowRoot?.querySelector('.post-json [part=error]')?.textContent).toContain(
       'Not a JSON object'
     );
+    // The values change from outside (e.g. Migrate): the text and its problem follow (#705)
+    drawingRender(post)?.runtime?.set('/post', { text: 'Migrated' });
+    post.requestUpdate();
+    await post.updateComplete;
+    expect(JSON.parse(area.value)).toEqual({ text: 'Migrated' });
+    expect(post.shadowRoot?.querySelector('.post-json [part=error]')).toBeNull();
     toggleJson(post);
     await post.updateComplete;
     expect(post.shadowRoot?.querySelector('.post-json')).toBeNull();

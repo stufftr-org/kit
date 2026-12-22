@@ -3,6 +3,7 @@
 
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { registerPropsMigration } from '@stufftr/plugins/propsMigrations';
+import { manifestForm } from '@stufftr/render/manifestForm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '@stufftr/render/renderComponents';
 import '@stufftr/web/components';
@@ -40,8 +41,19 @@ const written = (props: Record<string, unknown> = { maximum: 5 }) => [
   },
 ];
 
-async function opened(formData: Record<string, unknown> = { id: 'a', version: '1' }) {
+/** The manifest form's values for these keys: the field makes the manifest from them */
+const formValues = (keys: Record<string, unknown>) => manifestForm(keys).values;
+const FORM_FIELD = {
+  id: 'body',
+  type: 'object[]',
+  mapTo: [],
+  input: { form: manifestForm().nodes },
+};
+
+async function opened(keys: Record<string, unknown> = { id: 'a', version: '1' }) {
+  const formData = formValues(keys);
   const input = document.createElement('str-spec-input') as StrSpecInput;
+  input.field = FORM_FIELD as never;
   const warnings: string[][] = [];
   const sent: unknown[] = [];
   input.addEventListener('str-field-issues', (e) =>
@@ -110,7 +122,7 @@ describe('<str-spec-input>: components changed since it was opened', () => {
     });
     expect(warnings()).toEqual([]);
     // The post's other values say the body was written for 0.1, given anew
-    input.formData = { id: 'a', version: '1' };
+    input.formData = formValues({ id: 'a', version: '1' });
     input.value = written();
     await input.updateComplete;
     expect(warnings()).toHaveLength(1);

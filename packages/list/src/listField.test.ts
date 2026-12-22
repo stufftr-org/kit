@@ -29,9 +29,23 @@ const field = (input: Record<string, unknown> = {}): PostField =>
     input,
   }) as PostField;
 
-const venueValue = { name: 'Tap House', wikiEntity: { pubkey: 'hub', dTag: 'tap-house-venue' } };
-const venueAddress = '30818:hub:tap-house-venue';
-const post = { id: 'post1', kind: 1, pubkey: 'me', created_at: 1, tags: [], content: '' };
+const venueValue = {
+  name: 'Tap House',
+  wikiEntity: {
+    pubkey: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    dTag: 'tap-house-venue',
+  },
+};
+const venueAddress =
+  '30818:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:tap-house-venue';
+const post = {
+  id: 'post1',
+  kind: 1,
+  pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+  created_at: 1,
+  tags: [],
+  content: '',
+};
 
 beforeEach(() => relay.reset());
 
@@ -44,10 +58,21 @@ describe('list field', () => {
     // A picked entity (wiki-entity picker value)
     expect(
       itemsToSave(field({ saveField: 'beer' }), {
-        formData: { beer: { dTag: 'pliny-beer', resolvedPubkey: 'pk' } },
+        formData: {
+          beer: {
+            dTag: 'pliny-beer',
+            resolvedPubkey: 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+          },
+        },
         events: [],
       })
-    ).toEqual([{ tag: 'a', value: '30818:pk:pliny-beer', relay: undefined }]);
+    ).toEqual([
+      {
+        tag: 'a',
+        value: '30818:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:pliny-beer',
+        relay: undefined,
+      },
+    ]);
     expect(itemsToSave(field(), ctx)).toEqual([{ tag: 'e', value: 'post1', relay: undefined }]);
   });
 
@@ -85,10 +110,14 @@ describe('list field', () => {
     const formData = {
       // As runBeforePublish returns it: the venue linked to its page
       venue: venueValue,
-      lists: [existing.data.address, '30003:me:stufftr:venue:visited', 'new:Date night'],
+      lists: [
+        existing.data.address,
+        '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:stufftr:venue:visited',
+        'new:Date night',
+      ],
     };
     const errors = await runAfterPublish(manifest as never, formData, {
-      pubkey: 'me',
+      pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
       events: [post],
       publish,
     });
@@ -114,7 +143,11 @@ describe('list field', () => {
     const errors = await runAfterPublish(
       { id: 'm', version: '1', fields: [field({ saveField: 'venue' })] } as never,
       { venue: venueValue, lists: ['new:A'] },
-      { pubkey: 'me', events: [post], publish }
+      {
+        pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        events: [post],
+        publish,
+      }
     );
     expect(errors.map((e) => e.message)).toEqual([
       'Saving to lists failed (A: No relay accepted the event)',

@@ -7,6 +7,7 @@
  * `@city` and `@name` are derived from the picked venue's address.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { getManifest, type ManifestReference } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { metresBetween, placeNameKey } from '@stufftr/map';
@@ -259,9 +260,9 @@ export function venuePageOf(
     ? entityTypeAffixes(manifest)
     : { prefix: '', suffix: VENUE_SUFFIX };
   for (const tag of [...tags].reverse()) {
-    if (tag[0] !== 'a' || !tag[1]?.startsWith('30818:')) continue;
-    const [, pubkey = '', ...rest] = tag[1].split(':');
-    const dTag = rest.join(':');
+    const parts = tag[0] === 'a' && tag[1] ? parseAddress(tag[1]) : undefined;
+    if (parts?.kind !== 30818) continue;
+    const { pubkey, d: dTag } = parts;
     const ofVenueType = dTag.startsWith(prefix) && dTag.endsWith(suffix);
     if (pubkey && dTag && ofVenueType) return { pubkey, dTag };
   }

@@ -6,6 +6,7 @@
  * envelope, so this is the manifest editor's JSON mode.
  */
 
+import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import { buildPostEvents } from '@stufftr/posts';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -16,8 +17,14 @@ import { drawingRender, postsAround, postValuesOf } from './postsAround';
 export interface JsonPost extends HTMLElement {
   _asJson: boolean;
   _jsonText?: string;
+  /** The values as typing left them: changed since (from outside, e.g. Migrate), the text follows */
+  _jsonValues?: string;
   _jsonProblem?: string;
-  _m: { jsonHint: string; notJson: (problem: string) => string };
+  _m: {
+    jsonHint: string;
+    notJson: (problem: string) => string;
+    jsonRefused: (problem: string) => string;
+  };
   requestUpdate(): void;
 }
 
@@ -32,10 +39,13 @@ export function toggleJson(post: JsonPost): void {
   post._jsonProblem = undefined;
 }
 
-/** The text: as typed, else the form's values */
+/** The text: as typed while the values are as typing left them, else the form's values */
 const textOf = (post: JsonPost): string => {
-  if (post._jsonText !== undefined) return post._jsonText;
   const values = postValuesOf(drawingRender(post));
+  if (post._jsonText !== undefined && JSON.stringify(values) === post._jsonValues)
+    return post._jsonText;
+  post._jsonText = undefined;
+  post._jsonProblem = undefined;
   const codec = codecOf(post);
   return JSON.stringify(codec ? codec.toJson(values) : values, null, 2);
 };
@@ -48,12 +58,15 @@ function typed(post: JsonPost, text: string): void {
     if (typeof values !== 'object' || values === null || Array.isArray(values)) {
       throw new Error('{ … }');
     }
-    post._jsonProblem = undefined;
-    // As the composer's `restart` sets them (`restartPost`)
+    // As the composer's `restart` sets them (`restartPost`); what the codec refuses, not at all
     const json = values as Record<string, unknown>;
-    drawingRender(post)?.runtime?.set('/post', codecOf(post)?.fromJson(json) ?? { ...json });
+    const made = codecOf(post)?.fromJson(json) ?? { success: true, data: { ...json } };
+    post._jsonProblem = made.success ? undefined : post._m.jsonRefused(made.error);
+    if (made.success) drawingRender(post)?.runtime?.set('/post', made.data);
+    post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
   } catch (error) {
-    post._jsonProblem = error instanceof Error ? error.message : String(error);
+    post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
+    post._jsonProblem = post._m.notJson(error instanceof Error ? error.message : String(error));
   }
   post.requestUpdate();
 }
@@ -70,6 +83,8 @@ const fieldErrors = (post: JsonPost): string[] => {
 };
 
 export function renderPostJson(post: JsonPost): TemplateResult {
+  // First: values changed from outside drop the typed text and its problem
+  const text = textOf(post);
   const problem = post._jsonProblem;
   const errors = problem ? [] : fieldErrors(post);
   return html`<div class="post-json" part="json">
@@ -79,10 +94,10 @@ export function renderPostJson(post: JsonPost): TemplateResult {
       part="input"
       rows="12"
       spellcheck="false"
-      .value=${textOf(post)}
+      .value=${text}
       @input=${(e: Event) => typed(post, (e.target as HTMLTextAreaElement).value)}
     ></textarea>
-    ${problem ? html`<span class="str-message str-error" part="error" role="alert">${post._m.notJson(problem)}</span>` : nothing}
+    ${problem ? html`<span class="str-message str-error" part="error" role="alert">${problem}</span>` : nothing}
     ${
       errors.length > 0
         ? html`<ul class="str-message str-error" part="error">${errors.map((e) => html`<li>${e}</li>`)}</ul>`
@@ -97,9 +112,6 @@ export interface UnsignedPreview {
   tags: string[][];
   content: string;
 }
-
-/** Stands in for the author: nothing is signed */
-const NOBODY = '0'.repeat(64);
 
 /**
  * The events the post's values would publish now, built as publishing builds them
@@ -116,7 +128,7 @@ export function unsignedEvents(
   const own = postPublishing(post)?.publisher?.unsigned;
   if (own) return own({ values: postValuesOf(render) });
   const built = buildPostEvents(render.post, postValuesOf(render), {
-    pubkey: NOBODY,
+    pubkey: NOBODY_PUBKEY,
     selectedFormatId: settings.format ?? '',
     ...(settings.manifestRef ? { manifestRef: settings.manifestRef } : {}),
     ...(settings.dTag ? { dTag: settings.dTag } : {}),

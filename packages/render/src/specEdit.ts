@@ -6,7 +6,7 @@
 
 import type { Result } from '@stufftr/core/helpers/result';
 import type { Spec, SpecElement } from '@stufftr/manifest/envelope';
-import { placedIds, subtree } from '@stufftr/manifest/envelopeFields';
+import { placedIds, pluginId, subtree } from '@stufftr/manifest/envelopeFields';
 
 /** An element and every element under it */
 export { subtree } from '@stufftr/manifest/envelopeFields';
@@ -181,11 +181,7 @@ export function setElementKey(spec: Spec, id: string, key: ElementKey, value: un
 
 /** A free id for a new element of `type`: `stars`, `stars-2`, … */
 export function freeId(spec: Spec, type: string): string {
-  const base =
-    type
-      .replace(/^Str/, '')
-      .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-      .toLowerCase() || 'element';
+  const base = pluginId(type) || 'element';
   if (!spec.elements[base]) return base;
   let n = 2;
   while (spec.elements[`${base}-${n}`]) n++;

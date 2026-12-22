@@ -4,6 +4,7 @@
  * found on the relays.
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SearchListItem } from '@stufftr/ui/web/search-list';
 import { html, nothing, type TemplateResult } from 'lit';
 import { entitySnippet, type WikiEntityData } from './core';
@@ -16,7 +17,7 @@ export function resultOption(
   m: WikiEntityMessages,
   preview: (dTag: string) => unknown
 ): SearchListItem {
-  const dTag = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+  const dTag = dTagOf(event) ?? '';
   const title = event.tags.find((t) => t[0] === 'title')?.[1] ?? dTag;
   const snippet = entitySnippet(event.tags, event.content);
   return {

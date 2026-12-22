@@ -7,6 +7,7 @@
  */
 
 import { encodeNaddr, encodeNevent, encodeNpub } from '@stufftr/core/nostr/nip19';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { relaysSeenOn, type SignedEvent } from '@stufftr/signer';
 import { isAddressableKind } from './publish';
 
@@ -36,7 +37,7 @@ export const rawEventData = (
   event: SignedEvent,
   relays: string[] = relaysSeenOn(event.id)
 ): RawEventData => {
-  const dTag = event.tags.find((tag) => tag[0] === 'd')?.[1];
+  const dTag = dTagOf(event);
   const address =
     isAddressableKind(event.kind) && dTag !== undefined
       ? `${event.kind}:${event.pubkey}:${dTag}`

@@ -107,6 +107,7 @@ export {
   keepChoices,
   keeperOf,
   keepPlace,
+  keepPlaces,
   keptFallback,
   keptPlaces,
   localStorageSettings,

@@ -6,9 +6,10 @@
  * (`remove`), not this.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { asError, type Result } from '@stufftr/core/helpers/result';
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
-import { DELETION_KIND, eventAddress } from '@stufftr/local';
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
+import { eventAddress } from '@stufftr/local';
 import { destinationOf, publishBeside } from '@stufftr/local/private';
 import { getPublicKey, knownPublicKey, type SignedEvent, signAndPublish } from '@stufftr/signer';
 
@@ -55,6 +56,6 @@ export async function deletePost(
       ? { success: true, data: signedEvent }
       : { success: false, error: new Error('No relay accepted it') };
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+    return { success: false, error: asError(error) };
   }
 }

@@ -77,7 +77,7 @@ export {
   keeperOf,
   keeperTargets,
   LOCAL_KEEP_PREFIX,
-  LOCAL_KEEPER,
+  DEVICE_KEEPER,
   localKeeper,
   onKeepersChange,
   readKept,
@@ -105,6 +105,11 @@ export {
   keepChoiceOf,
   keepChoices,
   keepPlace,
+  keepPlaces,
+  type KeepReply,
+  type KeepRequest,
+  type KeepValueQuestion,
+  answerFor,
   keepReach,
   knownKeepPlace,
   onKeepChoicesChange,
@@ -219,11 +224,8 @@ export { planReupload, type ReuploadPlan, reupload } from './reupload';
 export { type RelayStoreOptions, relayStore } from './relayStore';
 export {
   type EventStore,
-  fail,
-  ok,
   publishTo,
   type ReadThroughOptions,
-  type Result,
   readThrough,
   selectEvents,
   type StoreCapabilities,
@@ -291,4 +293,4 @@ export {
   syncRules,
 } from './syncParts';
 // Deletion requests (NIP-09) in a store that keeps them: what a reader leaves out (Q40.4 on #560)
-export { DELETION_KIND, deletionFilters, eventAddress, withoutDeleted } from './deletions';
+export { deletionFilters, eventAddress, withoutDeleted } from './deletions';

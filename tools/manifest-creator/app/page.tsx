@@ -1,5 +1,6 @@
 'use client';
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { resolveEnvelope } from '@stufftr/manifest/envelopeLoader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -142,7 +143,7 @@ export default function Home() {
                 if (manifest) setWritten(manifest);
               }}
               onPublished={(event) => {
-                const d = event.tags.find((t) => t[0] === 'd')?.[1];
+                const d = dTagOf(event);
                 if (d) setManifestRef(`30078:${event.pubkey}:${d}`);
               }}
             />

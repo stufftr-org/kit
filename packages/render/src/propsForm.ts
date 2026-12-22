@@ -270,9 +270,18 @@ export function formProps(
   form: Pick<PropsForm, 'nodes'>,
   post: Readonly<Record<string, unknown>>
 ): Result<Record<string, unknown>, PropProblem[]> {
+  const { props, problems } = formPropsAsFar(form, post);
+  return problems.length > 0 ? { success: false, error: problems } : { success: true, data: props };
+}
+
+/** The props as far as they read: a column's text that isn't JSON left out, and listed */
+export function formPropsAsFar(
+  form: Pick<PropsForm, 'nodes'>,
+  post: Readonly<Record<string, unknown>>
+): { props: Record<string, unknown>; problems: PropProblem[] } {
   const problems: PropProblem[] = [];
   const props = Object.fromEntries(
     form.nodes.map((node) => [node.name, fromField(node, post[node.id], problems)])
   );
-  return problems.length > 0 ? { success: false, error: problems } : { success: true, data: props };
+  return { props, problems };
 }

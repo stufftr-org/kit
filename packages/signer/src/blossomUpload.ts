@@ -4,7 +4,7 @@
  * through `@stufftr/plugin-media`; both send files with `uploadBlossom` (`upload.ts`).
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { asError, type Result } from '@stufftr/core/helpers/result';
 import { blossomUploadAuth, normalizeServer } from '@stufftr/core/nostr/blossom';
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { SignedEvent } from './index';
@@ -122,7 +122,7 @@ export async function uploadBlobs(
         )
       );
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+      return { success: false, error: asError(error) };
     }
   }
   return on.some((found) => found.length === 0)

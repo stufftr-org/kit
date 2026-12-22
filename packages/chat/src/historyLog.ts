@@ -3,7 +3,8 @@
  * the keys reads. An entry has a name; writing it again replaces it.
  */
 
-import { fail, ok, type Result } from '@stufftr/local';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import {
   currentSecret,
   type GenerationKeys,
@@ -42,7 +43,7 @@ export interface HistoryLog {
 
 const parse = (event: SignedEvent): HistoryEntry[] => {
   try {
-    const name = event.tags.find((t) => t[0] === 'd')?.[1];
+    const name = dTagOf(event);
     if (event.kind !== ENTRY_KIND || !name) return [];
     return [{ name, pubkey: event.pubkey, value: JSON.parse(event.content) as unknown }];
   } catch {

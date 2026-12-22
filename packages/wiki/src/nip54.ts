@@ -2,6 +2,7 @@ import { parse, renderDjot } from '@djot/djot';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
+import { tagValue } from '@stufftr/core/nostr/tags';
 import { withAlt } from '@stufftr/manifest/alt';
 import { fieldOptionLabel, matchFieldOption } from '@stufftr/manifest/enumOptions';
 import { ENVELOPE_SCHEMA_ID, type Envelope } from '@stufftr/manifest/envelope';
@@ -86,10 +87,6 @@ export const STANDARD_WIKI_ENVELOPE: Envelope = {
 };
 
 export const STANDARD_WIKI_MANIFEST: NostrPostManifest = builtInPost(STANDARD_WIKI_ENVELOPE);
-
-function getTag(tags: string[][], name: string): string | undefined {
-  return tags.find((t) => t[0] === name)?.[1];
-}
 
 function getAllTagValues(tags: string[][], name: string): string[] {
   return tags.filter((t) => t[0] === name && t[1]).map((t) => t[1]);
@@ -466,7 +463,7 @@ export function wikiEventToManifestData(
     if (value !== undefined) result[field.id] = value;
   }
 
-  const dTag = getTag(event.tags, 'd');
+  const dTag = tagValue(event.tags, 'd');
   if (dTag) result.__dTag = dTag;
   return result;
 }

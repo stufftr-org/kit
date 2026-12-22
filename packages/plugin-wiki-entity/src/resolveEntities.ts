@@ -10,6 +10,7 @@
  * from a post.
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { resolveManifestRef } from '@stufftr/manifest/registered';
 import type { FormJsonSuggestion } from '@stufftr/plugins/types';
 import { fetchEvents } from '@stufftr/signer';
@@ -34,7 +35,7 @@ const idsOfEvent = (event: WikiEvent): string[] =>
   event.tags.flatMap((t) => (t[0] === 'i' && t[1] ? [t[1]] : []));
 
 const addressOf = (event: WikiEvent): string =>
-  `${WIKI_KIND}:${event.pubkey}:${event.tags.find((t) => t[0] === 'd')?.[1] ?? ''}`;
+  `${WIKI_KIND}:${event.pubkey}:${dTagOf(event) ?? ''}`;
 
 /** The resolved page among `events` (one entity's versions, possibly of several entities) */
 const pageOf = (events: WikiEvent[]): WikiEvent | undefined => {
@@ -79,9 +80,7 @@ export async function resolveEntities(
         () => []
       )) as WikiEvent[])
     : [];
-  const ofType = events.filter((e) =>
-    matchesEntityType(e.tags.find((t) => t[0] === 'd')?.[1] ?? '', affixes)
-  );
+  const ofType = events.filter((e) => matchesEntityType(dTagOf(e) ?? '', affixes));
 
   const entities: WikiEntityData[] = [];
   const suggestions: FormJsonSuggestion[] = [];

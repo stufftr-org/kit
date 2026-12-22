@@ -3,8 +3,11 @@
  * of a replaceable or addressable event replaces the older one, an older one is ignored).
  */
 
+import { newestFirst } from '@stufftr/core/helpers/compare';
+import { ok } from '@stufftr/core/helpers/result';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
-import { type EventStore, ok, selectEvents } from './store';
+import { type EventStore, selectEvents } from './store';
 
 /** Replaceable kinds (NIP-01): one event per author and kind */
 const isReplaceable = (kind: number): boolean =>
@@ -20,7 +23,7 @@ const isAddressable = (kind: number): boolean => kind >= 30000 && kind < 40000;
 export function versionKey(event: SignedEvent): string {
   if (isReplaceable(event.kind)) return `${event.kind}:${event.pubkey}`;
   if (isAddressable(event.kind)) {
-    const d = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+    const d = dTagOf(event) ?? '';
     return `${event.kind}:${event.pubkey}:${d}`;
   }
   return event.id;
@@ -31,8 +34,7 @@ export function versionKey(event: SignedEvent): string {
  * the lower id (NIP-01)
  */
 export const isNewerVersion = (next: SignedEvent, current: SignedEvent): boolean =>
-  next.created_at > current.created_at ||
-  (next.created_at === current.created_at && next.id < current.id);
+  newestFirst(next, current) < 0;
 
 /** Ephemeral kinds (NIP-01) aren't meant to be kept */
 export const isEphemeral = (kind: number): boolean => kind >= 20000 && kind < 30000;

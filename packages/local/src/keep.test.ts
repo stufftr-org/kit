@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 describe('keeping values', () => {
-  it('local keeps JSON under stufftr:kept:', async () => {
+  it('device keeps JSON under stufftr:kept:', async () => {
     const storage = memory();
     const keeper = localKeeper(() => storage);
     expect(await keeper.read('theme')).toEqual({ success: true, data: undefined });
@@ -39,21 +39,21 @@ describe('keeping values', () => {
     expect(await keeper.read('theme')).toEqual({ success: true, data: { scheme: 'dark' } });
   });
 
-  it('local without storage keeps values for the page (the settings store, #691)', async () => {
+  it('device without storage keeps values for the page (the settings store, #691)', async () => {
     const keeper = localKeeper(() => undefined);
     expect(await keeper.read('theme')).toEqual({ success: true, data: undefined });
     expect((await keeper.write('theme', 1)).success).toBe(true);
     expect(await keeper.read('theme')).toEqual({ success: true, data: 1 });
   });
 
-  it('local fails on broken JSON, as a result', async () => {
+  it('device fails on broken JSON, as a result', async () => {
     const storage = memory();
     storage.setItem('stufftr:kept:theme', '{');
     expect((await localKeeper(() => storage).read('theme')).success).toBe(false);
   });
 
   it('has local built in, and the targets apps register', async () => {
-    expect(keeperOf('local')).toBeDefined();
+    expect(keeperOf('device')).toBeDefined();
     expect(keeperOf('nostr')).toBeUndefined();
     let changes = 0;
     stops.push(onKeepersChange(() => changes++));
@@ -68,13 +68,13 @@ describe('keeping values', () => {
       })
     );
     expect(changes).toBe(1);
-    expect(keeperTargets()).toEqual(['local', 'nostr']);
+    expect(keeperTargets()).toEqual(['device', 'nostr']);
     expect(await writeKept('nostr', 'a', [1])).toEqual({ success: true, data: undefined });
     expect(await readKept('nostr', 'a')).toEqual({ success: true, data: [1] });
   });
 
   it('fails without a keeper, and when one throws', async () => {
-    expect((await readKept('space:private', 'a')).success).toBe(false);
+    expect((await readKept('private', 'a')).success).toBe(false);
     stops.push(
       registerKeeper('throws', {
         read: () => Promise.reject(new Error('boom')),

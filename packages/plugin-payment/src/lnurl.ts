@@ -23,7 +23,11 @@ export interface LightningError {
 
 export type FetchJson = (url: string) => Promise<unknown>;
 
-const fail = (code: LightningError['code'], message: string): Result<never, LightningError> => ({
+/** A Lightning failure (`pay` builds on it too) */
+export const lightningFail = (
+  code: LightningError['code'],
+  message: string
+): Result<never, LightningError> => ({
   success: false,
   error: { code, message },
 });
@@ -104,10 +108,14 @@ const isHexKey = (value: unknown): value is string =>
 
 /** LNURL-pay parameters from a service's answer; errors for `status: ERROR` and bad answers */
 export const parsePayParams = (json: unknown): Result<PayParams, LightningError> => {
-  if (!json || typeof json !== 'object') return fail('bad-response', 'Not an LNURL-pay answer');
+  if (!json || typeof json !== 'object')
+    return lightningFail('bad-response', 'Not an LNURL-pay answer');
   const data = json as Record<string, unknown>;
   if (data.status === 'ERROR') {
-    return fail('service', typeof data.reason === 'string' ? data.reason : 'The service refused');
+    return lightningFail(
+      'service',
+      typeof data.reason === 'string' ? data.reason : 'The service refused'
+    );
   }
   const { callback, minSendable, maxSendable, metadata } = data;
   if (
@@ -118,7 +126,7 @@ export const parsePayParams = (json: unknown): Result<PayParams, LightningError>
     typeof maxSendable !== 'number' ||
     minSendable > maxSendable
   ) {
-    return fail('bad-response', 'Not an LNURL-pay answer');
+    return lightningFail('bad-response', 'Not an LNURL-pay answer');
   }
   const allowsNostr = data.allowsNostr === true && isHexKey(data.nostrPubkey);
   return {
@@ -148,7 +156,7 @@ const getJson = async (
   try {
     return { success: true, data: await fetchJson(url) };
   } catch {
-    return fail('network', "Couldn't reach the Lightning service");
+    return lightningFail('network', "Couldn't reach the Lightning service");
   }
 };
 
@@ -207,7 +215,7 @@ export const requestInvoice = async (
   options: InvoiceOptions = {}
 ): Promise<Result<Invoice, LightningError>> => {
   if (!amountAllowed(params, amountMsat)) {
-    return fail(
+    return lightningFail(
       'amount',
       `Amount must be ${Math.ceil(params.minSendable / 1000)}–${Math.floor(params.maxSendable / 1000)} sats`
     );
@@ -219,10 +227,13 @@ export const requestInvoice = async (
   if (!json.success) return json;
   const data = json.data as Record<string, unknown> | null;
   if (data?.status === 'ERROR') {
-    return fail('service', typeof data.reason === 'string' ? data.reason : 'The service refused');
+    return lightningFail(
+      'service',
+      typeof data.reason === 'string' ? data.reason : 'The service refused'
+    );
   }
   if (typeof data?.pr !== 'string' || !/^ln(bc|tb|bcrt)/i.test(data.pr)) {
-    return fail('bad-response', 'The service sent no invoice');
+    return lightningFail('bad-response', 'The service sent no invoice');
   }
   return {
     success: true,

@@ -3,6 +3,8 @@
  * and entities without a page by name and links
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
+
 type RefLike = {
   dTag?: unknown;
   resolvedPubkey?: unknown;
@@ -73,8 +75,7 @@ export const namedRef = (v: unknown): NamedRef | undefined => {
 
 /** A picked entity rebuilt from its address, as the wiki-entity picker stores it */
 export const entityFromAddress = (address: string) => {
-  const [, pubkey = '', ...rest] = address.split(':');
-  const dTag = rest.join(':');
+  const { pubkey = '', d: dTag = '' } = parseAddress(address) ?? {};
   // Both shapes: a picked entity, and a venue's wiki page
   return {
     dTag,

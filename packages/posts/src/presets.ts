@@ -9,15 +9,10 @@
  * post's options (`postOptionsManifest`).
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { isEmptyValue } from '@stufftr/core/helpers/values';
-import {
-  fail,
-  ok,
-  type Result,
-  type SettingsStore,
-  type SettingValue,
-  type SyncPart,
-} from '@stufftr/local';
+import type { SettingsStore, SettingValue, SyncPart } from '@stufftr/local';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 
 /** The manifest a preset posts with: a published one's address, a built-in id, or its JSON */
@@ -48,25 +43,22 @@ const now = () => Math.floor(Date.now() / 1000);
 const newId = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36)}`;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const isManifest = (value: unknown): value is PresetManifest =>
-  isRecord(value) &&
+  isObject(value) &&
   ((typeof value.address === 'string' && value.address.length > 0) ||
     (typeof value.id === 'string' && value.id.length > 0) ||
-    (isRecord(value.json) && Array.isArray(value.json.fields)));
+    (isObject(value.json) && Array.isArray(value.json.fields)));
 
 /** A preset, if `value` is one (as kept, or from another device) */
 export function validatePreset(value: unknown): Result<PostPreset> {
-  if (!isRecord(value)) return fail('A preset is an object');
+  if (!isObject(value)) return fail('A preset is an object');
   if (typeof value.id !== 'string' || !value.id) return fail('A preset needs an id');
   if (typeof value.name !== 'string' || !value.name.trim()) return fail('A preset needs a name');
   if (value.manifest !== undefined && !isManifest(value.manifest)) {
     return fail('Its manifest is an address, an id, or manifest JSON with fields');
   }
-  if (!isRecord(value.composer)) return fail('Its composer options are an object');
-  if (value.composer.prefill !== undefined && !isRecord(value.composer.prefill)) {
+  if (!isObject(value.composer)) return fail('Its composer options are an object');
+  if (value.composer.prefill !== undefined && !isObject(value.composer.prefill)) {
     return fail('Its values (prefill) are an object of field values');
   }
   if (typeof value.createdAt !== 'number' || typeof value.updatedAt !== 'number') {
@@ -166,7 +158,7 @@ export function presetFormData(
   edits: Record<string, unknown> = {}
 ): Record<string, unknown> {
   const prefill = preset?.composer.prefill;
-  const merged: Record<string, unknown> = { ...(isRecord(prefill) ? prefill : {}) };
+  const merged: Record<string, unknown> = { ...(isObject(prefill) ? prefill : {}) };
   for (const layer of [shared, edits]) {
     for (const [field, value] of Object.entries(layer))
       if (!isEmptyValue(value)) merged[field] = value;

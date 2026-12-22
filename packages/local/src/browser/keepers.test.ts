@@ -31,19 +31,19 @@ afterEach(() => {
 });
 
 describe('registered keepers', () => {
-  it('space:private keeps values as settings with a prefix', async () => {
+  it('private keeps values as settings with a prefix', async () => {
     const store = memorySettings();
-    stops.push(registerSettingsKeeper(store, 'space:private', 'kept:'));
-    await writeKept('space:private', 'theme', 'x');
+    stops.push(registerSettingsKeeper(store, 'private', 'kept:'));
+    await writeKept('private', 'theme', 'x');
     expect(await store.all()).toEqual({ 'kept:theme': 'x' });
   });
 
-  it('space:private keeps values in the settings store it is given', async () => {
+  it('private keeps values in the settings store it is given', async () => {
     const store = memorySettings();
     stops.push(registerSettingsKeeper(store));
-    expect((await writeKept('space:private', 'theme', { scheme: 'dark' })).success).toBe(true);
+    expect((await writeKept('private', 'theme', { scheme: 'dark' })).success).toBe(true);
     expect(await store.get('theme')).toEqual({ scheme: 'dark' });
-    expect(await readKept('space:private', 'theme')).toEqual({
+    expect(await readKept('private', 'theme')).toEqual({
       success: true,
       data: { scheme: 'dark' },
     });

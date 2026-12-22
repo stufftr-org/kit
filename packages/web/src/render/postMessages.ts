@@ -23,6 +23,8 @@ export interface PostMessages {
   /** The Form / JSON switch (#560): above the text, and when it isn't JSON of an object */
   jsonHint: string;
   notJson: (problem: string) => string;
+  /** JSON the post type can't take (the manifest form's without a body list); the form keeps its values */
+  jsonRefused: (problem: string) => string;
   /** Publishing while fields say what doesn't block (#560): asked first */
   warningsHeading: string;
   warningsMessage: (warnings: readonly string[]) => string;
@@ -67,6 +69,7 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   postNotLoaded: 'This post couldn’t be loaded.',
   jsonHint: "The post's values as JSON, by field. Changes here fill the form.",
   notJson: (problem) => `Not a JSON object: ${problem}`,
+  jsonRefused: (problem) => `Not applied, the form is unchanged: ${problem}`,
   warningsHeading: 'Publish with warnings?',
   warningsMessage: (warnings) => warnings.join(' '),
   publishAnyway: 'Publish anyway',

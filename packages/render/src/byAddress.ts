@@ -6,6 +6,7 @@
  * names load the same way.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { resolveEnvelope } from '@stufftr/manifest/envelopeLoader';
@@ -35,17 +36,6 @@ export function registerManifestAt(address: string, manifest: unknown): () => vo
   };
 }
 
-/** An address split: kind, author, `d` tag; undefined when it isn't one */
-export function addressParts(
-  address: string
-): { kind: number; pubkey: string; d: string } | undefined {
-  const [kind, pubkey, ...rest] = plainAddress(address).split(':');
-  const d = rest.join(':');
-  if (!kind || !/^\d+$/.test(kind) || !pubkey || !/^[0-9a-f]{64}$/.test(pubkey) || !d)
-    return undefined;
-  return { kind: Number(kind), pubkey, d };
-}
-
 /**
  * A manifest by address: the app's (here or in `@stufftr/manifest/registered`), else the newest
  * version on relays (its content, parsed). A bare id is the app's, else any author's (#698)
@@ -58,8 +48,8 @@ export async function fetchManifestAt(
   if (registered.has(key)) return registered.get(key) as Envelope;
   const known = registeredEnvelope(key);
   if (known) return known;
-  const parts = addressParts(key);
-  if (!parts) return fetchParentEnvelope(key, relays).catch(() => undefined);
+  const parts = parseAddress(key);
+  if (!parts?.d) return fetchParentEnvelope(key, relays).catch(() => undefined);
   const events = await fetchEvents(
     [{ kinds: [parts.kind], authors: [parts.pubkey], '#d': [parts.d] }],
     relays

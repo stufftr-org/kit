@@ -4,7 +4,7 @@
  * `envelopePersist`) is read back when the page starts and written, shortly after it changes,
  * through `keeping` (the app's: `@stufftr/web` keeps it with `@stufftr/ui`'s keepers, asking the
  * user before anything leaves the device; a target nothing keeps in falls back, e.g.
- * `space:community` to the private space or this device). `space:community` is the group space
+ * `community` to the private space or this device). `community` is the group space
  * the host names (`/host/space`: `pageKeepTarget`); without one it falls back. Each value is kept under
  * `<page>#<pointer>`: the page is the manifest's address (`30078:<pubkey>:<d>`) when it was
  * published, else its id. A page's state never goes to the settings all the user's apps share
@@ -20,6 +20,19 @@ export interface PersistKeeping {
   read: (target: string, key: string) => Promise<{ success: boolean; data?: unknown }>;
   /** Keeps `value`; `label` names it for the user when they are asked */
   write: (target: string, key: string, value: unknown, label: string) => Promise<unknown>;
+  /**
+   * Before writing `values`: the user's say about the page's values (`all`), asked once per page
+   * (#713): the keeping layer asks about every value of `all` not asked yet when one of `values`
+   * would leave the device. Optional: without it, `write` alone decides
+   */
+  agree?: (values: readonly KeptEntry[], all: readonly KeptEntry[]) => Promise<unknown>;
+}
+
+/** One persisted value of the page: where it goes, its key, its name for the user */
+export interface KeptEntry {
+  target: string;
+  key: string;
+  label: string;
 }
 
 export interface KeepStateOptions {
@@ -43,13 +56,13 @@ export const persistKey = (page: string, pointer: string): string => `${page}#${
 const refused = (target: string): boolean => REFUSED_PERSIST_TARGETS.includes(target);
 
 /** A community's values: kept in the group space the page runs in */
-export const COMMUNITY_PERSIST_TARGET = 'space:community';
+export const COMMUNITY_PERSIST_TARGET = 'community';
 
 /**
- * The target a value is kept in on this page: `space:community` in the group space the host names
- * (`/host/space`): `space:community:<id>`, which `@stufftr/ui`'s keepers find (and fall back from
- * when that space isn't open here); without one, `space:community` itself, which falls back. Any
- * other target as it is (an app's `space:community:<id>` names its community itself)
+ * The target a value is kept in on this page: `community` in the group space the host names
+ * (`/host/space`): `community:<id>`, which `@stufftr/ui`'s keepers find (and fall back from
+ * when that space isn't open here); without one, `community` itself, which falls back. Any
+ * other target as it is (an app's `community:<id>` names its community itself)
  */
 export function pageKeepTarget(target: string, host: HostState | undefined): string {
   const id = host?.space?.id;
@@ -70,7 +83,7 @@ export function mergePersist(
   const merged: Record<string, string> = { ...manifest };
   for (const [pointer, target] of Object.entries(app)) {
     if (target === null) delete merged[pointer];
-    else if (persistProblem(pointer, 'local') === undefined && !refused(target)) {
+    else if (persistProblem(pointer, 'device') === undefined && !refused(target)) {
       merged[pointer] = target;
     }
   }
@@ -106,16 +119,39 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
       : pageKeepTarget(target, runtime.store.get(HOST_PATH) as HostState | undefined);
   };
 
+  const entryOf = (pointer: string): KeptEntry | undefined => {
+    const target = targetOf(pointer);
+    return target === undefined
+      ? undefined
+      : { target, key: persistKey(page, pointer), label: label(pointer) };
+  };
+
   const flush = (): void => {
     clearTimeout(timer);
     timer = undefined;
-    for (const pointer of waiting) {
-      const target = targetOf(pointer);
-      if (target === undefined) continue;
-      const value = runtime.store.get(pointer);
-      void keeping.write(target, persistKey(page, pointer), value, label(pointer)).catch(() => {});
-    }
+    const writes = [...waiting].flatMap((pointer) => {
+      const entry = entryOf(pointer);
+      return entry ? [{ entry, value: runtime.store.get(pointer) }] : [];
+    });
     waiting.clear();
+    if (writes.length === 0) return;
+    const write = () => {
+      for (const { entry, value } of writes) {
+        void keeping.write(entry.target, entry.key, value, entry.label).catch(() => {});
+      }
+    };
+    if (!keeping.agree) {
+      write();
+      return;
+    }
+    const all = pointers.flatMap((pointer) => entryOf(pointer) ?? []);
+    void keeping
+      .agree(
+        writes.map((w) => w.entry),
+        all
+      )
+      .catch(() => {})
+      .then(write);
   };
 
   const stop = runtime.subscribe((changes: StateChange[]) => {

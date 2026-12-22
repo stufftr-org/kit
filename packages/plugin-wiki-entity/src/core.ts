@@ -7,6 +7,8 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
+import { isObject } from '@stufftr/core/helpers/json';
 import { checked } from '@stufftr/plugins/checks';
 import { templateFieldIds } from '@stufftr/manifest/template';
 import { wikiEntityInput } from './input';
@@ -106,7 +108,7 @@ export function pickerValue(
 
 /** A picked entity's value from its (resolved) wiki event */
 export const entityDataOf = (event: WikiEvent): WikiEntityData => {
-  const dTag = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+  const dTag = dTagOf(event) ?? '';
   return {
     dTag,
     resolvedPubkey: event.pubkey,
@@ -129,9 +131,7 @@ export const entityTypeSuffix = (field: PostField): string | undefined => {
 };
 
 export const pickedEntities = (value: unknown): WikiEntityData[] =>
-  (Array.isArray(value) ? value : [value]).filter(
-    (v): v is WikiEntityData => !!v && typeof v === 'object' && !Array.isArray(v)
-  );
+  (Array.isArray(value) ? value : [value]).filter((v): v is WikiEntityData => isObject(v));
 
 /**
  * Form data that puts `name` into the entity's name field: the first
@@ -383,7 +383,7 @@ export function matchesEntityQuery(tags: string[][], query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return false;
   const slug = normalizeDTag(q);
-  const dTag = tags.find((t) => t[0] === 'd')?.[1]?.toLowerCase() ?? '';
+  const dTag = tagValue(tags, 'd')?.toLowerCase() ?? '';
   const title = tags.find((t) => t[0] === 'title')?.[1]?.toLowerCase() ?? '';
   return title.includes(q) || dTag.includes(q) || (slug !== '' && dTag.includes(slug));
 }

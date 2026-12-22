@@ -15,7 +15,11 @@ beforeEach(() => relay.reset());
 describe('lists on relays', () => {
   it('starts with an empty bookmarks list and publishes it on the first save', async () => {
     const [bookmarks] = await fetchMyLists();
-    expect(bookmarks).toMatchObject({ address: '10003:me:', createdAt: 0, items: [] });
+    expect(bookmarks).toMatchObject({
+      address: '10003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:',
+      createdAt: 0,
+      items: [],
+    });
     if (!bookmarks) return;
 
     const saved = await addToList(bookmarks, venue);
@@ -47,7 +51,9 @@ describe('lists on relays', () => {
 
     const deleted = await deleteList(created.data);
     expect(deleted.success).toBe(true);
-    expect((await fetchMyLists()).map((l) => l.address)).toEqual(['10003:me:']);
+    expect((await fetchMyLists()).map((l) => l.address)).toEqual([
+      '10003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:',
+    ]);
   });
 
   it('creating a list with a title the user has adds to that list', async () => {
@@ -88,12 +94,15 @@ describe('lists on relays', () => {
     if (!created.success) throw created.error;
     expect(created.data).toMatchObject({
       kind: 31924,
-      address: '31924:me:stufftr:prague-tech',
+      address:
+        '31924:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:stufftr:prague-tech',
       items: [event],
     });
     expect((await fetchMyLists(options)).map((l) => l.title)).toEqual(['Prague tech']);
     // Bookmarks don't see it
-    expect((await fetchMyLists()).map((l) => l.address)).toEqual(['10003:me:']);
+    expect((await fetchMyLists()).map((l) => l.address)).toEqual([
+      '10003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:',
+    ]);
 
     const removed = await removeFromList(created.data, event, options);
     expect(removed.success && removed.data.items).toEqual([]);

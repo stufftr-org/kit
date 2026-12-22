@@ -1,3 +1,4 @@
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
 import { addToFormData, type WikiPage, wikiEventToManifestData, wikiPageOf } from '@stufftr/wiki';
 import { useEffect, useMemo, useState } from 'react';
@@ -7,8 +8,10 @@ import { artistLink } from '../lib/routes';
 type Published = CustomEvent<{ events?: { tags: string[][] }[] } | undefined>;
 
 /** The page's d-tag from what `StrPost` published */
-const publishedDTag = (e: Published) =>
-  e.detail?.events?.[0]?.tags.find((tag) => tag[0] === 'd')?.[1];
+const publishedDTag = (e: Published) => {
+  const event = e.detail?.events?.[0];
+  return event ? dTagOf(event) : undefined;
+};
 
 /**
  * A new musician's page (with the `name` filled in when given), or editing one (`dTag`), with

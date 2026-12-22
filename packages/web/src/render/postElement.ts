@@ -38,14 +38,14 @@ import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
 import { bindManifestEvent } from './manifestEditor';
 import type { PostCardMessages } from './postCard';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
-import { renderFormatPicker, renderReplyPart } from './postFormParts';
+import { renderReplyPart } from './postFormParts';
 import { renderPostJson } from './postJson';
 import { bindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart } from './postPagePart';
+import { renderPublishPart } from './postPublishPart';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
-import { renderPublishNotes, renderWarningsDialog } from './postWarnings';
 
 /** What `<str-post-form>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
@@ -298,7 +298,8 @@ export class StrPostForm extends StrElement {
 
   override willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('manifest')) void bindManifest(this, this.manifest);
-    if (changed.has('event')) bindManifestEvent(this);
+    // An explicit post type is the app's choice: the event is edited with it, not as a manifest
+    if (changed.has('event') && !this.postType) bindManifestEvent(this);
     if (
       this._isPage &&
       ['address', 'event', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>
@@ -435,51 +436,7 @@ export class StrPostForm extends StrElement {
   }
 
   _publishPart() {
-    const status = this._status;
-    const busy = this._busy;
-    const said = this._said(status);
-    const label = this.mode === 'edit' ? this._m.saveChanges : this._m.publish;
-    const parts = outbox?.renderSendButton(this, {
-      label,
-      // Where it goes: an edited post stays where it is
-      where: this.mode !== 'edit',
-      submit: () => void this._submit(),
-      onSaved: (message) => {
-        this._status = { state: 'saved', message };
-      },
-    });
-    return html`<div class="actions">
-      ${renderPublishNotes(this)}
-      ${
-        said
-          ? html`<p
-            class="str-message ${status?.state === 'refused' ? 'str-error' : ''}"
-            part=${status?.state === 'refused' ? 'error' : 'message'}
-            role="status"
-          >
-            ${said}
-          </p>`
-          : nothing
-      }
-      ${renderFormatPicker(this, this._m)}
-      ${consent?.renderPostConsent(this) ?? nothing}
-      ${parts?.sendAt ?? nothing}
-      <div class="str-toolbar" part="actions">
-        ${
-          parts?.button ??
-          html`<button
-            class="str-button str-filled"
-            part="button primary"
-            ?disabled=${busy}
-            @click=${() => this._submit()}
-          >
-            ${label}
-          </button>`
-        }
-        ${outbox?.renderComposeMenu(this) ?? nothing}
-      </div>
-      ${renderWarningsDialog(this)}
-    </div>`;
+    return renderPublishPart(this, outbox, consent);
   }
 }
 

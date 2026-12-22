@@ -9,7 +9,7 @@
  * in the tests) without depending on it.
  */
 
-import { fail, ok, type Result } from './store';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 
 /** The `d` tag of the shared settings event */
 export const SETTINGS_D_TAG = 'evolustr:settings:v1';

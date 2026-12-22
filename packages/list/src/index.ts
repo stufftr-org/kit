@@ -60,7 +60,6 @@ export {
   type BookmarkList,
   CALENDAR_KIND,
   CALENDAR_LISTS,
-  DELETION_KIND,
   type ListEvent,
   type ListItem,
   type ListKind,

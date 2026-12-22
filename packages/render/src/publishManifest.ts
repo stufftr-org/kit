@@ -4,15 +4,18 @@
  * (ADR-0024), then `envelopeToEvent` (`d`, labels, `alt`), signed and sent.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { asError, type Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import { buildManifestATag, buildManifestDTag, NIP78_KIND } from '@stufftr/manifest/nip78';
 import type { PublishOutcome, PublishRequest } from '@stufftr/posts';
 import { DEFAULT_RELAYS, fetchEvents, type SignedEvent } from '@stufftr/signer';
+import { fetchManifestAt } from './byAddress';
+import { checkManifest } from './checkManifest';
 import { catalogVersions, recordComponentVersions, type VersionOf } from './componentVersions';
-import { type ManifestForm, manifestOf } from './manifestForm';
+import { MANIFEST_BODY, type ManifestForm, manifestOf } from './manifestForm';
 import { registeredCatalog } from './registry';
 
 /** The manifest as published: the registered components' versions above 1 recorded */
@@ -20,9 +23,6 @@ export const manifestToPublish = (
   manifest: Envelope,
   versionOf: VersionOf = catalogVersions(registeredCatalog())
 ): Envelope => recordComponentVersions(manifest, versionOf);
-
-/** Stands in for the author of an event only looked at */
-const NOBODY = '0'.repeat(64);
 
 /** Its unsigned event, as written (keys this version doesn't know are kept) */
 export const manifestEvent = (
@@ -65,7 +65,7 @@ export async function publishManifest(
       },
     };
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+    return { success: false, error: asError(error) };
   }
 }
 
@@ -88,6 +88,17 @@ export function manifestPublisher(
         },
       };
     }
+    // Checked here, before signing: the field's check may not have finished (#705)
+    const checked = await checkManifest(made.data, { resolve: (ref) => fetchManifestAt(ref) });
+    const fatal = checked.issues.filter((issue) => issue.severity === 'fatal');
+    if (fatal.length > 0) {
+      const said = fatal.map((issue) => [issue.detail ?? issue.code, issue.path].filter(Boolean));
+      return {
+        refused: {
+          errors: { [MANIFEST_BODY]: said.map((parts) => parts.join(' at ')).join('; ') },
+        },
+      };
+    }
     const published = await publishManifest(made.data, options);
     return published.success
       ? { events: [published.data.event], afterPublishErrors: [] }
@@ -99,7 +110,7 @@ export function manifestPublisher(
   ): { events: { kind: number; tags: string[][]; content: string }[] } | { problems: string[] } => {
     const made = manifestOf(form, request.values);
     if (!made.success) return { problems: made.error.map((p) => `${p.name}: ${p.problem}`) };
-    const { kind, tags, content } = manifestEvent(made.data, NOBODY, options.versionOf);
+    const { kind, tags, content } = manifestEvent(made.data, NOBODY_PUBKEY, options.versionOf);
     return { events: [{ kind, tags: tags as string[][], content }] };
   };
   return Object.assign(publish, { unsigned });
