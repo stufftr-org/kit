@@ -1,6 +1,7 @@
 /** Deploying a site from the browser (or anywhere with fetch), and reusing one already there */
 
 import type { Result } from '@stufftr/core/helpers/result';
+import { asError } from '@stufftr/core/helpers/result';
 import {
   fetchBlossomServers,
   fetchEvents,
@@ -72,7 +73,7 @@ const bytes = (content: SiteFile['content']) =>
 
 const failure = (error: unknown): { success: false; error: Error } => ({
   success: false,
-  error: error instanceof Error ? error : new Error(String(error)),
+  error: asError(error),
 });
 
 /** Whether every file is still on one of the servers */

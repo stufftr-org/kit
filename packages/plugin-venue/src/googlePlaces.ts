@@ -11,6 +11,7 @@
  * shown for picking. No DOM dependencies.
  */
 
+import { asError } from '@stufftr/core/helpers/result';
 import type { Result } from '@stufftr/plugins/types';
 import type { VenueData } from './core';
 import { googlePlacesKey } from './googleEmbed';
@@ -87,7 +88,7 @@ export async function searchGooglePlaces(
     );
     return { success: true, data: places };
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+    return { success: false, error: asError(error) };
   }
 }
 

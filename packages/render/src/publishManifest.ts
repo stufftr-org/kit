@@ -4,7 +4,7 @@
  * (ADR-0024), then `envelopeToEvent` (`d`, labels, `alt`), signed and sent.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { asError, type Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import type { Envelope } from '@stufftr/manifest/envelope';
@@ -65,7 +65,7 @@ export async function publishManifest(
       },
     };
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+    return { success: false, error: asError(error) };
   }
 }
 

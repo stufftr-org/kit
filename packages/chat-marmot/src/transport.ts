@@ -23,6 +23,7 @@ import type {
   TransportContext,
   TransportSession,
 } from '@stufftr/chat';
+import { asError } from '@stufftr/core/helpers/result';
 import { fail, ok, type Result } from '@stufftr/local';
 import { DEFAULT_RELAYS, type SignedEvent } from '@stufftr/signer';
 import { deviceLinks, isAdmin, leaveGroup } from './deviceLinks';
@@ -78,9 +79,6 @@ const unique = (values: readonly string[]): string[] => [...new Set(values)];
 
 const toHex = (bytes: Uint8Array): string =>
   [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-
-const asError = (error: unknown): Error =>
-  error instanceof Error ? error : new Error(String(error));
 
 const conversationOf = (group: Group): Conversation => {
   const { members, groupData } = group.snapshot;

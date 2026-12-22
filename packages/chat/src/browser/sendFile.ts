@@ -1,5 +1,6 @@
 /** Sending and reading files: encrypted before they leave the device in private chats */
 
+import { asError } from '@stufftr/core/helpers/result';
 import { blobUrl, blossomFallbacks } from '@stufftr/core/nostr/blossom';
 import { fail, ok, type Result } from '@stufftr/local';
 import { mediaDim, withoutMetadata } from '@stufftr/plugin-media/browser';
@@ -17,9 +18,6 @@ const ANY_FILE_SERVERS = [
   'https://blossom.ditto.pub',
   'https://nostr.download',
 ];
-
-const asError = (error: unknown): Error =>
-  error instanceof Error ? error : new Error(String(error));
 
 const serversOf = async (pubkey: string): Promise<string[]> => {
   const own = await fetchBlossomServers(pubkey).catch(() => []);

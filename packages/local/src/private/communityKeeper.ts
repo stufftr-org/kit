@@ -17,6 +17,7 @@
  */
 
 import { newestFirst } from '@stufftr/core/helpers/compare';
+import { asError } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { finalizeEvent } from 'nostr-tools/pure';
 import type { Keeper } from '../keep';
@@ -59,9 +60,6 @@ export interface CommunityKeeperOptions {
   /** Now, in seconds (tests) */
   now?: () => number;
 }
-
-const asError = (error: unknown): Error =>
-  error instanceof Error ? error : new Error(String(error));
 
 /** The newest event for `key` in `store` (any member's); of the same second, the lowest id */
 async function newest(store: EventStore, key: string): Promise<Result<SignedEvent | undefined>> {

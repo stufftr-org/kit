@@ -9,6 +9,7 @@
  * (`publishSummaries`) itself. Framework-free.
  */
 
+import { asError } from '@stufftr/core/helpers/result';
 import { isEmptyValue } from '@stufftr/core/helpers/values';
 import type { NostrTag } from '@stufftr/core/nostr/event';
 import { eventFitsAll, outputContracts } from '@stufftr/manifest/manifestActions';
@@ -239,7 +240,7 @@ export async function runAfterPublish(
         events: options.events,
       });
     } catch (error) {
-      errors.push(error instanceof Error ? error : new Error(String(error)));
+      errors.push(asError(error));
     }
   }
   return errors;

@@ -6,6 +6,7 @@
  */
 
 import type { Result } from '@stufftr/core/helpers/result';
+import { asError } from '@stufftr/core/helpers/result';
 import type { NostrTag } from '@stufftr/core/nostr/event';
 import {
   DEFAULT_RELAYS,
@@ -85,7 +86,7 @@ async function latestEvent(list: BookmarkList, options: ListRelayOptions): Promi
 
 const failure = (error: unknown): { success: false; error: Error } => ({
   success: false,
-  error: error instanceof Error ? error : new Error(String(error)),
+  error: asError(error),
 });
 
 /** Sign and publish to the user's relays; fails when no relay accepted it */

@@ -12,6 +12,7 @@
  * results, never throws.
  */
 
+import { asError } from '@stufftr/core/helpers/result';
 import { settingsKeeper } from './keepers';
 import { type KeepStorage, localStorageSettings } from './storageSettings';
 import type { Result } from './store';
@@ -66,7 +67,7 @@ export const kept = <T>(data: T): KeepResult<T> => ({ success: true, data });
 /** A result that failed with `error` (a message, or what was thrown) */
 export const failed = (error: unknown): KeepResult<never> => ({
   success: false,
-  error: error instanceof Error ? error : new Error(String(error)),
+  error: asError(error),
 });
 
 /** The JSON value under `key` in `storage` (`undefined`: none, or no storage) */

@@ -1,6 +1,6 @@
 /** Publishing an update comment: changes to a post by someone who can't republish it */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { asError, type Result } from '@stufftr/core/helpers/result';
 import { commentTags } from '@stufftr/core/nostr/comments';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { publishBeside } from '@stufftr/local/private';
@@ -45,6 +45,6 @@ export async function publishUpdateComment({
     const { signedEvent } = await publishBeside(event, () => signAndPublish(comment, relays));
     return { success: true, data: signedEvent };
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+    return { success: false, error: asError(error) };
   }
 }
