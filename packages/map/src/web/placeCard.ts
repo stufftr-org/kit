@@ -11,6 +11,8 @@ import { icon, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/copy';
 import { html, nothing, unsafeCSS } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { ref } from 'lit/directives/ref.js';
+import { fitGoogleCard } from '../browser/googleCard';
 import { mapCss } from '../browser/mapCss';
 import { mountPlaceReviews } from '../browser/placeReviews';
 import { onMapConfigChange } from '../mapConfig';
@@ -91,8 +93,8 @@ export class StrMapPlace extends StrElement {
             <summary>${m.googleCard}</summary>
             ${
               this._cardOpen
-                ? html`<iframe src=${googleCard} title=${m.googleCard} loading="lazy"
-                    referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`
+                ? html`<div class="google-card" ${ref(fitGoogleCard)}><iframe src=${googleCard} title=${m.googleCard} loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>`
                 : nothing
             }
           </details>`

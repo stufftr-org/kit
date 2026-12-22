@@ -4,6 +4,7 @@
  */
 
 export { followDark } from './browser/followDark';
+export { fitGoogleCard } from './browser/googleCard';
 export type { MapOptions } from './browser/leafletMap';
 export { locateUser } from './browser/locate';
 export { ensureMapStyles, mapCss } from './browser/mapCss';

@@ -15,11 +15,13 @@ import {
   type ManifestReference,
   resolveManifestRef,
 } from '@stufftr/manifest/registered';
+import { fitGoogleCard } from '@stufftr/map/browser';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import type { PostField } from '@stufftr/plugins/types';
 import { icon, StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { ref } from 'lit/directives/ref.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { googleMapsPlaceUrl, osmUrl, pageAddress, type VenueData } from '../core';
 import { googleEmbedUrl } from '../googleEmbed';
@@ -132,8 +134,8 @@ export class StrVenueView extends StrElement {
         <summary>${this.m.googleCard}</summary>
         ${
           this._googleOpen
-            ? html`<iframe class="google-card" src=${url} title=${this.m.googleCard} loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`
+            ? html`<div class="google-card" ${ref(fitGoogleCard)}><iframe src=${url} title=${this.m.googleCard} loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>`
             : nothing
         }
       </details>

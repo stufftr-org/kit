@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { fitGoogleCard } from '../browser/googleCard';
 import { mountPlaceReviews } from '../browser/placeReviews';
 import { onMapConfigChange } from '../mapConfig';
 import { type MapItem, placeIds } from '../mapItem';
@@ -69,13 +70,15 @@ function GoogleCard({ details, text }: { details: PlaceDetails; text: MapMessage
     <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>{text.googleCard}</summary>
       {open && (
-        <iframe
-          src={details.googleCard}
-          title={text.googleCard}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          allowFullScreen
-        />
+        <div className="google-card" ref={fitGoogleCard}>
+          <iframe
+            src={details.googleCard}
+            title={text.googleCard}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+        </div>
       )}
     </details>
   );

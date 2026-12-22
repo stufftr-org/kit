@@ -3,7 +3,7 @@
  * can be shared, and remembered for the next visit; and the cities picked before.
  */
 
-import type { NominatimResult } from '@stufftr/plugin-venue';
+import type { VenueData } from '@stufftr/plugin-venue';
 import { store } from './store';
 
 /** The views: the agenda's view and number of days */
@@ -69,9 +69,5 @@ export const rememberCity = (name: string, g: string): void => {
 };
 
 /** A city's name in a search result, e.g. "Bangkok, Thailand" */
-export const cityName = (result: NominatimResult): string => {
-  const a = result.address ?? {};
-  const name =
-    a.city ?? a.town ?? a.village ?? a.municipality ?? result.display_name.split(',')[0] ?? '';
-  return [name, a.country].filter(Boolean).join(', ');
-};
+export const cityName = ({ name, address }: VenueData): string =>
+  [address?.city ?? name?.split(',')[0], address?.country].filter(Boolean).join(', ');

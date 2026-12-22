@@ -159,6 +159,19 @@ textarea.str-input {
   margin-bottom: var(--str-space-4);
 }
 
+.city {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.city-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--str-space-2);
+}
+
 .share-buttons {
   display: flex;
   gap: var(--str-space-2);

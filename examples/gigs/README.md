@@ -4,7 +4,7 @@ Concerts and parties on Nostr: a thin static app on stufftr's packages (React, V
 NIP-52 calendar events, musician pages (NIP-54 wiki) with their music as players, RSVP, `.ics` import and export.
 
 - **Browse** (`#/`): gigs by city (a geohash prefix, `#g`), genre (`#t`) and date, as a list of days, a week or a month (`<str-calendar-agenda>`).
-  Cities: any city OpenStreetMap finds while typing (`searchNominatim`, as the venue field's city level), and the ones picked before.
+  Cities: the venue field's own search (`<str-venue-input>` with `searchOnly` and the city level), and the ones picked before.
   The filter is in the page's link (`#/?city=…&g=…&genre=…&view=…&from=…`); "Share" sends it with the shown gigs as text (`agendaText`), "Image" as a picture (`agendaImage`), through the device's share sheet or as a copy or download.
 - **Gig** (`#/event/<naddr>`): one event, shareable, with its comments and reactions, and the photos and videos of the gig and its comments.
   All of it is the packages' `<str-post-form mode="view" postType="gigs-gig-v1" thread editable>` (`@stufftr/web/render`, #698): the gig post type's body draws its fields and its list of photos and videos, with "Add" posting photos or a video that link the gig (`composeLinked`: the venue's page offered ticked, the performers' unticked), then the event's card with editing (who posted it republishes it, anyone else's changes are update comments, see [USAGE_GUIDE.md](../../USAGE_GUIDE.md) and [NOSTR_CONVENTIONS.md](../../NOSTR_CONVENTIONS.md#update-comments)), comments (NIP-22) and reactions.

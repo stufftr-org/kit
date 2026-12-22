@@ -3,8 +3,9 @@
  * page's link, so it can be shared, as text or an image.
  */
 
-import { encodeGeohash } from '@stufftr/plugin-geo';
-import { searchNominatim } from '@stufftr/plugin-venue';
+import type { PostField } from '@stufftr/manifest/types';
+import type { VenueData } from '@stufftr/plugin-venue';
+import '@stufftr/plugin-venue/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   cityName,
@@ -21,52 +22,61 @@ import { GIG_MANIFEST } from '../lib/manifests';
 import { eventLink } from '../lib/routes';
 import { shareImage, shareText } from '../lib/share';
 
-/** Geohash length of a city's area (about 40 × 20 km), as the venue field tags cities */
-const CITY_PRECISION = 4;
-/** Nominatim asks for at most one request a second */
-const SEARCH_DELAY = 700;
+interface City {
+  name: string;
+  /** Its area's geohash */
+  g: string;
+}
+const ANYWHERE: City = { name: '', g: '' };
 
-/**
- * Cities: any place OpenStreetMap knows (searched while typing), and those picked before.
- * `city` is the typed name's city once it's a known one, or none when the input is empty.
- */
-function useCities(initial: Filter) {
-  const [cities, setCities] = useState(() => {
-    const known = recentCities();
-    if (initial.city && initial.g) known.set(initial.city, initial.g);
-    return known;
-  });
-  const [input, setInput] = useState(initial.city);
-  const [city, setCity] = useState({ name: initial.g ? initial.city : '', g: initial.g });
-  useEffect(() => {
-    const name = input.trim();
-    const g = cities.get(name);
-    if (g) setCity({ name, g });
-    else if (!name) setCity({ name: '', g: '' });
-  }, [input, cities]);
-  useEffect(() => {
-    const query = input.trim();
-    if (query.length < 3 || cities.has(query)) return;
-    const timer = setTimeout(async () => {
-      const results = await searchNominatim(query, ['city']).catch(() => []);
-      if (!results.length) return;
-      setCities((known) => {
-        const next = new Map(known);
-        for (const r of results) {
-          next.set(cityName(r), encodeGeohash(Number(r.lat), Number(r.lon), CITY_PRECISION));
-        }
-        return next;
-      });
-    }, SEARCH_DELAY);
-    return () => clearTimeout(timer);
-  }, [input, cities]);
-  return { cities, input, setInput, city };
+/** The venue field's search, for cities only */
+const CITY_FIELD: PostField = {
+  id: 'city',
+  type: 'geo',
+  uiPlugin: 'venue',
+  mapTo: [],
+  input: { levels: ['city'] },
+};
+
+/** The city whose gigs show: the picked one, those picked before, or the venue field's search */
+function CityPicker({ city, onPick }: { city: City; onPick: (city: City) => void }) {
+  if (city.g) {
+    return (
+      <button
+        type="button"
+        className="str-chip"
+        aria-label={`${city.name}: show gigs anywhere`}
+        onClick={() => onPick(ANYWHERE)}
+      >
+        {city.name} ✕
+      </button>
+    );
+  }
+  return (
+    <div className="city-search">
+      <str-venue-input
+        field={CITY_FIELD}
+        searchOnly
+        onstr-value-changed={(e) => {
+          const venue = e.detail.value as VenueData | null;
+          if (venue) onPick({ name: cityName(venue), g: venue.geohash });
+        }}
+      />
+      {[...recentCities()].map(([name, g]) => (
+        <button key={g} type="button" className="str-chip" onClick={() => onPick({ name, g })}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function Browse({ query }: { query: string }) {
   // The link's filter when the page opens; afterwards the page writes it
   const [initial] = useState(() => readFilter(query));
-  const { cities, input, setInput, city } = useCities(initial);
+  const [city, setCity] = useState<City>(
+    initial.g ? { name: initial.city, g: initial.g } : ANYWHERE
+  );
   const [genreInput, setGenreInput] = useState(initial.genre);
   const [genre, setGenre] = useState(initial.genre.trim().toLowerCase());
   const [view, setView] = useState<ViewId>(initial.view);
@@ -103,17 +113,10 @@ export function Browse({ query }: { query: string }) {
   return (
     <>
       <form className="filters" onSubmit={(e) => e.preventDefault()}>
-        <label>
-          City
-          <input
-            className="str-input"
-            list="cities"
-            value={input}
-            placeholder="Anywhere"
-            autoComplete="off"
-            onChange={(e) => setInput(e.target.value)}
-          />
-        </label>
+        <fieldset className="city">
+          <legend>City</legend>
+          <CityPicker city={city} onPick={setCity} />
+        </fieldset>
         <label>
           Genre
           <input
@@ -164,11 +167,6 @@ export function Browse({ query }: { query: string }) {
       <p className="str-hint" role="status">
         {status}
       </p>
-      <datalist id="cities">
-        {[...cities.keys()].map((name) => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
       <datalist id="genres">
         {GENRES.map((g) => (
           <option key={g} value={g} />
@@ -185,7 +183,7 @@ export function Browse({ query }: { query: string }) {
         tagFilters={tagFilters}
         view={selected.view}
         days={'days' in selected ? selected.days : undefined}
-        onnostr-calendar-agenda-change={() => writeFilter(current())}
+        onstr-calendar-agenda-change={() => writeFilter(current())}
       />
     </>
   );

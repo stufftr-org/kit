@@ -112,6 +112,7 @@ const map = mountMap(document.querySelector('#map'), store);
 Options: `mode` (`browse`, `pick`), `point`, `onPoint`, `cluster` (`{ radius: 30, aloneFrom: 14 }`, or `false`), `pin(item, { selected })` (an element or your own markup), `user`, `scrollWheelZoom`, `messages`, `styled`, `onError`.
 It adds its styles once to the document or shadow root it is in (`mapCss`; `styled: true` when you add them), and leaves the page's own Leaflet (`window.L`) alone.
 
+- `fitGoogleCard(holder)`: keeps Google's card (`itemCardUrl`) at the size where it shows the name, rating and number of reviews, scaled to `holder`.
 - `locateUser()`: the user's position, a rough one first.
 - `keepMapSettingsIn(store)`: where the user's settings are kept, any `SettingsStore` of `@stufftr/local`; default this device's `localStorage`.
   `loadMapSettings()`, `currentMapSettings()`, `saveMapSettings(settings)`.

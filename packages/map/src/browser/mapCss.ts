@@ -63,7 +63,7 @@ const partLooks = `
 .str-place .links a { text-decoration: none; }
 .str-place code { font-family: var(--str-font-family-mono); font-size: var(--str-text-xs); }
 .str-place summary { cursor: pointer; }
-.str-place iframe { display: block; width: 100%; height: 20rem; margin-top: var(--str-space-2); border: 0; border-radius: var(--str-radius-sm); }
+.str-place .google-card { margin-top: var(--str-space-2); border-radius: var(--str-radius-sm); }
 .str-map-settings { display: flex; flex-direction: column; gap: var(--str-space-3); margin: 0; }
 .str-map-settings > * { margin: 0; }
 `;

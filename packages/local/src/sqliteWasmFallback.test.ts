@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SQLITE_WASM_FALLBACK,
@@ -35,5 +37,28 @@ describe('sqliteWasmFallback', () => {
     ).rejects.toThrow(
       'SQLite wasm: not at https://preview.nsite.lol/split/chunks/sqlite3.wasm (502), nor at the fallback (Failed to fetch)'
     );
+  });
+
+  it('takes the same build from the fallback where the site answers a page', async () => {
+    const sqliteJs = decodeURIComponent(
+      new URL('./Sqlite.js', import.meta.resolve('@evolu/web')).pathname
+    );
+    const wasm = readFileSync(
+      join(dirname(sqliteJs), '../../../sqlite-wasm/dist/wasm/sqlite3.wasm')
+    );
+    const rewritten = withSqliteWasmFallback(
+      'const load = () => run.deps.nativeFetch(sqliteWasmUrl);',
+      sqliteJs,
+      'https://fallback.example/sqlite3.wasm'
+    );
+    const loader = new Function(`${rewritten?.split('const load =')[0]}\nreturn __npSqliteWasm;`)();
+    const answer: Response = await loader(
+      async (url: string) =>
+        url.includes('fallback.example')
+          ? new Response(wasm)
+          : new Response('<p>Not found', { headers: { 'content-type': 'text/html' } }),
+      'https://preview.nsite.lol/sqlite3.wasm'
+    );
+    expect((await answer.arrayBuffer()).byteLength).toBe(wasm.byteLength);
   });
 });
