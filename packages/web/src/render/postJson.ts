@@ -6,6 +6,7 @@
  * envelope, so this is the manifest editor's JSON mode.
  */
 
+import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import { buildPostEvents } from '@stufftr/posts';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -112,9 +113,6 @@ export interface UnsignedPreview {
   content: string;
 }
 
-/** Stands in for the author: nothing is signed */
-const NOBODY = '0'.repeat(64);
-
 /**
  * The events the post's values would publish now, built as publishing builds them
  * (`buildPostEvents`, with the post's own settings: format, reply, d-tag, manifest link), or why
@@ -130,7 +128,7 @@ export function unsignedEvents(
   const own = postPublishing(post)?.publisher?.unsigned;
   if (own) return own({ values: postValuesOf(render) });
   const built = buildPostEvents(render.post, postValuesOf(render), {
-    pubkey: NOBODY,
+    pubkey: NOBODY_PUBKEY,
     selectedFormatId: settings.format ?? '',
     ...(settings.manifestRef ? { manifestRef: settings.manifestRef } : {}),
     ...(settings.dTag ? { dTag: settings.dTag } : {}),

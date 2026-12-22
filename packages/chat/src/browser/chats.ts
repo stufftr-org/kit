@@ -3,6 +3,7 @@
  * own code. Messages are kept in IndexedDB, settings in localStorage.
  */
 
+import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import type { Result } from '@stufftr/local';
 import { addKeptData, indexedDbUsage } from '@stufftr/local/browser';
 import { getPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
@@ -162,7 +163,7 @@ const signInFirst = () => Promise.reject(new Error('Sign in first'));
 export function guestChat(): Promise<Chat> {
   guest ??= createChat({
     signer: {
-      getPublicKey: async () => '0'.repeat(64),
+      getPublicKey: async () => NOBODY_PUBKEY,
       signEvent: signInFirst,
       nip44: { encrypt: signInFirst, decrypt: signInFirst },
     },

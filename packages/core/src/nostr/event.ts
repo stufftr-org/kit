@@ -31,3 +31,6 @@ export interface UnsignedNostrEvent {
  * Signed events additionally carry `id` and `sig`.
  */
 export type DisplayableEvent = UnsignedNostrEvent & { id?: string; sig?: string };
+
+/** A pubkey that is nobody's: stands in for the author of events only looked at, never signed */
+export const NOBODY_PUBKEY = '0'.repeat(64);

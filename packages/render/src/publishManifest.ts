@@ -6,6 +6,7 @@
 
 import type { Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { envelopeToEvent } from '@stufftr/manifest/envelopeNostr';
 import { buildManifestATag, buildManifestDTag, NIP78_KIND } from '@stufftr/manifest/nip78';
@@ -22,9 +23,6 @@ export const manifestToPublish = (
   manifest: Envelope,
   versionOf: VersionOf = catalogVersions(registeredCatalog())
 ): Envelope => recordComponentVersions(manifest, versionOf);
-
-/** Stands in for the author of an event only looked at */
-const NOBODY = '0'.repeat(64);
 
 /** Its unsigned event, as written (keys this version doesn't know are kept) */
 export const manifestEvent = (
@@ -112,7 +110,7 @@ export function manifestPublisher(
   ): { events: { kind: number; tags: string[][]; content: string }[] } | { problems: string[] } => {
     const made = manifestOf(form, request.values);
     if (!made.success) return { problems: made.error.map((p) => `${p.name}: ${p.problem}`) };
-    const { kind, tags, content } = manifestEvent(made.data, NOBODY, options.versionOf);
+    const { kind, tags, content } = manifestEvent(made.data, NOBODY_PUBKEY, options.versionOf);
     return { events: [{ kind, tags: tags as string[][], content }] };
   };
   return Object.assign(publish, { unsigned });
