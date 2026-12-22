@@ -118,6 +118,17 @@ export function manifestPublisher(
   return Object.assign(publish, { unsigned });
 }
 
+/**
+ * Someone else's manifest written as the reader's own extension of it (#701): its id, and its
+ * author's address in `extends`, so the link to them and their updates stay; what the reader
+ * changes is written as changes (`ownChanges`). Publishing a copy would lose both
+ */
+export const manifestExtension = (manifest: Envelope, author: string): Partial<Envelope> => ({
+  ...(manifest.$schema ? { $schema: manifest.$schema } : {}),
+  id: manifest.id,
+  extends: buildManifestATag(author, manifest.id),
+});
+
 /** What Publish of a manifest does for a user: a new one, a replacement, or it can't tell */
 export type PublishTarget =
   | { status: 'new' }

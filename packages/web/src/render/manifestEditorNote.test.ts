@@ -21,7 +21,7 @@ vi.mock('@stufftr/signer', async (original) => ({
   knownPublicKey: () => 'a'.repeat(64),
 }));
 
-import { editManifest, type ManifestEditing } from './manifestEditor';
+import { bindManifestEvent, editManifest, type ManifestEditing } from './manifestEditor';
 
 const change = (post: HTMLElement, values: Record<string, unknown>) =>
   post.dispatchEvent(new CustomEvent('str-state-change', { detail: { state: { post: values } } }));
@@ -94,5 +94,47 @@ describe('editManifest asked twice (#705)', () => {
     post.event = { id: 'b' };
     await asked;
     expect(post.values).toBeUndefined();
+  });
+});
+
+describe("someone else's manifest (#701)", () => {
+  const theirs = {
+    kind: 30078,
+    pubkey: 'c'.repeat(64),
+    tags: [['d', 'stufftr:gigs']],
+    content: JSON.stringify({
+      id: 'gigs',
+      version: '1.0.0',
+      metadata: { name: 'Gigs' },
+      body: [{ format: 'json-render@0.24', spec: { root: 'p', elements: {} } }],
+    }),
+  };
+
+  it('is written as the reader’s extension of it, and Publish says so', async () => {
+    target.unknown = false;
+    target.replaces = undefined;
+    const post = document.createElement('div') as HTMLElement &
+      ManifestEditing & { event?: typeof theirs; mode?: string };
+    post.mode = 'edit';
+    post.event = theirs;
+    await bindManifestEvent(post);
+    const written = post.jsonCodec?.toJson(post.values ?? {}) as Record<string, unknown>;
+    expect(written).toMatchObject({ id: 'gigs', extends: `30078:${'c'.repeat(64)}:stufftr:gigs` });
+    await vi.waitFor(() =>
+      expect(post.publishNote).toBe(
+        'Publishes your own post type that extends “Gigs”: your changes are kept as changes, and its author’s updates still reach it'
+      )
+    );
+  });
+
+  it('the reader’s own is edited as it is', async () => {
+    const post = document.createElement('div') as HTMLElement &
+      ManifestEditing & { event?: typeof theirs; mode?: string };
+    post.mode = 'edit';
+    post.event = { ...theirs, pubkey: 'a'.repeat(64) };
+    await bindManifestEvent(post);
+    const written = post.jsonCodec?.toJson(post.values ?? {}) as Record<string, unknown>;
+    expect(written.extends).toBeUndefined();
+    expect(written.version).toBe('1.0.0');
   });
 });

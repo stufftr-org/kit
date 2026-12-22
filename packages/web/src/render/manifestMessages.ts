@@ -30,6 +30,8 @@ export interface ManifestMessages {
   replaces: (name: string) => string;
   /** Above Publish: exactly this manifest is already published (#701) */
   alreadyPublished: (name: string) => string;
+  /** Above Publish: the user's own post type extending someone else's `name` is published (#701) */
+  extendsTheirs: (name: string) => string;
   /** Above Publish: too few relays answered to tell whether it's new or replaces one (#705) */
   targetUnknown: string;
 }
@@ -111,5 +113,7 @@ export const DEFAULT_MANIFEST_MESSAGES: ManifestMessages = {
   replaces: (name) => `Replaces your post type “${name}”`,
   alreadyPublished: (name) =>
     `“${name}” is already published as it is: publishing again changes nothing`,
+  extendsTheirs: (name) =>
+    `Publishes your own post type that extends “${name}”: your changes are kept as changes, and its author’s updates still reach it`,
   targetUnknown: 'Couldn’t check whether you already have a post type with this id',
 };

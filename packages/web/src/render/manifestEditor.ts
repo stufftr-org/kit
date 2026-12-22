@@ -38,6 +38,8 @@ export interface EditManifestOptions {
   labels?: Readonly<Record<string, string>>;
   /** The note above Publish (`publishesNew`, `replaces`, `alreadyPublished`, `targetUnknown`) */
   messages?: Partial<ManifestMessages>;
+  /** The name of someone else's manifest this one extends (`manifestExtension`), for the note */
+  extending?: string;
 }
 
 /** The manifest an event carries: a manifest's own event (kind 30078, its d tag), parsed */
@@ -79,7 +81,12 @@ export async function editManifest(
   post.publisher = manifestPublisher(form, relays ? { relays } : {}) as unknown as Publisher;
   post.values = form.values;
   post.manifest = manifestFormEnvelope(form);
-  followPublishTarget(post, relays, { ...DEFAULT_MANIFEST_MESSAGES, ...options.messages });
+  followPublishTarget(
+    post,
+    relays,
+    { ...DEFAULT_MANIFEST_MESSAGES, ...options.messages },
+    options.extending
+  );
 }
 
 // Module state: how often each post was asked to edit a manifest, so only the last one sets it
@@ -95,7 +102,8 @@ const following = new WeakMap<EventTarget, () => void>();
 function followPublishTarget(
   post: ManifestEditing,
   relays: string[] | undefined,
-  m: ManifestMessages
+  m: ManifestMessages,
+  extending?: string
 ): void {
   following.get(post)?.();
   // The last lookup: for which user and id, and what it found
@@ -110,7 +118,7 @@ function followPublishTarget(
     const id = manifestNow()?.id;
     if (!target) return undefined;
     if (target.status === 'unknown') return m.targetUnknown;
-    if (target.status === 'new') return m.publishesNew;
+    if (target.status === 'new') return extending ? m.extendsTheirs(extending) : m.publishesNew;
     const name = manifestName(target.event.content) ?? String(id);
     const manifest = manifestNow();
     return manifest && samePublishedNow(target.event, manifest)
@@ -171,11 +179,27 @@ const manifestName = (content: string): string | undefined => {
   }
 };
 
-/** A post editing a manifest's own event: the editor of that manifest (`editManifest`) */
-export function bindManifestEvent(
-  post: ManifestEditing & { mode?: string; event?: Parameters<typeof manifestOfEvent>[0] }
-): void {
+/**
+ * A post editing a manifest's own event: the editor of that manifest (`editManifest`). Someone
+ * else's (the event's author isn't the signed-in user) is written as the user's extension of it
+ * (`manifestExtension`, #701): their elements inherited, the user's changes written as changes
+ */
+export async function bindManifestEvent(
+  post: ManifestEditing & {
+    mode?: string;
+    event?: Parameters<typeof manifestOfEvent>[0] & { pubkey?: string };
+  }
+): Promise<void> {
   if (post.mode === 'view' || !post.event) return;
   const manifest = manifestOfEvent(post.event);
-  if (manifest) void editManifest(post, manifest);
+  if (!manifest) return;
+  const author = post.event.pubkey;
+  const mine = knownPublicKey();
+  if (!author || !mine || author === mine) return editManifest(post, manifest);
+  const event = post.event;
+  const { manifestExtension } = await import('@stufftr/render/publishManifest');
+  // The post's event changed meanwhile: that one's editor wins
+  if (post.event !== event) return;
+  const name = manifest.metadata?.name ?? manifest.id;
+  return editManifest(post, manifestExtension(manifest, author), { extending: String(name) });
 }
