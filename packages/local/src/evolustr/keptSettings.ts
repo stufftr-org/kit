@@ -36,4 +36,6 @@ export const withKeptPart = (parts: SyncParts, label?: string): SyncParts => ({
  * move to the private space; undefined: no answer
  */
 export const askToMoveKept = (count: number): Promise<KeepAnswer | undefined> =>
-  askKeep({ kind: 'move', target: 'private', reach: 'devices', count });
+  askKeep({ kind: 'move', target: 'private', reach: 'devices', count }).then((reply) =>
+    typeof reply === 'string' ? reply : undefined
+  );

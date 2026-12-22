@@ -21,9 +21,9 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { DEVICE_KEEPER, keeperOf, onKeepersChange } from '../keep';
 import {
   hasKeepPrompt,
-  type KeepAnswer,
   type KeepChoice,
   type KeepQuestion,
+  type KeepReply,
   keepChoices,
   keepReach,
   onKeepChoicesChange,
@@ -35,12 +35,12 @@ import { type KeptTheme, readKeptTheme, registerThemeSettings, shareKeptTheme } 
 
 /** Asks each question in `element`, after those asked before; returns the unregister */
 export function keepPromptIn(element: StrKeepPrompt): () => void {
-  const queue: { question: KeepQuestion; answer: (answer?: KeepAnswer) => void }[] = [];
+  const queue: { question: KeepQuestion; answer: (answer?: KeepReply) => void }[] = [];
   const next = () => {
     element.question = queue[0]?.question;
   };
   const answered = (e: Event) => {
-    queue.shift()?.answer((e as CustomEvent<{ answer?: KeepAnswer }>).detail.answer);
+    queue.shift()?.answer((e as CustomEvent<{ answer?: KeepReply }>).detail.answer);
     next();
   };
   element.addEventListener('str-keep-answer', answered);

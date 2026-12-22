@@ -95,10 +95,15 @@ describe('<str-render> persist', () => {
     expect(asked).toEqual([
       {
         kind: 'consent',
-        key: '30078:pk:genres#/genre',
-        target: 'private',
-        reach: 'devices',
-        label: 'Genres: genre',
+        label: 'Genres',
+        values: [
+          {
+            key: '30078:pk:genres#/genre',
+            target: 'private',
+            reach: 'devices',
+            label: 'Genres: genre',
+          },
+        ],
       },
     ]);
     expect(values.get('30078:pk:genres#/genre')).toBe('punk');

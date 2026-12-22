@@ -20,6 +20,19 @@ export interface PersistKeeping {
   read: (target: string, key: string) => Promise<{ success: boolean; data?: unknown }>;
   /** Keeps `value`; `label` names it for the user when they are asked */
   write: (target: string, key: string, value: unknown, label: string) => Promise<unknown>;
+  /**
+   * Before writing `values`: the user's say about the page's values (`all`), asked once per page
+   * (#713): the keeping layer asks about every value of `all` not asked yet when one of `values`
+   * would leave the device. Optional: without it, `write` alone decides
+   */
+  agree?: (values: readonly KeptEntry[], all: readonly KeptEntry[]) => Promise<unknown>;
+}
+
+/** One persisted value of the page: where it goes, its key, its name for the user */
+export interface KeptEntry {
+  target: string;
+  key: string;
+  label: string;
 }
 
 export interface KeepStateOptions {
@@ -106,16 +119,39 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
       : pageKeepTarget(target, runtime.store.get(HOST_PATH) as HostState | undefined);
   };
 
+  const entryOf = (pointer: string): KeptEntry | undefined => {
+    const target = targetOf(pointer);
+    return target === undefined
+      ? undefined
+      : { target, key: persistKey(page, pointer), label: label(pointer) };
+  };
+
   const flush = (): void => {
     clearTimeout(timer);
     timer = undefined;
-    for (const pointer of waiting) {
-      const target = targetOf(pointer);
-      if (target === undefined) continue;
-      const value = runtime.store.get(pointer);
-      void keeping.write(target, persistKey(page, pointer), value, label(pointer)).catch(() => {});
-    }
+    const writes = [...waiting].flatMap((pointer) => {
+      const entry = entryOf(pointer);
+      return entry ? [{ entry, value: runtime.store.get(pointer) }] : [];
+    });
     waiting.clear();
+    if (writes.length === 0) return;
+    const write = () => {
+      for (const { entry, value } of writes) {
+        void keeping.write(entry.target, entry.key, value, entry.label).catch(() => {});
+      }
+    };
+    if (!keeping.agree) {
+      write();
+      return;
+    }
+    const all = pointers.flatMap((pointer) => entryOf(pointer) ?? []);
+    void keeping
+      .agree(
+        writes.map((w) => w.entry),
+        all
+      )
+      .catch(() => {})
+      .then(write);
   };
 
   const stop = runtime.subscribe((changes: StateChange[]) => {

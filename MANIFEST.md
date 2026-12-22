@@ -1076,7 +1076,7 @@ A reader's state (a filter, a selection, a theme) lives in the page, unless the 
   An entry that breaks this, or names another target, is left out with a `presentation` issue (`persist-pointer`, `persist-host`, `persist-post`, `persist-nostr`, `persist-target`), and that state stays in the page.
 - `extends` changes it per pointer, like the rest of the envelope; `null` takes a parent's entry out.
 - **Who decides, last wins:** the manifest proposes, the app may override per pointer (`<str-dashboard>`'s `persist`, any target it registered but `nostr`, `null` keeping one in the page only), and the user has the final say for their own data.
-  The first time a value would be kept outside this device, they are asked where it goes and who can read it, and may keep it on this device instead (`device` is never asked); their choices are kept on the device, and `<str-kept-settings>` (`@stufftr/local/web/keep`) lists them to change.
+  At the first change that would leave this device, they are asked once for the page: every value it keeps outside the device, where each goes and who can read it, with a switch each to keep it on this device instead (`device` is never asked; a value or place added later asks only about that one); their choices are kept on the device, and `<str-kept-settings>` (`@stufftr/local/web/keep`) lists them to change.
   Closing the question (Close, Escape) keeps the value on this device for that page, and it is asked again on a later visit.
 - Each value is kept under `<page>#<pointer>`: the page's address (`30078:<pubkey>:stufftr:<id>`) when it was loaded by address, else the manifest's `id`.
   It is read back when the page starts (unless the reader changed it first) and written half a second after it last changed.

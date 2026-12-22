@@ -60,12 +60,14 @@ const keys: SpaceKeyProvider = {
   subscribe: () => () => {},
 };
 
-/** Answers every question with `answer`, recording them */
+/** Answers every question with `answer`, recording the values asked about */
 function prompt(answer: 'target' | 'device') {
-  const asked: KeepQuestion[] = [];
+  const asked: unknown[] = [];
   stops.push(
-    setKeepPrompt(async (question) => {
-      asked.push(question);
+    setKeepPrompt(async (question: KeepQuestion) => {
+      if (question.kind === 'consent') {
+        asked.push(...question.values.map((value) => ({ kind: 'consent', ...value })));
+      } else asked.push(question);
       return answer;
     })
   );

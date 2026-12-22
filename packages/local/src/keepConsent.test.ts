@@ -6,11 +6,15 @@ import {
   clearKeepChoices,
   communityTarget,
   KEEP_CHOICES_KEY,
-  type KeepAnswer,
+  type KeepMoveQuestion,
   type KeepQuestion,
+  type KeepReply,
+  type KeepRequest,
+  type KeepValueQuestion,
   keepChoiceOf,
   keepChoices,
   keepPlace,
+  keepPlaces,
   keepReach,
   readKeptValue,
   setKeepChoice,
@@ -50,12 +54,17 @@ function memoryKeeper(extra: Partial<Keeper> = {}) {
   return { keeper, values, writes };
 }
 
-/** A prompt that answers `answer` and records what it was asked */
-function prompt(answer: KeepAnswer | undefined) {
-  const asked: KeepQuestion[] = [];
+/** A value asked about (a consent's values one by one), or a move */
+type Asked = (KeepValueQuestion & { kind: 'consent' }) | KeepMoveQuestion;
+
+/** A prompt that answers `answer` and records what it was asked, and the questions */
+function prompt(answer: KeepReply | undefined, questions: KeepQuestion[] = []) {
+  const asked: Asked[] = [];
   stops.push(
     setKeepPrompt(async (question) => {
-      asked.push(question);
+      questions.push(question);
+      if (question.kind === 'move') asked.push(question);
+      else asked.push(...question.values.map((value) => ({ kind: 'consent' as const, ...value })));
       return answer;
     })
   );
@@ -63,6 +72,37 @@ function prompt(answer: KeepAnswer | undefined) {
 }
 
 describe('keepConsent', () => {
+  it('asks once per page: about every value it keeps outside this device, each answered (#713)', async () => {
+    const { keeper, values } = memoryKeeper();
+    stops.push(registerKeeper('private', keeper));
+    const questions: KeepQuestion[] = [];
+    prompt({ 'p#/a': 'target', 'p#/b': 'device' }, questions);
+    const all = [
+      { target: 'private', key: 'p#/a', label: 'A' },
+      { target: 'private', key: 'p#/b', label: 'B' },
+      { target: 'device', key: 'p#/c', label: 'C' },
+    ];
+    const places = await keepPlaces([all[0] as KeepRequest], { label: 'Page', alongside: all });
+    expect(places).toEqual({ 'p#/a': 'private' });
+    expect(questions).toEqual([
+      {
+        kind: 'consent',
+        label: 'Page',
+        values: [
+          { key: 'p#/a', target: 'private', reach: 'devices', label: 'A' },
+          { key: 'p#/b', target: 'private', reach: 'devices', label: 'B' },
+        ],
+      },
+    ]);
+    // The other value's answer was kept: writing it asks nothing
+    expect(await writeKeptValue('private', 'p#/b', 1)).toEqual({ success: true, data: 'device' });
+    expect(values.size).toBe(0);
+    // A value added later asks only about itself
+    await keepPlaces([{ target: 'private', key: 'p#/d' }], { alongside: all });
+    expect(questions[1]).toMatchObject({ values: [{ key: 'p#/d' }] });
+    expect(questions).toHaveLength(2);
+  });
+
   it("reads choices made under the places' old names under the new ones, and saves them so", () => {
     const old = { key: 'k', keep: 'target', at: 1 };
     localStorage.setItem(

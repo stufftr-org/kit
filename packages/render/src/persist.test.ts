@@ -76,6 +76,29 @@ describe('keepState', () => {
     expect(writes.at(-1)?.[2]).toBe('ska');
   });
 
+  it('lets the keeping agree first, with every value of the page (one question per page, #713)', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec);
+    const { keeping, writes } = memoryKeeping();
+    const agreed: unknown[] = [];
+    keepState(runtime, {
+      persist: { '/genre': 'private', '/other': 'device' },
+      page: 'p',
+      keeping: {
+        ...keeping,
+        agree: async (values, all) => {
+          agreed.push([values.map((v) => v.key), all.map((v) => v.key)]);
+          expect(writes).toEqual([]);
+        },
+      },
+    });
+    await settle();
+    runtime.set('/genre', 'punk');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    expect(agreed).toEqual([[['p#/genre'], ['p#/genre', 'p#/other']]]);
+    expect(writes.map((w) => w[1])).toEqual(['p#/genre']);
+  });
+
   it('doesn’t replace what the user changed before the kept value came', async () => {
     vi.useFakeTimers();
     const runtime = createRuntime(spec);

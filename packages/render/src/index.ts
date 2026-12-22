@@ -159,6 +159,7 @@ export {
   keepState,
   mergePersist,
   PERSIST_DELAY_MS,
+  type KeptEntry,
   type PersistKeeping,
   pageKeepTarget,
   persistKey,

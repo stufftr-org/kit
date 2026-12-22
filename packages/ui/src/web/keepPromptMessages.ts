@@ -18,6 +18,14 @@ export interface KeepPromptMessages {
   settings: (descriptions: string[]) => string;
   keepThere: string;
   keepHere: string;
+  /** The question about several values: what the page keeps outside this device, a switch each */
+  several: (what: string) => string;
+  /** The answer keeping each value as switched */
+  keepChosen: string;
+  /** The answer keeping every value on this device */
+  allHere: string;
+  /** The list of several values (`<str-kept-data>`'s text) */
+  list: Partial<KeptDataMessages>;
   /** The question when values kept on this device could now move (sync became active) */
   moveHeading: string;
   move: (count: number) => string;
@@ -42,6 +50,11 @@ export const DEFAULT_KEEP_PROMPT_MESSAGES: KeepPromptMessages = {
   settings: (descriptions) => `It writes: ${descriptions.join('; ')}.`,
   keepThere: 'Keep it there',
   keepHere: 'Only on this device',
+  several: (what) =>
+    `${what} keeps these outside this device. Switch off what should stay only here.`,
+  keepChosen: 'Keep as chosen',
+  allHere: 'All only on this device',
+  list: { heading: 'Where each goes' },
   moveHeading: 'Sync your kept settings?',
   move: (count) =>
     `${count === 1 ? 'A setting' : `${count} settings`} kept on this device can now sync between your devices. Only you can read them.`,

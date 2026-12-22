@@ -84,19 +84,29 @@ const REACH: Readonly<Record<string, KeepReach>> = {
 export const keepReach = (target: string): KeepReach =>
   keeperOf(target)?.reach ?? REACH[familyOf(target)] ?? 'app';
 
-/** Asked the first time a value would be kept outside this device */
-export interface KeepConsentQuestion {
-  kind: 'consent';
+/** One value the user is asked about: where it would go and who can read it there */
+export interface KeepValueQuestion {
   /** What is kept (the key it's kept under) */
   key: string;
   target: string;
   reach: KeepReach;
   /** Whom it shares with: a community's group (its keeper's `group`) */
   group?: string;
-  /** What it is, for the user (e.g. "Your theme", a page's name) */
+  /** What it is, for the user (e.g. "Your theme", "Genre") */
   label?: string;
   /** The shared settings it writes and what each holds ("Use for all apps" to `Keeper.shared`) */
   settings?: SharedSetting[];
+}
+
+/**
+ * Asked once per page, at the first change that would leave this device (#713, 2026-12-22): every
+ * value the page keeps outside it that the user wasn't asked about yet, each answered on its own
+ */
+export interface KeepConsentQuestion {
+  kind: 'consent';
+  /** Whose values: the page's name */
+  label?: string;
+  values: KeepValueQuestion[];
 }
 
 /** Asked when values kept on this device could now move to `target` (sync became active) */
@@ -113,8 +123,15 @@ export type KeepQuestion = KeepConsentQuestion | KeepMoveQuestion;
 /** `target`: keep it there (or move it); `device`: keep it on this device only */
 export type KeepAnswer = 'target' | 'device';
 
+/** An answer for every value asked (by key), or one for all; a value left out: this device */
+export type KeepReply = KeepAnswer | Readonly<Record<string, KeepAnswer>>;
+
+/** The answer for `key` in `reply` */
+export const answerFor = (reply: KeepReply, key: string): KeepAnswer =>
+  typeof reply === 'string' ? reply : (reply[key] ?? 'device');
+
 /** Asks the user; undefined: no answer (closed), kept on this device and asked again later */
-export type KeepPrompt = (question: KeepQuestion) => Promise<KeepAnswer | undefined>;
+export type KeepPrompt = (question: KeepQuestion) => Promise<KeepReply | undefined>;
 
 let prompt: KeepPrompt | undefined;
 
@@ -130,7 +147,7 @@ export function setKeepPrompt(next: KeepPrompt): () => void {
 export const hasKeepPrompt = (): boolean => prompt !== undefined;
 
 /** Asks the user through the registered prompt; undefined without one or without an answer */
-export async function askKeep(question: KeepQuestion): Promise<KeepAnswer | undefined> {
+export async function askKeep(question: KeepQuestion): Promise<KeepReply | undefined> {
   if (!prompt) return undefined;
   try {
     return await prompt(question);
@@ -159,6 +176,7 @@ export const KEEP_CHOICES_KEY = 'stufftr:keep-choices';
 let unstored: Record<string, KeepChoice> = {};
 /** Questions closed without an answer, this page: kept on this device, asked again next time */
 const unanswered = new Set<string>();
+/** Questions asked now, by `<target>\n<key>`: where each value goes once answered */
 const pending = new Map<string, Promise<string>>();
 const listeners = new Set<() => void>();
 
@@ -235,57 +253,130 @@ export function knownKeepPlace(requested: string, key: string): string | undefin
   return unanswered.has(`${target}\n${key}`) ? DEVICE_KEEPER : undefined;
 }
 
+/** A value to keep: in `target` (as requested; it may fall back), under `key` */
+export interface KeepRequest {
+  target: string;
+  key: string;
+  /** What it is, for the user */
+  label?: string;
+  /** The shared settings it writes ("Use for all apps") */
+  settings?: SharedSetting[];
+}
+
 /**
- * Where `key`'s value goes when it's kept in `target`: the target once the user agreed, else this
- * device (`device`). Asks the first time (once at a time per key), and remembers the answer.
- * A question closed without an answer isn't asked again in this page session for automatic
- * writes; `ask` (a press of the user's own, like "Use for all apps") asks again
+ * Whether the user is asked before keeping in `target`: not for this device, nor for a target
+ * written only on their own action (`Keeper.explicit`: asked then, `ask`) or holding the shared
+ * settings, which a page's values never reach
  */
-export function keepPlace(
+const asksFor = (target: string, ask: boolean): boolean => {
+  const keeper = keeperOf(target);
+  if (target === DEVICE_KEEPER || !keeper) return false;
+  return ask || !(keeper.explicit || keeper.shared);
+};
+
+/**
+ * Where each value goes (by key): its target once the user agreed, else this device (`device`).
+ * The first time, asks once for all of them that need it (`KeepConsentQuestion`), together with
+ * `alongside`'s (the page's other values) not asked yet, so a page asks one question; a value or
+ * place added later asks only about that one. A question closed without an answer isn't asked again
+ * in this page session for automatic writes; `ask` (a press of the user's own, like "Use for all
+ * apps") asks again
+ */
+export async function keepPlaces(
+  values: readonly KeepRequest[],
+  options: { label?: string; ask?: boolean; alongside?: readonly KeepRequest[] } = {}
+): Promise<Record<string, string>> {
+  const ask = options.ask === true;
+  const places: Record<string, string> = {};
+  const waits: Promise<unknown>[] = [];
+  const toAsk: KeepRequest[] = [];
+  for (const value of values) {
+    const target = availableKeepTarget(value.target);
+    const asking = `${target}\n${value.key}`;
+    if (ask) unanswered.delete(asking);
+    const known = knownKeepPlace(target, value.key);
+    const waiting = pending.get(asking);
+    if (!asksFor(target, ask) || known) places[value.key] = known ?? DEVICE_KEEPER;
+    else if (waiting) waits.push(waiting.then((place) => (places[value.key] = place)));
+    else toAsk.push({ ...value, target });
+  }
+  if (toAsk.length > 0) {
+    const keys = new Set(values.map((value) => value.key));
+    for (const other of options.alongside ?? []) {
+      const target = availableKeepTarget(other.target);
+      const fresh = !knownKeepPlace(target, other.key) && !pending.has(`${target}\n${other.key}`);
+      if (!keys.has(other.key) && asksFor(target, false) && fresh) toAsk.push({ ...other, target });
+    }
+    const answered = askAbout(toAsk, options.label);
+    for (const value of toAsk) {
+      const asking = `${value.target}\n${value.key}`;
+      const place = answered.then((answers) => answers[value.key] ?? DEVICE_KEEPER);
+      pending.set(asking, place);
+      void place.finally(() => pending.delete(asking));
+      if (keys.has(value.key)) waits.push(place.then((at) => (places[value.key] = at)));
+    }
+  }
+  await Promise.all(waits);
+  return places;
+}
+
+/** Asks one question about `values` (targets resolved), saves the answers; where each goes */
+async function askAbout(
+  values: readonly KeepRequest[],
+  label: string | undefined
+): Promise<Record<string, string>> {
+  const groups = new Map(values.map((v) => [v.key, keeperOf(v.target)?.group]));
+  const question: KeepConsentQuestion = {
+    kind: 'consent',
+    ...(label ? { label } : {}),
+    values: values.map((value) => {
+      const group = groups.get(value.key);
+      return {
+        key: value.key,
+        target: value.target,
+        reach: keepReach(value.target),
+        ...(group ? { group } : {}),
+        ...(value.label ? { label: value.label } : {}),
+        ...(value.settings?.length ? { settings: value.settings } : {}),
+      };
+    }),
+  };
+  const reply = await askKeep(question);
+  if (!reply) {
+    for (const value of values) unanswered.add(`${value.target}\n${value.key}`);
+    return Object.fromEntries(values.map((value) => [value.key, DEVICE_KEEPER]));
+  }
+  const at = Date.now();
+  const choices = { ...readChoices() };
+  const places: Record<string, string> = {};
+  for (const value of values) {
+    const keep = answerFor(reply, value.key);
+    const group = groups.get(value.key);
+    choices[value.key] = {
+      key: value.key,
+      target: value.target,
+      keep,
+      ...(value.label ? { label: value.label } : {}),
+      ...(group ? { group } : {}),
+      at,
+    };
+    places[value.key] = keep === 'device' ? DEVICE_KEEPER : value.target;
+  }
+  saveChoices(choices);
+  return places;
+}
+
+/** Where `key`'s value goes when it's kept in `target` (`keepPlaces` for one value) */
+export async function keepPlace(
   requested: string,
   key: string,
   options: { label?: string; settings?: SharedSetting[]; ask?: boolean } = {}
 ): Promise<string> {
-  const target = availableKeepTarget(requested);
-  const asking = `${target}\n${key}`;
-  if (options.ask) unanswered.delete(asking);
-  const known = knownKeepPlace(target, key);
-  if (known) return Promise.resolve(known);
-  const waiting = pending.get(asking);
-  if (waiting) return waiting;
-  const group = keeperOf(target)?.group;
-  const question: KeepConsentQuestion = {
-    kind: 'consent',
-    key,
-    target,
-    reach: keepReach(target),
-    ...(group ? { group } : {}),
-    ...(options.label ? { label: options.label } : {}),
-    ...(options.settings?.length ? { settings: options.settings } : {}),
-  };
-  const asked = askKeep(question)
-    .then((answer) => {
-      if (!answer) {
-        unanswered.add(asking);
-        return DEVICE_KEEPER;
-      }
-      const label = options.label;
-      saveChoices({
-        ...readChoices(),
-        [key]: {
-          key,
-          target,
-          keep: answer,
-          ...(label ? { label } : {}),
-          ...(group ? { group } : {}),
-          at: Date.now(),
-        },
-      });
-      return answer === 'device' ? DEVICE_KEEPER : target;
-    })
-    .finally(() => pending.delete(asking));
-  pending.set(asking, asked);
-  return asked;
+  const { ask, ...value } = options;
+  const places = await keepPlaces([{ target: requested, key, ...value }], {
+    ...(ask ? { ask } : {}),
+  });
+  return places[key] ?? DEVICE_KEEPER;
 }
 
 /**
