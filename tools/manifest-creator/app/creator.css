@@ -82,8 +82,9 @@ input[type="checkbox"] {
   border-bottom: 1px solid var(--str-color-outline-variant);
 }
 
+/* Grows past 1400px on wide screens so the editor gets three panels there (Q40.2 on #560) */
 .creator-container {
-  max-width: 1400px;
+  max-width: 2400px;
   margin: 0 auto;
   padding: var(--str-space-8);
 }

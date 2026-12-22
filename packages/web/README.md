@@ -138,7 +138,7 @@ import '@stufftr/web/built-in-fields';
 await editManifest(document.querySelector('str-post-form'), manifest /* none: a new one */, { relays });
 ```
 
-`editManifest(post, manifest?, { relays, labels })` sets the post's `.manifest` (the form, `manifestFormEnvelope`), `.values` (the manifest's keys and body), `.jsonCodec` (its Form / JSON switch shows the manifest itself, `manifestFormJson`) and `.publisher` (Publish publishes it as its kind-30078 event, `manifestPublisher`: the components' versions recorded, ADR-0024).
+`editManifest(post, manifest?, { relays, labels })` sets the post's `.manifest` (the form, `manifestFormEnvelope`), `.values` (the manifest's keys and body), `.jsonCodec` (its Form / JSON switch shows the manifest itself, `manifestFormJson`) and `.publisher` (Publish publishes it as its kind-30078 event, `manifestPublisher`: the components' versions recorded, ADR-0024); `relays` (else the post's `relays`, else the user's) are also where the body's field publishes a post type placed inline.
 A `<str-post-form mode="edit">` given a manifest's own event (`.event`: kind 30078 with a manifest's d tag; `manifestOfEvent` reads it) does this by itself.
 The post's own parts do the rest: the fields' checks (the body's issues as the spec field's errors and warnings), "Event to publish" in its ⋯ menu, `str-post-published` and the other post events.
 Parents named by `extends` come from the manifests registered on the page (`registerManifestAt`, e.g. an app's examples), then from relays.

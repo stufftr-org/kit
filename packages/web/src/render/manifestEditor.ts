@@ -22,7 +22,7 @@ export interface ManifestEditing extends HTMLElement {
 }
 
 export interface EditManifestOptions {
-  /** Where it is published (default: the user's relays) */
+  /** Where it is published, and the post types its body places inline (default: the user's relays) */
   relays?: string[];
   /** The form's labels by key (an app's texts), else the keys' titles */
   labels?: Readonly<Record<string, string>>;
@@ -56,8 +56,8 @@ export async function editManifest(
       import('@stufftr/render/manifestForm'),
       import('@stufftr/render/publishManifest'),
     ]);
-  const form = manifestForm(manifest, options.labels);
   const relays = options.relays ?? post.relays;
+  const form = manifestForm(manifest, options.labels, relays);
   post.jsonCodec = manifestFormJson(form);
   post.publisher = manifestPublisher(form, relays ? { relays } : {}) as unknown as Publisher;
   post.values = form.values;

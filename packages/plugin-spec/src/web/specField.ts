@@ -30,14 +30,14 @@ import '@stufftr/web/spec-editor';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { inlineTypeToPublish, migrated, stillOutdated } from '../actions';
-import { checkedSpec, emptyBody, isBody, keysOf, specEnvelope } from '../core';
+import { checkedSpec, emptyBody, isBody, keysOf, relaysOf, specEnvelope } from '../core';
 import { inlineTypesTemplate, outdatedTemplate, outdatedTexts } from './specActions';
 import { DEFAULT_SPEC_MESSAGES, type SpecMessages } from './specMessages';
 import { specStyles } from './specStyles';
 import { specTreeItems } from './specTree';
 
-/** By its own width: tabs below 24rem, the tree above the form below 40rem, else side by side */
-const FIELD_STEPS = { phone: 24, wide: 40 };
+/** By its own width: tabs below 24rem, the tree above the form below 60rem, else side by side */
+const FIELD_STEPS = { phone: 24, wide: 60 };
 
 /** The json-render spec of a body */
 const renderSpec = (value: unknown): Spec | undefined =>
@@ -193,7 +193,8 @@ export class StrSpecInput extends StrElement {
       if (!pubkey) throw new Error(this._m.signIn);
       const built = inlineTypeToPublish(this._manifest(), part, pubkey);
       if (!built) return;
-      const sent = await publishManifest(built.manifest);
+      const relays = relaysOf(this.field);
+      const sent = await publishManifest(built.manifest, relays ? { relays } : {});
       if (!sent.success) throw new Error(this._m.failed);
       this._send(built.page.body);
       this._notice = { text: this._m.partPublished(name), tone: 'success' };

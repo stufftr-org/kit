@@ -43,6 +43,13 @@ describe('the manifest of manifests (#560)', () => {
     });
   });
 
+  it("hands the relays to the body's field, for the post types it places inline (#701)", () => {
+    const props = (relays?: string[]) =>
+      manifestForm({}, {}, relays).spec.elements[MANIFEST_BODY]?.props as Record<string, unknown>;
+    expect(props(['wss://a.example'])?.relays).toEqual(['wss://a.example']);
+    expect(props()).not.toHaveProperty('relays');
+  });
+
   it('gives back the manifest it was opened with', () => {
     const form = manifestForm(page);
     expect(manifestOf(form, form.values)).toEqual({ success: true, data: page });
