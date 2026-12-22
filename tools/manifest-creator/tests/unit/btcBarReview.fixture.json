@@ -1,0 +1,41 @@
+{
+  "id": "ebc42fd8079a83af309681f7ae78edb565afa0301ec4fd6805697c0919ca9940",
+  "pubkey": "6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d",
+  "created_at": 1793425480,
+  "kind": 1,
+  "tags": [
+    ["rating", "5/5"],
+    ["g", "w4r9xd"],
+    ["g", "w4r9x"],
+    ["g", "w4r9"],
+    ["g", "w4r"],
+    ["g", "w4"],
+    [
+      "r",
+      "https://image.nostr.build/2f3694cddc15709897bbef1b4a57cda2e19214af920235f404ace57dfcc3c639.jpg"
+    ],
+    [
+      "r",
+      "https://image.nostr.build/443f14220f2cca9bfeeb9c4d188f991832c79b3c625f433d3638c16d2313b9c2.jpg"
+    ],
+    ["i", "osm:node:12630414272"],
+    ["i", "iso3166:TH"],
+    [
+      "location",
+      "BTC Bar, 329/30 M.9, Pattaya Sai Song Road, Pattaya City, Nong Pla Lai, Bang Lamung District, Chon Buri Province, 20150, Thailand"
+    ],
+    ["r", "https://www.worldtrip.guide/btc?lat=12.9346422&lng=100.8861028&zoom=20&venue=BTC+Bar"],
+    [
+      "a",
+      "30078:6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d:nostr-post:venue-review-v1"
+    ],
+    ["L", "nostr-post"],
+    ["l", "venue-review-v1", "nostr-post"],
+    [
+      "a",
+      "30818:6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d:btc-bar-pattaya-city-venue"
+    ]
+  ],
+  "content": "Small bar, just bottled beer, but kicker table, darts, bitcoin ticker at the main screen, btc logos everywhere, lightning accepted and friendly people always willing to play table fusball match. \nMain disadvantage is that time runs too fast here\n\nMore details at https://www.worldtrip.guide/btc?lat=12.9346422&lng=100.8861028&zoom=20&venue=BTC+Bar\nhttps://image.nostr.build/2f3694cddc15709897bbef1b4a57cda2e19214af920235f404ace57dfcc3c639.jpg\nhttps://image.nostr.build/443f14220f2cca9bfeeb9c4d188f991832c79b3c625f433d3638c16d2313b9c2.jpg",
+  "sig": "e1f9e33b1f8cd49d133c42993247f09250f75b2a60d56c871db69d21fac8612b9cdec1a27be51f7f1e55e0d41ec77fd951c22807f425b9f50059b7a0df98803c"
+}

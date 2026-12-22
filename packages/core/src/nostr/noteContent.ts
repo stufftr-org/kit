@@ -46,6 +46,10 @@ export const imetaMediaTypes = (tags: readonly string[][]): Map<string, NoteMedi
   return types;
 };
 
+/** What a URL is, by the event's `imeta` tags, else by its file extension; undefined: a link */
+export const urlMediaType = (url: string, tags: readonly string[][] = []): NoteMedia | undefined =>
+  mediaType(url, imetaMediaTypes(tags));
+
 const mediaType = (url: string, known: Map<string, NoteMedia>): NoteMedia | undefined => {
   const fromTags = known.get(url);
   if (fromTags) return fromTags;

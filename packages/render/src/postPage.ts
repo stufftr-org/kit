@@ -2,7 +2,8 @@
  * @stufftr/render - Loading a post shown by its address (#698), as `StrPost` in view mode does:
  * its versions (a domain's kind reader's, e.g. every author's version of a wiki page; else the
  * address's), the one shown (the reader's pick, else the newest), its post type (`StrPost`'s
- * `postType`, else `postTypeFor`) and its values (given, the reader's, else read with the post type).
+ * `postType`, else the event's, `loadEventPostType`: its kind's when the one it names isn't found)
+ * and its values (given, the reader's, else read with the post type).
  */
 
 import type { Spec } from '@json-render/core';
@@ -11,8 +12,9 @@ import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { readerForKind } from '@stufftr/plugins/kindReaders';
 import type { SignedEvent } from '@stufftr/signer';
-import { loadManifestAt } from './byAddress';
-import { loadPostAt, newestVersion, type PostView, postTypeFor, postView } from './postAt';
+import { loadEventPostType, loadManifestAt } from './byAddress';
+import type { LoadedRender } from './load';
+import { loadPostAt, newestVersion, type PostView, postView } from './postAt';
 
 /** A post shown by its address: its post type's body and its view */
 export interface PostPage {
@@ -25,6 +27,8 @@ export interface PostPage {
   shown: SignedEvent;
   /** Its values were read from the shown event with its post type (not given, not a reader's) */
   read: boolean;
+  /** The post type the event names, not found: it is drawn with its kind's (#691) */
+  missingType?: string;
 }
 
 export interface PostPageInput {
@@ -56,12 +60,29 @@ export async function loadPostPage(input: PostPageInput): Promise<PostPage | nul
   const events = await versionsOf(input, kind);
   const shown =
     input.shown ?? (reader?.pick?.(events) as SignedEvent | undefined) ?? newestVersion(events);
-  const ref = input.postType ?? (shown && postTypeFor(shown));
-  const loaded = ref ? await loadManifestAt(ref, input.relays).catch(() => undefined) : undefined;
-  if (!shown || !loaded?.post || !loaded.spec) return null;
+  if (!shown) return null;
+  let loaded: LoadedRender | undefined;
+  let missingType: string | undefined;
+  if (input.postType) {
+    loaded = await loadManifestAt(input.postType, input.relays).catch(() => undefined);
+  } else {
+    const found = await loadEventPostType(shown, input.relays).catch(() => undefined);
+    loaded = found?.loaded;
+    missingType = found?.missing;
+  }
+  if (!loaded?.post || !loaded.spec) return null;
   const values = input.values ?? reader?.values?.(shown, loaded.post);
   const view = postView(events, loaded.post, { shown, ...(values ? { values } : {}) });
   if (!view) return null;
   const { spec, post, output } = loaded;
-  return { spec, post, output, view, events, shown, read: !values };
+  return {
+    spec,
+    post,
+    output,
+    view,
+    events,
+    shown,
+    read: !values,
+    ...(missingType ? { missingType } : {}),
+  };
 }

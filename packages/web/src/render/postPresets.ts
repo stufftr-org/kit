@@ -197,7 +197,7 @@ async function presetPostType(
   if (!manifest) return undefined;
   if ('address' in manifest) return manifest.address;
   if ('id' in manifest) return manifest.id;
-  (await byAddress()).registerManifestAt(key, manifest.json);
+  (await import('@stufftr/manifest/lookup')).registerManifestAt(key, manifest.json);
   return key;
 }
 

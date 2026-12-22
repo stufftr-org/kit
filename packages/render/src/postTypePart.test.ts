@@ -1,6 +1,7 @@
 import type { Envelope } from '@stufftr/manifest/envelope';
+import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { describe, expect, it } from 'vitest';
-import { loadManifestAt, registerManifestAt } from './byAddress';
+import { loadManifestAt } from './byAddress';
 import { inlinePostTypes, partAsManifest, postTypePart, withPartPublished } from './postTypePart';
 
 const address = `30078:${'b'.repeat(64)}:stufftr:prague-gigs`;

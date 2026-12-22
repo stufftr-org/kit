@@ -22,6 +22,7 @@
  */
 
 import { parseAddress } from '@stufftr/core/nostr/address';
+import type { Envelope } from './envelope';
 import type { ManifestIssue } from './loader';
 import { getFieldTargets, getManifestAvailableKinds } from './manifestMappings';
 import type { NostrPostManifest } from './types';
@@ -79,6 +80,8 @@ export interface StoredManifest {
   eventId?: string;
   /** What `loadManifest` found wrong in it (`composable` says whether a composer may use it) */
   issues?: readonly ManifestIssue[];
+  /** It as written (an envelope), when it was read from one */
+  envelope?: Envelope;
 }
 
 /**

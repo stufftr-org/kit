@@ -37,7 +37,7 @@ export async function bindManifest(
   if (given && PUBLISHED.test(given)) addresses.set(post, given);
   else if (!given?.startsWith(OWN_REF)) addresses.delete(post);
   if (!manifest) return;
-  const { registerManifestAt } = await import('@stufftr/render/byAddress');
+  const { registerManifestAt } = await import('@stufftr/manifest/lookup');
   if (latest.get(post) !== manifest) return;
   bound += 1;
   const ref = `${OWN_REF}${bound}`;

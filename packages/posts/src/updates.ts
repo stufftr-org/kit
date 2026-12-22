@@ -7,6 +7,7 @@
 
 import { isCommentKind } from '@stufftr/core/nostr/comments';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { urlMediaType } from '@stufftr/core/nostr/noteContent';
 import {
   isUpdateComment,
   parseUpdateComment,
@@ -137,6 +138,48 @@ const tagValue = (field: PostField, tagName: string, tags: string[][]): unknown 
   return plugin?.deserializeValue ? plugin.deserializeValue(raw, field) : raw;
 };
 
+/** The media a field takes (`input.accept`, e.g. `image/*`); undefined: any value */
+const acceptedMedia = (field: PostField): Set<string> | undefined => {
+  const accept = (field.input as { accept?: unknown } | undefined)?.accept;
+  if (!Array.isArray(accept) || accept.length === 0) return undefined;
+  return new Set(accept.map((type) => String(type).split('/')[0] ?? ''));
+};
+
+/**
+ * The tags each field reads, where fields share a tag name (a note's `r`: photos and links):
+ * a field taking only some media (`accept`) reads the values that are such media (by `imeta`, else
+ * by extension), the others the values none of those take (#691: a link isn't a photo)
+ */
+function sharedTagsOf(
+  fields: readonly PostField[],
+  kind: number,
+  tags: string[][]
+): Map<string, string[][]> {
+  const byTag = new Map<string, PostField[]>();
+  for (const field of fields) {
+    const target = field.mapTo.find((t) => t.kind === kind);
+    if (target?.target !== 'tag' || !target.tagName) continue;
+    byTag.set(target.tagName, [...(byTag.get(target.tagName) ?? []), field]);
+  }
+  const shared = new Map<string, string[][]>();
+  for (const [name, group] of byTag) {
+    if (group.length < 2 || !group.some(acceptedMedia)) continue;
+    const media = (tag: string[]) => urlMediaType(tag[1] ?? '', tags);
+    const taken = (tag: string[]) =>
+      group.some((field) => acceptedMedia(field)?.has(media(tag) ?? ''));
+    for (const field of group) {
+      const accepts = acceptedMedia(field);
+      shared.set(
+        field.id,
+        tags.filter(
+          (tag) => tag[0] !== name || (accepts ? accepts.has(media(tag) ?? '') : !taken(tag))
+        )
+      );
+    }
+  }
+  return shared;
+}
+
 /**
  * A manifest with its visibility rules answered for the values of a post's events (the post and
  * the ones linked to it), for showing them
@@ -164,14 +207,16 @@ export function extractPrefillFromEvent(
   const roles = readPostRoles(event, manifest.fields, pluginCells);
   const prefill: Record<string, unknown> = { ...roles.values };
 
-  for (const field of getFieldsByKind(manifest, event.kind, [event.kind])) {
+  const fields = getFieldsByKind(manifest, event.kind, [event.kind]);
+  const shared = sharedTagsOf(fields, event.kind, roles.tags);
+  for (const field of fields) {
     if (field.id in roles.values) continue;
     const target = field.mapTo.find((t) => t.kind === event.kind);
     let value: unknown;
     if (target?.target === 'content') {
       value = contentValue(field, target, parsedContent, roles.text);
     } else if (target?.target === 'tag' && target.tagName) {
-      value = tagValue(field, target.tagName, roles.tags);
+      value = tagValue(field, target.tagName, shared.get(field.id) ?? roles.tags);
     }
     if (value !== undefined) prefill[field.id] = value;
   }

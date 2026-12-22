@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
 import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
+import { registerManifestAt } from '@stufftr/manifest/lookup';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { PublishOutcome, PublishRequest } from '@stufftr/posts';
-import { registerManifestAt } from '@stufftr/render/byAddress';
 import type { RenderComponent } from '@stufftr/render/components';
 import type { Spec } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';

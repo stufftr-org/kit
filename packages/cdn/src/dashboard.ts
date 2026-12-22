@@ -15,9 +15,10 @@ import '@stufftr/web/render';
 
 // Publishing and reading pages (kind 30078, labelled `dashboard`)
 export { envelopeToEvent, eventToEnvelope, isPostType } from '@stufftr/manifest/envelopeNostr';
+export { fetchManifestAt, registerManifestAt } from '@stufftr/manifest/lookup';
 // What a page can place: the page's own elements too
 export { type Component, listComponents } from '@stufftr/plugins/components';
-export { fetchManifestAt, loadManifestAt, registerManifestAt } from '@stufftr/render/byAddress';
+export { loadEventPostType, loadManifestAt } from '@stufftr/render/byAddress';
 // By subpath, not the main entry: drawing loads none of the checking (Q24 on #698)
 export { loadForRender } from '@stufftr/render/load';
 // Keeping a page's state between visits (`persist`, #713)

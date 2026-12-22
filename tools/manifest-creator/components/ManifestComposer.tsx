@@ -35,7 +35,7 @@ async function loadParts(): Promise<void> {
     import('@stufftr/wiki/components'),
   ]);
   // The examples are the parents an `extends` may name by id
-  const { registerManifestAt } = await import('@stufftr/render/byAddress');
+  const { registerManifestAt } = await import('@stufftr/manifest/lookup');
   for (const example of Object.values(EXAMPLES)) registerManifestAt(example.id, example);
 }
 

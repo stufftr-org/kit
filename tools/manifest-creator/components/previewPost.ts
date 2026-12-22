@@ -20,7 +20,7 @@ export interface PreviewType {
 export function useExamples(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    void import('@stufftr/render/byAddress').then(({ registerManifestAt }) => {
+    void import('@stufftr/manifest/lookup').then(({ registerManifestAt }) => {
       for (const example of Object.values(EXAMPLES)) registerManifestAt(example.id, example);
       setReady(true);
     });

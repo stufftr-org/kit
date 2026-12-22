@@ -18,7 +18,8 @@ const wikiEvent = (d: string, title: string, pubkey = 'pk') => ({
 
 // Relay results for "bitcoin": general wiki articles plus one beer entity
 // The wiki view looks up the manifest of the page it shows: none here
-vi.mock('@stufftr/manifest/lookup', () => ({
+vi.mock('@stufftr/manifest/lookup', async (original) => ({
+  ...(await original<typeof import('@stufftr/manifest/lookup')>()),
   fetchManifestForEvent: vi.fn(async () => undefined),
 }));
 vi.mock('@stufftr/signer', async (original) => ({

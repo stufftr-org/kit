@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 
+import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { registerAction } from '@stufftr/plugins/actions';
 import { startActivity } from '@stufftr/plugins/activity';
 import { registerField } from '@stufftr/plugins/fields';
 import type { PublishRequest } from '@stufftr/posts';
-import { registerManifestAt } from '@stufftr/render/byAddress';
 import { signEvent } from '@stufftr/signer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './postElement';

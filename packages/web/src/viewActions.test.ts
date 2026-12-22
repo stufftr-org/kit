@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
+import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { registerAction } from '@stufftr/plugins/actions';
-import { registerManifestAt } from '@stufftr/render/byAddress';
 import type { SignedEvent } from '@stufftr/signer';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';

@@ -22,7 +22,7 @@ Every module is its own subpath (there is no root entry):
 | `imeta` | Media metadata tags (NIP-92) |
 | `blossom` | Blossom servers and URLs, upload auth (BUD-01/02/03) |
 | `comments` | Kind-1 replies (NIP-10) and NIP-22 comments |
-| `noteContent` | A note's content as tokens (links, media, mentions) |
+| `noteContent` | A note's content as tokens (links, media, mentions); `urlMediaType(url, tags?)`: what a URL is (`image`, `video`) by the event's `imeta`, else its extension |
 
 ## `@stufftr/core/helpers/*`: plain helpers
 

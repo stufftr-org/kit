@@ -12,7 +12,7 @@
 import { ENVELOPE_SCHEMA_ID, type Envelope } from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
 import type { FieldCheckResult, FieldPlugin, PostField } from '@stufftr/plugins/types';
-import { fetchManifestAt } from '@stufftr/render/byAddress';
+import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { checkManifest } from '@stufftr/render/checkManifest';
 import type { LoadedRender } from '@stufftr/render/load';
 import { manifestAsFar } from '@stufftr/render/manifestForm';

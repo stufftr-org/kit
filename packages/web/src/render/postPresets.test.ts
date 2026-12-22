@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 
+import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import { newPreset } from '@stufftr/posts';
-import { registerManifestAt } from '@stufftr/render/byAddress';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import { setComposerDefaults } from '../composerDefaults';

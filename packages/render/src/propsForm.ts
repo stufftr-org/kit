@@ -265,6 +265,20 @@ export interface PropProblem {
   problem: string;
 }
 
+/** A JSON field's value, parsed; a problem when it doesn't parse */
+function parsedField(node: PropNode, value: unknown, problems: PropProblem[]): unknown {
+  try {
+    return JSON.parse(String(value)) as unknown;
+  } catch (error) {
+    problems.push({
+      name: node.name,
+      text: String(value),
+      problem: error instanceof Error ? error.message : '',
+    });
+    return undefined;
+  }
+}
+
 /** A field's value as the prop's (`undefined`: unset) */
 function fromField(node: PropNode, value: unknown, problems: PropProblem[]): unknown {
   if (node.kind === 'checkbox') {
@@ -272,18 +286,7 @@ function fromField(node: PropNode, value: unknown, problems: PropProblem[]): unk
     return node.onByDefault ? false : undefined;
   }
   if (isEmptyValue(value)) return undefined;
-  if (node.kind === 'json') {
-    try {
-      return JSON.parse(String(value)) as unknown;
-    } catch (error) {
-      problems.push({
-        name: node.name,
-        text: String(value),
-        problem: error instanceof Error ? error.message : '',
-      });
-      return undefined;
-    }
-  }
+  if (node.kind === 'json') return parsedField(node, value, problems);
   const row = (given: unknown) => {
     const entries = (node.columns ?? []).flatMap((column) => {
       const v = fromField(column, (given as Record<string, unknown> | null)?.[column.id], problems);

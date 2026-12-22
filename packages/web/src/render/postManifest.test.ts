@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { fetchManifestAt } from '@stufftr/render/byAddress';
+import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { describe, expect, it } from 'vitest';
 import { bindManifest, manifestAddressOf, unbindManifest } from './postManifest';
 
