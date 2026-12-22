@@ -71,10 +71,6 @@
     "./manifest-messages": {
       "types": "./dist/render/manifestMessages.d.ts",
       "import": "./dist/render/manifestMessages.js"
-    },
-    "./spec-editor": {
-      "types": "./dist/render/specEditor.d.ts",
-      "import": "./dist/render/specEditor.js"
     }
   },
   "scripts": {

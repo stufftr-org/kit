@@ -8,7 +8,6 @@ import {
   eventUsesManifest,
   MANIFEST_D_TAG_PREFIX,
   manifestATagOf,
-  manifestDeleteEvent,
   manifestFitsEvent,
   manifestLabelOf,
   manifestLabelTags,
@@ -106,31 +105,6 @@ describe('parseManifestATag', () => {
       pubkey: PK,
       dTag: 'stufftr:namespace:manifest:v1',
     });
-  });
-});
-
-describe('manifestDeleteEvent', () => {
-  it('should create a delete event', () => {
-    const event = manifestDeleteEvent('test-manifest', 'testpubkey');
-
-    expect(event.kind).toBe(30078);
-    expect(event.pubkey).toBe('testpubkey');
-    expect(event.content).toBe('');
-    expect(event.tags).toContainEqual(['d', 'stufftr:test-manifest']);
-  });
-
-  it('should work without pubkey', () => {
-    const event = manifestDeleteEvent('test-manifest');
-    expect(event.pubkey).toBe('');
-  });
-
-  it('should have timestamp', () => {
-    const beforeTime = Math.floor(Date.now() / 1000);
-    const event = manifestDeleteEvent('test-manifest');
-    const afterTime = Math.floor(Date.now() / 1000);
-
-    expect(event.created_at).toBeGreaterThanOrEqual(beforeTime);
-    expect(event.created_at).toBeLessThanOrEqual(afterTime);
   });
 });
 

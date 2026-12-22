@@ -15,6 +15,10 @@
     "./stub": {
       "types": "./dist/stub.d.ts",
       "import": "./dist/stub.js"
+    },
+    "./spec-editor": {
+      "types": "./dist/web/specEditor.d.ts",
+      "import": "./dist/web/specEditor.js"
     }
   },
   "scripts": {

@@ -22,7 +22,6 @@
  */
 
 import { parseAddress } from '@stufftr/core/nostr/address';
-import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { ManifestIssue } from './loader';
 import { getFieldTargets, getManifestAvailableKinds } from './manifestMappings';
 import type { NostrPostManifest } from './types';
@@ -146,20 +145,6 @@ export function parseManifestATag(aTagValue: string): ManifestRef | undefined {
   if (!dTagPrefixOf(dTag)) return undefined;
 
   return { pubkey, dTag };
-}
-
-/**
- * Create a deletion event for a manifest (publish empty content with same d-tag).
- * Per NIP-78, a replaceable event can be "deleted" by publishing with empty content.
- */
-export function manifestDeleteEvent(manifestId: string, pubkey = ''): UnsignedNostrEvent {
-  return {
-    kind: NIP78_KIND,
-    created_at: Math.floor(Date.now() / 1000),
-    tags: [['d', buildManifestDTag(manifestId)]],
-    content: '',
-    pubkey,
-  };
 }
 
 // ── Manifest label (NIP-32) ──────────────────────────────────────────

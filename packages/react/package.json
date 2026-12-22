@@ -38,6 +38,7 @@
     "@stufftr/core": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugin-spec": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/posts": "workspace:*",
     "@stufftr/signer": "workspace:*",

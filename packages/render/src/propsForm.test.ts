@@ -62,12 +62,12 @@ describe('propsForm (#697)', () => {
     });
   });
 
-  it('leaves a bound value to JSON, and a column without a field to JSON text', () => {
+  it('leaves a bound value to JSON, and edits a list of text one item per line', () => {
     const form = propsForm(
       { label: FIELD_PROPS.label, mapTo: FIELD_PROPS.mapTo },
       {
         label: { $state: '/host/user' },
-        mapTo: [{ kind: 1, target: 'tag', tagName: 't', tagExtra: ['x'] }],
+        mapTo: [{ kind: 1, target: 'tag', tagName: 't', tagExtra: ['x', 'y'] }],
       }
     );
     expect(form.json).toEqual(['label']);
@@ -77,16 +77,49 @@ describe('propsForm (#697)', () => {
       ['target', 'select'],
       ['tagName', 'text'],
       ['path', 'text'],
-      ['tagExtra', 'json'],
+      ['tagExtra', 'lines'],
     ]);
     const row = (form.values[mapTo?.id ?? ''] as Record<string, unknown>[])[0] ?? {};
     const extra = mapTo?.columns?.[4]?.id ?? '';
-    expect(row[extra]).toBe('["x"]');
-    const broken = { ...form.values, [mapTo?.id ?? '']: [{ ...row, [extra]: '[x' }] };
-    expect(formProps(form, broken)).toMatchObject({
-      success: false,
-      error: [{ name: 'tagExtra' }],
+    expect(row[extra]).toBe('x\ny');
+    const edited = { ...form.values, [mapTo?.id ?? '']: [{ ...row, [extra]: ' a \n\nb' }] };
+    expect(formProps(form, edited)).toMatchObject({
+      success: true,
+      data: { mapTo: [{ tagExtra: ['a', 'b'] }] },
     });
+  });
+
+  it('holds a value without a field as JSON text in a field, when asked, and says what is broken', () => {
+    const form = propsForm(
+      { label: FIELD_PROPS.label },
+      { label: { $state: '/host/user' } },
+      {},
+      {
+        jsonFields: true,
+      }
+    );
+    const [label] = form.nodes;
+    expect(label?.kind).toBe('json');
+    expect(form.values[label?.id ?? '']).toBe('{"$state":"/host/user"}');
+    expect(formProps(form, { [label?.id ?? '']: '{x' })).toMatchObject({
+      success: false,
+      error: [{ name: 'label' }],
+    });
+  });
+
+  it('reads named choices from oneOf of const and title', () => {
+    const form = propsForm({
+      parts: {
+        type: 'array',
+        items: { oneOf: [{ const: 'menu', title: 'The ⋯ menu' }, { const: 'format' }] },
+      },
+    });
+    const [parts] = form.nodes;
+    expect(parts?.kind).toBe('choices');
+    expect(form.spec.elements[parts?.id ?? '']?.props?.options).toEqual([
+      { value: 'menu', label: 'The ⋯ menu' },
+      { value: 'format', label: 'format' },
+    ]);
   });
 });
 

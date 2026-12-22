@@ -1,13 +1,14 @@
 /**
  * Post presets on `StrPost` (#427, Q19 on #698): its own properties as a form, and a preset
  * applied to a `<str-post-form>`. The options form is generated from the element's declared
- * properties (`presetOptions`), so a property added to `StrPost` shows up in every app's preset
- * form without a change there; per-post ones (its post type, reply, draft) and the page's own stay
+ * properties (`presetOptions`) as a contract (`postOptionsSchema`), made a form by `propsForm`
+ * like any component's props (one way to make props a form, #691), so a property added to
+ * `StrPost` shows up in every app's preset form without a change there; per-post ones (its post type, reply, draft) and the page's own stay
  * out (`NOT_PRESET_OPTIONS`). A preset stores the properties by their names.
  */
 
 import { fieldLabel } from '@stufftr/manifest/manifest';
-import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   type PostPreset,
   type PresetManifest,
@@ -15,6 +16,7 @@ import {
   type SharedContent,
   sharedFormData,
 } from '@stufftr/posts';
+import { fieldValues, formPropsAsFar, type PropsForm, propsForm } from '@stufftr/render/propsForm';
 import { StrPostForm } from './postElement';
 
 /** The loader (json-render and Zod) loads when a preset is applied, not with the page */
@@ -41,7 +43,7 @@ export const NOT_PRESET_OPTIONS: ReadonlySet<string> = new Set([
 /** The parts a preset may leave out of the form (`hideParts`; Q19 on #698) */
 export const PRESET_PARTS = ['format', 'menu'] as const;
 
-/** Labels for the options form; a property without one shows its name */
+/** Labels for the options form (`title`, `description`); a property without one shows its name */
 export const POST_OPTION_LABELS: Readonly<Record<string, { label: string; description?: string }>> =
   {
     relays: { label: 'Relays', description: 'One per line; empty: the user’s own' },
@@ -89,91 +91,84 @@ const words = (name: string) => {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 };
 
-/** A field of the options form: built-in inputs (no plugin), published nowhere */
-const optionField = (
-  id: string,
-  type: PostField['type'],
-  metadata: PostField['metadata'],
-  uiPlugin = ''
-): PostField => ({ id, type, uiPlugin, mapTo: [], metadata });
-
-/** Properties that list items: a checkbox per item, `<name>.<item>` */
-const CHOICE_LISTS: Readonly<Record<string, (post?: NostrPostManifest) => string[][]>> = {
+/** Lists whose items are named choices: the fields of the preset's post type, the parts */
+const CHOICES: Readonly<Record<string, (post?: NostrPostManifest) => [string, string][]>> = {
   readonlyFields: (post) => (post?.fields ?? []).map((field) => [field.id, fieldLabel(field)]),
   hideFields: (post) => (post?.fields ?? []).map((field) => [field.id, fieldLabel(field)]),
   hideParts: () =>
     PRESET_PARTS.map((part) => [part, POST_OPTION_LABELS[`hideParts.${part}`]?.label ?? part]),
 };
 
-const choiceFields = (name: string, post: NostrPostManifest | undefined): PostField[] => {
-  const prefix = POST_OPTION_LABELS[name]?.label ?? words(name);
-  return (CHOICE_LISTS[name]?.(post) ?? []).map(([item, label]) =>
-    optionField(`${name}.${item}`, 'boolean', { label: `${prefix}: ${label}` })
-  );
+const SCHEMAS: Readonly<Record<OptionKind, Record<string, unknown>>> = {
+  boolean: { type: 'boolean' },
+  string: { type: 'string' },
+  number: { type: 'number' },
+  list: { type: 'array', items: { type: 'string' } },
 };
 
 /**
- * `StrPost`'s options as a manifest, for `<str-post-fields>`: a checkbox for each yes/no
- * property, a text input for each text one, a list one item per line; "Fixed" and "Hidden" per
- * field of `post` (the preset's post type) and "Hide" per part
+ * `StrPost`'s options as a contract's `properties` (JSON Schema), read from the element's declared
+ * properties: a yes/no one a boolean, a text one a string, a list a list of text, and the named
+ * choices (the fields of `post`, the preset's post type, for "Fixed" and "Hidden"; the parts for
+ * "Hide") as `oneOf` of `{ const, title }`
  */
-export function postOptionsManifest(post?: NostrPostManifest): NostrPostManifest {
-  const fields = presetOptions().flatMap(({ name, kind }): PostField[] => {
-    if (CHOICE_LISTS[name]) return choiceFields(name, post);
-    const known = POST_OPTION_LABELS[name];
-    const metadata = { label: known?.label ?? words(name), description: known?.description };
-    if (kind === 'list') return [optionField(name, 'string', metadata, 'textarea')];
-    return [optionField(name, kind, metadata)];
-  });
-  return {
-    id: 'stufftr-post-options',
-    version: '1',
-    linkManifest: false,
-    metadata: { name: 'Post options' },
-    fields,
-  } as unknown as NostrPostManifest;
+export function postOptionsSchema(post?: NostrPostManifest): Record<string, unknown> {
+  return Object.fromEntries(
+    presetOptions().map(({ name, kind }) => {
+      const known = POST_OPTION_LABELS[name];
+      const choices = CHOICES[name]?.(post);
+      const schema = choices
+        ? {
+            type: 'array',
+            items: choices.length
+              ? { oneOf: choices.map(([value, title]) => ({ const: value, title })) }
+              : { type: 'string' },
+          }
+        : SCHEMAS[kind];
+      return [
+        name,
+        {
+          ...schema,
+          title: known?.label ?? words(name),
+          ...(known?.description ? { description: known.description } : {}),
+        },
+      ];
+    })
+  );
 }
 
-const lines = (text: unknown) =>
-  typeof text === 'string'
-    ? text
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean)
-    : [];
+/** The options form (`propsForm` of `@stufftr/render`) of `post`'s preset, with `options` in it */
+export const postOptionsForm = (
+  post?: NostrPostManifest,
+  options: Record<string, unknown> = {}
+): PropsForm => propsForm(postOptionsSchema(post), options, {}, { jsonFields: true });
 
-const ticked = (value: Record<string, unknown>, name: string) =>
-  Object.entries(value)
-    .filter(([key, on]) => key.startsWith(`${name}.`) && on === true)
-    .map(([key]) => key.slice(name.length + 1));
+/**
+ * `StrPost`'s options as a manifest, for `<str-post-fields>`: the options form's post type
+ * (`postOptionsForm`), a checkbox for each yes/no property, a text input for each text one, a list
+ * one item per line; "Fixed" and "Hidden" choose fields of `post` and "Hide" parts
+ */
+export const postOptionsManifest = (post?: NostrPostManifest): NostrPostManifest => ({
+  ...postOptionsForm(post).post,
+  id: 'stufftr-post-options',
+  linkManifest: false,
+  metadata: { name: 'Post options' },
+});
 
-/** The options form's values as `StrPost` properties (what a preset keeps) */
-export function postOptionsFromForm(value: Record<string, unknown>): Record<string, unknown> {
-  const options: Record<string, unknown> = {};
-  for (const { name, kind } of presetOptions()) {
-    if (CHOICE_LISTS[name]) {
-      const items = ticked(value, name);
-      if (items.length) options[name] = items;
-    } else if (kind === 'list') {
-      if (lines(value[name]).length) options[name] = lines(value[name]);
-    } else if (value[name] !== undefined && value[name] !== '') options[name] = value[name];
-  }
-  return options;
+/** The options form's values as `StrPost` properties (what a preset keeps); unset ones left out */
+export function postOptionsFromForm(
+  value: Record<string, unknown>,
+  post?: NostrPostManifest
+): Record<string, unknown> {
+  const { props } = formPropsAsFar(postOptionsForm(post), value);
+  return Object.fromEntries(Object.entries(props).filter(([, option]) => option !== undefined));
 }
 
 /** `StrPost` properties as the options form's values (to edit a preset) */
-export function postOptionsToForm(options: Record<string, unknown>): Record<string, unknown> {
-  const value: Record<string, unknown> = {};
-  for (const { name, kind } of presetOptions()) {
-    const option = options[name];
-    if (option === undefined) continue;
-    if (CHOICE_LISTS[name] && Array.isArray(option)) {
-      for (const item of option) value[`${name}.${item}`] = true;
-    } else if (kind === 'list' && Array.isArray(option)) value[name] = option.join('\n');
-    else value[name] = option;
-  }
-  return value;
-}
+export const postOptionsToForm = (
+  options: Record<string, unknown>,
+  post?: NostrPostManifest
+): Record<string, unknown> => fieldValues(postOptionsForm(post), options);
 
 /** The post's own values of the options presets set, before the first preset (to go back) */
 const originals = new WeakMap<StrPostForm, Map<string, unknown>>();

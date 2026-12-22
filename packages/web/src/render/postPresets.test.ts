@@ -17,37 +17,47 @@ describe('post presets on StrPost (Q19 on #698)', () => {
     for (const name of ['postType', 'draftId', 'dTag', 'mode', 'values', 'messages', 'event']) {
       expect(names).not.toContain(name);
     }
-    const ids = presets.postOptionsManifest(STANDARD_KIND1_POST_MANIFEST).fields.map((f) => f.id);
-    expect(ids).toEqual(
-      expect.arrayContaining(['uploadLater', 'readonlyFields.content', 'hideParts.format'])
-    );
-    expect(presets.postOptionsManifest().fields.map((f) => f.id)).not.toContain(
-      'readonlyFields.content'
-    );
+    // Made a form like any component's props (propsForm, #691): named choices for fields and parts
+    const form = presets.postOptionsForm(STANDARD_KIND1_POST_MANIFEST);
+    const node = (name: string) => form.nodes.find((n) => n.name === name);
+    expect(node('uploadLater')?.kind).toBe('checkbox');
+    expect(node('relays')?.kind).toBe('lines');
+    expect(node('readonlyFields')?.kind).toBe('choices');
+    const choices = (name: string) =>
+      ((form.spec.elements[node(name)?.id ?? '']?.props?.options ?? []) as { value: string }[]).map(
+        (o) => o.value
+      );
+    expect(choices('readonlyFields')).toContain('content');
+    expect(choices('hideParts')).toEqual(['format', 'menu']);
+    const manifest = presets.postOptionsManifest(STANDARD_KIND1_POST_MANIFEST);
+    expect(manifest.fields.map((f) => f.id)).toContain(node('uploadLater')?.id);
+    expect(manifest.metadata?.name).toBe('Post options');
+    const bare = presets.postOptionsForm();
+    expect(bare.nodes.find((n) => n.name === 'readonlyFields')?.kind).toBe('lines');
   });
 
   it('turn the form’s values into StrPost’s properties and back', () => {
-    const form = {
-      uploadLater: true,
-      relays: 'wss://a\n wss://b \n',
-      'readonlyFields.content': true,
-      'hideParts.menu': true,
-      'hideParts.format': false,
-      extraTags: '',
+    const post = STANDARD_KIND1_POST_MANIFEST;
+    const form = presets.postOptionsForm(post);
+    const id = (name: string) => form.nodes.find((n) => n.name === name)?.id ?? name;
+    const value = {
+      [id('uploadLater')]: true,
+      [id('relays')]: 'wss://a\n wss://b \n',
+      [id('readonlyFields')]: ['content'],
+      [id('hideParts')]: ['menu'],
+      [id('extraTags')]: '',
     };
-    const options = presets.postOptionsFromForm(form);
+    const options = presets.postOptionsFromForm(value, post);
     expect(options).toEqual({
       uploadLater: true,
       relays: ['wss://a', 'wss://b'],
       readonlyFields: ['content'],
       hideParts: ['menu'],
     });
-    expect(presets.postOptionsToForm(options)).toEqual({
-      uploadLater: true,
-      relays: 'wss://a\nwss://b',
-      'readonlyFields.content': true,
-      'hideParts.menu': true,
-    });
+    const back = presets.postOptionsToForm(options, post);
+    expect(back[id('relays')]).toBe('wss://a\nwss://b');
+    expect(back[id('hideParts')]).toEqual(['menu']);
+    expect(presets.postOptionsFromForm(back, post)).toEqual(options);
   });
 
   it('set up a StrPost: its post type, options and values; back as it was without one', async () => {

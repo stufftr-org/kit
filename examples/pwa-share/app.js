@@ -106,12 +106,16 @@ async function postTypeOf(manifest) {
   return presetPost(manifest).catch(() => undefined);
 }
 
+/** The post type the options form was made for ("Fixed" and "Hidden" choose its fields) */
+let optionsPost;
+
 async function showForms(manifest, prefill, options) {
   const post = await postTypeOf(manifest);
   valuesForm.manifest = post;
   valuesForm.value = prefill ?? {};
+  optionsPost = post;
   optionsForm.manifest = postOptionsManifest(post);
-  optionsForm.value = postOptionsToForm(options ?? {});
+  optionsForm.value = postOptionsToForm(options ?? {}, post);
 }
 
 let editing;
@@ -127,7 +131,7 @@ async function openDialog(preset) {
 // Another post type: its form, keeping the values and options entered so far
 $('p-manifest').addEventListener('change', async () => {
   try {
-    const options = postOptionsFromForm(optionsForm.value);
+    const options = postOptionsFromForm(optionsForm.value, optionsPost);
     await showForms(parseManifest($('p-manifest').value), valuesForm.value, options);
     $('p-error').hidden = true;
   } catch (e) {
@@ -148,7 +152,7 @@ $('preset-form').addEventListener('submit', async (event) => {
       name: $('p-name').value.trim(),
       manifest: parseManifest($('p-manifest').value),
       composer: {
-        ...postOptionsFromForm(optionsForm.value),
+        ...postOptionsFromForm(optionsForm.value, optionsPost),
         ...(Object.keys(prefill).length ? { prefill } : {}),
       },
     };

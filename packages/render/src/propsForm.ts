@@ -2,8 +2,9 @@
  * @stufftr/render - An element's props as a post type (#697): its catalog contract made into
  * fields of a generated `StrPost`, so a composer edits props with the same field plugins posts
  * use (contracts → fields → `StrPost`), not with a form engine of its own. A string prop is a
- * `StrText`, a number a `StrNumber`, an enum a `StrSelect` (`{ value, label }` options, a list of
- * them for an array of an enum), a boolean a `StrCheckbox`, an object with properties a `StrGroup`,
+ * `StrText`, a number a `StrNumber`, an enum a `StrSelect` (`{ value, label }` options, from `enum`
+ * or `oneOf` of `{ const, title }`; a list of them for an array of an enum), a list of text a
+ * `StrTextarea` (one item per line), a boolean a `StrCheckbox`, an object with properties a `StrGroup`,
  * an array of such objects a repeating `StrGroup`.
  *
  * What has no field (a value bound to state, a schema without a plain type) is left to the
@@ -27,6 +28,7 @@ export type PropNodeKind =
   | 'select'
   | 'choices'
   | 'checkbox'
+  | 'lines'
   | 'group'
   | 'rows'
   | 'json';
@@ -56,12 +58,30 @@ export interface PropsForm {
 /** The id of the form's post element */
 export const PROPS_FORM_ROOT = 'props';
 
-const stringEnum = (schema: Schema): string[] | undefined =>
-  Array.isArray(schema.enum) &&
-  schema.enum.length > 0 &&
-  schema.enum.every((v) => typeof v === 'string')
-    ? (schema.enum as string[])
-    : undefined;
+/** A choice of a select: its value and what the user reads */
+type Choice = { value: string; label: string };
+
+/**
+ * A string enum's choices: `enum`, or `oneOf` of `{ const, title? }` (JSON Schema's way to name
+ * each value, e.g. a field's label for its id)
+ */
+function enumChoices(schema: Schema): Choice[] | undefined {
+  if (Array.isArray(schema.enum) && schema.enum.length > 0) {
+    return schema.enum.every((v) => typeof v === 'string')
+      ? schema.enum.map((value: string) => ({ value, label: value }))
+      : undefined;
+  }
+  if (!Array.isArray(schema.oneOf) || schema.oneOf.length === 0) return undefined;
+  const choices = schema.oneOf.map((option: unknown) =>
+    isObject(option) && typeof option.const === 'string'
+      ? {
+          value: option.const,
+          label: typeof option.title === 'string' ? option.title : option.const,
+        }
+      : undefined
+  );
+  return choices.every((choice) => choice !== undefined) ? (choices as Choice[]) : undefined;
+}
 
 /** A schema's one plain type (`["string", "null"]` is a string) */
 function plainType(schema: Schema): string | undefined {
@@ -78,7 +98,7 @@ const objectProperties = (schema: Schema): Record<string, Schema> | undefined =>
 
 /** How a value of this schema is edited (`json`: no field fits) */
 function kindOf(schema: Schema): PropNodeKind {
-  if (stringEnum(schema)) return 'select';
+  if (enumChoices(schema)) return 'select';
   const type = plainType(schema);
   if (type === 'string') return 'text';
   if (type === 'number' || type === 'integer') return 'number';
@@ -86,7 +106,8 @@ function kindOf(schema: Schema): PropNodeKind {
   if (type === 'object' && objectProperties(schema)) return 'group';
   if (type !== 'array' || !isObject(schema.items)) return 'json';
   const items = schema.items as Schema;
-  if (stringEnum(items)) return 'choices';
+  if (enumChoices(items)) return 'choices';
+  if (plainType(items) === 'string') return 'lines';
   return plainType(items) === 'object' && objectProperties(items) ? 'rows' : 'json';
 }
 
@@ -102,6 +123,7 @@ function fits(kind: PropNodeKind, value: unknown): boolean {
     case 'checkbox':
       return typeof value === 'boolean';
     case 'choices':
+    case 'lines':
       return Array.isArray(value) && value.every((v) => typeof v === 'string');
     case 'group':
       return isObject(value) && !Object.keys(value).some((key) => key.startsWith('$'));
@@ -118,6 +140,8 @@ const FIELDS: Record<PropNodeKind, { type: string; element: string }> = {
   json: { type: 'string', element: 'StrText' },
   number: { type: 'number', element: 'StrNumber' },
   checkbox: { type: 'boolean', element: 'StrCheckbox' },
+  // A list of text, one item per line
+  lines: { type: 'string', element: 'StrTextarea' },
   select: { type: 'enum', element: 'StrSelect' },
   choices: { type: 'enum[]', element: 'StrSelect' },
   group: { type: 'object', element: 'StrGroup' },
@@ -135,8 +159,6 @@ interface Builder {
   labels: Readonly<Record<string, string>>;
 }
 
-const options = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
-
 /** The node and its element (and its columns') for one prop */
 function build(b: Builder, name: string, schema: Schema, kind: PropNodeKind, top = true): PropNode {
   b.next += 1;
@@ -151,7 +173,7 @@ function build(b: Builder, name: string, schema: Schema, kind: PropNodeKind, top
   const columns = Object.entries(columnsOf ?? {}).map(([column, sub]) =>
     build(b, column, sub, kindOf(sub), false)
   );
-  const choices = kind === 'select' || kind === 'choices' ? stringEnum(own) : undefined;
+  const choices = kind === 'select' || kind === 'choices' ? enumChoices(own) : undefined;
   b.elements[id] = {
     type: FIELDS[kind].element,
     props: {
@@ -160,7 +182,7 @@ function build(b: Builder, name: string, schema: Schema, kind: PropNodeKind, top
       hint: name,
       type: FIELDS[kind].type,
       ...description,
-      ...(choices ? { options: options(choices) } : {}),
+      ...(choices ? { options: choices } : {}),
     },
     children: columns.map((column) => column.id),
   };
@@ -171,6 +193,7 @@ function build(b: Builder, name: string, schema: Schema, kind: PropNodeKind, top
 function toField(node: PropNode, value: unknown): unknown {
   if (value === undefined || value === null) return null;
   if (node.kind === 'json') return JSON.stringify(value);
+  if (node.kind === 'lines') return (value as string[]).join('\n');
   const row = (given: unknown) =>
     Object.fromEntries(
       (node.columns ?? []).map((column) => [
@@ -259,6 +282,13 @@ function fromField(node: PropNode, value: unknown, problems: PropProblem[]): unk
   }
   if (node.kind === 'rows') return (value as unknown[]).map(row);
   if (node.kind === 'checkbox') return value === true ? true : undefined;
+  if (node.kind === 'lines') {
+    const items = String(value)
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    return items.length > 0 ? items : undefined;
+  }
   return value;
 }
 
