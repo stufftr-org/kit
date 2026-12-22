@@ -35,6 +35,7 @@
   "dependencies": {
     "@djot/djot": "^0.3.2",
     "@stufftr/core": "workspace:*",
+    "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-markdown": "workspace:*",
     "@stufftr/plugin-media": "workspace:*",

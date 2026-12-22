@@ -10,9 +10,6 @@ vi.mock('@stufftr/signer', async (original) => ({
   ...(await original<typeof import('@stufftr/signer')>()),
   getPublicKey: async () => 'a'.repeat(64),
   getPublishRelays: async () => ['wss://relay.example'],
-  // The wiki's check before publishing asks relays whether the d is taken: none here (it waited
-  // for real relays' timeout, past the test's on a runner without them)
-  fetchEventsFromRelay: async () => [],
   signAndPublish: async (event: UnsignedNostrEvent) => {
     signed.push(event);
     return {
@@ -21,6 +18,10 @@ vi.mock('@stufftr/signer', async (original) => ({
     };
   },
 }));
+
+// The wiki's check before publishing asks relays whether the d is taken: free here (it waited
+// for real relays' timeout, past the test's on a runner without them)
+vi.mock('@stufftr/local/quorum', () => ({ queryRelays: async () => [] }));
 
 const post = {
   id: 'beer-entity',

@@ -1,10 +1,14 @@
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { describe, expect, it, vi } from 'vitest';
 
-const sent = vi.hoisted(() => ({ relays: 1, events: [] as unknown[], found: [] as unknown[] }));
+const sent = vi.hoisted(() => ({
+  relays: 1,
+  events: [] as unknown[],
+  found: [] as unknown[] | null,
+}));
+vi.mock('@stufftr/local/quorum', () => ({ queryRelays: async () => sent.found }));
 vi.mock('@stufftr/signer', () => ({
   DEFAULT_RELAYS: ['wss://r'],
-  fetchEvents: async () => sent.found,
   getPublicKey: async () => 'a'.repeat(64),
   signAndPublish: async (event: Record<string, unknown>) => {
     sent.events.push(event);
@@ -24,6 +28,7 @@ import {
   manifestPublisher,
   manifestPublishTarget,
   publishManifest,
+  samePublished,
 } from './publishManifest';
 
 const page = {
@@ -81,14 +86,30 @@ describe('publishing a manifest (#560)', () => {
   });
 
   it("says whether Publish replaces the user's post type with this id (Q40.6)", async () => {
+    const pk = 'a'.repeat(64);
     sent.found = [];
-    expect(await manifestPublishTarget('gigs', 'a'.repeat(64))).toEqual({});
+    expect(await manifestPublishTarget('gigs', pk)).toEqual({ status: 'new' });
     const older = { kind: 30078, created_at: 1, content: '{"id":"gigs"}', tags: [] };
     const newer = { ...older, created_at: 2 };
     sent.found = [older, newer];
-    expect((await manifestPublishTarget('gigs', 'a'.repeat(64))).replaces).toBe(newer);
+    expect(await manifestPublishTarget('gigs', pk)).toEqual({ status: 'replaces', event: newer });
     // An empty replacement (deleted the old way) replaces nothing
     sent.found = [{ ...older, created_at: 3, content: '' }];
-    expect(await manifestPublishTarget('gigs', 'a'.repeat(64))).toEqual({});
+    expect(await manifestPublishTarget('gigs', pk)).toEqual({ status: 'new' });
+    // Too few relays answered: it can't say (a failed read isn't "none found", #705)
+    sent.found = null;
+    expect(await manifestPublishTarget('gigs', pk)).toEqual({ status: 'unknown' });
+  });
+
+  it('tells a published event that holds exactly this manifest (#701)', () => {
+    const versionOf = () => '0.1';
+    const published = manifestEvent(page, 'a'.repeat(64), versionOf);
+    // Key order doesn't matter
+    const reordered = JSON.stringify(
+      Object.fromEntries(Object.entries(JSON.parse(published.content)).reverse())
+    );
+    expect(samePublished({ content: reordered }, page, versionOf)).toBe(true);
+    expect(samePublished(published, { ...page, version: '1.0.1' }, versionOf)).toBe(false);
+    expect(samePublished({ content: '{x' }, page, versionOf)).toBe(false);
   });
 });

@@ -1,12 +1,25 @@
-import type { Mock } from 'vitest';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@stufftr/signer', () => ({
-  fetchEvents: vi.fn(),
-  fetchEventsFromRelay: vi.fn(),
-}));
+/** Each relay's answer: its events, or an Error when it can't be asked */
+let answerOf: (relay: string, dTag: string) => unknown[] | Error = () => [];
 
-import { fetchEventsFromRelay } from '@stufftr/signer';
+// The kit's quorum rule itself, over these answers instead of real relays
+vi.mock('@stufftr/local/quorum', async (actual) => {
+  const { queryEach } = await actual<typeof import('@stufftr/local/quorum')>();
+  return {
+    queryRelays: (filters: { '#d': string[] }[], relays: string[], options?: object) =>
+      queryEach(
+        relays,
+        async (relay) => {
+          const answer = answerOf(relay, filters[0]?.['#d'][0] ?? '');
+          if (answer instanceof Error) throw answer;
+          return answer as never;
+        },
+        options
+      ),
+  };
+});
+
 import { checkEntityDTag, checkEntitySlug } from './fetch';
 
 const version = {
@@ -19,34 +32,29 @@ const version = {
   tags: [['d', 'bitcoin']],
 };
 
-/** Each relay answers with its events, or fails when given an Error */
-function relaysAnswer(answers: Record<string, unknown[] | Error>) {
-  (fetchEventsFromRelay as Mock).mockImplementation(
-    (relay: string, _filter: unknown, options?: { onEvent?: (e: unknown) => void }) => {
-      const answer = answers[relay];
-      if (answer instanceof Error) return Promise.reject(answer);
-      for (const ev of answer ?? []) options?.onEvent?.(ev);
-      return Promise.resolve(answer ?? []);
-    }
-  );
-}
+const relaysAnswer = (answers: Record<string, unknown[] | Error>) => {
+  answerOf = (relay) => answers[relay] ?? [];
+};
 
-describe('checkEntityDTag', () => {
-  beforeEach(() => (fetchEventsFromRelay as Mock).mockReset());
-
+describe('checkEntityDTag (the quorum rule, #717)', () => {
   it('is taken when any relay has a version', async () => {
-    relaysAnswer({ a: [], b: [version] });
-    expect(await checkEntityDTag('bitcoin', ['a', 'b'])).toBe('taken');
+    relaysAnswer({ a: [], b: [version], c: [] });
+    expect(await checkEntityDTag('bitcoin', ['a', 'b', 'c'])).toBe('taken');
   });
 
   it('is free when every relay answered without one', async () => {
-    relaysAnswer({ a: [], b: [] });
-    expect(await checkEntityDTag('bitcoin', ['a', 'b'])).toBe('free');
+    relaysAnswer({ a: [], b: [], c: [] });
+    expect(await checkEntityDTag('bitcoin', ['a', 'b', 'c'])).toBe('free');
   });
 
-  it('is unknown when a relay failed and none had it', async () => {
-    relaysAnswer({ a: new Error('connection failed'), b: [] });
-    expect(await checkEntityDTag('bitcoin', ['a', 'b'])).toBe('unknown');
+  it('is free when one relay of three failed and two answered without one', async () => {
+    relaysAnswer({ a: new Error('connection failed'), b: [], c: [] });
+    expect(await checkEntityDTag('bitcoin', ['a', 'b', 'c'])).toBe('free');
+  });
+
+  it('is unknown when only one relay answered, without one', async () => {
+    relaysAnswer({ a: new Error('connection failed'), b: new Error('closed'), c: [] });
+    expect(await checkEntityDTag('bitcoin', ['a', 'b', 'c'])).toBe('unknown');
   });
 
   it('is taken even if another relay failed', async () => {
@@ -56,10 +64,6 @@ describe('checkEntityDTag', () => {
 });
 
 describe('checkEntitySlug', () => {
-  beforeEach(() => {
-    (fetchEventsFromRelay as Mock).mockReset();
-  });
-
   const manifest = {
     id: 'musician',
     version: '1',
@@ -68,18 +72,9 @@ describe('checkEntitySlug', () => {
   } as never;
 
   /** One relay; the d-tags in `taken` have a version */
-  const taken = (dTags: string[]) =>
-    (fetchEventsFromRelay as Mock).mockImplementation(
-      (
-        _relay: string,
-        filter: { '#d': string[] },
-        options?: { onEvent?: (e: unknown) => void }
-      ) => {
-        const found = dTags.includes(filter['#d'][0] ?? '') ? [version] : [];
-        for (const ev of found) options?.onEvent?.(ev);
-        return Promise.resolve(found);
-      }
-    );
+  const taken = (dTags: string[]) => {
+    answerOf = (_relay, dTag) => (dTags.includes(dTag) ? [version] : []);
+  };
 
   it('keeps the name when its slug is free', async () => {
     taken([]);

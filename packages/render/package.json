@@ -30,6 +30,7 @@
   "dependencies": {
     "@json-render/core": "0.24.0",
     "@stufftr/core": "workspace:*",
+    "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/posts": "workspace:*",

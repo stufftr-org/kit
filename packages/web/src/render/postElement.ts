@@ -304,7 +304,7 @@ export class StrPostForm extends StrElement {
   override willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('manifest')) void bindManifest(this, this.manifest);
     // An explicit post type is the app's choice: the event is edited with it, not as a manifest
-    if (changed.has('event') && !this.postType) bindManifestEvent(this);
+    if (changed.has('event') && !this.postType) void bindManifestEvent(this);
     if (
       this._isPage &&
       ['address', 'event', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>

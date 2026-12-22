@@ -1204,6 +1204,9 @@ importers:
         specifier: ^3.3.3
         version: 3.3.3
     devDependencies:
+      '@stufftr/local':
+        specifier: workspace:*
+        version: link:../local
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1340,6 +1343,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/local':
+        specifier: workspace:*
+        version: link:../local
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest
@@ -1458,6 +1464,9 @@ importers:
       '@stufftr/core':
         specifier: workspace:*
         version: link:../core
+      '@stufftr/local':
+        specifier: workspace:*
+        version: link:../local
       '@stufftr/manifest':
         specifier: workspace:*
         version: link:../manifest

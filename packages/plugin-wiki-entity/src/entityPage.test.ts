@@ -1,16 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fetchEvents = vi.fn();
-const fetchEventsFromRelay = vi.fn();
+const queryRelays = vi.fn();
 const signEvent = vi.fn();
 const publishToRelays = vi.fn();
 vi.mock('@stufftr/signer', () => ({
   fetchEvents: (...args: unknown[]) => fetchEvents(...args),
-  fetchEventsFromRelay: (...args: unknown[]) => fetchEventsFromRelay(...args),
   signEvent: (...args: unknown[]) => signEvent(...args),
   publishToRelays: (...args: unknown[]) => publishToRelays(...args),
   getPublishRelays: async (_pubkey: string, relays: string[]) => relays,
   getPublicKey: async () => author,
+}));
+
+// The slug check's quorum read (#717)
+vi.mock('@stufftr/local/quorum', () => ({
+  queryRelays: (...args: unknown[]) => queryRelays(...args),
 }));
 
 const author = 'b'.repeat(64);
@@ -62,8 +66,8 @@ const unlinked = (extra: Record<string, unknown> = {}) => ({
 });
 /** Slugs taken on the relay */
 const taken = (dTags: string[]) =>
-  fetchEventsFromRelay.mockImplementation(async (_relay: string, filter: { '#d': string[] }) =>
-    dTags.includes(filter['#d'][0] ?? '') ? [{ id: 'x' }] : []
+  queryRelays.mockImplementation(async (filters: { '#d': string[] }[]) =>
+    dTags.includes(filters[0]?.['#d'][0] ?? '') ? [{ id: 'x' }] : []
   );
 
 beforeEach(() => {
