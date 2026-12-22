@@ -95,6 +95,7 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 | **@stufftr/cdn**     | ✅ **Complete** | Single-file CDN bundle (ESM + IIFE, no npm required)                  |
 | **plugin-stars**        | ✅ **Complete** | Star rating (1-5 scale, customizable)                                 |
 | **plugin-group**        | ✅ **Complete** | Groups: a field made of fields, once or as rows — [README](./packages/plugin-group/README.md) |
+| **plugin-spec**         | ✅ **Complete** | Spec fields: a manifest's body as a tree and element forms, checked — [README](./packages/plugin-spec/README.md) |
 | **plugin-geo**          | ✅ **Complete** | Geohash location picker with NIP-52 prefix tags                       |
 | **plugin-profile**      | ✅ **Complete** | People picker: profile search or npub, `p` tags with roles             |
 | **plugin-date**         | ✅ **Complete** | Date / date-time input; NIP-52 date and `D` day tags                  |

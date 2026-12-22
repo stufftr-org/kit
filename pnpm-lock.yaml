@@ -426,6 +426,9 @@ importers:
       '@stufftr/plugin-reference':
         specifier: workspace:*
         version: link:../plugin-reference
+      '@stufftr/plugin-spec':
+        specifier: workspace:*
+        version: link:../plugin-spec
       '@stufftr/plugin-stars':
         specifier: workspace:*
         version: link:../plugin-stars
@@ -1007,6 +1010,34 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
+
+  packages/plugin-spec:
+    dependencies:
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../manifest
+      '@stufftr/plugins':
+        specifier: workspace:*
+        version: link:../plugins
+      '@stufftr/render':
+        specifier: workspace:*
+        version: link:../render
+      '@stufftr/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@stufftr/web':
+        specifier: workspace:*
+        version: link:../web
+      lit:
+        specifier: ^3.3.3
+        version: 3.3.3
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(happy-dom@21.0.4)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2))
 
   packages/plugin-stars:
     dependencies:

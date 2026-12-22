@@ -1,0 +1,47 @@
+{
+  "name": "@stufftr/plugin-spec",
+  "version": "0.1.0",
+  "description": "Spec fields for stufftr: a manifest's body (a json-render spec) edited as a tree and its elements' forms, checked against the registered components",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./web": {
+      "types": "./dist/web.d.ts",
+      "import": "./dist/web.js"
+    },
+    "./stub": {
+      "types": "./dist/stub.d.ts",
+      "import": "./dist/stub.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir src",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "nostr",
+    "plugin",
+    "manifest",
+    "json-render"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugins": "workspace:*",
+    "@stufftr/render": "workspace:*",
+    "@stufftr/ui": "workspace:*",
+    "@stufftr/web": "workspace:*",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

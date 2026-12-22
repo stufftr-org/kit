@@ -68,6 +68,10 @@
       "types": "./dist/render/dashboardComposer.d.ts",
       "import": "./dist/render/dashboardComposer.js"
     },
+    "./dashboard-composer-messages": {
+      "types": "./dist/render/dashboardComposerMessages.d.ts",
+      "import": "./dist/render/dashboardComposerMessages.js"
+    },
     "./spec-editor": {
       "types": "./dist/render/specEditor.d.ts",
       "import": "./dist/render/specEditor.js"

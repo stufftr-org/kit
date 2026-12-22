@@ -136,6 +136,7 @@ The plugins and their UI elements are also registered:
 
 - **Stars** — `@stufftr/plugin-stars`
 - **Group** — `@stufftr/plugin-group`: a field made of fields, once or as rows
+- **Spec** — `@stufftr/plugin-spec`: a manifest's body, as a stub (its editor loads when a manifest uses it)
 - **Geo** — `@stufftr/plugin-geo`
 - **Date** — `@stufftr/plugin-date`: dates and times, NIP-52 date tags
 - **Calendar** — `@stufftr/calendar`: `<str-calendar-agenda>`, `<str-calendar-event>`, RSVP, Add to calendar and `.ics` on calendar events

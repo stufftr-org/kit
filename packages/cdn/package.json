@@ -37,6 +37,7 @@
     "@stufftr/plugin-profile": "workspace:*",
     "@stufftr/plugin-qr": "workspace:*",
     "@stufftr/plugin-reference": "workspace:*",
+    "@stufftr/plugin-spec": "workspace:*",
     "@stufftr/plugin-stars": "workspace:*",
     "@stufftr/plugin-venue": "workspace:*",
     "@stufftr/plugin-wiki-entity": "workspace:*",

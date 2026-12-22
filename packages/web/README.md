@@ -125,7 +125,7 @@ Parts: `container`, `message`, `error`.
 
 The editors are entries of their own, not part of `@stufftr/web/render`, so a page that only shows posts or pages doesn't load them: import them where the page switches to editing (`await import('@stufftr/web/dashboard-composer')`).
 
-`@stufftr/web/dashboard-composer` (with `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`): a page written as raw JSON, checked while typing with `checkManifest` (issues at their JSON pointers), with a live `<str-dashboard>` preview (anchors off: a preview never changes the URL).
+`@stufftr/web/dashboard-composer` (with `DEFAULT_DASHBOARD_COMPOSER_MESSAGES`, which `@stufftr/web/dashboard-composer-messages` gives alone, without the element; `@stufftr/plugin-spec` reads its issues with them): a page written as raw JSON, checked while typing with `checkManifest` (issues at their JSON pointers), with a live `<str-dashboard>` preview (anchors off: a preview never changes the URL).
 Its panels follow its width (UI finding 6 on #691): from 64rem the tree, the element's form and the preview side by side; from 40rem the tree above the form, beside the preview; editor and preview in a `<str-split>` the user resizes.
 Below 40rem, one panel at a time, with tabs: Tree, Element and Preview (`messages.treeTab`, `elementTab`, `preview`; with the JSON, JSON and Preview); picking an element in the tree shows its form.
 `<str-spec-editor>` takes the same as its `layout`: `columns`, `stacked`, `tree` or `element` (unset: by its own width).
