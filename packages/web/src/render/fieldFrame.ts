@@ -136,12 +136,11 @@ export class StrFieldFrame extends StrElement {
     return postsAround<Element & PostAround>(this, FIELD_HOSTS);
   }
 
-  /** An attached field while composing: drawn only with its own buttons and a value, or in a disclosure */
+  /** An attached field while composing: its text field's toolbar button, drawn only with its own buttons and a value, wherever it is placed (UI finding 4.1 on #691) */
   _attachedHidden(at: FieldPost | undefined): boolean {
     const field = this.field;
     if (!field || !at || this.mode === 'view' || !isAttachedField(field)) return false;
     if (!at.post.fields.some((f) => f.id === field.attachTo)) return false;
-    if (this.closest('str-disclosure')) return false;
     return !(hasOwnActions(field) && !isEmptyValue(this.value));
   }
 

@@ -39,7 +39,7 @@ export const STANDARD_KIND1_POST_ENVELOPE: Envelope = {
               ],
               linkManifest: false,
             },
-            children: ['content', 'media', 'refsDisclosure', 'mentions', 'tagsDisclosure'],
+            children: ['content', 'media', 'refs', 'mentions', 'tags'],
           },
           content: {
             type: 'StrTextarea',
@@ -97,15 +97,6 @@ export const STANDARD_KIND1_POST_ENVELOPE: Envelope = {
               neq: 'view',
             },
           },
-          refsDisclosure: {
-            type: 'StrDisclosure',
-            props: { label: 'Links' },
-            children: ['refs'],
-            visible: {
-              $state: '/host/mode',
-              neq: 'view',
-            },
-          },
           mentions: {
             type: 'StrProfile',
             props: {
@@ -141,11 +132,6 @@ export const STANDARD_KIND1_POST_ENVELOPE: Envelope = {
               attachTo: 'content',
             },
             children: [],
-          },
-          tagsDisclosure: {
-            type: 'StrDisclosure',
-            props: { label: 'Tags' },
-            children: ['tags'],
           },
         },
       },

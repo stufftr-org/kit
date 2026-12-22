@@ -63,15 +63,7 @@
                 "mode": "text"
               }
             },
-            "children": [
-              "rating",
-              "review",
-              "venue",
-              "venue_lists",
-              "photos",
-              "refsDisclosure",
-              "tags"
-            ]
+            "children": ["rating", "review", "venue", "venue_lists", "photos", "refs", "tags"]
           },
           "review": {
             "type": "StrTextarea",
@@ -240,17 +232,6 @@
               "suggestions": ["restaurant", "cafe", "bar", "park", "museum", "hotel"]
             },
             "children": []
-          },
-          "refsDisclosure": {
-            "type": "StrDisclosure",
-            "props": {
-              "label": "Links"
-            },
-            "children": ["refs"],
-            "visible": {
-              "$state": "/host/mode",
-              "neq": "view"
-            }
           }
         }
       }

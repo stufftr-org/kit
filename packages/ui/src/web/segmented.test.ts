@@ -40,3 +40,30 @@ describe('<str-segmented>', () => {
     expect(pressed()).toEqual(['false', 'true']);
   });
 });
+
+describe('<str-segmented> as a select (UI finding 4.2 on #691)', () => {
+  it('is a select above four options, firing the same change', async () => {
+    const el = document.createElement('str-segmented') as StrSegmented;
+    el.options = ['a', 'b', 'c', 'd', 'e'].map((value) => ({ value, label: value.toUpperCase() }));
+    el.value = 'b';
+    document.body.append(el);
+    await el.updateComplete;
+    const select = el.shadowRoot?.querySelector('select') as HTMLSelectElement;
+    expect(select.value).toBe('b');
+    const picked: string[] = [];
+    el.addEventListener('str-segmented-change', (e) =>
+      picked.push((e as CustomEvent).detail.value)
+    );
+    select.value = 'd';
+    select.dispatchEvent(new Event('change'));
+    expect(picked).toEqual(['d']);
+  });
+
+  it('is a select while its buttons do not fit', async () => {
+    const { el } = await segmented();
+    el._fits = false;
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('select')).not.toBeNull();
+    expect(el.shadowRoot?.querySelector('[role=group]')).toBeNull();
+  });
+});

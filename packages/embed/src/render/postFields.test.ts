@@ -61,7 +61,7 @@ describe('a post’s fields in <str-render> (#691)', () => {
     expect(input?._presets?.map((preset) => preset.label)).toEqual(['Want to go', 'Visited']);
   });
 
-  it('draws an attached field in a disclosure with its own input; outside one, none (#698)', async () => {
+  it("draws an attached field only as its text field's button, also in a disclosure (UI finding 4.1 on #691)", async () => {
     const el = document.createElement('str-render') as StrRender;
     el.spec = {
       root: 'post',
@@ -88,8 +88,7 @@ describe('a post’s fields in <str-render> (#691)', () => {
         (f) => (f as unknown as { field?: { id: string } }).field?.id === id
       ) as HTMLElement;
     expect(frame('links').closest('str-disclosure')).not.toBeNull();
-    expect(frame('links').hasAttribute('omitted')).toBe(false);
-    expect(frame('links').shadowRoot?.querySelector('input')).not.toBeNull();
+    expect(frame('links').hasAttribute('omitted')).toBe(true);
     expect(frame('tags').hasAttribute('omitted')).toBe(true);
   });
 });

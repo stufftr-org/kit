@@ -28,7 +28,7 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/snackbar` | `<str-snackbar>`: a transient status bar at the bottom of the screen with an optional action (e.g. Undo) and hover/focus-paused timeout. |
 | `@stufftr/ui/web/split` | `<str-split>`: two panes with a bar to resize them. |
 | `@stufftr/ui/web/drawer` | `<str-drawer>`: a navigation drawer, over the page or in it. |
-| `@stufftr/ui/web/segmented` | `<str-segmented>`: one of a few options as a row of buttons (`aria-pressed`): `.options` (`{ value, label }`), `value`, `label` (the group's name); fires `str-segmented-change` (`{ value }`). |
+| `@stufftr/ui/web/segmented` | `<str-segmented>`: one of a few options as a row of buttons (`aria-pressed`), a select above `SEGMENTED_MAX` (4) options or while the labels don't fit: `.options` (`{ value, label }`), `value`, `label` (the group's name); fires `str-segmented-change` (`{ value }`). |
 | `@stufftr/ui/web/removable-chip` | `<str-removable-chip>`: a chip the reader can remove (a filter, a picked person, a tag, a staged file): `label`, `value`, `locked`, a `start` slot; fires `str-remove` (`{ label, value }`). |
 | `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, its `<str-section>` children as tabs. |
 | `@stufftr/ui/web/section` | `<str-section>`: a part of a page with its own anchor (`label`, `icon`, its `id`); sections nest. |
@@ -553,6 +553,7 @@ html`<str-segmented label="Theme" value="light"
 
 - One of a few options as a row of buttons (the `str-segmented` primitive), the selected one `aria-pressed`: a view, a mode, a theme.
 - `.options` (`{ value, label }`), `value` (default the first option's), `label`: the group's accessible name.
+- Above `SEGMENTED_MAX` (4) options, or while the buttons' labels don't fit the width its container gives it (measured as it resizes), it is a select (part `input`) instead: one rule for every use, so no label is cut (UI finding 4.2 on #691).
 - Fires `str-segmented-change` (`{ value }`) when the user picks another option.
 - Parts: `container`, `button` (each option).
 - No text of its own: the labels come from the caller.
