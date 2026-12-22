@@ -9,6 +9,9 @@ export interface PostMenuMessages {
   /** A composer's Form / JSON switch (#560) */
   asForm: string;
   asJson: string;
+  /** A composer's events to publish, unsigned (#560) */
+  unsignedEvent: string;
+  unsignedHint: string;
   copyNpub: string;
   /** Copy the post's naddr or nevent; `prefix` is which */
   copyPointer: (prefix: string) => string;
@@ -36,6 +39,8 @@ export const DEFAULT_POST_MENU_MESSAGES: PostMenuMessages = {
   menu: 'More',
   asForm: 'Form',
   asJson: 'JSON',
+  unsignedEvent: 'Event to publish',
+  unsignedHint: 'What Publish would send now, before signing: no id or signature yet.',
   copyNpub: "Copy author's npub",
   copyPointer: (prefix) => `Copy ${prefix}`,
   copyJson: 'Copy event JSON',

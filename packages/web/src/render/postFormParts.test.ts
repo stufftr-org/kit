@@ -4,7 +4,7 @@ import { registerManifestAt } from '@stufftr/render/byAddress';
 import type { StrSegmented } from '@stufftr/ui/web/segmented';
 import { describe, expect, it, vi } from 'vitest';
 import type { StrFieldFrame } from './fieldFrame';
-import { toggleJson } from './postJson';
+import { toggleJson, unsignedEvents } from './postJson';
 import { drawingRender, postValuesOf } from './postsAround';
 import './postElement';
 import '../builtInFields';
@@ -176,6 +176,19 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     toggleJson(post);
     await post.updateComplete;
     expect(post.shadowRoot?.querySelector('.post-json')).toBeNull();
+    el.remove();
+    unregister();
+  });
+
+  it('gives the events it would publish, unsigned, for the menu (#560)', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
+    const post = inner as StrPostForm;
+    drawingRender(post)?.runtime?.set('/post', { text: 'Hello' });
+    const found = unsignedEvents(post);
+    expect('events' in found && found.events.map((e) => [e.kind, e.content])).toEqual([
+      [1, 'Hello'],
+    ]);
     el.remove();
     unregister();
   });

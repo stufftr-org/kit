@@ -26,7 +26,13 @@ import './localMenuItem';
 import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import type { DryRunPublishMessages } from './dryRunPublishMessages';
 import { DEFAULT_POST_MENU_MESSAGES, type PostMenuMessages } from './postMenuMessages';
-import { type CopyTarget, copyText, renderMenuItems, renderRawPanel } from './postMenuPanel';
+import {
+  type CopyTarget,
+  copyText,
+  renderMenuItems,
+  renderRawPanel,
+  renderUnsignedPanel,
+} from './postMenuPanel';
 import { postMenuStyles } from './postMenuStyles';
 
 /** A composer, for its own menu */
@@ -35,6 +41,10 @@ export interface MenuComposer {
   manifestRef?: string;
   /** The Form / JSON switch of a composed post (#560) */
   json?: { readonly on: boolean; toggle: () => void };
+  /** The events the composed post would publish, unsigned, or why it can't yet (#560) */
+  unsigned?: () =>
+    | { events: readonly { kind: number; tags: string[][]; content: string }[] }
+    | { problems: readonly string[] };
 }
 
 /**
@@ -177,6 +187,7 @@ export class NostrPostMenu extends StrElement {
           onItem: (item) => void this._showItem(item),
           counts: this._counts,
           ...(composer?.json ? { json: composer.json } : {}),
+          ...(composer?.unsigned ? { onUnsigned: () => this._showRaw() } : {}),
           onPublish: this._logged
             ? () => {
                 this._publishOpen = true;
@@ -224,10 +235,10 @@ export class NostrPostMenu extends StrElement {
       <str-dialog
         class="raw-dialog"
         exportparts="dialog, header, button"
-        heading=${m.rawData}
+        heading=${raw ? m.rawData : m.unsignedEvent}
         .messages=${{ close: m.close }}
       >
-        ${raw ? renderRawPanel(raw, m) : nothing}
+        ${raw ? renderRawPanel(raw, m) : composer?.unsigned ? renderUnsignedPanel(composer.unsigned(), m) : nothing}
       </str-dialog>
     `;
   }

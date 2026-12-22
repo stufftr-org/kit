@@ -6,6 +6,7 @@
  * envelope, so this is the manifest editor's JSON mode.
  */
 
+import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { html, nothing, type TemplateResult } from 'lit';
 import { drawingRender, postValuesOf } from './postsAround';
 
@@ -77,4 +78,30 @@ export function renderPostJson(post: JsonPost): TemplateResult {
         : nothing
     }
   </div>`;
+}
+
+/** An event the post would publish, unsigned: what the "⋯" menu's "Event to publish" shows */
+export interface UnsignedPreview {
+  kind: number;
+  tags: string[][];
+  content: string;
+}
+
+/**
+ * The events the post's values would publish now, as its post type maps them (#560), or why it
+ * can't yet (the fields' problems); files not uploaded yet are as the form holds them
+ */
+export function unsignedEvents(
+  post: HTMLElement & { format?: string }
+): { events: UnsignedPreview[] } | { problems: string[] } {
+  const render = drawingRender(post);
+  if (!render?.post) return { events: [] };
+  const result = coordinateEvents(render.post, postValuesOf(render), {
+    pubkey: '',
+    createdAt: Math.floor(Date.now() / 1000),
+    ...(post.format ? { selectedFormatId: post.format } : {}),
+  });
+  return result.success
+    ? { events: result.data.events.map(({ kind, tags, content }) => ({ kind, tags, content })) }
+    : { problems: result.error.map((error) => `${error.field}: ${error.message}`) };
 }

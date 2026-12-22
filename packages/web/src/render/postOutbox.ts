@@ -13,7 +13,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
 import { renderSendAt } from '../composerSubmit';
 import { postHiddenParts } from './postHidden';
-import { type JsonPost, toggleJson } from './postJson';
+import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
 import type { PostMessages } from './postMessages';
 import { postPublishing } from './postSettings';
 import { drawingRender, postsAround, postValuesOf } from './postsAround';
@@ -80,6 +80,7 @@ function menuComposer(post: OutboxPost) {
       },
       toggle: () => toggleJson(post as unknown as JsonPost),
     },
+    unsigned: () => unsignedEvents(post),
     get manifest() {
       return drawingRender(post)?.post;
     },

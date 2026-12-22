@@ -34,6 +34,8 @@ export interface MenuItemsOptions {
   counts: Readonly<Record<string, number>>;
   /** A composer's Form / JSON switch (#560) */
   json?: { readonly on: boolean; toggle: () => void };
+  /** A composer's "Event to publish": opens its unsigned events (#560) */
+  onUnsigned?: () => void;
 }
 
 export const renderMenuItems = ({
@@ -47,6 +49,7 @@ export const renderMenuItems = ({
   onItem,
   counts,
   json,
+  onUnsigned,
 }: MenuItemsOptions): TemplateResult => {
   const item = (target: CopyTarget, label: string) => html`<button
     type="button"
@@ -75,6 +78,12 @@ export const renderMenuItems = ({
     ${json?.on === asJson ? '✓ ' : ''}${label}
   </button>`;
   return html`${json ? html`${view(false, m.asForm)}${view(true, m.asJson)}` : nothing}${
+    onUnsigned
+      ? html`<button type="button" class="str-menu-item" role="menuitem" @click=${onUnsigned}>
+          ${m.unsignedEvent}
+        </button>`
+      : nothing
+  }${
     raw
       ? html`${item('npub', m.copyNpub)} ${item('pointer', m.copyPointer(pointerPrefix(raw)))}
             ${item('json', m.copyJson)}
@@ -119,3 +128,15 @@ export const renderRawPanel = (raw: RawEventData, m: PostMenuMessages): Template
     .messages=${m}
   ></str-event-data>`;
 };
+
+/** A composer's events to publish, unsigned (no id or signature yet), or why there are none */
+export const renderUnsignedPanel = (
+  found:
+    | { events: readonly { kind: number; tags: string[][]; content: string }[] }
+    | { problems: readonly string[] },
+  m: PostMenuMessages
+): TemplateResult =>
+  'problems' in found
+    ? html`<ul class="str-message str-warning">${found.problems.map((p) => html`<li>${p}</li>`)}</ul>`
+    : html`<p class="str-hint">${m.unsignedHint}</p>
+        <pre class="str-code" part="code">${JSON.stringify(found.events, null, 2)}</pre>`;
