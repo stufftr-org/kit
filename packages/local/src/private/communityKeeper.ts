@@ -1,5 +1,5 @@
 /**
- * A keeper in a group's space (`space:community`, #713): each value a page keeps there is one row
+ * A keeper in a group's space (`community`, #713): each value a page keeps there is one row
  * of the space, by key (`<page>#<pointer>`), which every member syncs and reads. Built on the
  * space's event store (`groupStore`): a value is a kind 30078 event with the `-` tag, wrapped and
  * encrypted with the group's keys like everything in the space, so nothing reaches a relay.
@@ -13,7 +13,7 @@
  *   seeing new values; the values they had stay with them.
  *
  * No browser and no UI: `@stufftr/local/browser`'s `registerCommunityKeeper` registers it with
- * `registerKeeper` as `space:community:<space id>`.
+ * `registerKeeper` as `community:<space id>`.
  */
 
 import { newestFirst } from '@stufftr/core/helpers/compare';

@@ -2,14 +2,14 @@
  * @stufftr/local - The user's say over where their values are kept (#713, Q28). The manifest proposes
  * a target, the app may override it, and the user has the final say: the first time a value would
  * be kept outside this device, they are asked (where it goes, who can read it) and may keep it on
- * this device instead. `local` is never asked. Their answers are kept on this device
+ * this device instead. `device` is never asked. Their answers are kept on this device
  * (`stufftr:keep-choices`), listed by `keepChoices` and changed by `setKeepChoice` (the value
  * moves with the choice).
  *
  * The question is asked through the prompt a UI registers (`setKeepPrompt`; `/web/keep`'s
- * `ensureKeepPrompt`, a `<str-keep-prompt>`). Without one, nothing leaves the device: values are kept in `local`.
- * A target nothing keeps in here falls back (`availableKeepTarget`): `space:community` (or the
- * group space the page runs in, `space:community:<id>`, when it isn't open here) to `space:private`
+ * `ensureKeepPrompt`, a `<str-keep-prompt>`). Without one, nothing leaves the device: values are kept in `device`.
+ * A target nothing keeps in here falls back (`availableKeepTarget`): `community` (or the
+ * group space the page runs in, `community:<id>`, when it isn't open here) to `private`
  * (the user's private space when sync runs), that one and any other to this device (Q30 on #713).
  * A community's question names its group ("members of <group> will see this"). The settings all the user's apps share (`Keeper.shared`, evolustr's settings
  * event) are never written with a page's values: only `shareKept`, a component's own button, writes
@@ -18,11 +18,11 @@
  */
 
 import {
+  DEVICE_KEEPER,
   failed,
   type KeepReach,
   type KeepResult,
   keeperOf,
-  LOCAL_KEEPER,
   kept as ok,
   readKept,
   readStored,
@@ -36,31 +36,31 @@ import { type SharedSetting, sharedSettingOf } from './sharedSettings';
  * A community's values: kept in the group space the page runs in (`communityTarget`), else they
  * fall back (`KEEP_FALLBACKS`)
  */
-export const COMMUNITY_KEEPER = 'space:community';
+export const COMMUNITY_KEEPER = 'community';
 
 /**
- * The target of one group space, by its id: `space:community:<id>` (`@stufftr/local/browser`
+ * The target of one group space, by its id: `community:<id>` (`@stufftr/local/browser`
  * registers one for each space the page opens with its keys)
  */
 export const communityTarget = (spaceId: string): string => `${COMMUNITY_KEEPER}:${spaceId}`;
 
-/** `space:community` for any community's target (`space:community:<id>`), else the target */
+/** `community` for any community's target (`community:<id>`), else the target */
 const familyOf = (target: string): string =>
   target.startsWith(`${COMMUNITY_KEEPER}:`) ? COMMUNITY_KEEPER : target;
 
 /**
  * Where a target nothing keeps in here falls back to, tried in turn until one has a keeper; any
- * target not listed falls back to this device (`local`, always kept). A community's target
- * (`space:community:<id>`) falls back as `space:community`
+ * target not listed falls back to this device (`device`, always kept). A community's target
+ * (`community:<id>`) falls back as `community`
  */
 export const KEEP_FALLBACKS: Readonly<Record<string, string>> = {
-  [COMMUNITY_KEEPER]: 'space:private',
+  [COMMUNITY_KEEPER]: 'private',
 };
 
 /**
  * The target a value asked for `target` is kept in here: the target when it has a keeper, else its
- * fallback's (`KEEP_FALLBACKS`), else this device. E.g. `space:community` without a community
- * (no `space:community:<id>` the page runs in, or its space isn't open here): the private space
+ * fallback's (`KEEP_FALLBACKS`), else this device. E.g. `community` without a community
+ * (no `community:<id>` the page runs in, or its space isn't open here): the private space
  * while sync runs (`startEvolustrSync` registers it), else this device
  */
 export function availableKeepTarget(target: string): string {
@@ -68,15 +68,15 @@ export function availableKeepTarget(target: string): string {
   const seen = new Set<string>();
   while (!keeperOf(at) && !seen.has(at)) {
     seen.add(at);
-    at = KEEP_FALLBACKS[familyOf(at)] ?? LOCAL_KEEPER;
+    at = KEEP_FALLBACKS[familyOf(at)] ?? DEVICE_KEEPER;
   }
-  return keeperOf(at) ? at : LOCAL_KEEPER;
+  return keeperOf(at) ? at : DEVICE_KEEPER;
 }
 
 const REACH: Readonly<Record<string, KeepReach>> = {
-  local: 'device',
-  'space:private': 'devices',
-  'space:community': 'community',
+  device: 'device',
+  private: 'devices',
+  community: 'community',
   nostr: 'apps',
 };
 
@@ -179,12 +179,28 @@ const isChoice = (value: unknown): value is KeepChoice => {
   );
 };
 
+/**
+ * A place by its name before 2026-12-22 (`local`, `space:private`, `space:community[:<id>]`, #713):
+ * choices made then are read under the new names (and saved so once); manifests have no aliases
+ */
+const renamedPlace = (target: string): string => {
+  if (target === 'local') return DEVICE_KEEPER;
+  if (target === 'space:private') return 'private';
+  return target.startsWith('space:community') ? target.slice('space:'.length) : target;
+};
+
 function readChoices(): Record<string, KeepChoice> {
   if (!storage()) return unstored;
   const read = readStored(storage, KEEP_CHOICES_KEY);
   const raw = read.success ? read.data : undefined;
   if (typeof raw !== 'object' || raw === null) return {};
-  return Object.fromEntries(Object.entries(raw).filter(([, value]) => isChoice(value)));
+  const choices = Object.values(raw).filter(isChoice);
+  const renamed = choices.some((choice) => renamedPlace(choice.target) !== choice.target);
+  const current = Object.fromEntries(
+    choices.map((choice) => [choice.key, { ...choice, target: renamedPlace(choice.target) }])
+  );
+  if (renamed) writeStored(storage, KEEP_CHOICES_KEY, current);
+  return current;
 }
 
 function saveChoices(choices: Record<string, KeepChoice>): void {
@@ -213,15 +229,15 @@ export function onKeepChoicesChange(listener: () => void): () => void {
  */
 export function knownKeepPlace(requested: string, key: string): string | undefined {
   const target = availableKeepTarget(requested);
-  if (target === LOCAL_KEEPER) return LOCAL_KEEPER;
+  if (target === DEVICE_KEEPER) return DEVICE_KEEPER;
   const choice = readChoices()[key];
-  if (choice?.target === target) return choice.keep === 'device' ? LOCAL_KEEPER : target;
-  return unanswered.has(`${target}\n${key}`) ? LOCAL_KEEPER : undefined;
+  if (choice?.target === target) return choice.keep === 'device' ? DEVICE_KEEPER : target;
+  return unanswered.has(`${target}\n${key}`) ? DEVICE_KEEPER : undefined;
 }
 
 /**
  * Where `key`'s value goes when it's kept in `target`: the target once the user agreed, else this
- * device (`local`). Asks the first time (once at a time per key), and remembers the answer.
+ * device (`device`). Asks the first time (once at a time per key), and remembers the answer.
  * A question closed without an answer isn't asked again in this page session for automatic
  * writes; `ask` (a press of the user's own, like "Use for all apps") asks again
  */
@@ -251,7 +267,7 @@ export function keepPlace(
     .then((answer) => {
       if (!answer) {
         unanswered.add(asking);
-        return LOCAL_KEEPER;
+        return DEVICE_KEEPER;
       }
       const label = options.label;
       saveChoices({
@@ -265,7 +281,7 @@ export function keepPlace(
           at: Date.now(),
         },
       });
-      return answer === 'device' ? LOCAL_KEEPER : target;
+      return answer === 'device' ? DEVICE_KEEPER : target;
     })
     .finally(() => pending.delete(asking));
   pending.set(asking, asked);
@@ -281,8 +297,8 @@ export async function readKeptValue(requested: string, key: string): Promise<Kee
   const target = availableKeepTarget(requested);
   const keeper = keeperOf(target);
   const place = knownKeepPlace(target, key);
-  if (!keeper || keeper.shared || place === LOCAL_KEEPER) return readKept(LOCAL_KEEPER, key);
-  const order = keeper.explicit ? [LOCAL_KEEPER, target] : [target, LOCAL_KEEPER];
+  if (!keeper || keeper.shared || place === DEVICE_KEEPER) return readKept(DEVICE_KEEPER, key);
+  const order = keeper.explicit ? [DEVICE_KEEPER, target] : [target, DEVICE_KEEPER];
   let last: KeepResult<unknown> = ok(undefined);
   for (const from of order) {
     last = await readKept(from, key);
@@ -308,7 +324,7 @@ export async function writeKeptValue(
   const keeper = keeperOf(target);
   const automatic = keeper?.explicit === true && options.explicit !== true;
   const local = !keeper || keeper.shared === true || automatic;
-  const place = local ? LOCAL_KEEPER : await keepPlace(target, key, options);
+  const place = local ? DEVICE_KEEPER : await keepPlace(target, key, options);
   const written = await writeKept(place, key, value);
   return written.success ? ok(place) : written;
 }
@@ -316,7 +332,7 @@ export async function writeKeptValue(
 /**
  * "Use for all apps": the user's action that writes `values` (one write: `writeKeptAll`) to an
  * explicit target such as `nostr`, after they agreed for `key` (asked the first time). Resolves
- * to where it went: `local` when they keep it on this device. In shared settings only keys a
+ * to where it went: `device` when they keep it on this device. In shared settings only keys a
  * component registered (`registerSharedSetting`): any other key fails as a result, before the user
  * is asked and with nothing written; the question lists the registered keys' descriptions
  */
@@ -339,7 +355,7 @@ export async function shareKept(
     }
   }
   const place = await keepPlace(target, key, { ...options, settings, ask: true });
-  if (place === LOCAL_KEEPER) return ok(place);
+  if (place === DEVICE_KEEPER) return ok(place);
   const written = await writeKeptAll(target, values);
   return written.success ? ok(place) : written;
 }
@@ -357,7 +373,7 @@ export async function setKeepChoice(key: string, keep: KeepAnswer): Promise<Keep
   const keeper = keeperOf(choice.target);
   if (keeper && !keeper.shared && !(keep === 'target' && keeper.explicit)) {
     const [from, to] =
-      keep === 'device' ? [choice.target, LOCAL_KEEPER] : [LOCAL_KEEPER, choice.target];
+      keep === 'device' ? [choice.target, DEVICE_KEEPER] : [DEVICE_KEEPER, choice.target];
     const value = await readKept(from, key);
     if (!value.success) return value;
     if (value.data !== undefined) {

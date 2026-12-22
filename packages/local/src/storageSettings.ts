@@ -1,6 +1,6 @@
 /**
  * Settings in a Web Storage (`localStorage` by default): the part of the app's settings that
- * doesn't sync, and the values kept on this device (`LOCAL_KEEPER`). One store for both (#691).
+ * doesn't sync, and the values kept on this device (`DEVICE_KEEPER`). One store for both (#691).
  * Without storage (private mode, a server) they last for the page. Works without a browser.
  */
 

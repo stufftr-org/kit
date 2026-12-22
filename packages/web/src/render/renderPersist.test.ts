@@ -65,19 +65,19 @@ describe('<str-render> persist', () => {
     localStorage.setItem('stufftr:kept:genres#/genre', JSON.stringify('blues'));
     vi.useFakeTimers();
     const el = await render((el) => {
-      el.persist = { '/genre': 'local' };
+      el.persist = { '/genre': 'device' };
       el.keepPage = { key: 'genres', name: 'Genres' };
     });
     await vi.advanceTimersByTimeAsync(0);
     expect(el.runtime?.store.get('/genre')).toBe('blues');
     el.runtime?.set('/genre', 'ska');
     await vi.advanceTimersByTimeAsync(500);
-    expect(await readKept('local', 'genres#/genre')).toEqual({ success: true, data: 'ska' });
+    expect(await readKept('device', 'genres#/genre')).toEqual({ success: true, data: 'ska' });
   });
 
   it('asks before keeping it in the private space, naming the page', async () => {
     const { keeper, values } = memoryKeeper();
-    stops.push(registerKeeper('space:private', keeper));
+    stops.push(registerKeeper('private', keeper));
     const asked: unknown[] = [];
     stops.push(
       setKeepPrompt(async (question) => {
@@ -87,7 +87,7 @@ describe('<str-render> persist', () => {
     );
     vi.useFakeTimers();
     const el = await render((el) => {
-      el.persist = { '/genre': 'space:private' };
+      el.persist = { '/genre': 'private' };
       el.keepPage = { key: '30078:pk:genres', name: 'Genres' };
     });
     el.runtime?.set('/genre', 'punk');
@@ -96,7 +96,7 @@ describe('<str-render> persist', () => {
       {
         kind: 'consent',
         key: '30078:pk:genres#/genre',
-        target: 'space:private',
+        target: 'private',
         reach: 'devices',
         label: 'Genres: genre',
       },
@@ -108,18 +108,18 @@ describe('<str-render> persist', () => {
 describe('<str-dashboard> persist', () => {
   it('takes the manifest’s persist with the app’s over it, for the page’s id', async () => {
     const el = document.createElement('str-dashboard');
-    el.persist = { '/other': 'local', '/theme': null };
+    el.persist = { '/other': 'device', '/theme': null };
     el.manifest = {
       id: 'genres',
       version: '0.1.0',
       metadata: { name: 'Genres' },
-      persist: { '/genre': 'space:private', '/theme': 'nostr' },
+      persist: { '/genre': 'private', '/theme': 'nostr' },
       body: [{ format: 'json-render@0.24', spec }],
     };
     document.body.append(el);
     await vi.waitFor(() => expect(el.shadowRoot?.querySelector('str-render')).toBeTruthy());
     const drawn = el.shadowRoot?.querySelector('str-render') as StrRender;
-    expect(drawn.persist).toEqual({ '/genre': 'space:private', '/other': 'local' });
+    expect(drawn.persist).toEqual({ '/genre': 'private', '/other': 'device' });
     expect(drawn.keepPage).toEqual({ key: 'genres', name: 'Genres' });
   });
 });

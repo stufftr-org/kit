@@ -40,8 +40,8 @@ describe('keepState', () => {
   it('reads the kept state back when the page starts', async () => {
     vi.useFakeTimers();
     const runtime = createRuntime(spec);
-    const { keeping, writes } = memoryKeeping({ 'local page#/genre': 'blues' });
-    keepState(runtime, { persist: { '/genre': 'local' }, page: 'page', keeping });
+    const { keeping, writes } = memoryKeeping({ 'device page#/genre': 'blues' });
+    keepState(runtime, { persist: { '/genre': 'device' }, page: 'page', keeping });
     await settle();
     expect(runtime.store.get('/genre')).toBe('blues');
     await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
@@ -53,7 +53,7 @@ describe('keepState', () => {
     vi.useFakeTimers();
     const runtime = createRuntime(spec);
     const { keeping, writes } = memoryKeeping();
-    const persist = { '/genre': 'local', '/filters': 'space:private' };
+    const persist = { '/genre': 'device', '/filters': 'private' };
     const stop = keepState(runtime, {
       persist,
       page: '30078:pk:genres',
@@ -68,8 +68,8 @@ describe('keepState', () => {
     expect(writes).toEqual([]);
     await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
     expect(writes).toEqual([
-      ['local', '30078:pk:genres#/genre', 'punk', 'Genres /genre'],
-      ['space:private', '30078:pk:genres#/filters', { year: 2024 }, 'Genres /filters'],
+      ['device', '30078:pk:genres#/genre', 'punk', 'Genres /genre'],
+      ['private', '30078:pk:genres#/filters', { year: 2024 }, 'Genres /filters'],
     ]);
     runtime.set('/genre', 'ska');
     stop();
@@ -87,7 +87,7 @@ describe('keepState', () => {
         }),
       write: async () => {},
     };
-    keepState(runtime, { persist: { '/genre': 'local' }, page: 'p', keeping });
+    keepState(runtime, { persist: { '/genre': 'device' }, page: 'p', keeping });
     runtime.set('/genre', 'mine');
     answer({ success: true, data: 'kept' });
     await settle();
@@ -99,16 +99,16 @@ describe('mergePersist', () => {
   it('lets the app override the manifest per pointer, null taking one out', () => {
     expect(
       mergePersist(
-        { '/theme': 'space:private', '/genre': 'local' },
-        { '/genre': 'space:private', '/theme': null, '/mine': 'my-backend', '/host/x': 'local' }
+        { '/theme': 'private', '/genre': 'device' },
+        { '/genre': 'private', '/theme': null, '/mine': 'my-backend', '/host/x': 'device' }
       )
-    ).toEqual({ '/genre': 'space:private', '/mine': 'my-backend' });
+    ).toEqual({ '/genre': 'private', '/mine': 'my-backend' });
     expect(persistKey('id', '/a')).toBe('id#/a');
   });
 
   it('never lets a page’s state go to nostr, from the app either (Q30 on #713)', async () => {
-    expect(mergePersist({ '/genre': 'local' }, { '/genre': 'nostr', '/x': 'nostr' })).toEqual({
-      '/genre': 'local',
+    expect(mergePersist({ '/genre': 'device' }, { '/genre': 'nostr', '/x': 'nostr' })).toEqual({
+      '/genre': 'device',
     });
     vi.useFakeTimers();
     const runtime = createRuntime(spec);
@@ -124,7 +124,7 @@ describe('mergePersist', () => {
       },
     };
     const stop = keepState(runtime, {
-      persist: { '/genre': 'nostr', '/other': 'local' },
+      persist: { '/genre': 'nostr', '/other': 'device' },
       page: 'p',
       keeping,
     });
@@ -132,20 +132,20 @@ describe('mergePersist', () => {
     runtime.set('/other', 5);
     await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
     stop();
-    expect(reads).toEqual(['local']);
-    expect(writes).toEqual(['local']);
+    expect(reads).toEqual(['device']);
+    expect(writes).toEqual(['device']);
   });
 
-  it('keeps space:community in the group space the host names (/host/space; #713)', async () => {
+  it('keeps community in the group space the host names (/host/space; #713)', async () => {
     const space = { id: 'group-1', name: 'Jazz club' };
-    expect(pageKeepTarget('space:community', { space })).toBe('space:community:group-1');
-    expect(pageKeepTarget('space:community', {})).toBe('space:community');
-    expect(pageKeepTarget('space:private', { space })).toBe('space:private');
+    expect(pageKeepTarget('community', { space })).toBe('community:group-1');
+    expect(pageKeepTarget('community', {})).toBe('community');
+    expect(pageKeepTarget('private', { space })).toBe('private');
     vi.useFakeTimers();
     const runtime = createRuntime(spec, { host: { space } });
-    const { keeping, writes } = memoryKeeping({ 'space:community:group-1 p#/genre': 'swing' });
+    const { keeping, writes } = memoryKeeping({ 'community:group-1 p#/genre': 'swing' });
     const stop = keepState(runtime, {
-      persist: { '/genre': 'space:community' },
+      persist: { '/genre': 'community' },
       page: 'p',
       keeping,
     });
@@ -155,7 +155,7 @@ describe('mergePersist', () => {
     await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
     stop();
     expect(writes.map(([target, key, value]) => [target, key, value])).toEqual([
-      ['space:community:group-1', 'p#/genre', 'bebop'],
+      ['community:group-1', 'p#/genre', 'bebop'],
     ]);
   });
 });

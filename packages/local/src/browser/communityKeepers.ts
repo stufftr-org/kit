@@ -1,6 +1,6 @@
 /**
  * Registers the page's group spaces as keepers (#713): a value a page keeps in
- * `space:community` goes to the space the host names (`/host/space`, `space:community:<id>`), one
+ * `community` goes to the space the host names (`/host/space`, `community:<id>`), one
  * row per page and pointer that every member reads (`communityKeeper`). A space opened without
  * its keys (`Space.keys`), or that the user can only read, keeps nothing.
  */
@@ -12,7 +12,7 @@ import type { SpaceKeyProvider } from '../private/keys';
 import { onSpacesChange, type Space, spaces } from '../private/spaces';
 
 /**
- * Keeps values of the community `space` in it, as `space:community:<space id>`, named by its
+ * Keeps values of the community `space` in it, as `community:<space id>`, named by its
  * `name` when the user is asked; returns the function that takes it out again
  */
 export const registerCommunityKeeper = (

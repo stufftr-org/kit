@@ -189,7 +189,7 @@ export class StrDashboard extends StrElement {
   }
 
   /**
-   * Where the page's community values go, when it keeps any (`space:community`): "Shared with:
+   * Where the page's community values go, when it keeps any (`community`): "Shared with:
    * <group> ▾", the host's space preselected; the choice is the page's `/host/space`, so posts on
    * it default to the same group (Q37 on #713)
    */

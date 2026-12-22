@@ -3,13 +3,13 @@
  * the envelope's `persist`, by JSON Pointer into the body's state, a target each:
  *
  * ```json
- * "persist": { "/theme": "space:private", "/genre": "local" }
+ * "persist": { "/theme": "private", "/genre": "device" }
  * ```
  *
- * - `local`: this device's storage;
- * - `space:private`: the user's private space (synced between their devices, when they sync);
- * - `space:community`: the group space the page runs in, as the host names it (`/host/space`) or
- *   the app's `persist` (`space:community:<id>`): one value per page and pointer that every member
+ * - `device`: this device's storage;
+ * - `private`: the user's private space (synced between their devices, when they sync);
+ * - `community`: the group space the page runs in, as the host names it (`/host/space`) or
+ *   the app's `persist` (`community:<id>`): one value per page and pointer that every member
  *   reads, the newest write winning (shared state, not a collaborative editor). Where the page
  *   runs without one, the value falls back to the user's private space while sync runs, else this
  *   device; the loader warns that it may (`persist-fallback`; Q30 on #713).
@@ -29,14 +29,14 @@ import type { Envelope } from './envelope';
 import type { ManifestIssue } from './loader';
 
 /** The targets a manifest may name */
-export const PERSIST_TARGETS = ['local', 'space:private', 'space:community'] as const;
+export const PERSIST_TARGETS = ['device', 'private', 'community'] as const;
 
 /**
- * Targets of the format that may fall back where the page runs: `space:community` without a group
+ * Targets of the format that may fall back where the page runs: `community` without a group
  * space (the user's private space while sync runs, else this device; `@stufftr/ui`'s
  * `availableKeepTarget`), with a warning
  */
-export const FALLBACK_PERSIST_TARGETS: readonly string[] = ['space:community'];
+export const FALLBACK_PERSIST_TARGETS: readonly string[] = ['community'];
 
 /**
  * Targets refused for a page's state, by the manifest and by the app (`mergePersist`): the shared

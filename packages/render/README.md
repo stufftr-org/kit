@@ -19,7 +19,7 @@ json-render and Zod are dependencies of this package only: `core`, `manifest`, p
   - `user` (`pubkey`) and `signedIn`;
   - `screen` (`width`, `height`);
   - `event` (the viewed post's `address` and `id`);
-  - `space` (the group space the page runs in, `id` and `name`: where `persist`'s `space:community` values go);
+  - `space` (the group space the page runs in, `id` and `name`: where `persist`'s `community` values go);
   - `lockFilters`: the host app's lock of lists' removable filters (#700), `true` or names; a component with a `lockFilters` input gets it as `hostLockFilters`, which wins over the manifest's.
 
   Only the app sets it.
@@ -29,8 +29,8 @@ json-render and Zod are dependencies of this package only: `core`, `manifest`, p
   Each value is kept under `<page>#<pointer>` (`persistKey`): the page is the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
   `mergePersist(manifest, app)`: the app's entries over the manifest's (the app overrides, as with `hideParts`), `null` taking one out; the app may name its own targets, but not `nostr`, and no pointer into `/host` or a post's fields.
   A page's state never goes to `nostr` (the settings all the user's apps share, Q30 on #713): `keepState` skips such an entry too.
-  `space:community` is kept in the group space the host names (`/host/space`): `pageKeepTarget(target, host)` makes it `space:community:<id>` (`COMMUNITY_PERSIST_TARGET`), read when the page starts and at each write.
-  A target nothing keeps in is `keeping`'s to resolve (`@stufftr/ui`'s `availableKeepTarget`: `space:community` without a space, or one not open here, falls back to the private space or this device).
+  `community` is kept in the group space the host names (`/host/space`): `pageKeepTarget(target, host)` makes it `community:<id>` (`COMMUNITY_PERSIST_TARGET`), read when the page starts and at each write.
+  A target nothing keeps in is `keeping`'s to resolve (`@stufftr/ui`'s `availableKeepTarget`: `community` without a space, or one not open here, falls back to the private space or this device).
 
 ## Main entry: `@stufftr/render`
 

@@ -1,5 +1,5 @@
 /**
- * Kept settings in sync (#713, Q29): what components keep in `space:private` (the
+ * Kept settings in sync (#713, Q29): what components keep in `private` (the
  * keepers) are the sync's settings `kept:<key>`, in a built-in part "Kept settings" that is on by
  * default and listed in the sync settings, so the user can turn it off. While sync isn't active
  * they stay on this device; when it becomes active, the user is asked once whether those kept
@@ -36,4 +36,4 @@ export const withKeptPart = (parts: SyncParts, label?: string): SyncParts => ({
  * move to the private space; undefined: no answer
  */
 export const askToMoveKept = (count: number): Promise<KeepAnswer | undefined> =>
-  askKeep({ kind: 'move', target: 'space:private', reach: 'devices', count });
+  askKeep({ kind: 'move', target: 'private', reach: 'devices', count });

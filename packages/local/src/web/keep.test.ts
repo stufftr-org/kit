@@ -60,7 +60,7 @@ describe('<str-keep-prompt>', () => {
   it('asks where the value goes and who can read it; "Only on this device" keeps it here', async () => {
     const values = new Map<string, unknown>();
     stops.push(
-      registerKeeper('space:private', {
+      registerKeeper('private', {
         read: async (key) => ({ success: true, data: values.get(key) }),
         write: async (key, value) => {
           values.set(key, value);
@@ -70,17 +70,17 @@ describe('<str-keep-prompt>', () => {
     );
     ensureKeepPrompt();
     expect(hasKeepPrompt()).toBe(true);
-    const writing = writeKeptValue('space:private', 'k', 1, { label: 'Your genre' });
+    const writing = writeKeptValue('private', 'k', 1, { label: 'Your genre' });
     const confirm = await dialog();
     expect(confirm?.heading).toBe('Keep this outside this device?');
     expect(confirm?.message).toContain('Your genre would be kept in your private space');
     expect(confirm?.message).toContain('Only you can read it');
     button(confirm, 'Only on this device')?.click();
-    expect(await writing).toEqual({ success: true, data: 'local' });
+    expect(await writing).toEqual({ success: true, data: 'device' });
     expect(values.size).toBe(0);
     expect(keepChoiceOf('k')?.keep).toBe('device');
     // Asked once: the choice holds
-    expect(await writeKeptValue('space:private', 'k', 2)).toEqual({ success: true, data: 'local' });
+    expect(await writeKeptValue('private', 'k', 2)).toEqual({ success: true, data: 'device' });
     expect(await dialog()).toBeUndefined();
   });
 });
@@ -88,7 +88,7 @@ describe('<str-keep-prompt>', () => {
 describe('<str-keep-prompt> for a community', () => {
   it('names the group whose members will see the value (#713)', async () => {
     stops.push(
-      registerKeeper('space:community:group-1', {
+      registerKeeper('community:group-1', {
         read: async () => ({ success: true, data: undefined }),
         write: async () => ({ success: true, data: undefined }),
         reach: 'community',
@@ -96,13 +96,13 @@ describe('<str-keep-prompt> for a community', () => {
       })
     );
     ensureKeepPrompt();
-    const writing = writeKeptValue('space:community:group-1', 'k', 1, { label: 'Your genre' });
+    const writing = writeKeptValue('community:group-1', 'k', 1, { label: 'Your genre' });
     const confirm = await dialog();
     expect(confirm?.message).toBe(
       'Your genre would be kept in the group space of Jazz club. Members of Jazz club will see this.'
     );
     button(confirm, 'Keep it there')?.click();
-    expect(await writing).toEqual({ success: true, data: 'space:community:group-1' });
+    expect(await writing).toEqual({ success: true, data: 'community:group-1' });
     const list = await keptData();
     expect(list?.shadowRoot?.textContent).toContain('Shared with the members of Jazz club');
   });
@@ -112,7 +112,7 @@ describe('<str-keep-prompt> closed', () => {
   it('keeps the value on this device for this page and asks again later (Q30 on #713)', async () => {
     const values = new Map<string, unknown>();
     stops.push(
-      registerKeeper('space:private', {
+      registerKeeper('private', {
         read: async (key) => ({ success: true, data: values.get(key) }),
         write: async (key, value) => {
           values.set(key, value);
@@ -121,16 +121,16 @@ describe('<str-keep-prompt> closed', () => {
       })
     );
     ensureKeepPrompt();
-    const writing = writeKeptValue('space:private', 'k', 1, { label: 'Your genre' });
+    const writing = writeKeptValue('private', 'k', 1, { label: 'Your genre' });
     const confirm = await dialog();
     confirm?.close();
-    expect(await writing).toEqual({ success: true, data: 'local' });
+    expect(await writing).toEqual({ success: true, data: 'device' });
     expect(values.size).toBe(0);
     // No choice kept: the question comes back on the next visit
     expect(keepChoiceOf('k')).toBeUndefined();
     // On this page it isn't asked again
-    expect(await writeKeptValue('space:private', 'k', 2)).toEqual({ success: true, data: 'local' });
-    expect(await readKept('local', 'k')).toEqual({ success: true, data: 2 });
+    expect(await writeKeptValue('private', 'k', 2)).toEqual({ success: true, data: 'device' });
+    expect(await readKept('device', 'k')).toEqual({ success: true, data: 2 });
   });
 });
 
@@ -148,7 +148,7 @@ describe('<str-theme-editor keep="nostr">', () => {
     await el.updateComplete;
     await vi.advanceTimersByTimeAsync(THEME_KEEP_DELAY_MS);
     expect(written).toEqual([]);
-    expect(await readKept('local', 'theme')).toEqual({
+    expect(await readKept('device', 'theme')).toEqual({
       success: true,
       data: { scheme: 'dark', roundness: 0.5 },
     });
@@ -175,7 +175,7 @@ describe('<str-theme-editor keep="nostr">', () => {
 
   it('shows no "Use for all apps" for a target written as values change', async () => {
     const el = document.createElement('str-theme-editor');
-    el.keep = 'local';
+    el.keep = 'device';
     document.body.append(el);
     await el.updateComplete;
     expect(button(el, 'Use for all apps')).toBeUndefined();
@@ -186,7 +186,7 @@ describe('<str-kept-settings>', () => {
   it('lists the user’s choices; switching one off keeps the value on this device', async () => {
     const values = new Map<string, unknown>([['page#/genre', 'jazz']]);
     stops.push(
-      registerKeeper('space:private', {
+      registerKeeper('private', {
         read: async (key) => ({ success: true, data: values.get(key) }),
         write: async (key, value) => {
           values.set(key, value);
@@ -195,7 +195,7 @@ describe('<str-kept-settings>', () => {
       })
     );
     ensureKeepPrompt();
-    const writing = writeKeptValue('space:private', 'page#/genre', 'jazz', { label: 'Genre' });
+    const writing = writeKeptValue('private', 'page#/genre', 'jazz', { label: 'Genre' });
     button(await dialog(), 'Keep it there')?.click();
     await writing;
 
@@ -208,6 +208,6 @@ describe('<str-kept-settings>', () => {
     box.dispatchEvent(new Event('change'));
     await settle();
     expect(keepChoiceOf('page#/genre')?.keep).toBe('device');
-    expect(await readKept('local', 'page#/genre')).toEqual({ success: true, data: 'jazz' });
+    expect(await readKept('device', 'page#/genre')).toEqual({ success: true, data: 'jazz' });
   });
 });

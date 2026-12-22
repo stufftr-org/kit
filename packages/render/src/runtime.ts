@@ -59,7 +59,7 @@ export interface HostState {
    */
   event?: { address?: string; id?: string; links?: string[] };
   /**
-   * The group space the page runs in: what it keeps in `space:community` goes there (`persist`,
+   * The group space the page runs in: what it keeps in `community` goes there (`persist`,
    * #713). Without one, such values fall back to the user's private space or this device
    */
   space?: { id: string; name: string };

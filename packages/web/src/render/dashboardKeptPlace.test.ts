@@ -40,24 +40,24 @@ afterEach(() => {
 
 describe('where a page keeps its community values (Q37 on #713)', () => {
   it('shows no indicator when the page keeps nothing for a community', async () => {
-    const el = await dashboard({ '/genre': 'local' });
+    const el = await dashboard({ '/genre': 'device' });
     expect(el.shadowRoot?.querySelector('str-kept-place')).toBeNull();
   });
 
   it("shows it, preselects the host's space, and the reader's choice is the page's space", async () => {
     stops.push(
-      registerKeeper('space:community:g1', {
+      registerKeeper('community:g1', {
         read: async () => ({ success: true as const, data: undefined }),
         write: async () => ({ success: true as const, data: undefined }),
         group: 'Prague punks',
       }),
-      registerKeeper('space:community:g2', {
+      registerKeeper('community:g2', {
         read: async () => ({ success: true as const, data: undefined }),
         write: async () => ({ success: true as const, data: undefined }),
         group: 'Brno jazz',
       })
     );
-    const el = await dashboard({ '/genre': 'space:community' }, { id: 'g2', name: 'Brno jazz' });
+    const el = await dashboard({ '/genre': 'community' }, { id: 'g2', name: 'Brno jazz' });
     const place = el.shadowRoot?.querySelector('str-kept-place');
     expect(place?.value).toBe('g2');
     place?.dispatchEvent(

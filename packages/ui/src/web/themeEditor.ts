@@ -7,7 +7,7 @@
  *
  * `apply` (or `apply="preview"`): the theme is on the page while the editor is (a live preview);
  * `apply="page"`: it stays when the editor leaves. `keep` names where the theme is kept (a keeper's
- * target: `local`, `space:private`, `nostr`, an app's own) under `keep-key`: read back when the
+ * target: `device`, `private`, `nostr`, an app's own) under `keep-key`: read back when the
  * editor connects, written (shortly after) when it changes, through the driver the page connected
  * (`setThemeKeeping`, e.g. by loading `@stufftr/local/web/keep`); without one it keeps nothing. A
  * target written only on request (`nostr`) shows "Use for all apps". Fires `str-theme-change`

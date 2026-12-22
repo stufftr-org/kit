@@ -77,7 +77,7 @@ export {
   keeperOf,
   keeperTargets,
   LOCAL_KEEP_PREFIX,
-  LOCAL_KEEPER,
+  DEVICE_KEEPER,
   localKeeper,
   onKeepersChange,
   readKept,

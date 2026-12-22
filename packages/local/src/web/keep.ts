@@ -18,7 +18,7 @@ import type { KeptDataItem, KeptDataMessages } from '@stufftr/ui/web/kept-data';
 import { setThemeKeeping } from '@stufftr/ui/web/theme-keeping';
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { keeperOf, LOCAL_KEEPER, onKeepersChange } from '../keep';
+import { DEVICE_KEEPER, keeperOf, onKeepersChange } from '../keep';
 import {
   hasKeepPrompt,
   type KeepAnswer,
@@ -156,7 +156,7 @@ setThemeKeeping({
     return { theme: read.data === undefined ? undefined : parseTheme(read.data) };
   },
   write: async (target, key, theme, label) => {
-    if (target !== LOCAL_KEEPER) ensureKeepPrompt();
+    if (target !== DEVICE_KEEPER) ensureKeepPrompt();
     const written = await writeKeptValue(target, key, asKept(theme), { label });
     return written.success ? undefined : written.error;
   },
@@ -165,7 +165,7 @@ setThemeKeeping({
     ensureKeepPrompt();
     const shared = await shareKeptTheme(target, key, asKept(theme), { label });
     if (!shared.success) return { error: shared.error };
-    return { where: shared.data === LOCAL_KEEPER ? 'here' : 'all' };
+    return { where: shared.data === DEVICE_KEEPER ? 'here' : 'all' };
   },
 });
 

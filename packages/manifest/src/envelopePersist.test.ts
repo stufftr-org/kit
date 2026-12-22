@@ -22,32 +22,32 @@ const dashboard = (persist?: Record<string, string | null>): Envelope =>
 
 describe('persist', () => {
   it('keeps the reader’s state by JSON Pointer, a target each', () => {
-    const loaded = loadEnvelope(dashboard({ '/theme': 'space:private', '/genre': 'local' }));
+    const loaded = loadEnvelope(dashboard({ '/theme': 'private', '/genre': 'device' }));
     expect(loaded.issues).toEqual([]);
-    expect(loaded.persist).toEqual({ '/theme': 'space:private', '/genre': 'local' });
+    expect(loaded.persist).toEqual({ '/theme': 'private', '/genre': 'device' });
     expect(loadEnvelope(dashboard()).persist).toBeUndefined();
   });
 
   it('takes every target of the format', () => {
-    const persist = { '/a': 'space:private', '/c~1d/e~0f': 'local' };
+    const persist = { '/a': 'private', '/c~1d/e~0f': 'device' };
     expect(persistIssues({ persist })).toEqual([]);
   });
 
-  it('keeps space:community where it falls back, with a warning (Q30 on #713)', () => {
-    const loaded = loadEnvelope(dashboard({ '/genre': 'space:community' }));
+  it('keeps community where it falls back, with a warning (Q30 on #713)', () => {
+    const loaded = loadEnvelope(dashboard({ '/genre': 'community' }));
     expect(loaded.issues).toEqual([
       {
         severity: 'warning',
         code: 'persist-fallback',
         path: '/persist/~1genre',
-        detail: 'space:community',
+        detail: 'community',
       },
     ]);
-    expect(loaded.persist).toEqual({ '/genre': 'space:community' });
+    expect(loaded.persist).toEqual({ '/genre': 'community' });
   });
 
   it('refuses nostr: the shared settings are for a component’s own button (Q30 on #713)', () => {
-    const loaded = loadEnvelope(dashboard({ '/theme': 'nostr', '/genre': 'local' }));
+    const loaded = loadEnvelope(dashboard({ '/theme': 'nostr', '/genre': 'device' }));
     expect(loaded.issues).toEqual([
       {
         severity: 'presentation',
@@ -56,19 +56,19 @@ describe('persist', () => {
         detail: 'nostr',
       },
     ]);
-    expect(loaded.persist).toEqual({ '/genre': 'local' });
+    expect(loaded.persist).toEqual({ '/genre': 'device' });
   });
 
   it('leaves out a pointer that isn’t one, /host, a post’s fields and unknown targets', () => {
     const persist = {
-      genre: 'local',
-      '/a~2': 'local',
-      '/': 'local',
-      '/host/user': 'local',
-      '/host': 'local',
-      '/post/rating': 'local',
+      genre: 'device',
+      '/a~2': 'device',
+      '/': 'device',
+      '/host/user': 'device',
+      '/host': 'device',
+      '/post/rating': 'device',
       '/notes': 'dropbox',
-      '/ok': 'local',
+      '/ok': 'device',
     };
     const loaded = loadEnvelope(dashboard(persist));
     expect(loaded.issues.map((i) => [i.code, i.path, i.detail, i.severity])).toEqual([
@@ -80,8 +80,8 @@ describe('persist', () => {
       ['persist-post', '/persist/~1post~1rating', '/post/rating', 'presentation'],
       ['persist-target', '/persist/~1notes', 'dropbox', 'presentation'],
     ]);
-    expect(loaded.persist).toEqual({ '/ok': 'local' });
-    expect(validPersist(persist)).toEqual({ '/ok': 'local' });
+    expect(loaded.persist).toEqual({ '/ok': 'device' });
+    expect(validPersist(persist)).toEqual({ '/ok': 'device' });
     expect(isStatePointer('/a/0')).toBe(true);
   });
 
@@ -91,14 +91,14 @@ describe('persist', () => {
   });
 
   it('extends changes it per pointer; null takes one out', () => {
-    const parent = dashboard({ '/theme': 'space:private', '/genre': 'local', '/notes': 'local' });
+    const parent = dashboard({ '/theme': 'private', '/genre': 'device', '/notes': 'device' });
     const child = {
       id: 'mine',
       extends: 'genres',
-      persist: { '/genre': 'space:private', '/notes': null },
+      persist: { '/genre': 'private', '/notes': null },
     };
     const loaded = loadEnvelope(child, { parents: [parent] });
     expect(loaded.issues.filter((i) => i.code !== 'bare-ref')).toEqual([]);
-    expect(loaded.persist).toEqual({ '/theme': 'space:private', '/genre': 'space:private' });
+    expect(loaded.persist).toEqual({ '/theme': 'private', '/genre': 'private' });
   });
 });

@@ -4,7 +4,7 @@
  * `envelopePersist`) is read back when the page starts and written, shortly after it changes,
  * through `keeping` (the app's: `@stufftr/web` keeps it with `@stufftr/ui`'s keepers, asking the
  * user before anything leaves the device; a target nothing keeps in falls back, e.g.
- * `space:community` to the private space or this device). `space:community` is the group space
+ * `community` to the private space or this device). `community` is the group space
  * the host names (`/host/space`: `pageKeepTarget`); without one it falls back. Each value is kept under
  * `<page>#<pointer>`: the page is the manifest's address (`30078:<pubkey>:<d>`) when it was
  * published, else its id. A page's state never goes to the settings all the user's apps share
@@ -43,13 +43,13 @@ export const persistKey = (page: string, pointer: string): string => `${page}#${
 const refused = (target: string): boolean => REFUSED_PERSIST_TARGETS.includes(target);
 
 /** A community's values: kept in the group space the page runs in */
-export const COMMUNITY_PERSIST_TARGET = 'space:community';
+export const COMMUNITY_PERSIST_TARGET = 'community';
 
 /**
- * The target a value is kept in on this page: `space:community` in the group space the host names
- * (`/host/space`): `space:community:<id>`, which `@stufftr/ui`'s keepers find (and fall back from
- * when that space isn't open here); without one, `space:community` itself, which falls back. Any
- * other target as it is (an app's `space:community:<id>` names its community itself)
+ * The target a value is kept in on this page: `community` in the group space the host names
+ * (`/host/space`): `community:<id>`, which `@stufftr/ui`'s keepers find (and fall back from
+ * when that space isn't open here); without one, `community` itself, which falls back. Any
+ * other target as it is (an app's `community:<id>` names its community itself)
  */
 export function pageKeepTarget(target: string, host: HostState | undefined): string {
   const id = host?.space?.id;
@@ -70,7 +70,7 @@ export function mergePersist(
   const merged: Record<string, string> = { ...manifest };
   for (const [pointer, target] of Object.entries(app)) {
     if (target === null) delete merged[pointer];
-    else if (persistProblem(pointer, 'local') === undefined && !refused(target)) {
+    else if (persistProblem(pointer, 'device') === undefined && !refused(target)) {
       merged[pointer] = target;
     }
   }

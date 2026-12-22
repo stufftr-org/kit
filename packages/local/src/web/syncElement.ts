@@ -3,7 +3,7 @@
  * devices (#466). Shows where sync is and asks what evolustr needs from the user: turn it on,
  * confirm the first time on a device, unlock (signer, passkey or recovery phrase), and the
  * choices when the vault on the relays changed. Lists the parts of what syncs (with "Kept
- * settings", what components keep in `space:private`), each switchable, and adds a
+ * settings", what components keep in `private`), each switchable, and adds a
  * `<str-keep-prompt>` to the page if there is none, for the question whether kept settings move
  * when sync becomes active (#713). Give it `.sync` from `startEvolustrSync()`
  * (`@stufftr/local/evolustr`).

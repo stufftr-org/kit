@@ -150,8 +150,8 @@ Proposed in [ADR-0025](../../adr/0025-keeping-values.md).
 ```ts
 import { readKept, registerKeeper, writeKept } from '@stufftr/local';
 
-await writeKept('local', 'theme', { scheme: 'dark' }); // { success: true, data: undefined }
-const kept = await readKept('local', 'theme'); // { success: true, data: { scheme: 'dark' } }
+await writeKept('device', 'theme', { scheme: 'dark' }); // { success: true, data: undefined }
+const kept = await readKept('device', 'theme'); // { success: true, data: { scheme: 'dark' } }
 
 // An app's own place: anything with read and write by key
 registerKeeper('my-server', {
@@ -163,16 +163,16 @@ registerKeeper('my-server', {
 - A keeper is `{ read(key), write(key, value) }`, async, with results (`Result` of `@stufftr/core/helpers/result`: `{ success, data }` or `{ success: false, error }`); values are JSON.
   Optional: `writeAll(values)` (several keys in one write, e.g. one signed event; `writeKeptAll(target, values)` uses it, else one `write` each), `explicit` (written only on the user's explicit action, e.g. "Use for all apps": each write may sign, encrypt and prompt), `shared` (its keys are the settings all the user's apps share: evolustr's `theme`, `language`, `fontScale`, `density`, …, and new keys as `x-<vendor>-<name>`), `reach` (who can read it, `KeepReach`), `group` (a community's name, for the question: "Members of <group> will see this").
   `readKept` and `writeKept` fail as a result when no keeper has the target, or when it throws.
-- `local`: built in, this device's `localStorage`, each value as JSON under `stufftr:kept:<key>` (`LOCAL_KEEP_PREFIX`): a `settingsKeeper` over `localStorageSettings`, the one store for settings and values on this device (`localKeeper(storage?, prefix?)` makes another); without storage they last for the page.
-- `space:private` and `nostr`: `startEvolustrSync()` registers `space:private`, `registerNostrKeeper()` of [`/browser`](#browser) `nostr`.
-- `space:community:<id>` (`communityTarget(id)`; `COMMUNITY_KEEPER` is `space:community`): the group space a page runs in, one target per space, which `/browser` registers for each group space the page opens with its keys (`ensureCommunityKeepers()`), with the group's name as `group`.
-  `@stufftr/render` turns a page's `space:community` into the one its host names (`/host/space`).
+- `device`: built in, this device's `localStorage`, each value as JSON under `stufftr:kept:<key>` (`LOCAL_KEEP_PREFIX`): a `settingsKeeper` over `localStorageSettings`, the one store for settings and values on this device (`localKeeper(storage?, prefix?)` makes another); without storage they last for the page.
+- `private` and `nostr`: `startEvolustrSync()` registers `private`, `registerNostrKeeper()` of [`/browser`](#browser) `nostr`.
+- `community:<id>` (`communityTarget(id)`; `COMMUNITY_KEEPER` is `community`): the group space a page runs in, one target per space, which `/browser` registers for each group space the page opens with its keys (`ensureCommunityKeepers()`), with the group's name as `group`.
+  `@stufftr/render` turns a page's `community` into the one its host names (`/host/space`).
   `nostr` is the settings all the user's apps share (evolustr's settings event): any app they let decrypt reads it, so it is for harmless preferences only, never for anything private; it is `explicit` and `shared`.
   It is never written with a page's values (Q30 on #713): `writeKeptValue` keeps those on this device, and only `shareKept` (a component's own button) writes there, with keys a component registered (see below).
 - Shared settings (`sharedSettings`, Q31 on #713): any app the user lets decrypt reads them, so only keys a component registered are written there, each with a short description of what it holds: `registerSharedSetting(key, description)` (returns the function that takes it out), `isSharedSetting(key)`, `sharedSettingOf(key)`, `sharedSettings()`.
   Today the theme editor's `theme` and `x-stufftr-theme` (`registerThemeSettings(messages?)`, called when `/web/keep` loads; an app sharing a theme with its own UI calls it once; descriptions in `DEFAULT_THEME_KEEP_MESSAGES`).
   `shareKept` refuses any other key, and `/browser`'s Nostr keeper does too (it checks `isSharedSetting`).
-- A target with no keeper here falls back (`availableKeepTarget(target)`, the table `KEEP_FALLBACKS`): `space:community` (the page runs where there's no community) and `space:community:<id>` (that space isn't open here) to `space:private` when it has a keeper (`startEvolustrSync()`'s, on this device until sync is active), then to this device; any other target to this device.
+- A target with no keeper here falls back (`availableKeepTarget(target)`, the table `KEEP_FALLBACKS`): `community` (the page runs where there's no community) and `community:<id>` (that space isn't open here) to `private` when it has a keeper (`startEvolustrSync()`'s, on this device until sync is active), then to this device; any other target to this device.
   `writeKeptValue`, `readKeptValue`, `keepPlace` and `knownKeepPlace` resolve it first, so the user is asked about where the value really goes.
 - `registerKeeper(target, keeper)` replaces the target's keeper and returns the function that takes it out; `keeperOf`, `keeperTargets`, `onKeepersChange(listener)`.
 
@@ -184,11 +184,11 @@ Components keep values through the user's choices, not with `writeKept` directly
 import { readKeptValue, writeKeptValue } from '@stufftr/local';
 
 // Asked the first time (through the registered prompt); resolves to where it went
-await writeKeptValue('space:private', 'genres#/genre', 'jazz', { label: 'Genres: genre' }); // { success: true, data: 'space:private' } or 'local'
-await readKeptValue('space:private', 'genres#/genre');
+await writeKeptValue('private', 'genres#/genre', 'jazz', { label: 'Genres: genre' }); // { success: true, data: 'private' } or 'device'
+await readKeptValue('private', 'genres#/genre');
 ```
 
-- `writeKeptValue(target, key, value, { label?, explicit? })`: `local` at once; another target the first time asks the user (`keepPlace`) where it goes and who can read it (`KeepReach`: `devices`, only them on their devices; `community`, the members of the keeper's `group`, named in the question; `apps`, any app they let decrypt; `app`, the app's own handler), and they may keep it on this device instead.
+- `writeKeptValue(target, key, value, { label?, explicit? })`: `device` at once; another target the first time asks the user (`keepPlace`) where it goes and who can read it (`KeepReach`: `devices`, only them on their devices; `community`, the members of the keeper's `group`, named in the question; `apps`, any app they let decrypt; `app`, the app's own handler), and they may keep it on this device instead.
   Their answer is kept on this device (`stufftr:keep-choices`) and holds for that key and target; a question closed without an answer (`<str-keep-prompt>` closed with Close or Escape) keeps the value on this device for the page and is asked again later.
   An `explicit` target is written only with `explicit: true`; otherwise the value stays on this device.
   A `shared` target (the settings all the user's apps share) is never written here, not even with `explicit`.
@@ -204,11 +204,11 @@ await readKeptValue('space:private', 'genres#/genre');
 
 Where components keep a value (`@stufftr/ui`'s `<str-theme-editor keep="…">`, a dashboard's `persist` but never in `nostr`, [#713](https://github.com/stufftr-org/kit/issues/713)) is a target name with a keeper (`Keeper`, [above](#keeping-values)).
 This package makes the ones it can reach; `/browser` registers them (`registerKeeper`).
-The keeper of a group space (`space:community`) is in [`/private`](#private-spaces).
+The keeper of a group space (`community`) is in [`/private`](#private-spaces).
 Components write through the user's choices (`writeKeptValue`): nothing goes to either before the user agreed.
 
 - `settingsKeeper(store, prefix = '')`: each key the setting `prefix + key` of a `SettingsStore`, the value as JSON (`reach: 'devices'`).
-  Over `startEvolustrSync()`'s `settings` (prefix `kept:`, `KEPT_SETTING_PREFIX`) it is the user's private space (`space:private`): on this device while sync isn't active, synced between their devices while it is and the part "Kept settings" is on (see [`/evolustr`](#evolustr)).
+  Over `startEvolustrSync()`'s `settings` (prefix `kept:`, `KEPT_SETTING_PREFIX`) it is the user's private space (`private`): on this device while sync isn't active, synced between their devices while it is and the part "Kept settings" is on (see [`/evolustr`](#evolustr)).
 - `nostrKeeper({ signer, fetch, publish, allowed?, now? })`: the settings all the user's apps share, in evolustr's settings event (its SPEC §9): one kind 30078 event per user, `["d", "evolustr:settings:v1"]` (`SETTINGS_D_TAG`), its content the document `{ v: 1, values: { <key>: { value, at } } }` encrypted to themselves with NIP-44.
   A key is a setting: evolustr's standard ones as they are (`theme`: `light`, `dark` or `system`; `language`, `locale`, `timeZone`, `reducedMotion`, `fontScale` 0.75–2, `density`: `compact` or `comfortable`; a value they don't take fails), any other in our namespace, `x-stufftr-<key>` (`settingsKey`; `x-` keys as they are).
   Reading decrypts the newest event (once per event) and takes the key's value.
@@ -238,7 +238,7 @@ They load only when the user turns sync on.
     A part the app adds takes the settings it names that the device kept before, when sync starts.
     `secrets()` lists the secret settings there are, with their label and whether they sync; `setSynced(name, false)` keeps one on this device (remembered), `true` syncs it again.
   - `appSchema`: the app's own Evolu tables, so an app that keeps its data in evolustr has one database with the sync tables (`localSyncSchema`: `strOutboxItem`, `strSetting`).
-  - `keepSettings` (default true): registers `settings` as the `space:private` [keeper](#keepers), each value the setting `kept:<key>`, with the built-in part "Kept settings" (`KEPT_SYNC_PART` `kept`, label `keptLabel` or `KEPT_SYNC_LABEL`; `keptSyncPart`, `withKeptPart`, `isKeptSetting`), on by default and listed in `<str-post-sync>` so the user can turn it off.
+  - `keepSettings` (default true): registers `settings` as the `private` [keeper](#keepers), each value the setting `kept:<key>`, with the built-in part "Kept settings" (`KEPT_SYNC_PART` `kept`, label `keptLabel` or `KEPT_SYNC_LABEL`; `keptSyncPart`, `withKeptPart`, `isKeptSetting`), on by default and listed in `<str-post-sync>` so the user can turn it off.
     While sync isn't active, kept settings stay on this device.
     When it becomes active and some wait here, the user is asked once (`askKeep`, a `move` question, shown by `<str-keep-prompt>`) whether they move to the private space: yes turns the part on, "Only on this device" off (remembered, changeable in the sync settings); without an answer they stay here for the page and the question comes again next time.
     `false`: no keeper is registered (the app may register its own, `registerSettingsKeeper`) and there is no such part.
@@ -248,7 +248,7 @@ They load only when the user turns sync on.
   `state()` is `off`, `signedOut` (on, waiting for a sign-in), `connecting` (`step`: what it waits on, a request to the signer (`publicKey`, `signerInfo`, `signerKey`, `signature`, `encryption`, `passkey`: each may wait for the user to approve it there) or evolustr's step (`lookingUpVault`, `creatingVault`, `publishingVault`, `openingDatabase`), type `ConnectStep`, shown by `<str-post-sync>`; `slow`: still connecting after 20 s, the signer may be waiting for the user; `otherTab`: waiting while sync runs in another tab of the app that doesn't share its worker, from the CDN; it takes over when that closes), `ready` (with evolustr's `status`), `needsUserAction` (`confirmWeak`, `signerUnlock`, `passkey`, `recoveryPhrase`, `setupStrong`), `vaultChanged` (its `reason`, the user's `options`, `advice`, and `relays`: how many relays answered the lookup, of how many; type `VaultChange`. evolustr reports "not found" and "not every relay answered" alike as `missing`: sync tells them apart from the relays' answers (#677). `unreachable`: a relay didn't answer and none that did had the vault, so it may be safe there: no choices, try again (`turnOn()`); never start over or republish then. `missing`: every relay answered without it; the recovery phrase isn't offered (it opens a vault the relays have: once the vault is found, evolustr asks for it if needed), and with no copy on this device `advice` is `useAnotherDevice`) or `error` (its `message`; also when the database can't start here, e.g. its SQLite file didn't load, instead of waiting at Unlock, and when sync couldn't start at all, e.g. its code didn't load, instead of waiting at Connecting; Retry turns it on again).
   `unlock` and `resolveVaultChange` show `connecting` (with its steps, and `slow`) while the signer or passkey answers, and `error` when they fail or throw.
   `items` is the outbox's item store (set as the browser outbox's, unless `outbox: false`); `settings` the app's settings, synced and local.
-  `settings` is also the `space:private` [keeper](#keepers) (registered when sync starts, unless `keepSettings: false`), so components keep values there.
+  `settings` is also the `private` [keeper](#keepers) (registered when sync starts, unless `keepSettings: false`), so components keep values there.
   What was kept here while sync was off moves over when it's ready; turning it off keeps the synced items on the device, local only.
 - `evoluItemStore(evolu)`, `evoluSettingsStore(evolu)`: the stores over any Evolu database whose schema includes `localSyncSchema`.
   Settings follow the shard signer's model: a row per setting, its name and JSON value.
@@ -276,7 +276,7 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
 `groupSpace` of [`@stufftr/chat`](../chat/README.md#private-posts-of-a-group) opens a Marmot group's space in one call.
 
 - `addSpace({ id, name, store, readonly?, keys? })` makes a store a place to publish to and read from; `spaces()`, `onSpacesChange`, `spaceOf(eventId)`.
-  With its `keys` (`groupSpace` of `@stufftr/chat` passes them), pages that run in it keep their `space:community` values there (below).
+  With its `keys` (`groupSpace` of `@stufftr/chat` passes them), pages that run in it keep their `community` values there (below).
 - `publishToSpace(space, publish)` runs any publish.
   Everything it signs, plugins' events included, gets the `-` tag (NIP-70) and goes to the space, nothing to relays.
   Not in test mode.
@@ -292,7 +292,7 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
   Rows may have `synced()`: whether a relay has everything.
   `readonly` is a setting of this device: whoever has the keys could write.
 - `wrapEvent(event, keys)`, `unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](../../NOSTR_CONVENTIONS.md#private-spaces)).
-- `communityKeeper({ store, sign, group?, now? })`: a [keeper](#keepers) in a group space, for a page's `space:community` values ([#713](https://github.com/stufftr-org/kit/issues/713), [ADR-0025](../../adr/0025-keeping-values.md)).
+- `communityKeeper({ store, sign, group?, now? })`: a [keeper](#keepers) in a group space, for a page's `community` values ([#713](https://github.com/stufftr-org/kit/issues/713), [ADR-0025](../../adr/0025-keeping-values.md)).
   Each key (`<page>#<pointer>`) is one row of the space: a kind 30078 event (`KEPT_VALUE_KIND`) with the `-` tag, `["d", "stufftr:kept:<key>"]` (`keptValueTag`) and the type label `["l", "kept", "stufftr.type"]` (`keptValueLabels`), the value as JSON, wrapped like everything in the space.
   Reading takes the newest; a write is dated after it, also within one second, so the newest write wins, whoever wrote it, as Evolu merges rows.
   Shared state isn't a collaborative editor: when two members change a value at once, one change is lost.
@@ -400,10 +400,10 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   `keptData()`, `onKeptDataChange(listener)`.
   `indexedDbUsage(prefixes, counted?)`: the records and about the size of the IndexedDB databases whose name starts with one of `prefixes` (with `counted`, only those object stores' records are counted).
 - `storageEstimate()`: how much this site stores here, and how much it may.
-- [Keepers](#keepers) in the registry (`registerKeeper`): `registerSettingsKeeper(store, target = 'space:private', prefix = '')` (`startEvolustrSync()` registers its `settings` so, with the prefix `kept:`), `registerNostrKeeper(options?, target = 'nostr')` (evolustr's shared settings; default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`; it always writes only keys registered with `registerSharedSetting`, passing `isSharedSetting` as `allowed`).
+- [Keepers](#keepers) in the registry (`registerKeeper`): `registerSettingsKeeper(store, target = 'private', prefix = '')` (`startEvolustrSync()` registers its `settings` so, with the prefix `kept:`), `registerNostrKeeper(options?, target = 'nostr')` (evolustr's shared settings; default `pageNostrKeeperOptions()`: the page's NIP-07 signer and its NIP-44, the user's relays through `@stufftr/signer`; any other signer with `options`; it always writes only keys registered with `registerSharedSetting`, passing `isSharedSetting` as `allowed`).
   Each returns the function that takes it out again.
   `PRIVATE_SPACE_KEEPER`, `NOSTR_KEEPER`: the targets' names.
-- `ensureCommunityKeepers()`: registers a `communityKeeper` as `space:community:<id>` (`communityTarget`) for every group space the page opens with its keys (`addSpace`), not read-only, as they come and go, named by the space's `name`; once per page (`@stufftr/web`'s keeping calls it).
+- `ensureCommunityKeepers()`: registers a `communityKeeper` as `community:<id>` (`communityTarget`) for every group space the page opens with its keys (`addSpace`), not read-only, as they come and go, named by the space's `name`; once per page (`@stufftr/web`'s keeping calls it).
   `registerCommunityKeeper(space)` registers one space's yourself and returns the function that takes it out.
 
 ## `/web`
@@ -442,9 +442,9 @@ Loading it connects the theme editor's keeping (`setThemeKeeping`: `<str-theme-e
   `<str-dashboard>`'s keeping, the theme editor's and `<str-post-sync>` call it.
   `keepPromptIn(element)` makes a given `<str-keep-prompt>` the prompt and returns the function that takes it out.
 - `<str-kept-settings>`: `<str-kept-data>` with the user's choices (`keepChoices`, as `keptDataItem(choice)`), following their changes; a switch moves the value (`setKeepChoice`) and shows why it failed.
-- `<str-kept-place>` (`@stufftr/local/web/kept-place`): where a page's community values go, like a post's "Publish to" ([#713](https://github.com/stufftr-org/kit/issues/713)): "Shared with: <group>", a picker of the group spaces open here with a keeper (`keptPlaces()`), else where they stay ("Your private space" while a `space:private` keeper is registered, else "Only on this device"; `keptFallback()`).
+- `<str-kept-place>` (`@stufftr/local/web/kept-place`): where a page's community values go, like a post's "Publish to" ([#713](https://github.com/stufftr-org/kit/issues/713)): "Shared with: <group>", a picker of the group spaces open here with a keeper (`keptPlaces()`), else where they stay ("Your private space" while a `private` keeper is registered, else "Only on this device"; `keptFallback()`).
   `value` is the chosen space's id (`''`: no group); fires `str-kept-place-change` with `{ space?: { id, name } }`; text in `messages` (`KeptPlaceMessages`); parts `container`, `label`, `input`.
-  `<str-dashboard>` shows it when its page keeps `space:community` values.
+  `<str-dashboard>` shows it when its page keeps `community` values.
   Property: `messages` (`KeptDataMessages`); parts as `<str-kept-data>`'s.
 
 ## `/web/relay-health` and `/web/storage`

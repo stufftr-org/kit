@@ -569,7 +569,7 @@ html`<str-theme-editor apply .theme=${saved}
   @str-theme-change=${(e) => save(e.detail.theme)}></str-theme-editor>`;
 
 // A reader's switch in a header: kept on this device, on the page after the editor leaves
-html`<str-theme-editor mode="compact" apply="page" keep="local"></str-theme-editor>`;
+html`<str-theme-editor mode="compact" apply="page" keep="device"></str-theme-editor>`;
 ```
 
 - Edits a [theme](#themes): design system, light or dark (`<str-segmented>`: the app's, auto, light, dark), size, font (suggesting `.fonts`, default `themeFonts`), font size, roundness, shadows, spacing, the five seed colors, and the whole theme as JSON (for parts and dark seeds; text that isn't a theme shows an error and changes nothing).
@@ -581,7 +581,7 @@ html`<str-theme-editor mode="compact" apply="page" keep="local"></str-theme-edit
   `preview` (also `apply` without a value, or `true`): on the page (`applyTheme`) while the editor is, a live preview; it comes off when the editor leaves.
   `page`: on the page as its theme (`applyPageTheme`), and it stays when the editor leaves, until another page theme replaces it.
   Without it, the caller applies the theme.
-- `keep`: where the theme is kept, a keeper's target (`local`, `space:private`, `nostr`, an app's own; [`@stufftr/local`'s keepers](../local/README.md#keepers)), under `keep-key` (default `theme`); the app chooses it, the editor never does.
+- `keep`: where the theme is kept, a keeper's target (`device`, `private`, `nostr`, an app's own; [`@stufftr/local`'s keepers](../local/README.md#keepers)), under `keep-key` (default `theme`); the app chooses it, the editor never does.
   The editor only names it: keeping is connected by the page (`setThemeKeeping` of `@stufftr/ui/web/theme-keeping`), which `@stufftr/local/web/keep` does when it loads (the CDN bundle, `@stufftr/web`'s components and the manifest creator load it).
   On a plain page without it, a theme editor with `keep` saves nothing: the theme still applies and fires `str-theme-change`.
   Connected, it keeps through the user's say: the first time the theme would leave this device, the user is asked (in a `<str-keep-prompt>`), and may keep it on this device.
