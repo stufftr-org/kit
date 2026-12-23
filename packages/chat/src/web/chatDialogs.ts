@@ -56,48 +56,22 @@ export const inviteDialog = (
   @str-cancel=${on.close}
 ></str-prompt-dialog>`;
 
+/** The chat's name for the user alone */
 export const renameDialog = (
-  options: {
-    heading: string;
-    label: string;
-    hint: string;
-    value: string;
-    save: string;
-    cancel: string;
-  },
+  value: string,
+  m: ChatMessages,
   on: { save: (value: string) => void; close: () => void }
 ) => html`<str-prompt-dialog
   open
-  heading=${options.heading}
-  label=${options.label}
-  hint=${options.hint}
-  .value=${options.value}
-  confirm-label=${options.save}
-  cancel-label=${options.cancel}
+  heading=${m.renameChat}
+  label=${m.chatName}
+  hint=${m.chatNameHint}
+  .value=${value}
+  confirm-label=${m.saveName}
+  cancel-label=${m.cancel}
   @str-submit=${(e: CustomEvent<{ value: string }>) => on.save(e.detail.value)}
   @str-cancel=${on.close}
 ></str-prompt-dialog>`;
-
-export type RenameTarget = { kind: 'chat' } | { kind: 'nickname'; pubkey: string };
-
-/** Builds the rename-chat or set-nickname dialog for `<str-chat>` */
-export const chatRenameDialog = (
-  target: RenameTarget,
-  currentValue: string,
-  m: ChatMessages,
-  on: { save: (value: string) => void; close: () => void }
-) =>
-  renameDialog(
-    {
-      heading: target.kind === 'chat' ? m.renameChat : m.setNickname,
-      label: target.kind === 'chat' ? m.chatName : m.nickname,
-      hint: m.chatNameHint,
-      value: currentValue,
-      save: m.saveName,
-      cancel: m.cancel,
-    },
-    on
-  );
 
 export const upgradeOffer = (m: ChatMessages, use: () => void) => html`<div
   class="notice str-message str-success"

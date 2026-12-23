@@ -20,7 +20,7 @@ export const selectionBarStyles = css`
     align-self: center;
     cursor: pointer;
   }
-  .person-trigger {
+  .details-trigger {
     display: flex;
     flex: 1;
     min-width: 0;

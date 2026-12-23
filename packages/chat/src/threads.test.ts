@@ -141,4 +141,18 @@ describe('notifications', () => {
     expect(notify.mock.calls[0]?.[0].message.content).toBe('yes');
     stop();
   });
+
+  it("don't come from a community muted as a whole", async () => {
+    const { chat, says, channels } = await town();
+    const notify = vi.fn();
+    const stop = notifyMessages([chat], notify);
+    await chat.configure('community:town:town', { muted: true });
+    says(ann, 'Quiet', channels.music);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await chat.configure('community:town:town', { muted: false });
+    says(ann, 'Loud', channels.music);
+    await expect.poll(() => notify.mock.calls.length).toBeGreaterThan(0);
+    expect(notify.mock.calls.map(([n]) => n.message.content)).toEqual(['Loud']);
+    stop();
+  });
 });

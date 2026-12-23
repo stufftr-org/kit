@@ -5,7 +5,7 @@
  * a real one (e.g. Concord) does the same with relays.
  */
 
-import { createChat, makeRumor, threadReply } from '../../stufftr-chat.js';
+import { createChat, makeRumor, registerAction, threadReply } from '../../stufftr-chat.js';
 
 const person = (digit) => digit.repeat(64);
 export const [ME, ANN, BEN, CLEO, DAN] = ['a', 'b', 'c', 'd', 'e'].map(person);
@@ -26,11 +26,63 @@ const music = channel('town', 'Town', 'music');
 const fair = channel('town', 'Town', 'summer fair');
 const square = channel('village', 'Village', 'square');
 
+// What the transport tells the chat, and whether the user is an admin of the town
+let events;
+let isAdmin = false;
+
+/** The user gets the role or loses it: an open panel shows what they can do now */
+export const setAdmin = (admin) => {
+  isAdmin = admin;
+  events?.onChange();
+};
+
+const inTown = ({ conversation }) => isAdmin && conversation.community?.id === 'town';
+
+/** An element of the package's own in a panel: it gets `.context` */
+class TownInvites extends HTMLElement {
+  set context({ messages }) {
+    if (this.firstChild) return;
+    const copy = document.createElement('str-copy');
+    this.append(Object.assign(copy, { label: messages.copyLink, text: INVITE }));
+  }
+}
+
+/** What an admin of the town sees more in the details of the community and of a message */
+export function registerAdminSections() {
+  customElements.define('town-invites', TownInvites);
+  registerAction({
+    id: 'town-invites',
+    label: 'Invite link',
+    place: 'chat:community',
+    tagName: 'town-invites',
+    isShown: inTown,
+  });
+  registerAction({
+    id: 'town-remove',
+    label: 'Remove for everyone',
+    place: 'chat:message',
+    isDanger: true,
+    confirm: 'Remove this message for everyone?',
+    isShown: inTown,
+    run: async (context) => {
+      // The role may be gone since the row was drawn
+      if (!inTown(context))
+        return { success: false, error: new Error("You aren't an admin of the town anymore") };
+      events.onHidden(context.conversation.id, 'moderator', ({ id }) => id === context.message.id);
+      return { success: true, data: undefined };
+    },
+  });
+}
+
 function townTransport() {
   let at = now() - 3600;
   let joined = false;
-  let events;
-  const session = ({ onMessage, onConversation, onHidden }) => {
+  const session = ({ onMessage, onHidden, onLeft, ...context }) => {
+    const known = new Map();
+    const onConversation = (conversation) => {
+      known.set(conversation.id, conversation);
+      context.onConversation(conversation);
+    };
     const add = (conversation, pubkey, { kind = 9, content, tags = [] }, time) => {
       at += 60;
       const rumor = makeRumor({ kind, content, tags, created_at: time ?? at }, pubkey);
@@ -68,7 +120,16 @@ function townTransport() {
     add(fair, ANN, { content: 'Thank you all for coming!' });
     onConversation({ ...fair, closed: 'deleted' });
     return {
-      create: async () => ({ success: false, error: new Error('Not in this example') }),
+      // Founds a community, and returns its first channel
+      create: async ({ title }) => {
+        const first = channel(`founded-${now()}`, title, 'general');
+        onConversation(first);
+        return { success: true, data: first };
+      },
+      leave: async ({ community }) => {
+        for (const c of known.values()) if (c.community.id === community.id) onLeft(c.id);
+        return { success: true, data: undefined };
+      },
       // What an invite link leads to, before joining
       preview: async () => ({
         success: true,
@@ -109,7 +170,13 @@ function townTransport() {
   const transport = {
     id: 'town',
     level: 'basic',
-    capabilities: { create: [], invite: false, files: false, reactions: true, threads: true },
+    capabilities: {
+      create: ['community'],
+      invite: false,
+      files: false,
+      reactions: true,
+      threads: true,
+    },
     textKind: 9,
     tagsFor: () => [],
     opens: (target) => target.startsWith('https://town.example/invite/'),

@@ -1,4 +1,4 @@
-/** Items of a message's menu that work the same in every chat: info, forward, save */
+/** Items of a message's menu that work the same in every chat: forward, save */
 
 import { saveFiles } from '../browser/forward';
 import type { TimelineEntry } from '../timeline';
@@ -22,6 +22,5 @@ export const messageItems = (
     ...(chat.attachments(message).length > 0
       ? [{ label: m.save, run: () => void saveFiles(chat, message).then(on.report) }]
       : []),
-    { label: m.info, run: () => void show(m.info, 'str-chat-info', () => import('./infoElement')) },
   ];
 };

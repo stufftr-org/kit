@@ -234,7 +234,8 @@ Without sync they stay on the device, for the next sign-in.
 
 - `<str-chat-panel>`: the list and the open chat, beside each other or one at a time.
 - `<str-chat-list>`: the list.
-  Fires `chat-select`, then `chat-thread` (the id of the thread's first message) when it was a thread.
+  Fires `chat-select`, then `chat-thread` (the id of the thread's first message) when it was a thread, or `chat-message` (its id) for a message found in "Details"; `chat-left` when the user left one there.
+  Each chat, channel and community has a "⋯" menu that acts on it without opening it: pin, mute, mark as unread, archive and Details.
   A community is a `<str-tree>` of its channels, each with the threads the user is in and what is unread; folding is kept with the user's settings (`chatListEntries` groups the rows).
   Its New chat picks people with `<str-people-search>` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
   "Note to self" starts a chat only the user reads.
@@ -246,7 +247,8 @@ Without sync they stay on the device, for the next sign-in.
   `<str-chat target="<link>">` and New chat's "Open an invite link" show it; only its Join joins.
 - `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them and mute.
   Fires `chat-open-id` with a chat's id.
-  A message's author opens it.
+  A message's author and the people in "Details" open it.
+- `<str-chat-details>`: [Details](#details) of a community, chat, message or person, a panel at the side and on a phone a page; the list and the chat show it.
 
 | Attribute | On | Values |
 | --- | --- | --- |
@@ -255,8 +257,8 @@ Without sync they stay on the device, for the next sign-in.
 | `members` | chat | npubs or hex keys, separated by commas |
 | `transport`, `target`, `relays` | chat | A channel or group to open |
 | `mode` | chat, panel | `read-write` (default), `read`, `write` |
-| `min-security` | chat, panel | `public` (default), `basic`, `high` |
-| `allow-downgrade` | chat, panel | `true` (default), `false` |
+| `min-security` | all | `public` (default), `basic`, `high` |
+| `allow-downgrade` | all | `true` (default), `false` |
 | `files-button` | chat, panel | Photos and files as a button next to + instead of in its menu |
 | `plugins` | chat, panel | Shorthand for the input's form and the views, e.g. `markdown,media,geo` |
 | `input` | chat, panel | The input's form: JSON, a manifest's `30078:` address, or (`.input`) the object |
@@ -266,7 +268,7 @@ Without sync they stay on the device, for the next sign-in.
 | `config` | chat | The attributes above as JSON |
 | `layout` | panel | `auto` (default), `split`, `stacked` |
 | `filter` | list, panel | e.g. `marmot,unread`, or `archived` |
-| `create` | list, panel | What can be started: some of `dm,group,channel`, or `none` |
+| `create` | list, panel | What can be started: some of `dm,group,channel,community`, or `none` (default `dm,group,community`; a community only where a transport can found one) |
 | `theme` | all | `light`, `dark`; default: the page's |
 
 Set `.chat` to show another account's chat, and `.messages` (`DEFAULT_CHAT_MESSAGES`) to translate.
@@ -289,20 +291,50 @@ While the list shows, ↑/↓ move through it, Enter (or a click) puts the menti
 With `<str-markdown-wysiwyg>`, whose editable area is in its own shadow root, screen readers reach the active option through element references (`ariaActiveDescendantElement`).
 Otherwise, in the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down, Enter edits the user's own message or replies to another, and Esc stops.
 
-The menus have Disappearing messages, Search messages, All media and Mark as unread for a chat, and Forward, Save file and Info (with the raw data) for a message.
 Forwarding to a chat that protects less, leaving a chat and continuing it over a less secure transport ask first, in a `<str-confirm-dialog>` (leaving as a dangerous action).
 A chat whose messages disappear shows ⏱ and the time in its header, and on each message that will.
 
-With `startChatHistory`, the chat's "⋯" menu has "Message history", and the list says when the user's sync must be unlocked to get their chats back.
+With `startChatHistory`, a chat's Details have "Message history", and the list says when the user's sync must be unlocked to get their chats back.
 Its Unlock asks the signer (or passkey) at once and shows the sync's progress in place; a recovery phrase or another choice is asked there.
 While the sync is off (and the user has a chat) the list offers it ("Keep your chats on your other devices too?"), after notifications: Turn on starts it (`HistorySync.turnOn`) and shows its progress the same way.
-The menu of such a chat also has "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.keys.spaceId()`, the same after a group moved) and starts again after publishing.
+Such a chat's Details also have "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.keys.spaceId()`, the same after a group moved) and starts again after publishing.
 A post its author deletes leaves the open list at once, on every member's device.
 While the group isn't open on this device yet it says so, with Try again.
 
-The chat's "⋯" menu has packages' items too, as posts do: "On this device", and "Embed / Share" with `@stufftr/embed/web`.
+A chat's Details have packages' items too, as posts' menus do: "On this device", and "Embed / Share" with `@stufftr/embed/web`.
 "On this device" lists the chats' messages, files waiting to be sent and Marmot's groups and keys with their size (`addKeptData` of `@stufftr/local/browser`; ids `chats`, `chatFiles`, `marmot`).
 `no-local` and `no-embed` leave them out.
+
+### Details
+
+The "⋯" menus keep what is used often (reply, react, copy, search, mark as unread) and have "Details", a panel for everything else; the chat's name in its header opens it too.
+
+- **Community**: people, protocol and security, notifications (muting it mutes its later channels too), leaving it.
+- **Chat or channel**: people (add one), protocol and security (switching), notifications, name, disappearing messages, search, media, archive, leaving it.
+- **Message**: who sent it, when and how, reactions, raw data.
+- **Person**: as `<str-chat-person>`.
+
+A package adds to a panel with `registerAction`, at the place `chat:community`, `chat:conversation`, `chat:message` or `chat:person`: a row the chat draws (`PanelRow`, with `run`), or an element of its own under its label (`PanelView`, with `tagName`, which gets `.context`).
+Both get a `PanelContext`: the chat, conversation, message or person, and the messages.
+
+```ts
+import { registerAction } from '@stufftr/plugins/actions';
+import type { PanelRow } from '@stufftr/chat';
+
+registerAction<PanelRow>({
+  id: 'town-remove',
+  label: 'Remove for everyone',
+  place: 'chat:message',
+  isDanger: true, // in red, at the end
+  confirm: 'Remove this message for everyone?',
+  isShown: ({ conversation }) => mayRemove(conversation), // asked again when the chat changes
+  run: async ({ conversation, message }) => remove(conversation, message),
+});
+```
+
+`isShown` only hides a row: a role can go while the panel is open, so `run` checks the rights again and returns an error, which the panel shows.
+A transport calls `onChange` when the user's rights change.
+[examples/communities](../../examples/communities) shows both kinds.
 
 ## `/react`
 
