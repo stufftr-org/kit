@@ -1,6 +1,6 @@
 # @stufftr/posts
 
-Publishing and reading stufftr posts without a UI: what `StrPost` (`<str-post-form>`), `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on, for an app that brings its own UI.
+Publishing and reading stufftr posts without a UI: what `StrPost` (`<str-post>`), `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on, for an app that brings its own UI.
 No Lit, no React, no DOM: a test checks every module.
 
 It builds on `@stufftr/manifest` (manifests, update-comment rules), `@stufftr/core` (events, comment rules), `@stufftr/signer` (signing, relays) and `@stufftr/plugins` (the fields' plugins and their publish hooks).
@@ -130,7 +130,7 @@ A switch for it warns before turning it on: a manifest could then replace the pr
 
 A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideFields` (hidden fields: not drawn, their `prefill` still published), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…
 Posts link the post type itself: a preset is never a manifest of its own.
-`@stufftr/web` applies one to a `<str-post-form>` (`applyPreset`) and makes the form of its options from its properties (`postOptionsManifest`, Q19 on #698).
+`@stufftr/web` applies one to a `<str-post>` (`applyPreset`) and makes the form of its options from its properties (`postOptionsManifest`, Q19 on #698).
 Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_PREFIX` + id), so the last write wins per preset when they sync.
 
 | Function | What it does |

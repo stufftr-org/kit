@@ -8,7 +8,7 @@ export function EventPage({ address }: { address: string }) {
   return (
     <>
       <PageActions />
-      <str-post-form mode="view" postType="gigs-gig-v1" address={address} thread editable />
+      <str-post mode="view" postType="gigs-gig-v1" address={address} thread editable />
       <p className="share">
         Share:{' '}
         <input

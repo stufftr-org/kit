@@ -1,4 +1,4 @@
-/** Styles of <str-post-form> (tokens only) */
+/** Styles of <str-post> (tokens only) */
 
 import { css } from 'lit';
 

@@ -214,7 +214,7 @@ export async function runPublish(run: PublishRun): Promise<void> {
   const { values } = ready;
   const own = postPublishing(element);
   const consent =
-    element?.localName === 'str-post-form' ? postConsent(element as ConsentPost) : undefined;
+    element?.localName === 'str-post' ? postConsent(element as ConsentPost) : undefined;
   try {
     const outcome = await postPublisher(
       own,

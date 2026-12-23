@@ -1,6 +1,6 @@
 /**
  * Post presets on `StrPost` (#427, Q19 on #698): its own properties as a form, and a preset
- * applied to a `<str-post-form>`. The options form is generated from the element's declared
+ * applied to a `<str-post>`. The options form is generated from the element's declared
  * properties (`presetOptions`) as a contract (`postOptionsSchema`), made a form by `propsForm`
  * like any component's props (one way to make props a form, #691), so a property added to
  * `StrPost` shows up in every app's preset form without a change there; per-post ones (its post type, reply, draft) and the page's own stay
@@ -18,7 +18,7 @@ import {
 } from '@stufftr/posts';
 import { fieldValues, formPropsAsFar, type PropsForm, propsForm } from '@stufftr/render/propsForm';
 import { type ComposerOutboxDefaults, composerDefaults } from '../composerDefaults';
-import { StrPostForm } from './postElement';
+import { StrPost } from './postElement';
 import { PRESET_REF } from './postManifest';
 
 /** The loader (json-render and Zod) loads when a preset is applied, not with the page */
@@ -77,7 +77,7 @@ const KINDS = new Map<unknown, OptionKind>([
 
 /** `StrPost`'s properties a preset can set, with their kind */
 export function presetOptions(): Array<{ name: string; kind: OptionKind }> {
-  const declared = (StrPostForm as unknown as { elementProperties: Map<PropertyKey, Declared> })
+  const declared = (StrPost as unknown as { elementProperties: Map<PropertyKey, Declared> })
     .elementProperties;
   return [...declared.entries()].flatMap(([key, d]) => {
     const name = String(key);
@@ -177,13 +177,13 @@ export const postOptionsToForm = (
 ): Record<string, unknown> => fieldValues(postOptionsForm(post), options);
 
 /** The post's own values of the options presets set, before the first preset (to go back) */
-const originals = new WeakMap<StrPostForm, Map<string, unknown>>();
+const originals = new WeakMap<StrPost, Map<string, unknown>>();
 
 /** The last `applyPreset` per post */
-const applying = new WeakMap<StrPostForm, number>();
+const applying = new WeakMap<StrPost, number>();
 
 /** Sets the options a preset gives; the others back to the post's own */
-const setOptions = (post: StrPostForm, options: Record<string, unknown>) => {
+const setOptions = (post: StrPost, options: Record<string, unknown>) => {
   const before = originals.get(post) ?? new Map<string, unknown>();
   originals.set(post, before);
   const target = post as unknown as Record<string, unknown>;
@@ -222,7 +222,7 @@ export async function presetPost(
  * fields the post type marks, unless the preset fixes them)
  */
 export async function applyPreset(
-  post: StrPostForm,
+  post: StrPost,
   preset: PostPreset | undefined,
   shared: SharedContent = {}
 ): Promise<void> {

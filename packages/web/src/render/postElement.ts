@@ -1,5 +1,5 @@
 /**
- * @stufftr/web/render - <str-post-form>: the element of `StrPost` (#695). `<str-render>` places
+ * @stufftr/web/render - <str-post>: the element of `StrPost` (#695). `<str-render>` places
  * the post's fields inside it and keeps their values in the post's scope; this element adds what
  * a post has around them:
  *
@@ -50,7 +50,7 @@ import { renderPublishPart } from './postPublishPart';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
 
-/** What `<str-post-form>` fires when its Publish button is pressed */
+/** What `<str-post>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
 
 /**
@@ -78,8 +78,8 @@ const loadRenderer = (): Promise<unknown> =>
     import('../builtInFields'),
   ]));
 
-@customElement('str-post-form')
-export class StrPostForm extends StrElement {
+@customElement('str-post')
+export class StrPost extends StrElement {
   static override styles = [...strStyles, postStyles, composeFormStyles];
 
   @property() mode: RenderMode = 'compose';
@@ -303,8 +303,7 @@ export class StrPostForm extends StrElement {
     const inner = this.shadowRoot?.querySelector('str-render')?.shadowRoot;
     // Posts drawn inside read its settings (`postsAround`)
     if (['publishNote', 'schedule', 'drafts', 'uploadLater'].some((name) => changed.has(name)))
-      for (const post of inner?.querySelectorAll<StrPostForm>('str-post-form') ?? [])
-        post.requestUpdate();
+      for (const post of inner?.querySelectorAll<StrPost>('str-post') ?? []) post.requestUpdate();
   }
 
   /** The field frames drawn in this post, and in the post page it draws itself */
@@ -490,6 +489,6 @@ export class StrPostForm extends StrElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'str-post-form': StrPostForm;
+    'str-post': StrPost;
   }
 }

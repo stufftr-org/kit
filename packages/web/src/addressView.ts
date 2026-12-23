@@ -5,7 +5,7 @@
  * isn't addressable): loads its newest version and shows it with `.manifest` (`StrPost` in view mode). With `thread`, the event's own
  * page: its comments, reactions and update comments too (a <str-post-feed> of the one event).
  * Domain packages build their kind views on it with their manifest (a calendar event, an
- * article); an entity page (`<str-post-form>` of `@stufftr/web/render` with an `address`) shows its
+ * article); an entity page (`<str-post>` of `@stufftr/web/render` with an `address`) shows its
  * card after the post's fields, without them (`excludeFields`).
  */
 
@@ -114,7 +114,7 @@ export class NostrPostAddress extends StrElement {
         : nothing;
     }
     return this._event
-      ? html`<str-post-form
+      ? html`<str-post
           exportparts=${strExportParts}
           .mode=${'view'}
           .event=${this._event}
@@ -126,7 +126,7 @@ export class NostrPostAddress extends StrElement {
           .trustedEditors=${this.trustedEditors}
           .manifestRelays=${this.manifestRelays}
           .menuMessages=${this.menuMessages}
-        ></str-post-form>`
+        ></str-post>`
       : nothing;
   }
 }

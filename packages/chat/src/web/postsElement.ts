@@ -107,8 +107,8 @@ export class StrChatPosts extends StrElement {
         </button>`;
     }
     return html`<p>${m.postsAbout}</p>
-      <str-post-form .mode=${'compose'} .postType=${COMPOSED} .space=${this.conversation}></str-post-form>
-      ${this._posts.length ? this._posts.map((event) => html`<str-post-form .mode=${'view'} .event=${event}></str-post-form>`) : nothing}`;
+      <str-post .mode=${'compose'} .postType=${COMPOSED} .space=${this.conversation}></str-post>
+      ${this._posts.length ? this._posts.map((event) => html`<str-post .mode=${'view'} .event=${event}></str-post>`) : nothing}`;
   }
 }
 

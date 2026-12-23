@@ -27,7 +27,7 @@ export type DesignSystem = (typeof designSystems)[number];
 export const themeSizes = ['small', 'medium', 'large'] as const;
 export type ThemeSize = (typeof themeSizes)[number];
 
-/** CSS of parts: `{ 'str-post-form': { media: { filter: 'grayscale(1)' } } }`; `'*'`: every component */
+/** CSS of parts: `{ 'str-post': { media: { filter: 'grayscale(1)' } } }`; `'*'`: every component */
 export type ThemeParts = Readonly<
   Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>
 >;

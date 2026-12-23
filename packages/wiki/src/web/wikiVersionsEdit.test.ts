@@ -6,7 +6,7 @@ import type { StrWikiVersions } from './wikiVersions';
 describe('<str-wiki-versions> in edit mode (review 6471350205)', () => {
   it('"Edit from this version": the post edits it, the values the app gave cleared', () => {
     // An unregistered stand-in for the StrPost being edited
-    const post = document.createElement('str-post-form') as HTMLElement & {
+    const post = document.createElement('str-post') as HTMLElement & {
       event?: unknown;
       values?: unknown;
     };

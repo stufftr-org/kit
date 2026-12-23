@@ -62,7 +62,7 @@ export function ArtistComposer({
       {editing && !page?.shown ? (
         <p className="str-hint">{page === undefined ? 'Loading…' : 'No artist found.'}</p>
       ) : (
-        <str-post-form
+        <str-post
           mode={editing ? 'edit' : 'compose'}
           postType={ARTIST_MANIFEST.id}
           event={page?.shown as SignedEvent | undefined}

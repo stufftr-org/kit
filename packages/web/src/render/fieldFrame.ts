@@ -65,7 +65,7 @@ interface PostAround {
   hideFields?: string[];
   /** Fields shown with their value, not editable (a preset's "Fixed", Q19 on #698) */
   readonlyFields?: string[];
-  /** A file field offers "Upload later" (<str-post-form>'s `upload-later`) */
+  /** A file field offers "Upload later" (<str-post>'s `upload-later`) */
   uploadLater?: boolean;
 }
 

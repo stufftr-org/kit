@@ -86,14 +86,14 @@ export function renderInlineComposer(
   if (isAddressableKind(event.kind) && editPubkey === event.pubkey) {
     return html`
       <div class="view-inline-composer">
-        <str-post-form
+        <str-post
           .mode=${'edit'}
           .event=${event}
           .format=${matchingFormat?.id}
           .space=${destinationOf(event)}
           .messages=${{ saveChanges: m.save, publishing: m.saving }}
           @str-post-published=${() => onComposerClose()}
-        ></str-post-form>
+        ></str-post>
       </div>
     `;
   }
@@ -105,7 +105,7 @@ export function renderInlineComposer(
   return html`
     <div class="view-inline-composer">
       ${isAuthor ? nothing : html`<p class="view-edit-hint str-hint">${m.suggestHint}</p>`}
-      <str-post-form
+      <str-post
         .mode=${'edit'}
         .event=${event}
         .format=${matchingFormat?.id}
@@ -115,7 +115,7 @@ export function renderInlineComposer(
         .uploadLater=${false}
         .messages=${isAuthor ? { saveChanges: m.save, publishing: m.saving } : { saveChanges: m.suggestSubmit, publishing: m.suggestSubmitting }}
         @str-post-published=${() => onComposerClose()}
-      ></str-post-form>
+      ></str-post>
     </div>
   `;
 }

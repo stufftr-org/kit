@@ -5,13 +5,13 @@
  */
 
 import { html, nothing, type TemplateResult } from 'lit';
-import type { StrPostForm } from './postElement';
+import type { StrPost } from './postElement';
 import { renderFormatPicker } from './postFormParts';
 import { renderPublishNotes, renderWarningsDialog } from './postWarnings';
 
 /** The area under a post being composed or edited; `outbox` and `consent` once loaded */
 export function renderPublishPart(
-  post: StrPostForm,
+  post: StrPost,
   outbox: typeof import('./postOutbox') | undefined,
   consent: typeof import('./postConsent') | undefined
 ): TemplateResult {

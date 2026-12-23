@@ -26,7 +26,7 @@ type Tags =
   | 'str-calendar-event'
   | 'str-post-feed'
   | 'str-post-install'
-  | 'str-post-form'
+  | 'str-post'
   | 'str-post-offline'
   | 'str-post-outbox'
   | 'str-post-relay-health'

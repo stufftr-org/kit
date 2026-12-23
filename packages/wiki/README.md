@@ -98,7 +98,7 @@ A review or rating then cites the entity via `["a", "30818:<pubkey>:<dTag>"]` ta
 <!-- 3. Drop in the elements -->
 <str-wiki-page entity-id="pliny-the-elder" post-type="beer-entity-v1"></str-wiki-page>
 <!-- or by address, e.g. from a link: address="30818:<pubkey>:pliny-the-elder" (the entity, any author's version) -->
-<str-post-form mode="compose" post-type="beer-entity-v1"></str-post-form>
+<str-post mode="compose" post-type="beer-entity-v1"></str-post>
 ```
 
 ---
@@ -299,7 +299,7 @@ export const BEER_REVIEW_ENVELOPE: Envelope = {
 
 ---
 
-`<str-wiki-page>` draws the page's post type with its values (#698): `<str-post-form mode="view">` from `@stufftr/web/render`, with the page's versions as `/host/event`.
+`<str-wiki-page>` draws the page's post type with its values (#698): `<str-post mode="view">` from `@stufftr/web/render`, with the page's versions as `/host/event`.
 So its fields show with their view elements, and its lists (see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, list the posts linking the page, with "Add" (`composeLinked`) linking it.
 The standard wiki type has no post view: its only field is the article text.
 
@@ -363,7 +363,7 @@ It is the kind view of 30818 (posts linking a page show it) and the dashboard co
 
 Parts: `message`, and the post's own (forwarded).
 
-Composing or editing a page is `StrPost` with the entity's post type: `<str-post-form mode="compose" post-type="…">`, or `mode="edit"` with the `event`; the page's parts are placed in the post type's spec, `StrWikiSlug` checks a new page's slug while composing, and the wiki's kind publisher writes the page content when `publishPost` publishes kind 30818.
+Composing or editing a page is `StrPost` with the entity's post type: `<str-post mode="compose" post-type="…">`, or `mode="edit"` with the `event`; the page's parts are placed in the post type's spec, `StrWikiSlug` checks a new page's slug while composing, and the wiki's kind publisher writes the page content when `publishPost` publishes kind 30818.
 
 ### The page's parts (#698)
 
@@ -537,7 +537,7 @@ function makeWotResolver(followedPubkeys: Set<string>): WikiResolverFunction {
 
 // Show its pick: StrPost in view mode with the versions and the one shown
 // (<str-wiki-page> uses defaultResolver)
-const post = document.querySelector("str-post-form");
+const post = document.querySelector("str-post");
 post.mode = "view";
 post.events = versions; // every author's version of the page, e.g. (await wikiPageOf(dTag, relays)).events
 post.shown = makeWotResolver(new Set(myFollows))(versions);

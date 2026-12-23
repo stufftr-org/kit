@@ -3,7 +3,7 @@ import { render } from 'lit';
 import { describe, expect, it } from 'vitest';
 import { renderFeedThread } from './feedThread';
 import './render/postElement';
-import type { StrPostForm } from './render/postElement';
+import type { StrPost } from './render/postElement';
 import type { SignedEvent } from './signer';
 
 const root: SignedEvent = {
@@ -33,7 +33,7 @@ describe('a feed’s reply box (#698)', () => {
       ),
       host
     );
-    const form = host.querySelector('.reply-composer str-post-form') as StrPostForm;
+    const form = host.querySelector('.reply-composer str-post') as StrPost;
     expect(form.mode).toBe('compose');
     expect(form.postType).toBe('kind1-standard-post');
     expect(form.replyTo).toEqual(target);
@@ -60,12 +60,12 @@ describe('a feed’s reply box (#698)', () => {
       ),
       host
     );
-    const [card] = host.querySelectorAll<StrPostForm>('.event-item > str-post-form');
+    const [card] = host.querySelectorAll<StrPost>('.event-item > str-post');
     expect(card?.hideFields).toEqual(['content']);
-    const composer = host.querySelector('.reply-composer str-post-form') as StrPostForm;
+    const composer = host.querySelector('.reply-composer str-post') as StrPost;
     expect(composer.hideFields).toBeUndefined();
     expect(composer.manifest).toBe(commentManifest);
-    const replyCard = host.querySelector('.reply-list str-post-form') as StrPostForm;
+    const replyCard = host.querySelector('.reply-list str-post') as StrPost;
     expect(replyCard.hideFields).toBeUndefined();
   });
 });

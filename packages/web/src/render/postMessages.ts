@@ -1,5 +1,5 @@
 /**
- * User-facing text of <str-post-form>, with English defaults. Apps override any of it through its
+ * User-facing text of <str-post>, with English defaults. Apps override any of it through its
  * `messages` property (e.g. translations).
  */
 

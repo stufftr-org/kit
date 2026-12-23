@@ -8,7 +8,7 @@ import type { Envelope } from '@stufftr/manifest/envelope';
 import '@stufftr/plugin-spec/web';
 import '@stufftr/web/built-in-fields';
 import { editManifest } from '@stufftr/web/manifest-editor';
-import type { StrPostForm } from '@stufftr/web/post';
+import type { StrPost } from '@stufftr/web/post';
 import '@stufftr/web/render';
 
 /** Types into a prop's native input in `<str-spec-editor>`'s props form (as web's test helper) */
@@ -50,7 +50,7 @@ describe('a post type written as a post of the manifest form (#697, Q40.2 on #56
   it('changes a field of a manifest and draws its form', async () => {
     const { reviewManifest } = await import('@stufftr/test-fixtures/formatExamples');
     await import('@stufftr/plugin-stars/stub');
-    const post = document.createElement('str-post-form') as StrPostForm;
+    const post = document.createElement('str-post') as StrPost;
     await editManifest(post, reviewManifest as unknown as Envelope);
     document.body.append(post);
     const until = Date.now() + 5000;

@@ -16,7 +16,7 @@ export function postHiddenParts(post: Element, manifest?: unknown): ReadonlySet<
   const lists: Lists = { manifest: listOf(manifest) };
   let node: Element | null = post;
   while (node) {
-    const found = node.closest('str-post-form') as (Element & { hideParts?: unknown }) | null;
+    const found = node.closest('str-post') as (Element & { hideParts?: unknown }) | null;
     const root: Node = (found ?? node).getRootNode();
     const drawing: Element | null = root instanceof ShadowRoot ? root.host : null;
     const placed = drawing?.localName === 'str-render';

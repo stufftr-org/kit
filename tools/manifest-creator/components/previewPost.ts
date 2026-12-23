@@ -6,7 +6,7 @@
 
 import type { Envelope } from '@stufftr/manifest/envelope';
 import { type OutboxItem, openDraft } from '@stufftr/react';
-import type { StrPostForm } from '@stufftr/web/post';
+import type { StrPost } from '@stufftr/web/post';
 import { useEffect, useState } from 'react';
 import { EXAMPLES } from '../lib/examples';
 
@@ -29,7 +29,7 @@ export function useExamples(): boolean {
 }
 
 /** A draft from the outbox in the preview's post: its post type if another, d-tag and values */
-export async function openDraftIn(post: StrPostForm, item: OutboxItem): Promise<void> {
+export async function openDraftIn(post: StrPost, item: OutboxItem): Promise<void> {
   const draft = await openDraft(item);
   if (draft.manifestRef) post.postType = draft.manifestRef;
   post.dTag = draft.dTag;

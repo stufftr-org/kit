@@ -36,7 +36,7 @@ describe('parseTheme', () => {
         roundness: Number.NaN,
         parts: {
           body: { card: { color: 'red' } },
-          'str-post-form': {
+          'str-post': {
             'card) , body::part(x': { color: 'red' },
             card: {
               background: 'url(https://a.example/x.png)',
@@ -68,7 +68,7 @@ describe('parseTheme', () => {
   });
 
   it('keeps harmless part styles', () => {
-    const parts = { 'str-post-form': { media: { filter: 'grayscale(1)' } } };
+    const parts = { 'str-post': { media: { filter: 'grayscale(1)' } } };
     expect(parseTheme({ parts })).toEqual({ parts });
   });
 });

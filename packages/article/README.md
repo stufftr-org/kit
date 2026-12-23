@@ -20,7 +20,7 @@ import { ARTICLE_MANIFEST, articleFilter, articleCard } from '@stufftr/article';
 Write one with `StrPost` and the article post type (registered by `@stufftr/article/components`, `registerKindPostType`):
 
 ```html
-<str-post-form mode="compose" post-type="article-v1"></str-post-form>
+<str-post mode="compose" post-type="article-v1"></str-post>
 ```
 
 The text is edited with plugin-markdown's editor (visual, with a toolbar and a switch to Markdown) and shown formatted by its view (`renderMarkdown`: raw HTML is shown as text and script links aren't links, so articles from anyone are safe to show).
@@ -35,4 +35,4 @@ Defines `<str-article>` and makes it the kind view of 30023: a post linking an a
 
 - `<str-article address="30023:<pubkey>:<d-tag>">`: loads the newest version and shows it with the article manifest (web's `<str-post-address>`): title, image, summary, the formatted text, topics, the publishing date.
   `.manifest` (default `ARTICLE_MANIFEST`), `.relays`, `thread` (the article's page: with its comments, reactions and update comments), `editable` (Edit: its author republishes it, anyone else suggests changes).
-  Parts are forwarded from `<str-post-form>`.
+  Parts are forwarded from `<str-post>`.

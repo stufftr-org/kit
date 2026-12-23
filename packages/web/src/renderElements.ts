@@ -20,7 +20,7 @@ export { pageHost, watchPageHost } from './render/dashboardHost';
 export { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './render/dashboardMessages';
 export { StrFieldFrame } from './render/fieldFrame';
 export { defaultLookup, setDefaultLookup } from './render/lookup';
-export { POST_SUBMIT_EVENT, StrPostForm } from './render/postElement';
+export { POST_SUBMIT_EVENT, StrPost } from './render/postElement';
 export {
   POST_PUBLISHED_EVENT,
   POST_STATUS_EVENT,

@@ -51,10 +51,10 @@ function AlreadyThere({ events }: { events: SignedEvent[] | undefined }) {
 
 /** One draft in the composer, to check and publish */
 function DraftComposer({ draft }: { draft: IcsDraft }) {
-  const ref = useRef<HTMLElementTagNameMap['str-post-form']>(null);
+  const ref = useRef<HTMLElementTagNameMap['str-post']>(null);
   useEffect(() => ref.current?.scrollIntoView({ behavior: 'smooth' }), []);
   return (
-    <str-post-form
+    <str-post
       ref={ref}
       mode="compose"
       postType={GIG_MANIFEST.id}

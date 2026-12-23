@@ -2,7 +2,7 @@
  * @stufftr/posts - Publishing a post of a manifest's body (`StrPost`, #695): its values in its
  * scope, reading them from its events (view, edit), the standards warnings of what it would
  * publish, and publishing it. No UI and no json-render: a bot, a CLI or `@stufftr/ai` publishes
- * an envelope's post with this alone; `@stufftr/web`'s `<str-post-form>` builds on it.
+ * an envelope's post with this alone; `@stufftr/web`'s `<str-post>` builds on it.
  *
  * Publishing runs what the composer runs: the values checked (schemas, `required`, the rules, the
  * plugins'), mapped with `mapTo` and `attachTo` into events (`validateAndCoordinate`), checked

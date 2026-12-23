@@ -28,7 +28,7 @@ export interface FrameOfPost extends HTMLElement {
   _changed(value: unknown): void;
 }
 
-/** What a post element (`<str-post-form>`, `<str-post-fields>`) offers the fields in it */
+/** What a post element (`<str-post>`, `<str-post-fields>`) offers the fields in it */
 interface PostHost extends Element {
   /** Its post type, when it holds one (`<str-post-fields>`) */
   postManifest?: NostrPostManifest;

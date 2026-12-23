@@ -34,7 +34,7 @@ const rule = object({ id: text, check: {}, message: text }, ['id', 'check']);
 
 registerComponent({
   id: 'str-post',
-  tagName: 'str-post-form',
+  tagName: 'str-post',
   scope: 'post',
   // Its element id: a post type placed inline names itself `<dashboard address>#<id>` (#701)
   properties: (input, { id }) => ({ ...input, specId: id }),

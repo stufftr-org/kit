@@ -8,7 +8,7 @@ import type { PublishRequest } from '@stufftr/posts';
 import { signEvent } from '@stufftr/signer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './postElement';
-import type { StrPostForm } from './postElement';
+import type { StrPost } from './postElement';
 import type { StrRender } from './renderElement';
 
 // Publishing as StrPost does it (#698), moved from <str-post-composer>'s tests: the steps it
@@ -49,13 +49,13 @@ const signer = (sign: () => Promise<unknown>) => {
 
 /** A StrPost composing `postType` with `values`, once its type's StrPost is drawn */
 async function compose(postType: string, values: Record<string, unknown>, own = {}) {
-  const el = document.createElement('str-post-form') as StrPostForm;
+  const el = document.createElement('str-post') as StrPost;
   Object.assign(el, { mode: 'compose', postType, values, ...own });
   document.body.append(el);
   const inner = () =>
     (el.shadowRoot?.querySelector('str-render') as StrRender | null)?.shadowRoot?.querySelector(
-      'str-post-form'
-    ) as StrPostForm | null;
+      'str-post'
+    ) as StrPost | null;
   for (let i = 0; i < 80 && !inner(); i++) {
     await tick();
     await el.updateComplete;
@@ -63,7 +63,7 @@ async function compose(postType: string, values: Record<string, unknown>, own = 
   return { el, inner };
 }
 
-const publish = (inner: StrPostForm | null) =>
+const publish = (inner: StrPost | null) =>
   inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
 
 afterEach(() => {

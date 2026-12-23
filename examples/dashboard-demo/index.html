@@ -38,7 +38,7 @@
     <section id="editor" aria-labelledby="editor-title">
       <h2 id="editor-title">2. The dashboard editor</h2>
       <p>The same dashboard as a post of the manifest form: its elements as a tree, each one's props as a form, or the whole manifest as JSON from the post's ⋯ menu. Change a label, or misspell a component, and watch the checks and the preview. Publish shows the event here instead of sending it.</p>
-      <str-post-form id="manifest-editor"></str-post-form>
+      <str-post id="manifest-editor"></str-post>
       <p class="str-label">Preview</p>
       <str-dashboard id="editor-preview" anchors="false"></str-dashboard>
       <pre id="dashboard-event" hidden></pre>
@@ -124,7 +124,7 @@
             <p class="str-message str-error">Errors keep their colour in every theme.</p>
             <str-combo id="combo-theme" label="Genre" single></str-combo>
           </div>
-          <str-post-form id="sample-post" mode="view"></str-post-form>
+          <str-post id="sample-post" mode="view"></str-post>
         </div>
       </div>
       <h3>What no theme carries</h3>
@@ -150,7 +150,7 @@
           <p class="str-label">Tags</p>
           <pre id="gig-tags"></pre>
           <p class="str-label">As readers see it</p>
-          <str-post-form id="gig-view" mode="view" post-type="demo-gig"></str-post-form>
+          <str-post id="gig-view" mode="view" post-type="demo-gig"></str-post>
         </div>
       </div>
     </section>

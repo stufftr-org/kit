@@ -8,7 +8,7 @@ import './postElement';
 // The thread's page, loaded up front: a load still running when the file ends lands after teardown
 import '../addressView';
 import type { StrPostCard } from './postCard';
-import type { StrPostForm } from './postElement';
+import type { StrPost } from './postElement';
 import type { StrRender } from './renderElement';
 
 vi.mock('../signer', async (original) => ({
@@ -43,8 +43,8 @@ const comment = (pubkey: string, rating: number, at: number): SignedEvent => ({
 });
 
 /** A post shown in view mode, once its page has loaded and is drawn */
-async function shown(props: Partial<StrPostForm>) {
-  const el = document.createElement('str-post-form');
+async function shown(props: Partial<StrPost>) {
+  const el = document.createElement('str-post');
   Object.assign(el, { mode: 'view', ...props });
   document.body.append(el);
   const loaded = () => (el as unknown as { _page?: unknown })._page !== undefined;

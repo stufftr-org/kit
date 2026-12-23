@@ -120,10 +120,10 @@ A post type in the format:
 
 ## Integration
 
-Compose a post with your manifest in `StrPost` (`<str-post-form>` of `@stufftr/web`), by its address once published, or registered under its id:
+Compose a post with your manifest in `StrPost` (`<str-post>` of `@stufftr/web`), by its address once published, or registered under its id:
 
 ```html
-<str-post-form post-type="your-manifest-id"></str-post-form>
+<str-post post-type="your-manifest-id"></str-post>
 <script type="module">
   import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
   registerManifestAt(yourManifestJson.id, yourManifestJson);

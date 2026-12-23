@@ -42,7 +42,7 @@ class FakeRender extends HTMLElement {
   runtime = { state: () => ({ post: this.values }) };
 }
 customElements.define('str-render', FakeRender);
-customElements.define('str-post-form', class extends HTMLElement {});
+customElements.define('str-post', class extends HTMLElement {});
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -51,7 +51,7 @@ async function drawn(mode: string, values: Record<string, unknown>) {
   render.host = { mode };
   render.values = values;
   const root = render.attachShadow({ mode: 'open' });
-  const postElement = document.createElement('str-post-form') as PostAround;
+  const postElement = document.createElement('str-post') as PostAround;
   const slug = document.createElement('str-wiki-slug') as StrWikiSlug;
   postElement.append(slug);
   root.append(postElement);
