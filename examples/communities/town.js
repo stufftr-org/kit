@@ -23,6 +23,7 @@ const channel = (community, title, name) => ({
 });
 const general = channel('town', 'Town', 'general');
 const music = channel('town', 'Town', 'music');
+const fair = channel('town', 'Town', 'summer fair');
 const square = channel('village', 'Village', 'square');
 
 function townTransport() {
@@ -38,6 +39,7 @@ function townTransport() {
     };
     onConversation(general);
     onConversation(music);
+    onConversation(fair);
     add(general, ANN, { content: 'Welcome to the town!' });
     const lunch = add(general, ME, { content: 'Lunch at the market today?' });
     const yes = add(general, BEN, threadReply(lunch, { content: 'Yes! At noon?' }));
@@ -62,6 +64,9 @@ function townTransport() {
     const lost = add(general, ANN, { content: 'Has anyone seen a green umbrella?' });
     add(general, BEN, threadReply(lost, { content: 'There is one at the library' }));
     add(music, BEN, { content: 'Rehearsal on Friday, bring your instruments' });
+    // A moderator deleted this channel: what is on the device stays, until the user deletes it
+    add(fair, ANN, { content: 'Thank you all for coming!' });
+    onConversation({ ...fair, closed: 'deleted' });
     return {
       create: async () => ({ success: false, error: new Error('Not in this example') }),
       // What an invite link leads to, before joining

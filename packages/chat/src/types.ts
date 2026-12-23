@@ -65,10 +65,10 @@ export interface Conversation {
    */
   community?: { id: string; title?: string; picture?: string };
   /**
-   * The user was removed: nothing can be written, what is on the device stays readable. `undefined`
-   * (set, not left out: what is known stays) once they are back.
+   * The user was removed, or the channel was deleted: nothing can be written, what is on the
+   * device stays readable. `undefined` (set, not left out: what is known stays) once it's open again.
    */
-  closed?: 'removed' | undefined;
+  closed?: 'removed' | 'deleted' | undefined;
 }
 
 export type MessageState = 'sending' | 'sent' | 'failed';

@@ -19,8 +19,10 @@ export interface ChatMessages {
   authorBanned: string;
   show: string;
   noLongerIn: string;
+  channelDeleted: string;
   deleteHere: string;
   deleteHereConfirm: string;
+  deleteChannelConfirm: string;
   edited: string;
   sending: string;
   sent: string;
@@ -250,8 +252,10 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   authorBanned: 'Its author was banned',
   show: 'Show',
   noLongerIn: "You're no longer in this community",
+  channelDeleted: 'This channel was deleted',
   deleteHere: 'Delete from this device',
   deleteHereConfirm: 'Delete the whole community with its messages from this device?',
+  deleteChannelConfirm: 'Delete this channel with its messages from this device?',
   edited: 'edited',
   sending: 'Sending',
   sent: 'Sent',

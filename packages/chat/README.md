@@ -75,8 +75,8 @@ The transport says which with `onHidden`.
 
 A message its author deleted is really gone: the device keeps only that there was one, also when a copy of it comes again.
 
-A chat the user was removed from (`closed`) stays readable, and nothing can be written.
-"Delete from this device" in its menu (`chat.deleteClosed`) deletes it, with the other channels of its community.
+A community the user was removed from, and a deleted channel (`closed`: `removed`, `deleted`), stay readable, and nothing can be written.
+"Delete from this device" in the menu (`chat.deleteClosed`) deletes the channel; when the user was removed, with the other channels of its community.
 When the user leaves, the transport's `onLeft` deletes each conversation at once.
 
 ### Threads

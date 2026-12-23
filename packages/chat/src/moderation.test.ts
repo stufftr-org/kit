@@ -115,4 +115,16 @@ describe('a community', () => {
     await chat.deleteClosed(general.id);
     expect(await chat.list()).toEqual([]);
   });
+
+  it('a deleted channel stays readable, and is deleted from the device alone', async () => {
+    const { chat, channels, says, tell } = await town();
+    const { general, music } = channels;
+    says(ann, 'Hello');
+    for (const c of [general, music]) tell().onConversation({ ...c, closed: 'deleted' });
+    const sent = await chat.send(general.id, { content: 'Hi' });
+    expect(!sent.success && sent.error.message).toBe('This channel was deleted');
+    expect(chat.messages(general.id)).toHaveLength(1);
+    await chat.deleteClosed(general.id);
+    expect((await chat.list()).map((s) => s.conversation.id)).toEqual([music.id]);
+  });
 });
