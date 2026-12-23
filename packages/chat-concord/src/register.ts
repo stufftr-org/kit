@@ -17,9 +17,9 @@ addKeptData({
 });
 
 addChatTransport('concord', async () => {
-  const [{ concordTransport }, { indexedDbConcordStorage }] = await Promise.all([
+  const [{ concordTransport }, { browserPictures, indexedDbConcordStorage }] = await Promise.all([
     import('./transport'),
     import('./browser'),
   ]);
-  return concordTransport({ storage: indexedDbConcordStorage });
+  return concordTransport({ storage: indexedDbConcordStorage, pictures: browserPictures });
 });

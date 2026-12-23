@@ -12,7 +12,7 @@ import type { Attachment, ChatMessage, MessageDraft } from '../types';
  * Servers that take any file, also encrypted ones (many take only photos and videos): for users
  * without media servers of their own (kind 10063), and when theirs refuse the file
  */
-const ANY_FILE_SERVERS = [
+export const ANY_FILE_SERVERS = [
   'https://blossom.primal.net',
   'https://blossom.ditto.pub',
   'https://nostr.download',

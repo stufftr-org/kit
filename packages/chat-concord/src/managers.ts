@@ -86,6 +86,8 @@ export interface CommunityManager extends PeopleManager {
   /** Who joined with it stays. Also for someone who may not invite anymore: it is their own link */
   withdraw: (invite: string) => Promise<Result<void>>;
   edit: (community: string, change: { title?: string; about?: string }) => Promise<Result<void>>;
+  /** A new picture, or none. It is encrypted first */
+  setPicture: (community: string, picture: Blob | undefined) => Promise<Result<void>>;
   /** A channel all members can read; returns the conversation's id */
   addChannel: (community: string, title: string) => Promise<Result<string>>;
   /** Whether the user may remove what someone else wrote in the channel */
@@ -95,6 +97,11 @@ export interface CommunityManager extends PeopleManager {
     community: string,
     channel: string,
     message: { id: string; pubkey: string }
+  ) => Promise<Result<void>>;
+  editChannel: (
+    community: string,
+    channel: string,
+    change: { title?: string; about?: string }
   ) => Promise<Result<void>>;
   /** For everyone, and for good */
   deleteChannel: (community: string, channel: string) => Promise<Result<void>>;

@@ -21,6 +21,14 @@ export interface ConcordMessages {
   about: string;
   save: string;
   cancel: string;
+  /** The community's */
+  picture: string;
+  pictureHint: string;
+  choosePicture: string;
+  removePicture: string;
+  manageChannel: string;
+  editChannel: string;
+  topic: string;
   newChannel: string;
   channelName: string;
   /** Every member reads a new channel */
@@ -66,11 +74,19 @@ export const DEFAULT_CONCORD_MESSAGES: ConcordMessages = {
   withdraw: 'Withdraw',
   withdrawConfirm: 'Withdraw this link? Nobody can join with it anymore. Who already joined stays.',
   manage: 'Manage community',
-  edit: 'Edit name and description',
+  edit: 'Edit community',
   title: 'Name',
   about: 'Description',
   save: 'Save',
   cancel: 'Cancel',
+  picture: 'Picture',
+  pictureHint:
+    'Encrypted, then uploaded to your media servers. Everyone with an invite link can see it.',
+  choosePicture: 'Choose a picture',
+  removePicture: 'Remove picture',
+  manageChannel: 'Manage channel',
+  editChannel: 'Edit channel',
+  topic: 'Topic',
   newChannel: 'New channel',
   channelName: 'Channel name',
   channelHint: 'All members can read it and write in it.',

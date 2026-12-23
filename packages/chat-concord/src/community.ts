@@ -9,6 +9,7 @@ import type { KnownChannels } from './known';
 import { rightsOf } from './manage';
 import { fromConcord, toConcord } from './messages';
 import { type Removal, removedIn } from './moderation';
+import type { KnownPictures } from './pictures';
 import { type Stream, until } from './streams';
 
 /** The user's keys may still be on their way when the first message is written */
@@ -28,7 +29,7 @@ export const splitTarget = (target: string): { community: string; channel: strin
 };
 
 /** One conversation per channel the user can read, in the community's own order */
-export const conversationsOf = (community: ConcordCommunity): Conversation[] => {
+export const conversationsOf = (community: ConcordCommunity, picture?: string): Conversation[] => {
   const { metadata, members, channels, material, banlist } = community.state$.value;
   const readable = channels.filter(
     (c) => !c.private || material.channels.some((held) => held.id === c.channel_id)
@@ -44,10 +45,15 @@ export const conversationsOf = (community: ConcordCommunity): Conversation[] => 
       members: channel.private ? [] : [...members].sort(),
       title: channel.name,
       relays: metadata?.relays ?? [],
-      community: { id: community.communityId, ...(title ? { title } : {}) },
+      community: {
+        id: community.communityId,
+        ...(title ? { title } : {}),
+        ...(picture ? { picture } : {}),
+      },
       // `undefined` counts: the user may be back
       closed: banlist.has(community.pubkey) ? 'removed' : undefined,
-      ...(typeof channel.topic === 'string' && channel.topic ? { about: channel.topic } : {}),
+      // Also when it was taken away
+      about: (typeof channel.topic === 'string' && channel.topic) || undefined,
     };
   });
 };
@@ -61,7 +67,8 @@ export interface Followed {
 export function followCommunity(
   community: ConcordCommunity,
   context: TransportContext,
-  known: KnownChannels
+  known: KnownChannels,
+  pictures: KnownPictures
 ): Followed {
   const { pubkey, onConversation, onHidden, onMessage } = context;
   const readers = new Map<string, ChannelReader>();
@@ -106,9 +113,9 @@ export function followCommunity(
   };
 
   const states: Stream<CommunityState> = community.state$;
-  const following = states.subscribe((state) => {
+  const show = (state: CommunityState): void => {
     const { communityId } = community;
-    const conversations = conversationsOf(community).filter(
+    const conversations = conversationsOf(community, pictures.of(communityId)).filter(
       (c) => !known.isDeleted(communityId, c.id)
     );
     known.add(
@@ -133,7 +140,9 @@ export function followCommunity(
       reader.stop();
       readers.delete(id);
     }
-  });
+  };
+  const following = states.subscribe(show);
+  const stopPicture = pictures.follow(community, () => show(community.state$.value));
   // The community changed its keys without the user
   const removed = community.removed$.subscribe(() => {
     for (const id of known.remove(community.communityId)) onConversation({ id, closed: 'removed' });
@@ -153,6 +162,7 @@ export function followCommunity(
     },
     stop: () => {
       following.unsubscribe();
+      stopPicture();
       removed.unsubscribe();
       for (const reader of readers.values()) reader.stop();
     },

@@ -136,6 +136,20 @@ export function manageCommunities(options: ManagerOptions): CommunityManager {
           throw new Error('This message is too old to remove it here');
         await channel.deleteMessage(message.id);
       }),
+    setPicture: (community, picture) =>
+      attempt(async () => {
+        const admin = await adminFor(community, 'edit');
+        await (picture
+          ? admin.setCommunityImage('icon', picture)
+          : admin.removeCommunityImage('icon'));
+      }),
+    editChannel: (community, channel, { title, about }) =>
+      attempt(async () =>
+        (await adminFor(community, 'channels')).editChannel(channel, {
+          ...(title === undefined ? {} : { name: title }),
+          ...(about === undefined ? {} : { topic: about || null }),
+        })
+      ),
     deleteChannel: (community, channel) =>
       attempt(async () => (await adminFor(community, 'channels')).deleteChannel(channel)),
   };

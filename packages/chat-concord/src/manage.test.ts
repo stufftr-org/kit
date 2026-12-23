@@ -42,6 +42,20 @@ describe('running a community', () => {
     for (const stop of stops.splice(0)) stop();
   });
 
+  it('renames a channel, sets its topic and takes it away', async () => {
+    const { chat, manager } = await open(testAccount());
+    const { first, community } = await found(manager);
+    const channel = first.target.split(':')[1] ?? '';
+    const now = async () => {
+      const { title, about } = (await chat.list())[0]?.conversation ?? {};
+      return [title, about];
+    };
+    unwrap(await manager.editChannel(community, channel, { title: 'flour', about: 'Rye' }));
+    await vi.waitFor(async () => expect(await now()).toEqual(['flour', 'Rye']), WAIT);
+    unwrap(await manager.editChannel(community, channel, { about: '' }));
+    await vi.waitFor(async () => expect(await now()).toEqual(['flour', undefined]), WAIT);
+  });
+
   it('founds one with a channel, invites someone, and withdraws the link', async () => {
     const [owner, reader] = [testAccount(), testAccount()];
     const { chat, manager } = await open(owner);

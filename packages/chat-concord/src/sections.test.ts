@@ -17,6 +17,7 @@ import type { StrConcordPerson } from './web/person';
 import './web/invites';
 import './web/manage';
 import './web/bans';
+import './web/channel';
 import './web/person';
 
 const ME = 'a'.repeat(64);
@@ -57,6 +58,8 @@ const manager = (rights = { invite: true, edit: true, channels: true }) => {
       return ok(undefined);
     }),
     edit: vi.fn<CommunityManager['edit']>(async () => ok(undefined)),
+    setPicture: vi.fn<CommunityManager['setPicture']>(async () => ok(undefined)),
+    editChannel: vi.fn<CommunityManager['editChannel']>(async () => ok(undefined)),
     addChannel: vi.fn<CommunityManager['addChannel']>(async () => ok('concord:bakers:flour')),
     mayRemove: vi.fn(() => rights.channels),
     remove: vi.fn<CommunityManager['remove']>(async () => ok(undefined)),
@@ -110,7 +113,12 @@ describe("Concord's sections in the details", () => {
     rights.invite = true;
     expect(shown()).toEqual(['concord-invites']);
     rights.channels = true;
-    expect(shown()).toEqual(['concord-invites', 'concord-manage', 'concord-delete-channel']);
+    expect(shown()).toEqual([
+      'concord-invites',
+      'concord-manage',
+      'concord-channel',
+      'concord-delete-channel',
+    ]);
     const { conversation } = context;
     const other = { ...context, conversation: { ...conversation, transport: 'town' } };
     expect(shown(other)).toEqual([]);
@@ -158,10 +166,37 @@ describe("Concord's sections in the details", () => {
     expect(withdraw).toHaveBeenCalledWith('one');
   });
 
+  it("changes a channel's name, and takes its topic away", async () => {
+    const { editChannel } = manager();
+    const conversation = { ...context.conversation, title: 'general', about: 'Bread' };
+    const { root } = await show('str-concord-channel', { conversation });
+    press(root, 'Edit channel');
+    const form = (await find(root, 'form')) as HTMLFormElement;
+    (form.querySelector('[name=about]') as HTMLTextAreaElement).value = '';
+    form.dispatchEvent(new SubmitEvent('submit', { cancelable: true }));
+    await expect.poll(() => editChannel.mock.calls).toEqual([['bakers', 'general', { about: '' }]]);
+  });
+
+  it('takes the picture away', async () => {
+    const { edit, setPicture } = manager();
+    const community = { id: 'bakers', picture: 'data:image/webp;base64,AA' };
+    const { root } = await show('str-concord-manage', {
+      conversation: { ...context.conversation, community },
+    });
+    press(root, 'Edit community');
+    await find(root, 'form img');
+    press(root, 'Remove picture');
+    await expect.poll(() => root.querySelector('form img')).toBeNull();
+    const form = root.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new SubmitEvent('submit', { cancelable: true }));
+    await expect.poll(() => setPicture.mock.calls).toEqual([['bakers', undefined]]);
+    expect(edit).not.toHaveBeenCalled();
+  });
+
   it('changes only what the user changed', async () => {
     const { edit } = manager();
     const { root } = await show<StrConcordManage>('str-concord-manage');
-    press(root, 'Edit name and description');
+    press(root, 'Edit community');
     const form = (await find(root, 'form')) as HTMLFormElement;
     (form.querySelector('[name=title]') as HTMLInputElement).value = 'Millers';
     form.dispatchEvent(new SubmitEvent('submit', { cancelable: true }));

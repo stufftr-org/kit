@@ -10,9 +10,10 @@ and description, channels, roles and bans. Someone else's messages can be remove
 
 ```ts
 import { concordTransport } from '@stufftr/chat-concord';
-import { indexedDbConcordStorage } from '@stufftr/chat-concord/browser';
+import { browserPictures, indexedDbConcordStorage } from '@stufftr/chat-concord/browser';
 
-createChat({ signer, transports: [concordTransport({ storage: indexedDbConcordStorage })] });
+const concord = concordTransport({ storage: indexedDbConcordStorage, pictures: browserPictures });
+createChat({ signer, transports: [concord] });
 ```
 
 Or `import '@stufftr/chat-concord/register'` adds it to the page's chats (`accountChat`, the chat elements);
@@ -33,6 +34,9 @@ its code loads with the first chat, and "On this device" lists what it keeps (id
   channels go from this device too.
 - What a moderator removed, or a banned person wrote, stays on the device if it was read before, but
   hidden with the reason. Whether someone may remove a message is checked against the community's roles.
+- A community's picture is an encrypted file: it is downloaded once, and a small copy stays on the device,
+  encrypted like the memberships there. The chat's own list keeps it too. Without `pictures` none show.
+- A forum post shows its title above the text.
 - A user who was removed can still read what is on the device, and sees that they are no longer in it.
 - A deleted channel stays readable, and says that it was deleted.
 - Files are encrypted with a key of their own (AES-GCM), which travels in the message, as in other Concord
@@ -53,8 +57,8 @@ The part of a link after `#` opens the community's keys. It is in no conversatio
 ## Running a community
 
 "New chat" founds one. With `./register`, the chat's Details show more to those whose roles allow it: invite
-links to make, copy and withdraw, the name and description, new channels (community), "Delete channel"
-(channel), "Remove for everyone" and "Ban author" (someone else's message), and a person's roles, "Remove from
+links to make, copy and withdraw, the name, description and picture, new channels (community), the name and
+topic, "Delete channel" (channel), "Remove for everyone" and "Ban author" (someone else's message), and a person's roles, "Remove from
 community" and "Ban" (person). "Banned people" (community) lifts bans. Without it, `registerConcordSections(messages?)` from `@stufftr/chat-concord/sections` adds them, in
 other words if given. An open panel follows the user's roles.
 
@@ -68,7 +72,9 @@ const first = await manager.create('Bakers', 'Bread'); // its first channel, a c
 manager.rights(community); // { invite, edit, channels }: what the user may do, by their roles
 await manager.invite(community, 'Friends'); // a link; `invites` lists the user's own, `withdraw` ends one
 await manager.edit(community, { title: 'Millers' });
+await manager.setPicture(community, file); // a PNG, JPEG, WebP or GIF; `undefined` takes it away
 await manager.addChannel(community, 'flour'); // its conversation's id
+await manager.editChannel(community, channel, { title: 'rye', about: 'All about rye' });
 await manager.deleteChannel(community, channel); // for everyone, and for good
 
 manager.person(community, pubkey); // { isBanned, mayRemove, mayBan, roles }: what the user may do about them
@@ -112,10 +118,11 @@ names its address: `concordTransport({ inviteBase: 'https://chat.example.com' })
 ## Limits
 
 - After a while away, about the last 1000 events of a channel are read.
-- A community's picture isn't shown yet: it is an encrypted file.
-- The media servers a community names aren't used for uploads.
+- The preview of an invite link doesn't show the community's picture yet.
+- The media servers a community names are used for its picture, not for files in messages.
 - A file has no name: other Concord apps send none.
-- The title of a forum post isn't shown, only its text.
+- A forum looks like any other channel, and a new post can't have a title. Posts of old clients (kind 11) aren't
+  read.
 - If the user was removed while this device was off, and another device already took the community off their
   list, this one can't tell that from leaving, and deletes it.
 - The library ignores a relay in an invite link when its address is a name and an ending of more than

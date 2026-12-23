@@ -1,46 +1,60 @@
 /**
- * <str-concord-manage>: changes a community's name and description, and adds channels: each only
+ * <str-concord-manage>: changes a community's name, description and picture, and adds channels: each only
  * for who may. The chat's Details show it; `.context` comes from there.
  */
 
-import '@stufftr/ui/web/dialog';
+import '@stufftr/ui/web/drop-zone';
 import '@stufftr/ui/web/prompt-dialog';
 import { css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { type Named, nameForm, nameFormStyles } from './nameForm';
 import { ConcordSection } from './sectionElement';
 
 @customElement('str-concord-manage')
 export class StrConcordManage extends ConcordSection {
   static override styles = [
     ...ConcordSection.styles,
+    nameFormStyles,
     css`
-      form {
+      .picture {
         display: flex;
-        flex-direction: column;
+        align-items: center;
         gap: var(--str-space-3);
+      }
+      .picture str-drop-zone {
+        flex: 1;
       }
     `,
   ];
 
   /** What the open dialog is for; the name and description are those from when it opened */
-  @state() _open?: { title: string; about: string } | 'channel';
+  @state() _open?: Named | 'channel';
+  /** What saving does with the picture; `url` shows the chosen one */
+  @state() _picture?: { file: File; url: string } | 'none';
 
   _close(): void {
     this._open = undefined;
+    this._choose(undefined);
   }
 
-  async _edit(e: SubmitEvent, before: { title: string; about: string }): Promise<void> {
-    e.preventDefault();
-    const data = new FormData(e.target as HTMLFormElement);
-    const [title, about] = ['title', 'about'].map((name) => String(data.get(name) ?? '').trim());
+  _choose(picture: File | 'none' | undefined): void {
+    if (typeof this._picture === 'object') URL.revokeObjectURL(this._picture.url);
+    this._picture =
+      typeof picture === 'object' ? { file: picture, url: URL.createObjectURL(picture) } : picture;
+  }
+
+  async _edit(change: Partial<Named>): Promise<void> {
+    const picture = this._picture;
     this._close();
-    // Only what the user changed: someone else may have changed the rest meanwhile
-    const change = {
-      ...(title && title !== before.title ? { title } : {}),
-      ...(about !== before.about ? { about } : {}),
-    };
-    if (Object.keys(change).length === 0) return;
-    await this._change((manager, id) => manager.edit(id, change));
+    if (Object.keys(change).length > 0)
+      if (!(await this._change((manager, id) => manager.edit(id, change)))) return;
+    if (picture)
+      await this._change(async (manager, id) => {
+        if (picture === 'none') return manager.setPicture(id, undefined);
+        // Without where it was taken
+        const { withoutMetadata } = await import('@stufftr/plugin-media/browser');
+        return manager.setPicture(id, await withoutMetadata(picture.file));
+      });
   }
 
   async _addChannel(name: string): Promise<void> {
@@ -65,22 +79,49 @@ export class StrConcordManage extends ConcordSection {
         @str-submit=${(e: CustomEvent<{ value: string }>) => void this._addChannel(e.detail.value)}
         @str-cancel=${() => this._close()}
       ></str-prompt-dialog>`;
-    return html`<str-dialog open heading=${m.edit} @close=${() => this._close()}>
-      <form @submit=${(e: SubmitEvent) => void this._edit(e, open)}>
-        <label class="str-field">
-          <span class="str-label">${m.title}</span>
-          <input class="str-input" name="title" required .value=${open.title} />
-        </label>
-        <label class="str-field">
-          <span class="str-label">${m.about}</span>
-          <textarea class="str-input" name="about" rows="4" .value=${open.about}></textarea>
-        </label>
-        <div class="str-dialog-actions">
-          <button type="button" class="str-button" @click=${() => this._close()}>${m.cancel}</button>
-          <button type="submit" class="str-button str-filled">${m.save}</button>
-        </div>
-      </form>
-    </str-dialog>`;
+    return nameForm(
+      {
+        heading: m.edit,
+        aboutLabel: m.about,
+        before: open,
+        messages: m,
+        extra: this._pictureField(),
+      },
+      { save: (change) => void this._edit(change), close: () => this._close() }
+    );
+  }
+
+  _pictureField() {
+    const { _m: m, _picture: chosen } = this;
+    const url =
+      chosen === 'none'
+        ? undefined
+        : (chosen?.url ?? this.context?.conversation.community?.picture);
+    return html`<div class="str-field">
+      <span class="str-label">${m.picture}</span>
+      <div class="picture">
+        ${url ? html`<img class="str-avatar" src=${url} alt="" />` : nothing}
+        <str-drop-zone
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          label=${m.choosePicture}
+          hint=${m.pictureHint}
+          @files=${(e: CustomEvent<File[]>) => this._choose(e.detail[0])}
+        ></str-drop-zone>
+      </div>
+      ${
+        url
+          ? html`<div>
+              <button
+                type="button"
+                class="str-button str-small str-text"
+                @click=${() => this._choose('none')}
+              >
+                ${m.removePicture}
+              </button>
+            </div>`
+          : nothing
+      }
+    </div>`;
   }
 
   override render() {

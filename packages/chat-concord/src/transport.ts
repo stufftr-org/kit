@@ -27,6 +27,7 @@ import { knownChannels } from './known';
 import { manageCommunities, PUBLIC_INVITE_APP } from './manage';
 import { addManager } from './managers';
 import { CONCORD_TEXT_KIND } from './messages';
+import { knownPictures, type PictureTools, pictureOptions } from './pictures';
 import { type ConcordStorage, memoryStorage, sealedStorage } from './storage';
 import { type Stream, until } from './streams';
 
@@ -43,6 +44,8 @@ export interface ConcordOptions {
    * after `#` must stay in the browser. Default: a public Concord app
    */
   inviteBase?: string;
+  /** Shows and changes communities' pictures (`browserPictures`; default: they aren't shown) */
+  pictures?: PictureTools;
 }
 
 /** A joined community names its channels once its relays answered */
@@ -57,7 +60,10 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
     const kept = (options.storage ?? (() => memoryStorage()))(pubkey);
     const storage = sealedStorage(kept, signer, pubkey);
     const relays = options.relays ?? DEFAULT_RELAYS;
-    const known = await knownChannels(storage);
+    const [known, pictures] = await Promise.all([
+      knownChannels(storage),
+      knownPictures(storage, options.pictures),
+    ]);
     const client = new ConcordClient({
       signer,
       storage,
@@ -65,6 +71,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       autoUnlock: true,
       // The chat's inbox reads the gift wraps, so the signer isn't asked twice
       watchDirectInvites: false,
+      ...pictureOptions(options.pictures, (event) => signer.signEvent(event)),
     });
 
     /** By instance: a newer copy of the membership replaces a community's engine */
@@ -77,7 +84,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       );
       for (const community of running)
         if (!followed.has(community))
-          followed.set(community, followCommunity(community, context, known));
+          followed.set(community, followCommunity(community, context, known, pictures));
       for (const [community, { stop }] of followed) {
         if (running.has(community)) continue;
         stop();
@@ -89,7 +96,10 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
     const memberships = memberships$.subscribe(({ entries, tombstones }) => {
       const isLeft = (id: string): boolean =>
         tombstones.some((t) => t.community_id === id) && !isCommunityLive(entries, tombstones, id);
-      for (const id of known.left(isLeft)) context.onLeft(id);
+      for (const id of known.left(isLeft)) {
+        pictures.forget(splitTarget(id.slice('concord:'.length)).community);
+        context.onLeft(id);
+      }
     });
     /** The first channel in the community's own order */
     const firstChannel = async (community: ConcordCommunity): Promise<Conversation | undefined> => {
@@ -98,7 +108,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       // They come one by one: which is the first is known once all did
       const complete$: Stream<boolean> = community.authoritative$;
       await until(complete$, (isComplete) => isComplete, COMPLETE_MS);
-      return conversationsOf(community)[0];
+      return conversationsOf(community, pictures.of(community.communityId))[0];
     };
     const manager = manageCommunities({
       client,

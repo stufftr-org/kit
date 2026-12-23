@@ -39,7 +39,7 @@ const personOf = (context: PanelContext) => {
   return at && who ? at.manager.person(at.id, who) : undefined;
 };
 
-const channelOf = ({ conversation }: PanelContext): string =>
+export const channelOf = ({ conversation }: PanelContext): string =>
   conversation.target.split(':')[1] ?? '';
 
 const sections = (m: ConcordMessages): PanelSection[] => [
@@ -88,6 +88,14 @@ const sections = (m: ConcordMessages): PanelSection[] => [
     tagName: 'str-concord-person',
     load: () => import('./web/person'),
     isShown: (context) => !!personOf(context)?.mayBan,
+  } satisfies PanelView,
+  {
+    id: 'concord-channel',
+    label: m.manageChannel,
+    place: 'chat:conversation',
+    tagName: 'str-concord-channel',
+    load: () => import('./web/channel'),
+    isShown: (context) => !context.conversation.closed && may('channels')(context),
   } satisfies PanelView,
   {
     id: 'concord-delete-channel',
