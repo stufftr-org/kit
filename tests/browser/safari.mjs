@@ -57,7 +57,6 @@ try {
   }));
   const s = (path) => `/session/${session}${path}`;
   const run = (script, args = []) => call('POST', s('/execute/sync'), { script, args });
-  const runAsync = (script, args = []) => call('POST', s('/execute/async'), { script, args });
   const shot = async (name) =>
     writeFileSync(
       join(out, `${name}.png`),
