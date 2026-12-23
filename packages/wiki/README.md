@@ -375,7 +375,7 @@ Composing or editing a page is `StrPost` with the entity's post type: `<str-post
 | `StrWikiHeader` | `<str-wiki-header>` | Title, contributors, plugins' `event-header` controls, the `<str-post-menu>` (`hideMenu`) |
 | `StrWikiInfobox` | `<str-wiki-infobox>` | A box around its children, beside the article on wide screens |
 | `StrWikiLinks` | `<str-wiki-links>` | External links (`i`, `r`, the post type's links) and `source` attributions |
-| `StrWikiVersions` | `<str-wiki-versions>` | Every author's version; all the shown one's data (other infobox rows, tags, source); while editing, "Edit from this version" sets the `StrPost`'s `event` to that version |
+| `StrWikiVersions` | `<str-wiki-versions>` | Every author's version; all the shown one's data (other infobox rows, tags, source); while editing, "Edit from this version" sets the `StrPost`'s `event` to that version and clears the `values` the app gave, so the form shows that version |
 | `StrWikiSlug` | `<str-wiki-slug>` | While composing: whether the page's d-tag is free; when taken, a distinguishing detail (suggestions from the fields) that sets the `StrPost`'s `dTag` to the qualified d-tag and its `eventTitle` to the title with the detail in its name part (`entityTitleFor`), at once when the values change, and clears both while there's no name. Publishing asks the same again: the wiki's kind publisher refuses a new page whose d-tag is taken (`wikiPageCheck(messages?)`, `DEFAULT_WIKI_CHECK_MESSAGES`; Q23 on #698); text in `DEFAULT_WIKI_SLUG_MESSAGES` (`messages`) |
 
 The slug reads the values of the `<str-render>` drawing it and checks with `checkEntitySlug` (main entry), taking `relays`.

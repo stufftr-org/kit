@@ -121,6 +121,32 @@ describe("<str-field-frame> a plugin's check (#560)", () => {
     expect(await error()).toBe('Rating is required');
   });
 
+  it('starts untouched again when its post restarts (published, a draft opened; review 6471350205)', async () => {
+    const { restartPost } = await import('./postOutbox');
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.field = {
+      id: 'venue',
+      type: 'string',
+      uiPlugin: 'text',
+      required: true,
+      metadata: { label: 'Venue' },
+      mapTo: [],
+    };
+    frame.value = null;
+    const post = Object.assign(document.createElement('div'), { _frames: () => [frame] });
+    document.body.append(post, frame);
+    frame._changed('x');
+    frame._changed(null);
+    await frame.updateComplete;
+    expect(frame.shadowRoot?.querySelector('[part=error]')?.textContent).toBe('Venue is required');
+    restartPost(post);
+    await frame.updateComplete;
+    expect(frame._touched).toBe(false);
+    expect(frame.shadowRoot?.querySelector('[part=error]')).toBeNull();
+    post.remove();
+    frame.remove();
+  });
+
   it("forgets another field's issues, and a check still on its way for it (#705)", async () => {
     let answer: (found: { errors: string[]; warnings: string[] }) => void = () => {};
     registerField({

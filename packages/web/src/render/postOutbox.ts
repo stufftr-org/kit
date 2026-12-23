@@ -65,6 +65,9 @@ export function publishedFromDraft(post: OutboxPost): void {
 /** Starts the post again with these values (AI fill sets them, an opened draft too) */
 export function restartPost(post: Element, values: Record<string, unknown> = {}): void {
   drawingRender(post)?.runtime?.set('/post', { ...values });
+  // A new post: nothing in it touched yet, so no "… is required" on what was just cleared
+  const frames = (post as { _frames?: () => { _restart?: () => void }[] })._frames?.() ?? [];
+  for (const frame of frames) frame._restart?.();
 }
 
 /**

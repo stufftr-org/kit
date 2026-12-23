@@ -44,7 +44,8 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 | `templateTitle(post, values)`, `templateDTag(post, values)`, `withTemplateTitle(bundle, values, given?)` (`given`: a title instead of the template's, `PublishRequest.eventTitle`) | The post's `titleTemplate` and `dTagTemplate` filled (Q20 on #698): its events' `title` tag, and the `d` tag as a NIP-54 d-tag; `publishPost` uses them |
 | `postValues(state)` | A post scope's values (`/post`), unset fields (`null`) left out |
 | `valuesFromEvents(post, events)` | The values read back from the events published with them, for edit mode (`null` where an event has none) |
-| `viewValuesFromEvent(post, event)` | The same for a card: without the tag values its text already shows (a photo or link written in it, a hashtag), so they aren't drawn twice |
+| `viewValuesFromEvent(post, event)` | The same for a card: of the event `withoutShownTags` |
+| `withoutShownTags(post, event)` | The event without the tag values its text already shows (a photo or link written in it, a hashtag), so a card doesn't draw them twice; only when the post type shows the `content` as text (a field mapped to it without a JSON `path`) |
 | `standardsWarnings(post, values, format?)` | What the values would publish that the NIPs don't define (`eventStandardsIssues` of `@stufftr/manifest/standardsCheck`): the composer's warnings; none while the values don't pass their checks |
 
 ## A composer's form

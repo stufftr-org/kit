@@ -95,6 +95,38 @@ describe('a post’s card (#691, round 7)', () => {
     // Editing keeps them all: they're published again
     expect(valuesFromEvents(review, [event] as never).photos).toEqual([photo, other]);
   });
+
+  it('keeps every tag when the post type doesn’t show the content as text (review 6471350205)', () => {
+    const json = {
+      id: 'json-review',
+      version: '1',
+      fields: [
+        {
+          id: 'note',
+          type: 'string',
+          label: 'Note',
+          mapTo: [{ kind: 30078, target: 'content', path: 'note' }],
+        },
+        {
+          id: 'photos',
+          type: 'string[]',
+          label: 'Photos',
+          mapTo: [{ kind: 30078, target: 'tag', tagName: 'r' }],
+        },
+      ],
+    } as unknown as NostrPostManifest;
+    const photo = 'https://blossom.example/a.jpg';
+    const event = {
+      kind: 30078,
+      content: JSON.stringify({ note: `see ${photo}` }),
+      tags: [['r', photo]],
+      created_at: 1,
+      pubkey: 'a',
+      id: '1',
+      sig: '',
+    };
+    expect(viewValuesFromEvent(json, event as never).photos).toEqual([photo]);
+  });
 });
 
 describe('the post’s output', () => {

@@ -52,3 +52,36 @@ describe('a post shown by its address (#698)', () => {
     expect(postTypeFor({ kind: 1, tags: [['a', address]] })).toBe(address);
   });
 });
+
+describe('a card’s values (review 6471350205, #691 round 7)', () => {
+  it('doesn’t draw a photo again that the text already shows', () => {
+    const typed = {
+      id: 'note-with-photos',
+      version: '1',
+      fields: [
+        { id: 'text', type: 'string', label: 'Text', mapTo: [{ kind: 1, target: 'content' }] },
+        {
+          id: 'photos',
+          type: 'string[]',
+          label: 'Photos',
+          mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
+        },
+      ],
+    } as unknown as NostrPostManifest;
+    const photo = 'https://image.example/a.jpg';
+    const other = 'https://image.example/b.jpg';
+    const note: SignedEvent = {
+      id: 'f'.repeat(64),
+      pubkey: pk,
+      sig: 's',
+      kind: 1,
+      created_at: 1,
+      content: `Small bar ${photo}`,
+      tags: [
+        ['r', photo],
+        ['r', other],
+      ],
+    };
+    expect(postView([note], typed)?.values.photos).toEqual([other]);
+  });
+});

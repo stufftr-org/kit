@@ -23,10 +23,12 @@ import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { valuesFromEvents, viewValuesFromEvent } from '@stufftr/posts';
+import { readerForKind } from '@stufftr/plugins/kindReaders';
+import { hostEventOf, valuesFromEvents, viewValuesFromEvent } from '@stufftr/posts';
 import type { RenderMode } from '@stufftr/render/components';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import type { PostPage } from '@stufftr/render/postPage';
+import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -298,7 +300,8 @@ export class StrPostForm extends StrElement {
       for (const frame of this._frames()) frame.requestUpdate();
     }
     const inner = this.shadowRoot?.querySelector('str-render')?.shadowRoot;
-    if (changed.has('publishNote'))
+    // Posts drawn inside read its settings (`postsAround`)
+    if (['publishNote', 'schedule', 'drafts', 'uploadLater'].some((name) => changed.has(name)))
       for (const post of inner?.querySelectorAll<StrPostForm>('str-post-form') ?? [])
         post.requestUpdate();
   }
@@ -327,9 +330,14 @@ export class StrPostForm extends StrElement {
     }
     if (changed.has('postType') || changed.has('event') || changed.has('mode'))
       void this._loadType();
-    if (['values', 'event', '_type'].some((name) => changed.has(name))) {
+    if (['values', 'event', '_type', 'mode'].some((name) => changed.has(name))) {
       const values = this._typeValues;
       this._typeState = values ? { post: values } : undefined;
+    }
+    // Its versions are the page (`/host/event`), also while editing one (review 6471350205)
+    if (['event', 'events', 'mode'].some((name) => changed.has(name))) {
+      const event = this.event ? hostEventOf(this.events ?? [this.event]) : undefined;
+      this._typeHost = { mode: this.mode, ...(event ? { event } : {}) };
     }
   }
 
@@ -366,13 +374,15 @@ export class StrPostForm extends StrElement {
   }
 
   /**
-   * The values the post type is drawn with: given, else the event's (in view mode without what
-   * its text already shows)
+   * The values the post type is drawn with: given, else the event's: its kind's reader's (a wiki
+   * page's infobox), else read with the post type (in view mode without what its text shows)
    */
   get _typeValues(): Record<string, unknown> | undefined {
     if (this.values) return this.values;
     const post = this._type?.post;
     if (!this.event || !post) return undefined;
+    const read = readerForKind(this.event.kind)?.values?.(this.event, post);
+    if (read) return read;
     return this.mode === 'view'
       ? viewValuesFromEvent(post, this.event)
       : valuesFromEvents(post, [this.event]);
@@ -383,6 +393,8 @@ export class StrPostForm extends StrElement {
    * is written into the post's scope, over what the author typed)
    */
   _typeState?: { post: Record<string, unknown> };
+  /** Its `<str-render>`'s host: the mode, and the event's versions as the page */
+  _typeHost: HostState = {};
 
   /** Loads the post (unless given) and its post type, then its view */
   async _loadPage(): Promise<void> {
@@ -462,7 +474,7 @@ export class StrPostForm extends StrElement {
       .spec=${this._type.spec}
       .post=${this._type.post}
       .output=${this._type.output}
-      .host=${{ mode: this.mode }}
+      .host=${this._typeHost}
       .manifestRelays=${this.manifestRelays}
       .state=${this._typeState}
     ></str-render>`;

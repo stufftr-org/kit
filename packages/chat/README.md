@@ -115,6 +115,9 @@ await space.start(); // an admin (any member in a NIP-17 group) makes the first 
 Composers then offer the space as a destination, and pages run in it (`<str-dashboard>`'s `host: { space: { id: space.keys.spaceId(), name: 'Our group' } }`) keep their `community` values there, for its members ([keepers](../local/README.md#private-spaces)).
 Keys travel in the group's own messages (`groupKeys`).
 When someone leaves, an admin's app makes new ones and moves the posts.
+Only keys an admin shared (any member, in a group without admins) are written with and handed out again: what someone else posts as keys can't become an admin's.
+What an admin who left shared stays readable for those who have it, but isn't handed out again: members who join later can't read those generations.
+Generation numbers others posted may move the next one's up, by at most 100.
 
 A NIP-17 group has no admins and no group key ([#720](https://github.com/stufftr-org/kit/issues/720)): any member makes a random secret (not one derived from the members' npubs, which are public) and may change it.
 If two members change it at once, they make the same generation; every member writes with the one made first, so they end with the same key.

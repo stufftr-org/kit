@@ -11,7 +11,13 @@ import { kindPostType } from '@stufftr/manifest/kindPostTypes';
 import { manifestATagOf, manifestLabelOf } from '@stufftr/manifest/nip78';
 import { withPartOf } from '@stufftr/manifest/postTypeRef';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { extractPrefillFromEvent, hostEventOf, isAddress, targetFilters } from '@stufftr/posts';
+import {
+  extractPrefillFromEvent,
+  hostEventOf,
+  isAddress,
+  targetFilters,
+  withoutShownTags,
+} from '@stufftr/posts';
 import { DEFAULT_RELAYS, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import type { HostState } from './runtime';
 
@@ -42,7 +48,8 @@ export const postTypeFor = (event: Pick<SignedEvent, 'tags' | 'kind'>): string =
   postTypeRefOf(event) ?? kindPostType(event.kind).id;
 
 /**
- * A post's view from its versions: the shown one (default the newest) read with its post type,
+ * A post's view from its versions: the shown one (default the newest) read with its post type
+ * (`withoutShownTags`: what its text shows isn't drawn twice),
  * unless its values are given (a domain reading its own kind, e.g. a wiki page's table), and the
  * page from them all; undefined without a version
  */
@@ -56,7 +63,9 @@ export function postView(
 ): PostView | undefined {
   if (!shown) return undefined;
   const all = events.includes(shown) ? events : [...events, shown];
-  return { values: values ?? extractPrefillFromEvent(shown, post), event: hostEventOf(all) };
+  // What its text shows isn't drawn again from its tags (#691, round 7)
+  const read = values ?? extractPrefillFromEvent(withoutShownTags(post, shown), post);
+  return { values: read, event: hostEventOf(all) };
 }
 
 /** The versions of the post at an address, from relays (every relay's answer) */

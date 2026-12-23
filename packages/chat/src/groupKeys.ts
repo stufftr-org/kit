@@ -116,11 +116,16 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
   const shares = () => allShares().filter((s) => trusted().includes(s.message.pubkey));
   const topOf = (secrets: KeyRing) => Math.max(0, ...secrets.map((s) => s.generation));
   /**
-   * Only an admin's key is written with: anyone else could hand out one of their own. What others
-   * shared (an admin who left) opens older generations.
+   * What is handed out (review 6471350205): only what an admin shared (every member, without
+   * admins). A member's own secrets are never signed again as an admin's
+   */
+  const sharedRing = (): KeyRing => mergeRings(...shares().map((s) => s.secrets));
+  /**
+   * What this member reads with. Only an admin's key is written with: anyone else could hand out
+   * one of their own. What others shared (an admin who left) opens older generations, here only
    */
   const ring = (): KeyRing => {
-    const fromTrusted = mergeRings(...shares().map((s) => s.secrets));
+    const fromTrusted = sharedRing();
     const others = allShares().flatMap((s) => s.secrets);
     return mergeRings(
       fromTrusted,
@@ -163,23 +168,26 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     return ok(toHex(await deriveKey(Uint8Array.from(exported.data), `space/${id}`)));
   };
 
-  /** The ring and a new generation after it, as `to` gets them */
+  /**
+   * What is shared and a new generation after it, as `to` gets them. Others' generation numbers
+   * may push the new one's, but no number someone made up to block the next ones (`MAX_AHEAD`),
+   * and their secrets aren't shared
+   */
   const nextRing = async (): Promise<Result<{ ring: KeyRing; made: GenerationSecret }>> => {
     const top = topOf(ring());
-    // Also what an admin who left made, but no number someone made up to block the next ones
-    const known = allShares()
+    const numbers = allShares()
       .flatMap((s) => s.secrets)
       .filter((s) => s.generation <= top + MAX_AHEAD);
     const id = toHex(crypto.getRandomValues(new Uint8Array(16)));
     const secret = await newSecret(id);
     if (!secret.success) return secret;
     const made: GenerationSecret = {
-      generation: topOf(known) + 1,
+      generation: topOf(numbers) + 1,
       secret: secret.data,
       createdAt: Math.floor(Date.now() / 1000),
       id,
     };
-    return ok({ ring: mergeRings(known, [made]), made });
+    return ok({ ring: mergeRings(sharedRing(), [made]), made });
   };
 
   /**
@@ -227,7 +235,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     }
     // Who was added later can read the shared history
     if (last.history && here.some((m) => !last.members.includes(m))) {
-      await share(ring());
+      await share(sharedRing());
       return;
     }
     const isAsked = messages().some(
@@ -239,7 +247,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     );
     if (!isAsked || !answers) return;
     for (const m of messages()) answered.add(m.id);
-    await share(ring());
+    await share(sharedRing());
   };
   // One after another: each step reads what the one before sent
   let working: Promise<void> = Promise.resolve();
@@ -277,7 +285,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
         const made = await rotate();
         if (!made.success) return made;
       }
-      return share(ring(), on ? Math.floor(Date.now() / 1000) : 0);
+      return share(sharedRing(), on ? Math.floor(Date.now() / 1000) : 0);
     },
     subscribe: (listener) => {
       listeners.add(listener);

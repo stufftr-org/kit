@@ -43,15 +43,20 @@ export function valuesFromEvents(
   return Object.fromEntries(post.fields.map((field) => [field.id, values[field.id] ?? null]));
 }
 
+type ReadEvent = Parameters<typeof extractPrefillFromEvent>[0];
+
 /**
- * The values a post's card shows: `valuesFromEvents` without the tag values its text already
- * shows (a photo or link written in it, a hashtag), so they aren't drawn twice (#691, round 7)
+ * An event as its card shows it: without the tag values its text already shows (a photo or link
+ * written in it, a hashtag), so they aren't drawn twice (#691, round 7). Only when the post type
+ * shows the event's `content` as text (a field mapped to it without a JSON `path`): a JSON
+ * content that happens to hold a URL keeps its tags
  */
-export function viewValuesFromEvent(
-  post: NostrPostManifest,
-  event: Parameters<typeof extractPrefillFromEvent>[0]
-): Record<string, unknown> {
+export function withoutShownTags<E extends ReadEvent>(post: NostrPostManifest, event: E): E {
   const fields = getFieldsByKind(post, event.kind, [event.kind]);
+  const asText = fields.some((field) =>
+    field.mapTo.some((t) => t.kind === event.kind && t.target === 'content' && !t.path)
+  );
+  if (!asText) return event;
   const tagNames = new Set(
     fields.flatMap((field) =>
       field.mapTo.flatMap((t) => (t.kind === event.kind && t.target === 'tag' ? [t.tagName] : []))
@@ -61,7 +66,15 @@ export function viewValuesFromEvent(
   const tags = event.tags.filter(
     ([name, value]) => !(name && value && tagNames.has(name) && isShownInNote(tokens, value))
   );
-  return valuesFromEvents(post, [{ ...event, tags }]);
+  return tags.length === event.tags.length ? event : { ...event, tags };
+}
+
+/** The values a post's card shows: `valuesFromEvents` of the event `withoutShownTags` */
+export function viewValuesFromEvent(
+  post: NostrPostManifest,
+  event: ReadEvent
+): Record<string, unknown> {
+  return valuesFromEvents(post, [withoutShownTags(post, event)]);
 }
 
 /** What publishing a post needs */

@@ -317,6 +317,38 @@ describe('<str-post-form> with an address: an entity page (#698)', () => {
     unregister();
   });
 
+  it('editing a version: the page is /host/event; its kind’s reader gives the values (review 6471350205)', async () => {
+    const { registerKindReader } = await import('@stufftr/plugins/kindReaders');
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const unread = registerKindReader({
+      id: 'test-reader',
+      kinds: [30078],
+      values: (event) => ({ rating: JSON.parse(event.content).rating + 100 }),
+    });
+    const el = document.createElement('str-post-form');
+    Object.assign(el, { mode: 'edit', postType: 'venue-review-page', event: version(2, 5) });
+    document.body.append(el);
+    const drawn = () => el.shadowRoot?.querySelector('str-render') as StrRender | null;
+    for (let i = 0; i < 50 && !drawn(); i++) await settle();
+    await el.updateComplete;
+    expect(drawn()?.host).toMatchObject({
+      mode: 'edit',
+      event: { address: `30078:${pk}:review-1`, id: version(2, 5).id },
+    });
+    expect(drawn()?.state).toEqual({ post: { rating: 105 } });
+    // Another version picked: its values, once the app's are cleared
+    Object.assign(el, { values: { rating: 1 } });
+    await el.updateComplete;
+    expect(drawn()?.state).toEqual({ post: { rating: 1 } });
+    Object.assign(el, { values: undefined, event: version(3, 4) });
+    await el.updateComplete;
+    expect(drawn()?.state).toEqual({ post: { rating: 104 } });
+    expect(drawn()?.host?.event?.id).toBe(version(3, 4).id);
+    el.remove();
+    unread();
+    unregister();
+  });
+
   it('says so when the post is not found', async () => {
     const el = await page({ events: [] });
     expect(el.shadowRoot?.querySelector('[part="error"]')?.textContent).toContain(

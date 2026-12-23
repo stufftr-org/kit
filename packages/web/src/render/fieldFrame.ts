@@ -115,6 +115,14 @@ export class StrFieldFrame extends StrElement {
    */
   @state() _touched = false;
 
+  /** Its post started again (published, a draft opened or deleted, filled): untouched, unchecked */
+  _restart(): void {
+    this._checking++;
+    this._checked = { errors: [], warnings: [] };
+    this._inputErrors = [];
+    this._touched = false;
+  }
+
   constructor() {
     super();
     // A plugin's input changed it: touched, unless it only said the value it has (drawn first)
