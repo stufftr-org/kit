@@ -140,6 +140,28 @@ describe('concordTransport', () => {
     await vi.waitFor(() => expect(shown()[1]).toMatchObject({ deleted: true, text: '' }), WAIT);
   }, 40_000);
 
+  it('asks the signer of someone without a community for nothing', async () => {
+    const reader = testAccount();
+    const asks: string[] = [];
+    const { nip44 } = reader.signer;
+    const signer = {
+      ...reader.signer,
+      nip44: {
+        encrypt: async (to: string, text: string) => {
+          asks.push('encrypt');
+          return nip44.encrypt(to, text);
+        },
+        decrypt: async (from: string, text: string) => {
+          asks.push('decrypt');
+          return nip44.decrypt(from, text);
+        },
+      },
+    };
+    stopping(await openChat({ ...reader, signer }), (c) => c.stop());
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect([asks, reader.signed]).toEqual([[], []]);
+  }, 40_000);
+
   it('leaves the whole community', async () => {
     const [owner, reader] = [testAccount(), testAccount()];
     const { made, id } = await community(owner, reader);
@@ -153,6 +175,8 @@ describe('concordTransport', () => {
   it('shows where an invite link leads without joining, and joins by opening it', async () => {
     const [owner, reader] = [testAccount(), testAccount()];
     const { made, url, id } = await community(owner, reader, false);
+    // The first in the community's own order opens, whichever arrives first
+    for (const name of ['wheat', 'rye', 'spelt', 'oats']) await made.admin.createChannel(name);
     const chat = stopping(await openChat(reader), (c) => c.stop());
     const seen = await chat.preview('concord', url);
     expect(seen.success && seen.data).toMatchObject({ title: 'Bakers', about: 'Bread' });
@@ -281,6 +305,27 @@ describe('concordTransport', () => {
     await made.admin.unban(rude.pubkey);
     await vi.waitFor(() => expect(shown()[1]).toMatchObject({ text: 'Spam' }), WAIT);
   }, 60_000);
+
+  it('keeps what a moderator removed hidden after a reload', async () => {
+    const [owner, reader] = [testAccount(), testAccount()];
+    const { general, id } = await community(owner, reader);
+    const [storage, store] = [memoryStorage(), memoryChatStore()];
+    const chat = await openChat(reader, storage, store);
+    await vi.waitFor(() => expect(chat.conversation(id)).toBeDefined(), WAIT);
+    const sent = await chat.send(id, { content: 'Rude' });
+    if (!sent.success) throw sent.error;
+    await general.sendMessage({ text: 'Fine' });
+    await vi.waitFor(() => general.deleteMessage(sent.data.id), WAIT);
+    const shown = (c: typeof chat) => timeline(c.messages(id), reader.pubkey);
+    const hidden = [{ hidden: 'moderator' }, { text: 'Fine' }];
+    await vi.waitFor(() => expect(shown(chat)).toMatchObject(hidden), WAIT);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    chat.stop();
+    const again = stopping(await openChat(reader, storage, store), (c) => c.stop());
+    // Once the relay has sent everything again
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(shown(again)).toMatchObject(hidden);
+  }, 40_000);
 
   it('goes from the list when the user left in another app, while this one was closed', async () => {
     const [owner, reader] = [testAccount(), testAccount()];

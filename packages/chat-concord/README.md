@@ -55,7 +55,7 @@ The part of a link after `#` opens the community's keys. It is in no conversatio
   library publishes it when they join or leave.
 - The device keeps a copy, so the communities open without waiting for relays. Every value in it is
   encrypted with a random key, which is kept encrypted to the user (NIP-44): the signer opens it once per
-  page load.
+  page load. Someone without a community isn't asked.
 - What the library reads from relays stays in memory and is read again after a reload. The messages
   themselves are kept by `@stufftr/chat`, as for every transport.
 

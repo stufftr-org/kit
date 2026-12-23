@@ -34,6 +34,8 @@ export interface ConcordOptions {
 
 /** A joined community names its channels once its relays answered */
 const CHANNELS_MS = 15_000;
+/** …and all of them soon after; a slow relay shouldn't keep the user waiting */
+const COMPLETE_MS = 5_000;
 const NOT_JOINED = "You haven't joined this community";
 
 export function concordTransport(options: ConcordOptions = {}): ChatTransport {
@@ -95,6 +97,9 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
         const community = await client.joinByLink(link);
         const states$: Stream<unknown> = community.state$;
         await until(states$, () => conversationsOf(community).length > 0, CHANNELS_MS);
+        // They come one by one: which is the first is known once all did
+        const complete$: Stream<boolean> = community.authoritative$;
+        await until(complete$, (isComplete) => isComplete, COMPLETE_MS);
         const [first] = conversationsOf(community);
         return first ? ok(first) : fail('Joined. Its channels will show once its relays answer.');
       } catch (error) {

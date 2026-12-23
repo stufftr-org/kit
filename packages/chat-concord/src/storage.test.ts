@@ -6,7 +6,7 @@ describe('sealedStorage', () => {
   it('keeps no value readable, and opens them with the same signer', async () => {
     const { signer, pubkey } = testAccount();
     const inner = memoryStorage();
-    const secret = 'community_root 🔑';
+    const secret = JSON.stringify(['community_root 🔑']);
     await sealedStorage(inner, signer, pubkey).setItem('concord:list', secret);
     expect(await inner.getItem('concord:list')).toMatch(/^[0-9a-f]+$/);
     expect(await sealedStorage(inner, signer, pubkey).getItem('concord:list')).toBe(secret);
@@ -24,8 +24,29 @@ describe('sealedStorage', () => {
       return signer.nip44.encrypt(to, text);
     };
     const storage = sealedStorage(memoryStorage(), { nip44: { ...signer.nip44, encrypt } }, pubkey);
-    await expect(storage.setItem('a', '1')).rejects.toThrow('no');
-    await Promise.all([storage.setItem('a', '1'), storage.setItem('b', '2')]);
+    await expect(storage.setItem('a', '[1]')).rejects.toThrow('no');
+    await Promise.all([storage.setItem('a', '[1]'), storage.setItem('b', '[2]')]);
     expect(asked).toBe(2);
+  });
+
+  it("doesn't ask the signer until there is something to keep", async () => {
+    const { signer, pubkey } = testAccount();
+    let asked = 0;
+    const encrypt = (to: string, text: string) => {
+      asked += 1;
+      return signer.nip44.encrypt(to, text);
+    };
+    const inner = memoryStorage();
+    const storage = sealedStorage(inner, { nip44: { ...signer.nip44, encrypt } }, pubkey);
+    const empty = JSON.stringify({ entries: [], tombstones: [] });
+    await storage.setItem('list', empty);
+    expect(await storage.getItem('list')).toBe(empty);
+    expect([asked, await inner.getItem('list')]).toEqual([0, null]);
+    await storage.setItem('keys', JSON.stringify({ entries: ['a'] }));
+    expect(asked).toBe(1);
+    // What waited is kept too, encrypted
+    const again = sealedStorage(inner, signer, pubkey);
+    expect(await again.getItem('list')).toBe(empty);
+    expect(await inner.getItem('list')).toMatch(/^[0-9a-f]+$/);
   });
 });

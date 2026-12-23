@@ -2,6 +2,7 @@
 
 import type { CommunityState } from '@applesauce/concord';
 import type { ConcordCommunity } from '@applesauce/concord/client';
+import { compareChannelOrder } from '@applesauce/concord/helpers';
 import type { Conversation, Rumor, TransportContext } from '@stufftr/chat';
 import { type ChannelReader, readChannel } from './channel';
 import type { KnownChannels } from './known';
@@ -22,14 +23,14 @@ export const splitTarget = (target: string): { community: string; channel: strin
   return { community, channel };
 };
 
-/** One conversation per channel the user can read */
+/** One conversation per channel the user can read, in the community's own order */
 export const conversationsOf = (community: ConcordCommunity): Conversation[] => {
   const { metadata, members, channels, material, banlist } = community.state$.value;
   const readable = channels.filter(
     (c) => !c.private || material.channels.some((held) => held.id === c.channel_id)
   );
   const title = metadata?.name || material.name;
-  return readable.map((channel) => {
+  return readable.sort(compareChannelOrder).map((channel) => {
     const target = targetOf(community.communityId, channel.channel_id);
     return {
       id: idOf(target),

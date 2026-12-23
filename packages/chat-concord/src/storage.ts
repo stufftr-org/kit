@@ -51,7 +51,20 @@ const importKey = (raw: Uint8Array): Promise<CryptoKey> =>
     'decrypt',
   ]);
 
-/** `inner` with every value encrypted; the signer is asked once, when the first value is needed */
+/** Whether every list in the value is empty: the client writes such ones without any community */
+const holdsNothing = (value: string): boolean => {
+  const lists: unknown[] = [];
+  JSON.parse(value, (_key, part: unknown) => {
+    if (Array.isArray(part)) lists.push(...part);
+    return part;
+  });
+  return lists.length === 0;
+};
+
+/**
+ * `inner` with every value encrypted; the signer is asked once, when the first value is needed. A
+ * user without a community is never asked: until there is something to keep, values stay in memory.
+ */
 export function sealedStorage(
   inner: ConcordStorage,
   signer: Pick<ChatSigner, 'nip44'>,
@@ -72,8 +85,17 @@ export function sealedStorage(
     });
     return opened;
   };
+  const held = new Map<string, string>();
+  const seal = async (name: string, value: string): Promise<void> => {
+    const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+    const data = new TextEncoder().encode(value);
+    const sealed = await crypto.subtle.encrypt({ name: AES, iv }, await key(), data);
+    await inner.setItem(name, toHex(iv) + toHex(new Uint8Array(sealed)));
+  };
   return {
     getItem: async (name) => {
+      const waiting = held.get(name);
+      if (waiting !== undefined) return waiting;
       const kept = await inner.getItem(name);
       if (kept === null) return null;
       const bytes = fromHex(kept);
@@ -86,13 +108,23 @@ export function sealedStorage(
       return new TextDecoder().decode(plain);
     },
     setItem: async (name, value) => {
-      const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-      const data = new TextEncoder().encode(value);
-      const sealed = await crypto.subtle.encrypt({ name: AES, iv }, await key(), data);
-      await inner.setItem(name, toHex(iv) + toHex(new Uint8Array(sealed)));
+      if (!opened && holdsNothing(value) && (await inner.getItem(KEY)) === null) {
+        held.set(name, value);
+        return;
+      }
+      held.delete(name);
+      await seal(name, value);
+      for (const [other, waiting] of held) {
+        held.delete(other);
+        await seal(other, waiting);
+      }
     },
-    removeItem: inner.removeItem,
+    removeItem: async (name) => {
+      held.delete(name);
+      await inner.removeItem(name);
+    },
     clear: async () => {
+      held.clear();
       opened = undefined;
       await inner.clear();
     },
