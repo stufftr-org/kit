@@ -32,10 +32,10 @@ describe('React wrappers of the components (#698, Q14)', () => {
     );
     // Loaded by its id, upgraded with the properties set before
     await act(async () => {
-      await customElements.whenDefined('str-post-form');
+      await customElements.whenDefined('str-post');
       await new Promise((resolve) => setTimeout(resolve, 200));
     });
-    const element = host.querySelector('str-post-form') as unknown as HTMLElement &
+    const element = host.querySelector('str-post') as unknown as HTMLElement &
       Record<string, unknown>;
     expect(element.shadowRoot).not.toBeNull();
     expect(element.className).toBe('x');
@@ -52,7 +52,7 @@ describe('React wrappers of the components (#698, Q14)', () => {
     document.body.append(host);
     const root = createRoot(host);
     await act(async () => root.render(<StrPost mode="compose" postType="30078:a:b" />));
-    const element = host.querySelector('str-post-form') as unknown as Record<string, unknown>;
+    const element = host.querySelector('str-post') as unknown as Record<string, unknown>;
     expect(element.postType).toBe('30078:a:b');
     await act(async () => root.render(<StrPost mode="view" />));
     expect(element.postType).toBeUndefined();

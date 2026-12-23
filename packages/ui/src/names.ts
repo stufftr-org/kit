@@ -74,7 +74,7 @@ export const strModifier = {
 
 /**
  * Part names components expose, the same in every component, so one `::part()` rule styles
- * them all: `str-post-form::part(button)`. An element can carry several (`button primary`).
+ * them all: `str-post::part(button)`. An element can carry several (`button primary`).
  */
 export const strPart = {
   /** The component's outer box */

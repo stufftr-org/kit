@@ -12,7 +12,7 @@ import {
   StrPost,
 } from '@stufftr/react';
 import type { RenderMode } from '@stufftr/render/components';
-import type { StrPostForm } from '@stufftr/web/post';
+import type { StrPost as StrPostElement } from '@stufftr/web/post';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { registerEntityManifests } from '../lib/entityManifests';
 import { styles } from './previewPaneStyles';
@@ -50,7 +50,7 @@ export const PreviewPane = ({
 }: PreviewPaneProps) => {
   const [mode, setMode] = useState<RenderMode>('compose');
   const [currentPubkey, setCurrentPubkey] = useState<string>('');
-  const composerRef = useRef<StrPostForm>(null);
+  const composerRef = useRef<StrPostElement>(null);
   // The values typed, kept when the manifest is edited and drawn again
   const typed = useRef<Record<string, unknown>>({});
   const examples = useExamples();

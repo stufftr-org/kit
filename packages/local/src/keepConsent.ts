@@ -400,16 +400,32 @@ export async function readKeptValue(requested: string, key: string): Promise<Kee
 
 /**
  * Calls `onChange` when the value `readKeptValue` reads for `key` changes in its place, also by
- * someone else (a group's member; `Keeper.watch`); returns the stop. A place that can't tell, or a
- * value kept on this device instead, is never called
+ * someone else (a group's member; `Keeper.watch`); returns the stop. A place that can't tell is
+ * never called, nor is a value while the user keeps it only on this device (followed as they
+ * change that)
  */
 export function watchKeptValue(requested: string, key: string, onChange: () => void): () => void {
   const target = availableKeepTarget(requested);
   const keeper = keeperOf(target);
-  if (!keeper?.watch || keeper.shared || knownKeepPlace(target, key) === DEVICE_KEEPER) {
-    return () => undefined;
-  }
-  return keeper.watch(key, onChange);
+  if (!keeper?.watch || keeper.shared) return () => undefined;
+  const watch = keeper.watch.bind(keeper);
+  let unwatch: (() => void) | undefined;
+  // Follows the user's choice: watched while kept there, not while only on this device
+  // (review 6471440531)
+  const follow = (): void => {
+    const there = knownKeepPlace(target, key) !== DEVICE_KEEPER;
+    if (there && !unwatch) unwatch = watch(key, onChange);
+    if (!there && unwatch) {
+      unwatch();
+      unwatch = undefined;
+    }
+  };
+  follow();
+  const unfollow = onKeepChoicesChange(follow);
+  return () => {
+    unfollow();
+    unwatch?.();
+  };
 }
 
 /**

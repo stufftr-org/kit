@@ -1,5 +1,5 @@
 /**
- * @stufftr/web/posts-around - The `StrPost`s (`<str-post-form>`) an element is drawn in, across
+ * @stufftr/web/posts-around - The `StrPost`s (`<str-post>`) an element is drawn in, across
  * shadow roots: a field, a wiki part or a publish-area part asks the posts around it for their
  * settings (`hideFields`, `readonlyFields`, `uploadLater`, …); and the `<str-render>` drawing it,
  * with the post's values. No elements: importing it loads none.
@@ -9,7 +9,7 @@ import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { postValues } from '@stufftr/posts';
 
 /** The elements a post's fields are drawn in: `StrPost`'s and `<str-post-fields>` */
-export const FIELD_HOSTS = 'str-post-form, str-post-fields';
+export const FIELD_HOSTS = 'str-post, str-post-fields';
 
 /**
  * The `StrPost`s around an element (itself included), innermost first; with `selector`, the
@@ -17,7 +17,7 @@ export const FIELD_HOSTS = 'str-post-form, str-post-fields';
  */
 export function postsAround<T extends Element = Element>(
   element: Element,
-  selector = 'str-post-form'
+  selector = 'str-post'
 ): T[] {
   const found: T[] = [];
   let node: Element | null = element;

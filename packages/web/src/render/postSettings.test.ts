@@ -16,7 +16,7 @@ function postOnPage(space?: { id: string; name: string }) {
   const root = page.shadowRoot ?? page.attachShadow({ mode: 'open' });
   const post = document.createElement('div');
   post.className = 'post';
-  const form = document.createElement('str-post-form');
+  const form = document.createElement('str-post');
   form.append(post);
   root.append(form);
   return post;

@@ -55,13 +55,13 @@ Add them at the top of your script:
     <h1>My Nostr App</h1>
 
     <!-- Composer for creating posts (no post type: a kind 1 note) -->
-    <str-post-form mode="compose"></str-post-form>
+    <str-post mode="compose"></str-post>
 
     <!-- Feed for viewing posts -->
     <str-post-feed kinds="[1]" limit="20"></str-post-feed>
 
     <script>
-      const composer = document.querySelector("str-post-form");
+      const composer = document.querySelector("str-post");
       composer.addEventListener("str-post-published", (e) => {
         console.log("Published:", e.detail.events);
       });

@@ -94,7 +94,7 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
 
   return html`
     <div class="event-item">
-      <str-post-form
+      <str-post
         exportparts=${strExportParts}
         .mode=${'view'}
         .postType=${ctx.postType}
@@ -110,14 +110,14 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
         .manifestRelays=${ctx.manifestRelays}
         .hideParts=${ctx.hideMenu ? MENU : undefined}
         .menuMessages=${ctx.menuMessages}
-      ></str-post-form>
+      ></str-post>
       ${renderReactionSummary(reactionSummaryWithAuthors)}
       ${ctx.renderEventActions(thread.root, thread.root)}
       ${
         isReplyComposerVisible
           ? html`
             <div class="reply-composer">
-              <str-post-form
+              <str-post
                 .mode=${'compose'}
                 .postType=${comment.postType}
                 .manifest=${comment.manifest}
@@ -128,7 +128,7 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
                 .hideParts=${MENU}
                 .messages=${ctx.sendComment ? { publish: ctx.sendComment } : {}}
                 @str-post-published=${ctx.onCommentPublished}
-              ></str-post-form>
+              ></str-post>
             </div>
           `
           : ''

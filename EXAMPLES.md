@@ -251,7 +251,7 @@ Built-in plugins are lazy-loaded when a manifest uses them, so manifests using `
   <body>
     <h1>Create a Post</h1>
     <!-- no post type: a kind 1 note -->
-    <str-post-form mode="compose"></str-post-form>
+    <str-post mode="compose"></str-post>
 
     <h1>View Posts</h1>
     <str-post-feed kinds="[1]" limit="10"></str-post-feed>
@@ -259,7 +259,7 @@ Built-in plugins are lazy-loaded when a manifest uses them, so manifests using `
     <script type="module">
       import "@stufftr/web";
 
-      const composer = document.querySelector("str-post-form");
+      const composer = document.querySelector("str-post");
 
       // Its button signs and publishes the post (publishPost of @stufftr/posts)
       composer.addEventListener("str-post-published", (e) => {
@@ -272,7 +272,7 @@ Built-in plugins are lazy-loaded when a manifest uses them, so manifests using `
 </html>
 ```
 
-The PWA example in `examples/pwa-share/` uses the Web Share Target API with the CDN bundle: shared text and files go into a `<str-post-form>`.
+The PWA example in `examples/pwa-share/` uses the Web Share Target API with the CDN bundle: shared text and files go into a `<str-post>`.
 Run it with `npx serve examples/pwa-share -l 8080`.
 
 ### Example: A published post type
@@ -280,10 +280,10 @@ Run it with `npx serve examples/pwa-share -l 8080`.
 Point a post or a feed at a manifest stored on Nostr by its address (the NIP-01 `a` tag: `<kind>:<pubkey>:<d-tag>`):
 
 ```html
-<str-post-form
+<str-post
   mode="compose"
   post-type="30078:abcdef...:stufftr:my-manifest-id"
-></str-post-form>
+></str-post>
 
 <str-post-feed
   manifest-ref="30078:abcdef...:stufftr:my-manifest-id"
@@ -297,7 +297,7 @@ Or set it from JavaScript:
 ```js
 import "@stufftr/web";
 
-const composer = document.querySelector("str-post-form");
+const composer = document.querySelector("str-post");
 composer.postType = "30078:abcdef...:stufftr:my-manifest-id";
 
 const feed = document.querySelector("str-post-feed");
@@ -317,7 +317,7 @@ Pass `relays` to override the relay list.
     --str-radius: 12px;
   }
 </style>
-<str-post-form id="my-composer" mode="compose"></str-post-form>
+<str-post id="my-composer" mode="compose"></str-post>
 
 <script type="module">
   import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
@@ -406,7 +406,7 @@ Notes:
 ### Example 4: View Single Event
 
 ```html
-<str-post-form id="event-viewer" mode="view"></str-post-form>
+<str-post id="event-viewer" mode="view"></str-post>
 
 <script type="module">
   import "@stufftr/web";
@@ -434,10 +434,10 @@ Notes:
 ### Example 5: Reply context panel
 
 ```html
-<str-post-form
+<str-post
   id="reply"
   mode="compose"
-></str-post-form>
+></str-post>
 
 <script type="module">
   import "@stufftr/web";

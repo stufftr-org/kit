@@ -522,7 +522,7 @@ interface ConsentSetting {
 ```
 
 `@stufftr/plugins/consent` turns them into choices: `dataSettings(manifest)`, `settingChoices` (unticked for a manifest the app doesn't trust: `setConsentPolicy({ trusts })`), `withConsent(manifest, choices)` (the manifest with unticked settings withheld, and the fields that are off), `consentTicks` (the tickboxes, for `<str-tick-list>` of `@stufftr/ui`), `consentChoices` and `pickConsent` (every choice of a publish, steps included; remembered per manifest address and settings hash), `setConsentMessages` (translations by setting id).
-`StrPost` (`<str-post-form>`) shows them next to Publish and at the field.
+`StrPost` (`<str-post>`) shows them next to Publish and at the field.
 The media plugin has `upload-servers` and `keep-location`, the profile plugin `search-relays`.
 
 ### Input Component Contract
@@ -702,7 +702,7 @@ registerComponent({
 | Registered by | Ids |
 | --- | --- |
 | `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-menu`, `str-section`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-gallery` (composing is `StrPost`'s, `str-post` with `postType`) |
-| `@stufftr/render/renderComponents` (contracts) and `@stufftr/web/components` (their elements) | `str-post` (`StrPost`, element `<str-post-form>`), `str-dashboard`, `str-aggregate` |
+| `@stufftr/render/renderComponents` (contracts) and `@stufftr/web/components` (their elements) | `str-post` (`StrPost`, element `<str-post>`), `str-dashboard`, `str-aggregate` |
 | `@stufftr/web/built-in-fields` | The built-in inputs as fields: `text`, `number`, `select` (`options` `[{ value, label }]`), `checkbox` (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`); `BUILT_IN_FIELDS` |
 | `@stufftr/calendar/components` | `str-agenda`, `str-event` |
 | `@stufftr/article/components` | `str-article` |

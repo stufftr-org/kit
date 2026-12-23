@@ -20,6 +20,8 @@ const addresses = new WeakMap<object, string>();
 
 const PUBLISHED = /^30078:[0-9a-f]{64}:.+/;
 const OWN_REF = 'str-post-manifest-';
+/** Where a preset's own JSON is registered (`applyPreset`): gone after a reload, like OWN_REF */
+export const PRESET_REF = 'stufftr-preset-';
 
 /** The published address a post's `.manifest` stands for (its `postType` before it was given) */
 export const manifestAddressOf = (post: object): string | undefined => addresses.get(post);
@@ -30,7 +32,9 @@ export const manifestAddressOf = (post: object): string | undefined => addresses
  */
 export const lastingPostType = (post: { postType?: string }): string | undefined =>
   manifestAddressOf(post) ??
-  (post.postType && !post.postType.startsWith(OWN_REF) ? post.postType : undefined);
+  (post.postType && ![OWN_REF, PRESET_REF].some((ref) => post.postType?.startsWith(ref))
+    ? post.postType
+    : undefined);
 
 /** Takes back the post's registration (it left the page); `bindManifest` makes it again */
 export function unbindManifest(post: object): void {

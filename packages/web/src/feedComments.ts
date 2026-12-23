@@ -45,13 +45,13 @@ export const renderReplies = (
       ${visibleReplies.map(
         (reply) => html`
           <div>
-            <str-post-form
+            <str-post
               exportparts=${strExportParts}
               .mode=${'view'}
               .event=${reply}
               .hideParts=${menu.hideMenu ? ['menu'] : undefined}
               .menuMessages=${menu.menuMessages}
-            ></str-post-form>
+            ></str-post>
             ${renderEventActions(reply, root)}
           </div>
         `

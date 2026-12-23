@@ -32,7 +32,7 @@ export function ArtistPage({ dTag }: { dTag: string }) {
         <ActionLink href="#/artist-new">Add an artist</ActionLink>
       </PageActions>
       {page?.shown ? (
-        <str-post-form
+        <str-post
           mode="view"
           postType={ARTIST_MANIFEST.id}
           events={page.events as SignedEvent[]}

@@ -47,6 +47,9 @@ type Text = 'title' | 'description' | 'image' | 'sourceLabel' | 'sourceUrl' | 'o
 /** A new page's short name: random, so it never meets one the user has */
 const newName = () => `p${crypto.randomUUID().replace(/-/g, '').slice(0, 11)}`;
 
+/** What the form is made of: a change makes an earlier deployment's banner stale */
+const EDITS = ['_value', '_text', '_on', '_more', 'component', 'event', 'initial'];
+
 @customElement('str-post-embed')
 export class NostrPostEmbed extends StrElement {
   static override styles = [...strStyles, embedStyles];
@@ -83,14 +86,29 @@ export class NostrPostEmbed extends StrElement {
     return { ...DEFAULT_EMBED_MESSAGES, ...this.messages };
   }
 
+  /** The component embedded: the event's (`.event`), else the one chosen; `component` isn't changed */
+  get _chosen(): string {
+    return this.event ? embedForEvent(this.event).component : this.component;
+  }
+
   override willUpdate(changed: Map<string, unknown>): void {
+    // A deployment or its failure is of the form as it was: changed since, it no longer shows
+    // (review 6471440531)
+    if (EDITS.some((name) => changed.has(name)) && !changed.has('_done')) {
+      this._done = undefined;
+      this._error = undefined;
+    }
     if (changed.has('event') && this.event) {
-      const { component, attributes } = embedForEvent(this.event);
-      this.component = component;
+      const { attributes } = embedForEvent(this.event);
       const { title, description, image } = eventPreview(this.event);
       const here = location.protocol === 'https:' ? location.href : undefined;
       this._text = { ...this._text, title, description, image, sourceUrl: here };
       void this._load(attributes);
+    } else if (changed.has('event') && changed.get('event')) {
+      // The event taken away: the chosen component again, without the event's texts
+      const { title: _t, description: _d, image: _i, sourceUrl: _s, ...rest } = this._text;
+      this._text = rest;
+      void this._load(this.initial);
     } else if (changed.has('component')) void this._load(this.initial);
     else if (changed.has('initial')) {
       this._value = { ...this._value, ...attributesToOptions(this._options, this.initial) };
@@ -99,13 +117,13 @@ export class NostrPostEmbed extends StrElement {
 
   /** The chosen component's element, then its form with `attributes` filled in */
   async _load(attributes: Record<string, string>): Promise<void> {
-    const component = embedComponent(this.component);
+    const component = embedComponent(this._chosen);
     await LOAD[component?.module ?? '']?.();
     this._value = attributesToOptions(elementOptions(component?.tagName ?? ''), attributes);
   }
 
   get _options(): ElementOption[] {
-    return elementOptions(embedComponent(this.component)?.tagName ?? '');
+    return elementOptions(embedComponent(this._chosen)?.tagName ?? '');
   }
 
   get _embed(): EmbedOptions {
@@ -114,13 +132,13 @@ export class NostrPostEmbed extends StrElement {
       ...optionsToAttributes(this._options, this._value),
       ...parseAttributes(this._more),
     };
-    return { component: this.component, attributes, signIn, offline, sync };
+    return { component: this._chosen, attributes, signIn, offline, sync };
   }
 
   get _page(): PageOptions {
     const t = this._text;
     return {
-      title: t.title || embedComponent(this.component)?.label || '',
+      title: t.title || embedComponent(this._chosen)?.label || '',
       description: t.description || undefined,
       image: t.image || undefined,
       preview: this._on.preview,
@@ -156,7 +174,7 @@ export class NostrPostEmbed extends StrElement {
   /** The live preview is a real element: made again when its attributes change */
   override updated(): void {
     const box = this._previewBox;
-    const tag = embedComponent(this.component)?.tagName;
+    const tag = embedComponent(this._chosen)?.tagName;
     const { attributes } = this._embed;
     const key = JSON.stringify([tag, attributes]);
     if (!box || !tag || box.dataset.key === key || !buildEmbed(this._embed).success) return;

@@ -5,7 +5,7 @@
  * type is `postType` when given, else the one the shown version names, else the standard wiki
  * type. It is
  * the kind view of 30818, so posts linking a page (`nostr:naddr…`) show it. Needs `@stufftr/web/render`
- * (`<str-post-form>`). Parts: `message`, and the post's own (forwarded).
+ * (`<str-post>`). Parts: `message`, and the post's own (forwarded).
  */
 
 import { DEFAULT_RELAYS } from '@stufftr/signer';
@@ -72,14 +72,14 @@ export class StrWikiPage extends StrElement {
       return html`<p class="str-message" part="message">${
         page === undefined ? this._m.loading : this._m.notFound
       }</p>`;
-    return html`<str-post-form
+    return html`<str-post
       mode="view"
       exportparts=${strExportParts}
       .postType=${this.postType}
       .events=${page.events}
       .shown=${page.shown}
       .relays=${this.relays ?? WIKI_AND_DEFAULT_RELAYS}
-    ></str-post-form>`;
+    ></str-post>`;
   }
 }
 

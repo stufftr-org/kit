@@ -4,7 +4,7 @@ import type { Envelope } from '@stufftr/manifest/envelope';
 import { manifestForm, manifestFormEnvelope, manifestFormJson } from '@stufftr/render/manifestForm';
 import '@stufftr/web/render';
 import '@stufftr/web/built-in-fields';
-import type { StrPostForm } from '@stufftr/web/post';
+import type { StrPost } from '@stufftr/web/post';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import '../web';
 
@@ -29,14 +29,14 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 describe('a manifest written as a post of the manifest form (#560 step 7)', () => {
   it('draws its keys and its body, and shows the manifest itself as JSON', async () => {
     const form = manifestForm(page);
-    const post = document.createElement('str-post-form') as StrPostForm;
+    const post = document.createElement('str-post') as StrPost;
     post.manifest = manifestFormEnvelope(form);
     post.values = form.values;
     post.jsonCodec = manifestFormJson(form);
     document.body.append(post);
     const inner = () =>
-      post.shadowRoot?.querySelector('str-render')?.shadowRoot?.querySelector('str-post-form') as
-        | StrPostForm
+      post.shadowRoot?.querySelector('str-render')?.shadowRoot?.querySelector('str-post') as
+        | StrPost
         | null
         | undefined;
     for (let i = 0; i < 80 && !inner()?.shadowRoot?.querySelector('button.str-filled'); i++) {

@@ -15,7 +15,7 @@ A domain package next to `@stufftr/wiki`: the date field itself is [`@stufftr/pl
 import { CALENDAR_EVENT_MANIFEST, agendaFilters, groupEventsByDay } from '@stufftr/calendar';
 ```
 
-`CALENDAR_EVENT_ENVELOPE` is the calendar event manifest, `CALENDAR_EVENT_MANIFEST` its post as headless code reads it (`builtInPost` of `@stufftr/manifest/envelopeLoader`), ready to use: `<str-post-form mode="compose" post-type="calendar-event-v1">` (registered by `@stufftr/calendar/components`).
+`CALENDAR_EVENT_ENVELOPE` is the calendar event manifest, `CALENDAR_EVENT_MANIFEST` its post as headless code reads it (`builtInPost` of `@stufftr/manifest/envelopeLoader`), ready to use: `<str-post mode="compose" post-type="calendar-event-v1">` (registered by `@stufftr/calendar/components`).
 All-day or timed is its publish format.
 Its fields use the `date`, `venue`, `profile`, `media` and `hashtag` plugins: import their stubs (`@stufftr/plugin-date/stub`, `@stufftr/plugin-venue/stub`; `@stufftr/web` registers `profile`, `media` and `hashtag`, the CDN bundle all of them) and the composer loads them.
 Its **Source** field marks an event imported from a page (NIP-48 `["proxy", <url>, "web"]`, plus the page as an `r` link, which relays can query); views show "Imported from <site>".
@@ -168,7 +168,7 @@ It is the kind view of 31922/31923, so a post linking an event (`nostr:naddr…`
 | `thread`             | The event's own page: also its comments, reactions and update comments (a `<str-post-feed>` of the one event) |
 | `editable`           | An Edit button: the author republishes the event, anyone else suggests the changes as an update comment (applied for the event's editors) |
 
-An event's page with lists (its photos and videos, its performers' other gigs) is a `StrPost` with the event's `address` in a manifest's body (`<str-post-form>` of `@stufftr/web/render`, see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)): the post type's fields and lists, then, with `thread`, this card without its fields.
+An event's page with lists (its photos and videos, its performers' other gigs) is a `StrPost` with the event's `address` in a manifest's body (`<str-post>` of `@stufftr/web/render`, see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)): the post type's fields and lists, then, with `thread`, this card without its fields.
 
 ### Event actions
 

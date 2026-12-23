@@ -183,13 +183,23 @@ export class StrMarkdownWysiwyg extends StrElement {
     if (this.shadowRoot?.activeElement === box) this._caretAtEnd(box);
   }
 
-  /** The value from the box, after the user's or a command's change */
+  /**
+   * The value from the box, after the user's or a command's change. A change of its own (Enter
+   * after a heading, a rule, a format) tells it with `input`, as typing does: a native one
+   * isn't sent for those (review 6471440531)
+   */
   _sync(box: HTMLElement): void {
     this._empty = isEmpty(box);
     const value = this._empty ? '' : markdownFromHtml(box);
+    const changed = value !== this.value;
     this._shown = value;
     this.value = value;
+    if (changed && !this._typing)
+      this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   }
+
+  /** In a native `input` (it goes on to the page itself) */
+  _typing = false;
 
   _code(box: HTMLElement, range: Range): void {
     const code = around(box, range.commonAncestorContainer, ['CODE']);
@@ -232,6 +242,16 @@ export class StrMarkdownWysiwyg extends StrElement {
   }
 
   _onInput(e: Event): void {
+    const typing = this._typing;
+    this._typing = true;
+    try {
+      this._typed(e);
+    } finally {
+      this._typing = typing;
+    }
+  }
+
+  _typed(e: Event): void {
     const box = this._box;
     if (!box) return;
     const input = e as InputEvent;

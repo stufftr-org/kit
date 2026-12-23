@@ -9,7 +9,7 @@ import { render } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commentPostType, drawnEnvelope, renderFeedThread } from './feedThread';
 import './render/postElement';
-import type { StrPostForm } from './render/postElement';
+import type { StrPost } from './render/postElement';
 import type { SignedEvent } from './signer';
 
 vi.mock('./signer', async (original) => ({
@@ -68,7 +68,7 @@ async function drawn(events: SignedEvent[], ctx: object) {
       item
     );
   }
-  const cards = [...host.querySelectorAll<StrPostForm>('.event-item > str-post-form')];
+  const cards = [...host.querySelectorAll<StrPost>('.event-item > str-post')];
   const loaded = () => cards.every((card) => card._page !== undefined);
   for (let i = 0; i < 100 && !loaded(); i++) await settle();
   return cards;

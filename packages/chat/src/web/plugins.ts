@@ -34,7 +34,7 @@ export async function manifestView(
   const { id, pubkey, created_at } = message;
   const [event, ...linkedEvents] = made.data.events.map((e) => ({ ...e, id, pubkey, created_at }));
   if (!event) return undefined;
-  const view = document.createElement('str-post-form');
+  const view = document.createElement('str-post');
   return Object.assign(view, {
     mode: 'view',
     postType: address,

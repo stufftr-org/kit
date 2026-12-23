@@ -138,7 +138,7 @@ const remove = applyTheme({
   elevation: 0, // shadows: 0 flat, 1 as designed, up to 3
   size: 'large', // small, medium, large
   spacing: 1.2, // 0.5 to 2
-  parts: { 'str-post-form': { media: { filter: 'grayscale(1)' } } },
+  parts: { 'str-post': { media: { filter: 'grayscale(1)' } } },
 });
 ```
 
@@ -216,10 +216,10 @@ Components expose their key elements as parts with the same names everywhere, so
 `container`, `card`, `header`, `title`, `content`, `footer`, `actions`, `button`, `primary` (the main action, next to `button`), `input`, `label`, `hint`, `error`, `chip`, `badge`, `dialog`, `menu`, `avatar`, `media`.
 
 ```css
-str-post-form::part(card) {
+str-post::part(card) {
   border-left: 4px solid var(--str-color-primary);
 }
-str-post-form::part(primary) {
+str-post::part(primary) {
   text-transform: uppercase;
 }
 ```
@@ -235,7 +235,7 @@ It also applies to components already on the page.
 import { clearStyles, registerStyles, unstyled } from '@stufftr/ui';
 
 // Added after the component's own styles
-const remove = registerStyles('str-post-form', '.str-button { letter-spacing: 0.05em; }');
+const remove = registerStyles('str-post', '.str-button { letter-spacing: 0.05em; }');
 
 // Replace everything: start from the component's bare HTML
 registerStyles('*', myDesignSystemCss, { mode: 'replace' });

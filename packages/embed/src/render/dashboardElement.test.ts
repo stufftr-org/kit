@@ -2,7 +2,7 @@
 import '@stufftr/calendar/components';
 import { sceneManifest } from '@stufftr/test-fixtures/formatExamples';
 import '@stufftr/web/components';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@stufftr/render/renderComponents';
 import { registryLookup } from '@stufftr/render/registry';
 import '@stufftr/web/render';
@@ -54,6 +54,16 @@ const agendaOf = (p: Placed) =>
   p.manifestRef === undefined;
 
 describe('<str-dashboard> (#696)', () => {
+  it('loads again from relays given later, not from the same ones (review 6471440531)', async () => {
+    const { el } = await page();
+    const load = vi.spyOn(el, '_load');
+    el.relays = ['wss://relay.example'];
+    await el.updateComplete;
+    el.relays = ['wss://relay.example'];
+    await el.updateComplete;
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it('draws the scene: the filter, the agenda with the genre from state, the sections', async () => {
     const { el, find, placed } = await page();
     expect(el.shadowRoot?.textContent).not.toContain('can’t be shown');

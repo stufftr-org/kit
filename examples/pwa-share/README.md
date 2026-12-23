@@ -3,7 +3,7 @@
 A plain-HTML installable app (no build) on `@stufftr/pwa` from the CDN: share a link, text or a photo from another app and it opens here as a new post (the text in the post, photos in its media field).
 
 - **Post presets** (`app.js`, `@stufftr/posts` and `/web`): "Post as" picks one.
-  A preset is a post type (a manifest's address, id or JSON, never published) with the values filled in first, entered in that post type's own form, and the options of the post's `<str-post-form>` (`StrPost`): fixed fields, relays, "Upload later", parts left out, ….
+  A preset is a post type (a manifest's address, id or JSON, never published) with the values filled in first, entered in that post type's own form, and the options of the post's `<str-post>` (`StrPost`): fixed fields, relays, "Upload later", parts left out, ….
   Their form is generated from `StrPost`'s properties (`postOptionsManifest`), so a new property shows up here without a change.
   New, Edit, Duplicate, Delete, and "Save as preset" from the form as it is (without what was shared).
   The one used last is picked next time, also when something is shared (`applyPreset`).

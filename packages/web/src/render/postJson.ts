@@ -21,6 +21,8 @@ export interface JsonPost extends HTMLElement {
   /** The values as typing left them: changed since (from outside, e.g. Migrate), the text follows */
   _jsonValues?: string;
   _jsonProblem?: string;
+  /** Whether the text last typed became the form's values (its problem a note, not a refusal) */
+  _jsonApplied?: boolean;
   _m: {
     jsonHint: string;
     notJson: (problem: string) => string;
@@ -96,9 +98,13 @@ function typed(post: JsonPost, text: string): void {
     const codec = codecOf(post);
     const made: Made = codec ? codec.fromJson(json) : byFields(post, json);
     post._jsonProblem = made.success ? made.problem : post._m.jsonRefused(made.error);
+    post._jsonApplied = made.success;
     if (made.success) drawingRender(post)?.runtime?.set('/post', made.data);
+    // A pasted event is read once: the text shows the values it gave, editable as such
+    if (made.success && !codec && isEvent(json)) post._jsonText = undefined;
     post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
   } catch (error) {
+    post._jsonApplied = false;
     post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
     post._jsonProblem = post._m.notJson(error instanceof Error ? error.message : String(error));
   }
@@ -120,7 +126,8 @@ export function renderPostJson(post: JsonPost): TemplateResult {
   // First: values changed from outside drop the typed text and its problem
   const text = textOf(post);
   const problem = post._jsonProblem;
-  const errors = problem ? [] : fieldErrors(post);
+  // The fields' errors too when the text became the values (keys left out are only a note)
+  const errors = problem && !post._jsonApplied ? [] : fieldErrors(post);
   return html`<div class="post-json" part="json">
     <span class="str-hint">${post._m.jsonHint}</span>
     <textarea

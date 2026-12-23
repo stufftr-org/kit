@@ -16,7 +16,7 @@ export interface EmbedComponent {
 export const EMBED_COMPONENTS: readonly EmbedComponent[] = [
   { id: 'feed', label: 'List of posts', tagName: 'str-post-feed' },
   { id: 'item', label: 'One post, venue or review', tagName: 'str-post-address' },
-  { id: 'composer', label: 'Form to write a post or review', tagName: 'str-post-form' },
+  { id: 'composer', label: 'Form to write a post or review', tagName: 'str-post' },
   { id: 'agenda', label: 'List of events', tagName: 'str-calendar-agenda', module: 'calendar' },
   { id: 'event', label: 'One event', tagName: 'str-calendar-event', module: 'calendar' },
   { id: 'article', label: 'Article', tagName: 'str-article', module: 'article' },

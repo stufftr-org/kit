@@ -6,7 +6,7 @@ import type { ConsentSetting } from '@stufftr/plugins/types';
 import type { PublishRequest } from '@stufftr/posts';
 import { describe, expect, it, vi } from 'vitest';
 import './postElement';
-import type { StrPostForm } from './postElement';
+import type { StrPost } from './postElement';
 import type { StrRender } from './renderElement';
 
 const requests: PublishRequest[] = [];
@@ -98,11 +98,11 @@ describe('consent in StrPost (#598, #698)', () => {
   it('asks at the field and next to Publish, and publishes with the choice', async () => {
     const unregister = registerManifestAt('consent-post', envelope);
     requests.length = 0;
-    const el = document.createElement('str-post-form') as StrPostForm;
+    const el = document.createElement('str-post') as StrPost;
     Object.assign(el, { mode: 'compose', postType: 'consent-post', values: { body: 'hi' } });
     document.body.append(el);
     const render = () => el.shadowRoot?.querySelector('str-render') as StrRender | null;
-    const inner = () => render()?.shadowRoot?.querySelector('str-post-form') as StrPostForm | null;
+    const inner = () => render()?.shadowRoot?.querySelector('str-post') as StrPost | null;
     for (let i = 0; i < 80 && !inner(); i++) {
       await settle();
       await el.updateComplete;
@@ -137,7 +137,7 @@ describe('consent in StrPost (#598, #698)', () => {
     const photo = only.body[0]?.spec.elements.photo;
     if (photo) photo.type = 'StrConsentOnlyMedia';
     const unregister = registerManifestAt('consent-only-post', only);
-    const el = document.createElement('str-post-form') as StrPostForm;
+    const el = document.createElement('str-post') as StrPost;
     Object.assign(el, { mode: 'compose', postType: 'consent-only-post', values: { body: 'hi' } });
     document.body.append(el);
     const render = () => el.shadowRoot?.querySelector('str-render') as StrRender | null;

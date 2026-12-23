@@ -7,7 +7,7 @@ import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import type { StrPostCard } from './render/postCard';
 import './render/postElement';
-import type { StrPostForm } from './render/postElement';
+import type { StrPost } from './render/postElement';
 import { eventTarget } from './viewActions';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -40,7 +40,7 @@ describe("StrPost's card: event actions", () => {
         ['l', 'venue-review-page', 'stufftr'],
       ],
     };
-    const el = document.createElement('str-post-form') as StrPostForm;
+    const el = document.createElement('str-post') as StrPost;
     Object.assign(el, { mode: 'view', events: [review] });
     document.body.append(el);
     const card = () => el.shadowRoot?.querySelector('str-post-card') as StrPostCard | null;

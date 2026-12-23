@@ -148,7 +148,7 @@ export class StrComposeLinked extends StrElement {
     if (this._post === null)
       return html`<p class="str-message str-error" part="error">${m.notFound}</p>`;
     return html`${this._renderPages(request.pages)}
-      <str-post-form
+      <str-post
       mode="compose"
       .postType=${request.manifest}
       .relays=${this.relays}
@@ -159,7 +159,7 @@ export class StrComposeLinked extends StrElement {
         this._close();
         this._queued = true;
       }}
-    ></str-post-form>`;
+    ></str-post>`;
   }
 
   override render() {

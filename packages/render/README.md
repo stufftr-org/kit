@@ -213,5 +213,5 @@ An element's props as a post type (`propsForm`), so a composer edits them with t
 
 ## Elements
 
-The Lit elements that draw a spec (`<str-render>`, `<str-post-form>`, `<str-field-frame>`, `<str-dashboard>`, `<str-compose-linked>`, `<str-aggregate>`) are `@stufftr/web`'s: see [its README](../web/README.md#rendering-a-spec-stufftrwebrender) (#698, Q15); the spec editor `<str-spec-editor>` is `@stufftr/plugin-spec`'s.
+The Lit elements that draw a spec (`<str-render>`, `<str-post>`, `<str-field-frame>`, `<str-dashboard>`, `<str-compose-linked>`, `<str-aggregate>`) are `@stufftr/web`'s: see [its README](../web/README.md#rendering-a-spec-stufftrwebrender) (#698, Q15); the spec editor `<str-spec-editor>` is `@stufftr/plugin-spec`'s.
 `web` builds on this package's main entry; this package depends on no UI framework.

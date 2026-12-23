@@ -108,7 +108,7 @@ describe('<str-entity> create', () => {
 
     p._onCreateRequest();
     await picker.updateComplete;
-    const form = picker.shadowRoot?.querySelector('str-post-form') as DialogPost;
+    const form = picker.shadowRoot?.querySelector('str-post') as DialogPost;
     expect(form).toBeTruthy();
     expect(form.postType).toBe('brewery-entity-test');
     expect(form.values).toEqual({ name: 'Moonshine' });
@@ -141,7 +141,7 @@ describe('<str-entity> create', () => {
       filled: true,
     });
     expect(outer).toHaveBeenCalledTimes(1);
-    expect(picker.shadowRoot?.querySelector('str-post-form')).toBeNull();
+    expect(picker.shadowRoot?.querySelector('str-post')).toBeNull();
     document.body.removeEventListener('str-value-changed', outer);
   });
 
@@ -151,7 +151,7 @@ describe('<str-entity> create', () => {
     });
     p._onCreateRequest();
     await picker.updateComplete;
-    const form = picker.shadowRoot?.querySelector('str-post-form') as DialogPost;
+    const form = picker.shadowRoot?.querySelector('str-post') as DialogPost;
     expect(form.values).toEqual({ name: 'bitcoin' });
   });
 
@@ -160,7 +160,7 @@ describe('<str-entity> create', () => {
     picker.addEventListener('wiki-entity-create', (e) => e.preventDefault());
     p._onCreateRequest();
     await picker.updateComplete;
-    expect(picker.shadowRoot?.querySelector('str-post-form')).toBeNull();
+    expect(picker.shadowRoot?.querySelector('str-post')).toBeNull();
   });
 });
 
@@ -175,7 +175,7 @@ describe('<str-entity> create with a flat manifest (review 6471350205)', () => {
     const { picker, p } = await pickerWithQuery('Spirit', { entityManifest: 'flat-entity-test' });
     p._onCreateRequest();
     await picker.updateComplete;
-    expect(picker.shadowRoot?.querySelector('str-post-form')).toBeNull();
+    expect(picker.shadowRoot?.querySelector('str-post')).toBeNull();
     expect(picker.shadowRoot?.querySelector('[part=error]')?.textContent).toContain(
       'Distillery has no form to fill in'
     );

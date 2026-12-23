@@ -39,7 +39,7 @@ export class StrSplitButton extends StrElement {
       <str-menu-button
         icon="▾"
         label=${m.options}
-        exportparts="menu"
+        exportparts="button, menu"
         ?inert=${this.disabled}
       >
         <slot name="menu"></slot>

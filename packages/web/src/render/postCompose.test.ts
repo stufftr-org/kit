@@ -6,7 +6,7 @@ import type { SignedEvent } from '@stufftr/signer';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it, vi } from 'vitest';
 import './postElement';
-import type { StrPostForm } from './postElement';
+import type { StrPost } from './postElement';
 import type { StrRender } from './renderElement';
 
 const requests: PublishRequest[] = [];
@@ -59,14 +59,14 @@ const review: SignedEvent = {
 };
 
 /** A StrPost drawn and its type's own StrPost (inside its <str-render>) */
-async function drawn(props: Partial<StrPostForm>) {
-  const el = document.createElement('str-post-form');
+async function drawn(props: Partial<StrPost>) {
+  const el = document.createElement('str-post');
   Object.assign(el, props);
   document.body.append(el);
   const inner = () =>
     (el.shadowRoot?.querySelector('str-render') as StrRender | null)?.shadowRoot?.querySelector(
-      'str-post-form'
-    ) as StrPostForm | null;
+      'str-post'
+    ) as StrPost | null;
   // By time, not ticks: the first draw loads its parts, slower on a slow machine
   const until = Date.now() + 5000;
   const ready = () =>
@@ -78,7 +78,7 @@ async function drawn(props: Partial<StrPostForm>) {
   return { el, render: el.shadowRoot?.querySelector('str-render') as StrRender, inner: inner() };
 }
 
-async function publish(inner: StrPostForm | null) {
+async function publish(inner: StrPost | null) {
   await inner?.updateComplete;
   // A plain button, or the send button's action when it has options (#721)
   const split = inner?.shadowRoot?.querySelector('str-split-button');

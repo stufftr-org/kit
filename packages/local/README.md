@@ -174,7 +174,7 @@ registerKeeper('my-server', {
   Today the theme editor's `theme` and `x-stufftr-theme` (`registerThemeSettings(messages?)`, called when `/web/keep` loads; an app sharing a theme with its own UI calls it once; descriptions in `DEFAULT_THEME_KEEP_MESSAGES`).
   `shareKept` refuses any other key, and `/browser`'s Nostr keeper does too (it checks `isSharedSetting`).
 - A target with no keeper here falls back (`availableKeepTarget(target)`, the table `KEEP_FALLBACKS`): `community` (the page runs where there's no community) and `community:<id>` (that space isn't open here) to `private` when it has a keeper (`startEvolustrSync()`'s, on this device until sync is active), then to this device; any other target to this device.
-  `writeKeptValue` (`{ label?, explicit?, quiet? }`; `quiet`, a page going away, asks nothing: a value not placed yet stays on this device), `readKeptValue`, `watchKeptValue(target, key, onChange)` (the read place's `watch`; a place that can't tell never calls it), `keepPlace` and `knownKeepPlace` resolve it first, so the user is asked about where the value really goes.
+  `writeKeptValue` (`{ label?, explicit?, quiet? }`; `quiet`, a page going away, asks nothing: a value not placed yet stays on this device), `readKeptValue`, `watchKeptValue(target, key, onChange)` (the read place's `watch`; a place that can't tell never calls it, nor does a value the user keeps only on this device, followed as they change that), `keepPlace` and `knownKeepPlace` resolve it first, so the user is asked about where the value really goes.
 - `registerKeeper(target, keeper)` replaces the target's keeper and returns the function that takes it out; `keeperOf`, `keeperTargets`, `onKeepersChange(listener)`.
 
 ### The user's say (`keepConsent`)

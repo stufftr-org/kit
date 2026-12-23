@@ -80,7 +80,7 @@ export function renderCreateBody(
   const drawn = dialog.drawn;
   if (!drawn) return html`<p class="str-message str-error" part="error">${options.noBody}</p>`;
   // Nothing is published or uploaded here: the page goes with the post
-  return html`<str-post-form
+  return html`<str-post
     mode="compose"
     .postType=${'postType' in drawn ? drawn.postType : undefined}
     .manifest=${'manifest' in drawn ? drawn.manifest : undefined}
@@ -92,5 +92,5 @@ export function renderCreateBody(
     .hideParts=${['menu']}
     .messages=${{ publish: options.publishLabel }}
     .publisher=${options.publisher}
-  ></str-post-form>`;
+  ></str-post>`;
 }

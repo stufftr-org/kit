@@ -11,7 +11,7 @@
 
 import type { Envelope } from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
-import type { StrPostForm } from '@stufftr/web/post';
+import type { StrPost } from '@stufftr/web/post';
 import { useEffect, useRef } from 'react';
 import { EXAMPLES } from '../lib/examples';
 
@@ -41,7 +41,7 @@ async function loadParts(): Promise<void> {
 
 export function ManifestComposer({ manifest, onChange, onPublished }: ManifestComposerProps) {
   const host = useRef<HTMLDivElement>(null);
-  const element = useRef<StrPostForm | null>(null);
+  const element = useRef<StrPost | null>(null);
   const handlers = useRef({ onChange, onPublished });
   handlers.current = { onChange, onPublished };
   // The manifest when the element is ready; later ones are set by the second effect
@@ -72,7 +72,7 @@ export function ManifestComposer({ manifest, onChange, onPublished }: ManifestCo
     };
     void loadParts().then(async () => {
       if (stopped || !host.current) return;
-      const post = document.createElement('str-post-form');
+      const post = document.createElement('str-post');
       post.addEventListener('str-state-change', change);
       post.addEventListener('str-post-published', published);
       host.current.replaceChildren(post);

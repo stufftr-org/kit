@@ -10,7 +10,7 @@ import { drawingRender, postValuesOf } from './postsAround';
 import './postElement';
 import '../builtInFields';
 import './renderLoaders';
-import type { StrPostForm } from './postElement';
+import type { StrPost } from './postElement';
 import type { StrRender } from './renderElement';
 
 const requests: PublishRequest[] = [];
@@ -63,14 +63,14 @@ const TWO_FORMATS = {
   ],
 };
 
-async function drawn(props: Partial<StrPostForm>) {
-  const el = document.createElement('str-post-form');
+async function drawn(props: Partial<StrPost>) {
+  const el = document.createElement('str-post');
   Object.assign(el, props);
   document.body.append(el);
   const inner = () =>
     (el.shadowRoot?.querySelector('str-render') as StrRender | null)?.shadowRoot?.querySelector(
-      'str-post-form'
-    ) as StrPostForm | null;
+      'str-post'
+    ) as StrPost | null;
   // By time, not ticks: the first draw loads its parts, slower on a slow machine
   const until = Date.now() + 5000;
   while (Date.now() < until && !inner()?.shadowRoot?.querySelector('button.str-filled')) {
@@ -160,7 +160,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
   it('switches to its values as JSON and back, the JSON filling the form (#560)', async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
-    const post = inner as StrPostForm;
+    const post = inner as StrPost;
     toggleJson(post);
     await post.updateComplete;
     const area = post.shadowRoot?.querySelector('.post-json textarea') as HTMLTextAreaElement;
@@ -192,7 +192,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
   it('reads a pasted event of the post type, and names keys that aren’t fields (#691, round 7)', async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
-    const post = inner as StrPostForm;
+    const post = inner as StrPost;
     toggleJson(post);
     await post.updateComplete;
     const area = post.shadowRoot?.querySelector('.post-json textarea') as HTMLTextAreaElement;
@@ -217,10 +217,18 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     };
     expect(await paste(event)).toBe('');
     expect(postValuesOf(drawingRender(post))).toEqual({ text: 'great little craft beer pub' });
+    // Read once: the text shows the values it gave, not the event (review 6471350205)
+    await post.updateComplete;
+    expect(JSON.parse(area.value)).toEqual({ text: 'great little craft beer pub' });
     expect(await paste({ ...event, kind: 7 })).toContain('kind 7');
     expect(postValuesOf(drawingRender(post))).toEqual({ text: 'great little craft beer pub' });
     expect(await paste({ text: 'Hi', tags: [['t', 'x']] })).toContain('left out: tags');
     expect(postValuesOf(drawingRender(post))).toEqual({ text: 'Hi' });
+    // Keys left out are a note: the values' own errors still show (review 6471350205)
+    const runtime = drawingRender(post)?.runtime as { validateAll?: unknown } | undefined;
+    if (runtime) runtime.validateAll = () => ({ errors: { '/post/text': ['Too short'] } });
+    expect(await paste({ text: 'H', tags: [] })).toContain('left out: tags');
+    expect(post.shadowRoot?.querySelector('.post-json')?.textContent).toContain('text: Too short');
     el.remove();
     unregister();
   });
@@ -228,7 +236,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
   it('gives the events it would publish, unsigned, for the menu (#560)', async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
-    const post = inner as StrPostForm;
+    const post = inner as StrPost;
     drawingRender(post)?.runtime?.set('/post', { text: 'Hello' });
     const found = unsignedEvents(post);
     expect('events' in found && found.events.map((e) => [e.kind, e.content])).toEqual([
@@ -289,7 +297,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     const root = inputs[2] as HTMLInputElement;
     root.value = 'r1';
     root.dispatchEvent(new Event('input'));
-    expect((el as StrPostForm).replyTo).toEqual({ ...replyTo, rootEventId: 'r1' });
+    expect((el as StrPost).replyTo).toEqual({ ...replyTo, rootEventId: 'r1' });
     el.remove();
     unregister();
   });
@@ -297,7 +305,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
   it('leaves out an editable reply context in view mode', async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     const replyTo = { replyToEventId: 'e1', replyToPubkey: 'p1', editable: true };
-    const el = document.createElement('str-post-form') as StrPostForm;
+    const el = document.createElement('str-post') as StrPost;
     Object.assign(el, { mode: 'view', postType: 'two-formats', replyTo, values: { text: 'Hi' } });
     document.body.append(el);
     const until = Date.now() + 5000;

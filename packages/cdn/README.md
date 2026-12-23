@@ -13,7 +13,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
   src="https://stufftr-org.github.io/kit/stufftr.js"
 ></script>
 
-<str-post-form mode="compose"></str-post-form>
+<str-post mode="compose"></str-post>
 ```
 
 ### Classic `<script>` (IIFE)
@@ -21,7 +21,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
 ```html
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 
-<str-post-form mode="compose"></str-post-form>
+<str-post mode="compose"></str-post>
 ```
 
 The IIFE build exposes a global `Stufftr` object for programmatic access.
@@ -50,7 +50,7 @@ The parts share their code (loaded once), and a field plugin's code loads only w
 | `split/article.js` | long-form articles (NIP-23) | +3 KB |
 | `split/list.js` | bookmark lists (NIP-51) | +7 KB |
 | `split/dashboard.js` | pages as data: `<str-dashboard>`, `<str-render>`; each component they place loads on demand. Load `split/base.js` too when posts made with manifests show | +9 KB |
-| `split/dashboard-editor.js` | writing pages and post types: `editManifest` (a `<str-post-form>` of the manifest form), the spec field and `<str-spec-editor>`, `checkManifest`; loads `split/dashboard.js`'s elements (import its names from there). A page that only shows pages leaves it out | +14 KB on top of `split/dashboard.js` |
+| `split/dashboard-editor.js` | writing pages and post types: `editManifest` (a `<str-post>` of the manifest form), the spec field and `<str-spec-editor>`, `checkManifest`; loads `split/dashboard.js`'s elements (import its names from there). A page that only shows pages leaves it out | +14 KB on top of `split/dashboard.js` |
 | `split/pwa.js` | an installable app: install, update and offline elements, the service worker's registration, shares from other apps | +4 KB |
 | `split/sync.js` | drafts and settings synced between the user's devices (`startEvolustrSync`, `<str-post-sync>`); Evolu loads only when sync turns on | +85 KB (+about 1.5 MB at turn-on) |
 | `split/chat.js` | private chats, groups and public channels, several accounts ([Chat](#chat)) | +149 KB |
@@ -105,11 +105,11 @@ Loading the bundle automatically registers every custom element:
 
 | Component | Tag                     |
 | --------- | ----------------------- |
-| Post      | `<str-post-form>` (`StrPost`: composes, edits and shows posts; `mode`: `compose`, `edit`, `view`; see [@stufftr/web](../web/README.md#str-post-form)) |
+| Post      | `<str-post>` (`StrPost`: composes, edits and shows posts; `mode`: `compose`, `edit`, `view`; see [@stufftr/web](../web/README.md#str-post)) |
 | Fields    | `<str-post-fields>` (a manifest's fields as a form, without publishing or sign-in: `manifest` or `manifest-ref`, `.value`, `change`; e.g. a preset's values and a post's options) |
 | Feed      | `<str-post-feed>` (`manifest-ref`: the post type its posts are drawn with, by address or a registered id, e.g. `MANIFEST_LISTING_ID` of `@stufftr/render/manifestListing`; else each the type it names; `.manifest`: the post type it reads, never drawn; `.envelope`: a post type as written, drawn for the posts that name it (by label or `a` tag), e.g. the one an editor is writing; `.commentManifest`: the reply box's, an envelope drawn as written, a flat one by its id; `.manifestRelays=false`: relays the post types name aren't used) |
 | Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hideParts: ["menu"]` on a post, `hide-menu` on the feed or the wiki page's header turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local` and `no-embed` leave them out) |
-| Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [MANIFEST.md](../../MANIFEST.md#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post-form>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
+| Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [MANIFEST.md](../../MANIFEST.md#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
 | Embed | `<str-post-embed>` after `loadEmbed()` (a component as a snippet or a page to share; see [@stufftr/embed](../embed/README.md)) |
 | Outbox | `<str-post-outbox>` (posts published later: drafts, timed posts, upload later; see [@stufftr/local](../local/README.md)) |
 | Storage | `<str-post-storage>` (what is kept on the device and how much space is left; free space; see [@stufftr/local](../local/README.md)) |
@@ -344,10 +344,10 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 **Shared into a composer**
 
 - `addFilesToComposer(composer, files)`: files into the composer's media field, as if dropped (e.g. shared from another app); false when its manifest has none
-- `post.restart(values?)` (`<str-post-form>`): starts the form again from `values` (another preset, a new share); a plain `prefill` change keeps what the user typed
+- `post.restart(values?)` (`<str-post>`): starts the form again from `values` (another preset, a new share); a plain `prefill` change keeps what the user typed
 - Post presets ([@stufftr/posts](../posts/README.md#post-presets)): a post type and `StrPost`'s properties under a name.
   `newPreset`, `duplicatePreset`, `validatePreset`, `presetHiddenRequired(postType, preset.composer)` (the labels of required fields it hides with no value, which can't be published), `presetFromForm`, `sharedFormData`, `presetFormData`, `settingsPresetStore(settings)` (on `localStorageSettings()` for this device, or a sync's `settings`), `presetSyncPart(label?)` (with `split/sync.js`)
-- `applyPreset(post, preset?, shared?)` (async): sets a `<str-post-form>` up as a preset says (none: back as it was, a kind 1 note): its post type, its properties, and a new start with the preset's values and what was shared (not into fixed fields)
+- `applyPreset(post, preset?, shared?)` (async): sets a `<str-post>` up as a preset says (none: back as it was, a kind 1 note): its post type, its properties, and a new start with the preset's values and what was shared (not into fixed fields)
 - `postOptionsManifest(postType?)`: `StrPost`'s properties as a manifest, read from the element itself (a property added later shows up by itself) as a contract (`postOptionsSchema`) made a form by `propsForm` (`postOptionsForm`): a checkbox per yes/no one, a text input per text one, a list one per line, "Hide" choosing parts of `PRESET_PARTS` (`hideParts`), and with a post type "Fixed" and "Hidden" choosing its fields (`readonlyFields`, `hideFields`); per-post ones stay out (`NOT_PRESET_OPTIONS`).
   Show it with `<str-post-fields>`; `postOptionsFromForm(value, postType?)` and `postOptionsToForm(options, postType?)` turn its values into a preset's `composer` and back (with the same post type).
   Labels: `POST_OPTION_LABELS`, else the property's name.
@@ -415,7 +415,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `eventMedia(event)`, `mediaOfEvents(events)`: the photos and videos of posts, wherever their kind keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the posts referencing addresses or event ids (comments included); `<str-media-gallery>` shows their media (`StrGallery`); a photo opens in `<str-lightbox>` (see the design system)
 - `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
 - Pages of components (`dashboard`, #696): `<str-dashboard>`, `<str-render>`; `envelopeToEvent`, `eventToEnvelope`, `isPostType`, `loadForRender` (to draw), `loadManifestAt`, `loadEventPostType`, `fetchManifestAt`, `registerManifestAt`, `keepState`, `mergePersist`, `persistKey` (keeping a page's state, `persist`), and the components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see [PLUGINS.md](../../PLUGINS.md#components)); texts `DEFAULT_DASHBOARD_MESSAGES`
-- Writing them (`dashboard-editor`, #697, Q40.2 on #560): `editManifest(post, manifest?, { relays, labels })` (a `<str-post-form>` becomes the editor of a manifest; one in edit mode given a manifest's own event does it by itself), `manifestOfEvent`, `manifestForm`, `manifestFormEnvelope`, `manifestFormJson`, `manifestOf`, `manifestPublisher`, `<str-spec-editor>`; `checkManifest` (checked too, before publishing), `outdatedComponents`, `unchangedOutdated`, `canMigrateComponent`, `migrateComponent` (components changed since a page was written, ADR-0024); texts `DEFAULT_MANIFEST_MESSAGES`, `DEFAULT_SPEC_EDITOR_MESSAGES`
+- Writing them (`dashboard-editor`, #697, Q40.2 on #560): `editManifest(post, manifest?, { relays, labels })` (a `<str-post>` becomes the editor of a manifest; one in edit mode given a manifest's own event does it by itself), `manifestOfEvent`, `manifestForm`, `manifestFormEnvelope`, `manifestFormJson`, `manifestOf`, `manifestPublisher`, `<str-spec-editor>`; `checkManifest` (checked too, before publishing), `outdatedComponents`, `unchangedOutdated`, `canMigrateComponent`, `migrateComponent` (components changed since a page was written, ADR-0024); texts `DEFAULT_MANIFEST_MESSAGES`, `DEFAULT_SPEC_EDITOR_MESSAGES`
 - `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`); `deploySite(files, options)` (see `@stufftr/nsite`)
 - An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a manifest (in a post's card and the wiki page's header, the list plugin's Save button) one at `event-header` with `matches` (see [PLUGINS.md](../../PLUGINS.md))
 - `searchEntities`, `entityTypeAffixes`
@@ -509,7 +509,7 @@ Avoid loading both the ESM and IIFE bundles simultaneously.
   </head>
   <body>
     <h1>Compose a Post</h1>
-    <str-post-form mode="compose"></str-post-form>
+    <str-post mode="compose"></str-post>
 
     <h2>Recent Posts</h2>
     <str-post-feed></str-post-feed>

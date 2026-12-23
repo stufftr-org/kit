@@ -5,7 +5,7 @@ import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import { render } from 'lit';
 import { describe, expect, it } from 'vitest';
 import { setComposerDefaults } from './composerDefaults';
-import type { StrPostForm } from './render/postElement';
+import type { StrPost } from './render/postElement';
 import { DEFAULT_EDIT_MESSAGES, renderInlineComposer } from './viewEdit';
 
 const note: DisplayableEvent = {
@@ -31,7 +31,7 @@ const editorOf = (editPubkey: string, event: DisplayableEvent = note) => {
     }),
     host
   );
-  return host.querySelector('str-post-form') as StrPostForm;
+  return host.querySelector('str-post') as StrPost;
 };
 
 describe('a card’s inline editor (#698)', () => {

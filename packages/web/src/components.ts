@@ -194,7 +194,7 @@ const theme = {
     parts: {
       type: 'object',
       description:
-        'CSS of parts by element (`*`: every one): {"str-post-form": {"media": {"filter": "grayscale(1)"}}}',
+        'CSS of parts by element (`*`: every one): {"str-post": {"media": {"filter": "grayscale(1)"}}}',
       additionalProperties: {
         type: 'object',
         additionalProperties: { type: 'object', additionalProperties: text },
