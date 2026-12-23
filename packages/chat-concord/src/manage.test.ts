@@ -1,6 +1,7 @@
 import { type Chat, createChat, memoryChatStore } from '@stufftr/chat';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type CommunityManager, managerOf } from './manage';
+import { memoryStorage } from './storage';
 import { type TestAccount, testAccount, unwrap } from './testAccount';
 import { installTestRelay } from './testRelay';
 import { concordTransport } from './transport';
@@ -73,6 +74,34 @@ describe('running a community', () => {
     // Who joined with it stays
     expect(await titles(other.chat)).toEqual([['Bakers', 'general']]);
     expect(await titles(chat)).toEqual([['Bakers', 'general']]);
+  }, 60_000);
+
+  it("lets a member read an invite and write while one of their relays doesn't answer", async () => {
+    const [owner, reader] = [testAccount(), testAccount()];
+    const { chat: owns, manager } = await open(owner);
+    const { first, community } = await found(manager);
+    const { url } = unwrap(await manager.invite(community));
+    const [storage, store] = [memoryStorage(), memoryChatStore()];
+    const start = (relays: string[]) =>
+      createChat({
+        store,
+        signer: reader.signer,
+        transports: [concordTransport({ relays, storage: () => storage })],
+      });
+    const before = await start(RELAYS);
+    unwrap(await before.open('concord', url));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    before.stop();
+    const chat = await start([...RELAYS, 'wss://silent.example.com']);
+    stops.push(() => chat.stop());
+    const from = Date.now();
+    const sent = chat.send(first.id, { content: 'Hello' });
+    expect(unwrap(await chat.preview('concord', url)).title).toBe('Bakers');
+    unwrap(await sent);
+    // The client gives such a relay 8 seconds
+    expect(Date.now() - from).toBeLessThan(5000);
+    const arrived = () => owns.messages(first.id).map((m) => m.content);
+    await vi.waitFor(() => expect(arrived()).toContain('Hello'), WAIT);
   }, 60_000);
 
   it('changes its name and channels for every member', async () => {

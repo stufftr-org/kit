@@ -24,7 +24,7 @@ export function installTestRelay(): SignedEvent[] {
   };
 
   // biome-ignore lint/complexity/useArrowFunction: called with `new`
-  const FakeSocket = function () {
+  const FakeSocket = function (url: string | URL) {
     const own = new Map<string, { send: (event: SignedEvent) => void; filters: FetchFilter[] }>();
     const answer = (data: unknown) =>
       queueMicrotask(() => socket.onmessage?.({ data: JSON.stringify(data) }));
@@ -61,6 +61,8 @@ export function installTestRelay(): SignedEvent[] {
         setTimeout(() => socket.onclose?.({ wasClean: true, code: 1000 }), 0);
       },
     };
+    // A relay that never answers
+    if (String(url).includes('silent')) return socket;
     setTimeout(() => {
       socket.readyState = 1;
       socket.onopen?.();

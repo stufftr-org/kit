@@ -121,8 +121,21 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
     const started = client.start();
     started.catch(() => context.onChange());
 
+    const attempt = <T>(use: () => Promise<Result<T>>): Promise<Result<T>> =>
+      use().catch((error: unknown) => fail(asError(error)));
     const withClient = <T>(use: () => Promise<Result<T>>): Promise<Result<T>> =>
-      started.then(use).catch((error: unknown) => fail(asError(error)));
+      attempt(() => started.then(use));
+    /** The community as the device knows it; one it doesn't know may be in the list on the relays */
+    const followedOf = async (target: string): Promise<Followed | undefined> => {
+      const { community: id } = splitTarget(target);
+      const find = (): Followed | undefined => {
+        const community = client.getCommunity(id);
+        return community && followed.get(community);
+      };
+      const restored$: Stream<boolean> = client.restored$;
+      await Promise.race([started, until(restored$, (is) => is, CHANNELS_MS)]);
+      return find() ?? started.then(find);
+    };
 
     const channelsIn = (id: string): Conversation[] => {
       const community = client.getCommunity(id);
@@ -147,8 +160,9 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
           const found = all.find((c) => c.target === target);
           return found ? ok(found) : fail(NOT_JOINED);
         }),
+      // Not after the start, which waits for the slowest relay of the user's list
       preview: (link) =>
-        withClient(async () => {
+        attempt(async () => {
           const invite = await readInvite(link, relays);
           if (!invite.success) return invite;
           const { community_id, name, description } = invite.data;
@@ -160,9 +174,8 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
           });
         }),
       send: ({ target }, rumor) =>
-        withClient(async () => {
-          const community = client.getCommunity(splitTarget(target).community);
-          const at = community && followed.get(community);
+        attempt(async () => {
+          const at = await followedOf(target);
           return at ? ok(await at.send(target, rumor)) : fail(NOT_JOINED);
         }),
       leave: ({ target }) =>
