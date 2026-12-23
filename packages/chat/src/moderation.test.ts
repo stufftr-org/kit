@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { deletion, edit, reaction } from './messages';
+import { makeRumor } from './rumor';
 import { memoryChatStore } from './store';
 import { ann, ben, me, town } from './testTown';
 import { timeline } from './timeline';
+import type { MessageDraft } from './types';
 
 type Town = Awaited<ReturnType<typeof town>>;
 
@@ -63,6 +65,25 @@ describe('a message its author deleted', () => {
       { deleted: true, text: '' },
       { deleted: false, text: 'Thanks' },
     ]);
+  });
+});
+
+describe('a deleted message', () => {
+  it('stays where it was among those of the same second', async () => {
+    const { chat, channels, tell } = await town();
+    const conversation = channels.general.id;
+    const says = (content: string, ms: string, draft: MessageDraft = { content }) => {
+      const tags = [...(draft.tags ?? []), ['ms', ms]];
+      const rumor = makeRumor({ kind: 9, ...draft, tags, created_at: 1000 }, ann);
+      tell().onMessage({ ...rumor, conversation });
+      return rumor;
+    };
+    says('One', '100');
+    const two = says('Two', '200');
+    says('Three', '300');
+    says('', '400', deletion(two));
+    const shown = timeline(chat.messages(conversation), me).map((e) => e.text);
+    expect(shown).toEqual(['One', '', 'Three']);
   });
 });
 
