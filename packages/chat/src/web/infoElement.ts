@@ -26,7 +26,7 @@ export class StrChatInfo extends StrElement {
   override render() {
     const { entry, conversation, level, messages: m } = this;
     if (!entry || !conversation) return nothing;
-    const { conversation: _c, state: _s, ...event } = entry.message;
+    const { conversation: _c, state: _s, hidden: _h, ...event } = entry.message;
     const { id, pubkey, kind } = event;
     const sent = new Date(event.created_at * 1000);
     const facts: EventFact[] = [

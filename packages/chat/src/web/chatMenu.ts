@@ -7,8 +7,11 @@ import { isWithin } from '@stufftr/ui/web';
 import { groupRows, historyOf } from '../browser/history';
 import type { Chat } from '../chat';
 import { hasPrivateSpace, isAtLeast } from '../security';
-import type { Conversation, SecurityLevel, TransportId } from '../types';
+import type { ChatTransport, Conversation, SecurityLevel, TransportId } from '../types';
+import type { NostrChat } from './chatElement';
+import { chatHeader } from './chatHeader';
 import type { ChatMessages } from './chatMessages';
+import { showPersonDetails } from './chatRowContext';
 
 /** Less secure private transports the user may switch a chat of the highest level to */
 export const lowerTransports = (
@@ -111,3 +114,39 @@ export async function menuItemView(
   const initial = chatAttributes(conversation, level, chat.pubkey);
   return Object.assign(view, { component: 'chat', initial });
 }
+
+/** The open chat's header, with what its menu does */
+export const headerOf = (
+  element: NostrChat,
+  chat: Chat,
+  conversation: Conversation,
+  { level, capabilities }: ChatTransport
+) =>
+  chatHeader({
+    conversation,
+    level,
+    settings: element._settings,
+    nicknames: chat.nicknames(),
+    pubkey: chat.pubkey,
+    heading: element.heading,
+    messages: element._m,
+    canInvite: capabilities.invite,
+    lower: element.allowDowngrade ? lowerTransports(chat, level, element.minSecurity) : [],
+    items: menuItems(element, chat, conversation, element._m),
+    on: {
+      configure: (change) => void element._configure(change),
+      rename: () => {
+        element._renaming = { kind: 'chat' };
+      },
+      nickname: (pubkey) => {
+        element._renaming = { kind: 'nickname', pubkey };
+      },
+      person: (pubkey) => showPersonDetails(element, chat, pubkey),
+      invite: () => {
+        element._inviting = true;
+      },
+      switchTo: (id) => element._switchDown(id),
+      show: (item) => void element._showItem(item, chat, conversation),
+      leave: () => element._leave(),
+    },
+  });

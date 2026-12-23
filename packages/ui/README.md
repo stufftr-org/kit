@@ -34,7 +34,7 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, its `<str-section>` children as tabs. |
 | `@stufftr/ui/web/section` | `<str-section>`: a part of a page with its own anchor (`label`, `icon`, its `id`); sections nest. |
 | `@stufftr/ui/web/section-menu` | `<str-section-menu>`: its `<str-section>` children as a menu beside them, one shown at a time. |
-| `@stufftr/ui/web/tree` | `<str-tree>`: items in a tree, one picked (Ignite UI's tree): `.items` (`{ id, label, note?, badges?, addable?, children? }`), `selected`, `label`; fires `str-select` (`{ selected }`, `''` when deselected) and `str-tree-add` (`{ id }`, its "+"). |
+| `@stufftr/ui/web/tree` | `<str-tree>`: items in a tree, one picked (Ignite UI's tree): `.items` (`{ id, label, note?, badges?, picture?, count?, folded?, group?, addable?, children? }`), `selected`, `label`, `required`; fires `str-select` (`{ selected }`, `''` when deselected), `str-fold` (`{ id, folded }`) and `str-tree-add` (`{ id }`, its "+"). |
 | `@stufftr/ui/web/disclosure` | `<str-disclosure>`: content behind a header that opens and closes it (Ignite UI's expansion panel): `label`, `open`; its children are the content; fires `str-toggle` (`{ open }`). |
 | `@stufftr/ui/web/grid` | `<str-grid>`: its children side by side in responsive columns (about 16rem wide at least, one on a phone), each drawn as a card (it gives each the `str-card` class). |
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
@@ -369,9 +369,11 @@ import '@stufftr/ui/web/tree';
 html`<str-tree label="Elements" .items=${items} selected=${id} @str-select=${pick}></str-tree>`;
 ```
 
-- `items`: `{ id, label, note?, badges?, addable?, children? }`; a `note` shows before the label in a quieter style (e.g. a slot's name), each badge (`{ text, tone?, title? }`, tone `warning`, `error` or `tertiary`) after it.
+- `items`: `{ id, label, note?, badges?, picture?, count?, folded?, group?, addable?, children? }`; a `note` shows before the label in a quieter style (e.g. a slot's name), each badge (`{ text, tone?, title? }`, tone `warning`, `error` or `tertiary`) after it.
 - `selected`: the picked item's id; `label`: the tree's name for screen readers.
-- Every item is expanded; fires `str-select` with `{ selected }` when the user picks another item, and with `selected: ''` when they deselect: Esc, or a second click on the picked item.
+- `picture` shows before the label (`''`: its first letter). `count` is a number after it, e.g. what is unread; a folded item adds those of the items in it.
+- `folded` hides an item's children. Fires `str-fold` with `{ id, folded }` when the user folds an item or opens it, and the page sets `folded`. A `group` item only holds others: a click folds it instead of picking it.
+- Fires `str-select` with `{ selected }` when the user picks another item, and with `selected: ''` when they deselect: Esc, or a second click on the picked item. With `required`, neither deselects.
 - An `addable` item (one that holds others) has a "+" (named by `messages.addTo(label)`, "Add to …") that fires `str-tree-add` with `{ id }`.
 - Drawn by Ignite UI's tree, with its keyboard navigation; until that has loaded, as a list of buttons.
   It has no drag-and-drop: callers offer moving an item with buttons.

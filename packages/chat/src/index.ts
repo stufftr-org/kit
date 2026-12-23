@@ -11,9 +11,7 @@ export {
   type Chat,
   type ChatListener,
   type ChatOptions,
-  type ConversationSummary,
   createChat,
-  sortSummaries,
 } from './chat';
 export {
   type ChatField,
@@ -111,6 +109,8 @@ export {
   chooseTransport,
   hasPrivateSpace,
   isAtLeast,
+  isOneToOne,
+  isWithPeople,
   type SecurityPolicy,
   type TransportChoice,
   type TransportOption,
@@ -129,14 +129,20 @@ export {
   nicknames,
   setDefaultTransport,
   setNickname,
+  type ThreadSettings,
   togglePinnedMessage,
   updateChatSettings,
 } from './settings';
 export { type ChatStore, memoryChatStore } from './store';
+export { type ChatListEntry, chatListEntries } from './communities';
+export { type ConversationSummary, sortSummaries } from './summary';
+export { type JoinedThread, joinedThreads, threadReply } from './threads';
+export { THREAD_KIND, threadOf } from './threadTags';
 export {
   byDay,
   type ReactionCount,
   type TimelineEntry,
+  type TimelineOptions,
   searchTimeline,
   timeline,
 } from './timeline';
@@ -149,6 +155,8 @@ export type {
   ChatMessage,
   ChatSigner,
   ChatTransport,
+  CommunityPreview,
+  HiddenReason,
   Conversation,
   DeviceLinks,
   DeviceRequest,

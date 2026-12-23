@@ -96,7 +96,7 @@ An app built with npm (Vite) serves the files from its own site and needs none o
   Private posts need it.
 
 They register `<str-chat>`, `<str-chat-list>`, `<str-chat-panel>` and `<str-account-switcher>`.
-Exports: `accountChat`, `addChatTransport`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`, `canSaveChat`, `chatHistoryPart`, `chatSyncPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`, `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `messageActionsFor`, `nameOf`, `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `pictureOf`, `pubkeysFromText`, `saveChat`, `showNotifications`, `startChatHistory`, `startOfflineCache`, `textMessage`, `typedContent`, `typedMessage`.
+Exports: `accountChat`, `addChatTransport`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`, `canSaveChat`, `chatHistoryPart`, `chatSyncPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`, `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `makeRumor`, `messageActionsFor`, `nameOf`, `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `pictureOf`, `pubkeysFromText`, `saveChat`, `showNotifications`, `startChatHistory`, `startOfflineCache`, `textMessage`, `threadReply`, `typedContent`, `typedMessage`.
 See [@stufftr/chat](../chat/README.md).
 
 ## What's Included

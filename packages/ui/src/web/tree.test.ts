@@ -71,4 +71,53 @@ describe('<str-tree>', () => {
     add?.click();
     expect(added).toEqual([{ id: 'root' }]);
   });
+
+  it('folds, adds up what is hidden, and does not pick a group', async () => {
+    const el = await tree();
+    const general = {
+      id: 'general',
+      label: 'general',
+      count: 2,
+      children: [{ id: 't', label: 'Thread', count: 1 }],
+    };
+    const items = (folded: boolean) => [
+      {
+        id: 'town',
+        label: 'Town',
+        picture: '',
+        group: true,
+        folded,
+        children: [general, { id: 'music', label: 'music' }],
+      },
+    ];
+    const seen: unknown[] = [];
+    el.addEventListener('str-select', (e) => seen.push((e as CustomEvent).detail));
+    el.addEventListener('str-fold', (e) => seen.push((e as CustomEvent).detail));
+    const show = async (folded: boolean) => {
+      el.items = items(folded);
+      await el.updateComplete;
+      return [...(el.shadowRoot?.querySelectorAll('button') ?? [])];
+    };
+    const words = (all: HTMLElement[]) =>
+      all.map((b) => b.textContent?.replace(/\s+/g, ' ').trim());
+    const open = await show(false);
+    expect(words(open)).toEqual(['T Town', 'general 2', 'Thread 1', 'music']);
+    open[0]?.click();
+    expect(seen).toEqual([{ id: 'town', folded: true }]);
+    const folded = await show(true);
+    expect(words(folded)).toEqual(['T Town 3']);
+    expect(folded[0]?.getAttribute('aria-expanded')).toBe('false');
+    expect(folded[0]?.querySelector('[role=img]')?.getAttribute('aria-label')).toBe('3 new');
+  });
+
+  it('keeps the picked item with `required`', async () => {
+    const el = await tree();
+    el.required = true;
+    await el.updateComplete;
+    el.shadowRoot?.querySelector('button')?.click();
+    el.shadowRoot
+      ?.querySelector('nav')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(el.selected).toBe('root');
+  });
 });

@@ -25,7 +25,10 @@ export class StrChatSearch extends StrElement {
   override render() {
     const { chat, messages: m, _query: query } = this;
     if (!chat) return nothing;
-    const found = searchTimeline(timeline(chat.messages(this.conversation), chat.pubkey), query);
+    const found = searchTimeline(
+      timeline(chat.messages(this.conversation), chat.pubkey, { all: true }),
+      query
+    );
     return html`<input
         class="str-input"
         part="input"

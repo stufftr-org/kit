@@ -15,6 +15,7 @@ import { nameOf } from '../people';
 import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
 import { transportName } from './chatHeader';
+import type { ChatMessages } from './chatMessages';
 
 const draftOf = (chat: NostrChat, text: string): MessageDraft => {
   const { _editing: editing, _replyTo: to } = chat;
@@ -42,7 +43,7 @@ export async function sendFromInput(
   if (!chat || !id) return;
   if (shouldWait()) {
     // Offline or waiting for wifi: the files go later, each on its own, the text now
-    for (const file of files) await sendFileLater(chat, id, file);
+    for (const file of files) await sendFileLater(chat, id, file, element._threadRoot?.id);
     if (draft) await element._send(draft);
     return;
   }
@@ -62,6 +63,10 @@ export async function loadForm(
   const manifest = (await fetchManifestByATag(input).catch(() => undefined))?.manifest;
   return manifest ?? chatFormOf(plugins);
 }
+
+/** In the input's place where nothing can be written anymore */
+export const closedNote = (m: ChatMessages) =>
+  html`<div class="notice str-message" role="status">${m.noLongerIn}</div>`;
 
 /** Renders the waiting-files banner and <str-chat-input> for an open conversation */
 export function chatInputView(

@@ -36,8 +36,13 @@ export const treeStyles = css`
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .str-badge {
+  .str-badge,
+  .str-avatar {
     flex: none;
+  }
+  .str-avatar {
+    width: 1.75em;
+    height: 1.75em;
   }
   /* Read by screen readers only */
   .hidden-text {

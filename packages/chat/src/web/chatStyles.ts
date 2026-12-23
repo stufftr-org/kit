@@ -199,6 +199,14 @@ export const chatStyles = css`
   .own .reactions {
     justify-content: flex-end;
   }
+  /* At the other side of the bubble than the reactions */
+  .replies {
+    margin-inline-start: auto;
+  }
+  .own .replies {
+    order: -1;
+    margin-inline: 0 auto;
+  }
   .reactions img {
     height: 1.2em;
   }

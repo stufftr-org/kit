@@ -1,38 +1,49 @@
 /**
- * The open chat in the page's address (`#chat=<id>`): a reload or a link opens it again, and the
+ * The open chat in the page's address (`#chat=<id>`, with `&thread=<id>` in a thread): a reload or a link opens it again, and the
  * browser's Back goes back to the list
  */
 
 import { decodeUriPart } from '@stufftr/core/helpers/textNormalize';
 
 const PREFIX = '#chat=';
+const THREAD = '&thread=';
 
-/** What it needs of <str-chat-panel> (or <str-chat>): its `conversation`, as an attribute too */
+/** What it needs of <str-chat-panel> (or <str-chat>): its `conversation` and `thread`, as attributes too */
 interface ShowsConversation {
   conversation?: string | undefined;
+  thread?: string | undefined;
   getAttribute: (name: string) => string | null;
 }
 
-const fromAddress = (): string | undefined =>
-  location.hash.startsWith(PREFIX)
-    ? decodeUriPart(location.hash.slice(PREFIX.length)) || undefined
-    : undefined;
+const fromAddress = (): { conversation?: string; thread?: string } => {
+  if (!location.hash.startsWith(PREFIX)) return {};
+  const [conversation, thread] = location.hash
+    .slice(PREFIX.length)
+    .split(THREAD)
+    .map((part) => decodeUriPart(part));
+  return { ...(conversation ? { conversation } : {}), ...(thread ? { thread } : {}) };
+};
+
+const toHash = (conversation: string | null, thread: string | null): string =>
+  conversation
+    ? `${PREFIX}${encodeURIComponent(conversation)}${thread ? THREAD + encodeURIComponent(thread) : ''}`
+    : '';
 
 /** Keeps `element`'s open conversation in the address; returns the function that stops */
 export function keepChatInAddress(element: ShowsConversation & Element): () => void {
-  const shown = fromAddress();
-  if (shown) element.conversation = shown;
-  const onAddress = () => {
-    const id = fromAddress();
-    if (id !== element.conversation) element.conversation = id;
+  const show = ({ conversation, thread }: ReturnType<typeof fromAddress>) => {
+    if (conversation !== element.conversation) element.conversation = conversation;
+    if (thread !== element.thread) element.thread = thread;
   };
+  if (fromAddress().conversation) show(fromAddress());
+  const onAddress = () => show(fromAddress());
   const observer = new MutationObserver(() => {
-    const id = element.getAttribute('conversation') ?? undefined;
-    if (id === fromAddress()) return;
-    const url = `${location.pathname}${location.search}${id ? PREFIX + encodeURIComponent(id) : ''}`;
-    history.pushState(null, '', url);
+    const hash = toHash(element.getAttribute('conversation'), element.getAttribute('thread'));
+    const { conversation = null, thread = null } = fromAddress();
+    if (hash === toHash(conversation, thread)) return;
+    history.pushState(null, '', `${location.pathname}${location.search}${hash}`);
   });
-  observer.observe(element, { attributes: true, attributeFilter: ['conversation'] });
+  observer.observe(element, { attributes: true, attributeFilter: ['conversation', 'thread'] });
   addEventListener('popstate', onAddress);
   return () => {
     observer.disconnect();

@@ -11,6 +11,8 @@ import { useElement } from './useElement';
 export interface NostrChatPanelProps {
   chat?: Chat;
   conversation?: string;
+  /** The open thread: its first message's id */
+  thread?: string;
   layout?: 'split' | 'stacked' | 'auto';
   filter?: string | ChatFilter;
   create?: string;

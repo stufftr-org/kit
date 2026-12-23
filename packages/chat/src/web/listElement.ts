@@ -1,6 +1,7 @@
 /**
  * <str-chat-list>: the user's chats over every transport, in one list. Choosing one fires
- * `chat-select` with its conversation; `selected` marks the open one. See the README.
+ * `chat-select` with its conversation, then `chat-thread` when it was a thread in it; `selected` and
+ * `selected-thread` mark the open one. Communities are trees of their channels. See the README.
  */
 
 import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';
@@ -9,7 +10,8 @@ import { strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
-import type { ChatListener, ConversationSummary } from '../chat';
+import type { Chat, ChatListener } from '../chat';
+import { chatListEntries, communityKey } from '../communities';
 import {
   type ChatFilter,
   matchesFilter,
@@ -20,12 +22,15 @@ import {
 import { type OpenedConversation, openConversation } from '../openConversation';
 import { chatPeople, conversationName, conversationPicture, previewText } from '../people';
 import { isMuted } from '../settings';
+import type { ConversationSummary } from '../summary';
 import type { Conversation, DeviceState, Result, TransportId } from '../types';
 import { ChatElement } from './chatBase';
 import { securityChoice, transportName } from './chatHeader';
 import type { ChatMessages } from './chatMessages';
 import { listStyles } from './chatStyles';
+import { communityTree } from './communityTree';
 import { deviceNotices } from './deviceNotices';
+import { type Invite, inviteView, isInvite, joinInvite, lookUpInvite } from './invites';
 import { newChatDialog } from './newChat';
 import { avatar, clock, dayName } from './parts';
 import './offers';
@@ -45,6 +50,8 @@ export class NostrChatList extends ChatElement {
 
   /** The open conversation's id */
   @property() selected?: string;
+  /** The open thread: its first message's id */
+  @property({ attribute: 'selected-thread' }) selectedThread?: string;
   /** `nip17,unread`, or an object (`ChatFilter`) */
   @property() filter: string | ChatFilter = '';
   /** What can be started: `none`, or some of `dm,group,channel` */
@@ -61,6 +68,10 @@ export class NostrChatList extends ChatElement {
   @state() _default: TransportId | 'auto' = 'auto';
   /** Not everyone can use the most secure chat: the user decides */
   @state() _choice?: Extract<OpenedConversation, { type: 'choose' }>;
+  /** An invite link the user opened: shown before they join */
+  @state() _invite?: Invite;
+  /** Communities, and channels with their threads, that are folded (`folded` in their settings) */
+  @state() _folded: ReadonlySet<string> = new Set();
   @state() _devices?: DeviceState;
   @state() _deviceError = '';
   _title = '';
@@ -77,7 +88,15 @@ export class NostrChatList extends ChatElement {
   async _load(): Promise<void> {
     const chat = this._chat;
     const summaries = (await chat?.list()) ?? [];
-    if (chat !== this._chat) return;
+    if (!chat || chat !== this._chat) return;
+    const foldable = summaries.flatMap(({ conversation: c }) => {
+      const community = communityKey(c);
+      return community ? [community, c.id] : [];
+    });
+    const folded = await Promise.all(
+      [...new Set(foldable)].map(async (id) => ((await chat.settings(id)).folded ? [id] : []))
+    );
+    this._folded = new Set(folded.flat());
     this._list = summaries;
     this._default = (await chat?.defaultTransport()) ?? 'auto';
     this._devices = await chat?.devices?.state();
@@ -85,11 +104,15 @@ export class NostrChatList extends ChatElement {
     if ((await fetchProfiles(people)).size > 0) this.requestUpdate();
   }
 
-  _select(conversation: Conversation): void {
+  _select(conversation: Conversation, thread?: string): void {
     this._close();
-    void this._chat?.markRead(conversation.id);
+    void this._chat?.markRead(conversation.id, thread);
     this.dispatchEvent(
       new CustomEvent('chat-select', { detail: conversation, bubbles: true, composed: true })
+    );
+    if (!thread) return;
+    this.dispatchEvent(
+      new CustomEvent('chat-thread', { detail: thread, bubbles: true, composed: true })
     );
   }
 
@@ -122,7 +145,27 @@ export class NostrChatList extends ChatElement {
     this._new = false;
     this._picked = [];
     this._choice = undefined;
+    this._invite = undefined;
     this._error = '';
+  }
+
+  /** What was typed to open: an invite link shows where it leads first */
+  async _openTarget(chat: Chat, target: string): Promise<void> {
+    const invites = chat.transports.find((t) => t.opens?.(target));
+    if (!invites) {
+      this._take(await chat.open(target.includes("'") ? 'nip29' : 'nip28', target));
+      return;
+    }
+    const link = { type: 'notJoined', transport: invites.id, target } as const;
+    const found = await lookUpInvite(chat, link, this._m);
+    if (isInvite(found)) this._invite = found;
+    else this._select(found);
+  }
+
+  async _join(chat: Chat, invite: Invite): Promise<void> {
+    const joined = await joinInvite(chat, invite);
+    if (joined.success) this._select(joined.data);
+    else this._invite = { ...invite, error: this._m.failed(joined.error.message) };
   }
 
   _take(result: Result<Conversation>): void {
@@ -219,6 +262,15 @@ export class NostrChatList extends ChatElement {
         })}
       </str-dialog>`;
     }
+    const invite = this._invite;
+    if (chat && invite) {
+      return html`<str-dialog .open=${!this._starting} heading=${m.openInvite} @close=${() => this._closed()}>
+        ${inviteView(invite, m, {
+          join: () => void this._startWith(() => this._join(chat, invite)),
+          cancel: () => this._close(),
+        })}
+      </str-dialog>`;
+    }
     if (!this._new || !chat) return nothing;
     return newChatDialog({
       messages: m,
@@ -248,10 +300,7 @@ export class NostrChatList extends ChatElement {
           void this._startWith(async () =>
             this._take(await chat.create('nip28', { title, about }))
           ),
-        open: (target) =>
-          void this._startWith(async () =>
-            this._take(await chat.open(target.includes("'") ? 'nip29' : 'nip28', target))
-          ),
+        open: (target) => void this._startWith(() => this._openTarget(chat, target)),
         prefer: (transport) => {
           this._default = transport;
           void chat.setDefaultTransport(transport);
@@ -343,9 +392,21 @@ export class NostrChatList extends ChatElement {
       }
       <div class="rows" part="content">
         ${repeat(
-          shown,
-          (s) => s.conversation.id,
-          (s) => this._row(s)
+          chatListEntries(shown),
+          (entry) => entry.id,
+          (entry) =>
+            entry.type === 'chat'
+              ? this._row(entry.summary)
+              : communityTree(entry, {
+                  messages: m,
+                  self: chat.pubkey,
+                  // What is searched for must show
+                  folded: this._query.trim() ? new Set() : this._folded,
+                  selected: this.selected,
+                  thread: this.selectedThread,
+                  select: ({ conversation }, thread) => this._select(conversation, thread),
+                  fold: (id, folded) => void chat.configure(id, { folded }),
+                })
         )}
         ${
           shown.length === 0

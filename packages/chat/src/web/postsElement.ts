@@ -15,6 +15,7 @@ import { groupRows } from '../browser/history';
 import type { Chat } from '../chat';
 import { type GroupSpace, groupSpace } from '../groupSpace';
 import { conversationName } from '../people';
+import { isOneToOne } from '../security';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 
 // Module state: a group's space stays open once opened, for its composers and views
@@ -111,7 +112,8 @@ export class StrChatPosts extends StrElement {
 
   /** A chat between two people: its own texts (#691) */
   get _two(): boolean {
-    return this.chat?.conversation(this.conversation)?.members.length === 2;
+    const conversation = this.chat?.conversation(this.conversation);
+    return !!conversation && isOneToOne(conversation);
   }
 
   override render() {

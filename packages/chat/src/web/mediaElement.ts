@@ -29,7 +29,7 @@ export class StrChatMedia extends StrElement {
   override render() {
     const { chat, messages: m } = this;
     if (!chat) return nothing;
-    const entries = timeline(chat.messages(this.conversation), chat.pubkey);
+    const entries = timeline(chat.messages(this.conversation), chat.pubkey, { all: true });
     // As in the chat: files load by themselves where the user writes too, or all is public
     const transport = chat.conversation(this.conversation)?.transport;
     const auto =

@@ -6,6 +6,7 @@ import type { Action } from '@stufftr/plugins/actions';
 import { html, nothing } from 'lit';
 import type { OpenedConversation } from '../openConversation';
 import { conversationName, conversationPicture, nameOf } from '../people';
+import { isWithPeople } from '../security';
 import { type ChatSettings, isMuted, MUTE_CHOICES } from '../settings';
 import type { Conversation, SecurityLevel, TransportId } from '../types';
 import type { ChatMessages } from './chatMessages';
@@ -85,6 +86,7 @@ const headerAbout = (
   const disappear = conversation.disappearAfter ?? settings.disappearAfter;
   return [
     muteLabel,
+    conversation.community?.title ?? '',
     disappear ? `⏱ ${m.duration(disappear)}` : '',
     conversation.about ??
       (conversation.members.length > 2 ? m.members(conversation.members.length) : ''),
@@ -103,7 +105,7 @@ export const chatHeader = (context: HeaderContext) => {
   const muted = isMuted(settings, nowSec);
   const about = headerAbout(conversation, settings, muted, nowSec, m);
   const others = conversation.members.filter((member) => member !== pubkey);
-  const peer = others.length === 1 ? others[0] : undefined;
+  const peer = isWithPeople(conversation) && others.length === 1 ? others[0] : undefined;
   return html`<div class="header" part="header">
     <slot name="back"></slot>
     ${
@@ -138,10 +140,10 @@ export const chatHeader = (context: HeaderContext) => {
       ${menuItem(archived ? m.unarchive : m.archive, () => on.configure({ archived: !archived }))}
       ${menuItem(m.renameChat, on.rename)}
       ${peer && on.nickname ? menuItem(m.setNickname, () => on.nickname?.(peer)) : nothing}
-      ${context.canInvite ? menuItem(m.addPerson, on.invite) : nothing}
+      ${context.canInvite && !conversation.closed ? menuItem(m.addPerson, on.invite) : nothing}
       ${context.lower.length > 0 ? menuItem(m.switchDown, () => on.switchTo(context.lower[0] ?? '')) : nothing}
       ${context.items.map((i) => menuItem(i.label ?? i.id, () => on.show(i)))}
-      ${menuItem(m.leave, on.leave, true)}
+      ${menuItem(conversation.closed ? m.deleteHere : m.leave, on.leave, true)}
     </str-menu-button>
   </div>`;
 };
