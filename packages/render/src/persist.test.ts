@@ -280,3 +280,110 @@ describe('mergePersist', () => {
     ]);
   });
 });
+
+describe('community values follow their place (#691, 7973313764)', () => {
+  /** Memory keeping whose places tell when a key changes there (another member's write) */
+  function watchedKeeping(start: Record<string, unknown> = {}) {
+    const memory = memoryKeeping(start);
+    const watchers = new Map<string, Set<() => void>>();
+    const keeping: PersistKeeping = {
+      ...memory.keeping,
+      watch: (target, key, onChange) => {
+        const at = `${target} ${key}`;
+        const set = watchers.get(at) ?? new Set();
+        set.add(onChange);
+        watchers.set(at, set);
+        return () => set.delete(onChange);
+      },
+    };
+    /** Another member writes `value` there */
+    const member = (target: string, key: string, value: unknown) => {
+      memory.kept.set(`${target} ${key}`, value);
+      for (const onChange of watchers.get(`${target} ${key}`) ?? []) onChange();
+    };
+    return { ...memory, keeping, member, watchers };
+  }
+  const one = { id: 'group-1', name: 'Jazz club' };
+  const two = { id: 'group-2', name: 'Concert goers' };
+
+  it('choosing a group loads its value and writes nothing', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec, { host: {} });
+    const { keeping, writes } = memoryKeeping({ 'community:group-2 p#/genre': 'Concert' });
+    const stop = keepState(runtime, { persist: { '/genre': 'community' }, page: 'p', keeping });
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('jazz');
+    runtime.setHost({ space: two });
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('Concert');
+    // A group that keeps none: the page's own value, not the last group's
+    runtime.setHost({ space: one });
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('jazz');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    stop();
+    expect(writes).toEqual([]);
+  });
+
+  it('writes a change still waiting to the place it was made for', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec, { host: { space: one } });
+    const { keeping, writes } = memoryKeeping({ 'community:group-2 p#/genre': 'Concert' });
+    keepState(runtime, {
+      persist: { '/genre': 'community', '/other': 'device' },
+      page: 'p',
+      keeping,
+    });
+    await settle();
+    runtime.set('/genre', 'bebop');
+    runtime.set('/other', 5);
+    runtime.setHost({ space: two });
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('Concert');
+    // Kept elsewhere: stays as it is
+    expect(runtime.store.get('/other')).toBe(5);
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    expect(writes.map(([target, key, value]) => [target, key, value])).toEqual([
+      ['community:group-1', 'p#/genre', 'bebop'],
+      ['device', 'p#/other', 5],
+    ]);
+  });
+
+  it('shows another member’s change, not over the reader’s still waiting, and never written back', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec, { host: { space: one } });
+    const { keeping, writes, member } = watchedKeeping();
+    const stop = keepState(runtime, { persist: { '/genre': 'community' }, page: 'p', keeping });
+    await settle();
+    member('community:group-1', 'p#/genre', 'swing');
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('swing');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    expect(writes).toEqual([]);
+    runtime.set('/genre', 'bebop');
+    member('community:group-1', 'p#/genre', 'cool');
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('bebop');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    expect(writes.map(([, , value]) => value)).toEqual(['bebop']);
+    stop();
+  });
+
+  it('follows nothing after the page is gone, nor the group it left', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec, { host: { space: one } });
+    const { keeping, member, watchers } = watchedKeeping();
+    const stop = keepState(runtime, { persist: { '/genre': 'community' }, page: 'p', keeping });
+    await settle();
+    runtime.setHost({ space: two });
+    await settle();
+    member('community:group-1', 'p#/genre', 'swing');
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('jazz');
+    stop();
+    member('community:group-2', 'p#/genre', 'cool');
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('jazz');
+    expect([...watchers.values()].every((set) => set.size === 0)).toBe(true);
+  });
+});

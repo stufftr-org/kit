@@ -7,7 +7,13 @@
  * `ensureCommunityKeepers`); without one, it falls back to the private space or this device.
  */
 
-import { DEVICE_KEEPER, keepPlaces, readKeptValue, writeKeptValue } from '@stufftr/local';
+import {
+  DEVICE_KEEPER,
+  keepPlaces,
+  readKeptValue,
+  watchKeptValue,
+  writeKeptValue,
+} from '@stufftr/local';
 import { ensureCommunityKeepers } from '@stufftr/local/browser';
 import { ensureKeepPrompt } from '@stufftr/local/web/keep';
 import { type KeepStateOptions, keepState, type PersistKeeping } from '@stufftr/render/persist';
@@ -26,6 +32,8 @@ const uiKeeping = (page: string): PersistKeeping => ({
   },
   write: (target, key, value, label, options) =>
     writeKeptValue(target, key, value, { label, ...options }),
+  // Another member's change to a community value shows while the page is open
+  watch: (target, key, onChange) => watchKeptValue(target, key, onChange),
 });
 
 /** Keeps the state at `persist`'s pointers for `page`; the stop, or none when nothing is kept */

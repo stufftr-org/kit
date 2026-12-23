@@ -114,6 +114,7 @@ export {
   knownKeepPlace,
   onKeepChoicesChange,
   readKeptValue,
+  watchKeptValue,
   setKeepChoice,
   setKeepPrompt,
   shareKept,

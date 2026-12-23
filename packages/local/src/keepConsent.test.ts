@@ -20,6 +20,7 @@ import {
   setKeepChoice,
   setKeepPrompt,
   shareKept,
+  watchKeptValue,
   writeKeptValue,
 } from './keepConsent';
 import { registerSharedSetting, sharedSettingOf, sharedSettings } from './sharedSettings';
@@ -385,5 +386,32 @@ describe('themeKeep', () => {
       success: true,
       data: { roundness: 1 },
     });
+  });
+});
+
+describe('watchKeptValue (#691, 7973313764)', () => {
+  it('follows the value in the place readKeptValue reads, through its keeper’s watch', () => {
+    const watched: string[] = [];
+    const keeper: Keeper = {
+      read: async () => ({ success: true, data: undefined }),
+      write: async () => ({ success: true, data: undefined }),
+      watch: (key, onChange) => {
+        watched.push(key);
+        onChange();
+        return () => watched.push(`stop ${key}`);
+      },
+    };
+    stops.push(registerKeeper(communityTarget('g'), keeper));
+    let told = 0;
+    const stop = watchKeptValue(communityTarget('g'), 'p#/genre', () => {
+      told += 1;
+    });
+    stop();
+    expect(watched).toEqual(['p#/genre', 'stop p#/genre']);
+    expect(told).toBe(1);
+    // A place nothing keeps in here can't tell
+    expect(() =>
+      watchKeptValue(communityTarget('none'), 'p#/genre', () => undefined)()
+    ).not.toThrow();
   });
 });

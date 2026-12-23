@@ -34,6 +34,11 @@ export interface Keeper {
   /** The value kept under `key`; `undefined` when nothing is */
   read: (key: string) => Promise<KeepResult<unknown>>;
   write: (key: string, value: unknown) => Promise<KeepResult<void>>;
+  /**
+   * Calls `onChange` when the value under `key` changes here, also by someone else (a group's
+   * member); returns the stop. Optional: a keeper only this user writes needs none
+   */
+  watch?: (key: string, onChange: () => void) => () => void;
   /** Several keys in one write (e.g. one signed event); default one `write` per key */
   writeAll?: (values: Readonly<Record<string, unknown>>) => Promise<KeepResult<void>>;
   /**

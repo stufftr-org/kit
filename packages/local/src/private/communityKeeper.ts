@@ -111,6 +111,9 @@ export function communityKeeper(options: CommunityKeeperOptions): Keeper {
         return fail(asError(error));
       }
     },
+    // Another member's write arrives as a new event in the space (#691, 7973313764)
+    watch: (key, onChange) =>
+      store.subscribe([{ kinds: [KEPT_VALUE_KIND], '#d': [keptValueTag(key)] }], () => onChange()),
     reach: 'community',
     ...(options.group ? { group: options.group } : {}),
   };

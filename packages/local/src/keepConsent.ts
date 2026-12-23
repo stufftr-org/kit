@@ -399,6 +399,20 @@ export async function readKeptValue(requested: string, key: string): Promise<Kee
 }
 
 /**
+ * Calls `onChange` when the value `readKeptValue` reads for `key` changes in its place, also by
+ * someone else (a group's member; `Keeper.watch`); returns the stop. A place that can't tell, or a
+ * value kept on this device instead, is never called
+ */
+export function watchKeptValue(requested: string, key: string, onChange: () => void): () => void {
+  const target = availableKeepTarget(requested);
+  const keeper = keeperOf(target);
+  if (!keeper?.watch || keeper.shared || knownKeepPlace(target, key) === DEVICE_KEEPER) {
+    return () => undefined;
+  }
+  return keeper.watch(key, onChange);
+}
+
+/**
  * Keeps `value` for `key` where the user agreed (`keepPlace`: asked the first time); resolves to
  * where it went. A target with no keeper here is its fallback (`availableKeepTarget`). An
  * explicit target (`Keeper.explicit`) is written only with `explicit` (the user's own action);
