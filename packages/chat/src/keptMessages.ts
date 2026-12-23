@@ -6,10 +6,11 @@
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { EDIT_KIND, isShownMessage } from './messages';
 import type { ChatStore } from './store';
+import { MS_TAG } from './timeline';
 import type { ChatMessage, HiddenReason } from './types';
 
-/** What says where a message belongs, e.g. in which thread; others may hold what it said or a file's key */
-const PLACE = new Set(['e', 'E', 'k', 'K', 'p', 'P', 'h']);
+/** Where a message belongs (its thread, its place in the order); others may hold its text or a file's key */
+const PLACE = new Set(['e', 'E', 'k', 'K', 'p', 'P', 'h', MS_TAG]);
 
 const targets = ({ tags }: ChatMessage): string[] =>
   tags.flatMap(([name, id]) => (name === 'e' && id ? [id] : []));
