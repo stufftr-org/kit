@@ -111,6 +111,8 @@ export {
   chooseTransport,
   hasPrivateSpace,
   isAtLeast,
+  isOneToOne,
+  isWithPeople,
   type SecurityPolicy,
   type TransportChoice,
   type TransportOption,

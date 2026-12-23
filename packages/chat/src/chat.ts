@@ -5,12 +5,14 @@
 
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { memorySettings, type SettingsStore } from '@stufftr/local';
+import { createDelivery } from './delivery';
 import { type Disappearing, expirationTags, isExpired } from './disappearing';
 import { createInbox, type InboxOptions } from './inbox';
 import { draftToRumor, now } from './rumor';
 import {
   chooseTransport,
   type SecurityPolicy,
+  startsWithPeople,
   type TransportChoice,
   type TransportOption,
 } from './security';
@@ -202,16 +204,17 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     );
   };
 
-  const deliver = async (id: string, message: ChatMessage): Promise<Result<ChatMessage>> => {
-    const at = of(id);
-    if (!at) return fail(NOT_FOUND);
-    addMessage({ ...message, state: 'sending' });
-    const { conversation: _c, state: _s, ...rumor } = message;
-    const sent = await at.session.send(at.conversation, rumor);
-    const result: ChatMessage = { ...message, state: sent.success ? 'sent' : 'failed' };
-    addMessage(result);
-    return sent.success ? ok(result) : sent;
-  };
+  const { deliver, current } = createDelivery({
+    open: (id) => {
+      const at = of(id);
+      return at ? ok(at) : fail(NOT_FOUND);
+    },
+    add: addMessage,
+    remove: ({ conversation, id }) => {
+      messages.get(conversation)?.delete(id);
+      void store.removeMessage(conversation, id);
+    },
+  });
 
   const inbox = createInbox({
     ...options.inbox,
@@ -336,7 +339,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     choose: async (members, policy) => {
       const options = await Promise.all(
         transports
-          .filter((t) => t.level !== 'public' && sessions.has(t.id))
+          .filter((t) => startsWithPeople(t) && sessions.has(t.id))
           .map(async (t): Promise<TransportOption> => {
             const reached = (await sessions.get(t.id)?.reaches?.(members)) ?? members;
             const missing = members.filter((m) => !reached.includes(m));
@@ -369,7 +372,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
           : undefined;
       const tags = [
         ...transport.tagsFor(conversation, pubkey, kind),
-        ...(draft.tags ?? []),
+        ...current(draft.tags ?? []),
         ...expirationTags(after, now()),
         [MS_TAG, String(Date.now() % 1000)],
       ];

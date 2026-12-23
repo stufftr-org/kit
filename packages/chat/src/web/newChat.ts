@@ -6,6 +6,7 @@ import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/removable-chip';
 import { html, nothing } from 'lit';
 import { nameOf, pictureOf } from '../people';
+import { startsWithPeople } from '../security';
 import type { ChatTransport, TransportId } from '../types';
 import { transportName } from './chatHeader';
 import type { ChatMessages } from './chatMessages';
@@ -105,14 +106,12 @@ const people = (context: NewChatContext) => {
         @change=${(e: Event) => on.prefer((e.target as HTMLSelectElement).value)}
       >
         <option value="auto" ?selected=${defaultTransport === 'auto'}>${m.automatic}</option>
-        ${transports
-          .filter((t) => t.level !== 'public')
-          .map(
-            (t) =>
-              html`<option value=${t.id} ?selected=${defaultTransport === t.id}>
+        ${transports.filter(startsWithPeople).map(
+          (t) =>
+            html`<option value=${t.id} ?selected=${defaultTransport === t.id}>
                 ${transportName(t.id, m)}
               </option>`
-          )}
+        )}
       </select>
     </label>
     ${button(m.create)}

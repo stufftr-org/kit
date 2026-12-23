@@ -11,6 +11,7 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Chat, ConversationSummary } from '../chat';
 import { conversationName, nameOf, pictureOf, profileNameOf } from '../people';
+import { isOneToOne } from '../security';
 import { isMuted } from '../settings';
 import { transportName } from './chatHeader';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
@@ -70,7 +71,7 @@ export class StrChatPerson extends StrElement {
     const hasNickname = !!names?.[pubkey]?.trim() && real !== display;
     const npub = encodeNpub(pubkey) ?? pubkey;
     const dm = this._chats.find(
-      (s) => s.conversation.members.length === 2 && s.conversation.members.includes(pubkey)
+      ({ conversation: c }) => isOneToOne(c) && c.members.includes(pubkey)
     );
     return html`<div class="top">
         ${avatar(display, pictureOf(pubkey))}

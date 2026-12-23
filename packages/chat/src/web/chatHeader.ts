@@ -6,6 +6,7 @@ import type { Action } from '@stufftr/plugins/actions';
 import { html, nothing } from 'lit';
 import type { OpenedConversation } from '../openConversation';
 import { conversationName, conversationPicture, nameOf } from '../people';
+import { isWithPeople } from '../security';
 import { type ChatSettings, isMuted, MUTE_CHOICES } from '../settings';
 import type { Conversation, SecurityLevel, TransportId } from '../types';
 import type { ChatMessages } from './chatMessages';
@@ -103,7 +104,7 @@ export const chatHeader = (context: HeaderContext) => {
   const muted = isMuted(settings, nowSec);
   const about = headerAbout(conversation, settings, muted, nowSec, m);
   const others = conversation.members.filter((member) => member !== pubkey);
-  const peer = others.length === 1 ? others[0] : undefined;
+  const peer = isWithPeople(conversation) && others.length === 1 ? others[0] : undefined;
   return html`<div class="header" part="header">
     <slot name="back"></slot>
     ${

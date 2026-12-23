@@ -59,6 +59,11 @@ export interface Conversation {
   admins?: readonly string[];
   /** The chat's timer for everyone: messages disappear this long after they were sent (s) */
   disappearAfter?: number;
+  /**
+   * The community this is a channel of. People join and leave it by themselves, so whoever its
+   * members are, it isn't "the chat with these people" (`isWithPeople`).
+   */
+  community?: { id: string; title?: string; picture?: string };
 }
 
 export type MessageState = 'sending' | 'sent' | 'failed';
@@ -200,7 +205,12 @@ export interface TransportSession {
   create: (input: NewConversation) => Promise<Result<Conversation>>;
   /** The conversation at `target`: an existing group or channel, or the people of a DM */
   open: (target: string, relays?: readonly string[]) => Promise<Result<Conversation>>;
-  send: (conversation: Conversation, rumor: Rumor) => Promise<Result<void>>;
+  /**
+   * Returns the message as it went out when the transport changed it (Concord sets its time, so its
+   * id is another one); the chat puts it in place of its own. Until then the transport keeps back
+   * what comes from relays of it, or it would show twice.
+   */
+  send: (conversation: Conversation, rumor: Rumor) => Promise<Result<Rumor | void>>;
   /** Reads a conversation the transport doesn't follow by itself (public ones) */
   watch?: (conversation: Conversation) => () => void;
   invite?: (conversation: Conversation, pubkey: string) => Promise<Result<void>>;
@@ -238,5 +248,10 @@ export interface ChatTransport {
   textKind: number;
   /** The tags its events of a conversation carry (recipients, the channel or group) */
   tagsFor: (conversation: Conversation, pubkey: string, kind: number) => string[][];
+  /**
+   * Whether `target` is an invite link of this transport. Opening it joins, which needs the user's
+   * click: `openConversation` returns `notJoined` for it.
+   */
+  opens?: (target: string) => boolean;
   connect: (context: TransportContext) => Promise<TransportSession>;
 }

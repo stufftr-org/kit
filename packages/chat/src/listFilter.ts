@@ -2,6 +2,7 @@
 
 import type { ConversationSummary } from './chat';
 import { conversationName } from './people';
+import { isWithPeople } from './security';
 
 export interface ChatFilter {
   /** Only chats over these transports */
@@ -53,7 +54,7 @@ export const matchesSearch = (
  */
 export function withSamePeople(list: readonly ConversationSummary[]): Set<string> {
   const key = ({ conversation: c, level }: ConversationSummary) =>
-    level === 'public' || c.title || c.members.length === 0
+    level === 'public' || !isWithPeople(c) || c.title || c.members.length === 0
       ? c.id
       : [...c.members].sort().join('+');
   const counts = new Map<string, number>();

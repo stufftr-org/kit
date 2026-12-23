@@ -8,6 +8,7 @@ import { type MessageAction, messageActionsFor } from '../actions';
 import { expiresAt } from '../disappearing';
 import { hide, mute, repliedTo, typedContent } from '../messages';
 import { nameOf, pictureOf } from '../people';
+import { isOneToOne } from '../security';
 import type { TimelineEntry } from '../timeline';
 import type { ChatMessage, MessageDraft, Result } from '../types';
 import { type BodyContext, messageBody } from './messageBody';
@@ -193,7 +194,7 @@ const authorHeading = (pubkey: string, name: string, onPerson?: (pubkey: string)
 export const messageRow = (entry: TimelineEntry, first: boolean, context: RowContext) => {
   const { message } = entry;
   const own = message.pubkey === context.chat.pubkey;
-  const isGroup = context.conversation.members.length !== 2;
+  const isGroup = !isOneToOne(context.conversation);
   const name = nameOf(message.pubkey, context.chat.nicknames());
   const focused = context.focusedId === message.id;
   const selected = !!context.selectedIds?.has(message.id);
