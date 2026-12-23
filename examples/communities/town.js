@@ -27,8 +27,9 @@ function townTransport() {
   let at = now() - 3600;
   let joined = false;
   const session = ({ onMessage, onConversation }) => {
-    const add = (conversation, pubkey, { kind = 9, content, tags = [] }, time = (at += 60)) => {
-      const rumor = makeRumor({ kind, content, tags, created_at: time }, pubkey);
+    const add = (conversation, pubkey, { kind = 9, content, tags = [] }, time) => {
+      at += 60;
+      const rumor = makeRumor({ kind, content, tags, created_at: time ?? at }, pubkey);
       onMessage({ ...rumor, conversation: conversation.id });
       return rumor;
     };
