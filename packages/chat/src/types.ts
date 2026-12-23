@@ -71,6 +71,11 @@ export interface Conversation {
   closed?: 'removed' | 'deleted' | undefined;
 }
 
+/** All a transport may still know of a conversation nobody can write in anymore */
+export type ClosedConversation = Pick<Conversation, 'id'> & {
+  closed: NonNullable<Conversation['closed']>;
+};
+
 export type MessageState = 'sending' | 'sent' | 'failed';
 
 /** An event in a conversation: a message, or a reaction, edit or deletion of one */
@@ -121,7 +126,8 @@ export interface TransportCapabilities {
 /** What a connected transport tells the chat */
 export interface TransportEvents {
   onMessage: (message: ChatMessage) => void;
-  onConversation: (conversation: Conversation) => void;
+  /** A new or changed conversation. A closed one is only taken where the device has it */
+  onConversation: (conversation: Conversation | ClosedConversation) => void;
   /**
    * Someone else took messages away: those on the device it says yes to are marked `hidden`. A
    * transport needn't have them anymore, e.g. all by a banned person.

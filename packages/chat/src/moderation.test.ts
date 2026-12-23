@@ -126,5 +126,9 @@ describe('a community', () => {
     expect(chat.messages(general.id)).toHaveLength(1);
     await chat.deleteClosed(general.id);
     expect((await chat.list()).map((s) => s.conversation.id)).toEqual([music.id]);
+    // The transport says so again at each start: it doesn't come back
+    tell().onConversation({ id: general.id, closed: 'deleted' });
+    tell().onConversation({ id: music.id, closed: 'deleted' });
+    expect((await chat.list()).map((s) => s.conversation.title)).toEqual(['music']);
   });
 });
