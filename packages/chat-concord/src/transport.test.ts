@@ -4,8 +4,9 @@ import { decryptMedia, normalizeMediaAttachment, parseImeta } from '@applesauce/
 import { createChat, edit, memoryChatStore, reaction, threadReply, timeline } from '@stufftr/chat';
 import type { SignedEvent } from '@stufftr/signer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { managerOf } from './managers';
 import { memoryStorage } from './storage';
-import { type TestAccount, testAccount } from './testAccount';
+import { type TestAccount, testAccount, unwrap } from './testAccount';
 import { installTestRelay } from './testRelay';
 import { concordTransport } from './transport';
 
@@ -362,6 +363,27 @@ describe('concordTransport', () => {
     await made.admin.grantRoles(helper.pubkey, [role]);
     await vi.waitFor(() => theirs.deleteMessage(message), WAIT);
     await vi.waitFor(() => expect(shown()).toMatchObject([{ hidden: 'moderator' }]), WAIT);
+  }, 60_000);
+
+  it('tells the chat when the user gets or loses a role, and refuses what they may not do', async () => {
+    const [owner, reader] = [testAccount(), testAccount()];
+    const { made } = await community(owner, reader);
+    const chat = stopping(await openChat(reader), (c) => c.stop());
+    const manager = managerOf(reader.pubkey);
+    if (!manager) throw new Error('No manager');
+    const id = made.communityId;
+    const seen: boolean[] = [];
+    chat.subscribe(() => void seen.push(manager.rights(id).channels));
+
+    const role = await made.admin.createRole('Helper', 1, PERM.MANAGE_CHANNELS);
+    await made.admin.grantRoles(reader.pubkey, [role]);
+    await vi.waitFor(() => expect(seen.at(-1)).toBe(true), WAIT);
+    unwrap(await manager.addChannel(id, 'flour'));
+
+    await made.admin.grantRoles(reader.pubkey, []);
+    await vi.waitFor(() => expect(seen.at(-1)).toBe(false), WAIT);
+    const refused = await manager.addChannel(id, 'water');
+    expect(!refused.success && refused.error.message).toBe("You aren't allowed to do this anymore");
   }, 60_000);
 
   it('keeps a deleted channel readable, also when it was deleted meanwhile, until the user deletes it', async () => {

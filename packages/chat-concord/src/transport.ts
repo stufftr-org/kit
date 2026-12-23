@@ -24,7 +24,8 @@ import {
 import { concordFiles } from './files';
 import { isInvite, joinError, readInvite } from './invites';
 import { knownChannels } from './known';
-import { addManager, manageCommunities, PUBLIC_INVITE_APP } from './manage';
+import { manageCommunities, PUBLIC_INVITE_APP } from './manage';
+import { addManager } from './managers';
 import { CONCORD_TEXT_KIND } from './messages';
 import { type ConcordStorage, memoryStorage, sealedStorage } from './storage';
 import { type Stream, until } from './streams';
@@ -99,20 +100,22 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       await until(complete$, (isComplete) => isComplete, COMPLETE_MS);
       return conversationsOf(community)[0];
     };
-    const removeManager = addManager(
-      pubkey,
-      manageCommunities({
-        client,
-        relays,
-        inviteBase: options.inviteBase ?? PUBLIC_INVITE_APP,
-        firstChannel,
-        idOf: conversationId,
-      })
-    );
+    const manager = manageCommunities({
+      client,
+      relays,
+      inviteBase: options.inviteBase ?? PUBLIC_INVITE_APP,
+      firstChannel,
+      idOf: conversationId,
+    });
+    const removeManager = addManager(pubkey, manager);
+    // An open panel shows the links the user made on another device
+    const invites$: Stream<unknown> = client.invites.entries$;
+    const invites = invites$.subscribe(() => context.onChange());
     const end = (): void => {
       removeManager();
       communities.unsubscribe();
       memberships.unsubscribe();
+      invites.unsubscribe();
       for (const { stop } of followed.values()) stop();
       followed.clear();
       client.dispose();
@@ -152,7 +155,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
     };
 
     return {
-      create: async () => fail("Communities can't be created here yet"),
+      create: ({ title = '', about }) => withClient(() => manager.create(title, about)),
       open: (target) =>
         withClient(async () => {
           if (isInvite(target)) return join(target);
@@ -195,7 +198,13 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
   return {
     id: 'concord',
     level: 'basic',
-    capabilities: { create: [], invite: false, files: true, reactions: true, threads: true },
+    capabilities: {
+      create: ['community'],
+      invite: false,
+      files: true,
+      reactions: true,
+      threads: true,
+    },
     textKind: CONCORD_TEXT_KIND,
     tagsFor: () => [],
     opens: isInvite,

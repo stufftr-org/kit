@@ -6,6 +6,7 @@ import { compareChannelOrder } from '@applesauce/concord/helpers';
 import type { Conversation, Rumor, TransportContext } from '@stufftr/chat';
 import { type ChannelReader, readChannel } from './channel';
 import type { KnownChannels } from './known';
+import { rightsOf } from './manage';
 import { fromConcord, toConcord } from './messages';
 import { type Removal, removedIn } from './moderation';
 import { type Stream, until } from './streams';
@@ -90,6 +91,14 @@ export function followCommunity(
     readers.set(id, reader);
   };
 
+  let shown = '';
+  /** An open panel shows what the user may do now, and what the community is called */
+  const recheck = ({ metadata }: CommunityState): void => {
+    const now = JSON.stringify([rightsOf(community), metadata?.description]);
+    if (now !== shown) context.onChange();
+    shown = now;
+  };
+
   const states: Stream<CommunityState> = community.state$;
   const following = states.subscribe((state) => {
     const { communityId } = community;
@@ -105,6 +114,7 @@ export function followCommunity(
       if (!conversation.closed) read(conversation);
       hide(conversation.id, state);
     }
+    recheck(state);
     const deleted = state.controlVerification?.removals;
     for (const id of known.of(communityId)) {
       if (!deleted?.has(channelOf(id))) continue;

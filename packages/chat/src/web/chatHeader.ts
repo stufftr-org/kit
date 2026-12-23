@@ -10,9 +10,11 @@ import type { Conversation, SecurityLevel, TransportId } from '../types';
 import type { ChatMessages } from './chatMessages';
 import { avatar } from './parts';
 
+const isNew = (id: TransportId): boolean => id === 'marmot' || id === 'concord';
+
 /** "Marmot (experimental)": the transport's name, and that it's new where it is */
 export const transportName = (id: TransportId, m: ChatMessages): string =>
-  `${m.transports[id] ?? id}${id === 'marmot' ? ` (${m.experimental})` : ''}`;
+  `${m.transports[id] ?? id}${isNew(id) ? ` (${m.experimental})` : ''}`;
 
 export const LEVEL_TONE: Record<SecurityLevel, string> = {
   high: 'str-success',

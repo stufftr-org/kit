@@ -270,6 +270,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   yesterday: 'Yesterday',
   members: (count) => `${count} people`,
   transports: {
+    concord: 'Concord',
     marmot: 'Marmot',
     nip17: 'NIP-17',
     nip28: 'Public channel',

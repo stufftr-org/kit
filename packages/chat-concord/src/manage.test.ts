@@ -1,6 +1,6 @@
 import { type Chat, createChat, memoryChatStore } from '@stufftr/chat';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type CommunityManager, managerOf } from './manage';
+import { type CommunityManager, managerOf } from './managers';
 import { memoryStorage } from './storage';
 import { type TestAccount, testAccount, unwrap } from './testAccount';
 import { installTestRelay } from './testRelay';
@@ -125,5 +125,13 @@ describe('running a community', () => {
     const seen = unwrap(await chat.preview('concord', url));
     // Its description is as it was
     expect(seen.about).toBe('Bread');
+  }, 60_000);
+
+  it('founds one from "New chat"', async () => {
+    const { chat, manager } = await open(testAccount());
+    const first = unwrap(await chat.create('concord', { title: 'Bakers', about: 'Bread' }));
+    expect(first).toMatchObject({ title: 'general', community: { title: 'Bakers' } });
+    const about = manager.about(first.community?.id ?? '');
+    expect(about).toEqual({ title: 'Bakers', about: 'Bread' });
   }, 60_000);
 });

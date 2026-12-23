@@ -5,8 +5,8 @@
 Nostr relays. Built on [@applesauce/concord](https://jsr.io/@applesauce/concord), pinned exactly.
 
 **Experimental, and in progress (#539).** The user can join a community from an invite link, read, write,
-react, edit, delete, reply in threads, send files, and leave. A community can be founded and run from code;
-the views for that follow.
+react, edit, delete, reply in threads, send files, and leave; found a community and run it: invite links, name
+and description, channels. Roles, bans, removing messages and private channels follow.
 
 ```ts
 import { concordTransport } from '@stufftr/chat-concord';
@@ -52,6 +52,13 @@ The part of a link after `#` opens the community's keys. It is in no conversatio
 
 ## Running a community
 
+"New chat" founds one. With `./register`, the chat's Details show more to those whose roles allow it: invite
+links to make, copy and withdraw, the name and description, new channels (community), and "Delete channel"
+(channel). Without it, `registerConcordSections(messages?)` from `@stufftr/chat-concord/sections` adds them, in
+other words if given. An open panel follows the user's roles.
+
+From code:
+
 ```ts
 import { managerOf } from '@stufftr/chat-concord';
 
@@ -63,6 +70,8 @@ await manager.edit(community, { title: 'Millers' });
 await manager.addChannel(community, 'flour'); // its conversation's id
 await manager.deleteChannel(community, channel); // for everyone, and for good
 ```
+
+Each change checks the user's rights when it runs, and returns an error if they are gone.
 
 Invite links lead to a public Concord app (`https://vectorapp.io/invite/…`). An app that opens such links itself
 names its address: `concordTransport({ inviteBase: 'https://chat.example.com' })`.

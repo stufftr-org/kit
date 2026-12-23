@@ -17,6 +17,10 @@
     "./register": {
       "types": "./dist/register.d.ts",
       "import": "./dist/register.js"
+    },
+    "./sections": {
+      "types": "./dist/sections.d.ts",
+      "import": "./dist/sections.js"
     }
   },
   "scripts": {
@@ -42,7 +46,10 @@
     "@stufftr/core": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/plugin-media": "workspace:*",
-    "@stufftr/signer": "workspace:*"
+    "@stufftr/plugins": "workspace:*",
+    "@stufftr/signer": "workspace:*",
+    "@stufftr/ui": "workspace:*",
+    "lit": "^3.3.3"
   },
   "devDependencies": {
     "nostr-tools": "^2.26.0",

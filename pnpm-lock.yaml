@@ -539,9 +539,18 @@ importers:
       '@stufftr/plugin-media':
         specifier: workspace:*
         version: link:../plugin-media
+      '@stufftr/plugins':
+        specifier: workspace:*
+        version: link:../plugins
       '@stufftr/signer':
         specifier: workspace:*
         version: link:../signer
+      '@stufftr/ui':
+        specifier: workspace:*
+        version: link:../ui
+      lit:
+        specifier: ^3.3.3
+        version: 3.3.3
     devDependencies:
       nostr-tools:
         specifier: ^2.26.0
