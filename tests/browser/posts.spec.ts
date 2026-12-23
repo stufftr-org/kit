@@ -200,7 +200,9 @@ test('Edit an already published review and publish it', async ({
     .poll(() => relay.events().some((e) => e.content.includes('Second version')))
     .toBe(true);
   // Soft: the feed should show the new text at once, not only after a reload
-  await expect.soft(feed(creator).getByText('Second version').first()).toBeVisible();
+  await expect
+    .soft(feed(creator).getByText('Second version').filter({ visible: true }).first())
+    .toBeVisible();
   await shot('edited');
   await page.reload();
   await openExample(creator, 'Standard Kind 1 Post');
