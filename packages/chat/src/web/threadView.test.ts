@@ -120,7 +120,7 @@ describe('in <str-chat>', () => {
     const rude = says(ben, 'Rude words');
     says(ann, 'What did you say?');
     replies(ann, rude, 'Stop');
-    tell().onMessage({ ...rude, conversation: channels.general.id, hidden: 'moderator' });
+    tell().onHidden(channels.general.id, 'moderator', (m) => m.id === rude.id);
     await element.updateComplete;
     expect(root.textContent).toContain('Removed by a moderator');
     expect(root.textContent).not.toContain('Rude words');

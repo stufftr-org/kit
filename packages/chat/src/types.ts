@@ -81,8 +81,8 @@ export interface ChatMessage extends Rumor {
   /** The user's own message until it's sent */
   state?: MessageState;
   /**
-   * Someone else took it away: it stays on this device, collapsed with the reason until the user
-   * wants to see it. The transport sends the message again to set it, or without it to undo it.
+   * Someone else took it away (`onHidden`): it stays on this device, collapsed with the reason until
+   * the user wants to see it. The same message by `onMessage` undoes it.
    */
   hidden?: HiddenReason;
 }
@@ -122,6 +122,15 @@ export interface TransportCapabilities {
 export interface TransportEvents {
   onMessage: (message: ChatMessage) => void;
   onConversation: (conversation: Conversation) => void;
+  /**
+   * Someone else took messages away: those on the device it says yes to are marked `hidden`. A
+   * transport needn't have them anymore, e.g. all by a banned person.
+   */
+  onHidden: (
+    conversation: string,
+    reason: HiddenReason,
+    isHidden: (message: ChatMessage) => boolean
+  ) => void;
   /**
    * The user left it (here or on another device), e.g. each channel of a community: it is deleted
    * from the device with its messages

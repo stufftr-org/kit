@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { edit } from './messages';
+import { deletion, edit, reaction } from './messages';
+import { memoryChatStore } from './store';
 import { ann, ben, me, town } from './testTown';
 import { timeline } from './timeline';
 
@@ -16,9 +17,7 @@ describe('a message someone else took away', () => {
     says(ann, 'Hello');
     const rude = says(ben, 'Rude');
     arrives(ben, edit(rude, 'Very rude'));
-    const hide = (hidden?: 'moderator') =>
-      tell().onMessage({ ...rude, conversation, ...(hidden ? { hidden } : {}) });
-    hide('moderator');
+    tell().onHidden(conversation, 'moderator', (m) => m.id === rude.id);
     const entries = (revealed?: ReadonlySet<string>) =>
       timeline(chat.messages(conversation), me, revealed ? { revealed } : {});
     expect(entries()[1]).toMatchObject({ text: '', deleted: true, hidden: 'moderator' });
@@ -27,23 +26,43 @@ describe('a message someone else took away', () => {
     expect(shown).toMatchObject({ text: 'Very rude', deleted: false });
     expect(shown?.hidden).toBeUndefined();
     // The moderator takes it back
-    hide();
+    tell().onMessage({ ...rude, conversation });
     expect(entries()[1]).toMatchObject({ text: 'Very rude', deleted: false });
   });
 
-  it("isn't kept when this device never had it", async () => {
-    const { chat, channels, tell } = await town();
-    tell().onMessage({
-      id: 'f'.repeat(64),
-      pubkey: ben,
-      kind: 9,
-      content: 'Rude',
-      tags: [],
-      created_at: 1,
-      conversation: channels.general.id,
-      hidden: 'moderator',
-    });
-    expect(chat.messages(channels.general.id)).toEqual([]);
+  it('is everything a banned person wrote, but not their reactions', async () => {
+    const { chat, channels, says, arrives, tell } = await town();
+    const { general } = channels;
+    const hello = says(ann, 'Hello');
+    says(ben, 'Spam');
+    arrives(ben, reaction(hello, '👍'));
+    tell().onHidden(general.id, 'banned', (m) => m.pubkey === ben);
+    const [first, second] = timeline(chat.messages(general.id), me);
+    expect(first).toMatchObject({ text: 'Hello', reactions: [{ emoji: '👍' }] });
+    expect(second).toMatchObject({ text: '', hidden: 'banned' });
+  });
+});
+
+describe('a message its author deleted', () => {
+  it('is gone from the device with its edits, and a copy of it stays gone', async () => {
+    const store = memoryChatStore();
+    const { chat, channels, says, arrives, tell } = await town({ store });
+    const conversation = channels.general.id;
+    const root = says(ann, 'The door code is 1234');
+    arrives(ann, edit(root, 'The door code is 5678'));
+    says(ben, 'Thanks');
+    // Only its author can
+    arrives(ben, deletion(root));
+    expect(JSON.stringify(await store.messages())).toContain('1234');
+    arrives(ann, deletion(root));
+    tell().onMessage({ ...root, conversation });
+    const kept = JSON.stringify([await store.messages(), chat.messages(conversation)]);
+    expect(kept).not.toContain('1234');
+    expect(kept).not.toContain('5678');
+    expect(timeline(chat.messages(conversation), me)).toMatchObject([
+      { deleted: true, text: '' },
+      { deleted: false, text: 'Thanks' },
+    ]);
   });
 });
 
