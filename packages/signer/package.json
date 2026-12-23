@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@stufftr/core": "workspace:*",
-    "applesauce-relay": "7.2.0",
+    "applesauce-relay": "7.3.1",
     "nostr-tools": "^2.26.0"
   },
   "devDependencies": {
