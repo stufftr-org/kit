@@ -150,9 +150,11 @@ export interface ChatMessages {
   disappearPublic: string;
   disappearKept: string;
   history: string;
-  /** A group's private posts (`<str-chat-posts>`) */
+  /** A chat's private posts (`<str-chat-posts>`) */
   posts: string;
   postsAbout: string;
+  /** In a one-to-one chat */
+  postsAboutTwo: string;
   postsOpening: string;
   postsNotOpen: string;
   historyShared: string;
@@ -378,6 +380,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   history: 'Message history',
   posts: 'Private posts',
   postsAbout: 'Posts only the members of this group can read.',
+  postsAboutTwo: 'Posts only the two of you can read.',
   postsOpening: 'Opening the group…',
   postsNotOpen:
     "This group isn't open on this device yet. Wait a moment, or reopen the app, then try again.",

@@ -98,4 +98,45 @@ describe('group spaces of NIP-17 groups (#720)', () => {
     mine.stop();
     theirs.stop();
   });
+
+  // One-to-one works like a group without admins (#691)
+  it('in a one-to-one chat, either of the two makes the first key', async () => {
+    const [a, s] = await Promise.all([start(alena), start(sebastian)]);
+    const dm = data(await a.create('nip17', { members: [sebastian.pubkey] }));
+    expect(dm.members).toHaveLength(2);
+    // Sebastian, who didn't start the chat, makes it once he has it
+    data(await a.send(dm.id, { content: 'Hi' }));
+    await arrived(s, dm.id);
+    const theirs = groupKeys(s, dm.id);
+    expect(theirs.canRotate()).toBe(true);
+    const made = data(await theirs.rotate());
+    const mine = groupKeys(a, dm.id);
+    await vi.waitFor(async () => {
+      await a.list();
+      expect(mine.ring().map((k) => k.secret)).toEqual([made.secret]);
+    });
+    mine.stop();
+    theirs.stop();
+  });
+
+  it('in a one-to-one chat, both making the first key at once end with the same one', async () => {
+    const [a, s] = await Promise.all([start(alena), start(sebastian)]);
+    const dm = data(await a.create('nip17', { members: [sebastian.pubkey] }));
+    data(await a.send(dm.id, { content: 'Hi' }));
+    await arrived(s, dm.id);
+    const mine = groupKeys(a, dm.id);
+    const theirs = groupKeys(s, dm.id);
+    await Promise.all([mine.rotate(), theirs.rotate()]);
+    await vi.waitFor(async () => {
+      await a.list();
+      await s.list();
+      expect(mine.ring()).toHaveLength(2);
+      expect(theirs.ring()).toHaveLength(2);
+    });
+    const ours = currentSecret(mine.ring());
+    const other = currentSecret(theirs.ring());
+    expect(ours.success && other.success && ours.data.id === other.data.id).toBe(true);
+    mine.stop();
+    theirs.stop();
+  });
 });

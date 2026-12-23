@@ -3,12 +3,23 @@
  * silently: when someone can't use the best one, the user decides (`needsChoice`).
  */
 
-import type { SecurityLevel, TransportId } from './types';
+import type { Chat } from './chat';
+import type { Conversation, SecurityLevel, TransportId } from './types';
 
 const RANK: Record<SecurityLevel, number> = { public: 0, basic: 1, high: 2 };
 
 export const isAtLeast = (level: SecurityLevel, min: SecurityLevel): boolean =>
   RANK[level] >= RANK[min];
+
+/**
+ * Whether a conversation can have a private space (`groupSpace`, #691): end-to-end encrypted,
+ * with members (Marmot, NIP-17 groups and one-to-one chats); not channels or relay groups, whose
+ * messages others can read
+ */
+export function hasPrivateSpace(chat: Chat, conversation: Conversation): boolean {
+  const transport = chat.transports.find((t) => t.id === conversation.transport);
+  return !!transport && isAtLeast(transport.level, 'basic') && conversation.members.length > 1;
+}
 
 /** A private transport and whom it reaches */
 export interface TransportOption {

@@ -1,7 +1,8 @@
 /**
- * <str-chat-posts>: a group's private posts, from the chat's "⋯" menu. A composer that publishes to
- * the group's space, and its posts. Only for groups whose keys come from the chat (Marmot), with
- * rows the app opens (`startChatHistory({ open })`). Parts: `error`, `button`.
+ * <str-chat-posts>: a chat's private posts, from the chat's "⋯" menu. A composer that publishes to
+ * the members' space, and its posts. For end-to-end encrypted chats with members
+ * (`hasPrivateSpace`: Marmot, NIP-17 groups and one-to-one chats), with rows the app opens
+ * (`startChatHistory({ open })`). Parts: `error`, `button`.
  */
 
 import '@stufftr/web/post';
@@ -64,6 +65,8 @@ export class StrChatPosts extends StrElement {
 
   @state() _status: 'opening' | 'open' | 'notOpen' = 'opening';
   @state() _posts: readonly SignedEvent[] = [];
+  /** The space's lasting id (`keys.spaceId()`): the same after a group moved (`moveTo`, #691) */
+  @state() _space?: string;
   _unsubscribe?: () => void;
 
   override updated(changed: Map<string, unknown>): void {
@@ -93,6 +96,7 @@ export class StrChatPosts extends StrElement {
       this._posts = found.success ? found.data : [];
     };
     this._unsubscribe = space.store.subscribe(POSTS, () => void show());
+    this._space = space.keys.spaceId();
     this._status = 'open';
     await show();
   }
@@ -106,8 +110,9 @@ export class StrChatPosts extends StrElement {
           ${m.retry}
         </button>`;
     }
-    return html`<p>${m.postsAbout}</p>
-      <str-post .mode=${'compose'} .postType=${COMPOSED} .space=${this.conversation}></str-post>
+    const two = this.chat?.conversation(this.conversation)?.members.length === 2;
+    return html`<p>${two ? m.postsAboutTwo : m.postsAbout}</p>
+      <str-post .mode=${'compose'} .postType=${COMPOSED} .space=${this._space}></str-post>
       ${this._posts.length ? this._posts.map((event) => html`<str-post .mode=${'view'} .event=${event}></str-post>`) : nothing}`;
   }
 }
