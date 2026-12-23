@@ -17,6 +17,7 @@ export {
   createChat,
   groupSpace,
   type MessageAction,
+  makeRumor,
   messageActionsFor,
   nameOf,
   notifyMessages,
@@ -24,6 +25,7 @@ export {
   pictureOf,
   pubkeysFromText,
   textMessage,
+  threadReply,
   typedContent,
   typedMessage,
 } from '@stufftr/chat';

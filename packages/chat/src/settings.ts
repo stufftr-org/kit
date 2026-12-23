@@ -41,6 +41,8 @@ export interface ChatSettings {
   pinnedMessages?: string[];
   /** Messages the user sends here disappear this long after (s), where each message says it */
   disappearAfter?: number;
+  /** In the list: a community's channels, or a channel's threads, are hidden */
+  folded?: boolean;
   /** The user chose a less secure transport here, knowing it */
   acceptedDowngrade?: boolean;
   /** A change of it names only what is new: the other threads, and their other settings, stay */

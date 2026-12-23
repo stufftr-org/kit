@@ -50,6 +50,8 @@ With the same people, a chat is continued on its transport; asking for another o
 A channel of a community (`conversation.community`) is never "the chat with these people", whoever its members are: writing to someone opens a private chat with them, and only transports that can start one are offered (`capabilities.create`).
 
 An invite link never joins by itself. `openConversation` returns `{ type: 'notJoined', transport, target }` for it, and the app calls `chat.open(transport, target)` once the user clicked. `target` holds the link's secret: don't show, log or keep it.
+`chat.preview(transport, target)` says what it leads to, without joining.
+[examples/communities](../../examples/communities) has a transport with all of this in one file.
 
 A transport may change a message on the way (its time, so its id). `send` then returns it as it went out; the chat shows that one, and a reaction, edit or reply the user made meanwhile waits for the final id.
 `pubkeysFromText(text)` reads the people a typed text names (hex keys, `npub`s, `nprofile`s, separated by spaces, commas or `+`; each person once), or undefined when something in it isn't a person; one person's pubkey is `toPubkey` of `@stufftr/signer`.
@@ -219,12 +221,16 @@ Without sync they stay on the device, for the next sign-in.
 
 - `<str-chat-panel>`: the list and the open chat, beside each other or one at a time.
 - `<str-chat-list>`: the list.
-  Fires `chat-select`.
+  Fires `chat-select`, then `chat-thread` (the id of the thread's first message) when it was a thread.
+  A community is a `<str-tree>` of its channels, each with the threads the user is in and what is unread; folding is kept with the user's settings (`chatListEntries` groups the rows).
   Its New chat picks people with `<str-people-search>` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
   "Note to self" starts a chat only the user reads.
 - `<str-chat>`: one chat.
   Fires `chat-open`, `chat-left` and `chat-thread` (the id of the thread's first message, or empty for the channel).
   Public ones can be read without signing in.
+- `<str-community-preview>`: what an invite link leads to: `.community` (`{ title, picture?, about? }`), `pending`, `error`.
+  Fires `str-join` and `str-cancel`.
+  `<str-chat target="<link>">` and New chat's "Open an invite link" show it; only its Join joins.
 - `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them and mute.
   Fires `chat-open-id` with a chat's id.
   A message's author opens it.
@@ -242,6 +248,7 @@ Without sync they stay on the device, for the next sign-in.
 | `plugins` | chat, panel | Shorthand for the input's form and the views, e.g. `markdown,media,geo` |
 | `input` | chat, panel | The input's form: JSON, a manifest's `30078:` address, or (`.input`) the object |
 | `view-plugins` | chat, panel | Which plugins' views show in messages, e.g. `markdown,media,stars`, or `*` |
+| `selected`, `selected-thread` | list | The open conversation, and thread in it |
 | `heading` | chat | Its title |
 | `config` | chat | The attributes above as JSON |
 | `layout` | panel | `auto` (default), `split`, `stacked` |

@@ -134,6 +134,7 @@ export {
   updateChatSettings,
 } from './settings';
 export { type ChatStore, memoryChatStore } from './store';
+export { type ChatListEntry, chatListEntries } from './communities';
 export { type ConversationSummary, sortSummaries } from './summary';
 export { type JoinedThread, joinedThreads, threadReply } from './threads';
 export { THREAD_KIND, threadOf } from './threadTags';
@@ -154,6 +155,7 @@ export type {
   ChatMessage,
   ChatSigner,
   ChatTransport,
+  CommunityPreview,
   Conversation,
   DeviceLinks,
   DeviceRequest,

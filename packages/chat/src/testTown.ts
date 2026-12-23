@@ -18,9 +18,15 @@ const channel = (name: string): Conversation => ({
 });
 
 export async function town() {
+  const village: Conversation = {
+    ...channel('square'),
+    community: { id: 'village', title: 'Village' },
+  };
   let events: TransportEvents | undefined;
   const channels = { general: channel('general'), music: channel('music') };
   const sent: Rumor[] = [];
+  /** The links joined with */
+  const joined: string[] = [];
   const transport: ChatTransport = {
     id: 'town',
     level: 'basic',
@@ -33,7 +39,18 @@ export async function town() {
       for (const c of Object.values(channels)) context.onConversation(c);
       return {
         create: async () => ({ success: false, error: new Error('No') }),
-        open: async () => ({ success: true, data: channels.general }),
+        preview: async (target) => ({
+          success: true,
+          data: {
+            title: 'Village',
+            about: 'Nearby',
+            ...(target.includes('known') ? { joined: channels.general.id } : {}),
+          },
+        }),
+        open: async (target) => {
+          joined.push(target);
+          return { success: true, data: village };
+        },
         send: async (_c, rumor) => {
           sent.push(rumor);
           return { success: true, data: undefined };
@@ -62,5 +79,5 @@ export async function town() {
     arrives(pubkey, textMessage(text), conversation);
   const replies = (pubkey: string, root: Rumor, text: string, to?: Rumor) =>
     arrives(pubkey, threadReply(root, { content: text }, to));
-  return { chat, channels, sent, arrives, says, replies };
+  return { chat, channels, village, joined, sent, arrives, says, replies };
 }

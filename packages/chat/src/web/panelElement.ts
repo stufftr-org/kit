@@ -66,6 +66,10 @@ export class NostrChatPanel extends StrElement {
     this.conversation = conversation;
   }
 
+  _openThread(thread: string): void {
+    this.thread = thread || undefined;
+  }
+
   override render() {
     const m = { ...DEFAULT_CHAT_MESSAGES, ...this.messages };
     const { conversation } = this;
@@ -75,9 +79,14 @@ export class NostrChatPanel extends StrElement {
         .chat=${this.chat}
         .messages=${this.messages}
         .selected=${conversation}
+        .selectedThread=${this.thread}
         .filter=${this.filter}
         .create=${this.create}
-        @chat-select=${(e: CustomEvent<Conversation>) => this._open(e.detail.id)}
+        @chat-select=${(e: CustomEvent<Conversation>) => {
+          this.thread = undefined;
+          this._open(e.detail.id);
+        }}
+        @chat-thread=${(e: CustomEvent<string>) => this._openThread(e.detail)}
       >
         <slot name="start" slot="start"></slot>
         <slot name="end" slot="end"></slot>
@@ -88,9 +97,7 @@ export class NostrChatPanel extends StrElement {
         .messages=${this.messages}
         .conversation=${conversation}
         .thread=${this.thread}
-        @chat-thread=${(e: CustomEvent<string>) => {
-          this.thread = e.detail || undefined;
-        }}
+        @chat-thread=${(e: CustomEvent<string>) => this._openThread(e.detail)}
         .plugins=${this.plugins}
         .input=${this.input}
         .viewPlugins=${this.viewPlugins}

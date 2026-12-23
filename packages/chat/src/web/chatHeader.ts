@@ -86,6 +86,7 @@ const headerAbout = (
   const disappear = conversation.disappearAfter ?? settings.disappearAfter;
   return [
     muteLabel,
+    conversation.community?.title ?? '',
     disappear ? `⏱ ${m.duration(disappear)}` : '',
     conversation.about ??
       (conversation.members.length > 2 ? m.members(conversation.members.length) : ''),

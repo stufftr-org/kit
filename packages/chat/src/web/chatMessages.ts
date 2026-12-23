@@ -204,6 +204,12 @@ export interface ChatMessages {
   groupTitle: string;
   about: string;
   create: string;
+  community: string;
+  join: string;
+  joining: string;
+  joinCommunity: (title: string) => string;
+  openInvite: string;
+  openInviteHint: string;
   openChannel: string;
   channelHint: string;
   locked: (count: number) => string;
@@ -438,6 +444,12 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   groupTitle: 'Title (for groups)',
   about: 'About',
   create: 'Start',
+  community: 'Community',
+  join: 'Join',
+  joining: 'Joining…',
+  joinCommunity: (title) => `Join ${title}?`,
+  openInvite: 'Open an invite link',
+  openInviteHint: 'You see where it leads before you join',
   openChannel: 'Open a channel or group',
   channelHint: "A channel's id, or a group's address (relay'group)",
   locked: (count) =>

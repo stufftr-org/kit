@@ -5,8 +5,11 @@
 export interface TreeMessages {
   /** The "+" of an item that holds others: its accessible name */
   addTo: (label: string) => string;
+  /** What an item counts (`count`), for screen readers */
+  count: (count: number) => string;
 }
 
 export const DEFAULT_TREE_MESSAGES: TreeMessages = {
   addTo: (label) => `Add to ${label}`,
+  count: (count) => `${count} new`,
 };
