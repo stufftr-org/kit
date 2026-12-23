@@ -63,7 +63,8 @@ test('Publishing manifests: Yours again', async ({ page, signIn, keys, relay, sh
   const mine = await listTab(creator, 'Mine');
   await itemOf(mine, 'Blog Post').getByRole('button', { name: 'Edit' }).click();
   await expect(creator.publishLine).toHaveText(/“Blog Post” is already published as it is/);
-  await creator.publishLine.scrollIntoViewIfNeeded();
+  // The line is drawn again as the editor settles: scroll to it once it's there to stay
+  await expect(async () => creator.publishLine.scrollIntoViewIfNeeded({ timeout: 1_000 })).toPass();
   await shot('unchanged');
 
   await creator.editor.getByRole('textbox', { name: 'description', exact: true }).fill('Changed');
