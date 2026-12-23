@@ -237,6 +237,7 @@ export const PreviewPane = ({
                 kinds={getManifestAvailableKinds(manifest)}
                 limit={20}
                 manifest={manifest}
+                envelope={envelope}
                 commentsEnabled
                 reactionsEnabled
                 showKind

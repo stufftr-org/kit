@@ -24,9 +24,12 @@ interface NostrPostFeedElement extends HTMLElement {
   excludeFields?: string[];
   filters?: FetchFilter[];
   manifest?: import('@stufftr/manifest/types').NostrPostManifest;
+  envelope?: import('@stufftr/manifest/envelope').Envelope;
   /** The post type its posts are shown with, by address or registered id (e.g. `MANIFEST_LISTING_ID`) */
   manifestRef?: string;
-  commentManifest?: import('@stufftr/manifest/types').NostrPostManifest;
+  commentManifest?:
+    | import('@stufftr/manifest/types').NostrPostManifest
+    | import('@stufftr/manifest/envelope').Envelope;
   showKind?: boolean;
   showTags?: boolean;
   commentsEnabled?: boolean;
@@ -91,10 +94,14 @@ export interface NostrPostFeedProps {
   filters?: FetchFilter[];
   /** Manifest for plugin-aware rendering */
   manifest?: import('@stufftr/manifest/types').NostrPostManifest;
+  /** A post type as written (an envelope): drawn for the posts that name it; `manifestRef` wins */
+  envelope?: import('@stufftr/manifest/envelope').Envelope;
   /** The post type its posts are shown with, by address or registered id (e.g. `MANIFEST_LISTING_ID`) */
   manifestRef?: string;
-  /** Manifest used for standard kind 1 comment composer in the feed */
-  commentManifest?: import('@stufftr/manifest/types').NostrPostManifest;
+  /** The reply box's post type: an envelope is drawn as written, a flat manifest by its id */
+  commentManifest?:
+    | import('@stufftr/manifest/types').NostrPostManifest
+    | import('@stufftr/manifest/envelope').Envelope;
   /** Show each post's collapsed "All data" section (kind, author, ID, time, all tags, content) */
   showKind?: boolean;
   /** Same as showKind */
@@ -157,6 +164,7 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       excludeFields,
       filters,
       manifest,
+      envelope,
       manifestRef,
       commentManifest,
       showKind = false,
@@ -197,6 +205,7 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       element.tagFilters = tagFilters;
       element.filters = filters;
       element.manifest = manifest;
+      element.envelope = envelope;
       element.manifestRef = manifestRef;
       element.commentManifest = commentManifest;
       element.excludeFields = excludeFields;

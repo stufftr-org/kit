@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { bindManifest, lastingPostType, manifestAddressOf, unbindManifest } from './postManifest';
 
 const address = `30078:${'a'.repeat(64)}:stufftr:gigs`;
-const manifest = { id: 'gigs', version: '1.0.0' };
+const manifest = { id: 'gigs', version: '1.0.0', body: [] };
 
 describe("a post's .manifest (#705)", () => {
   it('leaves a published address to the published manifest, and links it', async () => {
