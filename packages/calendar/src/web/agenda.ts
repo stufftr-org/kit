@@ -11,6 +11,7 @@
  * ({ from, days, view }) when the window moves.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import {
   type FetchFilter,
@@ -56,6 +57,12 @@ const QUERY_PROPERTIES = [
   'tagFilters',
   'linkFilters',
 ];
+
+/** The calendar's maintainer, whose update comments apply to its events (`naddr1…` too) */
+const calendarOwner = (calendar: string | undefined): string[] | undefined => {
+  const pubkey = calendar ? parseAddress(calendar)?.pubkey : undefined;
+  return pubkey ? [pubkey] : undefined;
+};
 
 @customElement('str-calendar-agenda')
 export class NostrCalendarAgenda extends StrElement {
@@ -137,11 +144,13 @@ export class NostrCalendarAgenda extends StrElement {
   override willUpdate(changed: Map<string, unknown>): void {
     const scoped = changed.has('_override');
     const { calendar } = this._scope;
-    if (changed.has('calendar') || scoped) {
+    // Again when the relays change (a named relay connected after the reader's answer, #705 review)
+    const relays = changed.has('relays') && changed.get('relays') !== undefined;
+    if (changed.has('calendar') || scoped || relays) {
       this._calendarItems = undefined;
       if (calendar) void this._loadCalendar(calendar);
     }
-    if (changed.has('authors') || scoped) void this._loadPeople();
+    if (changed.has('authors') || scoped || relays) void this._loadPeople();
     const queryChanged = scoped || QUERY_PROPERTIES.some((key) => changed.has(key));
     if (
       queryChanged ||
@@ -256,7 +265,7 @@ export class NostrCalendarAgenda extends StrElement {
                 .relays=${this.relays}
                 .manifest=${this.manifest}
                 .layout=${this._layout}
-                .trustedEditors=${calendar ? [calendar.split(':')[1] ?? ''] : undefined}
+                .trustedEditors=${calendarOwner(calendar)}
                 .spamFilter=${isChanged(this._override) && !this._spamOff}
                 .editable=${this.editable}
                 .commentsEnabled=${this.commentsEnabled}

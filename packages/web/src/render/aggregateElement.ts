@@ -64,7 +64,9 @@ export class StrAggregate extends StrElement {
   @state() _outcome?: AggregateOutcome;
   @state() _failed = false;
   _timer?: ReturnType<typeof setTimeout>;
+  /** Loads begun (with an `aggregate`), and loads asked for: only the latest asked is shown */
   _loads = 0;
+  _asked = 0;
 
   get _m(): AggregateMessages {
     return { ...DEFAULT_AGGREGATE_MESSAGES, ...this.messages };
@@ -89,14 +91,19 @@ export class StrAggregate extends StrElement {
   }
 
   async _load(): Promise<void> {
-    const load = ++this._loads;
-    if (this.aggregate.length === 0) return;
+    // The source as it is now, so the post type and the filters asked for belong together; a
+    // load without `aggregate` (not set yet) isn't one: the first real one still runs at once
+    const source = this._source;
+    const { aggregate, postType, relays } = this;
+    const load = ++this._asked;
+    if (aggregate.length === 0) return;
+    this._loads += 1;
     try {
-      const post: NostrPostManifest | undefined = this.postType
-        ? (await loadManifestAt(this.postType, this.relays)).post
+      const post: NostrPostManifest | undefined = postType
+        ? (await loadManifestAt(postType, relays)).post
         : undefined;
-      const outcome = await fetchAggregate(this.aggregate, this._source, post);
-      if (load !== this._loads) return;
+      const outcome = await fetchAggregate(aggregate, source, post);
+      if (load !== this._asked) return;
       this._outcome = outcome;
       this._failed = false;
       this.result = outcome.result;
@@ -104,7 +111,7 @@ export class StrAggregate extends StrElement {
         new CustomEvent('str-aggregate-change', { detail: { result: outcome.result } })
       );
     } catch {
-      if (load === this._loads) this._failed = true;
+      if (load === this._asked) this._failed = true;
     }
   }
 

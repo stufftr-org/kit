@@ -233,7 +233,8 @@ export class StrThemeEditor extends StrElement {
     this._keepTimer = setTimeout(() => void this._writeKept(), THEME_KEEP_DELAY_MS);
   }
 
-  async _writeKept(): Promise<void> {
+  /** `quiet`: it left the page, so nothing is asked (#705 review) */
+  async _writeKept(quiet = false): Promise<void> {
     clearTimeout(this._keepTimer);
     this._keepTimer = undefined;
     const { keep, keepKey } = this;
@@ -241,7 +242,7 @@ export class StrThemeEditor extends StrElement {
     const json = themeJson(this.theme);
     if (!keep || !keeping || this._reading || json === this._kept) return;
     this._kept = json;
-    const error = await keeping.write(keep, keepKey, this.theme, this._m.keepLabel);
+    const error = await keeping.write(keep, keepKey, this.theme, this._m.keepLabel, { quiet });
     if (!error) return;
     if (this._kept === json) this._kept = undefined;
     this._keepError(error);
@@ -267,7 +268,7 @@ export class StrThemeEditor extends StrElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    if (this._keepTimer !== undefined) void this._writeKept();
+    if (this._keepTimer !== undefined) void this._writeKept(true);
     this._stopWaiting?.();
     this._stopWaiting = undefined;
     this._reads++;

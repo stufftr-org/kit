@@ -21,6 +21,14 @@ const OWN_REF = 'str-post-manifest-';
 /** The published address a post's `.manifest` stands for (its `postType` before it was given) */
 export const manifestAddressOf = (post: object): string | undefined => addresses.get(post);
 
+/**
+ * A post type ref that lasts beyond this page (a draft, an embed): the published address its
+ * `.manifest` stands for, else its `postType` unless that is this page's own registration (#705)
+ */
+export const lastingPostType = (post: { postType?: string }): string | undefined =>
+  manifestAddressOf(post) ??
+  (post.postType && !post.postType.startsWith(OWN_REF) ? post.postType : undefined);
+
 /** Takes back the post's registration (it left the page); `bindManifest` makes it again */
 export function unbindManifest(post: object): void {
   unbinds.get(post)?.();

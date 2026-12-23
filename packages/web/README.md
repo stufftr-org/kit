@@ -58,6 +58,7 @@ document.body.append(el);
 
 Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `registryLookup`, the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`), `post` and `output` (from `loadForRender`), `publishing` (`PublishSettings`: `PublishRequest` without the post, its values and `output`), `publisher` (default `publishPost`), `persist`, `keepPage`.
 `runtime` is the root scope's `createRuntime` result; `scopeRuntime(key)` is a post's or dashboard's.
+A prop an element was given and isn't any more (a field's `error` once fixed) gets the element's own value back: its class's default, as a new element has it, or no attribute (`setGivenProperties` and `elementDefault` of `@stufftr/web/element-props`; `@stufftr/react`'s wrappers use the same rule).
 Event: `str-state-change` with `{ changes, state, scope }` after a scope's state changed (`scope`: the tree key of a post or dashboard, `''` for the root).
 Parts: `container`, `error`, `warning`, `button`, `primary`.
 

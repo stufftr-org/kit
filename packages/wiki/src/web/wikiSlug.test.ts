@@ -86,6 +86,21 @@ describe('StrWikiSlug (Q20 on #698)', () => {
     render.remove();
   });
 
+  it('drops a detail it found itself when the name changes; a chosen one stays (#705 review)', async () => {
+    const { render, slug, postElement } = await drawn('compose', { title: 'Bitcoin' });
+    // Taken: the first free suggestion was found for "Bitcoin"
+    slug._qualifier = 'Moonshine';
+    render.values = { title: 'Lager' };
+    slug._schedule();
+    expect(slug._qualifier).toBe('');
+    expect(postElement.dTag).toBeUndefined();
+    slug._pick('Pale');
+    render.values = { title: 'Ale' };
+    slug._schedule();
+    expect(slug._qualifier).toBe('Pale');
+    render.remove();
+  });
+
   it('follows a changed name at once, not after the check (#705 review)', async () => {
     const { render, slug, postElement } = await drawn('compose', { title: 'Bitcoin' });
     slug._pick('Moonshine');

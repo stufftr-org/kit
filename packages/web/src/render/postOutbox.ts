@@ -14,6 +14,7 @@ import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerO
 import { renderSendAt } from '../composerSubmit';
 import { postHiddenParts } from './postHidden';
 import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
+import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
 import { postPublishing } from './postSettings';
 import { drawingRender, postsAround, postValuesOf } from './postsAround';
@@ -36,7 +37,8 @@ export interface OutboxPost extends HTMLElement {
 export async function saveDraftOf(post: OutboxPost): Promise<string> {
   const around = postsAround<OutboxPost>(post);
   const drawn = drawingRender(post);
-  const manifest = around.find((p) => p.postType)?.postType ?? drawn?.post;
+  // Never this page's own ref of an inline manifest: it means nothing after a reload (#705 review)
+  const manifest = around.map(lastingPostType).find(Boolean) ?? drawn?.post;
   if (!drawn?.runtime || !manifest) return post._m.typeNotLoaded;
   const draftId = around.find((p) => p.draftId)?.draftId;
   const item = await saveComposerDraft({ manifest, formData: postValuesOf(drawn), draftId });
@@ -88,7 +90,7 @@ function menuComposer(post: OutboxPost) {
       // An inline manifest of a draft: not drawn by StrPost
     },
     get manifestRef() {
-      return outer?.postType;
+      return around.map(lastingPostType).find(Boolean);
     },
     set manifestRef(ref: string | undefined) {
       if (ref && outer) outer.postType = ref;

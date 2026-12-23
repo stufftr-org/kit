@@ -484,7 +484,7 @@ function collectEntityATags(events: WikiEvent[]): string[];
 
 ```typescript
 const WIKI_KIND = 30818; // @stufftr/core/nostr/nip54's
-const DEFAULT_WIKI_RELAYS: string[]; // wikifreedia.xyz, nos.lol, relay.damus.io
+const DEFAULT_WIKI_RELAYS: string[]; // wikifreedia.xyz, nos.lol, relay.damus.io (`<str-wiki-page>` without `relays` reads its page here, and its post type here and at the signer's `DEFAULT_RELAYS`)
 const STANDARD_WIKI_ENVELOPE: Envelope; // article text only, for plain NIP-54 articles
 const STANDARD_WIKI_MANIFEST: NostrPostManifest; // its post, as headless code reads it
 ```

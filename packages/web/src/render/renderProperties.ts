@@ -11,6 +11,7 @@ import {
   type RenderMode,
 } from '@stufftr/render/components';
 import type { ResolvedElement } from '@stufftr/render/resolve';
+import { setGivenProperties } from '../elementProps';
 import { setAttribute } from './renderDom';
 import { fieldChecks, fieldErrors } from './renderPost';
 import type { Drawn } from './renderTypes';
@@ -48,10 +49,13 @@ export function setElementProperties(
     ...(context.manifestRelays ? { manifestRelays: context.manifestRelays } : {}),
   });
   const attributes = new Set(component.attributes ?? []);
-  for (const [name, value] of Object.entries(properties)) {
-    if (drawn.given.has(name) && sameValue(drawn.given.get(name), value)) continue;
-    drawn.given.set(name, value);
-    if (attributes.has(name)) setAttribute(element, name, value);
-    else Reflect.set(element, name, value);
-  }
+  // A property given before and not now (a field's error once fixed) gets the element's own (#705)
+  setGivenProperties(
+    element,
+    properties,
+    drawn.given,
+    (name, value) =>
+      attributes.has(name) ? setAttribute(element, name, value) : Reflect.set(element, name, value),
+    sameValue
+  );
 }

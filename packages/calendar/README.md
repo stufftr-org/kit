@@ -97,12 +97,12 @@ It is edited with `@stufftr/list`'s functions and `{ listKind: CALENDAR_LISTS }`
 
 | Export                                    | Does                                                                    |
 | ----------------------------------------- | ----------------------------------------------------------------------- |
-| `fetchCalendarItems(address, options?)`   | The calendar event addresses in a calendar's newest version; empty when it's missing or deleted |
+| `fetchCalendarItems(address, options?)`   | The calendar event addresses in a calendar's newest version (`31924:…` or its `naddr1…`); empty when it's missing or deleted |
 | `calendarEventFilters(addresses)`         | Relay filters for events by address, one per kind and author            |
 | `publishesCalendarEvents(manifest)`       | Whether a manifest publishes kind 31922 or 31923                        |
 
 Loading events by address finds all-day events of clients that write no `D` tags, which a day filter misses.
-`<str-calendar-agenda calendar="31924:…">` is built on these.
+`<str-calendar-agenda calendar="31924:…">` is built on these; it loads the calendar and its people again when `relays` changes.
 
 
 ### What an agenda asks relays for

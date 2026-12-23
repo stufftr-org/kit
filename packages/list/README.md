@@ -212,7 +212,7 @@ Fires `str-list-change` (`{ list }`) after a list was published.
 
 | Property / attribute | Type                    | Description                                                    |
 | -------------------- | ----------------------- | -------------------------------------------------------------- |
-| `address`            | `string`                | The list to show; empty: the signed-in user's lists            |
+| `address`            | `string`                | The list to show (`kind:pubkey:d` or `naddr1…`; the signer isn't asked, the reader is known only if already signed in); empty: the signed-in user's lists |
 | `relays`             | `string[]`              | Relays besides the list owner's own                            |
 | `messages`           | `Partial<ListMessages>` | Overrides for the user-facing text                             |
 

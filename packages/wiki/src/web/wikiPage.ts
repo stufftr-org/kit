@@ -8,6 +8,7 @@
  * (`<str-post-form>`). Parts: `message`, and the post's own (forwarded).
  */
 
+import { DEFAULT_RELAYS } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/web/render';
@@ -16,6 +17,12 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { DEFAULT_WIKI_RELAYS } from '../nip54';
 import { type WikiPage, wikiPageAt, wikiPageOf } from '../wikiPageAt';
 import { DEFAULT_WIKI_PAGE_MESSAGES, type WikiPageMessages } from './wikiPageMessages';
+
+/**
+ * Where a page's post type and linked lists are looked up without relays given: the wiki relays
+ * with the usual ones, so a post type stored only on one of those is still found (#705 review)
+ */
+const WIKI_AND_DEFAULT_RELAYS = [...new Set([...DEFAULT_WIKI_RELAYS, ...DEFAULT_RELAYS])];
 
 @customElement('str-wiki-page')
 export class StrWikiPage extends StrElement {
@@ -71,7 +78,7 @@ export class StrWikiPage extends StrElement {
       .postType=${this.postType}
       .events=${page.events}
       .shown=${page.shown}
-      .relays=${this.relays}
+      .relays=${this.relays ?? WIKI_AND_DEFAULT_RELAYS}
     ></str-post-form>`;
   }
 }

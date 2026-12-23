@@ -11,12 +11,16 @@ import type { StrTheme } from '../theme';
 export interface ThemeKeeping {
   /** The theme kept for `key` in `target` (waiting for its keeper); none: nothing kept */
   read: (target: string, key: string) => Promise<{ theme?: StrTheme } | { error: Error }>;
-  /** Keeps the theme there, asking the user first where needed */
+  /**
+   * Keeps the theme there, asking the user first where needed; `quiet` asks nothing (the editor
+   * left the page): a theme not placed yet stays on this device
+   */
   write: (
     target: string,
     key: string,
     theme: StrTheme,
-    label: string
+    label: string,
+    options?: { quiet?: boolean }
   ) => Promise<Error | undefined>;
   /** Whether the target is written only on request, so the editor offers "Use for all apps" */
   explicit: (target: string) => boolean;

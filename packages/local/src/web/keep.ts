@@ -155,9 +155,9 @@ setThemeKeeping({
     if (!read.success) return { error: read.error };
     return { theme: read.data === undefined ? undefined : parseTheme(read.data) };
   },
-  write: async (target, key, theme, label) => {
-    if (target !== DEVICE_KEEPER) ensureKeepPrompt();
-    const written = await writeKeptValue(target, key, asKept(theme), { label });
+  write: async (target, key, theme, label, { quiet = false } = {}) => {
+    if (target !== DEVICE_KEEPER && !quiet) ensureKeepPrompt();
+    const written = await writeKeptValue(target, key, asKept(theme), { label, quiet });
     return written.success ? undefined : written.error;
   },
   explicit: (target) => keeperOf(target)?.explicit === true,

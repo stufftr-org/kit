@@ -143,6 +143,24 @@ describe('<str-render>', () => {
     expect(changed.mock.calls[0]?.[0].detail.scope).toBe('');
   });
 
+  it('clears a field’s error once it’s gone: a prop left out gets the element’s own (#705 review)', async () => {
+    const el = await draw(specOf(reviewManifest));
+    const runtime = el.runtime;
+    if (!runtime) throw new Error('No runtime');
+    // As publishing refuses a field, then the refusal goes
+    el._postErrors.set(
+      runtime,
+      Object.fromEntries(Object.keys(specOf(reviewManifest).elements).map((k) => [k, 'Refused']))
+    );
+    el.requestUpdate();
+    await settle(el);
+    expect(fields(el).some((f) => f.errors?.includes('Refused'))).toBe(true);
+    el._postErrors.delete(runtime);
+    el.requestUpdate();
+    await settle(el);
+    expect(fields(el).every((f) => f.errors === undefined)).toBe(true);
+  });
+
   it('hides the unset review text in view mode (/host/mode)', async () => {
     const el = await draw(specOf(reviewManifest), { host: { mode: 'view' } });
     expect(fields(el).map((f) => f.label)).toEqual(['Venue', 'Rating']);

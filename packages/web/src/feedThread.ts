@@ -69,6 +69,7 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
         exportparts=${strExportParts}
         .mode=${'view'}
         .postType=${ctx.postType}
+        .manifest=${ctx.manifest}
         .event=${thread.root}
         .relays=${ctx.relays}
         .interactionEvents=${thread.replies}
@@ -89,21 +90,21 @@ export const renderFeedThread = (thread: FeedThread, ctx: FeedThreadContext): Te
             <div class="reply-composer">
               <str-post-form
                 .mode=${'compose'}
-                .postType=${ctx.commentManifest?.id ?? COMMENT_TYPE}
+                .postType=${ctx.commentManifest ? undefined : COMMENT_TYPE}
+                .manifest=${ctx.commentManifest}
                 .replyTo=${ctx.activeReplyTarget}
                 .relays=${ctx.relays}
                 .schedule=${false}
                 .drafts=${false}
                 .hideParts=${MENU}
                 .messages=${ctx.sendComment ? { publish: ctx.sendComment } : {}}
-                .hideFields=${ctx.excludeFields}
                 @str-post-published=${ctx.onCommentPublished}
               ></str-post-form>
             </div>
           `
           : ''
       }
-      ${renderReplies(thread.root, thread.replies, ctx.excludeFields, ctx.renderEventActions, ctx)}
+      ${renderReplies(thread.root, thread.replies, ctx.renderEventActions, ctx)}
     </div>
   `;
 };

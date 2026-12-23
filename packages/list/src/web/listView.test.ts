@@ -17,19 +17,23 @@ const SET: BookmarkList = {
 
 const deleteList = vi.fn(async () => ({ success: true as const, data: undefined }));
 
+const getPublicKey = vi.fn(async () => ME);
 vi.mock('@stufftr/signer', () => ({
   hasNostrSigner: () => true,
-  getPublicKey: async () => ME,
+  getPublicKey,
+  knownPublicKey: () => undefined,
 }));
 vi.mock('../lists', () => ({
   deleteList,
-  fetchLists: async () => [SET],
+  fetchLists: vi.fn(async () => [SET]),
   fetchMyLists: async () => [SET],
   removeFromList: vi.fn(),
 }));
 vi.mock('../itemTitles', () => ({ fetchItemTitles: async () => new Map() }));
 
 const { StrListView } = await import('./listView');
+const { fetchLists } = await import('../lists');
+const { encodeNaddr } = await import('@stufftr/core/nostr/nip19');
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -72,5 +76,32 @@ describe('<str-list-view> deleting a list', () => {
     expect(root.querySelector('str-confirm-dialog')).toBeNull();
     expect(deleteList).not.toHaveBeenCalled();
     expect(el._lists).toHaveLength(1);
+  });
+});
+
+describe('<str-list-view> of someone’s list (#705 review)', () => {
+  it('reads an naddr, never asks the signer, and shows only the latest answer', async () => {
+    getPublicKey.mockClear();
+    const el = document.createElement('str-list-view') as InstanceType<typeof StrListView>;
+    el.address = encodeNaddr(SET.address) ?? '';
+    document.body.append(el);
+    await vi.waitFor(() => expect(el._lists).toHaveLength(1));
+    expect(getPublicKey).not.toHaveBeenCalled();
+    expect(vi.mocked(fetchLists).mock.calls.at(-1)?.[0]).toBe(ME);
+    // An answer for the address before arrives after the new one's: not shown
+    let answer: (lists: BookmarkList[]) => void = () => undefined;
+    vi.mocked(fetchLists).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+    );
+    el.address = `30003:${ME}:other`;
+    await el.updateComplete;
+    el.address = SET.address;
+    await vi.waitFor(() => expect(el._lists).toHaveLength(1));
+    answer([{ ...SET, address: `30003:${ME}:other` }]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el._lists?.[0]?.address).toBe(SET.address);
   });
 });

@@ -54,8 +54,11 @@ describe('React wrappers of the components (#698, Q14)', () => {
     await act(async () => root.render(<StrPost mode="compose" postType="30078:a:b" />));
     const element = host.querySelector('str-post-form') as unknown as Record<string, unknown>;
     expect(element.postType).toBe('30078:a:b');
-    await act(async () => root.render(<StrPost mode="compose" />));
+    await act(async () => root.render(<StrPost mode="view" />));
     expect(element.postType).toBeUndefined();
+    expect(element.mode).toBe('view');
+    // Its class's default, not what was read before the element was defined (#705 review)
+    await act(async () => root.render(<StrPost />));
     expect(element.mode).toBe('compose');
     await act(async () => root.unmount());
   });
