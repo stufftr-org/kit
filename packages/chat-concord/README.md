@@ -4,8 +4,8 @@
 [`@stufftr/chat`](../chat/README.md): channels, end-to-end encrypted with keys all members hold, over
 Nostr relays. Built on [@applesauce/concord](https://jsr.io/@applesauce/concord), pinned exactly.
 
-**Experimental, and in progress (#539).** It reads the communities the user joined in another app, and
-leaves them. Joining, sending, files, replies in threads and creating communities follow.
+**Experimental, and in progress (#539).** The user can join a community from an invite link, read, write,
+react, edit, delete, reply in threads, and leave. Files, and creating and running communities, follow.
 
 ```ts
 import { concordTransport } from '@stufftr/chat-concord';
@@ -25,8 +25,23 @@ createChat({ signer, transports: [concordTransport({ storage: indexedDbConcordSt
   the last change of keys.
 - A public channel's `members` are the community's, as far as known: Concord adds people once they
   join or write. A private channel lists none.
-- `chat.leave` leaves the **whole community**, not one channel.
+- `chat.leave` leaves the **whole community**, not one channel. When the user leaves it in another app, its
+  channels go from this device too.
+- What a moderator removed, or a banned person wrote, stays on the device if it was read before, but
+  hidden with the reason. Whether someone may remove a message is checked against the community's roles.
+- A user who was removed can still read what is on the device, and sees that they are no longer in it.
+- A message gets its time, and so its id, when it goes out: `chat.send` returns it as sent.
 - Messages that expire (CORD-08) disappear as in other chats.
+
+## Invite links
+
+```ts
+const invite = await chat.preview('concord', link); // title, about, and `joined` if the user is in it
+const joined = await chat.open('concord', link); // joins: only after the user's click
+```
+
+The part of a link after `#` opens the community's keys. It is in no conversation id, log or error text.
+`chat.preview` tells nobody that the link was read, apart from the relays asked.
 
 ## Where the keys are
 
@@ -40,8 +55,11 @@ createChat({ signer, transports: [concordTransport({ storage: indexedDbConcordSt
 
 ## Limits
 
-- After leaving, the community's other channels stay in the list until the chat can remove them (#539).
-- A message a moderator deletes stays visible if it was already read here (#539).
+- After a while away, about the last 1000 events of a channel are read.
+- A community's picture isn't shown yet: it is an encrypted file.
+- The title of a forum post isn't shown, only its text.
+- If the user was removed while this device was off, and another device already took the community off their
+  list, this one can't tell that from leaving, and deletes it.
 - The library ignores a relay in an invite link when its address is a name and an ending of more than
   6 letters, e.g. `wss://nostr.digital`.
 

@@ -1,0 +1,133 @@
+/** Follows a community: its channels as conversations, and what is written in them */
+
+import type { CommunityState } from '@applesauce/concord';
+import type { ConcordCommunity } from '@applesauce/concord/client';
+import type { Conversation, Rumor, TransportContext } from '@stufftr/chat';
+import { type ChannelReader, readChannel } from './channel';
+import type { KnownChannels } from './known';
+import { fromConcord, toConcord } from './messages';
+import { type Removal, removedIn } from './moderation';
+import { type Stream, until } from './streams';
+
+/** The user's keys may still be on their way when the first message is written */
+const READY_MS = 10_000;
+
+const targetOf = (community: string, channel: string): string => `${community}:${channel}`;
+const idOf = (target: string): string => `concord:${target}`;
+
+export const splitTarget = (target: string): { community: string; channel: string } => {
+  const [community = '', channel = ''] = target.split(':');
+  return { community, channel };
+};
+
+/** One conversation per channel the user can read */
+export const conversationsOf = (community: ConcordCommunity): Conversation[] => {
+  const { metadata, members, channels, material, banlist } = community.state$.value;
+  const readable = channels.filter(
+    (c) => !c.private || material.channels.some((held) => held.id === c.channel_id)
+  );
+  const title = metadata?.name || material.name;
+  return readable.map((channel) => {
+    const target = targetOf(community.communityId, channel.channel_id);
+    return {
+      id: idOf(target),
+      transport: 'concord',
+      target,
+      // Who can read a private channel isn't known from the community's member list
+      members: channel.private ? [] : [...members].sort(),
+      title: channel.name,
+      relays: metadata?.relays ?? [],
+      community: { id: community.communityId, ...(title ? { title } : {}) },
+      // `undefined` counts: the user may be back
+      closed: banlist.has(community.pubkey) ? 'removed' : undefined,
+      ...(typeof channel.topic === 'string' && channel.topic ? { about: channel.topic } : {}),
+    };
+  });
+};
+
+export interface Followed {
+  /** Publishes the message; returns it as it went out */
+  send: (target: string, rumor: Rumor) => Promise<Rumor | undefined>;
+  stop: () => void;
+}
+
+export function followCommunity(
+  community: ConcordCommunity,
+  context: TransportContext,
+  known: KnownChannels
+): Followed {
+  const { pubkey, onConversation, onHidden, onMessage } = context;
+  const readers = new Map<string, ChannelReader>();
+  const removals = new Map<string, readonly Removal[]>();
+
+  /** Marks what the device has of what moderators took away */
+  const hide = (conversation: string, state: CommunityState): void => {
+    const { banlist } = state;
+    if (banlist.size > 0) onHidden(conversation, 'banned', (m) => banlist.has(m.pubkey));
+    const removed = removals.get(conversation);
+    if (!removed) return;
+    const { channel } = splitTarget(conversation.slice(idOf('').length));
+    const isRemoved = removedIn(state, channel, removed);
+    onHidden(conversation, 'moderator', (m) => !banlist.has(m.pubkey) && isRemoved(m));
+  };
+
+  const read = ({ id, target }: Conversation): void => {
+    const channel = community.getChannel(splitTarget(target).channel);
+    if (!channel || readers.has(id)) return;
+    const reader = readChannel(channel, {
+      pubkey,
+      onRumor: (rumor) => onMessage({ ...fromConcord(rumor), conversation: id, state: 'sent' }),
+      onRemovals: (all) => {
+        removals.set(id, all);
+        hide(id, community.state$.value);
+      },
+    });
+    readers.set(id, reader);
+  };
+
+  const states: Stream<CommunityState> = community.state$;
+  const following = states.subscribe((state) => {
+    const conversations = conversationsOf(community);
+    known.add(
+      community.communityId,
+      conversations.map((c) => c.id)
+    );
+    for (const conversation of conversations) {
+      onConversation(conversation);
+      read(conversation);
+      hide(conversation.id, state);
+    }
+    // A channel that was deleted, or whose key the user lost
+    for (const [id, reader] of readers) {
+      if (conversations.some((c) => c.id === id)) continue;
+      reader.stop();
+      readers.delete(id);
+    }
+  });
+  // The community changed its keys without the user
+  const removed = community.removed$.subscribe(() => {
+    const conversations = conversationsOf(community);
+    known.remove(community.communityId);
+    for (const conversation of conversations)
+      onConversation({ ...conversation, closed: 'removed' });
+  });
+
+  return {
+    send: async (target, rumor) => {
+      const channel = community.getChannel(splitTarget(target).channel);
+      const reader = readers.get(idOf(target));
+      if (!channel || !reader) throw new Error("This channel can't be written in");
+      return reader.sending(async () => {
+        await until(channel.writeReadiness$('send'), ({ ready }) => ready, READY_MS);
+        const id = await channel.sendEvent(toConcord(rumor));
+        const sent = await channel.findRumor(id);
+        return sent && fromConcord(sent);
+      });
+    },
+    stop: () => {
+      following.unsubscribe();
+      removed.unsubscribe();
+      for (const reader of readers.values()) reader.stop();
+    },
+  };
+}

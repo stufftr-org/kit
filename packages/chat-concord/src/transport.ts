@@ -1,14 +1,11 @@
 /**
  * Concord: communities with channels, end-to-end encrypted with keys all members hold, over Nostr
  * relays (@applesauce/concord). Each channel is a conversation; its id is
- * `concord:<community>:<channel>`. Experimental, and reading only for now (#539).
+ * `concord:<community>:<channel>`. Experimental (#539).
  */
 
-import {
-  type ConcordChannel,
-  ConcordClient,
-  type ConcordCommunity,
-} from '@applesauce/concord/client';
+import { ConcordClient, type ConcordCommunity } from '@applesauce/concord/client';
+import { isCommunityLive } from '@applesauce/concord/helpers';
 import type {
   ChatTransport,
   Conversation,
@@ -18,8 +15,12 @@ import type {
 } from '@stufftr/chat';
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { DEFAULT_RELAYS } from '@stufftr/signer';
-import { CONCORD_TEXT_KIND, fromConcord, READ_KINDS } from './messages';
+import { conversationsOf, type Followed, followCommunity, splitTarget } from './community';
+import { isInvite, joinError, readInvite } from './invites';
+import { knownChannels } from './known';
+import { CONCORD_TEXT_KIND } from './messages';
 import { type ConcordStorage, memoryStorage, sealedStorage } from './storage';
+import { type Stream, until } from './streams';
 
 export interface ConcordOptions {
   /**
@@ -31,10 +32,8 @@ export interface ConcordOptions {
   relays?: readonly string[];
 }
 
-interface Stream<T> {
-  subscribe: (next: (value: T) => void) => { unsubscribe: () => void };
-}
-
+/** A joined community names its channels once its relays answered */
+const CHANNELS_MS = 15_000;
 const NOT_JOINED = "You haven't joined this community";
 
 const noFiles: FileProtection = {
@@ -43,102 +42,50 @@ const noFiles: FileProtection = {
   open: () => Promise.reject(new Error("Files can't be opened here yet")),
 };
 
-const targetOf = (community: string, channel: string): string => `${community}:${channel}`;
-
-/** One conversation per channel the user can read */
-const conversationsOf = (community: ConcordCommunity): Conversation[] => {
-  const { metadata, members, channels, material } = community.state$.value;
-  const readable = channels.filter(
-    (c) => !c.private || material.channels.some((held) => held.id === c.channel_id)
-  );
-  return readable.map((channel) => {
-    const target = targetOf(community.communityId, channel.channel_id);
-    return {
-      id: `concord:${target}`,
-      transport: 'concord',
-      target,
-      // Who can read a private channel isn't known from the community's member list
-      members: channel.private ? [] : [...members].sort(),
-      title: channel.name,
-      relays: metadata?.relays ?? [],
-      ...(typeof channel.topic === 'string' && channel.topic ? { about: channel.topic } : {}),
-    };
-  });
-};
-
-/** Passes on a community's channels and what is written in them, until stopped */
-function follow(community: ConcordCommunity, context: TransportContext): () => void {
-  const reading = new Map<string, () => void>();
-
-  const read = (channel: ConcordChannel, conversation: string): (() => void) => {
-    const seen = new Set<string>();
-    const rumors: Stream<Parameters<typeof fromConcord>[0][]> = channel.timeline$([
-      { kinds: READ_KINDS },
-    ]);
-    const subscription = rumors.subscribe((all) => {
-      for (const rumor of all) {
-        if (seen.has(rumor.id)) continue;
-        seen.add(rumor.id);
-        context.onMessage({ ...fromConcord(rumor), conversation, state: 'sent' });
-      }
-    });
-    return () => subscription.unsubscribe();
-  };
-
-  const state: Stream<unknown> = community.state$;
-  const subscription = state.subscribe(() => {
-    const conversations = conversationsOf(community);
-    for (const conversation of conversations) {
-      context.onConversation(conversation);
-      const channel = community.getChannel(conversation.target.split(':')[1] ?? '');
-      if (channel && !reading.has(conversation.id))
-        reading.set(conversation.id, read(channel, conversation.id));
-    }
-    // A channel that was deleted, or whose key the user lost
-    for (const [id, stop] of reading) {
-      if (conversations.some((c) => c.id === id)) continue;
-      stop();
-      reading.delete(id);
-    }
-  });
-  return () => {
-    subscription.unsubscribe();
-    for (const stop of reading.values()) stop();
-  };
-}
-
 export function concordTransport(options: ConcordOptions = {}): ChatTransport {
   const connect = async (context: TransportContext): Promise<TransportSession> => {
     const { signer, pubkey } = context;
     const kept = (options.storage ?? (() => memoryStorage()))(pubkey);
+    const storage = sealedStorage(kept, signer, pubkey);
+    const relays = options.relays ?? DEFAULT_RELAYS;
+    const known = await knownChannels(storage);
     const client = new ConcordClient({
       signer,
-      storage: sealedStorage(kept, signer, pubkey),
-      relays: [...(options.relays ?? DEFAULT_RELAYS)],
+      storage,
+      relays: [...relays],
       autoUnlock: true,
       // The chat's inbox reads the gift wraps, so the signer isn't asked twice
       watchDirectInvites: false,
     });
 
     /** By instance: a newer copy of the membership replaces a community's engine */
-    const followed = new Map<ConcordCommunity, () => void>();
-    const states: Stream<ReadonlyArray<{ material: { community_id: string } }>> =
+    const followed = new Map<ConcordCommunity, Followed>();
+    const communities$: Stream<ReadonlyArray<{ material: { community_id: string } }>> =
       client.communities$;
-    const communities = states.subscribe((all) => {
+    const communities = communities$.subscribe((all) => {
       const running = new Set(
         all.flatMap((s) => client.getCommunity(s.material.community_id) ?? [])
       );
       for (const community of running)
-        if (!followed.has(community)) followed.set(community, follow(community, context));
-      for (const [community, stop] of followed) {
+        if (!followed.has(community))
+          followed.set(community, followCommunity(community, context, known));
+      for (const [community, { stop }] of followed) {
         if (running.has(community)) continue;
         stop();
         followed.delete(community);
       }
     });
+    // The user left it, here or on another device
+    const memberships$: Stream<ReturnType<typeof client.memberships>> = client.memberships$;
+    const memberships = memberships$.subscribe(({ entries, tombstones }) => {
+      const isLeft = (id: string): boolean =>
+        tombstones.some((t) => t.community_id === id) && !isCommunityLive(entries, tombstones, id);
+      for (const id of known.left(isLeft)) context.onLeft(id);
+    });
     const end = (): void => {
       communities.unsubscribe();
-      for (const stop of followed.values()) stop();
+      memberships.unsubscribe();
+      for (const { stop } of followed.values()) stop();
       followed.clear();
       client.dispose();
     };
@@ -149,20 +96,49 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
     const withClient = <T>(use: () => Promise<Result<T>>): Promise<Result<T>> =>
       started.then(use).catch((error: unknown) => fail(asError(error)));
 
+    const join = async (link: string): Promise<Result<Conversation>> => {
+      try {
+        const community = await client.joinByLink(link);
+        const states$: Stream<unknown> = community.state$;
+        await until(states$, () => conversationsOf(community).length > 0, CHANNELS_MS);
+        const [first] = conversationsOf(community);
+        return first ? ok(first) : fail('Joined. Its channels will show once its relays answer.');
+      } catch (error) {
+        return fail(joinError(error));
+      }
+    };
+
     return {
       create: async () => fail("Communities can't be created here yet"),
       open: (target) =>
         withClient(async () => {
-          const [community = ''] = target.split(':');
-          const joined = client.getCommunity(community);
-          const found = joined && conversationsOf(joined).find((c) => c.target === target);
+          if (isInvite(target)) return join(target);
+          const community = client.getCommunity(splitTarget(target).community);
+          const found = community && conversationsOf(community).find((c) => c.target === target);
           return found ? ok(found) : fail(NOT_JOINED);
         }),
-      // Waits for the chat to take the message as it was sent (#539, Q10)
-      send: async () => fail("Messages can't be sent here yet"),
+      preview: (link) =>
+        withClient(async () => {
+          const invite = await readInvite(link, relays);
+          if (!invite.success) return invite;
+          const { community_id, name, description } = invite.data;
+          const community = client.getCommunity(community_id);
+          const [joined] = community ? conversationsOf(community) : [];
+          return ok({
+            title: name,
+            ...(description ? { about: description } : {}),
+            ...(joined ? { joined: joined.id } : {}),
+          });
+        }),
+      send: ({ target }, rumor) =>
+        withClient(async () => {
+          const community = client.getCommunity(splitTarget(target).community);
+          const at = community && followed.get(community);
+          return at ? ok(await at.send(target, rumor)) : fail(NOT_JOINED);
+        }),
       leave: ({ target }) =>
         withClient(async () => {
-          await client.leave(target.split(':')[0] ?? '');
+          await client.leave(splitTarget(target).community);
           return ok(undefined);
         }),
       forget: async () => {
@@ -177,9 +153,10 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
   return {
     id: 'concord',
     level: 'basic',
-    capabilities: { create: [], invite: false, files: false, reactions: true },
+    capabilities: { create: [], invite: false, files: false, reactions: true, threads: true },
     textKind: CONCORD_TEXT_KIND,
     tagsFor: () => [],
+    opens: isInvite,
     connect,
   };
 }
