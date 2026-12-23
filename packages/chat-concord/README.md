@@ -6,8 +6,7 @@ Nostr relays. Built on [@applesauce/concord](https://jsr.io/@applesauce/concord)
 
 **Experimental, and in progress (#539).** The user can join a community from an invite link, read, write,
 react, edit, delete, reply in threads, send files, and leave; found a community and run it: invite links, name
-and description, channels. Someone else's messages can be removed. Roles, bans and
-private channels follow.
+and description, channels, roles and bans. Someone else's messages can be removed. Private channels follow.
 
 ```ts
 import { concordTransport } from '@stufftr/chat-concord';
@@ -55,7 +54,8 @@ The part of a link after `#` opens the community's keys. It is in no conversatio
 
 "New chat" founds one. With `./register`, the chat's Details show more to those whose roles allow it: invite
 links to make, copy and withdraw, the name and description, new channels (community), "Delete channel"
-(channel), and "Remove for everyone" (someone else's message). Without it, `registerConcordSections(messages?)` from `@stufftr/chat-concord/sections` adds them, in
+(channel), "Remove for everyone" and "Ban author" (someone else's message), and a person's roles, "Remove from
+community" and "Ban" (person). "Banned people" (community) lifts bans. Without it, `registerConcordSections(messages?)` from `@stufftr/chat-concord/sections` adds them, in
 other words if given. An open panel follows the user's roles.
 
 From code:
@@ -70,9 +70,31 @@ await manager.invite(community, 'Friends'); // a link; `invites` lists the user'
 await manager.edit(community, { title: 'Millers' });
 await manager.addChannel(community, 'flour'); // its conversation's id
 await manager.deleteChannel(community, channel); // for everyone, and for good
+
+manager.person(community, pubkey); // { isBanned, mayRemove, mayBan, roles }: what the user may do about them
+await manager.setRole(community, pubkey, 'moderator', true, 'Moderator'); // makes the role if there is none
+await manager.kick(community, pubkey);
+await manager.ban(community, pubkey, { newKeys: true }); // `unban` lifts it, `banned` lists all
 ```
 
 Each change checks the user's rights when it runs, and returns an error if they are gone.
+
+### Roles, removing and banning
+
+- Two ready-made roles: **Moderator** removes messages, removes and bans people, and can give roles below their
+  own (banning takes the person's roles, so Concord asks for that right). **Admin** can do everything but remove
+  the owner. A role with the same rights made in another app counts as the same; others show, but aren't
+  changed here. Someone can only change people and roles that rank below them.
+- **What an admin or moderator changed counts only while they rank high enough.** When they lose their role,
+  bans they made and roles they gave end too: so Concord works (CORD-04).
+- **Removing** takes the roles and the membership. The person has the keys, so they can still read and write, and
+  come back with an invite link.
+- **Banning** hides what the person writes, in every app. Without `newKeys` they can still read.
+- **With `newKeys`** all other members get new keys, so the person can't read anything new. The invite links made
+  before are retired: the library always marks such a change with `sever` (CORD-06 §3). The user's own links are
+  withdrawn right away, those of others once their app sees the change; an app that doesn't follow `sever`
+  may keep its links working. The panel suggests new keys unless the community has a public invite link.
+  If the new keys fail, the person stays banned, and `ban` can be called again.
 
 Invite links lead to a public Concord app (`https://vectorapp.io/invite/…`). An app that opens such links itself
 names its address: `concordTransport({ inviteBase: 'https://chat.example.com' })`.

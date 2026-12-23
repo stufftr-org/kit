@@ -7,12 +7,12 @@ import type {
   ConcordInviteLink,
 } from '@applesauce/concord/client';
 import type { Conversation } from '@stufftr/chat';
-import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { CommunityInvite, CommunityManager, CommunityRights } from './managers';
 import { outranks } from './moderation';
+import { managePeople } from './people';
+import { attempt, NOT_ALLOWED } from './results';
 import { type Stream, until } from './streams';
 
-const NOT_ALLOWED = "You aren't allowed to do this anymore";
 /** A change waits this long for the community's relays */
 const CURRENT_MS = 10_000;
 
@@ -45,9 +45,6 @@ export const rightsOf = ({ admin, material }: ConcordCommunity): CommunityRights
     channels: canSign && admin.canDo(PERM.MANAGE_CHANNELS),
   };
 };
-
-const attempt = <T>(run: () => Promise<T>): Promise<Result<T>> =>
-  run().then(ok, (error: unknown) => fail(asError(error)));
 
 export function manageCommunities(options: ManagerOptions): CommunityManager {
   const { client, relays, inviteBase, firstChannel, idOf } = options;
@@ -120,6 +117,14 @@ export function manageCommunities(options: ManagerOptions): CommunityManager {
       attempt(async () =>
         idOf(community, await (await adminFor(community, 'channels')).createChannel(title))
       ),
+    ...managePeople(
+      (id) => client.getCommunity(id),
+      current,
+      async (id) => {
+        const own = client.invites.entries$.value.filter((i) => i.communityId === id && !i.revoked);
+        for (const link of own) await client.invites.revoke(link);
+      }
+    ),
     mayRemove,
     remove: (id, channelId, message) =>
       attempt(async () => {

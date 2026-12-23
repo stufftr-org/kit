@@ -92,9 +92,15 @@ export function followCommunity(
   };
 
   let shown = '';
-  /** An open panel shows what the user may do now, and what the community is called */
-  const recheck = ({ metadata }: CommunityState): void => {
-    const now = JSON.stringify([rightsOf(community), metadata?.description]);
+  /** An open panel shows what the user may do now, and what the community is like */
+  const recheck = ({ metadata, grants, banlist, roles }: CommunityState): void => {
+    const now = JSON.stringify([
+      rightsOf(community),
+      metadata?.description,
+      [...grants],
+      [...banlist],
+      roles.map((r) => [r.role_id, r.name, r.permissions, r.deleted]),
+    ]);
     if (now !== shown) context.onChange();
     shown = now;
   };

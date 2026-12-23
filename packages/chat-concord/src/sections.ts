@@ -1,7 +1,7 @@
 /**
  * @stufftr/chat-concord/sections - What Concord adds to the chat's Details for those who run a
- * community: invite links, its name and description, new channels, deleting a channel, and
- * removing a message.
+ * community: invite links, its name and description, new channels, deleting a channel, removing a
+ * message, and roles and bans.
  */
 
 import type { PanelContext, PanelRow, PanelSection, PanelView } from '@stufftr/chat';
@@ -32,6 +32,13 @@ const may =
     return rights.some((right) => has?.[right]);
   };
 
+/** The person a panel is about, or a message's author, and what the user may do about them */
+const personOf = (context: PanelContext) => {
+  const at = communityOf(context);
+  const who = context.person ?? context.message?.pubkey;
+  return at && who ? at.manager.person(at.id, who) : undefined;
+};
+
 const channelOf = ({ conversation }: PanelContext): string =>
   conversation.target.split(':')[1] ?? '';
 
@@ -51,6 +58,36 @@ const sections = (m: ConcordMessages): PanelSection[] => [
     tagName: 'str-concord-manage',
     load: () => import('./web/manage'),
     isShown: may('edit', 'channels'),
+  } satisfies PanelView,
+  {
+    id: 'concord-bans',
+    label: m.bans,
+    place: 'chat:community',
+    tagName: 'str-concord-bans',
+    load: () => import('./web/bans'),
+    isShown: (context) => {
+      const at = communityOf(context);
+      return !!at?.manager.banned(at.id).some((who) => at.manager.person(at.id, who).mayBan);
+    },
+  } satisfies PanelView,
+  {
+    id: 'concord-person',
+    label: m.moderation,
+    place: 'chat:person',
+    tagName: 'str-concord-person',
+    load: () => import('./web/person'),
+    isShown: (context) => {
+      const person = personOf(context);
+      return !!person && (person.mayRemove || person.mayBan || person.roles.length > 0);
+    },
+  } satisfies PanelView,
+  {
+    id: 'concord-author',
+    label: m.author,
+    place: 'chat:message',
+    tagName: 'str-concord-person',
+    load: () => import('./web/person'),
+    isShown: (context) => !!personOf(context)?.mayBan,
   } satisfies PanelView,
   {
     id: 'concord-delete-channel',

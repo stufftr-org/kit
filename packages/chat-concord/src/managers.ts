@@ -24,8 +24,56 @@ export interface CommunityInvite {
   label?: string;
 }
 
+/** Roles this package makes: a moderator removes messages and people and bans, an admin does all */
+export type ReadyRole = 'admin' | 'moderator';
+
+export interface CommunityRole {
+  id: string;
+  /** One of ours, which may not exist in the community yet */
+  ready?: ReadyRole;
+  /** Another one, e.g. made in another app: it can't be changed here */
+  name?: string;
+  has: boolean;
+  /** The user may give and take it */
+  canChange: boolean;
+}
+
+/** Somebody in a community, and what the user may do about them */
+export interface CommunityPerson {
+  isBanned: boolean;
+  mayRemove: boolean;
+  /** Ban them, or lift the ban */
+  mayBan: boolean;
+  /** Empty when the user may not give this person roles */
+  roles: CommunityRole[];
+}
+
+export interface PeopleManager {
+  person: (community: string, pubkey: string) => CommunityPerson;
+  banned: (community: string) => string[];
+  /** Whoever has the link can join, so somebody banned can come back under another key */
+  hasPublicLink: (community: string) => boolean;
+  /** Makes the role first when the community has none like it, with this name */
+  setRole: (
+    community: string,
+    pubkey: string,
+    role: ReadyRole,
+    has: boolean,
+    name: string
+  ) => Promise<Result<void>>;
+  /** Takes their roles and membership. They can still read, and come back with an invite */
+  kick: (community: string, pubkey: string) => Promise<Result<void>>;
+  /**
+   * What they write is hidden. With `newKeys` they can't read anything new: all others get new keys,
+   * and the invite links so far are retired
+   */
+  ban: (community: string, pubkey: string, options: { newKeys: boolean }) => Promise<Result<void>>;
+  /** It doesn't bring back their roles */
+  unban: (community: string, pubkey: string) => Promise<Result<void>>;
+}
+
 /** Each change checks the user's rights when it runs, and returns an error if they are gone */
-export interface CommunityManager {
+export interface CommunityManager extends PeopleManager {
   /** Founds a community with a first channel, which it returns */
   create: (title: string, about?: string) => Promise<Result<Conversation>>;
   rights: (community: string) => CommunityRights;

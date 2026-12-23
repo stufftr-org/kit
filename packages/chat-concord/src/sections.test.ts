@@ -4,12 +4,20 @@ import { sectionsOf } from '@stufftr/chat';
 import { ok } from '@stufftr/core/helpers/result';
 import { getAction } from '@stufftr/plugins/actions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addManager, type CommunityInvite, type CommunityManager } from './managers';
+import {
+  addManager,
+  type CommunityInvite,
+  type CommunityManager,
+  type CommunityPerson,
+} from './managers';
 import { registerConcordSections } from './sections';
 import type { StrConcordInvites } from './web/invites';
 import type { StrConcordManage } from './web/manage';
+import type { StrConcordPerson } from './web/person';
 import './web/invites';
 import './web/manage';
+import './web/bans';
+import './web/person';
 
 const ME = 'a'.repeat(64);
 const URL = 'https://chat.example.com/invite/naddr1#secret';
@@ -22,6 +30,9 @@ const context = {
     community: { id: 'bakers', title: 'Bakers' },
   },
 } as unknown as PanelContext & { message?: ChatMessage };
+
+const ANN = 'b'.repeat(64);
+const NOBODY: CommunityPerson = { isBanned: false, mayRemove: false, mayBan: false, roles: [] };
 
 const stops: Array<() => void> = [];
 afterEach(() => {
@@ -50,13 +61,25 @@ const manager = (rights = { invite: true, edit: true, channels: true }) => {
     mayRemove: vi.fn(() => rights.channels),
     remove: vi.fn<CommunityManager['remove']>(async () => ok(undefined)),
     deleteChannel: vi.fn<CommunityManager['deleteChannel']>(async () => ok(undefined)),
+    person: vi.fn<CommunityManager['person']>(() => NOBODY),
+    banned: vi.fn<CommunityManager['banned']>(() => []),
+    hasPublicLink: vi.fn(() => false),
+    setRole: vi.fn<CommunityManager['setRole']>(async () => ok(undefined)),
+    kick: vi.fn<CommunityManager['kick']>(async () => ok(undefined)),
+    ban: vi.fn<CommunityManager['ban']>(async () => ok(undefined)),
+    unban: vi.fn<CommunityManager['unban']>(async () => ok(undefined)),
   };
   stops.push(addManager(ME, own as unknown as CommunityManager));
   return own;
 };
 
-const show = async <T extends HTMLElement>(tag: string): Promise<T & { root: ShadowRoot }> => {
-  const element = Object.assign(document.createElement(tag), { context }) as unknown as T;
+const show = async <T extends HTMLElement>(
+  tag: string,
+  at: Partial<PanelContext> = {}
+): Promise<T & { root: ShadowRoot }> => {
+  const element = Object.assign(document.createElement(tag), {
+    context: { ...context, ...at },
+  }) as unknown as T;
   document.body.append(element);
   await (element as unknown as { updateComplete: Promise<unknown> }).updateComplete;
   return Object.assign(element, { root: element.shadowRoot as ShadowRoot });
@@ -143,6 +166,104 @@ describe("Concord's sections in the details", () => {
     (form.querySelector('[name=title]') as HTMLInputElement).value = 'Millers';
     form.dispatchEvent(new SubmitEvent('submit', { cancelable: true }));
     await expect.poll(() => edit.mock.calls).toEqual([['bakers', { title: 'Millers' }]]);
+  });
+
+  it('shows moderation only to who may do something about the person', () => {
+    registerConcordSections();
+    const { person, banned } = manager({ invite: false, edit: false, channels: false });
+    const message = { id: 'm', pubkey: ANN } as ChatMessage;
+    const shown = () => [
+      ...sectionsOf('chat:community', context).map((s) => s.id),
+      ...sectionsOf('chat:person', { ...context, person: ANN }).map((s) => s.id),
+      ...sectionsOf('chat:message', { ...context, message }).map((s) => s.id),
+    ];
+    banned.mockReturnValue([ANN]);
+    expect(shown()).toEqual([]);
+    person.mockReturnValue({ ...NOBODY, isBanned: true, mayBan: true });
+    expect(shown()).toEqual(['concord-bans', 'concord-person', 'concord-author']);
+    expect(person).toHaveBeenLastCalledWith('bakers', ANN);
+  });
+
+  it('bans with new keys by default, unless a public link lets anyone in', async () => {
+    const { ban, person, hasPublicLink } = manager();
+    person.mockReturnValue({ ...NOBODY, mayBan: true });
+    const { root } = await show<StrConcordPerson>('str-concord-person', { person: ANN });
+    const keys = async () =>
+      (await find(root, 'str-confirm-dialog str-tick-list')) as HTMLElement & {
+        items: Array<{ checked: boolean }>;
+      };
+    press(root, 'Ban');
+    expect((await keys()).items[0]?.checked).toBe(true);
+    expect(ban).not.toHaveBeenCalled();
+    (await find(root, 'str-confirm-dialog')).dispatchEvent(new CustomEvent('str-cancel'));
+    await expect.poll(() => root.querySelector('str-confirm-dialog')).toBeNull();
+
+    hasPublicLink.mockReturnValue(true);
+    press(root, 'Ban');
+    expect((await keys()).items[0]?.checked).toBe(false);
+    (await keys()).dispatchEvent(
+      new CustomEvent('change', { detail: { id: 'keys', checked: true } })
+    );
+    ban.mockResolvedValueOnce({ success: false, error: new Error('No relay') });
+    const dialog = await find(root, 'str-confirm-dialog');
+    dialog.dispatchEvent(new CustomEvent('str-confirm'));
+    // It stays open to try again
+    expect((await find(root, 'str-confirm-dialog [role=alert]')).textContent).toContain('No relay');
+    dialog.dispatchEvent(new CustomEvent('str-confirm'));
+    await expect.poll(() => root.querySelector('str-confirm-dialog')).toBeNull();
+    expect(ban.mock.calls).toEqual([
+      ['bakers', ANN, { newKeys: true }],
+      ['bakers', ANN, { newKeys: true }],
+    ]);
+  });
+
+  it("offers a message's author only the ban", async () => {
+    const { person } = manager();
+    person.mockReturnValue({
+      isBanned: false,
+      mayRemove: true,
+      mayBan: true,
+      roles: [{ id: 'admin', ready: 'admin', has: false, canChange: true }],
+    });
+    const message = { id: 'm', pubkey: ANN } as ChatMessage;
+    const { root } = await show<StrConcordPerson>('str-concord-person', { message });
+    expect([...root.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
+      'Ban author',
+    ]);
+    expect(root.querySelector('str-tick-list')).toBeNull();
+  });
+
+  it('gives a role, and shows those of other apps without changing them', async () => {
+    const { person, setRole } = manager();
+    person.mockReturnValue({
+      ...NOBODY,
+      roles: [
+        { id: 'moderator', ready: 'moderator', has: false, canChange: true },
+        { id: 'r1', name: 'Bread judge', has: true, canChange: false },
+      ],
+    });
+    const { root } = await show<StrConcordPerson>('str-concord-person', { person: ANN });
+    const list = (await find(root, 'str-tick-list')) as HTMLElement & { items: unknown[] };
+    expect(list.items).toMatchObject([
+      { label: 'Moderator', checked: false, disabled: false },
+      { label: 'Bread judge', checked: true, disabled: true },
+    ]);
+    list.dispatchEvent(new CustomEvent('change', { detail: { id: 'moderator', checked: true } }));
+    await expect
+      .poll(() => setRole.mock.calls)
+      .toEqual([['bakers', ANN, 'moderator', true, 'Moderator']]);
+  });
+
+  it('lifts a ban', async () => {
+    const { banned, person, unban } = manager();
+    banned.mockReturnValue([ANN]);
+    person.mockReturnValue({ ...NOBODY, isBanned: true, mayBan: true });
+    const { root } = await show('str-concord-bans', {
+      chat: { ...context.chat, nicknames: () => ({ [ANN]: 'Ann' }) },
+    } as unknown as Partial<PanelContext>);
+    expect(root.querySelector('li')?.textContent).toContain('Ann');
+    press(root, 'Lift the ban');
+    await expect.poll(() => unban.mock.calls).toEqual([['bakers', ANN]]);
   });
 
   it('says why it did not work', async () => {

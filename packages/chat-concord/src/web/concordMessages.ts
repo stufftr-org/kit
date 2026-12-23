@@ -1,5 +1,7 @@
 /** User-facing text of Concord's sections in the chat's Details */
 
+import type { ReadyRole } from '../managers';
+
 export interface ConcordMessages {
   invites: string;
   newInvite: string;
@@ -27,6 +29,26 @@ export interface ConcordMessages {
   deleteChannelConfirm: string;
   removeMessage: string;
   removeMessageConfirm: string;
+  /** What a moderator does about a person */
+  moderation: string;
+  /** In a message's Details */
+  author: string;
+  rolesOf: string;
+  /** The ready-made roles; the name is also what others see */
+  roles: Record<ReadyRole, { name: string; hint: string }>;
+  /** A role this package didn't make */
+  otherRole: string;
+  removePerson: string;
+  removePersonConfirm: string;
+  ban: string;
+  banAuthor: string;
+  banConfirm: string;
+  newKeys: string;
+  newKeysHint: string;
+  isBanned: string;
+  unban: string;
+  bans: string;
+  working: string;
   /** The community isn't open on this page */
   notHere: string;
   failed: (reason: string) => string;
@@ -56,6 +78,33 @@ export const DEFAULT_CONCORD_MESSAGES: ConcordMessages = {
   deleteChannelConfirm: "Delete this channel for everyone? This can't be undone.",
   removeMessage: 'Remove for everyone',
   removeMessageConfirm: 'Remove this message for everyone?',
+  moderation: 'Moderation',
+  author: 'Author',
+  rolesOf: 'Roles',
+  roles: {
+    admin: {
+      name: 'Admin',
+      hint: 'Can do everything but remove the owner: edit the community, its channels, invite links and roles. When they lose this role, roles they gave and bans they made end too.',
+    },
+    moderator: {
+      name: 'Moderator',
+      hint: 'Removes messages, and removes and bans people. They can also give roles below their own. When they lose this role, roles they gave and bans they made end too.',
+    },
+  },
+  otherRole: 'Made in another app. It can be changed there.',
+  removePerson: 'Remove from community',
+  removePersonConfirm:
+    'They lose their roles and are no longer listed as a member. They can still read and write, and come back with an invite link. To keep them out, ban them.',
+  ban: 'Ban',
+  banAuthor: 'Ban author',
+  banConfirm: 'Everything they wrote and write is hidden for everyone, and they lose their roles.',
+  newKeys: 'Give the community new keys',
+  newKeysHint:
+    "Then they can't read anything new. Without new keys they still can. Your invite links stop working, and so do those of others once their app sees the new keys; some apps may keep theirs. You can make new links afterwards.",
+  isBanned: 'Banned from this community.',
+  unban: 'Lift the ban',
+  bans: 'Banned people',
+  working: 'Working…',
   notHere: "This community isn't open here",
   failed: (reason) => `This didn't work: ${reason}`,
 };

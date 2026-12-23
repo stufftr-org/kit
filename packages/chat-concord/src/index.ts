@@ -3,8 +3,11 @@
 export {
   type CommunityInvite,
   type CommunityManager,
+  type CommunityPerson,
   type CommunityRights,
+  type CommunityRole,
   managerOf,
+  type ReadyRole,
 } from './managers';
 export { type ConcordStorage, memoryStorage, sealedStorage } from './storage';
 export { type ConcordOptions, concordTransport } from './transport';
