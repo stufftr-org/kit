@@ -19,6 +19,7 @@
     "test:e2e": "vitest run --config tests/vitest.config.ts",
     "test:e2e:watch": "vitest --config tests/vitest.config.ts",
     "test:all": "pnpm test && pnpm test:e2e",
+    "test:browser": "playwright test -c tests/browser",
     "clean": "pnpm -r clean",
     "preinstall": "npx only-allow pnpm",
     "postinstall": "lefthook install --force"
@@ -45,9 +46,12 @@
   "homepage": "https://github.com/stufftr-org/kit#readme",
   "devDependencies": {
     "@biomejs/biome": "^2.6.7",
+    "@playwright/test": "1.65.2",
+    "@types/node": "^26.6.6",
     "@vitest/ui": "^5.1.0",
     "happy-dom": "^21.0.4",
     "lefthook": "^2.2.2",
+    "nostr-tools": "2.26.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   },
