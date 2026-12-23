@@ -5,6 +5,7 @@
  */
 
 import type { Chat } from './chat';
+import { communityKey } from './communities';
 import { isShownMessage } from './messages';
 import { now } from './rumor';
 import { isMuted } from './settings';
@@ -27,6 +28,12 @@ export interface PushDriver {
   disable: (chat: Chat) => Promise<void>;
 }
 
+/** The whole community, also channels that came later */
+const isCommunityMuted = async (chat: Chat, conversation: Conversation): Promise<boolean> => {
+  const community = communityKey(conversation);
+  return !!community && isMuted(await chat.settings(community));
+};
+
 /** Older messages arrive while the chat loads: they aren't news */
 const FRESH_SECONDS = 120;
 
@@ -46,7 +53,7 @@ export function notifyMessages(
       const conversation = chat.conversation(message.conversation);
       if (!conversation) return;
       const settings = await chat.settings(conversation.id);
-      if (isMuted(settings)) return;
+      if (isMuted(settings) || (await isCommunityMuted(chat, conversation))) return;
       const thread = threadOf(message);
       if (thread) {
         const joined = joinedThreads(chat.messages(conversation.id), chat.pubkey, settings.threads);

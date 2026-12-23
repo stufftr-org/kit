@@ -8,6 +8,7 @@ import { conversationName, previewText } from '../people';
 import { isMuted } from '../settings';
 import type { ConversationSummary } from '../summary';
 import type { ChatMessages } from './chatMessages';
+import { type ListAction, listActions } from './listMenu';
 
 type Community = Extract<ChatListEntry, { type: 'community' }>;
 
@@ -20,7 +21,12 @@ export interface CommunityTreeContext {
   selected: string | undefined;
   thread: string | undefined;
   select: (summary: ConversationSummary, thread?: string) => void;
+  /** Communities muted as a whole */
+  muted: ReadonlySet<string>;
   fold: (id: string, folded: boolean) => void;
+  act: (action: ListAction, summary: ConversationSummary) => void;
+  /** Shows the community's details; the channel is one of its */
+  details: (summary: ConversationSummary) => void;
 }
 
 /** A thread's item: message ids are hex, so the last space ends the conversation's id */
@@ -36,8 +42,10 @@ const channelItem = (
   folded: folded.has(conversation.id),
   badges: [
     ...(settings.unread && unread === 0 ? [{ text: '•', title: m.markedUnread }] : []),
+    ...(settings.pinned ? [{ text: '📌' }] : []),
     ...(isMuted(settings) ? [{ text: '🔕' }] : []),
   ],
+  actions: listActions(settings, m),
   children: threads.map((t) => ({
     id: threadItem(conversation.id, t.root.message.id),
     label: previewText(t.root.text) || m.thread,
@@ -47,7 +55,15 @@ const channelItem = (
 });
 
 export const communityTree = (community: Community, context: CommunityTreeContext) => {
-  const { messages: m, folded, selected, thread, select, fold } = context;
+  const { messages: m, folded, muted, selected, thread, select, fold, act, details } = context;
+  const acted = (id: string, action: ListAction): void => {
+    const { channels } = community;
+    const channel = channels.find((c) => c.conversation.id === id);
+    // The community goes on without a deleted channel
+    const any = channels.find((c) => c.conversation.closed !== 'deleted') ?? channels[0];
+    if (channel) act(action, channel);
+    else if (any) details(any);
+  };
   const picked = (id: string): void => {
     for (const summary of community.channels) {
       const { conversation, threads } = summary;
@@ -64,15 +80,21 @@ export const communityTree = (community: Community, context: CommunityTreeContex
     picture: community.picture ?? '',
     group: true,
     folded: folded.has(community.id),
+    badges: muted.has(community.id) ? [{ text: '🔕' }] : [],
+    actions: [{ id: 'details', label: m.showDetails }],
     children: community.channels.map((c) => channelItem(c, context)),
   };
   return html`<str-tree
-    exportparts="container: content, item: card, avatar, badge"
+    exportparts="container: content, item: card, avatar, badge, button"
     required
     .label=${community.title}
     .items=${[item]}
     .selected=${open && selected ? (thread && inList ? threadItem(selected, thread) : selected) : ''}
-    .messages=${{ count: m.unread }}
+    .messages=${{ count: m.unread, actionsOf: m.optionsFor }}
+    @str-tree-action=${(e: CustomEvent<{ id: string; action: ListAction }>) => {
+      e.stopPropagation();
+      acted(e.detail.id, e.detail.action);
+    }}
     @str-select=${(e: CustomEvent<{ selected: string }>) => {
       e.stopPropagation();
       picked(e.detail.selected);

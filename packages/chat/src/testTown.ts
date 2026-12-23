@@ -4,7 +4,14 @@ import { type ChatOptions, createChat } from './chat';
 import { textMessage } from './messages';
 import { makeRumor, now } from './rumor';
 import { threadReply } from './threads';
-import type { ChatTransport, Conversation, MessageDraft, Rumor, TransportEvents } from './types';
+import type {
+  ChatTransport,
+  Conversation,
+  MessageDraft,
+  NewConversation,
+  Rumor,
+  TransportEvents,
+} from './types';
 
 export const [me, ann, ben] = ['1', '2', '3'].map((c) => c.repeat(64)) as [string, string, string];
 
@@ -25,12 +32,20 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
   let events: TransportEvents | undefined;
   const channels = { general: channel('general'), music: channel('music') };
   const sent: Rumor[] = [];
+  /** Communities the user founded */
+  const founded: NewConversation[] = [];
   /** The links joined with */
   const joined: string[] = [];
   const transport: ChatTransport = {
     id: 'town',
     level: 'basic',
-    capabilities: { create: [], invite: false, files: false, reactions: true, threads: true },
+    capabilities: {
+      create: ['community'],
+      invite: false,
+      files: false,
+      reactions: true,
+      threads: true,
+    },
     textKind: 9,
     tagsFor: () => [],
     opens: (target) => target.includes('/invite/'),
@@ -38,7 +53,16 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
       events = context;
       for (const c of Object.values(channels)) context.onConversation(c);
       return {
-        create: async () => ({ success: false, error: new Error('No') }),
+        create: async (input) => {
+          founded.push(input);
+          return { success: true, data: village };
+        },
+        leave: async ({ community }) => {
+          for (const c of Object.values(channels)) {
+            if (c.community?.id === community?.id) context.onLeft(c.id);
+          }
+          return { success: true, data: undefined };
+        },
         preview: async (target) => ({
           success: true,
           data: {
@@ -85,5 +109,5 @@ export async function town(options: Pick<ChatOptions, 'store'> = {}) {
     arrives(pubkey, textMessage(text), conversation);
   const replies = (pubkey: string, root: Rumor, text: string, to?: Rumor) =>
     arrives(pubkey, threadReply(root, { content: text }, to));
-  return { chat, channels, village, joined, sent, arrives, says, replies, tell };
+  return { chat, channels, village, founded, joined, sent, arrives, says, replies, tell };
 }

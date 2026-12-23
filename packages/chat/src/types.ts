@@ -108,8 +108,11 @@ export interface NewConversation {
 }
 
 export interface TransportCapabilities {
-  /** Can start chats with two people, with more, or a public channel */
-  create: ReadonlyArray<'dm' | 'group' | 'channel'>;
+  /**
+   * Can start chats with two people, with more, or a public channel; `community`: `create` founds
+   * one with this title, and returns its first channel
+   */
+  create: ReadonlyArray<'dm' | 'group' | 'channel' | 'community'>;
   /** Members can be added after the chat started */
   invite: boolean;
   files: boolean;

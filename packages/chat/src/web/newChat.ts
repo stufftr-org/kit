@@ -1,4 +1,4 @@
-/** Starting a chat: with people, or a public channel */
+/** Starting a chat: with people, a public channel, or a community */
 
 import '@stufftr/plugin-profile/web/people-search';
 import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';
@@ -30,6 +30,7 @@ export interface NewChatContext {
     pick: (person: PickedPerson) => void;
     unpick: (pubkey: string) => void;
     channel: (title: string, about: string) => void;
+    community: (title: string, about: string) => void;
     open: (target: string) => void;
     prefer: (transport: TransportId | 'auto') => void;
     close: () => void;
@@ -118,6 +119,16 @@ const people = (context: NewChatContext) => {
   </form>`;
 };
 
+/** Where a new community is made */
+export const communityTransport = (
+  transports: readonly ChatTransport[]
+): ChatTransport | undefined => transports.find((t) => t.capabilities.create.includes('community'));
+
+const communities = ({ messages: m, on }: NewChatContext) =>
+  html`<form class="form" @submit=${submit((v) => on.community(v('title'), v('about')))}>
+    ${field('title', m.newCommunity, '', true)} ${field('about', m.about)} ${button(m.newCommunity)}
+  </form>`;
+
 const channels = ({ messages: m, on }: NewChatContext) =>
   html`<form class="form" @submit=${submit((v) => on.open(v('target')))}>
       ${field('target', m.openChannel, m.channelHint, true)} ${button(m.openChannel)}
@@ -136,11 +147,15 @@ export const newChatDialog = (context: NewChatContext) => {
   const { messages: m, create, error, hidden, on } = context;
   const hasInvites = context.transports.some((t) => t.opens);
   const isPrivate = create.includes('dm') || create.includes('group');
+  const canFound = create.includes('community') && !!communityTransport(context.transports);
+  const parts = [
+    ...(isPrivate ? [people(context)] : []),
+    ...(hasInvites ? [invites(context)] : []),
+    ...(canFound ? [communities(context)] : []),
+    ...(create.includes('channel') ? [channels(context)] : []),
+  ];
   return html`<str-dialog .open=${!hidden} heading=${m.newChat} @close=${on.close}>
     ${error ? html`<div class="str-message str-error" role="alert">${error}</div>` : nothing}
-    ${isPrivate ? people(context) : nothing}
-    ${hasInvites ? html`${isPrivate ? html`<hr class="str-divider" />` : nothing}${invites(context)}` : nothing}
-    ${(isPrivate || hasInvites) && create.includes('channel') ? html`<hr class="str-divider" />` : nothing}
-    ${create.includes('channel') ? channels(context) : nothing}
+    ${parts.map((part, i) => html`${i > 0 ? html`<hr class="str-divider" />` : nothing}${part}`)}
   </str-dialog>`;
 };

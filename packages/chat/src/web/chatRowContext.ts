@@ -2,7 +2,7 @@
 
 import '@stufftr/ui/web/snackbar';
 import { copyText } from '@stufftr/ui/web/copy';
-import { html, nothing } from 'lit';
+import { html } from 'lit';
 import type { Chat } from '../chat';
 import { actionForMessage, type NavCommand, stepMessage } from '../keyboardNav';
 import { deletion, reaction, reshare } from '../messages';
@@ -10,8 +10,8 @@ import { joinSelectedText, toggleSelected } from '../selection';
 import { hideMessages, togglePinnedMessage } from '../settings';
 import { type TimelineEntry, timeline } from '../timeline';
 import type { Conversation, SecurityLevel } from '../types';
-import { actionDialog, chatRenameDialog, inviteDialog } from './chatDialogs';
 import type { NostrChat } from './chatElement';
+import { showDetails } from './details';
 import type { RowContext } from './messageRow';
 import { pinnedBar } from './pinnedBar';
 import { jumpTo, openThread } from './threadView';
@@ -76,7 +76,10 @@ export function buildRowContext(
       select: (id) => {
         element._selected = toggleSelected(element._selected ?? new Set(), id);
       },
-      person: (pubkey) => showPersonDetails(element, chat, pubkey),
+      person: (person) =>
+        showDetails(element, { panel: 'chat:person', conversation: conversation.id, person }),
+      details: (entry) =>
+        showDetails(element, { panel: 'chat:message', conversation: conversation.id, entry }),
       shareAgain: (message) => {
         const again = reshare(message);
         if (again) void element._send(again);
@@ -193,40 +196,6 @@ export const deleteUndoSnackbar = (element: NostrChat) => html`<str-snackbar
   @dismiss=${() => element._flushPendingDelete()}
 ></str-snackbar>`;
 
-/** Renders the active dialog (action panel, rename/nickname, or invite) for `<str-chat>` */
-export const renderChatDialogs = (element: NostrChat) => {
-  if (element._panel) {
-    return actionDialog(element._panel, () => {
-      element._panel = undefined;
-    });
-  }
-  if (element._renaming) {
-    const target = element._renaming;
-    const value =
-      target.kind === 'chat'
-        ? (element._settings.title ?? '')
-        : (element._chat?.nicknames()[target.pubkey] ?? '');
-    return chatRenameDialog(target, value, element._m, {
-      save: (next) => {
-        element._renaming = undefined;
-        if (target.kind === 'chat') void element._configure({ title: next.trim() });
-        else void element._chat?.setNickname(target.pubkey, next);
-      },
-      close: () => {
-        element._renaming = undefined;
-      },
-    });
-  }
-  return element._inviting
-    ? inviteDialog(element._m, {
-        add: (people) => void element._invite(people),
-        close: () => {
-          element._inviting = false;
-        },
-      })
-    : nothing;
-};
-
 /** Renders the pinned messages banner for `<str-chat>` */
 export const renderPinnedBar = (
   element: NostrChat,
@@ -248,19 +217,3 @@ export const renderPinnedBar = (
         }),
     },
   });
-
-/** Opens the person details dialog for `pubkey` (#576) */
-export function showPersonDetails(element: NostrChat, chat: Chat, pubkey: string): void {
-  void import('./personDetails').then(() => {
-    const view = document.createElement('str-chat-person');
-    view.addEventListener('chat-open-id', (e) => {
-      const id = (e as CustomEvent<string>).detail;
-      const target = chat.conversation(id);
-      if (target) void element._show({ type: 'open', conversation: target });
-    });
-    element._showPanel(
-      element._m.personDetails,
-      Object.assign(view, { chat, pubkey, messages: element._m })
-    );
-  });
-}
