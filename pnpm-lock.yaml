@@ -533,6 +533,9 @@ importers:
       '@stufftr/local':
         specifier: workspace:*
         version: link:../local
+      '@stufftr/plugin-media':
+        specifier: workspace:*
+        version: link:../plugin-media
       '@stufftr/signer':
         specifier: workspace:*
         version: link:../signer

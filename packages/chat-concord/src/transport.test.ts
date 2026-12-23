@@ -1,5 +1,6 @@
 import { PERM } from '@applesauce/concord';
 import { ConcordClient } from '@applesauce/concord/client';
+import { decryptMedia, normalizeMediaAttachment, parseImeta } from '@applesauce/concord/helpers';
 import { createChat, edit, memoryChatStore, reaction, threadReply, timeline } from '@stufftr/chat';
 import type { SignedEvent } from '@stufftr/signer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -231,6 +232,31 @@ describe('concordTransport', () => {
     expect(timeline(chat.messages(id), reader.pubkey)).toMatchObject([
       { text: 'Rye or wheat?', replies: 1, reactions: [{ emoji: '🍞' }] },
     ]);
+  }, 40_000);
+
+  it('sends files other apps can open', async () => {
+    const [owner, reader] = [testAccount(), testAccount()];
+    const { general, id } = await community(owner, reader);
+    const chat = stopping(await openChat(reader), (c) => c.stop());
+    await vi.waitFor(() => expect(chat.conversation(id)).toBeDefined(), WAIT);
+    const data = new TextEncoder().encode('rye');
+    const prepared = await chat.prepareFile(id, { data, name: 'rye.png', type: 'image/png' });
+    if (!prepared.success) throw prepared.error;
+    const url = 'https://media.example.com/rye';
+    const sent = await chat.send(id, prepared.data.toMessage(url));
+    if (!sent.success) throw sent.error;
+    expect(chat.attachments(sent.data)).toEqual([{ url, type: 'image/png' }]);
+
+    const theirs = await vi.waitFor(async () => {
+      const found = await general.findRumor(sent.data.id);
+      if (!found) throw new Error('Not there yet');
+      return found;
+    }, WAIT);
+    expect(theirs.content).toBe(url);
+    const [attachment] = parseImeta(theirs.tags).values();
+    if (!attachment) throw new Error('No file');
+    const opened = await decryptMedia(prepared.data.data, normalizeMediaAttachment(attachment));
+    expect(new TextDecoder().decode(opened)).toBe('rye');
   }, 40_000);
 
   it('keeps what a moderator removed or a banned person wrote, but hidden', async () => {

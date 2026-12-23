@@ -9,13 +9,13 @@ import { isCommunityLive } from '@applesauce/concord/helpers';
 import type {
   ChatTransport,
   Conversation,
-  FileProtection,
   TransportContext,
   TransportSession,
 } from '@stufftr/chat';
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { DEFAULT_RELAYS } from '@stufftr/signer';
 import { conversationsOf, type Followed, followCommunity, splitTarget } from './community';
+import { concordFiles } from './files';
 import { isInvite, joinError, readInvite } from './invites';
 import { knownChannels } from './known';
 import { CONCORD_TEXT_KIND } from './messages';
@@ -35,12 +35,6 @@ export interface ConcordOptions {
 /** A joined community names its channels once its relays answered */
 const CHANNELS_MS = 15_000;
 const NOT_JOINED = "You haven't joined this community";
-
-const noFiles: FileProtection = {
-  prepare: () => Promise.reject(new Error("Files can't be sent here yet")),
-  attachments: () => [],
-  open: () => Promise.reject(new Error("Files can't be opened here yet")),
-};
 
 export function concordTransport(options: ConcordOptions = {}): ChatTransport {
   const connect = async (context: TransportContext): Promise<TransportSession> => {
@@ -145,7 +139,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
         end();
         await kept.clear();
       },
-      files: noFiles,
+      files: concordFiles,
       stop: end,
     };
   };
@@ -153,7 +147,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
   return {
     id: 'concord',
     level: 'basic',
-    capabilities: { create: [], invite: false, files: false, reactions: true, threads: true },
+    capabilities: { create: [], invite: false, files: true, reactions: true, threads: true },
     textKind: CONCORD_TEXT_KIND,
     tagsFor: () => [],
     opens: isInvite,

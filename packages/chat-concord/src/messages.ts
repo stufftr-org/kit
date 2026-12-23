@@ -2,6 +2,7 @@
 
 import { edit, type Rumor, THREAD_KIND } from '@stufftr/chat';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
+import { withoutAddresses } from './files';
 
 export const CONCORD_TEXT_KIND = 9;
 const REACTION_KIND = 7;
@@ -26,7 +27,7 @@ export const fromConcord = ({ id, pubkey, created_at, kind, tags, content }: Rum
   created_at,
   kind: kind === CONCORD_EDIT_KIND ? (CHAT_EDIT_KIND ?? kind) : kind,
   tags,
-  content,
+  content: withoutAddresses(content, { tags }),
 });
 
 /** The chat's message for the client, which adds the channel and sets the time, so its id changes */
