@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
 import './tree';
+import type { StrMenuButton } from './menuButton';
 import type { StrTree } from './tree';
 
 afterEach(() => document.body.replaceChildren());
@@ -70,6 +71,24 @@ describe('<str-tree>', () => {
     el.addEventListener('str-tree-add', (e) => added.push((e as CustomEvent).detail));
     add?.click();
     expect(added).toEqual([{ id: 'root' }]);
+  });
+
+  it('has a menu on an item with actions, which picks and folds nothing', async () => {
+    const el = await tree();
+    el.items = [
+      { id: 'town', label: 'Town', group: true, actions: [{ id: 'mute', label: 'Mute' }] },
+    ];
+    await el.updateComplete;
+    const menus = el.shadowRoot?.querySelectorAll('str-menu-button') ?? [];
+    expect([...menus].map((m) => m.getAttribute('label'))).toEqual(['Options for Town']);
+    const seen: unknown[] = [];
+    for (const type of ['str-tree-action', 'str-select', 'str-fold'])
+      el.addEventListener(type, (e) => seen.push([type, (e as CustomEvent).detail]));
+    const inMenu = () => menus[0]?.shadowRoot?.querySelectorAll('button') ?? [];
+    inMenu()[0]?.click();
+    await (menus[0] as StrMenuButton).updateComplete;
+    inMenu()[1]?.click();
+    expect(seen).toEqual([['str-tree-action', { id: 'town', action: 'mute' }]]);
   });
 
   it('folds, adds up what is hidden, and does not pick a group', async () => {
