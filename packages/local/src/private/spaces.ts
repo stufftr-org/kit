@@ -13,7 +13,6 @@ import {
   sourcesFoundIn,
 } from '@stufftr/signer';
 import { captureEvents } from '../capture';
-import { deletionFilters, withoutDeleted } from '../deletions';
 import type { EventStore } from '../store';
 import type { SpaceKeyProvider } from './keys';
 import { isProtected } from './protected';
@@ -45,12 +44,10 @@ const sourceName = (space: Space): string => `space:${space.id}`;
 export function addSpace(space: Space): () => void {
   const stopReading = addReadSource({
     name: sourceName(space),
-    // What its authors deleted in the space is left out (its store keeps the requests, Q40.4)
+    // What its authors deleted is left out by the store itself (`groupStore`, Q40.4, #691)
     query: async (filters) => {
       const found = await space.store.query(filters);
-      if (!found.success || found.data.length === 0) return found.success ? found.data : [];
-      const deletions = await space.store.query(deletionFilters(found.data));
-      return withoutDeleted(found.data, deletions.success ? deletions.data : []);
+      return found.success ? found.data : [];
     },
   });
   set([...current.filter((s) => s.id !== space.id), space]);

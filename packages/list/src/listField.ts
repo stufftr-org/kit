@@ -74,6 +74,29 @@ export function itemsToSave(
   return item ? [item] : [];
 }
 
+/** A choice's name: its title, a preset's label (`presets`, for `pubkey`), else its address */
+export const choiceName = (
+  choice: ListChoice,
+  options: { presets?: ListPreset[]; pubkey?: string } = {}
+): string =>
+  choice.title ??
+  options.presets?.find(
+    (p) =>
+      options.pubkey && listAddress(BOOKMARK_SET_KIND, options.pubkey, p.dTag) === choice.address
+  )?.label ??
+  choice.address ??
+  '';
+
+/**
+ * Ticked lists that can't be saved to (#691): `input?.saveField`'s value has nothing to save yet
+ * (a place without its page); none when there is something, or nothing is ticked
+ */
+export function unsavable(field: PostField, value: unknown, formData: Record<string, unknown>) {
+  const saveField = field.input?.saveField;
+  if (typeof saveField !== 'string' || listChoices(value).length === 0) return false;
+  return entityItems(formData[saveField]).length === 0;
+}
+
 /**
  * Save `items` to every choice; throws with what failed. A preset list the user hasn't
  * got yet is created with the preset's title (`presets`, for `pubkey`).
@@ -89,15 +112,9 @@ export async function saveToChoices(
   } = {}
 ): Promise<void> {
   if (items.length === 0 || choices.length === 0) return;
-  const titleOf = (address: string) =>
-    options.presets?.find(
-      (p) => options.pubkey && listAddress(BOOKMARK_SET_KIND, options.pubkey, p.dTag) === address
-    )?.label;
   const failed: string[] = [];
   for (const choice of choices) {
-    const list = choice.address
-      ? listAtAddress(choice.address, choice.title ?? titleOf(choice.address))
-      : null;
+    const list = choice.address ? listAtAddress(choice.address, choiceName(choice, options)) : null;
     const result = list
       ? await addItemsToList(list, items, options)
       : await createList({ title: choice.title ?? '', items }, options);
@@ -153,9 +170,18 @@ export const listSaveAction: PublishStepAction = {
   run: async ({ value, field, manifest, formData, events = [], pubkey, publish }) => {
     if (!field) return undefined;
     const relays = field.input?.relays;
+    const presets = await fieldPresets(field, manifest);
+    // Never skipped silently: the post says which lists it couldn't save to (#691)
+    if (unsavable(field, value, formData)) {
+      const names = listChoices(value).map((choice) => choiceName(choice, { presets, pubkey }));
+      const what = manifest?.fields.find((f) => f.id === field.input?.saveField)?.metadata?.label;
+      throw new Error(
+        `Not saved to ${names.join(', ')}: ${what ? `the ${what.toLowerCase()}` : 'it'} has no page yet`
+      );
+    }
     await saveToChoices(listChoices(value), itemsToSave(field, { formData, events }), {
       relays: Array.isArray(relays) ? (relays as string[]) : undefined,
-      presets: await fieldPresets(field, manifest),
+      presets,
       pubkey,
       publish,
     });

@@ -117,7 +117,7 @@
             "type": "StrVenue",
             "props": {
               "label": "Venue",
-              "description": "Search OpenStreetMap for the place; its wiki page is created or updated when you publish",
+              "description": "Search OpenStreetMap for the place; its wiki page is linked if it has one, and created or updated when you choose to",
               "type": "geo[]",
               "schema": {
                 "maxItems": 1

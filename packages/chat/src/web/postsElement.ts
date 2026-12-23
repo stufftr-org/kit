@@ -21,6 +21,8 @@ import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 const spaces = new Map<string, GroupSpace>();
 
 const POSTS = [{ kinds: [1] }];
+/** What changes the list: posts, and deletion requests (the space leaves deleted posts out, #691) */
+const CHANGES = [...POSTS, { kinds: [5] }];
 /** What the group's composer writes: a kind 1 note */
 const COMPOSED = kindPostType(1).id;
 
@@ -95,11 +97,17 @@ export class StrChatPosts extends StrElement {
       const found = await space.store.query(POSTS);
       this._posts = found.success ? found.data : [];
     };
-    this._unsubscribe = space.store.subscribe(POSTS, () => void show());
+    this._unsubscribe = space.store.subscribe(CHANGES, () => void show());
     this._space = space.keys.spaceId();
     this._status = 'open';
     await show();
   }
+
+  /** Published: the box starts again, so Publish doesn't post it twice (#691) */
+  _published = (e: Event): void => {
+    const post = e.currentTarget as (Element & { restart?: () => void }) | null;
+    post?.restart?.();
+  };
 
   override render() {
     const { messages: m, _status: status } = this;
@@ -112,7 +120,12 @@ export class StrChatPosts extends StrElement {
     }
     const two = this.chat?.conversation(this.conversation)?.members.length === 2;
     return html`<p>${two ? m.postsAboutTwo : m.postsAbout}</p>
-      <str-post .mode=${'compose'} .postType=${COMPOSED} .space=${this._space}></str-post>
+      <str-post
+        .mode=${'compose'}
+        .postType=${COMPOSED}
+        .space=${this._space}
+        @str-post-published=${this._published}
+      ></str-post>
       ${this._posts.length ? this._posts.map((event) => html`<str-post .mode=${'view'} .event=${event}></str-post>`) : nothing}`;
   }
 }

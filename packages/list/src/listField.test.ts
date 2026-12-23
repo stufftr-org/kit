@@ -5,8 +5,8 @@ vi.mock('@stufftr/signer', () => import('./testRelay.testHelpers').then((m) => m
 import { type PublishEvent, registerAction } from '@stufftr/plugins/actions';
 import { runAfterPublish } from '@stufftr/plugins/publish';
 import type { PostField } from '@stufftr/plugins/types';
-import { itemsToSave, listFieldPlugin, listSaveAction } from './listField';
-import { createList } from './lists';
+import { itemsToSave, listFieldPlugin, listSaveAction, unsavable } from './listField';
+import { createList, onListPublished } from './lists';
 import { relay, signerMock } from './testRelay.testHelpers';
 
 registerAction(listSaveAction);
@@ -152,5 +152,45 @@ describe('list field', () => {
     expect(errors.map((e) => e.message)).toEqual([
       'Saving to lists failed (A: No relay accepted the event)',
     ]);
+  });
+
+  // #691: a ticked list was ignored silently when the place had no page
+  it('reports the lists it couldn’t save to when what it saves has no page; with one, saves', async () => {
+    const pubkey = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+    const manifest = {
+      id: 'm',
+      version: '1',
+      fields: [
+        { id: 'venue', type: 'geo', metadata: { label: 'Place' } },
+        field({ saveField: 'venue' }),
+      ],
+    } as never;
+    const newPlace = { name: 'Tap House' };
+    const errors = await runAfterPublish(
+      manifest,
+      { venue: newPlace, lists: ['new:Want to go'] },
+      { pubkey, events: [post], publish }
+    );
+    expect(errors.map((e) => e.message)).toEqual([
+      'Not saved to Want to go: the place has no page yet',
+    ]);
+    // With its page: saved, and a list field hears of the list (its count)
+    const heard: number[] = [];
+    const stop = onListPublished((list) => heard.push(list.items.length));
+    const saved = await runAfterPublish(
+      manifest,
+      { venue: venueValue, lists: ['new:Want to go'] },
+      { pubkey, events: [post], publish }
+    );
+    stop();
+    expect(saved).toEqual([]);
+    expect(heard).toEqual([1]);
+  });
+
+  it('tells the form before publishing (unsavable)', () => {
+    const f = field({ saveField: 'venue' });
+    expect(unsavable(f, ['new:A'], { venue: { name: 'Tap House' } })).toBe(true);
+    expect(unsavable(f, ['new:A'], { venue: venueValue })).toBe(false);
+    expect(unsavable(f, null, { venue: { name: 'Tap House' } })).toBe(false);
   });
 });

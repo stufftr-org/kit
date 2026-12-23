@@ -259,7 +259,8 @@ A chat whose messages disappear shows ⏱ and the time in its header, and on eac
 With `startChatHistory`, the chat's "⋯" menu has "Message history", and the list says when the user's sync must be unlocked to get their chats back.
 Its Unlock asks the signer (or passkey) at once and shows the sync's progress in place; a recovery phrase or another choice is asked there.
 While the sync is off (and the user has a chat) the list offers it ("Keep your chats on your other devices too?"), after notifications: Turn on starts it (`HistorySync.turnOn`) and shows its progress the same way.
-The menu of such a chat also has "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.keys.spaceId()`, the same after a group moved).
+The menu of such a chat also has "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.keys.spaceId()`, the same after a group moved) and starts again after publishing.
+A post its author deletes leaves the open list at once, on every member's device.
 While the group isn't open on this device yet it says so, with Try again.
 
 The chat's "⋯" menu has packages' items too, as posts do: "On this device", and "Embed / Share" with `@stufftr/embed/web`.

@@ -9,10 +9,11 @@
 
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type ListPreset, listWithTitle } from '../core';
-import { choiceValue, fieldPresets, type ListChoice, listChoices } from '../listField';
+import { choiceValue, fieldPresets, type ListChoice, listChoices, unsavable } from '../listField';
+import { onListPublished } from '../lists';
 import { listTitle, listTitles } from '../listTitles';
 import { loadMyLists, type MyListsState, NOT_LOADED, shownLists } from '../myLists';
 import type { BookmarkList } from '../types';
@@ -30,6 +31,8 @@ export class StrListInput extends StrElement {
   @property({ attribute: false }) manifest?: NostrPostManifest;
   /** The author, when the composer knows it: then the signer isn't asked */
   @property({ attribute: false }) pubkey?: string;
+  /** The post's values (set by the field frame): whether what it saves has a page yet */
+  @property({ attribute: false }) formData: Record<string, unknown> = {};
   @property({ type: Object }) messages: Partial<ListMessages> = {};
 
   @state() _my: MyListsState = NOT_LOADED;
@@ -38,6 +41,24 @@ export class StrListInput extends StrElement {
 
   get _m(): ListMessages {
     return { ...DEFAULT_LIST_MESSAGES, ...this.messages };
+  }
+
+  _stopListening?: () => void;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A list saved to (the field's `list-save` after publishing): its count follows (#691)
+    this._stopListening = onListPublished((list) => {
+      const lists = this._my.lists;
+      if (!lists || list.pubkey !== this._my.pubkey) return;
+      const others = lists.filter((l) => l.address !== list.address);
+      this._my = { ...this._my, lists: [...others, list] };
+    });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._stopListening?.();
   }
 
   get _choices(): ListChoice[] {
@@ -119,6 +140,14 @@ export class StrListInput extends StrElement {
     this._emit([...this._choices, { title }]);
   }
 
+  /** Ticked lists, and what they save has no page yet: saved only if it gets one (#691) */
+  _renderNeedsPage() {
+    if (!this.field || !unsavable(this.field, this.value, this.formData)) return nothing;
+    const saveField = this.field.input?.saveField;
+    const label = this.manifest?.fields.find((f) => f.id === saveField)?.metadata?.label ?? '';
+    return html`<div class="str-message str-warning" part="message">${this._m.needsPage(label)}</div>`;
+  }
+
   override render() {
     const m = this._m;
     const chosen = new Set(this._choices.map((c) => c.address));
@@ -161,6 +190,7 @@ export class StrListInput extends StrElement {
         />
         <button type="submit" class="str-button str-small" part="button" ?disabled=${!this._newTitle.trim()}>${m.addNewList}</button>
       </form>
+      ${this._renderNeedsPage()}
       <div class="str-hint">${m.fieldHint}</div>
     `;
   }

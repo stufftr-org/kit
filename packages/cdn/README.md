@@ -443,7 +443,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `itemFor(addressOrId)`, `hasItem(list, item)`: wiki entities count as one item whichever author's version was saved
 - `BOOKMARK_LISTS` (default), `CALENDAR_LISTS`, `ListKind`: pass `{ listKind }` to the functions above for another kind of list, e.g. NIP-52 calendars (31924)
 - `listField({ saveField, label })`: a `list` field for a manifest
-- `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items)`: what a `list` field saves after publishing, and saving it (its `afterPublish` hook)
+- `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items)`: what a `list` field saves after publishing, and saving it (its `afterPublish` hook); `unsavable(field, value, formData)`: ticked lists it can't save to yet (no page); `onListPublished(listener)`: lists this page publishes
 
 **Manifest helpers (preload & cache)**
 

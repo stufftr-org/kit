@@ -138,7 +138,7 @@
             "type": "StrVenue",
             "props": {
               "label": "Location",
-              "description": "Where the brewery is: its exact place, or only its city or country (e.g. when it brews on other breweries' equipment). Tagged with its country (iso3166) for searches; an exact place also gets its venue wiki page",
+              "description": "Where the brewery is: its exact place, or only its city or country (e.g. when it brews on other breweries' equipment). Tagged with its country (iso3166) for searches; an exact place's venue wiki page is linked if it has one, and created when you choose to",
               "type": "geo[]",
               "schema": {
                 "maxItems": 1
@@ -160,7 +160,7 @@
             "type": "StrVenue",
             "props": {
               "label": "Other brewing sites",
-              "description": "Further places where it brews, besides its location: search OpenStreetMap; their venue pages are created or linked",
+              "description": "Further places where it brews, besides its location: search OpenStreetMap; their venue pages are linked if they have one, and created when you choose to",
               "type": "geo[]",
               "mapTo": [
                 {
@@ -183,7 +183,7 @@
             "type": "StrVenue",
             "props": {
               "label": "Taprooms",
-              "description": "Its taprooms and bars: search OpenStreetMap; their venue pages are created or linked",
+              "description": "Its taprooms and bars: search OpenStreetMap; their venue pages are linked if they have one, and created when you choose to",
               "type": "geo[]",
               "mapTo": [
                 {
