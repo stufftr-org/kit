@@ -13,8 +13,9 @@ import type { NostrPostManifest } from './types';
 // NIP-78's kind (`NIP78_KIND` of `nip78`, which builds on the loader)
 const ADDRESS_PREFIX = '30078:';
 
-/** Whether a reference is a bare id rather than a `30078:` address */
-export const isBareRef = (ref: string): boolean => !ref.startsWith(ADDRESS_PREFIX);
+/** Whether a reference is a bare id rather than an address (`30078:…`, `naddr1…`) */
+export const isBareRef = (ref: string): boolean =>
+  !ref.startsWith(ADDRESS_PREFIX) && !ref.startsWith('naddr1');
 
 interface ManifestRef {
   ref: string;

@@ -30,7 +30,16 @@ export function groupSpace(
   const keys = groupKeys(chat, conversation);
   const store = groupStore({ name: conversation, keys, open });
   // Its lasting id: the same after the group moved to another conversation (#720)
-  const remove = addSpace({ id: keys.spaceId(), name, store, keys });
+  const register = (id: string) => ({ id, remove: addSpace({ id, name, store, keys }) });
+  let registered = register(keys.spaceId());
+  // Opened before its keys came: they say which space it is (review 6482859972)
+  const unfollow = keys.subscribe(() => {
+    const id = keys.spaceId();
+    if (id === registered.id) return;
+    const { remove } = registered;
+    registered = register(id);
+    remove();
+  });
   return {
     store,
     keys,
@@ -42,7 +51,8 @@ export function groupSpace(
       return made.success ? keys.request() : made;
     },
     stop: () => {
-      remove();
+      unfollow();
+      registered.remove();
       store.stop();
       keys.stop();
     },

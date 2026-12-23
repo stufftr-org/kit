@@ -125,6 +125,7 @@ The member who shared the keys last answers requests from members who joined lat
 A one-to-one NIP-17 chat works the same way, as a group of two without admins: either of the two makes the first key.
 Removing someone from a NIP-17 group makes a new conversation of the others; `space.keys.moveTo(newConversation.id)` carries the space there: the ring with a new generation, which the one who left can't read.
 The space keeps its lasting id (`keys.spaceId()`, the first conversation's), so its posts and kept values stay the same space, and older generations stay readable.
+The keys carry that id: a member who opens the space before they came finds it under the new conversation's, until they do (`keys.subscribe` tells).
 What someone removed writes with an old key after the change is ignored ([#719](https://github.com/stufftr-org/kit/issues/719)).
 
 See [private spaces](../local/README.md#private-spaces).

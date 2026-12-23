@@ -70,6 +70,14 @@ export class StrChatPosts extends StrElement {
   /** The space's lasting id (`keys.spaceId()`): the same after a group moved (`moveTo`, #691) */
   @state() _space?: string;
   _unsubscribe?: () => void;
+  /** Counts the openings: one another conversation or leaving the page overtook stops */
+  _opens = 0;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Back on the page
+    if (this.hasUpdated) void this._open();
+  }
 
   override updated(changed: Map<string, unknown>): void {
     if (changed.has('chat') || changed.has('conversation')) void this._open();
@@ -77,28 +85,39 @@ export class StrChatPosts extends StrElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._opens += 1;
     this._unsubscribe?.();
     this._unsubscribe = undefined;
   }
 
   async _open(): Promise<void> {
     const { chat, conversation } = this;
+    const opening = ++this._opens;
     this._unsubscribe?.();
     this._unsubscribe = undefined;
     if (!chat || !conversation) return;
     this._status = 'opening';
+    this._posts = [];
     const space = await spaceOf(chat, conversation, this.messages.you);
     const started = await space?.start();
+    if (opening !== this._opens) return;
     if (!space || !started?.success) {
       this._status = 'notOpen';
       return;
     }
     const show = async () => {
       const found = await space.store.query(POSTS);
+      if (opening !== this._opens) return;
       this._posts = found.success ? found.data : [];
     };
-    this._unsubscribe = space.store.subscribe(CHANGES, () => void show());
-    this._space = space.keys.spaceId();
+    const follow = () => {
+      this._space = space.keys.spaceId();
+    };
+    const stops = [space.store.subscribe(CHANGES, () => void show()), space.keys.subscribe(follow)];
+    this._unsubscribe = () => {
+      for (const stop of stops) stop();
+    };
+    follow();
     this._status = 'open';
     await show();
   }

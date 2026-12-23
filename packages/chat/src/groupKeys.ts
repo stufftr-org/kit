@@ -59,7 +59,10 @@ export interface GroupKeys extends SpaceKeyProvider {
   history: () => number | undefined;
   /** An admin's choice; members' apps follow it */
   setHistory: (on: boolean) => Promise<Result<void>>;
-  /** The space's lasting id: the one its keys carry, else this conversation's */
+  /**
+   * The space's lasting id: the one its keys carry, else this conversation's; `subscribe` tells
+   * when it changes (the keys of a moved group arrived)
+   */
   spaceId: () => string;
   /**
    * Carries the space into another conversation (a NIP-17 group with fewer members is a new one,
@@ -256,7 +259,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
   };
 
   const listeners = new Set<() => void>();
-  const state = () => JSON.stringify([ring(), history()]);
+  const state = () => JSON.stringify([ring(), history(), spaceId()]);
   let known = state();
   const stop = chat.subscribe((change) => {
     if (change.conversation !== conversation) return;

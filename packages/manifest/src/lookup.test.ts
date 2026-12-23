@@ -4,15 +4,20 @@ import { ENVELOPE_SCHEMA_ID } from './envelope';
 // The module under test
 import {
   clearManifestCache,
+  fetchManifestAt,
   fetchManifestByATag,
   fetchManifestForEvent,
+  fetchParentEnvelope,
   getCachedManifest,
 } from './lookup';
 import { buildManifestATag, manifestLabelTags } from './nip78';
 
 // Mock the signer, which provides fetchEvents
+const hints = vi.hoisted(() => ({ allowed: true }));
 vi.mock('@stufftr/signer', () => ({
   fetchEvents: vi.fn(),
+  DEFAULT_RELAYS: ['wss://default.example'],
+  relayHintsAllowed: () => hints.allowed,
 }));
 
 import { fetchEvents } from '@stufftr/signer';
@@ -407,5 +412,58 @@ describe('reading envelopes only (#651, #698, ADR-0018)', () => {
     expect(fallback?.manifest.metadata?.name).toBe('by other');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('bare id'));
     warn.mockRestore();
+  });
+});
+
+describe('an naddr’s relay hints (review 6482859972)', () => {
+  const pubkey = 'd'.repeat(64);
+  const HINT = 'wss://hint.example';
+  const naddr = async (id: string) => {
+    const { encodeNaddr } = await import('@stufftr/core/nostr/nip19');
+    return encodeNaddr(`30078:${pubkey}:stufftr:${id}`, [HINT, 'ws://127.0.0.1:7777']) ?? '';
+  };
+  // Only the relay the hint names has it
+  const onHint = (id: string) =>
+    fetchEventsMock.mockImplementation(async (_filter: unknown, relays?: string[]) =>
+      relays?.includes(HINT)
+        ? [
+            {
+              id: 'e',
+              kind: 30078,
+              pubkey,
+              created_at: 1,
+              tags: [['d', `stufftr:${id}`]],
+              content: JSON.stringify(postType(id, { t: text() })),
+            },
+          ]
+        : []
+    );
+  beforeEach(() => {
+    clearManifestCache();
+    fetchEventsMock.mockReset();
+    hints.allowed = true;
+  });
+
+  it('are where a manifest and a parent are read; public ones only', async () => {
+    onHint('hinted');
+    const ref = await naddr('hinted');
+    expect((await fetchManifestAt(ref))?.id).toBe('hinted');
+    expect((await fetchParentEnvelope(ref))?.id).toBe('hinted');
+    for (const [, relays] of fetchEventsMock.mock.calls)
+      expect(relays).toEqual(['wss://default.example', HINT]);
+  });
+
+  it('are not asked while the device asks about relays pages name', async () => {
+    onHint('asked');
+    hints.allowed = false;
+    expect(await fetchManifestAt(await naddr('asked'))).toBeUndefined();
+  });
+
+  it('are asked while the plain address, which doesn’t find it, is still loading', async () => {
+    onHint('both');
+    const plain = fetchManifestByATag(`30078:${pubkey}:stufftr:both`, undefined, false);
+    const hinted = fetchManifestByATag(await naddr('both'), undefined, false);
+    expect(await plain).toBeUndefined();
+    expect((await hinted)?.manifest.id).toBe('both');
   });
 });

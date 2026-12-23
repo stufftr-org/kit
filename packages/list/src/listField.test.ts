@@ -187,6 +187,18 @@ describe('list field', () => {
     expect(heard).toEqual([1]);
   });
 
+  // Review 6482859972: a format that only runs its actions publishes no post to save
+  it('reports the lists when it saves the post and none was published', async () => {
+    const errors = await runAfterPublish(
+      { id: 'm', version: '1', fields: [field({})] } as never,
+      { lists: ['new:Want to go'] },
+      { pubkey: 'e'.repeat(64), events: [], publish }
+    );
+    expect(errors.map((e) => e.message)).toEqual([
+      'Not saved to Want to go: no post was published',
+    ]);
+  });
+
   it('tells the form before publishing (unsavable)', () => {
     const f = field({ saveField: 'venue' });
     expect(unsavable(f, ['new:A'], { venue: { name: 'Tap House' } })).toBe(true);

@@ -369,6 +369,47 @@ describe('<str-post> standards warnings', () => {
     form.remove();
   });
 
+  it('on the post around it: the post drawn inside shows them, also when it is turned on later (review 6482859972)', async () => {
+    const unregister = registerManifestAt('standards-type', {
+      $schema: 'stufftr:manifest@0.1.0',
+      id: 'standards-type',
+      version: '1.0.0',
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: {
+            root: 'post',
+            elements: {
+              post: { type: 'StrPost', props: {}, children: ['text'] },
+              text: {
+                type: 'StrText',
+                props: { type: 'string', mapTo: [{ kind: 1, target: 'tag', tagName: 'venue' }] },
+                children: [],
+              },
+            },
+          },
+        },
+      ],
+    });
+    const outer = document.createElement('str-post') as StrPost;
+    outer.mode = 'compose';
+    outer.postType = 'standards-type';
+    outer.values = { text: 'here' };
+    document.body.append(outer);
+    const render = () => outer.shadowRoot?.querySelector('str-render') as StrRender | null;
+    await vi.waitFor(() => expect(render()?.runtime).toBeDefined());
+    const inner = () => render()?.shadowRoot?.querySelector('str-post') as StrPost | null;
+    await vi.waitFor(() => expect(inner()).toBeTruthy());
+    const listed = () => inner()?.shadowRoot?.querySelectorAll('.str-warning li').length;
+    expect(listed()).toBe(0);
+    outer.standards = true;
+    await vi.waitFor(() => expect(listed()).toBe(1));
+    render()?.runtime?.set('/post/text', '');
+    await vi.waitFor(() => expect(listed()).toBe(0));
+    outer.remove();
+    unregister();
+  });
+
   it('with `standards`, lists what the values would publish that the NIPs don’t define, above Publish', async () => {
     const form = document.createElement('str-post') as StrPost;
     form.mode = 'compose';

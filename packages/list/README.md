@@ -93,7 +93,7 @@ A list it can't save to is reported by the composer; the post stays published.
 - `listField(options)`, `listFieldPlugin`, `listChoices(value)`, `choiceValue(choice)`
 - `fieldPresets(field, manifest)`: the lists to offer first, those of the `saveField`'s entity manifest (a `venue` field's `wikiEntity`, an `entity` field's `entityManifest`, resolved with `resolveManifestRef` of `@stufftr/manifest/registered`), else the post manifest's own
 - `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items, options)`: what the hook saves, and saving it
-- `unsavable(field, value, formData)`: lists are ticked but what they'd save (`saveField`'s value) has no page yet; the input then says so (`needsPage`), and the hook reports the lists it couldn't save to as an after-publish error, never skipping them silently (`choiceName(choice, { presets, pubkey })` names them)
+- `unsavable(field, value, formData)`: lists are ticked but what they'd save (`saveField`'s value) has no page yet; the input then says so (`needsPage`), and the hook reports the lists it couldn't save to as an after-publish error, never skipping them silently, nor when it saves the post and the format published none (`kinds: []`) (`choiceName(choice, { presets, pubkey })` names them)
 - `onListPublished(listener)`: hears of every list this page publishes; `<str-list-input>`'s counts follow it after the hook saved
 
 ### Building your own UI
