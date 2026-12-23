@@ -188,11 +188,14 @@ export class StrPostCard extends NostrPostElement {
 
   _header(event: DisplayableEvent) {
     const shows = (part: string) => !this.hiddenParts.has(part);
+    // Only the items wrap: ⋯ stays in the top right corner (#691, round 7)
     return html`<div class="view-header" part="header">
-      ${this.showKind ? html`<span class="str-badge str-primary" part="badge">Kind ${event.kind}</span>` : nothing}
-      ${shows('author') ? this._author(event) : nothing}
-      ${shows('private') ? html`<str-post-private .event=${event}></str-post-private>` : nothing}
-      ${shows('actions') ? renderEventActions(event, this.post) : nothing}
+      <div class="view-header-items">
+        ${this.showKind ? html`<span class="str-badge str-primary" part="badge">Kind ${event.kind}</span>` : nothing}
+        ${shows('author') ? this._author(event) : nothing}
+        ${shows('private') ? html`<str-post-private .event=${event}></str-post-private>` : nothing}
+        ${shows('actions') ? renderEventActions(event, this.post) : nothing}
+      </div>
       ${shows('menu') ? renderPostMenu(event, this.menuMessages) : nothing}
     </div>`;
   }

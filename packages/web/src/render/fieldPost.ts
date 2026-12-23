@@ -36,6 +36,7 @@ interface PostHost extends Element {
   format?: string;
   /** The author, for inputs that use the user's data */
   pubkey?: string;
+  uploadLater?: boolean;
 }
 
 /** The post a field is in */
@@ -49,6 +50,8 @@ export interface FieldPost {
   /** The kinds the chosen format writes */
   activeKinds: number[];
   pubkey?: string;
+  /** A post around offers "On Wi-Fi only" (`uploadLater`, #721) */
+  uploadLater: boolean;
 }
 
 /** The field frames drawn in `post` (its own, not those of a post or a group's row inside it) */
@@ -78,6 +81,7 @@ export function fieldPostOf(frame: Element): FieldPost | undefined {
     set: (id, value) => frames.find((f) => f.field?.id === id)?._changed(value),
     activeKinds: getActiveKinds(post, host.format ? { selectedFormatId: host.format } : {}),
     ...(host.pubkey ? { pubkey: host.pubkey } : {}),
+    uploadLater: postsAround<PostHost>(frame, FIELD_HOSTS).some((p) => p.uploadLater),
   };
 }
 
@@ -119,6 +123,7 @@ export function toolbarActions(at: FieldPost, field: PostField): BoundFieldActio
         formData: at.values(),
         getFormData: at.values,
         onUpdateField: at.set,
+        uploadLater: at.uploadLater,
       });
       const { onDropFiles } = action;
       return {
@@ -167,6 +172,7 @@ export function textEventHandler(
         getFormData: at.values,
         onUpdateField: at.set,
         attachedField: attached,
+        uploadLater: at.uploadLater,
       });
     }
   };

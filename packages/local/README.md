@@ -482,6 +482,7 @@ A field prepares a file now and defers it (`deferUpload(upload, file)`): plugin-
 The composer finds the deferred files its form data uses (`deferredUploadsIn(formData)`), captures the publish and queues the post with them, `wifiOnly` (`forgetDeferredUploads` once queued).
 The outbox uploads them with the upload job (plugin-media registers `uploadPrepared`), checks the server stored the same hash, and only then publishes: publishing first would show broken images.
 `deferredUpload(url)` gives a file not uploaded yet, e.g. for a preview.
+The reader's choice is one setting on the device, wherever it is offered (a post's ▾ "On Wi-Fi only", a media field's checkbox, the text's "Add media" and paste or drop follow it): `prefersUploadLater()` and `rememberUploadLater(on)` of `@stufftr/local/browser` (`localStorage` `stufftr:upload-later`; `UPLOAD_LATER_EVENT` on `window` when it changes).
 
 ## Drafts
 

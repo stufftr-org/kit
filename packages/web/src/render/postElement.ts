@@ -18,11 +18,12 @@
  *   and, editing an addressable event, its `d` tag (`postSettings`).
  */
 
+import { UPLOAD_LATER_EVENT } from '@stufftr/local/browser';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { valuesFromEvents } from '@stufftr/posts';
+import { valuesFromEvents, viewValuesFromEvent } from '@stufftr/posts';
 import type { RenderMode } from '@stufftr/render/components';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import type { PostPage } from '@stufftr/render/postPage';
@@ -213,6 +214,8 @@ export class StrPostForm extends StrElement {
     super.connectedCallback();
     this.addEventListener(POST_STATUS_EVENT, this._onStatus);
     this.addEventListener(FIELD_ISSUES_EVENT, this._onIssues);
+    // ▾'s "On Wi-Fi only" follows the photo field's checkbox (#721)
+    window.addEventListener(UPLOAD_LATER_EVENT, this._onUploadLater);
     // The renderer (json-render's runtime) loads with the first post a page shows (Q15 on #698):
     // a page without posts loads none of it. `<str-render>` placed before then upgrades after
     void loadRenderer();
@@ -224,9 +227,12 @@ export class StrPostForm extends StrElement {
     if (this.manifest && this.hasUpdated) void bindManifest(this, this.manifest);
   }
 
+  _onUploadLater = (): void => this.requestUpdate();
+
   override disconnectedCallback(): void {
     this.removeEventListener(POST_STATUS_EVENT, this._onStatus);
     this.removeEventListener(FIELD_ISSUES_EVENT, this._onIssues);
+    window.removeEventListener(UPLOAD_LATER_EVENT, this._onUploadLater);
     this._drawing?.removeEventListener('str-state-change', this._onValues);
     // Its manifest's registration is the page's: taken back when it leaves (#705)
     unbindManifest(this);
@@ -359,11 +365,17 @@ export class StrPostForm extends StrElement {
     this._typeMissing = found && 'missing' in found ? found.missing : undefined;
   }
 
-  /** The values the post type is drawn with: given, else the edited event's */
+  /**
+   * The values the post type is drawn with: given, else the event's (in view mode without what
+   * its text already shows)
+   */
   get _typeValues(): Record<string, unknown> | undefined {
     if (this.values) return this.values;
     const post = this._type?.post;
-    return this.event && post ? valuesFromEvents(post, [this.event]) : undefined;
+    if (!this.event || !post) return undefined;
+    return this.mode === 'view'
+      ? viewValuesFromEvent(post, this.event)
+      : valuesFromEvents(post, [this.event]);
   }
 
   /**

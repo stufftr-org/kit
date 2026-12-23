@@ -27,6 +27,10 @@ export interface PostMessages {
   notJson: (problem: string) => string;
   /** JSON the post type can't take (the manifest form's without a body list); the form keeps its values */
   jsonRefused: (problem: string) => string;
+  /** Keys that are none of the post type's fields: applied without them (#670) */
+  jsonUnknownKeys: (keys: readonly string[]) => string;
+  /** A pasted event of a kind the post type doesn't publish */
+  jsonOtherKind: (kind: number) => string;
   /** Publishing while fields say what doesn't block (#560): asked first */
   warningsHeading: string;
   warningsMessage: (warnings: readonly string[]) => string;
@@ -42,6 +46,8 @@ export interface PostMessages {
   /** The send button's options (#721): now, at a time, and where: everyone or a private space */
   publishNow: string;
   publishAt: string;
+  /** ▾'s "On Wi-Fi only": files wait and upload on Wi-Fi (one setting with the photo field's) */
+  onWifiOnly: string;
   everyone: string;
   publishTo: (space: string) => string;
   draftSaved: string;
@@ -74,6 +80,10 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   jsonHint: "The post's values as JSON, by field. Changes here fill the form.",
   notJson: (problem) => `Not a JSON object: ${problem}`,
   jsonRefused: (problem) => `Not applied, the form is unchanged: ${problem}`,
+  jsonUnknownKeys: (keys) =>
+    `Not fields of this post type, left out: ${keys.join(', ')}. The other values fill the form.`,
+  jsonOtherKind: (kind) =>
+    `An event of kind ${kind}, which this post type doesn't publish: the form is unchanged.`,
   warningsHeading: 'Publish with warnings?',
   warningsMessage: (warnings) => warnings.join(' '),
   publishAnyway: 'Publish anyway',
@@ -86,6 +96,7 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   saveDraft: 'Save draft',
   publishNow: 'Publish now',
   publishAt: 'Publish at…',
+  onWifiOnly: 'On Wi-Fi only',
   everyone: 'Everyone',
   publishTo: (space) => `Publish to ${space}`,
   draftSaved: 'Draft saved in the outbox',

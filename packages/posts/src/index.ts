@@ -123,6 +123,7 @@ export {
   postValues,
   standardsWarnings,
   valuesFromEvents,
+  viewValuesFromEvent,
 } from './postPublish';
 // A post's title and d-tag templates, filled when it is published (Q20 on #698)
 export { templateDTag, templateTitle, withTemplateTitle } from './postTemplates';

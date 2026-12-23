@@ -67,6 +67,9 @@ describe('StrPost’s card in view mode (#698, Q14)', () => {
     const header = card.shadowRoot?.querySelector('[part="header"]');
     expect(header?.querySelector('.view-author')?.textContent).toBe('Alena');
     expect(header?.querySelector('.view-timestamp')).not.toBeNull();
+    // Only the items wrap; ⋯ is the header's own last child, in the corner (#691, round 7)
+    expect(header?.lastElementChild?.localName).toBe('str-post-menu');
+    expect(header?.querySelector('.view-header-items str-post-menu')).toBeNull();
     expect(render.state).toEqual({ post: { rating: 5 } });
     el.remove();
     unregister();

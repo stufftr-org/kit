@@ -338,6 +338,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - Upload later: the media field's "Upload later, on wifi" (offered in a composer with `upload-later`, or in every composer after `setComposerDefaults({ uploadLater: true })`, unless the field sets `uploadLater: false`; remembered in the browser) prepares a photo instead of uploading it: shrunk, hashed, its Blossom authorization signed for 7 days, its final URL known (a Blossom server's: the user's first, else the field's).
   Without a Blossom server (nostr.build chooses the URL) the photo gets a placeholder URL (`pending:<sha256>.<ext>`) and nothing is signed: the post is queued unsigned and signed once the photos are up (the signer is asked then).
   Publishing queues the post with its files in the outbox (`<str-post-outbox>`, composer event `str-post-queued`), which uploads them on wifi or on "Upload now" and publishes the post after.
+  The choice is one setting with the post's ▾ "On Wi-Fi only"; the text's "Add media", paste and drop follow it too (`prefersUploadLater`, `rememberUploadLater` of `@stufftr/local/browser`).
   `prepareUploadLater(file, config)` and `uploadPrepared(upload, file)` (the outbox's upload job, registered by the media plugin) do it from your own code
 
 **Shared into a composer**

@@ -69,6 +69,43 @@ export const igniteStyles: readonly CSSResult[] = [
       --ig-nav-drawer-item-active-text-color: var(--str-color-on-primary);
       --ig-nav-drawer-item-active-icon-color: var(--str-color-on-primary);
     }
+    /*
+     * Chosen entries, the calendar's header and its chosen day on our container colors: the
+     * library's secondary shades come out pure white in dark and grey in light (#691, round 7)
+     */
+    .ignite {
+      --str-chosen: var(--str-color-secondary-container);
+      --str-on-chosen: var(--str-color-on-secondary-container);
+      --str-chosen-active: color-mix(in srgb, var(--str-on-chosen) 12%, var(--str-chosen));
+      --ig-drop-down-selected-item-background: var(--str-chosen);
+      --ig-drop-down-selected-item-text-color: var(--str-on-chosen);
+      --ig-drop-down-selected-item-icon-color: var(--str-on-chosen);
+      --ig-drop-down-selected-hover-item-background: var(--str-chosen-active);
+      --ig-drop-down-selected-hover-item-text-color: var(--str-on-chosen);
+      --ig-drop-down-selected-hover-item-icon-color: var(--str-on-chosen);
+      --ig-drop-down-selected-focus-item-background: var(--str-chosen-active);
+      --ig-drop-down-selected-focus-item-text-color: var(--str-on-chosen);
+      --ig-calendar-header-background: var(--str-chosen);
+      --ig-calendar-header-foreground: var(--str-on-chosen);
+      --ig-calendar-date-selected-background: var(--str-chosen);
+      --ig-calendar-date-selected-foreground: var(--str-on-chosen);
+      --ig-calendar-date-selected-current-background: var(--str-chosen);
+      --ig-calendar-date-selected-current-foreground: var(--str-on-chosen);
+      --ig-calendar-date-selected-hover-background: var(--str-chosen-active);
+      --ig-calendar-date-selected-hover-foreground: var(--str-on-chosen);
+      --ig-calendar-date-selected-focus-background: var(--str-chosen-active);
+      --ig-calendar-date-selected-focus-foreground: var(--str-on-chosen);
+      --ig-calendar-date-selected-current-hover-background: var(--str-chosen-active);
+      --ig-calendar-date-selected-current-hover-foreground: var(--str-on-chosen);
+      --ig-calendar-date-selected-current-focus-background: var(--str-chosen-active);
+      --ig-calendar-date-selected-current-focus-foreground: var(--str-on-chosen);
+      --ig-calendar-ym-selected-background: var(--str-chosen);
+      --ig-calendar-ym-selected-foreground: var(--str-on-chosen);
+      --ig-calendar-ym-selected-current-background: var(--str-chosen);
+      --ig-calendar-ym-selected-current-foreground: var(--str-on-chosen);
+      --ig-calendar-ym-selected-current-hover-background: var(--str-chosen-active);
+      --ig-calendar-ym-selected-current-hover-foreground: var(--str-on-chosen);
+    }
     /* Material 3 (our reference) doesn't write buttons and tabs in capitals */
     .ignite.material {
       --ig-button-text-transform: none;

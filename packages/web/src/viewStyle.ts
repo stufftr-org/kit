@@ -6,14 +6,25 @@ import { css } from 'lit';
 
 export const viewStyle = css`
 
-  /* Wraps on narrow screens: the event actions (RSVP, Add to calendar, …) go to the next row */
+  /*
+   * The items wrap on narrow screens (the event actions, RSVP, Add to calendar, …, go to the next
+   * row); the post's menu stays in the top right corner
+   */
   .view-header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--str-space-2);
+    margin-bottom: var(--str-space-2);
+    font-size: var(--str-text-sm);
+  }
+
+  .view-header-items {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--str-space-2) var(--str-space-3);
-    margin-bottom: var(--str-space-2);
-    font-size: var(--str-text-sm);
   }
 
   .view-action {

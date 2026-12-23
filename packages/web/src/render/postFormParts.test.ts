@@ -189,6 +189,42 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     unregister();
   });
 
+  it('reads a pasted event of the post type, and names keys that aren’t fields (#691, round 7)', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
+    const post = inner as StrPostForm;
+    toggleJson(post);
+    await post.updateComplete;
+    const area = post.shadowRoot?.querySelector('.post-json textarea') as HTMLTextAreaElement;
+    const paste = async (json: unknown) => {
+      area.value = JSON.stringify(json);
+      area.dispatchEvent(new Event('input'));
+      await post.updateComplete;
+      return post.shadowRoot?.querySelector('.post-json [part=error]')?.textContent ?? '';
+    };
+    // The venue review event from #691 (kind 1)
+    const event = {
+      id: '2a690c533a03ffbb194aad1ae8eb8d2b9babb59681d131b9061fb54978e5f99f',
+      pubkey: '6a19c89b2694b307aae6dc40256264071a47bdad89d8ddae6d1ab7139a94015d',
+      created_at: 1775058776,
+      kind: 1,
+      tags: [
+        ['rating', '5/5'],
+        ['g', 'u2fkce'],
+      ],
+      content: 'great little craft beer pub',
+      sig: 'f6b8',
+    };
+    expect(await paste(event)).toBe('');
+    expect(postValuesOf(drawingRender(post))).toEqual({ text: 'great little craft beer pub' });
+    expect(await paste({ ...event, kind: 7 })).toContain('kind 7');
+    expect(postValuesOf(drawingRender(post))).toEqual({ text: 'great little craft beer pub' });
+    expect(await paste({ text: 'Hi', tags: [['t', 'x']] })).toContain('left out: tags');
+    expect(postValuesOf(drawingRender(post))).toEqual({ text: 'Hi' });
+    el.remove();
+    unregister();
+  });
+
   it('gives the events it would publish, unsigned, for the menu (#560)', async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });

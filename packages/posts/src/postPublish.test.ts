@@ -3,7 +3,13 @@ import { loadEnvelope } from '@stufftr/manifest/envelopeLoader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
-import { outputRefusal, postValues, standardsWarnings, valuesFromEvents } from './postPublish';
+import {
+  outputRefusal,
+  postValues,
+  standardsWarnings,
+  valuesFromEvents,
+  viewValuesFromEvent,
+} from './postPublish';
 
 const post = loadEnvelope(JSON.parse(JSON.stringify(reviewManifest))).post as NostrPostManifest;
 const venue = `30818:${'b'.repeat(64)}:the-garage`;
@@ -44,6 +50,50 @@ describe('a post’s values', () => {
       rating: 5,
       text: null,
     });
+  });
+});
+
+describe('a post’s card (#691, round 7)', () => {
+  it('leaves out tag values its text already shows: photos, links, hashtags', () => {
+    const tagged = (id: string, tagName: string, type = 'string') => ({
+      id,
+      type,
+      label: id,
+      mapTo: [{ kind: 1, target: 'tag', tagName }],
+    });
+    const review = {
+      id: 'old-review',
+      version: '1',
+      fields: [
+        { id: 'text', type: 'string', label: 'Text', mapTo: [{ kind: 1, target: 'content' }] },
+        tagged('photos', 'r', 'string[]'),
+        tagged('hashtags', 't', 'string[]'),
+        tagged('rating', 'rating'),
+      ],
+    } as unknown as NostrPostManifest;
+    const photo = 'https://blossom.example/a.jpg';
+    const other = 'https://blossom.example/b.jpg';
+    const event = {
+      kind: 1,
+      content: `Great pub ${photo} #Beer`,
+      tags: [
+        ['r', photo],
+        ['r', other],
+        ['t', 'beer'],
+        ['t', 'prague'],
+        ['rating', '5/5'],
+      ],
+      created_at: 1,
+      pubkey: 'a',
+      id: '1',
+      sig: '',
+    };
+    const shown = viewValuesFromEvent(review, event as never);
+    expect(shown.photos).toEqual([other]);
+    expect(shown.hashtags).toEqual(['prague']);
+    expect(shown.rating).toBe('5/5');
+    // Editing keeps them all: they're published again
+    expect(valuesFromEvents(review, [event] as never).photos).toEqual([photo, other]);
   });
 });
 

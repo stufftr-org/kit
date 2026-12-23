@@ -195,6 +195,38 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     unregister();
   });
 
+  it('offers “On Wi-Fi only” in ▾ with uploadLater: one setting with the photo field’s (#721)', async () => {
+    const { prefersUploadLater, rememberUploadLater } = await import('@stufftr/local/browser');
+    rememberUploadLater(false);
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      uploadLater: true,
+    });
+    for (let i = 0; i < 5; i++) await settle();
+    await inner?.updateComplete;
+    const wifi = () =>
+      [...(inner?.shadowRoot?.querySelectorAll('[role="menuitemcheckbox"]') ?? [])].find((b) =>
+        b.textContent?.includes('On Wi-Fi only')
+      );
+    expect(wifi()?.getAttribute('aria-checked')).toBe('false');
+    (wifi() as HTMLElement).click();
+    expect(prefersUploadLater()).toBe(true);
+    await inner?.updateComplete;
+    expect(wifi()?.getAttribute('aria-checked')).toBe('true');
+    // Changed elsewhere (the photo field's checkbox): the menu follows
+    rememberUploadLater(false);
+    await inner?.updateComplete;
+    expect(wifi()?.getAttribute('aria-checked')).toBe('false');
+    el.uploadLater = false;
+    await el.updateComplete;
+    await inner?.updateComplete;
+    expect(wifi()).toBeUndefined();
+    el.remove();
+    unregister();
+  });
+
   it('keeps what the author typed when the post redraws', async () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     const { el, render } = await drawn({

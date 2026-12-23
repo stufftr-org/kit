@@ -6,8 +6,9 @@
  * envelope, so this is the manifest editor's JSON mode.
  */
 
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
-import { buildPostEvents } from '@stufftr/posts';
+import { buildPostEvents, postValues, valuesFromEvents } from '@stufftr/posts';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import { html, nothing, type TemplateResult } from 'lit';
 import { postPublishing, postSettings } from './postSettings';
@@ -24,6 +25,8 @@ export interface JsonPost extends HTMLElement {
     jsonHint: string;
     notJson: (problem: string) => string;
     jsonRefused: (problem: string) => string;
+    jsonUnknownKeys: (keys: readonly string[]) => string;
+    jsonOtherKind: (kind: number) => string;
   };
   requestUpdate(): void;
 }
@@ -50,6 +53,36 @@ const textOf = (post: JsonPost): string => {
   return JSON.stringify(codec ? codec.toJson(values) : values, null, 2);
 };
 
+/** Whether pasted JSON is a Nostr event (`kind`, `tags`, `content`), not values by field */
+const isEvent = (
+  json: Record<string, unknown>
+): json is Record<string, unknown> & DisplayableEvent =>
+  typeof json.kind === 'number' && Array.isArray(json.tags) && typeof json.content === 'string';
+
+type Made =
+  | { success: true; data: Record<string, unknown>; problem?: string }
+  | { success: false; error: string };
+
+/**
+ * Values by field from the text (#691, round 7): an event of the post type is read as editing
+ * reads it (`valuesFromEvents`); any key that isn't a field is named, never dropped silently (#670)
+ */
+function byFields(post: JsonPost, json: Record<string, unknown>): Made {
+  const type = drawingRender(post)?.post;
+  if (!type) return { success: true, data: { ...json } };
+  if (isEvent(json)) {
+    const kinds = new Set(type.fields.flatMap((field) => field.mapTo.map((t) => t.kind)));
+    if (!kinds.has(json.kind)) return { success: false, error: post._m.jsonOtherKind(json.kind) };
+    return { success: true, data: postValues({ post: valuesFromEvents(type, [json]) }) };
+  }
+  const ids = new Set(type.fields.map((field) => field.id));
+  const unknown = Object.keys(json).filter((key) => !ids.has(key));
+  const data = Object.fromEntries(Object.entries(json).filter(([key]) => ids.has(key)));
+  return unknown.length > 0
+    ? { success: true, data, problem: post._m.jsonUnknownKeys(unknown) }
+    : { success: true, data };
+}
+
 /** Typed: kept as typed, and the form's values when it is an object */
 function typed(post: JsonPost, text: string): void {
   post._jsonText = text;
@@ -60,8 +93,9 @@ function typed(post: JsonPost, text: string): void {
     }
     // As the composer's `restart` sets them (`restartPost`); what the codec refuses, not at all
     const json = values as Record<string, unknown>;
-    const made = codecOf(post)?.fromJson(json) ?? { success: true, data: { ...json } };
-    post._jsonProblem = made.success ? undefined : post._m.jsonRefused(made.error);
+    const codec = codecOf(post);
+    const made: Made = codec ? codec.fromJson(json) : byFields(post, json);
+    post._jsonProblem = made.success ? made.problem : post._m.jsonRefused(made.error);
     if (made.success) drawingRender(post)?.runtime?.set('/post', made.data);
     post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
   } catch (error) {

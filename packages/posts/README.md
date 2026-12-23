@@ -43,7 +43,8 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 | `buildPostEvents(post, formData, options)`, `checkPostEvents(request, built, pubkey)` | The two steps of `publishPost` that a post signed later (`signQueuedPost`) goes through too: the events its values make (validated and mapped, its template's d-tag unless `options.dTag` is set, its template's title), and whether they may be published (valid, within `request.output`, passing the kind publishers' checks; `{ refused }` or `{ unknown }`) |
 | `templateTitle(post, values)`, `templateDTag(post, values)`, `withTemplateTitle(bundle, values, given?)` (`given`: a title instead of the template's, `PublishRequest.eventTitle`) | The post's `titleTemplate` and `dTagTemplate` filled (Q20 on #698): its events' `title` tag, and the `d` tag as a NIP-54 d-tag; `publishPost` uses them |
 | `postValues(state)` | A post scope's values (`/post`), unset fields (`null`) left out |
-| `valuesFromEvents(post, events)` | The values read back from the events published with them, for view and edit mode (`null` where an event has none) |
+| `valuesFromEvents(post, events)` | The values read back from the events published with them, for edit mode (`null` where an event has none) |
+| `viewValuesFromEvent(post, event)` | The same for a card: without the tag values its text already shows (a photo or link written in it, a hashtag), so they aren't drawn twice |
 | `standardsWarnings(post, values, format?)` | What the values would publish that the NIPs don't define (`eventStandardsIssues` of `@stufftr/manifest/standardsCheck`): the composer's warnings; none while the values don't pass their checks |
 
 ## A composer's form

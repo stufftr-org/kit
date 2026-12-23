@@ -7,6 +7,7 @@
  * them on the `StrPost` that draws a post type.
  */
 
+import { prefersUploadLater, rememberUploadLater } from '@stufftr/local/browser';
 import '@stufftr/ui/web/split-button';
 import { spaces } from '@stufftr/local/private';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -23,6 +24,8 @@ import { drawingRender, postsAround, postValuesOf } from './postsAround';
 export interface OutboxPost extends HTMLElement {
   schedule: boolean;
   drafts: boolean;
+  /** Offers "On Wi-Fi only" for its files (#721) */
+  uploadLater: boolean;
   draftId?: string;
   sendAt?: number;
   /** The private space it goes to ('' for everyone) */
@@ -135,12 +138,17 @@ export interface SendButton {
   where: boolean;
 }
 
-const item = (label: string, onClick: () => void, checked?: boolean) =>
+const item = (
+  label: string,
+  onClick: () => void,
+  checked?: boolean,
+  role: 'menuitemradio' | 'menuitemcheckbox' = 'menuitemradio'
+) =>
   html`<button
     type="button"
     slot="menu"
     class="str-menu-item"
-    role=${checked === undefined ? 'menuitem' : 'menuitemradio'}
+    role=${checked === undefined ? 'menuitem' : role}
     aria-checked=${checked === undefined ? nothing : String(checked)}
     @click=${onClick}
   >
@@ -149,7 +157,7 @@ const item = (label: string, onClick: () => void, checked?: boolean) =>
 
 /**
  * One send button with its options in ▾ (#721): publish now; "Publish at…" (`schedule`), which
- * shows the time below; "Save draft" (`drafts`); and where it goes: everyone or each open
+ * shows the time below; "Save draft" (`drafts`); "On Wi-Fi only" (`uploadLater`); and where it goes: everyone or each open
  * private space, the chosen one on the button ("Publish to Prague punks"). Without options, a
  * plain button
  */
@@ -161,6 +169,8 @@ export function renderSendButton(
   const m = post._m;
   const schedule = around.some((p) => p.schedule);
   const drafts = around.some((p) => p.drafts);
+  // One setting with the photo field's checkbox and "Add media" (#721, #691 round 7)
+  const wifi = around.some((p) => p.uploadLater);
   const writable = send.where ? spaces().filter((space) => !space.readonly) : [];
   // The post's space, else its page's group (`/host/space`, `postPublishing`)
   const current = postPublishing(post)?.space ?? '';
@@ -178,6 +188,18 @@ export function renderSendButton(
         ]
       : []),
     ...(drafts ? [item(m.saveDraft, async () => send.onSaved(await saveDraftOf(post)))] : []),
+    ...(wifi
+      ? [
+          item(
+            m.onWifiOnly,
+            () => {
+              rememberUploadLater(!prefersUploadLater());
+            },
+            prefersUploadLater(),
+            'menuitemcheckbox'
+          ),
+        ]
+      : []),
     ...(writable.length > 0
       ? [
           html`<hr slot="menu" class="str-divider" role="separator" />`,

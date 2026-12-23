@@ -52,6 +52,8 @@ export interface FieldActionContext {
   getFormData?: () => Record<string, unknown>;
   /** Callback to update any field value. */
   onUpdateField: (fieldId: string, value: unknown) => void;
+  /** The post offers "On Wi-Fi only" (upload later): files may wait if the user chose it */
+  uploadLater?: boolean;
 }
 
 /** A choice in a FieldAction's panel, e.g. the media plugin's photo quality */
@@ -100,6 +102,8 @@ export interface TextareaEventContext {
   onUpdateField: (fieldId: string, value: unknown) => void;
   /** The plugin's own field, attached to the text field (its settings) */
   attachedField?: PostField;
+  /** The post offers "On Wi-Fi only" (upload later): files may wait if the user chose it */
+  uploadLater?: boolean;
 }
 
 export interface ValidationError {

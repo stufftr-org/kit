@@ -85,6 +85,42 @@ describe("<str-field-frame> a plugin's check (#560)", () => {
     expect(sent[sent.length - 1]).toEqual({ errors: [], warnings: [] });
   });
 
+  it('says nothing of an empty field until it’s touched, then that it’s required (#691, round 7)', async () => {
+    registerField({
+      id: 'number-only',
+      type: 'number',
+      check: (value) => ({
+        errors: typeof value === 'number' ? [] : ['Rating must be a number'],
+        warnings: [],
+      }),
+    });
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.field = {
+      id: 'rating',
+      type: 'number',
+      uiPlugin: 'number-only',
+      required: true,
+      metadata: { label: 'Rating' },
+      mapTo: [],
+    };
+    frame.value = null;
+    document.body.append(frame);
+    const error = async () => {
+      for (let i = 0; i < 3; i++) await frame.updateComplete;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await frame.updateComplete;
+      return frame.shadowRoot?.querySelector('[part=error]')?.textContent ?? '';
+    };
+    expect(await error()).toBe('');
+    // An input that only says the value it has (drawn first) doesn't touch it
+    frame.dispatchEvent(new CustomEvent('str-value-changed', { detail: { value: null } }));
+    expect(await error()).toBe('');
+    frame._changed(4);
+    expect(await error()).toBe('');
+    frame._changed(null);
+    expect(await error()).toBe('Rating is required');
+  });
+
   it("forgets another field's issues, and a check still on its way for it (#705)", async () => {
     let answer: (found: { errors: string[]; warnings: string[] }) => void = () => {};
     registerField({

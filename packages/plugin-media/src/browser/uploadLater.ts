@@ -19,7 +19,6 @@
 import { blobUrl, blossomUploadAuth, extensionOf } from '@stufftr/core/nostr/blossom';
 import type { MediaFileInfo } from '@stufftr/core/nostr/imeta';
 import { deferredUpload, deferUpload, type OutboxUpload } from '@stufftr/local';
-import { moveLegacyKeys } from '@stufftr/signer';
 import type { MediaPluginConfig } from '../core';
 import { sha256Hex } from '../hash';
 import { rememberMediaFile } from '../mediaFiles';
@@ -29,26 +28,6 @@ import { signWithBrowser, uploadBlossom, withRetries } from './uploadRequest';
 
 /** How long an upload-later authorization is valid (s): the file may wait days for wifi */
 export const UPLOAD_LATER_AUTH_SECONDS = 7 * 24 * 60 * 60;
-
-const UPLOAD_LATER_KEY = 'stufftr:upload-later';
-
-/** Whether the user chose to upload later (remembered in the browser) */
-export function prefersUploadLater(): boolean {
-  try {
-    moveLegacyKeys();
-    return localStorage.getItem(UPLOAD_LATER_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function rememberUploadLater(on: boolean): void {
-  try {
-    localStorage.setItem(UPLOAD_LATER_KEY, on ? '1' : '0');
-  } catch {
-    // Not remembered
-  }
-}
 
 /** The Blossom server a file uploaded later goes to: the user's first, else the field's */
 export async function uploadLaterServer(

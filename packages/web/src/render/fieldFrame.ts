@@ -29,6 +29,7 @@
 import { isEmptyValue } from '@stufftr/core/helpers/values';
 import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
+import { requiredFieldText } from '@stufftr/manifest/schemaMessages';
 import type { PostField } from '@stufftr/manifest/types';
 import { fitNumber, numberLimits } from '@stufftr/manifest/valueSchema';
 import { getField } from '@stufftr/plugins/fields';
@@ -89,6 +90,10 @@ const labelHint = (field: PostField) => {
     : nothing;
 };
 
+/** Whether an input's value is the one the frame has: both empty, or equal as JSON */
+const sameValue = (a: unknown, b: unknown): boolean =>
+  (isEmptyValue(a) && isEmptyValue(b)) || JSON.stringify(a) === JSON.stringify(b);
+
 @customElement('str-field-frame')
 export class StrFieldFrame extends StrElement {
   static override styles = [...strStyles, ...fieldFrameStyles];
@@ -104,9 +109,20 @@ export class StrFieldFrame extends StrElement {
   @state() _inputErrors: readonly string[] = [];
   @state() _checked: FieldIssues = { errors: [], warnings: [] };
   _checking = 0;
+  /**
+   * Changed by the user: until then an empty required field isn't said to be required, only when
+   * Publish refused it (`error`; #691, round 7). An empty value isn't checked at all
+   */
+  @state() _touched = false;
 
   constructor() {
     super();
+    // A plugin's input changed it: touched, unless it only said the value it has (drawn first)
+    this.addEventListener('str-value-changed', (e) => {
+      if (e.composedPath()[0] === this) return;
+      const value = (e as CustomEvent<{ value?: unknown }>).detail?.value;
+      if (!sameValue(value, this.value)) this._touched = true;
+    });
     // From the plugin's input: kept, and sent on to the post with the check's
     this.addEventListener(FIELD_ISSUES_EVENT, (e) => {
       if (e.composedPath()[0] === this) return;
@@ -125,11 +141,15 @@ export class StrFieldFrame extends StrElement {
     };
   }
 
-  /** Runs the plugin's `check` on the value; a later run wins */
+  /** Runs the plugin's `check` on the value (an empty one has nothing to check); a later run wins */
   async _check(field: PostField): Promise<void> {
     const check = field.uiPlugin ? getField(field.uiPlugin)?.check : undefined;
     if (!check || this.mode === 'view') return;
     const run = ++this._checking;
+    if (isEmptyValue(this.value)) {
+      this._checked = { errors: [], warnings: [] };
+      return;
+    }
     const values = { ...(this._at?.values() ?? {}), [field.id]: this.value };
     const found = await Promise.resolve()
       .then(() => check(this.value, field, { values }))
@@ -161,6 +181,7 @@ export class StrFieldFrame extends StrElement {
       this._checking++;
       this._checked = { errors: [], warnings: [] };
       this._inputErrors = [];
+      this._touched = false;
       this.warnings = [];
     }
     const posts = this._posts();
@@ -209,6 +230,7 @@ export class StrFieldFrame extends StrElement {
   }
 
   _changed(value: unknown): void {
+    this._touched = true;
     this.value = value;
     this.dispatchEvent(new CustomEvent('str-value-changed', { detail: { value } }));
   }
@@ -220,8 +242,8 @@ export class StrFieldFrame extends StrElement {
     if (inputTag) {
       const tag = unsafeStatic(inputTag);
       // Its `str-value-changed` bubbles out of the frame as the field's
-      const uploadLater = this._posts().some((post) => post.uploadLater);
       const at = this._at;
+      const uploadLater = at?.uploadLater ?? this._posts().some((post) => post.uploadLater);
       // The post too, for inputs that use other fields (the list field's `saveField`)
       return staticHtml`<${tag} .value=${this.value} .field=${field} .error=${this.error} .uploadLater=${uploadLater}
         .manifest=${at?.post} .formData=${at?.values() ?? {}} .activeKinds=${at?.activeKinds ?? []} .pubkey=${at?.pubkey}></${tag}>`;
@@ -336,10 +358,18 @@ export class StrFieldFrame extends StrElement {
       ${renderFieldConsentOf(this, field.id, attached)}`;
   }
 
-  /** Its error (the value's, else what the input or check found) and its warnings */
+  /**
+   * Its error (what Publish refused, else what the input or check found, else once touched that
+   * it's required) and its warnings
+   */
   _messages(view: boolean) {
     const { errors, warnings } = this._issues();
-    const error = this.error ?? (view ? undefined : errors[0]);
+    const field = this.field;
+    const required =
+      this._touched && field?.required && isEmptyValue(this.value)
+        ? requiredFieldText(fieldLabel(field))
+        : undefined;
+    const error = this.error ?? (view ? undefined : (errors[0] ?? required));
     return html`${error ? html`<span class="str-message str-error" part="error" role="alert">${error}</span>` : nothing}
       ${
         warnings.length > 0 && !view
