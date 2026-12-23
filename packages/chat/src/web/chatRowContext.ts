@@ -23,9 +23,10 @@ function shownEntries(element: NostrChat, chat: Chat, id: string): TimelineEntry
     ...element._pendingDelete.pendingIds(id),
   ]);
   const thread = element._threadRoot?.id;
-  return timeline(chat.messages(id), chat.pubkey, thread ? { thread } : {}).filter(
-    (e) => !hidden.has(e.message.id)
-  );
+  return timeline(chat.messages(id), chat.pubkey, {
+    ...(thread ? { thread } : {}),
+    revealed: element._revealed,
+  }).filter((e) => !hidden.has(e.message.id));
 }
 
 export function buildRowContext(
@@ -44,7 +45,10 @@ export function buildRowContext(
     plugins: element._viewPlugins,
     messages: element._m,
     trusted: entries.some((e) => e.message.pubkey === chat.pubkey),
-    canWrite: element.mode !== 'read',
+    canWrite: element.mode !== 'read' && !conversation.closed,
+    reveal: (id) => {
+      element._revealed = new Set([...element._revealed, id]);
+    },
     entries: new Map(entries.map((e) => [e.message.id, e])),
     pinnedIds: new Set(element._settings.pinnedMessages ?? []),
     ...(element._navId ? { focusedId: element._navId } : {}),

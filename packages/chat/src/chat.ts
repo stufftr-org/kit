@@ -5,6 +5,7 @@
 
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { memorySettings, type SettingsStore } from '@stufftr/local';
+import { communityKey } from './communities';
 import { createDelivery } from './delivery';
 import { type Disappearing, expirationTags, isExpired } from './disappearing';
 import { createInbox, type InboxOptions } from './inbox';
@@ -97,6 +98,11 @@ export interface Chat {
   exportSecret: (id: string, label: string) => Promise<Result<Uint8Array>>;
   invite: (id: string, pubkey: string) => Promise<Result<void>>;
   leave: (id: string) => Promise<Result<void>>;
+  /**
+   * Deletes a chat the user was removed from (`closed`) from this device, with the other channels
+   * of its community that are closed
+   */
+  deleteClosed: (id: string) => Promise<void>;
   /** How the chat's messages disappear, and whether the user may change it */
   disappearing: (id: string) => Promise<Disappearing | undefined>;
   /** Messages disappear this long after they were sent (s); 0 turns it off */
@@ -166,9 +172,18 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     isExpired(message, conversations.get(message.conversation), now());
   const addMessage = (message: ChatMessage): void => {
     if (expired(message)) return;
+    // One this device never had isn't kept just to say that it was taken away
+    if (message.hidden && !messages.get(message.conversation)?.has(message.id)) return;
     const isNew = keep(message);
     void store.putMessage(message);
     notify({ conversation: message.conversation, ...(isNew ? { message } : {}) });
+  };
+
+  const drop = async (id: string): Promise<void> => {
+    conversations.delete(id);
+    messages.delete(id);
+    await store.removeConversation(id);
+    notify({});
   };
 
   const transportOf = (id: TransportId) => transports.find((t) => t.id === id);
@@ -179,6 +194,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     return conversation && session && transport ? { conversation, session, transport } : undefined;
   };
   const NOT_FOUND = 'This chat is not open';
+  const CLOSED = "You're no longer in this chat";
 
   type Open = NonNullable<ReturnType<typeof of>>;
   const attempt = async <T>(id: string, run: (at: Open) => Promise<T>): Promise<Result<T>> => {
@@ -192,7 +208,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const { deliver, current } = createDelivery({
     open: (id) => {
       const at = of(id);
-      return at ? ok(at) : fail(NOT_FOUND);
+      if (!at) return fail(NOT_FOUND);
+      return at.conversation.closed ? fail(CLOSED) : ok(at);
     },
     add: addMessage,
     remove: ({ conversation, id }) => {
@@ -218,6 +235,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         ...(options.ready ? { ready: options.ready } : {}),
         onMessage: addMessage,
         onConversation: addConversation,
+        onLeft: (id) => void drop(id),
         onChange: () => notify({}),
       });
       sessions.set(transport.id, session);
@@ -384,11 +402,15 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       const at = of(id);
       const left = (await at?.session.leave?.(at.conversation)) ?? ok(undefined);
       if (!left.success) return left;
-      conversations.delete(id);
-      messages.delete(id);
-      await store.removeConversation(id);
-      notify({});
+      await drop(id);
       return left;
+    },
+    deleteClosed: async (id) => {
+      const key = communityKey(conversations.get(id) ?? { transport: '' });
+      const gone = [...conversations.values()].filter(
+        (c) => c.closed && (c.id === id || (key && communityKey(c) === key))
+      );
+      for (const c of gone) await drop(c.id);
     },
     disappearing: async (id) => {
       const at = of(id);

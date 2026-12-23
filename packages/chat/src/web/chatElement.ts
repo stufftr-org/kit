@@ -4,6 +4,7 @@
  * the most secure one everyone can use). See the README for its attributes, events and parts.
  */
 
+import { ok } from '@stufftr/core/helpers/result';
 import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues } from 'lit';
@@ -31,7 +32,13 @@ import type {
 } from '../types';
 import { ChatElement } from './chatBase';
 import { type ChatConfig, configProperties } from './chatConfig';
-import { type ChatQuestion, questionDialog, type RenameTarget, upgradeOffer } from './chatDialogs';
+import {
+  type ChatQuestion,
+  leaveQuestion,
+  questionDialog,
+  type RenameTarget,
+  upgradeOffer,
+} from './chatDialogs';
 import { transportName } from './chatHeader';
 import { headerOf, menuItemView } from './chatMenu';
 import {
@@ -43,7 +50,7 @@ import {
   renderPinnedBar,
   selectionActions,
 } from './chatRowContext';
-import { chatInputView, loadForm } from './chatSend';
+import { chatInputView, closedNote, loadForm } from './chatSend';
 import { chatStyles } from './chatStyles';
 import './inputElement';
 import { followInvite, withoutOpen } from './invites';
@@ -102,6 +109,8 @@ export class NostrChat extends ChatElement {
   @state() _pinIndex = 0;
   @state() _navId?: string;
   @state() _selected?: Set<string>;
+  /** Messages someone else took away that the user wants to see: until the chat is opened again */
+  @state() _revealed: ReadonlySet<string> = new Set();
   @state() _undoCount = 0;
   /** What an action shows in a dialog */
   @state() _panel?: { label: string; view: HTMLElement };
@@ -212,6 +221,7 @@ export class NostrChat extends ChatElement {
     this._upgrade = undefined;
     this._reset();
     this._pinIndex = 0;
+    this._revealed = new Set();
     this._notice = '';
     this._opened = opened;
     if (opened.type === 'notJoined') void followInvite(this, opened);
@@ -362,15 +372,15 @@ export class NostrChat extends ChatElement {
     const { _chat: chat, _open: open, _m: m } = this;
     if (!chat || !open) return;
     this._asking = {
-      message: m.leaveConfirm,
-      confirm: m.leave,
+      message: leaveQuestion(open, m),
+      confirm: open.closed ? m.deleteHere : m.leave,
       danger: true,
       run: () => void this._leaveNow(chat, open),
     };
   }
 
   async _leaveNow(chat: Chat, open: Conversation): Promise<void> {
-    const left = await chat.leave(open.id);
+    const left = open.closed ? ok(await chat.deleteClosed(open.id)) : await chat.leave(open.id);
     this._report(left);
     if (!left.success) return;
     this._opened = { type: 'none' };
@@ -460,7 +470,9 @@ export class NostrChat extends ChatElement {
             })
           : this.mode === 'read'
             ? nothing
-            : chatInputView(this, conversation, level)
+            : conversation.closed
+              ? closedNote(m)
+              : chatInputView(this, conversation, level)
       }
       ${renderChatDialogs(this)}${deleteUndoSnackbar(this)}
       ${this._asking ? questionDialog(this._asking, m, () => this._answered()) : nothing}`;

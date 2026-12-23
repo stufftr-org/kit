@@ -42,7 +42,8 @@ export async function summarize(input: SummaryInput): Promise<ConversationSummar
   const settings = await chatSettings(store, pubkey, conversation.id);
   const hidden = new Set(settings.hiddenMessages ?? []);
   const kept = messages.filter((m) => !hidden.has(m.id));
-  const entries = timeline(kept, pubkey);
+  // Hidden by someone else: neither the last message nor unread
+  const entries = timeline(kept, pubkey).filter((e) => !e.hidden);
   const last = entries.at(-1);
   const isUnread = (m: ChatMessage) => m.pubkey !== pubkey && m.created_at > (settings.readAt ?? 0);
   return {

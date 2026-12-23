@@ -66,6 +66,16 @@ With `chatSyncPart()` they all sync between the user's devices; settings kept on
 **Keyboard.** `stepMessage(entries, id, 'up' | 'down')` moves a highlight through the messages (`navigableEntries`); `actionForMessage(entry, context)` says whether Enter edits the message or replies.
 `toggleSelected` and `joinSelectedText` keep a selection of messages and their text, for copying.
 
+### What others decide
+
+A message a moderator removed, or whose author was banned (`hidden` on the message), stays on this device but is collapsed with the reason; its text, pictures and links show only after "Show".
+Until then it isn't in search, quotes, pins or media, and it's no unread one.
+One this device never had isn't kept.
+
+A chat the user was removed from (`closed`) stays readable, and nothing can be written.
+"Delete from this device" in its menu (`chat.deleteClosed`) deletes it, with the other channels of its community.
+When the user leaves, the transport's `onLeft` deletes each conversation at once.
+
 ### Threads
 
 Where the transport has them (`capabilities.threads`), a message can have a thread: replies under it that don't show in the channel (NIP-22, kind 1111).

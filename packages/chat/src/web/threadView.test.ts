@@ -113,3 +113,34 @@ describe('a thread in <str-chat>', () => {
     expect(ids()).toEqual([lunch.id, yes.id]);
   });
 });
+
+describe('in <str-chat>', () => {
+  it('a message a moderator took away shows the reason, and itself after Show', async () => {
+    const { element, root, says, replies, tell, channels, click } = await open();
+    const rude = says(ben, 'Rude words');
+    says(ann, 'What did you say?');
+    replies(ann, rude, 'Stop');
+    tell().onMessage({ ...rude, conversation: channels.general.id, hidden: 'moderator' });
+    await element.updateComplete;
+    expect(root.textContent).toContain('Removed by a moderator');
+    expect(root.textContent).not.toContain('Rude words');
+    await click('.gone button', 'Show');
+    expect(root.textContent).toContain('Rude words');
+    expect(root.querySelector('.gone')).toBeNull();
+  });
+
+  it('a community the user was removed from can be read and deleted, not written in', async () => {
+    const { element, root, says, tell, channels, chat, click } = await open();
+    says(ann, 'Hello');
+    for (const c of Object.values(channels)) tell().onConversation({ ...c, closed: 'removed' });
+    await element.updateComplete;
+    expect(root.textContent).toContain('Hello');
+    expect(root.textContent).toContain("You're no longer in this community");
+    expect(root.querySelector('str-chat-input')).toBeNull();
+    expect(root.textContent).not.toContain('Reply in thread');
+    await click('.header .str-menu-item', 'Delete from this device');
+    expect(await chat.list()).toHaveLength(2);
+    element._asking?.run();
+    await expect.poll(async () => (await chat.list()).length).toBe(0);
+  });
+});

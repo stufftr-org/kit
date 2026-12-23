@@ -11,7 +11,8 @@ import { nameOf, pictureOf } from '../people';
 import { isOneToOne } from '../security';
 import type { TimelineEntry } from '../timeline';
 import type { ChatMessage, MessageDraft, Result } from '../types';
-import { type BodyContext, messageBody } from './messageBody';
+import type { ChatMessages } from './chatMessages';
+import { type BodyContext, hiddenText, messageBody } from './messageBody';
 import { messageItems } from './messageItems';
 import { avatar, clock } from './parts';
 import { repliesBadge } from './threadView';
@@ -100,13 +101,18 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
   </str-menu-button>`;
 };
 
+const quoted = ({ hidden, deleted, text }: TimelineEntry, m: ChatMessages): string => {
+  if (hidden) return hiddenText(hidden, m);
+  return deleted ? m.deleted : text.slice(0, 120);
+};
+
 const quote = (message: ChatMessage, context: RowContext) => {
   const id = repliedTo(message) ?? '';
   // In a thread, a reply to its first message says nothing new
   const to = id === context.thread ? undefined : context.entries.get(id);
   return to
     ? html`<button type="button" class="quote" @click=${() => context.on.jump(to.message.id)}>
-        ${nameOf(to.message.pubkey, context.chat.nicknames())}: ${to.deleted ? context.messages.deleted : to.text.slice(0, 120)}
+        ${nameOf(to.message.pubkey, context.chat.nicknames())}: ${quoted(to, context.messages)}
       </button>`
     : nothing;
 };
@@ -119,10 +125,11 @@ const timer = (message: ChatMessage, { conversation, messages: m }: RowContext) 
     : nothing;
 };
 
-const status = ({ message, edited }: TimelineEntry, context: RowContext) => {
+const status = ({ message, edited, hidden }: TimelineEntry, context: RowContext) => {
   const { messages: m, on, chat } = context;
   return html`
   <div class="meta">
+    ${message.hidden && !hidden ? html`<span>${hiddenText(message.hidden, m)}</span>` : nothing}
     ${edited ? html`<span>${m.edited}</span>` : nothing} ${timer(message, context)}
     <time datetime=${new Date(message.created_at * 1000).toISOString()}
       >${clock(message.created_at)}</time

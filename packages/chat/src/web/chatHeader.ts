@@ -140,10 +140,10 @@ export const chatHeader = (context: HeaderContext) => {
       ${menuItem(archived ? m.unarchive : m.archive, () => on.configure({ archived: !archived }))}
       ${menuItem(m.renameChat, on.rename)}
       ${peer && on.nickname ? menuItem(m.setNickname, () => on.nickname?.(peer)) : nothing}
-      ${context.canInvite ? menuItem(m.addPerson, on.invite) : nothing}
+      ${context.canInvite && !conversation.closed ? menuItem(m.addPerson, on.invite) : nothing}
       ${context.lower.length > 0 ? menuItem(m.switchDown, () => on.switchTo(context.lower[0] ?? '')) : nothing}
       ${context.items.map((i) => menuItem(i.label ?? i.id, () => on.show(i)))}
-      ${menuItem(m.leave, on.leave, true)}
+      ${menuItem(conversation.closed ? m.deleteHere : m.leave, on.leave, true)}
     </str-menu-button>
   </div>`;
 };

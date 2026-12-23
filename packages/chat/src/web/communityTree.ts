@@ -50,11 +50,9 @@ export const communityTree = (community: Community, context: CommunityTreeContex
   const { messages: m, folded, selected, thread, select, fold } = context;
   const picked = (id: string): void => {
     for (const summary of community.channels) {
-      if (summary.conversation.id === id) return select(summary);
-      const of = summary.threads.find(
-        (t) => threadItem(summary.conversation.id, t.root.message.id) === id
-      );
-      if (of) return select(summary, of.root.message.id);
+      const { conversation, threads } = summary;
+      const of = threads.find((t) => threadItem(conversation.id, t.root.message.id) === id);
+      if (conversation.id === id || of) select(summary, of?.root.message.id);
     }
   };
   const open = community.channels.find((c) => c.conversation.id === selected);

@@ -75,9 +75,14 @@ export async function town() {
     events?.onMessage({ ...rumor, conversation: conversation.id });
     return rumor;
   };
+  /** What the transport tells the chat */
+  const tell = (): TransportEvents => {
+    if (!events) throw new Error('Not connected');
+    return events;
+  };
   const says = (pubkey: string, text: string, conversation?: Conversation) =>
     arrives(pubkey, textMessage(text), conversation);
   const replies = (pubkey: string, root: Rumor, text: string, to?: Rumor) =>
     arrives(pubkey, threadReply(root, { content: text }, to));
-  return { chat, channels, village, joined, sent, arrives, says, replies };
+  return { chat, channels, village, joined, sent, arrives, says, replies, tell };
 }

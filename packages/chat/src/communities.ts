@@ -16,7 +16,10 @@ export type ChatListEntry =
     };
 
 /** The id a community's settings are kept under: two transports may use the same one */
-export const communityKey = ({ transport, community }: Conversation): string | undefined =>
+export const communityKey = ({
+  transport,
+  community,
+}: Pick<Conversation, 'transport' | 'community'>): string | undefined =>
   community ? `community:${transport}:${community.id}` : undefined;
 
 const nameOfChannel = ({ conversation, settings }: ConversationSummary): string =>

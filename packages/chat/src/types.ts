@@ -64,15 +64,27 @@ export interface Conversation {
    * members are, it isn't "the chat with these people" (`isWithPeople`).
    */
   community?: { id: string; title?: string; picture?: string };
+  /**
+   * The user was removed: nothing can be written, what is on the device stays readable. `undefined`
+   * (set, not left out: what is known stays) once they are back.
+   */
+  closed?: 'removed' | undefined;
 }
 
 export type MessageState = 'sending' | 'sent' | 'failed';
 
 /** An event in a conversation: a message, or a reaction, edit or deletion of one */
+export type HiddenReason = 'moderator' | 'banned';
+
 export interface ChatMessage extends Rumor {
   conversation: string;
   /** The user's own message until it's sent */
   state?: MessageState;
+  /**
+   * Someone else took it away: it stays on this device, collapsed with the reason until the user
+   * wants to see it. The transport sends the message again to set it, or without it to undo it.
+   */
+  hidden?: HiddenReason;
 }
 
 /** What a message is made of; `messages.ts` makes them */
@@ -110,6 +122,11 @@ export interface TransportCapabilities {
 export interface TransportEvents {
   onMessage: (message: ChatMessage) => void;
   onConversation: (conversation: Conversation) => void;
+  /**
+   * The user left it (here or on another device), e.g. each channel of a community: it is deleted
+   * from the device with its messages
+   */
+  onLeft: (conversation: string) => void;
   /** Something else did, e.g. a device asks to be added */
   onChange: () => void;
 }

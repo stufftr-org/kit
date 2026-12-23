@@ -21,7 +21,8 @@ export interface Delivery {
   current: (tags: readonly string[][]) => string[][];
 }
 
-const asRumor = ({ conversation: _c, state: _s, ...rumor }: ChatMessage): Rumor => rumor;
+const asRumor = ({ conversation: _c, state: _s, hidden: _h, ...rumor }: ChatMessage): Rumor =>
+  rumor;
 
 export function createDelivery({ open, add, remove }: DeliveryOptions): Delivery {
   /** The messages on their way, by the id they have here */

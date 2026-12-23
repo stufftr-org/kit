@@ -156,6 +156,7 @@ export type {
   ChatSigner,
   ChatTransport,
   CommunityPreview,
+  HiddenReason,
   Conversation,
   DeviceLinks,
   DeviceRequest,
