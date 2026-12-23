@@ -2,11 +2,17 @@
  * <str-field-action-panel> - a field action that has a choice (FieldAction `setting`, e.g. the
  * media plugin's photo quality): its icon button opens a panel in the page's top layer with a
  * drop zone whose button runs the action and that takes files (`onDropFiles`), and the choice,
- * each option with what it means (`<str-drop-zone>`, `<str-choice-list>` of `@stufftr/ui`). The
+ * each option with what it means (`<str-drop-zone>`, `<str-choice-list>` of `@stufftr/ui`).
+ * Above the choice, "On Wi-Fi only" where the post offers it (`uploadLater`, #691). The
  * text field's toolbar keeps only icons. Escape or a click outside closes it (`<str-popover-panel>`
  * of `@stufftr/ui`, `light-dismiss`).
  */
 
+import {
+  prefersUploadLater,
+  rememberUploadLater,
+  UPLOAD_LATER_EVENT,
+} from '@stufftr/local/browser';
 import type { FieldActionSetting } from '@stufftr/plugins/types';
 import { iconOrText, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/choice-list';
@@ -25,6 +31,7 @@ export interface PanelFieldAction {
   run: () => void | Promise<void>;
   dropLabel?: string;
   dropFiles?: (files: File[]) => void | Promise<void>;
+  uploadLater?: { label: string; hint?: string };
 }
 
 @customElement('str-field-action-panel')
@@ -36,6 +43,23 @@ export class StrFieldActionPanel extends StrElement {
   /** The option picked here; until then the setting's value */
   @state() _value = '';
   @state() _open = false;
+  /** "On Wi-Fi only": one setting with the post's ▾ menu, followed here */
+  @state() _uploadLater = prefersUploadLater();
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener(UPLOAD_LATER_EVENT, this._followUploadLater);
+    this._followUploadLater();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener(UPLOAD_LATER_EVENT, this._followUploadLater);
+  }
+
+  _followUploadLater = (): void => {
+    this._uploadLater = prefersUploadLater();
+  };
 
   _close(): void {
     this._open = false;
@@ -61,6 +85,18 @@ export class StrFieldActionPanel extends StrElement {
   _pick(value: string): void {
     this._value = value;
     this.action?.setting.onChange(value);
+  }
+
+  _renderUploadLater({ label, hint }: { label: string; hint?: string }) {
+    return html`<label class="str-checkbox" part="upload-later">
+        <input
+          type="checkbox"
+          .checked=${this._uploadLater}
+          @change=${(e: Event) => rememberUploadLater((e.target as HTMLInputElement).checked)}
+        />
+        ${label}
+      </label>
+      ${this._uploadLater && hint ? html`<span class="str-hint" part="hint">${hint}</span>` : nothing}`;
   }
 
   override render() {
@@ -100,6 +136,7 @@ export class StrFieldActionPanel extends StrElement {
           @choose=${this._run}
           @files=${(e: CustomEvent<File[]>) => this._dropped(e.detail)}
         ></str-drop-zone>
+        ${action.uploadLater ? this._renderUploadLater(action.uploadLater) : nothing}
         <str-choice-list
           label=${setting.label}
           hint=${setting.hint ?? ''}

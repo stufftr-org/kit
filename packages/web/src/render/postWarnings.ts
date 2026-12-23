@@ -12,12 +12,17 @@ import { postsAround } from './postsAround';
 
 /** The note and the standards warnings above a post's Publish */
 export const renderPublishNotes = (
-  post: Element & { standardsWarnings: readonly EventStandardsIssue[]; _m: PostMessages }
+  post: Element & {
+    standards: boolean;
+    standardsWarnings: readonly EventStandardsIssue[];
+    _m: PostMessages;
+  }
 ): TemplateResult => {
   const note = postsAround<Element & { publishNote?: string }>(post).find(
     (around) => around.publishNote
   )?.publishNote;
-  const warnings = post.standardsWarnings;
+  // Only where the post type's writer sees them (`standards`)
+  const warnings = post.standards ? post.standardsWarnings : [];
   return html`${note ? html`<p class="str-hint" part="hint">${note}</p>` : nothing}
     ${
       warnings.length > 0

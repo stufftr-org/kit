@@ -358,9 +358,21 @@ describe('<str-post> with an address: an entity page (#698)', () => {
 });
 
 describe('<str-post> standards warnings', () => {
-  it('lists what the values would publish that the NIPs don’t define, above Publish', async () => {
+  it('shows none by default: only the post type’s writer can act on them (#691 round 8)', async () => {
     const form = document.createElement('str-post') as StrPost;
     form.mode = 'compose';
+    form.append(document.createElement('span'));
+    document.body.append(form);
+    form.standardsWarnings = [{ code: 'standard-tag', at: 'venue', nip: 'NIP-10' }];
+    await form.updateComplete;
+    expect(form.shadowRoot?.querySelector('.str-warning')).toBeNull();
+    form.remove();
+  });
+
+  it('with `standards`, lists what the values would publish that the NIPs don’t define, above Publish', async () => {
+    const form = document.createElement('str-post') as StrPost;
+    form.mode = 'compose';
+    form.standards = true;
     // A field placed inside (an empty one composes a note)
     form.append(document.createElement('span'));
     document.body.append(form);

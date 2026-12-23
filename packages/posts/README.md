@@ -46,7 +46,7 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 | `valuesFromEvents(post, events)` | The values read back from the events published with them, for edit mode (`null` where an event has none) |
 | `viewValuesFromEvent(post, event)` | The same for a card: of the event `withoutShownTags` |
 | `withoutShownTags(post, event)` | The event without the tag values its text already shows (a photo or link written in it, a hashtag), so a card doesn't draw them twice; only when the post type shows the `content` as text (a field mapped to it without a JSON `path`) |
-| `standardsWarnings(post, values, format?)` | What the values would publish that the NIPs don't define (`eventStandardsIssues` of `@stufftr/manifest/standardsCheck`): the composer's warnings; none while the values don't pass their checks |
+| `standardsWarnings(post, values, format?)` | What the values would publish that the NIPs don't define (`eventStandardsIssues` of `@stufftr/manifest/standardsCheck`): shown by `<str-post standards>` (the post type's writer), never to everyone who writes a post; none while the values don't pass their checks |
 
 ## A composer's form
 

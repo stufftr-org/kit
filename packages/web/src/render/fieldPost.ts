@@ -102,6 +102,8 @@ export interface BoundFieldAction {
   runLabel?: string;
   dropLabel?: string;
   dropFiles?: (files: File[]) => void | Promise<void>;
+  /** The "On Wi-Fi only" switch: only where the post offers it */
+  uploadLater?: { label: string; hint?: string };
 }
 
 /** The toolbar buttons of an attached field (its plugin's `field-toolbar` actions) */
@@ -133,6 +135,7 @@ export function toolbarActions(at: FieldPost, field: PostField): BoundFieldActio
         setting: action.setting,
         runLabel: action.runLabel,
         dropLabel: action.dropLabel,
+        uploadLater: at.uploadLater ? action.uploadLater : undefined,
         dropFiles: onDropFiles ? (files: File[]) => onDropFiles(files, context()) : undefined,
         run: () => action.onClick(context()),
       };

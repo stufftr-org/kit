@@ -247,7 +247,10 @@ export async function runPublish(run: PublishRun): Promise<void> {
   }
 }
 
-/** Tells the root post's element what its values would publish that the NIPs don't define */
+/**
+ * Tells the root post's element what its values would publish that the NIPs don't define, where
+ * it shows them (`standards`); none otherwise
+ */
 export function warnStandards(
   element: Element | undefined,
   post: NostrPostManifest,
@@ -255,9 +258,8 @@ export function warnStandards(
   format: PublishSettings['format']
 ): void {
   if (!element || !('standardsWarnings' in element)) return;
-  (element as { standardsWarnings?: unknown }).standardsWarnings = standardsWarnings(
-    post,
-    postValues(runtime.state()),
-    format
-  );
+  const shown = (element as { standards?: boolean }).standards;
+  (element as { standardsWarnings?: unknown }).standardsWarnings = shown
+    ? standardsWarnings(post, postValues(runtime.state()), format)
+    : [];
 }

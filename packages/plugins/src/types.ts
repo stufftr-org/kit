@@ -91,6 +91,12 @@ export interface FieldAction {
   onDropFiles?: (files: File[], ctx: FieldActionContext) => void | Promise<void>;
   /** The drop zone's text */
   dropLabel?: string;
+  /**
+   * Its files may wait for Wi-Fi (`ctx.uploadLater`): where the post offers it, the panel shows
+   * the "On Wi-Fi only" switch above the choice, one setting with the post's ▾ menu
+   * (`prefersUploadLater` of `@stufftr/local/browser`)
+   */
+  uploadLater?: { label: string; hint?: string };
 }
 
 /** What a `paste` or `drop` field action gets */

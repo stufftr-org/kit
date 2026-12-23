@@ -178,7 +178,12 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) dTagTemplate?: Template;
   @property({ attribute: false }) messages: Partial<PostMessages & PostCardMessages> = {};
 
-  /** What the values would publish that the NIPs don't define (set by `<str-render>`) */
+  /**
+   * Show above Publish what the values would publish that the NIPs don't define (#691 round 8):
+   * for whoever writes the post type (the manifest creator's preview), off everywhere else
+   */
+  @property({ type: Boolean }) standards = false;
+  /** Those warnings (set by `<str-render>` while `standards` is on) */
   @property({ attribute: false }) standardsWarnings: readonly EventStandardsIssue[] = [];
   /** A line above Publish saying what it will do (`editManifest`); the posts drawn inside show it */
   @property({ attribute: false }) publishNote?: string;
