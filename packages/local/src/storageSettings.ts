@@ -79,9 +79,11 @@ export function localStorageSettings(
     try {
       const from = store();
       if (!from) return [...memory.keys()];
-      return storedNames(from)
+      // Also the values the storage refused, held for this page (review 6472229869)
+      const stored = storedNames(from)
         .filter((k) => k.startsWith(prefix))
         .map((k) => k.slice(prefix.length));
+      return [...new Set([...stored, ...memory.keys()])];
     } catch {
       return [...memory.keys()];
     }
@@ -116,12 +118,12 @@ export function localStorageSettings(
       return refused ? fail(refused) : ok(undefined);
     },
     remove: async (name) => {
+      // The value held for this page goes too (review 6472229869)
+      memory.delete(name);
       try {
-        const from = store();
-        if (!from?.removeItem) throw new Error('No storage');
-        from.removeItem(prefix + name);
+        store()?.removeItem?.(prefix + name);
       } catch {
-        memory.delete(name);
+        // nothing stored to take out
       }
       changed();
     },

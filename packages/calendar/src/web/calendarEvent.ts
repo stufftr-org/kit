@@ -33,6 +33,8 @@ export class NostrCalendarEvent extends StrElement {
 
   @property() address = '';
   @property({ type: Array }) relays?: string[];
+  /** `false`: its posts don't read their post types from the relays those name (`StrPost`'s) */
+  @property({ attribute: false }) manifestRelays?: boolean;
   /** Default CALENDAR_EVENT_MANIFEST */
   @property({ attribute: false }) manifest: NostrPostManifest = CALENDAR_EVENT_MANIFEST;
   /** With its comments, reactions and update comments (others' suggested changes) */
@@ -49,6 +51,7 @@ export class NostrCalendarEvent extends StrElement {
       exportparts=${strExportParts}
       .address=${this.address}
       .relays=${this.relays}
+      .manifestRelays=${this.manifestRelays}
       .manifest=${this.manifest}
       .thread=${this.thread}
       .editable=${this.editable}

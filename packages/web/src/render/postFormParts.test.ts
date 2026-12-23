@@ -157,6 +157,20 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     unregister();
   });
 
+  it('restarts with values, at the top level and where a spec places it (review 6472229869)', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });
+    const top = el as StrPost;
+    top.restart({ text: 'Top' });
+    expect(postValuesOf(drawingRender(top))).toEqual({ text: 'Top' });
+    inner?.restart({ text: 'Placed' });
+    expect(postValuesOf(drawingRender(top))).toEqual({ text: 'Placed' });
+    top.restart();
+    expect(postValuesOf(drawingRender(top))).toEqual({});
+    el.remove();
+    unregister();
+  });
+
   it('switches to its values as JSON and back, the JSON filling the form (#560)', async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats' });

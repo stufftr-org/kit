@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest';
-import { type Keeper, readKept, registerKeeper } from './keep';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEVICE_KEEPER, type Keeper, readKept, registerKeeper, writeKept } from './keep';
 import {
   availableKeepTarget,
   clearKeepChoices,
@@ -385,6 +385,57 @@ describe('themeKeep', () => {
     expect(await readKeptTheme('nostr', 'theme')).toEqual({
       success: true,
       data: { roundness: 1 },
+    });
+  });
+});
+
+describe('with a full storage (review 6472229869, 7)', () => {
+  it('counts an answer until the page closes, asks once, and reports the value not kept', async () => {
+    const { keeper } = memoryKeeper();
+    stops.push(registerKeeper('space:club', keeper));
+    const questions: KeepQuestion[] = [];
+    prompt('device', questions);
+    const stored: Record<string, string> = {};
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => stored[key] ?? null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+      removeItem: (key: string) => void delete stored[key],
+      key: () => null,
+      length: 0,
+    });
+    try {
+      const first = await writeKeptValue('space:club', 'p#/a', 1);
+      const second = await writeKeptValue('space:club', 'p#/a', 2);
+      expect(questions).toHaveLength(1);
+      expect(first.success).toBe(false);
+      expect(second.success).toBe(false);
+      expect(keepChoiceOf('p#/a')?.keep).toBe('device');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('a theme used for all apps (review 6472229869)', () => {
+  it("drops this device's own copy, so later changes from other devices arrive", async () => {
+    const { keeper, values } = memoryKeeper({ explicit: true, shared: true });
+    stops.push(registerKeeper('nostr', keeper));
+    stops.push(registerThemeSettings());
+    prompt('target');
+    await writeKept(DEVICE_KEEPER, 'theme', { roundness: 0 });
+    expect(await readKeptTheme('nostr', 'theme')).toEqual({
+      success: true,
+      data: { roundness: 0 },
+    });
+    await shareKeptTheme('nostr', 'theme', { roundness: 1 });
+    expect(await readKept(DEVICE_KEEPER, 'theme')).toEqual({ success: true, data: undefined });
+    // Changed on another device
+    values.set('x-stufftr-theme', { roundness: 2 });
+    expect(await readKeptTheme('nostr', 'theme')).toEqual({
+      success: true,
+      data: { roundness: 2 },
     });
   });
 });

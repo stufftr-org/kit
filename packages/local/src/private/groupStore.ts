@@ -15,7 +15,7 @@ import {
   generationKeys,
   type SpaceKeyProvider,
 } from './keys';
-import { countsInGeneration } from './oldGenerations';
+import { countsInGeneration, withoutReplacedKept } from './oldGenerations';
 import { unwrapEvent, wrapEvent } from './wrap';
 
 /** One generation's rows: wrappers by their `d` tag */
@@ -106,7 +106,17 @@ export function groupStore(options: GroupStoreOptions): GroupStore {
         : [];
     });
   const events = async (): Promise<Map<string, SignedEvent>> =>
-    newestVersions((await Promise.all((await openAll()).map(eventsIn))).flat());
+    newestVersions(
+      withoutReplacedKept(
+        await Promise.all(
+          (await openAll()).map(async (opened) => ({
+            generation: opened.keys.generation,
+            events: await eventsIn(opened),
+          }))
+        ),
+        provider.ring()
+      )
+    );
 
   const write = async ({ keys, rows }: Opened, event: SignedEvent): Promise<Result<void>> => {
     const wrapper = await wrapEvent(event, keys);

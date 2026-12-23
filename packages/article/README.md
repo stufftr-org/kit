@@ -34,5 +34,5 @@ import '@stufftr/article/web';
 Defines `<str-article>` and makes it the kind view of 30023: a post linking an article (`nostr:naddr1…`) shows it.
 
 - `<str-article address="30023:<pubkey>:<d-tag>">`: loads the newest version and shows it with the article manifest (web's `<str-post-address>`): title, image, summary, the formatted text, topics, the publishing date.
-  `.manifest` (default `ARTICLE_MANIFEST`), `.relays`, `thread` (the article's page: with its comments, reactions and update comments), `editable` (Edit: its author republishes it, anyone else suggests changes).
+  `.manifest` (default `ARTICLE_MANIFEST`), `.relays`, `.manifestRelays` (`false`: the relays its post type names aren't used, passed to `<str-post-address>`; the dashboard component `str-article` takes it too), `thread` (the article's page: with its comments, reactions and update comments), `editable` (Edit: its author republishes it, anyone else suggests changes).
   Parts are forwarded from `<str-post>`.
