@@ -16,6 +16,7 @@ const entry = (id: string, pubkey: string, text: string, deleted = false): Timel
   edited: false,
   deleted,
   reactions: [],
+  replies: 0,
 });
 
 describe('multi-message selection (#549)', () => {

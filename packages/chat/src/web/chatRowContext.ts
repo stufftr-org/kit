@@ -8,13 +8,25 @@ import { actionForMessage, type NavCommand, stepMessage } from '../keyboardNav';
 import { deletion, reaction, reshare } from '../messages';
 import { joinSelectedText, toggleSelected } from '../selection';
 import { hideMessages, togglePinnedMessage } from '../settings';
-import { timeline } from '../timeline';
+import { type TimelineEntry, timeline } from '../timeline';
 import type { Conversation, SecurityLevel } from '../types';
 import { actionDialog, chatRenameDialog, inviteDialog } from './chatDialogs';
 import type { NostrChat } from './chatElement';
-import { showMessage } from './messageList';
 import type { RowContext } from './messageRow';
 import { pinnedBar } from './pinnedBar';
+import { jumpTo, openThread } from './threadView';
+
+/** The messages in view: the channel's, or the open thread's, without those the user deleted */
+function shownEntries(element: NostrChat, chat: Chat, id: string): TimelineEntry[] {
+  const hidden = new Set([
+    ...(element._settings.hiddenMessages ?? []),
+    ...element._pendingDelete.pendingIds(id),
+  ]);
+  const thread = element._threadRoot?.id;
+  return timeline(chat.messages(id), chat.pubkey, thread ? { thread } : {}).filter(
+    (e) => !hidden.has(e.message.id)
+  );
+}
 
 export function buildRowContext(
   element: NostrChat,
@@ -22,13 +34,9 @@ export function buildRowContext(
   conversation: Conversation,
   level: SecurityLevel
 ): RowContext {
-  const hidden = new Set([
-    ...(element._settings.hiddenMessages ?? []),
-    ...element._pendingDelete.pendingIds(conversation.id),
-  ]);
-  const entries = timeline(chat.messages(conversation.id), chat.pubkey).filter(
-    (e) => !hidden.has(e.message.id)
-  );
+  const entries = shownEntries(element, chat, conversation.id);
+  const thread = element._threadRoot?.id;
+  const { threads } = element._transport?.capabilities ?? {};
   return {
     chat,
     conversation,
@@ -40,6 +48,7 @@ export function buildRowContext(
     entries: new Map(entries.map((e) => [e.message.id, e])),
     pinnedIds: new Set(element._settings.pinnedMessages ?? []),
     ...(element._navId ? { focusedId: element._navId } : {}),
+    ...(thread ? { thread } : {}),
     selecting: element._selected !== undefined,
     ...(element._selected ? { selectedIds: element._selected } : {}),
     on: {
@@ -72,7 +81,8 @@ export function buildRowContext(
       act: (action, message) => element._act(action, message),
       show: (label, view) => element._showPanel(label, view),
       report: (result) => element._report(result),
-      jump: (id) => showMessage(element, id),
+      jump: (id) => void jumpTo(element, id),
+      ...(threads && !thread ? { thread: (id: string) => openThread(element, id) } : {}),
     },
   };
 }
@@ -84,10 +94,7 @@ export function handleNavCommand(element: NostrChat, command: NavCommand): void 
     element._navId = undefined;
     return;
   }
-  const hidden = new Set(element._settings.hiddenMessages ?? []);
-  const entries = timeline(chat.messages(open.id), chat.pubkey).filter(
-    (e) => !hidden.has(e.message.id)
-  );
+  const entries = shownEntries(element, chat, open.id);
   if (command === 'up' || command === 'down') {
     element._navId = stepMessage(entries, element._navId, command);
     const id = element._navId;
@@ -227,7 +234,7 @@ export const renderPinnedBar = (
     index: element._pinIndex,
     messages: element._m,
     on: {
-      jump: (id) => showMessage(element, id),
+      jump: (id) => void jumpTo(element, id),
       next: () => {
         element._pinIndex += 1;
       },

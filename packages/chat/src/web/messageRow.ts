@@ -14,6 +14,7 @@ import type { ChatMessage, MessageDraft, Result } from '../types';
 import { type BodyContext, messageBody } from './messageBody';
 import { messageItems } from './messageItems';
 import { avatar, clock } from './parts';
+import { repliesBadge } from './threadView';
 
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
@@ -25,6 +26,8 @@ export interface RowContext extends BodyContext {
   focusedId?: string;
   selecting?: boolean;
   selectedIds?: ReadonlySet<string>;
+  /** The open thread's first message */
+  thread?: string;
   on: {
     react: (message: ChatMessage, emoji: string, image?: string) => void;
     reply: (entry: TimelineEntry) => void;
@@ -44,6 +47,8 @@ export interface RowContext extends BodyContext {
     report: (result: Result<unknown>) => void;
     /** Goes to a message of the conversation */
     jump: (id: string) => void;
+    /** Opens the thread of a message; undefined where there are none, or in one */
+    thread?: (id: string) => void;
   };
 }
 
@@ -78,7 +83,8 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
                   </button>`
               )}
             </div>
-            ${item(m.reply, () => on.reply(entry))}`
+            ${item(m.reply, () => on.reply(entry))}
+            ${on.thread ? item(m.replyInThread, () => on.thread?.(message.id)) : nothing}`
         : nothing
     }
     ${text ? item(m.copy, () => void copyText(text)) : nothing}
@@ -95,7 +101,9 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
 };
 
 const quote = (message: ChatMessage, context: RowContext) => {
-  const to = context.entries.get(repliedTo(message) ?? '');
+  const id = repliedTo(message) ?? '';
+  // In a thread, a reply to its first message says nothing new
+  const to = id === context.thread ? undefined : context.entries.get(id);
   return to
     ? html`<button type="button" class="quote" @click=${() => context.on.jump(to.message.id)}>
         ${nameOf(to.message.pubkey, context.chat.nicknames())}: ${to.deleted ? context.messages.deleted : to.text.slice(0, 120)}
@@ -138,8 +146,10 @@ const status = ({ message, edited }: TimelineEntry, context: RowContext) => {
 `;
 };
 
-const reactions = ({ message, reactions: all }: TimelineEntry, context: RowContext) =>
-  all.length === 0
+const reactions = (entry: TimelineEntry, context: RowContext) => {
+  const { message, reactions: all, replies } = entry;
+  const open = replies > 0 ? context.on.thread : undefined;
+  return all.length === 0 && !open
     ? nothing
     : html`<div class="reactions">
         ${all.map(
@@ -161,7 +171,9 @@ const reactions = ({ message, reactions: all }: TimelineEntry, context: RowConte
               ${pubkeys.length > 1 ? pubkeys.length : nothing}
             </button>`
         )}
+        ${open ? repliesBadge(entry, context.messages.replies(replies), open) : nothing}
       </div>`;
+};
 
 const authorAvatar = (
   pubkey: string,

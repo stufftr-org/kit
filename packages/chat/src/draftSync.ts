@@ -10,7 +10,7 @@ const DRAFT_SAVE_MS = 400;
 
 export interface DraftSync {
   /** Queue a draft save (or save immediately when `now` is true, e.g. on send) */
-  save: (chat: Chat, id: string, text: string, now?: boolean) => void;
+  save: (chat: Chat, id: string, text: string, now?: boolean, thread?: string) => void;
   /** Flush any pending save (when switching chats or disconnecting) */
   flush: () => void;
   /** True while the user has unsaved local typing */
@@ -21,7 +21,7 @@ export interface DraftSync {
 
 export function createDraftSync(delayMs = DRAFT_SAVE_MS): DraftSync {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let pending: { chat: Chat; id: string; text: string } | undefined;
+  let pending: { chat: Chat; id: string; text: string; thread?: string } | undefined;
 
   const commit = (): void => {
     if (timer !== undefined) {
@@ -30,12 +30,17 @@ export function createDraftSync(delayMs = DRAFT_SAVE_MS): DraftSync {
     }
     const next = pending;
     pending = undefined;
-    if (next) void next.chat.configure(next.id, { draft: next.text, draftAt: Date.now() });
+    if (!next) return;
+    const { chat, id, text, thread } = next;
+    void chat.configure(
+      id,
+      thread ? { threads: { [thread]: { draft: text } } } : { draft: text, draftAt: Date.now() }
+    );
   };
 
   return {
-    save: (chat, id, text, now = false) => {
-      pending = { chat, id, text };
+    save: (chat, id, text, now = false, thread) => {
+      pending = { chat, id, text, ...(thread ? { thread } : {}) };
       if (now) {
         commit();
         return;
@@ -69,6 +74,8 @@ export const shouldApplySyncedDraft = (
 export interface DraftHost {
   _chat?: Chat;
   _open?: { id: string };
+  /** A thread is open: its draft isn't the chat's */
+  _threadRoot?: unknown;
   _settings: ChatSettings;
   _editing?: unknown;
   _text: string;
@@ -83,6 +90,7 @@ export function refreshOpenSettings(host: DraftHost): void {
     if (host._open?.id !== open.id) return;
     const prev = host._settings;
     host._settings = next;
+    if (host._threadRoot) return;
     if (shouldApplySyncedDraft(prev, next, !!host._editing, host._draftSync.isDirty())) {
       host._text = next.draft ?? '';
     }

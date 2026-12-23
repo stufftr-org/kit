@@ -9,7 +9,7 @@ import { strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
-import type { ChatListener, ConversationSummary } from '../chat';
+import type { ChatListener } from '../chat';
 import {
   type ChatFilter,
   matchesFilter,
@@ -20,6 +20,7 @@ import {
 import { type OpenedConversation, openConversation } from '../openConversation';
 import { chatPeople, conversationName, conversationPicture, previewText } from '../people';
 import { isMuted } from '../settings';
+import type { ConversationSummary } from '../summary';
 import type { Conversation, DeviceState, Result, TransportId } from '../types';
 import { ChatElement } from './chatBase';
 import { securityChoice, transportName } from './chatHeader';

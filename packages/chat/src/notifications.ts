@@ -8,6 +8,8 @@ import type { Chat } from './chat';
 import { isShownMessage } from './messages';
 import { now } from './rumor';
 import { isMuted } from './settings';
+import { joinedThreads } from './threads';
+import { threadOf } from './threadTags';
 import type { ChatMessage, Conversation } from './types';
 
 export interface ChatNotification {
@@ -29,8 +31,8 @@ export interface PushDriver {
 const FRESH_SECONDS = 120;
 
 /**
- * Calls `notify` for each new message to any of the accounts, except one's own, muted chats'
- * and those `isShown` says the user is looking at
+ * Calls `notify` for each new message to any of the accounts, except one's own, muted chats',
+ * those in threads the user isn't in, and those `isShown` says the user is looking at
  */
 export function notifyMessages(
   chats: readonly Chat[],
@@ -42,7 +44,14 @@ export function notifyMessages(
       if (!message || message.pubkey === chat.pubkey || !isShownMessage(message.kind)) return;
       if (message.created_at < now() - FRESH_SECONDS) return;
       const conversation = chat.conversation(message.conversation);
-      if (!conversation || isMuted(await chat.settings(conversation.id))) return;
+      if (!conversation) return;
+      const settings = await chat.settings(conversation.id);
+      if (isMuted(settings)) return;
+      const thread = threadOf(message);
+      if (thread) {
+        const joined = joinedThreads(chat.messages(conversation.id), chat.pubkey, settings.threads);
+        if (!joined.some(({ root }) => root.message.id === thread)) return;
+      }
       const notification = { pubkey: chat.pubkey, conversation, message };
       if (!isShown(notification)) notify(notification);
     })

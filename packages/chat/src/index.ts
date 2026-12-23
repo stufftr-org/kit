@@ -11,9 +11,7 @@ export {
   type Chat,
   type ChatListener,
   type ChatOptions,
-  type ConversationSummary,
   createChat,
-  sortSummaries,
 } from './chat';
 export {
   type ChatField,
@@ -131,14 +129,19 @@ export {
   nicknames,
   setDefaultTransport,
   setNickname,
+  type ThreadSettings,
   togglePinnedMessage,
   updateChatSettings,
 } from './settings';
 export { type ChatStore, memoryChatStore } from './store';
+export { type ConversationSummary, sortSummaries } from './summary';
+export { type JoinedThread, joinedThreads, threadReply } from './threads';
+export { THREAD_KIND, threadOf } from './threadTags';
 export {
   byDay,
   type ReactionCount,
   type TimelineEntry,
+  type TimelineOptions,
   searchTimeline,
   timeline,
 } from './timeline';

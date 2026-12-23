@@ -1,0 +1,106 @@
+/**
+ * A thread in <str-chat>: its first message and the replies, in the same view, with a bar to go
+ * back to the channel and to join or leave it
+ */
+
+import '@stufftr/ui/web/menu-button';
+import { html } from 'lit';
+import type { Chat } from '../chat';
+import { conversationName } from '../people';
+import { now } from '../rumor';
+import { isJoined } from '../threads';
+import { threadOf } from '../threadTags';
+import type { TimelineEntry } from '../timeline';
+import type { ChatMessage, Conversation } from '../types';
+import type { NostrChat } from './chatElement';
+import { showMessage } from './messageList';
+
+/** The open thread's first message; none while it isn't on this device: the channel shows then */
+export const threadRoot = (element: NostrChat): ChatMessage | undefined => {
+  const { thread, _chat: chat, _open: open, _transport: transport } = element;
+  if (!thread || !chat || !open || !transport?.capabilities.threads) return undefined;
+  return chat.messages(open.id).find((m) => m.id === thread && !threadOf(m));
+};
+
+/** Opens a thread, or goes back to the channel (undefined; '' in the event, which has no undefined) */
+export function openThread(element: NostrChat, thread: string | undefined): void {
+  if (thread === element.thread) return;
+  element.thread = thread;
+  element.dispatchEvent(new CustomEvent('chat-thread', { detail: thread ?? '' }));
+}
+
+/** Goes to a message, into its thread or out of the open one when it isn't shown here */
+export async function jumpTo(element: NostrChat, id: string): Promise<void> {
+  const { _chat: chat, _open: open } = element;
+  const message = chat?.messages(open?.id ?? '').find((m) => m.id === id);
+  const thread = message && threadOf(message);
+  // The first message shows in both: the reader stays where they are
+  if (message && id !== element.thread) openThread(element, thread);
+  await element.updateComplete;
+  showMessage(element, id);
+}
+
+/** What is typed here: the thread's own draft, or the chat's */
+export const draftHere = (element: NostrChat): string => {
+  const { _settings: settings, _threadRoot: root } = element;
+  return (root ? settings.threads?.[root.id]?.draft : settings.draft) ?? '';
+};
+
+export const threadBar = (
+  element: NostrChat,
+  chat: Chat,
+  conversation: Conversation,
+  root: ChatMessage
+) => {
+  const { _m: m, _settings: settings } = element;
+  const replies = chat.messages(conversation.id).filter((e) => threadOf(e) === root.id);
+  const joined = isJoined(root, replies, chat.pubkey, settings.threads?.[root.id]);
+  const name = conversationName(conversation, chat.pubkey, m.you, {
+    title: settings.title,
+    nicknames: chat.nicknames(),
+  });
+  return html`<div class="header" part="header">
+    <button
+      type="button"
+      class="str-icon-button"
+      part="button"
+      aria-label=${m.backToChannel}
+      title=${m.backToChannel}
+      @click=${() => openThread(element, undefined)}
+    >
+      ←
+    </button>
+    <div class="names">
+      <div class="name" part="title">${m.thread}</div>
+      <div class="about">${name}</div>
+    </div>
+    <str-menu-button label=${m.threadMenu}>
+      <button
+        type="button"
+        class="str-menu-item"
+        role="menuitem"
+        @click=${() =>
+          void element._configure({ threads: { [root.id]: { joined: !joined, at: now() } } })}
+      >
+        ${joined ? m.leaveThread : m.joinThread}
+      </button>
+    </str-menu-button>
+  </div>`;
+};
+
+/** 💬 with how many replies the message's thread has; it opens the thread */
+export const repliesBadge = (
+  { message, replies }: TimelineEntry,
+  label: string,
+  open: (id: string) => void
+) =>
+  html`<button
+    type="button"
+    class="str-chip replies"
+    part="chip"
+    aria-label=${label}
+    title=${label}
+    @click=${() => open(message.id)}
+  >
+    💬 ${replies}
+  </button>`;

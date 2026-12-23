@@ -58,6 +58,13 @@ export interface ChatMessages {
   messageMenu: string;
   react: (emoji: string) => string;
   reply: string;
+  replyInThread: string;
+  thread: string;
+  threadMenu: string;
+  joinThread: string;
+  leaveThread: string;
+  backToChannel: string;
+  replies: (count: number) => string;
   edit: string;
   delete: string;
   deleteForMe: string;
@@ -280,6 +287,13 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   messageMenu: 'Message options',
   react: (emoji) => `React with ${emoji}`,
   reply: 'Reply',
+  replyInThread: 'Reply in thread',
+  thread: 'Thread',
+  threadMenu: 'Thread options',
+  joinThread: 'Join thread',
+  leaveThread: 'Leave thread',
+  backToChannel: 'Back to the channel',
+  replies: (count) => `${count} ${count === 1 ? 'reply' : 'replies'} in the thread`,
   edit: 'Edit',
   delete: 'Delete',
   deleteForMe: 'Delete for me',

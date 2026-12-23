@@ -42,7 +42,7 @@ export async function sendFromInput(
   if (!chat || !id) return;
   if (shouldWait()) {
     // Offline or waiting for wifi: the files go later, each on its own, the text now
-    for (const file of files) await sendFileLater(chat, id, file);
+    for (const file of files) await sendFileLater(chat, id, file, element._threadRoot?.id);
     if (draft) await element._send(draft);
     return;
   }

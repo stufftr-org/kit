@@ -102,6 +102,8 @@ export interface TransportCapabilities {
    * each message's expiry (`message`, NIP-40); none: not at all
    */
   disappearing?: 'chat' | 'message';
+  /** Replies can be in a thread under their message (NIP-22, kind 1111) */
+  threads?: boolean;
 }
 
 /** What a connected transport tells the chat */

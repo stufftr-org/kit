@@ -64,6 +64,16 @@ With `chatSyncPart()` they all sync between the user's devices; settings kept on
 **Keyboard.** `stepMessage(entries, id, 'up' | 'down')` moves a highlight through the messages (`navigableEntries`); `actionForMessage(entry, context)` says whether Enter edits the message or replies.
 `toggleSelected` and `joinSelectedText` keep a selection of messages and their text, for copying.
 
+### Threads
+
+Where the transport has them (`capabilities.threads`), a message can have a thread: replies under it that don't show in the channel (NIP-22, kind 1111).
+A plain "Reply" quotes, as in every chat; "Reply in thread" opens the thread in the same view, and 💬 at a message shows how many replies its thread has.
+
+The user is in the threads they started, wrote in, or joined with the thread's menu (`joinedThreads`, and `threads` of `chat.list()`).
+Each keeps its own read marker and draft, and only these notify.
+After leaving one, only writing in it again joins again.
+Joining and leaving is kept with the chat's settings and tells nobody.
+
 ## Typed messages, actions and views
 
 Messages can carry data other code reads.
@@ -172,7 +182,7 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
 
 ## `/browser`
 
-- `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`), so a reload or a link opens it, and Back goes to the list.
+- `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`, with `&thread=<id>` in a thread), so a reload or a link opens it, and Back goes to the list.
 - `forwardMessage(chat, message, to)`: sends it to another chat as the user's own, files included.
   `forwardMessages(chat, items, to, sent?)` forwards several in order; when one fails it stops and says which went (`sent`), so trying again with them sends only the rest.
   `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.
@@ -213,7 +223,7 @@ Without sync they stay on the device, for the next sign-in.
   Its New chat picks people with `<str-people-search>` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
   "Note to self" starts a chat only the user reads.
 - `<str-chat>`: one chat.
-  Fires `chat-open` and `chat-left`.
+  Fires `chat-open`, `chat-left` and `chat-thread` (the id of the thread's first message, or empty for the channel).
   Public ones can be read without signing in.
 - `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them and mute.
   Fires `chat-open-id` with a chat's id.
@@ -222,6 +232,7 @@ Without sync they stay on the device, for the next sign-in.
 | Attribute | On | Values |
 | --- | --- | --- |
 | `conversation` | chat, panel | The open conversation's id |
+| `thread` | chat, panel | The open [thread](#threads): its first message's id |
 | `members` | chat | npubs or hex keys, separated by commas |
 | `transport`, `target`, `relays` | chat | A channel or group to open |
 | `mode` | chat, panel | `read-write` (default), `read`, `write` |
