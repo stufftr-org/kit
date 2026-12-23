@@ -100,8 +100,8 @@ export interface Chat {
   invite: (id: string, pubkey: string) => Promise<Result<void>>;
   leave: (id: string) => Promise<Result<void>>;
   /**
-   * Deletes a chat the user was removed from (`closed`) from this device, with the other channels
-   * of its community that are closed
+   * Deletes a `closed` chat from this device: a deleted channel alone; when the user was removed
+   * from its community, with the other channels that are closed
    */
   deleteClosed: (id: string) => Promise<void>;
   /** How the chat's messages disappear, and whether the user may change it */
@@ -189,7 +189,10 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     return conversation && session && transport ? { conversation, session, transport } : undefined;
   };
   const NOT_FOUND = 'This chat is not open';
-  const CLOSED = "You're no longer in this chat";
+  const CLOSED = {
+    removed: "You're no longer in this chat",
+    deleted: 'This channel was deleted',
+  };
 
   type Open = NonNullable<ReturnType<typeof of>>;
   const attempt = async <T>(id: string, run: (at: Open) => Promise<T>): Promise<Result<T>> => {
@@ -204,7 +207,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     open: (id) => {
       const at = of(id);
       if (!at) return fail(NOT_FOUND);
-      return at.conversation.closed ? fail(CLOSED) : ok(at);
+      const { closed } = at.conversation;
+      return closed ? fail(CLOSED[closed]) : ok(at);
     },
     add: addMessage,
     remove: ({ conversation, id }) => {
@@ -402,7 +406,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
       return left;
     },
     deleteClosed: async (id) => {
-      const key = communityKey(conversations.get(id) ?? { transport: '' });
+      const closed = conversations.get(id);
+      const key = closed?.closed === 'removed' && communityKey(closed);
       const gone = [...conversations.values()].filter(
         (c) => c.closed && (c.id === id || (key && communityKey(c) === key))
       );

@@ -143,4 +143,14 @@ describe('in <str-chat>', () => {
     element._asking?.run();
     await expect.poll(async () => (await chat.list()).length).toBe(0);
   });
+
+  it('a deleted channel says so, and its deletion asks for this channel only', async () => {
+    const { element, root, tell, channels, click } = await open();
+    tell().onConversation({ ...channels.general, closed: 'deleted' });
+    await element.updateComplete;
+    expect(root.textContent).toContain('This channel was deleted');
+    expect(root.querySelector('str-chat-input')).toBeNull();
+    await click('.header .str-menu-item', 'Delete from this device');
+    expect(element._asking?.message).toContain('this channel');
+  });
 });

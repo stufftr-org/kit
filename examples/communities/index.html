@@ -15,8 +15,9 @@
 </head>
 <body class="str-app">
   <header>
-    <p class="str-hint">A pretend community: its messages stay on this page. Channels, threads and an invite link as a chat transport brings them.</p>
+    <p class="str-hint">A pretend community: its messages stay on this page. Channels, threads, an invite link, and what moderators decide, as a chat transport brings them.</p>
     <button id="invite" type="button" class="str-button str-tonal str-small">Open an invite link</button>
+    <button id="removed" type="button" class="str-button str-text str-small">Remove me from the town</button>
     <button id="dark" type="button" class="str-button str-text str-small">Light / dark</button>
   </header>
   <str-chat-panel create="none"></str-chat-panel>
@@ -26,7 +27,7 @@
   <script type="module">
     import { INVITE, townChat } from './town.js';
 
-    const chat = await townChat();
+    const { chat, setRemoved } = await townChat();
     document.querySelector('str-chat-panel').chat = chat;
     const dialog = document.getElementById('invited');
     const invited = dialog.querySelector('str-chat');
@@ -35,6 +36,13 @@
       // Shows where the link leads; only its Join button joins
       invited.target = INVITE;
       dialog.open = true;
+    };
+    const removing = document.getElementById('removed');
+    let removed = false;
+    removing.onclick = () => {
+      removed = !removed;
+      setRemoved(removed);
+      removing.textContent = removed ? 'Let me back into the town' : 'Remove me from the town';
     };
     document.getElementById('dark').onclick = () => document.documentElement.classList.toggle('dark');
   </script>

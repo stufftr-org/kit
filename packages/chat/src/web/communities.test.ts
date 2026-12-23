@@ -66,6 +66,28 @@ describe('communities in <str-chat-list>', () => {
     expect(again.items[0]?.folded).toBe(true);
   });
 
+  it('go at once, also when an older load of the list ends last', async () => {
+    const t = await town();
+    const list = show<NostrChatList>('str-chat-list', t);
+    await treeOf(list);
+    const { settings } = t.chat;
+    const waiting: Array<() => void> = [];
+    // The next load is held up while it reads the settings
+    t.chat.settings = async (id) => {
+      const kept = await settings(id);
+      await new Promise<void>((resolve) => waiting.push(resolve));
+      return kept;
+    };
+    void list._load();
+    await expect.poll(() => waiting.length).toBeGreaterThan(0);
+    t.chat.settings = settings;
+    for (const { id } of Object.values(t.channels)) t.tell().onLeft(id);
+    await expect.poll(() => list._list).toEqual([]);
+    for (const go of waiting) go();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(list._list).toEqual([]);
+  });
+
   it('open channels and threads in the panel', async () => {
     const t = await town();
     const root = t.says(me, 'Lunch?');

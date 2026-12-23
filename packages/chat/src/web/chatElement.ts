@@ -471,7 +471,7 @@ export class NostrChat extends ChatElement {
           : this.mode === 'read'
             ? nothing
             : conversation.closed
-              ? closedNote(m)
+              ? closedNote(conversation.closed, m)
               : chatInputView(this, conversation, level)
       }
       ${renderChatDialogs(this)}${deleteUndoSnackbar(this)}
