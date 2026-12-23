@@ -1,0 +1,46 @@
+{
+  "name": "@stufftr/chat-concord",
+  "version": "0.1.0",
+  "description": "Concord communities as a transport for @stufftr/chat: channels of end-to-end encrypted communities. Experimental",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir src",
+    "test:watch": "vitest --dir src",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "nostr",
+    "chat",
+    "concord",
+    "community",
+    "end-to-end-encryption"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@applesauce/concord": "npm:@jsr/applesauce__concord@0.4.0",
+    "@stufftr/chat": "workspace:*",
+    "@stufftr/core": "workspace:*",
+    "@stufftr/local": "workspace:*",
+    "@stufftr/signer": "workspace:*"
+  },
+  "devDependencies": {
+    "nostr-tools": "^2.26.0",
+    "typescript": "^7.0.2"
+  }
+}

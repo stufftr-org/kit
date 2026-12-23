@@ -113,7 +113,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 - `@stufftr/local`: events on the device beside the relays: the outbox, posts published later (drafts, timed posts, upload later), private spaces, and keeping values (the keepers and their consent).
   Its main entry depends only on `signer` and `core` (no dependencies), so it could move out of the repo; its `/web` elements build on `@stufftr/ui`, which never depends on it.
   The other packages use it through its small API.
-- `@stufftr/chat`: chats of one account over transports (NIP-17, 28, 29; `chat-marmot` adds Marmot's MLS groups, so apps without it don't load that code).
+- `@stufftr/chat`: chats of one account over transports (NIP-17, 28, 29; `chat-marmot` adds Marmot's MLS groups and `chat-concord` Concord's communities, so apps without them don't load that code).
   A domain: it uses `web`'s field plugins in messages; `web` never depends on it.
 - `@stufftr/nsite`: deploys files as a site on Nostr (NIP-5A); knows nothing of what they are.
 - `@stufftr/embed`: components as snippets and pages.
