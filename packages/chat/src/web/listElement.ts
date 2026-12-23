@@ -75,6 +75,7 @@ export class NostrChatList extends ChatElement {
   @state() _devices?: DeviceState;
   @state() _deviceError = '';
   _title = '';
+  _loads = 0;
   /** Chats shown with their transport: the same people have another one */
   _named = new Set<string>();
 
@@ -87,6 +88,8 @@ export class NostrChatList extends ChatElement {
 
   async _load(): Promise<void> {
     const chat = this._chat;
+    this._loads += 1;
+    const load = this._loads;
     const summaries = (await chat?.list()) ?? [];
     if (!chat || chat !== this._chat) return;
     const foldable = summaries.flatMap(({ conversation: c }) => {
@@ -96,6 +99,8 @@ export class NostrChatList extends ChatElement {
     const folded = await Promise.all(
       [...new Set(foldable)].map(async (id) => ((await chat.settings(id)).folded ? [id] : []))
     );
+    // Something changed meanwhile: a later load has it, and may be done already
+    if (load !== this._loads || chat !== this._chat) return;
     this._folded = new Set(folded.flat());
     this._list = summaries;
     this._default = (await chat?.defaultTransport()) ?? 'auto';

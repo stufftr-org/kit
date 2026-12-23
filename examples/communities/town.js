@@ -1,13 +1,15 @@
 /**
  * A pretend transport: a community with two channels and threads, all on this page: its messages
- * go to no relay (the chat only looks up its people's profiles, as always). It shows what a transport gives the chat for communities, threads and invite links;
+ * go to no relay (the chat only looks up its people's profiles, as always). It shows what a
+ * transport gives the chat for communities, threads, invite links, and what others decide;
  * a real one (e.g. Concord) does the same with relays.
  */
 
 import { createChat, makeRumor, threadReply } from '../../stufftr-chat.js';
 
 const person = (digit) => digit.repeat(64);
-export const [ME, ANN, BEN] = ['a', 'b', 'c'].map(person);
+export const [ME, ANN, BEN, CLEO, DAN] = ['a', 'b', 'c', 'd', 'e'].map(person);
+const PICTURE = new URL('../dashboard-demo/photo.png', import.meta.url).href;
 export const INVITE = 'https://town.example/invite/village#the-secret';
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -26,7 +28,8 @@ const square = channel('village', 'Village', 'square');
 function townTransport() {
   let at = now() - 3600;
   let joined = false;
-  const session = ({ onMessage, onConversation }) => {
+  let events;
+  const session = ({ onMessage, onConversation, onHidden }) => {
     const add = (conversation, pubkey, { kind = 9, content, tags = [] }, time) => {
       at += 60;
       const rumor = makeRumor({ kind, content, tags, created_at: time ?? at }, pubkey);
@@ -48,6 +51,14 @@ function townTransport() {
         ['k', '9'],
       ],
     });
+    // On the device, but someone else took them away: collapsed, until "Show"
+    const advert = add(general, CLEO, {
+      content: 'Cheap umbrellas!',
+      tags: [['imeta', `url ${PICTURE}`, 'm image/png']],
+    });
+    onHidden(general.id, 'moderator', ({ id }) => id === advert.id);
+    add(general, DAN, { content: 'You are all wrong about lunch' });
+    onHidden(general.id, 'banned', ({ pubkey }) => pubkey === DAN);
     const lost = add(general, ANN, { content: 'Has anyone seen a green umbrella?' });
     add(general, BEN, threadReply(lost, { content: 'There is one at the library' }));
     add(music, BEN, { content: 'Rehearsal on Friday, bring your instruments' });
@@ -76,28 +87,45 @@ function townTransport() {
         }
         return { success: true, data: undefined };
       },
-      files: { attachments: () => [] },
+      files: {
+        attachments: ({ tags }) =>
+          tags.some(([name]) => name === 'imeta') ? [{ url: PICTURE, type: 'image/png' }] : [],
+        open: async (_conversation, _message, data) => data,
+      },
       stop: () => {},
     };
   };
-  return {
+  /** A moderator removes the user from the town, or lets them back in */
+  const setRemoved = (removed) => {
+    for (const c of [general, music]) {
+      events.onConversation({ ...c, closed: removed ? 'removed' : undefined });
+    }
+  };
+  const transport = {
     id: 'town',
     level: 'basic',
     capabilities: { create: [], invite: false, files: false, reactions: true, threads: true },
     textKind: 9,
     tagsFor: () => [],
     opens: (target) => target.startsWith('https://town.example/invite/'),
-    connect: async (context) => session(context),
+    connect: async (context) => {
+      events = context;
+      return session(context);
+    },
   };
+  return { transport, setRemoved };
 }
 
 export async function townChat() {
+  const { transport, setRemoved } = townTransport();
   const chat = await createChat({
     signer: { getPublicKey: async () => ME },
-    transports: [townTransport()],
+    transports: [transport],
   });
   // Pretend people have no profiles
   await chat.setNickname(ANN, 'Ann');
   await chat.setNickname(BEN, 'Ben');
-  return chat;
+  await chat.setNickname(CLEO, 'Cleo');
+  await chat.setNickname(DAN, 'Dan');
+  return { chat, setRemoved };
 }
