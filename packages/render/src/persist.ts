@@ -161,12 +161,13 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
   /** The write running per key: the next waits for it, so the newest value is written last */
   const writing = new Map<string, Promise<void>>();
   const writeOne = (entry: KeptEntry, pointer: string, quiet: boolean, given?: unknown[]): void => {
+    // The value as it stands now, not when the write was asked for (#705); leaving a place,
+    // the value it had there
+    const valueNow = (): unknown => (given ? given[0] : runtime.store.get(pointer));
+    const writeOptions = quiet ? { quiet } : undefined;
     const run = async (): Promise<void> => {
-      // The value as it stands now, not when the write was asked for (#705); leaving a place,
-      // the value it had there
-      const value = given ? given[0] : runtime.store.get(pointer);
       const result = await keeping
-        .write(entry.target, entry.key, value, entry.label, quiet ? { quiet } : undefined)
+        .write(entry.target, entry.key, valueNow(), entry.label, writeOptions)
         .then(
           (written) => written as { success?: boolean; error?: unknown } | undefined,
           (error: unknown) => ({ success: false, error })
