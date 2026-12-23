@@ -414,4 +414,27 @@ describe('watchKeptValue (#691, 7973313764)', () => {
       watchKeptValue(communityTarget('none'), 'p#/genre', () => undefined)()
     ).not.toThrow();
   });
+
+  it('follows a changed choice: watched once shared, not while on this device (review 6471440531)', async () => {
+    const { keeper: memory } = memoryKeeper();
+    const watched: string[] = [];
+    const keeper: Keeper = {
+      ...memory,
+      watch: (key) => {
+        watched.push(key);
+        return () => watched.push(`stop ${key}`);
+      },
+    };
+    stops.push(registerKeeper(communityTarget('w'), keeper));
+    prompt('device');
+    await writeKeptValue(communityTarget('w'), 'p#/mood', 'calm');
+    const stop = watchKeptValue(communityTarget('w'), 'p#/mood', () => undefined);
+    expect(watched).toEqual([]);
+    expect((await setKeepChoice('p#/mood', 'target')).success).toBe(true);
+    expect(watched).toEqual(['p#/mood']);
+    expect((await setKeepChoice('p#/mood', 'device')).success).toBe(true);
+    expect(watched).toEqual(['p#/mood', 'stop p#/mood']);
+    stop();
+    expect(watched).toHaveLength(2);
+  });
 });

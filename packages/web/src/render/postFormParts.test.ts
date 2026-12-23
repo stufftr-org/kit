@@ -217,10 +217,18 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     };
     expect(await paste(event)).toBe('');
     expect(postValuesOf(drawingRender(post))).toEqual({ text: 'great little craft beer pub' });
+    // Read once: the text shows the values it gave, not the event (review 6471350205)
+    await post.updateComplete;
+    expect(JSON.parse(area.value)).toEqual({ text: 'great little craft beer pub' });
     expect(await paste({ ...event, kind: 7 })).toContain('kind 7');
     expect(postValuesOf(drawingRender(post))).toEqual({ text: 'great little craft beer pub' });
     expect(await paste({ text: 'Hi', tags: [['t', 'x']] })).toContain('left out: tags');
     expect(postValuesOf(drawingRender(post))).toEqual({ text: 'Hi' });
+    // Keys left out are a note: the values' own errors still show (review 6471350205)
+    const runtime = drawingRender(post)?.runtime as { validateAll?: unknown } | undefined;
+    if (runtime) runtime.validateAll = () => ({ errors: { '/post/text': ['Too short'] } });
+    expect(await paste({ text: 'H', tags: [] })).toContain('left out: tags');
+    expect(post.shadowRoot?.querySelector('.post-json')?.textContent).toContain('text: Too short');
     el.remove();
     unregister();
   });

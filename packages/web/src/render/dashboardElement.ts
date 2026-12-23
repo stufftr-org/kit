@@ -124,7 +124,12 @@ export class StrDashboard extends StrElement {
 
   override willUpdate(changed: PropertyValues): void {
     if (changed.has('host')) this._host = pageHost(this.host);
-    if (changed.has('manifest') || changed.has('src')) void this._load();
+    // Relays given after `src`, or others: loaded again from them (review 6471440531); the
+    // same relays in a new list load nothing
+    const relaysChanged =
+      changed.has('relays') &&
+      JSON.stringify(this.relays) !== JSON.stringify(changed.get('relays'));
+    if (changed.has('manifest') || changed.has('src') || relaysChanged) void this._load();
     if (changed.has('_loaded') || changed.has('persist')) this._keeping();
   }
 

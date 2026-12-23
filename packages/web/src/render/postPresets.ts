@@ -19,6 +19,7 @@ import {
 import { fieldValues, formPropsAsFar, type PropsForm, propsForm } from '@stufftr/render/propsForm';
 import { type ComposerOutboxDefaults, composerDefaults } from '../composerDefaults';
 import { StrPostForm } from './postElement';
+import { PRESET_REF } from './postManifest';
 
 /** The loader (json-render and Zod) loads when a preset is applied, not with the page */
 const byAddress = () => import('@stufftr/render/byAddress');
@@ -178,6 +179,9 @@ export const postOptionsToForm = (
 /** The post's own values of the options presets set, before the first preset (to go back) */
 const originals = new WeakMap<StrPostForm, Map<string, unknown>>();
 
+/** The last `applyPreset` per post */
+const applying = new WeakMap<StrPostForm, number>();
+
 /** Sets the options a preset gives; the others back to the post's own */
 const setOptions = (post: StrPostForm, options: Record<string, unknown>) => {
   const before = originals.get(post) ?? new Map<string, unknown>();
@@ -208,7 +212,7 @@ async function presetPostType(
 export async function presetPost(
   manifest: PresetManifest | undefined
 ): Promise<NostrPostManifest | undefined> {
-  const ref = await presetPostType(manifest, 'stufftr-preset-edited');
+  const ref = await presetPostType(manifest, `${PRESET_REF}edited`);
   return ref ? (await (await byAddress()).loadManifestAt(ref)).post : undefined;
 }
 
@@ -222,15 +226,23 @@ export async function applyPreset(
   preset: PostPreset | undefined,
   shared: SharedContent = {}
 ): Promise<void> {
+  // The preset applied last wins: an earlier one still loading is dropped (review 6471440531)
+  const run = (applying.get(post) ?? 0) + 1;
+  applying.set(post, run);
   setOptions(post, preset?.composer ?? {});
-  const postType = await presetPostType(preset?.manifest, `stufftr-preset-${preset?.id}`);
+  const postType = await presetPostType(preset?.manifest, `${PRESET_REF}${preset?.id}`);
   const loaded = postType ? await (await byAddress()).loadManifestAt(postType) : undefined;
+  if (applying.get(post) !== run) return;
   // What was shared doesn't go into the fields the preset fixes
   const fixed = new Set(post.readonlyFields ?? []);
   const fromShare = Object.entries(sharedFormData(loaded?.post, shared)).filter(
     ([id]) => !fixed.has(id)
   );
-  const values = presetFormData(preset, Object.fromEntries(fromShare));
+  // No preset and nothing shared: no values of the app's, so an event it edits shows
+  const values =
+    preset || fromShare.length > 0
+      ? presetFormData(preset, Object.fromEntries(fromShare))
+      : undefined;
   post.postType = postType;
   post.values = values;
   post.restart(values);

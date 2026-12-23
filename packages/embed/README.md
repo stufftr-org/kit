@@ -32,8 +32,10 @@ Importing `@stufftr/embed/web` at app start adds "Embed / Share" to posts' "⋯"
 bundle does it by itself); `no-embed` on the
 component, or on anything around it, leaves it out.
 
-- `loadEmbed()`: loads `<str-post-embed>`, to place it yourself. `.event` starts from an event,
-  `component` from a component, `.initial` gives starting attributes, `preview` shows it live. The
-  form comes from the attributes each component declares; others can be typed as text.
+- `loadEmbed()`: loads `<str-post-embed>`, to place it yourself. `.event` starts from an event
+  (its component is used while it is set; `component` itself isn't changed), `component` from a
+  component, `.initial` gives starting attributes, `preview` shows it live. The form comes from the
+  attributes each component declares; others can be typed as text. A deployment's result shows
+  until the form changes.
 - `messages` overrides `DEFAULT_EMBED_MESSAGES`. Parts: `container`, `content`, `input`, `label`,
   `button`, `primary`, `hint`, `error`.

@@ -206,6 +206,7 @@ export class StrPostForm extends StrElement {
   @state() _asJson = false;
   _jsonText?: string;
   _jsonProblem?: string;
+  _jsonApplied?: boolean;
   _pageLoads = 0;
 
   get _m(): PostMessages {
