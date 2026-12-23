@@ -11,6 +11,7 @@
 
 import type { Envelope } from '@stufftr/manifest/envelope';
 import type { ManifestIssue } from '@stufftr/manifest/loader';
+import type { SignedEvent } from '@stufftr/web';
 import type { StrPost } from '@stufftr/web/post';
 import { useEffect, useRef } from 'react';
 import { EXAMPLES } from '../lib/examples';
@@ -18,6 +19,12 @@ import { EXAMPLES } from '../lib/examples';
 export interface ManifestComposerProps {
   /** Where it starts: set again to open another manifest */
   manifest: Envelope;
+  /**
+   * The published event it was opened from: the editor then follows its author, as `StrPost` does
+   * for any manifest event (`bindManifestEvent`): the user's own updates it, someone else's is
+   * extended (#691)
+   */
+  event?: SignedEvent;
   /** After each change: the manifest as written and its issues */
   onChange: (manifest: Envelope | undefined, issues: readonly ManifestIssue[]) => void;
   /** The published manifest event */
@@ -39,14 +46,30 @@ async function loadParts(): Promise<void> {
   for (const example of Object.values(EXAMPLES)) registerManifestAt(example.id, example);
 }
 
-export function ManifestComposer({ manifest, onChange, onPublished }: ManifestComposerProps) {
+/** Opens the manifest in the editor: by its event when it has one, else as written */
+export async function openIn(post: StrPost, manifest: Envelope, event: SignedEvent | undefined) {
+  if (event) {
+    post.event = event;
+    return;
+  }
+  post.event = undefined;
+  const { editManifest } = await import('@stufftr/web/manifest-editor');
+  await editManifest(post, manifest);
+}
+
+export function ManifestComposer({
+  manifest,
+  event,
+  onChange,
+  onPublished,
+}: ManifestComposerProps) {
   const host = useRef<HTMLDivElement>(null);
   const element = useRef<StrPost | null>(null);
   const handlers = useRef({ onChange, onPublished });
   handlers.current = { onChange, onPublished };
   // The manifest when the element is ready; later ones are set by the second effect
-  const latest = useRef(manifest);
-  latest.current = manifest;
+  const latest = useRef({ manifest, event });
+  latest.current = { manifest, event };
   const checks = useRef(0);
 
   useEffect(() => {
@@ -77,8 +100,7 @@ export function ManifestComposer({ manifest, onChange, onPublished }: ManifestCo
       post.addEventListener('str-post-published', published);
       host.current.replaceChildren(post);
       element.current = post;
-      const { editManifest } = await import('@stufftr/web/manifest-editor');
-      await editManifest(post, latest.current);
+      await openIn(post, latest.current.manifest, latest.current.event);
     });
     return () => {
       stopped = true;
@@ -90,9 +112,8 @@ export function ManifestComposer({ manifest, onChange, onPublished }: ManifestCo
 
   useEffect(() => {
     const post = element.current;
-    if (post)
-      void import('@stufftr/web/manifest-editor').then((m) => m.editManifest(post, manifest));
-  }, [manifest]);
+    if (post) void openIn(post, manifest, event);
+  }, [manifest, event]);
 
   return <div ref={host} className="manifest-composer" data-testid="manifest-composer" />;
 }

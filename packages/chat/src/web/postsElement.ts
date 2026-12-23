@@ -109,16 +109,21 @@ export class StrChatPosts extends StrElement {
     post?.restart?.();
   };
 
+  /** A chat between two people: its own texts (#691) */
+  get _two(): boolean {
+    return this.chat?.conversation(this.conversation)?.members.length === 2;
+  }
+
   override render() {
-    const { messages: m, _status: status } = this;
-    if (status === 'opening') return html`<p role="status">${m.postsOpening}</p>`;
+    const { messages: m, _status: status, _two: two } = this;
+    if (status === 'opening')
+      return html`<p role="status">${two ? m.postsOpeningTwo : m.postsOpening}</p>`;
     if (status === 'notOpen') {
-      return html`<div class="str-message str-error" part="error" role="alert">${m.postsNotOpen}</div>
+      return html`<div class="str-message str-error" part="error" role="alert">${two ? m.postsNotOpenTwo : m.postsNotOpen}</div>
         <button type="button" class="str-button str-outlined" part="button" @click=${() => void this._open()}>
           ${m.retry}
         </button>`;
     }
-    const two = this.chat?.conversation(this.conversation)?.members.length === 2;
     return html`<p>${two ? m.postsAboutTwo : m.postsAbout}</p>
       <str-post
         .mode=${'compose'}

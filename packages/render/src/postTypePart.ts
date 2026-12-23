@@ -69,12 +69,16 @@ export function postTypePart(
   };
 }
 
-/** The post types a dashboard places inline: `StrPost` elements with children and no `postType` */
+/**
+ * The post types a dashboard places inline: `StrPost` elements with children and no `postType`,
+ * not the body's root (a plain post type is its root `StrPost`, already its own; #691)
+ */
 export function inlinePostTypes(dashboard: Envelope): { id: string; title?: string }[] {
   return dashboard.body.flatMap((entry) =>
     Object.entries((entry.spec as { elements?: Record<string, PartElement> }).elements ?? {})
       .filter(
-        ([, element]) =>
+        ([id, element]) =>
+          id !== (entry.spec as { root?: string }).root &&
           element.type === 'StrPost' &&
           (element.children?.length ?? 0) > 0 &&
           element.props?.postType === undefined

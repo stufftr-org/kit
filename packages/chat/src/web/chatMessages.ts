@@ -156,7 +156,9 @@ export interface ChatMessages {
   /** In a one-to-one chat */
   postsAboutTwo: string;
   postsOpening: string;
+  postsOpeningTwo: string;
   postsNotOpen: string;
+  postsNotOpenTwo: string;
   historyShared: string;
   historyNotShared: string;
   historyShare: string;
@@ -382,8 +384,11 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   postsAbout: 'Posts only the members of this group can read.',
   postsAboutTwo: 'Posts only the two of you can read.',
   postsOpening: 'Opening the group…',
+  postsOpeningTwo: 'Opening your private posts…',
   postsNotOpen:
     "This group isn't open on this device yet. Wait a moment, or reopen the app, then try again.",
+  postsNotOpenTwo:
+    "This chat's private posts aren't open on this device yet. Wait a moment, or reopen the app, then try again.",
   historyShared:
     'This chat keeps a shared history, encrypted for its members. They can read it on new devices, and so can people added later.',
   historyNotShared: 'This chat keeps no shared history. People added later see only new messages.',

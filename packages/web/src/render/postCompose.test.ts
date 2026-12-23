@@ -20,7 +20,7 @@ vi.mock('@stufftr/posts', async (original) => ({
 }));
 
 const queuedWith: { sendAt?: number; space?: string }[] = [];
-const drafts: { formData: unknown; draftId?: string }[] = [];
+const drafts: { formData: unknown; draftId?: string; autoPublish?: boolean }[] = [];
 vi.mock('../composerOutbox', async (original) => ({
   ...(await original<typeof import('../composerOutbox')>()),
   publishOrQueue: async (
@@ -36,7 +36,11 @@ vi.mock('../composerOutbox', async (original) => ({
       queued: { id: 'item-1', sendAt },
     };
   },
-  saveComposerDraft: async (draft: { formData: unknown; draftId?: string }) => {
+  saveComposerDraft: async (draft: {
+    formData: unknown;
+    draftId?: string;
+    autoPublish?: boolean;
+  }) => {
     drafts.push(draft);
     return { id: 'draft-2' };
   },
@@ -190,6 +194,8 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     expect(drafts).toHaveLength(1);
     expect(drafts[0]?.draftId).toBe('draft-1');
     expect(drafts[0]?.formData).toEqual({ rating: 2 });
+    // Who is signed in is asked of the signer, as publishing does (#691: always "Sign in")
+    expect(drafts[0]?.autoPublish).toBe(true);
     expect(el.draftId).toBe('draft-2');
     el.remove();
     unregister();

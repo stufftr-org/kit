@@ -49,6 +49,26 @@ export class StrSplit extends StrElement {
         height: auto;
         align-self: stretch;
       }
+      /*
+       * Where it can be dragged: the browser never takes a drag on the bar for scrolling, also
+       * right after a flick (its touchstart can't be cancelled then), and a touch area of 24px
+       * around the thin bar (WCAG 2.5.8), the bar drawn as before (#691)
+       */
+      :host(:not([fixed])) igc-splitter::part(splitter-bar) {
+        position: relative;
+        touch-action: none;
+      }
+      :host(:not([fixed])) igc-splitter::part(splitter-bar)::before {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        inset-block: 0;
+        inset-inline: calc((100% - var(--str-space) * 6) / 2);
+      }
+      :host(:not([fixed])[orientation='vertical']) igc-splitter::part(splitter-bar)::before {
+        inset-inline: 0;
+        inset-block: calc((100% - var(--str-space) * 6) / 2);
+      }
       /* Until the library has loaded: the panes side by side, without the bar */
       .plain {
         display: flex;
@@ -74,7 +94,7 @@ export class StrSplit extends StrElement {
   @property({ attribute: 'start-max' }) startMax?: string;
   @property({ attribute: 'end-max' }) endMax?: string;
   /** The user can't resize the panes */
-  @property({ type: Boolean }) fixed = false;
+  @property({ type: Boolean, reflect: true }) fixed = false;
   /** Buttons on the bar collapse a pane */
   @property({ type: Boolean }) collapsible = false;
   /** The collapsed pane: `start` or `end` */

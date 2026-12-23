@@ -26,9 +26,16 @@ export class StrTabs extends StrElement {
         display: block;
         min-width: 0;
       }
-      /* Room between the tabs and a panel, for labels and focus rings */
+      /*
+       * Room between the tabs and a panel, for labels and focus rings; several things in a panel
+       * stand below each other, with the gap they have elsewhere (#691). A hidden panel keeps no
+       * height (the library's own rule)
+       */
       igc-tab::part(tab-body) {
         padding-block-start: var(--str-space-2);
+        display: flex;
+        flex-direction: column;
+        gap: var(--str-space-4);
       }
     `,
   ];

@@ -723,6 +723,7 @@ html`<str-split start-size="30%" collapsible>
 ```
 
 - **`<str-split>`** (`@stufftr/ui/web/split`): slots `start` and `end` (several elements in one stand below each other); `orientation` (`horizontal`, `vertical`), `start-size`, `end-size`, `start-min`, `end-min`, `start-max`, `end-max` (CSS lengths or percentages), `fixed`, `collapsible`, `collapsed` (`start`, `end`).
+  Unless `fixed`, a touch anywhere within 24px of the bar drags it (WCAG 2.5.8), and the browser never takes that drag for scrolling, also right after a flick.
   Fires `str-resize` (`{ start, end }`, px) and `str-collapse` (`{ collapsed }`).
   The panes stay side by side on a narrow screen (a page or a dashboard's `visible` shows something else there).
   Parts: `container`, `bar`, `start`, `end`.
@@ -737,7 +738,7 @@ html`<str-split start-size="30%" collapsible>
   `hidden` leaves it out, with its entry in a navigation.
   Fires `str-section-change` (bubbling) when its label, icon, id or `hidden` changed.
   Parts: `header`, `content`.
-- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): its tabs are its `<str-section>` children (named by their `id`; one without is `section-<n>` by its place; hidden ones have no tab), or `tabs` (`{ id, label, icon?, disabled? }`) with each panel the child with the tab's id as `slot`; `selected` (default the first), `align`.
+- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): its tabs are its `<str-section>` children (named by their `id`; one without is `section-<n>` by its place; hidden ones have no tab), or `tabs` (`{ id, label, icon?, disabled? }`) with each panel the child with the tab's id as `slot`; `selected` (default the first), `align`. Several elements in one panel stand below each other with the usual gap.
   Only the selected section shows.
   Fires `str-select` (`{ selected }`).
   Parts: `header`, `tab`, `content`.

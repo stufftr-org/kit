@@ -25,7 +25,12 @@ import { creatorMessages } from '../lib/creatorMessages';
 const TABS = ['mine', 'all'] as const;
 type ListTab = (typeof TABS)[number];
 
-export function ManifestList({ onOpen }: { onOpen: (manifest: Envelope, ref: string) => void }) {
+export function ManifestList({
+  onOpen,
+}: {
+  /** The manifest, its address and its event (whose author decides: update or extension) */
+  onOpen: (manifest: Envelope, ref: string, event: SignedEvent) => void;
+}) {
   const [tab, setTab] = useState<ListTab>('mine');
   const [me, setMe] = useState<string | undefined>();
   const [problem, setProblem] = useState<string | undefined>();
@@ -58,7 +63,7 @@ export function ManifestList({ onOpen }: { onOpen: (manifest: Envelope, ref: str
         return;
       }
       setProblem(undefined);
-      onOpen(manifest, `${NIP78_KIND}:${event.pubkey}:${d}`);
+      onOpen(manifest, `${NIP78_KIND}:${event.pubkey}:${d}`, event);
     },
     [onOpen]
   );
