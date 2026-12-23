@@ -38,6 +38,7 @@ import type {
   ChatMessage,
   ChatSigner,
   ChatTransport,
+  ClosedConversation,
   CommunityPreview,
   Conversation,
   DeviceLinks,
@@ -155,10 +156,12 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     if (kept !== message) void store.putMessage(kept);
   }
 
-  const addConversation = (conversation: Conversation): void => {
+  const addConversation = (conversation: Conversation | ClosedConversation): void => {
     const before = conversations.get(conversation.id);
+    // Never on this device, or the user deleted it: there is nothing left to read
+    if (!before && conversation.closed) return;
     // A message names no title: what is known about the chat stays
-    const next = { ...before, ...conversation };
+    const next = { ...before, ...conversation } as Conversation;
     if (JSON.stringify(before) === JSON.stringify(next)) return;
     conversations.set(next.id, next);
     void store.putConversation(next);

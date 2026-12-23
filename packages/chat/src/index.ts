@@ -157,6 +157,7 @@ export type {
   ChatTransport,
   CommunityPreview,
   HiddenReason,
+  ClosedConversation,
   Conversation,
   DeviceLinks,
   DeviceRequest,
