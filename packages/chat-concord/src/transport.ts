@@ -14,10 +14,17 @@ import type {
 } from '@stufftr/chat';
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { DEFAULT_RELAYS } from '@stufftr/signer';
-import { conversationsOf, type Followed, followCommunity, splitTarget } from './community';
+import {
+  conversationId,
+  conversationsOf,
+  type Followed,
+  followCommunity,
+  splitTarget,
+} from './community';
 import { concordFiles } from './files';
 import { isInvite, joinError, readInvite } from './invites';
 import { knownChannels } from './known';
+import { addManager, manageCommunities, PUBLIC_INVITE_APP } from './manage';
 import { CONCORD_TEXT_KIND } from './messages';
 import { type ConcordStorage, memoryStorage, sealedStorage } from './storage';
 import { type Stream, until } from './streams';
@@ -30,6 +37,11 @@ export interface ConcordOptions {
   storage?: (pubkey: string) => ConcordStorage;
   /** Relays of the user's own community list, and of communities that name none */
   relays?: readonly string[];
+  /**
+   * The app's address, if it opens `<address>/invite/…` itself: new invite links lead there. The part
+   * after `#` must stay in the browser. Default: a public Concord app
+   */
+  inviteBase?: string;
 }
 
 /** A joined community names its channels once its relays answered */
@@ -78,7 +90,27 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
         tombstones.some((t) => t.community_id === id) && !isCommunityLive(entries, tombstones, id);
       for (const id of known.left(isLeft)) context.onLeft(id);
     });
+    /** The first channel in the community's own order */
+    const firstChannel = async (community: ConcordCommunity): Promise<Conversation | undefined> => {
+      const states$: Stream<unknown> = community.state$;
+      await until(states$, () => conversationsOf(community).length > 0, CHANNELS_MS);
+      // They come one by one: which is the first is known once all did
+      const complete$: Stream<boolean> = community.authoritative$;
+      await until(complete$, (isComplete) => isComplete, COMPLETE_MS);
+      return conversationsOf(community)[0];
+    };
+    const removeManager = addManager(
+      pubkey,
+      manageCommunities({
+        client,
+        relays,
+        inviteBase: options.inviteBase ?? PUBLIC_INVITE_APP,
+        firstChannel,
+        idOf: conversationId,
+      })
+    );
     const end = (): void => {
+      removeManager();
       communities.unsubscribe();
       memberships.unsubscribe();
       for (const { stop } of followed.values()) stop();
@@ -92,15 +124,14 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
     const withClient = <T>(use: () => Promise<Result<T>>): Promise<Result<T>> =>
       started.then(use).catch((error: unknown) => fail(asError(error)));
 
+    const channelsIn = (id: string): Conversation[] => {
+      const community = client.getCommunity(id);
+      return community ? conversationsOf(community) : [];
+    };
+
     const join = async (link: string): Promise<Result<Conversation>> => {
       try {
-        const community = await client.joinByLink(link);
-        const states$: Stream<unknown> = community.state$;
-        await until(states$, () => conversationsOf(community).length > 0, CHANNELS_MS);
-        // They come one by one: which is the first is known once all did
-        const complete$: Stream<boolean> = community.authoritative$;
-        await until(complete$, (isComplete) => isComplete, COMPLETE_MS);
-        const [first] = conversationsOf(community);
+        const first = await firstChannel(await client.joinByLink(link));
         return first ? ok(first) : fail('Joined. Its channels will show once its relays answer.');
       } catch (error) {
         return fail(joinError(error));
@@ -112,8 +143,8 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       open: (target) =>
         withClient(async () => {
           if (isInvite(target)) return join(target);
-          const community = client.getCommunity(splitTarget(target).community);
-          const found = community && conversationsOf(community).find((c) => c.target === target);
+          const all = channelsIn(splitTarget(target).community);
+          const found = all.find((c) => c.target === target);
           return found ? ok(found) : fail(NOT_JOINED);
         }),
       preview: (link) =>
@@ -121,8 +152,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
           const invite = await readInvite(link, relays);
           if (!invite.success) return invite;
           const { community_id, name, description } = invite.data;
-          const community = client.getCommunity(community_id);
-          const [joined] = community ? conversationsOf(community) : [];
+          const [joined] = channelsIn(community_id);
           return ok({
             title: name,
             ...(description ? { about: description } : {}),

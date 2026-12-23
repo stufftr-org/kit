@@ -15,6 +15,9 @@ const READY_MS = 10_000;
 
 const targetOf = (community: string, channel: string): string => `${community}:${channel}`;
 const idOf = (target: string): string => `concord:${target}`;
+/** The id of a channel's conversation */
+export const conversationId = (community: string, channel: string): string =>
+  idOf(targetOf(community, channel));
 const channelOf = (conversation: string): string =>
   splitTarget(conversation.slice(idOf('').length)).channel;
 
