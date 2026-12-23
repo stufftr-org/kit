@@ -9,6 +9,7 @@ import { communityKey } from './communities';
 import { createDelivery } from './delivery';
 import { type Disappearing, expirationTags, isExpired } from './disappearing';
 import { createInbox, type InboxOptions } from './inbox';
+import { createKeptMessages } from './keptMessages';
 import { draftToRumor, now } from './rumor';
 import {
   chooseTransport,
@@ -142,21 +143,17 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const settings = options.settings ?? memorySettings();
   const pubkey = await signer.getPublicKey();
   const conversations = new Map((await store.conversations()).map((c) => [c.id, c]));
-  const messages = new Map<string, Map<string, ChatMessage>>();
   const listeners = new Set<ChatListener>();
   const sessions = new Map<TransportId, TransportSession>();
 
   const notify: ChatListener = (change) => {
     for (const listener of listeners) listener(change);
   };
-  const keep = (message: ChatMessage): boolean => {
-    const of = messages.get(message.conversation) ?? new Map<string, ChatMessage>();
-    const isNew = !of.has(message.id);
-    of.set(message.id, message);
-    messages.set(message.conversation, of);
-    return isNew;
-  };
-  for (const message of await store.messages()) keep(message);
+  const { all: messages, keep, hidden } = createKeptMessages(store);
+  for (const message of await store.messages()) {
+    const { kept } = keep(message);
+    if (kept !== message) void store.putMessage(kept);
+  }
 
   const addConversation = (conversation: Conversation): void => {
     const before = conversations.get(conversation.id);
@@ -172,10 +169,8 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     isExpired(message, conversations.get(message.conversation), now());
   const addMessage = (message: ChatMessage): void => {
     if (expired(message)) return;
-    // One this device never had isn't kept just to say that it was taken away
-    if (message.hidden && !messages.get(message.conversation)?.has(message.id)) return;
-    const isNew = keep(message);
-    void store.putMessage(message);
+    const { kept, isNew } = keep(message);
+    void store.putMessage(kept);
     notify({ conversation: message.conversation, ...(isNew ? { message } : {}) });
   };
 
@@ -235,6 +230,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
         ...(options.ready ? { ready: options.ready } : {}),
         onMessage: addMessage,
         onConversation: addConversation,
+        onHidden: (...which) => hidden(...which).forEach(addMessage),
         onLeft: (id) => void drop(id),
         onChange: () => notify({}),
       });
@@ -461,8 +457,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     restore: (restored) => {
       const added = restored.filter((m) => !messages.get(m.conversation)?.has(m.id) && !expired(m));
       for (const message of added) {
-        keep(message);
-        void store.putMessage(message);
+        void store.putMessage(keep(message).kept);
       }
       for (const id of new Set(added.map((m) => m.conversation))) notify({ conversation: id });
     },

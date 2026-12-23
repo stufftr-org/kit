@@ -70,7 +70,10 @@ With `chatSyncPart()` they all sync between the user's devices; settings kept on
 
 A message a moderator removed, or whose author was banned (`hidden` on the message), stays on this device but is collapsed with the reason; its text, pictures and links show only after "Show".
 Until then it isn't in search, quotes, pins or media, and it's no unread one.
-One this device never had isn't kept.
+One this device never had isn't fetched.
+The transport says which with `onHidden`.
+
+A message its author deleted is really gone: the device keeps only that there was one, also when a copy of it comes again.
 
 A chat the user was removed from (`closed`) stays readable, and nothing can be written.
 "Delete from this device" in its menu (`chat.deleteClosed`) deletes it, with the other channels of its community.

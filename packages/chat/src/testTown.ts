@@ -1,6 +1,6 @@
 /** Test helper: a pretend community with two channels, whose transport has threads */
 
-import { createChat } from './chat';
+import { type ChatOptions, createChat } from './chat';
 import { textMessage } from './messages';
 import { makeRumor, now } from './rumor';
 import { threadReply } from './threads';
@@ -17,7 +17,7 @@ const channel = (name: string): Conversation => ({
   community: { id: 'town', title: 'Town' },
 });
 
-export async function town() {
+export async function town(options: Pick<ChatOptions, 'store'> = {}) {
   const village: Conversation = {
     ...channel('square'),
     community: { id: 'village', title: 'Village' },
@@ -61,6 +61,7 @@ export async function town() {
     },
   };
   const chat = await createChat({
+    ...options,
     signer: { getPublicKey: async () => me } as never,
     transports: [transport],
   });
