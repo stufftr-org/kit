@@ -18,6 +18,7 @@
     "@stufftr/article": "workspace:*",
     "@stufftr/calendar": "workspace:*",
     "@stufftr/chat": "workspace:*",
+    "@stufftr/chat-concord": "workspace:*",
     "@stufftr/chat-marmot": "workspace:*",
     "@stufftr/core": "workspace:*",
     "@stufftr/embed": "workspace:*",

@@ -369,6 +369,9 @@ importers:
       '@stufftr/chat':
         specifier: workspace:*
         version: link:../chat
+      '@stufftr/chat-concord':
+        specifier: workspace:*
+        version: link:../chat-concord
       '@stufftr/chat-marmot':
         specifier: workspace:*
         version: link:../chat-marmot

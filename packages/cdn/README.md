@@ -90,8 +90,8 @@ An app built with npm (Vite) serves the files from its own site and needs none o
 ```
 
 - `stufftr-chat.js`: the chat alone, also next to `stufftr.js`.
-  Marmot loads with the first chat.
-- `stufftr-chat.iife.js`: the same for a classic `<script>`, all in one file (about 600 KB gzipped), as `StufftrChat`.
+  Marmot and Concord's communities load with the first chat.
+- `stufftr-chat.iife.js`: the same for a classic `<script>`, all in one file (about 940 KB gzipped), as `StufftrChat`, without Concord.
 - `split/chat.js`: shares its code with the other split modules.
   Private posts need it.
 
