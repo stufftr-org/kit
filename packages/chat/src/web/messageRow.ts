@@ -1,5 +1,6 @@
 /** A message in the conversation: its bubble, reactions and menu */
 
+import { tagValue } from '@stufftr/core/nostr/tags';
 import { copyText } from '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
 import { html, nothing } from 'lit';
@@ -211,6 +212,12 @@ const authorHeading = (pubkey: string, name: string, onPerson?: (pubkey: string)
       </button>`
     : html`<div class="author">${name}</div>`;
 
+/** The title of a forum post: a chat message (kind 9) with a `subject` */
+const heading = ({ message, hidden, deleted }: TimelineEntry) => {
+  const title = message.kind === 9 && !hidden && !deleted && tagValue(message.tags, 'subject');
+  return title ? html`<div class="heading" part="heading">${title.slice(0, 200)}</div>` : nothing;
+};
+
 /** `first`: the author's first message in a row, which shows who they are */
 export const messageRow = (entry: TimelineEntry, first: boolean, context: RowContext) => {
   const { message } = entry;
@@ -240,7 +247,7 @@ export const messageRow = (entry: TimelineEntry, first: boolean, context: RowCon
     <div class="column">
       <div class="bubble" part="card">
         ${showAuthor && first ? authorHeading(message.pubkey, name, context.on.person) : nothing}
-        ${quote(message, context)} ${messageBody(entry, context)} ${status(entry, context)}
+        ${quote(message, context)} ${heading(entry)} ${messageBody(entry, context)} ${status(entry, context)}
       </div>
       ${reactions(entry, context)}
     </div>
