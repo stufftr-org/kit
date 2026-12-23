@@ -30,6 +30,10 @@ export const manifestAddressOf = (post: object): string | undefined => addresses
  * A post type ref that lasts beyond this page (a draft, an embed): the published address its
  * `.manifest` stands for, else its `postType` unless that is this page's own registration (#705)
  */
+/** The post type is the post's own manifest, bound by `bindManifest`, not one the app gave */
+export const ownPostType = (post: { postType?: string }): boolean =>
+  post.postType?.startsWith(OWN_REF) ?? false;
+
 export const lastingPostType = (post: { postType?: string }): string | undefined =>
   manifestAddressOf(post) ??
   (post.postType && ![OWN_REF, PRESET_REF].some((ref) => post.postType?.startsWith(ref))

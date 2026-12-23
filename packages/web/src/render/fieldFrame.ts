@@ -292,7 +292,7 @@ export class StrFieldFrame extends StrElement {
     if (completers.length > 0) {
       // Loaded on first use: the element upgrades and takes the properties set before
       void import('../composerCompletion');
-      return html`<str-completing-textarea id=${id} part="input" .value=${shown(this.value)} .completers=${completers}
+      return html`<str-completing-textarea field-id=${id} part="input" .value=${shown(this.value)} .completers=${completers}
         .onInput=${(text: string) => this._changed(text)} .onPaste=${paste} .onDrop=${drop}></str-completing-textarea>`;
     }
     return html`<textarea id=${id} class="str-input" part="input" .value=${live(shown(this.value))}

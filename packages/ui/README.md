@@ -736,6 +736,7 @@ html`<str-split start-size="30%" collapsible>
 - **`<str-section>`** (`@stufftr/ui/web/section`, #696 Q35): a part of a page: `label`, `icon` (an icon's name or an emoji), `disabled`, its `id` its anchor; sections nest.
   On a long page (no navigation around it) it shows its label as a heading, one level deeper per section it is in; inside a navigation the navigation shows the label and only its chosen section (`nav`, `active`, set by it).
   `hidden` leaves it out, with its entry in a navigation.
+  Several elements in it stand below each other with the usual gap, in a navigation and on a page.
   Fires `str-section-change` (bubbling) when its label, icon, id or `hidden` changed.
   Parts: `header`, `content`.
 - **`<str-tabs>`** (`@stufftr/ui/web/tabs`): its tabs are its `<str-section>` children (named by their `id`; one without is `section-<n>` by its place; hidden ones have no tab), or `tabs` (`{ id, label, icon?, disabled? }`) with each panel the child with the tab's id as `slot`; `selected` (default the first), `align`. Several elements in one panel stand below each other with the usual gap.
@@ -749,7 +750,8 @@ html`<str-split start-size="30%" collapsible>
   Parts: `nav`, `button`, `content`.
 - **`<str-date-picker>`** (`@stufftr/ui/web/date-picker`): `value`, `min`, `max` as `YYYY-MM-DD` (a day, no time zone), `label`, `hint`, `error`, `required`, `disabled`, `dialog` (the calendar in a dialog).
   Fires `str-change` (`{ value }`, `''` when cleared).
-  Parts: `label`, `input`, `hint`, `error`, `menu`.
+  The calendar opens from a button reached with Tab, named by `messages.choose` or `messages.change` (with a date), or with Alt+↓ in the field.
+  Parts: `label`, `input`, `hint`, `error`, `menu`, `calendar-button`.
   Messages: `DatePickerMessages`.
 - **`<str-combo>`** (`@stufftr/ui/web/combo`): `options` (texts or `{ value, label?, group? }`), `value` (a list; with `single` one value, `''` for none), `label`, `placeholder`, `hint`, `error`, `required`, `disabled`, `loading`.
   Fires `str-change` (`{ value }`).

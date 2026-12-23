@@ -43,7 +43,7 @@ import type { PostCardMessages } from './postCard';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderReplyPart } from './postFormParts';
 import { renderPostJson } from './postJson';
-import { bindManifest, unbindManifest } from './postManifest';
+import { bindManifest, ownPostType, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart, typeNote } from './postPagePart';
 import { renderPublishPart } from './postPublishPart';
@@ -322,8 +322,8 @@ export class StrPost extends StrElement {
 
   override willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('manifest')) void bindManifest(this, this.manifest);
-    // An explicit post type is the app's choice: the event is edited with it, not as a manifest
-    if (changed.has('event') && !this.postType) void bindManifestEvent(this);
+    // An app's post type: the event is edited with it; one from a manifest edited before isn't (#691)
+    if (changed.has('event') && (!this.postType || ownPostType(this))) void bindManifestEvent(this);
     if (
       this._isPage &&
       ['address', 'event', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>
