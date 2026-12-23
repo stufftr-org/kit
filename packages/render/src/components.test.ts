@@ -2,7 +2,7 @@
 import { namedRelaysOnDevice, setManifestRelaysMode, setRelayAnswer } from '@stufftr/local/browser';
 import { getDefaultRelays } from '@stufftr/posts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { elementProperties, type RenderComponent } from './components';
+import { elementProperties, fieldInputRelays, type RenderComponent } from './components';
 
 const feed: RenderComponent = {
   type: 'StrFeed',
@@ -57,5 +57,21 @@ describe("a spec's relays (#705)", () => {
       ...getDefaultRelays(),
       ...named.relays,
     ]);
+  });
+
+  it('in a field’s settings are filtered the same, also off with the page’s (review 6471350205)', () => {
+    const input = {
+      searchRelays: ['ws://127.0.0.1:8080', 'wss://nos.lol'],
+      relays: ['wss://192.168.1.2'],
+      manifestRelays: false,
+      label: 'Who',
+    };
+    expect(fieldInputRelays(input, { id: 'p', mode: 'compose' } as never)).toEqual({
+      searchRelays: ['wss://nos.lol'],
+      manifestRelays: false,
+      label: 'Who',
+    });
+    const off = { id: 'p', mode: 'compose', manifestRelays: { on: false } } as never;
+    expect(fieldInputRelays(input, off)).toEqual({ manifestRelays: false, label: 'Who' });
   });
 });

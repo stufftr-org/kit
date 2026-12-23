@@ -400,7 +400,7 @@ Limits are in the value's schema:
 | `StrGroup`           | `object` / `object[]` | `minItems`, `maxItems` (rows) | Its fields are its children, see [groups](#groups) |
 | `StrSpec`            | `object[]` |                        | A manifest's body (`[{ format, spec }]`) edited as a tree and its elements' forms, with the post's other values as the rest of the manifest (`@stufftr/plugin-spec`); its check blocks publishing on fatal issues, the rest are warnings. `relays`: where a post type placed inline is published as its own (default: the user's) |
 | `StrList`            | `string[]` |                        | `saveField`: the field whose wiki entity is saved (a venue field's page, an entity field's entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [saving to lists](#saving-to-lists) |
-| `StrEntity`          | `ref[]`  | `maxItems` (`1`: one entity) | `entityManifest`: the entity type ([reference](#referencing-entity-manifests)), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags). Without `maxItems: 1` it picks several. In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post, and the other pickers of the same `entityManifest` in the form offer them too (the same page, created once) |
+| `StrEntity`          | `ref[]`  | `maxItems` (`1`: one entity) | `entityManifest`: the entity type ([reference](#referencing-entity-manifests): an id, a `30078:` address or `naddr1…`, looked up on `relays` too), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags). Without `maxItems: 1` it picks several. In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post, and the other pickers of the same `entityManifest` in the form offer them too (the same page, created once) |
 
 ## Groups
 
@@ -654,7 +654,7 @@ A venue entity's photos, reviews with their numbers, and events, each with "Add"
 | `lockFilters`| Removable filters (#700): the reader may remove and change the filters that scope a list to a community (`authors`, the area `#g`, the topic `t`, `calendar`); `true` (or their names) keeps them. Never the structural ones (`links`, `postType`, `manifests`, `kinds`) |
 
 **How they show.**
-- `StrFeed`: posts as a short text and author, opening in full; `itemHide` (field ids) leaves those fields out of its posts, e.g. what the page shows already.
+- `StrFeed`: posts as a short text and author, opening in full; `itemHide` (field ids) leaves those fields out of its posts, e.g. what the page shows already; `manifestRelays: false`: its posts don't read their post types from the relays those name (also set when the page turns its relays off).
 - `StrGallery`: the photos and videos of the posts (`<str-media-gallery>`, `@stufftr/plugin-media`), wherever each kind keeps them: `imeta` tags (NIP-92; NIP-68 pictures, kind 20; NIP-71 videos, kinds 21 and 22), `image` / `thumb` tags, `r` tags of image or video files, links in the text, URLs in JSON content.
   The same file shows once (by its hash); `self` (an address or id) puts that post's own media first, e.g. a page's own photo.
 - `StrAgenda`: calendar events from today (`@stufftr/calendar`).
@@ -996,6 +996,7 @@ A page of components (#696) is a manifest whose body is a json-render spec witho
 It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were never published.
 `<str-dashboard>` (`@stufftr/web/render`) draws one given inline (`.manifest`) or by its address (`src`), with its own state.
 A component's `relays` in a spec (`StrPost`, `StrDashboard`, `StrAggregate`, a feed) are where it reads, never where the user's posts publish, and only public `wss://` relays are used: not `ws://`, this device or its network (#705), since a page from relays isn't trusted; each one left out is an issue (`relay-not-used`, presentation).
+The same goes for relays in a field's settings (`relays`, or a setting ending in `Relays`, such as `StrProfile`'s `searchRelays`): filtered alike, and none left means the field's own.
 A page turns the relays it names off with `manifestRelays: false` on its root `StrPost` or `StrDashboard` (then the posts and pages inside it don't use theirs either; the element's `manifest-relays` attribute and the app's `/host/manifestRelays` win over it): its elements read from the app's or the reader's relays.
 The reader decides for their device in "On this device" (`<str-post-local>`): Allow all (the default) or Ask, where the page reads from the usual relays and lists the relays it names as a tick list with one Remember button (ticked: read from), remembered per relay.
 

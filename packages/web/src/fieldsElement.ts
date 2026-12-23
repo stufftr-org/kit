@@ -46,6 +46,23 @@ export class NostrPostFields extends NostrPostElement {
 
   @state() _resolved?: NostrPostManifest;
 
+  /**
+   * Fields the user cleared: shown empty, not as their default again (review 6471350205);
+   * forgotten when the app gives other values
+   */
+  _cleared = new Set<string>();
+  _given?: Record<string, unknown>;
+
+  override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has('value') && this.value !== this._given) this._cleared.clear();
+  }
+
+  /** A field's value as drawn: its own, else its default unless the user cleared it */
+  _shownValue(field: PostField): unknown {
+    if (this._cleared.has(field.id)) return this.value[field.id];
+    return this.value[field.id] ?? fieldDefault(field);
+  }
+
   get _manifest(): NostrPostManifest | undefined {
     return this.manifest ?? this._resolved;
   }
@@ -71,6 +88,9 @@ export class NostrPostFields extends NostrPostElement {
   _set(fieldId: string, fieldValue: unknown): void {
     const { [fieldId]: _previous, ...rest } = this.value;
     this.value = fieldValue === undefined ? rest : { ...rest, [fieldId]: fieldValue };
+    this._given = this.value;
+    if (fieldValue === undefined) this._cleared.add(fieldId);
+    else this._cleared.delete(fieldId);
     this.dispatchEvent(new CustomEvent('change', { detail: { value: this.value } }));
   }
 
@@ -94,7 +114,7 @@ export class NostrPostFields extends NostrPostElement {
         (field) => field.id,
         (field) => html`<str-field-frame
           .field=${field}
-          .value=${this.value[field.id] ?? fieldDefault(field)}
+          .value=${this._shownValue(field)}
           .mode=${'edit'}
           exportparts="label, hint, input, error, toolbar, button"
           @str-value-changed=${(e: CustomEvent<{ value: unknown }>) => this._set(field.id, e.detail.value)}

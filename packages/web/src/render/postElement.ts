@@ -334,11 +334,7 @@ export class StrPostForm extends StrElement {
       const values = this._typeValues;
       this._typeState = values ? { post: values } : undefined;
     }
-    // Its versions are the page (`/host/event`), also while editing one (review 6471350205)
-    if (['event', 'events', 'mode'].some((name) => changed.has(name))) {
-      const event = this.event ? hostEventOf(this.events ?? [this.event]) : undefined;
-      this._typeHost = { mode: this.mode, ...(event ? { event } : {}) };
-    }
+    if (['event', 'events', 'mode'].some((name) => changed.has(name))) this._hostTypeEvent();
   }
 
   /**
@@ -395,6 +391,12 @@ export class StrPostForm extends StrElement {
   _typeState?: { post: Record<string, unknown> };
   /** Its `<str-render>`'s host: the mode, and the event's versions as the page */
   _typeHost: HostState = {};
+
+  /** Its versions are the page (`/host/event`), also while editing one (review 6471350205) */
+  _hostTypeEvent(): void {
+    const event = this.event ? hostEventOf(this.events ?? [this.event]) : undefined;
+    this._typeHost = { mode: this.mode, ...(event ? { event } : {}) };
+  }
 
   /** Loads the post (unless given) and its post type, then its view */
   async _loadPage(): Promise<void> {

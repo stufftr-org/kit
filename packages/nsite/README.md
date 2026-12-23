@@ -24,5 +24,5 @@ if (result.success) console.log(result.data.url);
     for the snapshot.
   - `servers`: default the user's Blossom servers and `DEFAULT_SITE_SERVERS`.
   - In test mode (`setDryRun`) nothing is uploaded or published.
-- `findDeployment(x, { relays?, gateway? })`: a snapshot's URL by its files' hash.
+- `findDeployment(x, { relays?, gateway?, servers? })`: a snapshot's URL by its files' hash; only known servers (`servers`, default `DEFAULT_SITE_SERVERS`; `deploySite` passes the user's own and the defaults) that the snapshot names, and public `https://` ones, are asked for its files: anyone can publish a snapshot naming any server.
 - `siteTemplate`, `snapshotTemplate`, `sitePaths`, `aggregateHash`, `siteUrl`, `snapshotUrl`.

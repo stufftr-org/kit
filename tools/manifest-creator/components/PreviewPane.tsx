@@ -110,28 +110,28 @@ export const PreviewPane = ({
     composer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  // The signed-in account: the outbox and the feed are its own
+  // The signed-in account: the outbox and the feed are its own. Only the button asks the
+  // signer; opening asks none (review 6471350205)
   const reloadCurrentPubkey = useCallback(async () => {
     const { getPublicKey } = await import('@stufftr/signer');
     const pubkey = await getPublicKey().catch(() => undefined);
     if (pubkey) setCurrentPubkey(pubkey);
   }, []);
 
+  // As far as known, and as any signer's sign-ins, outs and switches change it
   useEffect(() => {
-    void reloadCurrentPubkey();
-  }, [reloadCurrentPubkey]);
-
-  // Reload when the user signs in or out via the nostr-shard-signer widget
-  useEffect(() => {
-    const onAuth = (e: WindowEventMap['nostr-bridge:auth']) => {
-      // Another account (or none): the signer's pubkey is asked again
-      void import('@stufftr/signer').then(({ clearPublicKeyCache }) => clearPublicKeyCache());
-      if (e.detail.loggedIn) void reloadCurrentPubkey();
-      else setCurrentPubkey('');
+    let unfollow = () => {};
+    let left = false;
+    void import('@stufftr/signer').then(({ knownPublicKey, onKnownPublicKeyChange }) => {
+      if (left) return;
+      setCurrentPubkey(knownPublicKey() ?? '');
+      unfollow = onKnownPublicKeyChange((pubkey) => setCurrentPubkey(pubkey ?? ''));
+    });
+    return () => {
+      left = true;
+      unfollow();
     };
-    window.addEventListener('nostr-bridge:auth', onAuth);
-    return () => window.removeEventListener('nostr-bridge:auth', onAuth);
-  }, [reloadCurrentPubkey]);
+  }, []);
 
   // The values typed, kept when the manifest is drawn again
   // Only the post's own: a post or page drawn inside it fires the event too (#705 review)

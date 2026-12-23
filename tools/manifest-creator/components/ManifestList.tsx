@@ -33,15 +33,19 @@ export function ManifestList({ onOpen }: { onOpen: (manifest: Envelope, ref: str
   useEffect(() => {
     void import('@stufftr/ui/web/tabs');
     const stop = registerManifestListing();
-    void import('@stufftr/signer')
-      .then(({ getPublicKey }) => getPublicKey())
-      .then(setMe, () => setMe(undefined));
-    // The signer loads after hydration: follow its sign-ins and outs
-    const onAuth = (e: WindowEventMap['nostr-bridge:auth']) => setMe(e.detail.pubkey ?? undefined);
-    window.addEventListener('nostr-bridge:auth', onAuth);
+    // Who is signed in, as far as known: opening the list asks no signer (review 6471350205);
+    // any signer's sign-ins, outs and switches change it
+    let unfollow = () => {};
+    let left = false;
+    void import('@stufftr/signer').then(({ knownPublicKey, onKnownPublicKeyChange }) => {
+      if (left) return;
+      setMe(knownPublicKey());
+      unfollow = onKnownPublicKeyChange(setMe);
+    });
     return () => {
+      left = true;
       stop();
-      window.removeEventListener('nostr-bridge:auth', onAuth);
+      unfollow();
     };
   }, []);
 

@@ -369,6 +369,64 @@ describe('community values follow their place (#691, 7973313764)', () => {
     stop();
   });
 
+  it('a slow write’s own echo doesn’t undo a newer change (review 6471350205)', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec, { host: { space: one } });
+    const memory = watchedKeeping();
+    const done: (() => void)[] = [];
+    // Each write lands, and tells its watchers, only when let through
+    const keeping: PersistKeeping = {
+      ...memory.keeping,
+      write: (target, key, value, label) =>
+        new Promise((resolve) => {
+          done.push(() => {
+            memory.writes.push([target, key, value, label]);
+            memory.member(target, key, value);
+            resolve({ success: true });
+          });
+        }),
+    };
+    const stop = keepState(runtime, { persist: { '/genre': 'community' }, page: 'p', keeping });
+    await settle();
+    runtime.set('/genre', 'a');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    runtime.set('/genre', 'ab');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    done.shift()?.();
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('ab');
+    done.shift()?.();
+    await settle();
+    expect(memory.writes.map(([, , value]) => value)).toEqual(['a', 'ab']);
+    expect(runtime.store.get('/genre')).toBe('ab');
+    stop();
+  });
+
+  it('another member’s change while the reader is asked isn’t written as theirs', async () => {
+    vi.useFakeTimers();
+    const runtime = createRuntime(spec, { host: { space: one } });
+    const memory = watchedKeeping();
+    let answer: () => void = () => {};
+    const keeping: PersistKeeping = {
+      ...memory.keeping,
+      agree: () =>
+        new Promise<void>((resolve) => {
+          answer = resolve;
+        }),
+    };
+    const stop = keepState(runtime, { persist: { '/genre': 'community' }, page: 'p', keeping });
+    await settle();
+    runtime.set('/genre', 'bebop');
+    await vi.advanceTimersByTimeAsync(PERSIST_DELAY_MS);
+    memory.member('community:group-1', 'p#/genre', 'swing');
+    await settle();
+    expect(runtime.store.get('/genre')).toBe('bebop');
+    answer();
+    await settle();
+    expect(memory.writes.map(([, , value]) => value)).toEqual(['bebop']);
+    stop();
+  });
+
   it('follows nothing after the page is gone, nor the group it left', async () => {
     vi.useFakeTimers();
     const runtime = createRuntime(spec, { host: { space: one } });

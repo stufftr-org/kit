@@ -160,7 +160,12 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
   const unsaved = new Set<string>();
   /** The write running per key: the next waits for it, so the newest value is written last */
   const writing = new Map<string, Promise<void>>();
-  const writeOne = (entry: KeptEntry, pointer: string, quiet: boolean, given?: unknown[]): void => {
+  const writeOne = (
+    entry: KeptEntry,
+    pointer: string,
+    quiet: boolean,
+    given?: unknown[]
+  ): Promise<void> => {
     // The value as it stands now, not when the write was asked for (#705); leaving a place,
     // the value it had there
     const valueNow = (): unknown => (given ? given[0] : runtime.store.get(pointer));
@@ -187,6 +192,31 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
     void next.finally(() => {
       if (writing.get(entry.key) === next) writing.delete(entry.key);
     });
+    return next;
+  };
+
+  /**
+   * The reader's own changes not settled yet per pointer: asked about or being written. Until
+   * they are, another member's change isn't shown (it would be written back as the reader's,
+   * or undo theirs); one that came meanwhile is read once they are (review 6471350205)
+   */
+  const settling = new Map<string, number>();
+  const missed = new Set<string>();
+  const settle = (pointer: string, done: Promise<unknown>): void => {
+    settling.set(pointer, (settling.get(pointer) ?? 0) + 1);
+    void done
+      .catch(() => {})
+      .then(() => {
+        const left = (settling.get(pointer) ?? 1) - 1;
+        if (left > 0) {
+          settling.set(pointer, left);
+          return;
+        }
+        settling.delete(pointer);
+        const place = places.get(pointer);
+        if (missed.delete(pointer) && place && !waiting.has(pointer))
+          read(pointer, place.target, false);
+      });
   };
 
   /**
@@ -208,22 +238,21 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
     const values = only
       ? new Map(writes.map((w) => [w.pointer, [runtime.store.get(w.pointer)]]))
       : undefined;
-    const write = () => {
-      for (const { entry, pointer } of writes)
-        writeOne(entry, pointer, quiet, values?.get(pointer));
-    };
-    if (!keeping.agree || quiet) {
-      write();
-      return;
-    }
-    const all = pointers.flatMap((pointer) => entryOf(pointer) ?? []);
-    void keeping
-      .agree(
-        writes.map((w) => w.entry),
-        all
-      )
-      .catch(() => {})
-      .then(write);
+    const write = () =>
+      Promise.all(
+        writes.map(({ entry, pointer }) => writeOne(entry, pointer, quiet, values?.get(pointer)))
+      );
+    const asked =
+      !keeping.agree || quiet
+        ? write()
+        : keeping
+            .agree(
+              writes.map((w) => w.entry),
+              pointers.flatMap((pointer) => entryOf(pointer) ?? [])
+            )
+            .catch(() => {})
+            .then(write);
+    for (const { pointer } of writes) settle(pointer, asked);
   };
 
   /** Shows a value read from its place, not written back */
@@ -261,8 +290,9 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
     places.get(pointer)?.unwatch?.();
     const key = persistKey(page, pointer);
     const unwatch = keeping.watch?.(target, key, () => {
-      // The reader's own change still waiting stays (it is written after)
-      if (!waiting.has(pointer)) read(pointer, target, false);
+      // The reader's own change still waiting, asked about or being written stays
+      if (waiting.has(pointer) || settling.has(pointer)) missed.add(pointer);
+      else read(pointer, target, false);
     });
     places.set(pointer, { target, ...(unwatch ? { unwatch } : {}) });
     read(pointer, target, orInitial);

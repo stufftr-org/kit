@@ -7,7 +7,8 @@
  * the registered ones first, then relays (#698). Installed manifests (#561) will join here.
  */
 
-import type { Envelope } from './envelope';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
+import { type Envelope, isEnvelope } from './envelope';
 import { loadEnvelope, parentRefs } from './envelopeLoader';
 import { onEnvelopesChange, registerEnvelope, registeredEnvelope } from './envelopeRegistry';
 import { onManifestPartsChange } from './loader';
@@ -32,9 +33,6 @@ const changed = () => {
 // A package registering its part of the format late, or an envelope registered: load again (#651)
 onManifestPartsChange(changed);
 onEnvelopesChange(changed);
-
-const isEnvelope = (value: Envelope | NostrPostManifest): value is Envelope =>
-  '$schema' in value && 'body' in value;
 
 /** A parent as known so far: registered, fetched, not found (`null`), or not looked up yet */
 const knownParent = (ref: string): Envelope | null | undefined =>
@@ -107,6 +105,20 @@ export function registerManifest(manifest: Envelope | NostrPostManifest): void {
   registryVersion++;
 }
 
+/**
+ * How `StrPost` draws a referenced post type: by its id or address (`postType`), or an inline
+ * envelope as written (`manifest`). Undefined when it has no body to draw: a flat manifest
+ * (fields only), inline or registered by its id (#691, review 6471350205); the caller says so
+ */
+export function drawnAs(
+  ref: ManifestReference | undefined
+): { postType: string } | { manifest: Envelope } | undefined {
+  if (!ref) return undefined;
+  if (typeof ref !== 'string') return isEnvelope(ref) ? { manifest: ref } : undefined;
+  const flat = !parseAddress(ref) && posts.has(ref) && !registeredEnvelope(ref);
+  return flat ? undefined : { postType: ref };
+}
+
 /** The envelope a reference names here: an inline one, or one registered by its id */
 const envelopeOf = (ref: ManifestReference): Envelope | undefined =>
   typeof ref === 'string' ? registeredEnvelope(ref) : isEnvelope(ref) ? ref : undefined;
@@ -145,10 +157,13 @@ export async function resolveManifestRef(
     await fetchMissingParents(envelope, relays);
     return postOf(envelope);
   }
-  if (typeof ref !== 'string' || !ref.startsWith('30078:')) return undefined;
+  // A published manifest's address, also as `naddr1…`
+  const parts = typeof ref === 'string' ? parseAddress(ref) : undefined;
+  if (typeof ref !== 'string' || parts?.kind !== 30078) return undefined;
+  const address = formatAddress(parts);
   let request = pending.get(ref);
   if (!request) {
-    request = fetchManifestByATag(ref, relays)
+    request = fetchManifestByATag(address, relays)
       .then((stored) => {
         if (stored) {
           posts.set(ref, stored.manifest);

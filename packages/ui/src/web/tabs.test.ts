@@ -28,6 +28,22 @@ async function tabsWith(...ids: string[]) {
 }
 
 describe('<str-tabs> with <str-section> children (#696, Q35)', () => {
+  it('keeps the one chosen before its sections connect (review 6471350205)', async () => {
+    const tabs = document.createElement('str-tabs') as StrTabs;
+    tabs.selected = 'b';
+    document.body.append(tabs);
+    await tabs.updateComplete;
+    expect(tabs.selected).toBe('b');
+    for (const id of ['a', 'b']) {
+      const tab = document.createElement('str-section') as StrSection;
+      tab.id = id;
+      tabs.append(tab);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tabs.updateComplete;
+    expect(tabs.selected).toBe('b');
+  });
+
   it('takes its tabs from them and shows the first', async () => {
     const { tabs, children } = await tabsWith('a', 'b');
     expect(tabs._items).toEqual([

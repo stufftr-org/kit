@@ -111,6 +111,32 @@ function specRelays(value: unknown, ctx: PropertyContext): string[] | undefined 
     : undefined;
 }
 
+/** A relay list a spec names: `relays`, or a field setting ending in `Relays` (`searchRelays`) */
+const isRelayList = (name: string, value: unknown): boolean =>
+  (name === 'relays' || name.endsWith('Relays')) && Array.isArray(value);
+
+/** Whether a field's settings name relays (else they go to its element as they are) */
+export const hasRelayList = (input: Readonly<Record<string, unknown>>): boolean =>
+  Object.entries(input).some(([name, value]) => isRelayList(name, value));
+
+/**
+ * A field's settings (its `input`) as its element gets them: relay lists filtered like a
+ * component's `relays` (`StrProfile`'s `searchRelays`, `StrEntity`'s `relays`; review 6471350205)
+ */
+export function fieldInputRelays(
+  input: Readonly<Record<string, unknown>>,
+  ctx: PropertyContext
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(input).flatMap(([name, value]) => {
+      if (!isRelayList(name, value)) return [[name, value]];
+      // None left: the element's own relays (an empty list would read from nowhere)
+      const relays = specRelays(value, ctx);
+      return relays?.length ? [[name, relays]] : [];
+    })
+  );
+}
+
 /** The props of `props` the component takes, as element properties (`relays` filtered) */
 export function elementProperties(
   component: RenderComponent,

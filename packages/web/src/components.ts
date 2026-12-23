@@ -273,6 +273,11 @@ registerComponent({
     ...listInput,
     commentsEnabled: flag,
     reactionsEnabled: flag,
+    manifestRelays: {
+      ...flag,
+      description:
+        "false: its posts don't read their post types from the relays those name (off with the page's)",
+    },
     itemHide: {
       ...texts,
       description: "Field ids its posts don't draw, e.g. what the page around it already shows",

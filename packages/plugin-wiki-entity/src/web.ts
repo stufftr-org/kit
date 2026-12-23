@@ -11,7 +11,7 @@
  */
 
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import { getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
+import { drawnAs, getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import './entityView';
 import './pagePublish';
@@ -156,7 +156,10 @@ export class StrEntity extends StrElement {
     if (!changed.has('field')) return;
     const ref = this._config.entityManifest;
     if (ref && !getManifest(ref)) {
-      void resolveManifestRef(ref).then((manifest) => manifest && this.requestUpdate());
+      // On the field's relays too (a wiki's, an app's own)
+      void resolveManifestRef(ref, this._relays).then(
+        (manifest) => manifest && this.requestUpdate()
+      );
     }
   }
 
@@ -347,6 +350,7 @@ export class StrEntity extends StrElement {
         query: this._query,
         relays: this._relays,
         publishLabel: this._m.addWithPost,
+        noBody: this._m.noBody(dialog.manifest.metadata?.name),
         publisher: this._fillPage,
         onCreated: (created) => this._onEntityCreated(created),
       }),
@@ -362,7 +366,9 @@ export class StrEntity extends StrElement {
     if (!dTag) return nothing;
     // Unknown types: the page's own post type, else the standard wiki type (its article text)
     const ref = this._config.entityManifest;
-    const postType = typeof ref === 'string' && getManifest(ref) ? ref : undefined;
+    // Only one it can draw (`drawnAs`): a flat manifest's id would find nothing to draw
+    const drawn = getManifest(ref) ? drawnAs(ref) : undefined;
+    const postType = drawn && 'postType' in drawn ? drawn.postType : undefined;
     // A picked entity whose page was found automatically: the user says whether it's theirs
     const found = this._picked.find((e) => !e.unlinked && e.dTag === dTag);
     return this._renderModal(

@@ -114,8 +114,24 @@ export class StrGeoInput extends StrElement {
     if (changed.has('value') && this.map && this.value) {
       this.coords = decodeGeohash(this.value);
       this.updateMarker(this.coords.lat, this.coords.lon, !this.marker);
+    } else if (changed.has('value') && !this.value) {
+      this._cleared();
     }
   }
+
+  /** Cleared from outside (a post started again, a draft deleted): no pin, no search left */
+  private _cleared(): void {
+    this.coords = null;
+    this.marker?.remove();
+    this.marker = undefined;
+    this._search++;
+    this.searching = false;
+    this.searchQuery = '';
+    this.searchResults = [];
+  }
+
+  /** The search asked last: an older one's late answer is dropped (review 6471440531) */
+  private _search = 0;
 
   private initMap() {
     const mapEl = this.shadowRoot?.querySelector('.map-inner') as HTMLElement | null;
@@ -197,6 +213,7 @@ export class StrGeoInput extends StrElement {
     const query = this.searchQuery.trim();
     if (!query) return;
 
+    const search = ++this._search;
     this.searching = true;
     this.searchResults = [];
 
@@ -214,6 +231,7 @@ export class StrGeoInput extends StrElement {
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
       const results: NominatimResult[] = await resp.json();
+      if (search !== this._search) return;
       this.searchResults = results;
 
       // If exactly one result, auto-select it
@@ -223,7 +241,7 @@ export class StrGeoInput extends StrElement {
     } catch (err) {
       console.error('Geocoding failed:', err);
     } finally {
-      this.searching = false;
+      if (search === this._search) this.searching = false;
     }
   }
 

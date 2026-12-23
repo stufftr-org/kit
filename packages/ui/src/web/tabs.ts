@@ -67,7 +67,8 @@ export class StrTabs extends StrElement {
   }
 
   override willUpdate(_changed: PropertyValues): void {
-    this.selected = this._shown();
+    // No tabs yet (its sections not connected): the chosen one is kept for when they are
+    if (this._items.length > 0) this.selected = this._shown();
     for (const section of navSections(this)) {
       section.nav = true;
       section.active = section.id === this.selected;

@@ -8,7 +8,7 @@
  */
 
 import { fieldLabel } from '@stufftr/manifest/manifest';
-import { getManifest } from '@stufftr/manifest/registered';
+import { drawnAs, getManifest } from '@stufftr/manifest/registered';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import type { WikiEvent } from '@stufftr/wiki';
@@ -73,7 +73,8 @@ export class StrWikiEntityView extends StrElement {
     const view = document.createElement('str-wiki-page');
     view.entityId = entity.dTag;
     const ref = this._config.entityManifest;
-    if (typeof ref === 'string') view.postType = ref;
+    const drawn = drawnAs(ref);
+    if (drawn && 'postType' in drawn) view.postType = drawn.postType;
     if (this._config.relays) view.relays = this._config.relays;
     details.appendChild(view);
   }
