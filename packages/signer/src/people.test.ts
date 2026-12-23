@@ -119,6 +119,31 @@ describe('resolvePeople', () => {
   });
 });
 
+describe('resolvePeople without onChange (review 6472229869)', () => {
+  it('follows a newer version that came while loading, and the list it adds', async () => {
+    // The first version names a list w; a newer one names y too
+    const first = list('a', 'x', [['a', address('b', 'w')]], 1);
+    const newer = list(
+      'a',
+      'x',
+      [
+        ['a', address('b', 'w')],
+        ['a', address('c', 'y')],
+      ],
+      2
+    );
+    stored = [first, list('b', 'w', [['p', pk('2')]]), list('c', 'y', [['p', pk('5')]])];
+    const plain = mockFetch.getMockImplementation();
+    mockFetch.mockImplementation(async (filter: FetchFilter, relays: string[], options: never) => {
+      // While the next depth loads, a slower relay answers the first list with a newer version
+      if (filter['#d']?.[0] === 'w') updates[0]?.([newer]);
+      return plain?.(filter, relays, options);
+    });
+    const people = await resolvePeople(address('a', 'x'));
+    expect(people).toEqual([pk('2'), pk('5')]);
+  });
+});
+
 describe('the authors attribute', () => {
   it('takes JSON or a plain list', () => {
     expect(parsePeople(`["${pk('a')}"]`)).toEqual([pk('a')]);

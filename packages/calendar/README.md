@@ -158,13 +158,13 @@ An `agendaSummary` as a PNG (`Promise<Blob>`), e.g. for a story or a chat: `titl
 
 ### `<str-calendar-event>`
 
-One event by `address`: loads its newest version and shows it with the calendar manifest.
+One event by `address`: loads its newest version and shows it with the events' post type (`CALENDAR_EVENT_ENVELOPE`).
 It is the kind view of 31922/31923, so a post linking an event (`nostr:naddr…`) shows it in place.
 
 | Property / attribute | Description |
 | -------------------- | ----------- |
 | `address`            | `31922\|31923:<pubkey>:<d-tag>` |
-| `manifest`, `relays` | Default `CALENDAR_EVENT_MANIFEST` and the default relays |
+| `post-type`, `.envelope`, `relays` | Passed to `<str-post-address>`: another post type, or one as written, drawn when the event names it (else the events' post type, registered for their kinds); default relays |
 | `thread`             | The event's own page: also its comments, reactions and update comments (a `<str-post-feed>` of the one event) |
 | `editable`           | An Edit button: the author republishes the event, anyone else suggests the changes as an update comment (applied for the event's editors) |
 | `.manifestRelays`    | `false`: the relays its post type names aren't used (passed to `<str-post-address>`) |

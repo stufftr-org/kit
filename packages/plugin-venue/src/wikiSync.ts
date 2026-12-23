@@ -178,18 +178,22 @@ function addMissingTags(tags: Tag[], extra: Tag[]): Tag[] {
  * the entity is up to date with OSM, or when the page isn't made or updated now
  * (`sync` false: unticked, or the app's `createPages: false` for imports): an
  * existing page is then only linked. `publish` is the `create-venue-page` action's (its output
- * contract is checked before signing).
+ * contract is checked before signing). `relays`: where the wiki is read and published, and the
+ * manifest looked up (default `DEFAULT_WIKI_RELAYS`)
  */
 export async function syncVenueEntity(
   venue: VenueData,
   field: PostField,
-  { sync, publish }: { sync: boolean; publish: PublishEvent }
+  {
+    sync,
+    publish,
+    relays = DEFAULT_WIKI_RELAYS,
+  }: { sync: boolean; publish: PublishEvent; relays?: string[] }
 ): Promise<Tag[]> {
   // A registered id, an inline manifest, or a published manifest's address
-  const manifest = await resolveManifestRef(field.input?.wikiEntity as ManifestReference);
+  const manifest = await resolveManifestRef(field.input?.wikiEntity as ManifestReference, relays);
   if (!manifest || !canHaveVenuePage(venue)) return [];
 
-  const relays = DEFAULT_WIKI_RELAYS;
   const { action, osm } = await planVenueEntity(venue, relays);
   if (action.kind === 'none' || !sync) {
     return action.kind === 'create'

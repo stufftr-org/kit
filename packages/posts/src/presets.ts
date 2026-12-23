@@ -13,10 +13,12 @@ import { isObject } from '@stufftr/core/helpers/json';
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { isEmptyValue } from '@stufftr/core/helpers/values';
 import type { SettingsStore, SettingValue, SyncPart } from '@stufftr/local';
+import { type Envelope, isEnvelope } from '@stufftr/manifest/envelope';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 
 /** The manifest a preset posts with: a published one's address, a built-in id, or its JSON */
-export type PresetManifest = { address: string } | { id: string } | { json: NostrPostManifest };
+/** A preset's post type: an address, an id, or its JSON (an envelope: a flat manifest has no body) */
+export type PresetManifest = { address: string } | { id: string } | { json: Envelope };
 
 export interface PostPreset {
   /** Stable across devices: made once, when the preset is created */
@@ -47,7 +49,7 @@ const isManifest = (value: unknown): value is PresetManifest =>
   isObject(value) &&
   ((typeof value.address === 'string' && value.address.length > 0) ||
     (typeof value.id === 'string' && value.id.length > 0) ||
-    (isObject(value.json) && Array.isArray(value.json.fields)));
+    isEnvelope(value.json));
 
 /** A preset, if `value` is one (as kept, or from another device) */
 export function validatePreset(value: unknown): Result<PostPreset> {
@@ -55,7 +57,8 @@ export function validatePreset(value: unknown): Result<PostPreset> {
   if (typeof value.id !== 'string' || !value.id) return fail('A preset needs an id');
   if (typeof value.name !== 'string' || !value.name.trim()) return fail('A preset needs a name');
   if (value.manifest !== undefined && !isManifest(value.manifest)) {
-    return fail('Its manifest is an address, an id, or manifest JSON with fields');
+    // A flat manifest has no body to draw (review 6472229869)
+    return fail("Its post type is an address, an id, or a post type's JSON with its body");
   }
   if (!isObject(value.composer)) return fail('Its composer options are an object');
   if (value.composer.prefill !== undefined && !isObject(value.composer.prefill)) {

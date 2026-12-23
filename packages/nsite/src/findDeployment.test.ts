@@ -1,11 +1,12 @@
-import { fetchEvents, sha256Hex } from '@stufftr/signer';
+import { fetchEvents, getPublicKey, setDryRun, sha256Hex } from '@stufftr/signer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { findDeployment } from './deploy';
+import { deploySite, findDeployment } from './deploy';
 import { aggregateHash, snapshotUrl } from './site';
 
 vi.mock('@stufftr/signer', async (original) => ({
   ...(await original<typeof import('@stufftr/signer')>()),
   fetchEvents: vi.fn(),
+  getPublicKey: vi.fn(async () => 'f'.repeat(64)),
 }));
 
 afterEach(() => vi.unstubAllGlobals());
@@ -41,5 +42,37 @@ describe('findDeployment (review 6471350205)', () => {
     const url = await findDeployment(x, { servers: ['https://known.example'] });
     expect(url).toBe(snapshotUrl('2'.repeat(64)));
     expect(asked).toEqual([`https://known.example/${sha256}`]);
+  });
+});
+
+describe('deploySite with reuse (review 6472229869)', () => {
+  const files = [{ path: '/index.html', content: 'a', type: 'text/html' }];
+
+  it('looks for a deployment without asking the signer for the key', async () => {
+    vi.mocked(fetchEvents).mockResolvedValue([]);
+    vi.mocked(getPublicKey).mockClear();
+    const probes: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      probes.push(String(url));
+      return new Response(null, { status: 404 });
+    });
+    setDryRun(true);
+    try {
+      // Test mode: nothing asked, not the relays or the servers
+      await deploySite(files, { name: 'page', reuse: true });
+      expect(fetchEvents).not.toHaveBeenCalled();
+      expect(probes).toEqual([]);
+    } finally {
+      setDryRun(false);
+    }
+    vi.mocked(getPublicKey).mockClear();
+    let asked: number | undefined;
+    vi.mocked(fetchEvents).mockImplementation(async () => {
+      asked ??= vi.mocked(getPublicKey).mock.calls.length;
+      return [];
+    });
+    await deploySite(files, { name: 'page', reuse: true, servers: ['https://one.example'] });
+    // Looked for before anything asked the signer (the upload does, after)
+    expect(asked).toBe(0);
   });
 });

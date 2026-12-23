@@ -252,7 +252,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `ARTICLE_ENVELOPE`, the article manifest, and `ARTICLE_MANIFEST`, its post as headless code reads it: a long-form article (kind 30023): title, summary, image, Markdown text, topics, `published_at` (the first publishing, kept by edits)
 - `<str-article address>`: one article by address, formatted (also how a post linking one shows it); `thread` for its comments and reactions
 - `articleFilter({ authors?, topics?, limit? })`, `articleCard(event)`, `isArticleAddress`, `ARTICLE_KIND`
-- `<str-post-address address .manifest>` (web): any addressable event by address (or another event by its id), shown with a manifest; `thread`, `editable`, `exclude-fields`, `show-tags`, `show-kind`, `.trustedEditors`, `.manifestRelays`, `.menuMessages`
+- `<str-post-address address post-type .envelope>` (web): any addressable event by address (or another event by its id), drawn with `post-type`, or `.envelope` when the event names it (a feed's rule), else the type it names or its kind's; in both modes, with and without `thread`; `thread`, `editable`, `exclude-fields`, `show-tags`, `show-kind`, `.trustedEditors`, `.manifestRelays`, `.menuMessages`
 
 **Calendars** (NIP-52, see [calendar](../calendar/README.md))
 
@@ -308,7 +308,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - Publishing logged events for real (they're signed, so they go as they are): `dryRunEvents()` (the log, each event once with all its relays), `dryRunBundle(id)` (a logged post and the logged events it links by `a`/`A`/`e`/`E` tags, transitively), `newerOnRelays(entries)` (ids that relays have in a newer version), `publishDryRunEntries(entries, fallbackRelays?)` (sends them, linked events first, also in test mode; removes the published ones from the log; `DryRunPublishResult[]`).
   `publishToRelay(s)` take `{ ignoreDryRun: true }` for the same.
   `publishSignedEvents(entries, { fallbackRelays?, ignoreDryRun? })` sends any signed events that way; `setPublishCapture(handler?)` hands every publish to `handler` instead of the relays (the outbox's capture)
-- `resolvePeople(source, { relays?, onChange? })`: the pubkeys of a people source: pubkeys, and addresses of lists of people (NIP-51), united
+- `resolvePeople(source, { relays?, onChange? })`: the pubkeys of a people source: pubkeys, and addresses of lists of people (NIP-51), united; a newer version of a list that comes while it loads is followed, before it returns without `onChange`, else told to `onChange`
 - `toPubkey(text)`: a person's hex pubkey from a hex key, `npub` or `nprofile` (also as a `nostr:` link or after `@`), else undefined
 - `fetchUserRelays(pubkeys, relays?)`: the NIP-65 relays of one or more users plus `relays` (default: `DEFAULT_RELAYS`); falls back to `relays` when no list is found
 - `getPublishRelays(pubkey, relays?)`: where to publish: the signer's write relays, the user's NIP-65 write relays and `relays` (default: `DEFAULT_RELAYS`)

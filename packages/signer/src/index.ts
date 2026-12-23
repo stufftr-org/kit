@@ -444,5 +444,6 @@ export {
   fetchProfiles,
   getCachedProfile,
   newestProfiles,
+  relayHintsAllowed,
   setRelayHintsAllowed,
 } from './profiles';

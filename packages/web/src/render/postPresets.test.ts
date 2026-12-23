@@ -135,7 +135,9 @@ describe('post presets on StrPost (Q19 on #698)', () => {
     const post = document.createElement('str-post') as StrPost;
     await presets.applyPreset(
       post,
-      newPreset('Inline', { manifest: { json: { id: 'inline', version: '1.0.0', fields: [] } } })
+      newPreset('Inline', {
+        manifest: { json: { id: 'inline', version: '1.0.0', fields: [], body: [] } },
+      })
     );
     expect(post.postType?.startsWith('stufftr-preset-')).toBe(true);
     expect(lastingPostType(post)).toBeUndefined();

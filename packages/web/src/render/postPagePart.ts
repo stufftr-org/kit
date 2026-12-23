@@ -4,7 +4,6 @@
  * (`<str-post-address thread>`: the post drawn this way, then its comments and reactions).
  */
 
-import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { withUpdateComments } from '@stufftr/render/pageUpdates';
 import type { PostPage } from '@stufftr/render/postPage';
 import type { SignedEvent } from '@stufftr/signer';
@@ -48,7 +47,6 @@ function threadPart(post: PagePost): TemplateResult | typeof nothing {
     thread
     .address=${address}
     .relays=${post.relays}
-    .manifest=${post._page?.post as NostrPostManifest | undefined}
     .excludeFields=${post.hideFields}
     ?editable=${post.editable}
     .showTags=${post.showTags}

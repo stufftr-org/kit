@@ -76,6 +76,9 @@ export const setRelayHintsAllowed = (allowed: () => boolean): void => {
   hintsAllowed = allowed;
 };
 
+/** Whether relay hints from content may be used now (`setRelayHintsAllowed`) */
+export const relayHintsAllowed = (): boolean => hintsAllowed();
+
 /** Relays plus indexers plus up to MAX_RELAY_HINTS public `wss://` hints, without duplicates */
 const requestRelays = (relays: string[], hints: Iterable<string>): string[] => {
   const base = [...new Set([...relays, ...INDEXER_RELAYS])];
