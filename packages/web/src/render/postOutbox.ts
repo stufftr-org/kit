@@ -44,7 +44,13 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
   const manifest = around.map(lastingPostType).find(Boolean) ?? drawn?.post;
   if (!drawn?.runtime || !manifest) return post._m.typeNotLoaded;
   const draftId = around.find((p) => p.draftId)?.draftId;
-  const item = await saveComposerDraft({ manifest, formData: postValuesOf(drawn), draftId });
+  // Who is signed in, found as publishing finds it: the signer is asked (#691)
+  const item = await saveComposerDraft({
+    manifest,
+    formData: postValuesOf(drawn),
+    draftId,
+    autoPublish: true,
+  });
   if (!item) return post._m.signInToSave;
   for (const p of around) if (p.draftId === draftId) p.draftId = item.id;
   post.draftId = item.id;

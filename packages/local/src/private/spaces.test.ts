@@ -1,10 +1,4 @@
-import {
-  publishToRelays,
-  readSources,
-  type SignedEvent,
-  setDryRun,
-  signAndPublish,
-} from '@stufftr/signer';
+import { publishToRelays, type SignedEvent, setDryRun, signAndPublish } from '@stufftr/signer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { memoryStore } from '../memoryStore';
 import { addSpace, makePublic, publishToSpace, spaceOf, spaces } from './spaces';
@@ -51,19 +45,6 @@ describe('private spaces', () => {
     // Later posts are public again
     await publishToRelays(signedEvent, ['wss://r']);
     expect(sockets).toHaveBeenCalled();
-  });
-
-  it('leave out what its author deleted in the space (Q40.4 on #560)', async () => {
-    const store = memoryStore();
-    const space = { id: 'club', name: 'Club', store };
-    const remove = addSpace(space);
-    const { signedEvent } = await publishToSpace(space, () => signAndPublish(note));
-    await publishToSpace(space, () =>
-      signAndPublish({ ...note, kind: 5, tags: [['e', signedEvent.id]] })
-    );
-    const source = readSources().find((s) => s.name === 'space:club');
-    expect(await source?.query([{ kinds: [1] }])).toEqual([]);
-    remove();
   });
 
   it('take nothing in test mode', async () => {

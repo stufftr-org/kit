@@ -23,6 +23,8 @@ export class StrEntityList extends StrElement {
   @property({ attribute: false }) authors?: unknown;
   @property({ type: Number }) limit?: number;
   @property({ type: Array }) relays?: string[];
+  /** `false`: its posts don't read their post types from the relays those name (`StrPost`'s) */
+  @property({ attribute: false }) manifestRelays?: boolean;
   @property({ attribute: false }) kinds?: number[];
   @property({ attribute: false }) tagFilters?: Record<string, string[]>;
   @property({ attribute: false }) linkFilters?: Record<string, string[]>[];
@@ -45,6 +47,7 @@ export class StrEntityList extends StrElement {
       .authors=${this.authors}
       .limit=${this.limit}
       .relays=${this.relays}
+      .manifestRelays=${this.manifestRelays}
       .tagFilters=${this.tagFilters}
       .linkFilters=${this.linkFilters}
       .itemFilter=${itemFilter}

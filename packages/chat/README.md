@@ -100,7 +100,7 @@ Field plugins' values (a rating, a place, a date…) are typed messages too.
 
 ## Private posts of a group
 
-A Marmot group can have a private space: normal posts only its members read.
+Every end-to-end encrypted chat with members has a private space: normal posts only its members read (`hasPrivateSpace(chat, conversation)`: Marmot groups, NIP-17 groups and one-to-one chats; not channels or relay groups, NIP-28 and NIP-29, whose messages others can read).
 
 ```ts
 import { groupSpace } from '@stufftr/chat';
@@ -122,6 +122,7 @@ Generation numbers others posted may move the next one's up, by at most 100.
 A NIP-17 group has no admins and no group key ([#720](https://github.com/stufftr-org/kit/issues/720)): any member makes a random secret (not one derived from the members' npubs, which are public) and may change it.
 If two members change it at once, they make the same generation; every member writes with the one made first, so they end with the same key.
 The member who shared the keys last answers requests from members who joined later.
+A one-to-one NIP-17 chat works the same way, as a group of two without admins: either of the two makes the first key.
 Removing someone from a NIP-17 group makes a new conversation of the others; `space.keys.moveTo(newConversation.id)` carries the space there: the ring with a new generation, which the one who left can't read.
 The space keeps its lasting id (`keys.spaceId()`, the first conversation's), so its posts and kept values stay the same space, and older generations stay readable.
 What someone removed writes with an old key after the change is ignored ([#719](https://github.com/stufftr-org/kit/issues/719)).
@@ -258,7 +259,8 @@ A chat whose messages disappear shows ⏱ and the time in its header, and on eac
 With `startChatHistory`, the chat's "⋯" menu has "Message history", and the list says when the user's sync must be unlocked to get their chats back.
 Its Unlock asks the signer (or passkey) at once and shows the sync's progress in place; a recovery phrase or another choice is asked there.
 While the sync is off (and the user has a chat) the list offers it ("Keep your chats on your other devices too?"), after notifications: Turn on starts it (`HistorySync.turnOn`) and shows its progress the same way.
-A Marmot chat's menu also has "Private posts" (`<str-chat-posts>`): the group's [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer.
+The menu of such a chat also has "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.keys.spaceId()`, the same after a group moved) and starts again after publishing.
+A post its author deletes leaves the open list at once, on every member's device.
 While the group isn't open on this device yet it says so, with Try again.
 
 The chat's "⋯" menu has packages' items too, as posts do: "On this device", and "Embed / Share" with `@stufftr/embed/web`.

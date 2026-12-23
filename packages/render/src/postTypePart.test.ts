@@ -96,6 +96,27 @@ describe('publishing an inline post type as its own manifest (#701)', () => {
     expect(inlinePostTypes(after)).toEqual([]);
   });
 
+  it('doesn’t offer a plain post type’s own root StrPost (#691)', () => {
+    const plain = {
+      $schema: 'stufftr:manifest@0.1.0',
+      id: 'post',
+      version: '1.0.0',
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: {
+            root: 'post',
+            elements: {
+              post: { type: 'StrPost', props: {}, children: ['text'] },
+              text: { type: 'StrTextarea', props: { label: 'Text' }, children: [] },
+            },
+          },
+        },
+      ],
+    } as never;
+    expect(inlinePostTypes(plain)).toEqual([]);
+  });
+
   it('names itself with title, which StrPost’s contract takes (#691)', async () => {
     const checked = await checkManifest(dashboard);
     const title = checked.issues.filter((issue) => issue.path.includes('addGig'));

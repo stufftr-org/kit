@@ -2,7 +2,9 @@
  * @stufftr/web - <str-post-address>
  *
  * One event by its address (`.address`, `kind:<pubkey>:<d-tag>`; or an event id, for an event that
- * isn't addressable): loads its newest version and shows it with `.manifest` (`StrPost` in view mode). With `thread`, the event's own
+ * isn't addressable): loads its newest version and shows it (`StrPost` in view mode): with
+ * `postType`, or `envelope` when the event names it (the feed's rule, `drawnEnvelope`), else the
+ * type it names or its kind's. With `thread`, the event's own
  * page: its comments, reactions and update comments too (a <str-post-feed> of the one event).
  * Domain packages build their kind views on it with their manifest (a calendar event, an
  * article); an entity page (`<str-post>` of `@stufftr/web/render` with an `address`) shows its
@@ -10,7 +12,7 @@
  */
 
 import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
-import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { Envelope } from '@stufftr/manifest/envelope';
 import { isAddress, targetFilters } from '@stufftr/posts';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
@@ -19,7 +21,7 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { PostMenuMessages } from './postMenuMessages';
 import './feed';
-import { type FeedLayout, renderFeedThread } from './feedThread';
+import { drawnEnvelope, type FeedLayout, renderFeedThread } from './feedThread';
 import './render/postElement';
 
 /** An address, or an event's id (64 hex characters) */
@@ -39,8 +41,10 @@ export class NostrPostAddress extends StrElement {
 
   @property() address = '';
   @property({ type: Array }) relays?: string[];
-  /** How the event shows; without one, its kind's standard fields */
-  @property({ attribute: false }) manifest?: NostrPostManifest;
+  /** The post type it is drawn with (an address or registered id), in both modes */
+  @property({ attribute: 'post-type' }) postType?: string;
+  /** A post type as written, drawn when the event names it (review 6472229869) */
+  @property({ attribute: false }) envelope?: Envelope;
   /** With its comments, reactions and update comments (others' suggested changes) */
   @property({ type: Boolean }) thread = false;
   /**
@@ -101,7 +105,8 @@ export class NostrPostAddress extends StrElement {
             exportparts=${strExportParts}
             .filters=${this._filters}
             .relays=${this.relays}
-            .manifest=${this.manifest}
+            .envelope=${this.envelope}
+            .manifestRef=${this.postType}
             .layout=${this._layout}
             .editable=${this.editable}
             .excludeFields=${this.excludeFields}
@@ -117,6 +122,8 @@ export class NostrPostAddress extends StrElement {
       ? html`<str-post
           exportparts=${strExportParts}
           .mode=${'view'}
+          .postType=${this.postType}
+          .manifest=${drawnEnvelope(this._event, this)}
           .event=${this._event}
           .relays=${this.relays}
           .editable=${this.editable}

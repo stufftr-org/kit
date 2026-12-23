@@ -7,6 +7,7 @@ import {
   fetchEvents,
   getPublicKey,
   isDryRun,
+  knownPublicKey,
   publishToRelays,
   type SignTemplate,
   serverHasBlob,
@@ -184,10 +185,12 @@ export async function deploySite(
     const hashes = await Promise.all(blobs.map((blob) => sha256Hex(blob.data)));
     const paths = files.map(({ path }, i) => ({ path, sha256: hashes[i] as string }));
     const x = await aggregateHash(paths);
-    if (options.reuse) {
+    // Test mode asks no servers (review 6472229869)
+    if (options.reuse && !isDryRun()) {
       options.onStep?.('looking');
-      // Asked on the servers it would upload to: the user's own and the defaults
-      const pubkey = options.signer?.pubkey ?? (await getPublicKey().catch(() => undefined));
+      // Asked on the servers it would upload to: the user's own and the defaults. The key as
+      // known, without asking the signer: a reused site needs no signature
+      const pubkey = options.signer?.pubkey ?? knownPublicKey();
       const own =
         options.servers ?? (pubkey ? await fetchBlossomServers(pubkey).catch(() => []) : []);
       const servers = [...new Set([...own, ...(options.servers ? [] : DEFAULT_SITE_SERVERS)])];

@@ -94,7 +94,12 @@ function manifestText(manifest) {
 function parseManifest(text) {
   const value = text.trim();
   if (!value) return undefined;
-  if (value.startsWith('{')) return { json: JSON.parse(value) };
+  if (value.startsWith('{')) {
+    const json = JSON.parse(value);
+    // A flat manifest has no body to draw: refused (nothing was released, nothing to move)
+    if (!Array.isArray(json?.body)) throw new Error("A post type's JSON needs its body");
+    return { json };
+  }
   return value.startsWith('30078:') || value.startsWith('naddr')
     ? { address: value }
     : { id: value };
@@ -135,7 +140,8 @@ $('p-manifest').addEventListener('change', async () => {
     await showForms(parseManifest($('p-manifest').value), valuesForm.value, options);
     $('p-error').hidden = true;
   } catch (e) {
-    $('p-error').textContent = `Not valid JSON: ${e.message}`;
+    $('p-error').textContent =
+      e instanceof SyntaxError ? `Not valid JSON: ${e.message}` : e.message;
     $('p-error').hidden = false;
   }
 });

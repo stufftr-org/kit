@@ -168,3 +168,64 @@ describe('StrPost’s card in view mode (#698, Q14)', () => {
     unregister();
   });
 });
+
+describe('an edit on the card shows at once, without a reload (#691 round 8)', () => {
+  const published = (card: StrPostCard, events: SignedEvent[]) =>
+    // As the card's inline <str-post> fires it, in test mode too
+    card.shadowRoot?.firstElementChild?.dispatchEvent(
+      new CustomEvent('str-post-published', {
+        detail: { events, afterPublishErrors: [] },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  const redrawn = async (el: StrPost) => {
+    for (let i = 0; i < 50 && !(el as unknown as { _page?: unknown })._page; i++) await settle();
+    for (let i = 0; i < 4; i++) {
+      await settle();
+      await el.updateComplete;
+    }
+    const card = el.shadowRoot?.querySelector('str-post-card') as StrPostCard;
+    await card.updateComplete;
+    return card;
+  };
+  const rating = (card: StrPostCard) =>
+    Number(
+      ((card.querySelector('str-render') as StrRender).state as { post: { rating: unknown } }).post
+        .rating
+    );
+
+  it('the author’s update comment applies; someone else’s is a suggestion', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, card } = await shown({ event: review, interactionEvents: [] });
+    published(card, [comment(pk, 3, 20)]);
+    expect(rating(await redrawn(el))).toBe(3);
+    const theirs = comment(other, 1, 30);
+    published(await redrawn(el), [theirs]);
+    const after = await redrawn(el);
+    expect(rating(after)).toBe(3);
+    expect(after.interactionEvents?.map((e) => e.id)).toContain(theirs.id);
+    // The app passing its replies again keeps them
+    el.interactionEvents = [];
+    expect(rating(await redrawn(el))).toBe(3);
+    el.remove();
+    unregister();
+  });
+
+  it('a replaced addressable post is the one shown', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, card } = await shown({ event: review });
+    const next: SignedEvent = {
+      ...review,
+      id: '2'.padStart(64, '0'),
+      created_at: 50,
+      content: JSON.stringify({ rating: 2 }),
+    };
+    published(card, [next]);
+    const after = await redrawn(el);
+    expect(after.event?.id).toBe(next.id);
+    expect(rating(after)).toBe(2);
+    el.remove();
+    unregister();
+  });
+});

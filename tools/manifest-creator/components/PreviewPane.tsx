@@ -195,6 +195,8 @@ export const PreviewPane = ({
                 drafts
                 schedule
                 uploadLater
+                // Only the post type's writer sees what leaves the NIPs (#691 round 8)
+                standards
                 replyTo={EDITABLE_REPLY}
               />
             )}

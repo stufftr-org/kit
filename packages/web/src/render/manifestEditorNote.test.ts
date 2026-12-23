@@ -172,4 +172,29 @@ describe("someone else's manifest (#701)", () => {
       target.me = 'a'.repeat(64);
     }
   });
+
+  it('in a <str-post> that edited another manifest before, as an app opens one after another (#691)', async () => {
+    await import('./postElement');
+    await import('./renderElement');
+    target.unknown = false;
+    target.replaces = undefined;
+    const post = document.createElement('str-post') as HTMLElement &
+      ManifestEditing & { event?: unknown; mode?: string; updateComplete: Promise<unknown> };
+    post.mode = 'edit';
+    document.body.append(post);
+    const idOf = () =>
+      (post.jsonCodec?.toJson(post.values ?? {}) as { id?: string } | undefined)?.id;
+    await editManifest(post, { id: 'example', metadata: { name: 'Example' } });
+    await vi.waitFor(() => expect(post.publishNote).toBe('Publishes a new post type'));
+    expect(idOf()).toBe('example');
+    post.event = theirs;
+    await vi.waitFor(() => expect(post.publishNote).toContain('extends “Gigs”'));
+    expect(idOf()).toBe('gigs');
+    post.event = undefined;
+    await post.updateComplete;
+    await editManifest(post, { id: 'example', metadata: { name: 'Example' } });
+    await vi.waitFor(() => expect(post.publishNote).toBe('Publishes a new post type'));
+    expect(idOf()).toBe('example');
+    post.remove();
+  });
 });

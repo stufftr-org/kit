@@ -8,6 +8,9 @@
  */
 
 import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
+import { naddrRelays } from '@stufftr/core/nostr/nip19';
+import { publicRelayUrls } from '@stufftr/core/nostr/relays';
+import { DEFAULT_RELAYS, relayHintsAllowed } from '@stufftr/signer';
 import { type Envelope, isEnvelope } from './envelope';
 import { loadEnvelope, parentRefs } from './envelopeLoader';
 import { onEnvelopesChange, registerEnvelope, registeredEnvelope } from './envelopeRegistry';
@@ -123,6 +126,12 @@ export function drawnAs(
 const envelopeOf = (ref: ManifestReference): Envelope | undefined =>
   typeof ref === 'string' ? registeredEnvelope(ref) : isEnvelope(ref) ? ref : undefined;
 
+/** An address (also an `naddr1…`) as `kind:pubkey:d`; anything else as it is */
+const canonical = (ref: string): string => {
+  const parts = parseAddress(ref);
+  return parts ? formatAddress(parts) : ref;
+};
+
 /**
  * Resolve a manifest reference to its post, if already known: an inline manifest, a registered
  * id, or an address resolved before (see resolveManifestRef). `extends` parents are merged in;
@@ -130,7 +139,7 @@ const envelopeOf = (ref: ManifestReference): Envelope | undefined =>
  */
 export function getManifest(ref: ManifestReference | undefined): NostrPostManifest | undefined {
   if (!ref) return undefined;
-  const post = typeof ref === 'string' ? posts.get(ref) : undefined;
+  const post = typeof ref === 'string' ? (posts.get(ref) ?? posts.get(canonical(ref))) : undefined;
   if (post) return post;
   const envelope = envelopeOf(ref);
   if (envelope) return postOf(envelope);
@@ -138,6 +147,16 @@ export function getManifest(ref: ManifestReference | undefined): NostrPostManife
 }
 
 const pending = new Map<string, Promise<NostrPostManifest | undefined>>();
+
+/**
+ * The relays to read an `naddr`'s manifest from: `relays` (default the defaults) and its hints,
+ * as relays a page names (review 6472229869): public `wss://` only, none while the device asks
+ * about them (`relayHintsAllowed`)
+ */
+const withHints = (ref: string, relays: string[] | undefined): string[] | undefined => {
+  const hints = relayHintsAllowed() ? publicRelayUrls(naddrRelays(ref)) : [];
+  return hints.length > 0 ? [...new Set([...(relays ?? DEFAULT_RELAYS), ...hints])] : relays;
+};
 
 /**
  * Like getManifest, but also fetches a published manifest from relays
@@ -157,23 +176,23 @@ export async function resolveManifestRef(
     await fetchMissingParents(envelope, relays);
     return postOf(envelope);
   }
-  // A published manifest's address, also as `naddr1…`
+  // A published manifest's address, also as `naddr1…`: cached by its canonical address
   const parts = typeof ref === 'string' ? parseAddress(ref) : undefined;
   if (typeof ref !== 'string' || parts?.kind !== 30078) return undefined;
   const address = formatAddress(parts);
-  let request = pending.get(ref);
+  let request = pending.get(address);
   if (!request) {
-    request = fetchManifestByATag(address, relays)
+    request = fetchManifestByATag(address, withHints(ref, relays))
       .then((stored) => {
         if (stored) {
-          posts.set(ref, stored.manifest);
+          posts.set(address, stored.manifest);
           registryVersion++;
         }
         return stored?.manifest;
       })
       .catch(() => undefined)
-      .finally(() => pending.delete(ref));
-    pending.set(ref, request);
+      .finally(() => pending.delete(address));
+    pending.set(address, request);
   }
   return request;
 }

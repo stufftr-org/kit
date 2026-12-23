@@ -10,6 +10,7 @@ import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import {
   flag,
   listSourceInput,
+  manifestRelays,
   schemaObject as object,
   text,
   texts,
@@ -273,11 +274,7 @@ registerComponent({
     ...listInput,
     commentsEnabled: flag,
     reactionsEnabled: flag,
-    manifestRelays: {
-      ...flag,
-      description:
-        "false: its posts don't read their post types from the relays those name (off with the page's)",
-    },
+    manifestRelays,
     itemHide: {
       ...texts,
       description: "Field ids its posts don't draw, e.g. what the page around it already shows",
@@ -294,6 +291,7 @@ registerComponent({
   load: () => import('./gallery'),
   input: strictInput({
     ...listInput,
+    manifestRelays,
     self: {
       type: 'string',
       description:

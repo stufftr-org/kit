@@ -1,4 +1,7 @@
-/** A group chat's private space: what its members publish there, only they can read */
+/**
+ * A chat's private space: what its members publish there, only they can read. Every end-to-end
+ * encrypted conversation with members has one (`hasPrivateSpace`, #691)
+ */
 
 import type { Result } from '@stufftr/core/helpers/result';
 import type { GenerationKeys } from '@stufftr/local/private';
@@ -9,13 +12,13 @@ import { type GroupKeys, groupKeys } from './groupKeys';
 export interface GroupSpace {
   store: GroupStore;
   keys: GroupKeys;
-  /** Makes the first keys (an admin), or asks an admin for them */
+  /** Makes the first keys (an admin; any member without admins), or asks for them */
   start: () => Promise<Result<unknown>>;
   stop: () => void;
 }
 
 /**
- * Opens a group chat's space, so composers offer it and views read it. `open` keeps its rows:
+ * Opens a chat's space, so composers offer it and views read it. `open` keeps its rows:
  * `evoluRows` of `@stufftr/local/evolu` syncs them between the members.
  */
 export function groupSpace(

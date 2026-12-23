@@ -157,9 +157,15 @@ export async function resolvePeople(
   const fromRelays = (address: string) => readList(address, relays, refresh, versions);
   const readKnown = async (address: string) => versions.get(address) ?? fromRelays(address);
 
-  const people = await run(fromRelays);
+  let people = await run(fromRelays);
+  // Without `onChange`, a newer version that came while loading is followed before returning
+  // (review 6472229869): what it adds is read too, a few passes at most
+  for (let pass = 0; newer && !onChange && pass < MAX_DEPTH; pass++) {
+    newer = false;
+    people = await run(readKnown);
+  }
   answer = key(people);
-  // A newer version that came while the other lists were still loading
+  // With `onChange`, it is followed afterwards and told
   if (newer) refresh();
   return people;
 }

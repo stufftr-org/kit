@@ -6,7 +6,7 @@ import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import { isWithin } from '@stufftr/ui/web';
 import { groupRows, historyOf } from '../browser/history';
 import type { Chat } from '../chat';
-import { isAtLeast } from '../security';
+import { hasPrivateSpace, isAtLeast } from '../security';
 import type { Conversation, SecurityLevel, TransportId } from '../types';
 import type { ChatMessages } from './chatMessages';
 
@@ -44,10 +44,10 @@ const OWN = [
 export const menuItems = (
   element: Element,
   chat: Chat,
-  { id, transport }: Conversation,
+  conversation: Conversation,
   m: ChatMessages
 ): Action[] => [
-  ...(chat.transports.find((t) => t.id === transport)?.capabilities.disappearing
+  ...(chat.transports.find((t) => t.id === conversation.transport)?.capabilities.disappearing
     ? [
         {
           id: 'disappearing',
@@ -69,8 +69,8 @@ export const menuItems = (
     tagName: 'str-chat-media',
     load: () => import('./mediaElement'),
   },
-  // A group's private space: its keys come from the group (Marmot), its rows from the app
-  ...(groupRows() && chat.transports.find((t) => t.id === transport)?.readOnce
+  // The members' private space (#691): end-to-end encrypted chats with members, its rows the app's
+  ...(groupRows() && hasPrivateSpace(chat, conversation)
     ? [
         {
           id: 'posts',
@@ -80,7 +80,7 @@ export const menuItems = (
         },
       ]
     : []),
-  ...(historyOf(chat.pubkey)?.shared(id)
+  ...(historyOf(chat.pubkey)?.shared(conversation.id)
     ? [
         {
           id: 'history',

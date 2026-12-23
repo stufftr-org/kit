@@ -4,7 +4,6 @@
  * (`<str-post-address thread>`: the post drawn this way, then its comments and reactions).
  */
 
-import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { withUpdateComments } from '@stufftr/render/pageUpdates';
 import type { PostPage } from '@stufftr/render/postPage';
 import type { SignedEvent } from '@stufftr/signer';
@@ -12,6 +11,8 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { PostMenuMessages } from '../postMenuMessages';
 import './postCard';
 import type { PostCardMessages } from './postCard';
+import { takeEdit, withEdits } from './postEdits';
+import type { PostPublishedDetail } from './postEvents';
 import { postHiddenParts } from './postHidden';
 import type { PostMessages } from './postMessages';
 
@@ -48,7 +49,6 @@ function threadPart(post: PagePost): TemplateResult | typeof nothing {
     thread
     .address=${address}
     .relays=${post.relays}
-    .manifest=${post._page?.post as NostrPostManifest | undefined}
     .excludeFields=${post.hideFields}
     ?editable=${post.editable}
     .showTags=${post.showTags}
@@ -78,8 +78,10 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
   if (loaded === null)
     return html`<p class="str-message str-error" part="error">${post._m.postNotLoaded}</p>`;
   if (!loaded) return html`<p class="str-hint">${post._m.loading}</p>`;
+  // With what an edit on its card published, before the app has it (#691 round 8)
+  const interactionEvents = withEdits(post, post.interactionEvents);
   const page = withUpdateComments(loaded, {
-    interactionEvents: post.interactionEvents,
+    interactionEvents,
     trustedEditors: post.trustedEditors,
     accepted: post._accepted,
   });
@@ -101,7 +103,7 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
     .original=${loaded.shown}
     .post=${page.post}
     .linkedEvents=${post.linkedEvents}
-    .interactionEvents=${post.interactionEvents}
+    .interactionEvents=${interactionEvents}
     .trustedEditors=${post.trustedEditors}
     .accepted=${post._accepted}
     .messages=${post.messages}
@@ -110,6 +112,9 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
     .showTags=${post.showTags}
     .showKind=${post.showKind}
     .hiddenParts=${hidden}
+    @str-post-published=${(e: CustomEvent<PostPublishedDetail>) => {
+      takeEdit(post, loaded.shown, e.detail);
+    }}
     @str-post-suggestions=${(e: CustomEvent<{ accepted: ReadonlySet<string> }>) => {
       post._accepted = e.detail.accepted;
     }}

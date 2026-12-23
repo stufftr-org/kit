@@ -23,6 +23,12 @@ describe('presets', () => {
     expect(validatePreset(preset).success).toBe(true);
     expect(validatePreset({ ...preset, name: '' }).success).toBe(false);
     expect(validatePreset({ ...preset, manifest: { json: { name: 'x' } } }).success).toBe(false);
+    // A flat manifest has no body to draw (review 6472229869)
+    const flat = { id: 'flat', fields: [{ id: 'title', type: 'string' }] };
+    expect(validatePreset({ ...preset, manifest: { json: flat } }).success).toBe(false);
+    expect(validatePreset({ ...preset, manifest: { json: { ...flat, body: [] } } }).success).toBe(
+      true
+    );
     expect(validatePreset({ ...preset, composer: { prefill: 'x' } }).success).toBe(false);
     expect(duplicatePreset(preset, 'Copy').id).not.toBe(preset.id);
   });

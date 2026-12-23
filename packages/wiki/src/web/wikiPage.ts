@@ -35,6 +35,8 @@ export class StrWikiPage extends StrElement {
   /** The post type when the shown version names none (an id or a manifest's address) */
   @property({ attribute: 'post-type' }) postType?: string;
   @property({ type: Array }) relays?: string[];
+  /** `false`: its posts don't read their post types from the relays those name (`StrPost`'s) */
+  @property({ attribute: false }) manifestRelays?: boolean;
   /** Overrides for the user-facing text (e.g. translations) */
   @property({ attribute: false }) messages?: Partial<WikiPageMessages>;
 
@@ -79,6 +81,7 @@ export class StrWikiPage extends StrElement {
       .events=${page.events}
       .shown=${page.shown}
       .relays=${this.relays ?? WIKI_AND_DEFAULT_RELAYS}
+      .manifestRelays=${this.manifestRelays}
     ></str-post>`;
   }
 }

@@ -18,7 +18,9 @@ export {
   itemsToSave,
   type ListKind,
   listField,
+  onListPublished,
   removeFromList,
   // The list field (uiPlugin "list"): what it saves after publishing
   saveToChoices,
+  unsavable,
 } from '@stufftr/list';

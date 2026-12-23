@@ -6,6 +6,7 @@
 
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
+import { withoutDeleted } from '../deletions';
 import { isEphemeral, isNewerVersion, versionKey } from '../memoryStore';
 import { type EventStore, selectEvents } from '../store';
 import {
@@ -15,7 +16,7 @@ import {
   generationKeys,
   type SpaceKeyProvider,
 } from './keys';
-import { countsInGeneration } from './oldGenerations';
+import { countsInGeneration, withoutReplacedKept } from './oldGenerations';
 import { unwrapEvent, wrapEvent } from './wrap';
 
 /** One generation's rows: wrappers by their `d` tag */
@@ -105,8 +106,26 @@ export function groupStore(options: GroupStoreOptions): GroupStore {
         ? [event]
         : [];
     });
-  const events = async (): Promise<Map<string, SignedEvent>> =>
-    newestVersions((await Promise.all((await openAll()).map(eventsIn))).flat());
+  /**
+   * What the space holds, every generation's: the newest versions, without what their own authors
+   * asked to delete (the requests stay, so every member's reader leaves it out; #691)
+   */
+  const events = async (): Promise<Map<string, SignedEvent>> => {
+    const newest = newestVersions(
+      withoutReplacedKept(
+        await Promise.all(
+          (await openAll()).map(async (opened) => ({
+            generation: opened.keys.generation,
+            events: await eventsIn(opened),
+          }))
+        ),
+        provider.ring()
+      )
+    );
+    const all = [...newest.values()];
+    const kept = new Set(withoutDeleted(all, all).map((event) => event.id));
+    return new Map([...newest].filter(([, event]) => kept.has(event.id)));
+  };
 
   const write = async ({ keys, rows }: Opened, event: SignedEvent): Promise<Result<void>> => {
     const wrapper = await wrapEvent(event, keys);

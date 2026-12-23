@@ -138,6 +138,7 @@ export {
   registerSharedSetting,
   registerThemeSettings,
   relayStore,
+  removeKept,
   reupload,
   runRelayHealth,
   type StorageBudget,

@@ -172,8 +172,8 @@ export interface KeepChoice {
 /** Where the user's choices are kept on this device (`localStorage`) */
 export const KEEP_CHOICES_KEY = 'stufftr:keep-choices';
 
-/** Choices when this device has no storage: for this page only */
-let unstored: Record<string, KeepChoice> = {};
+/** All the choices when the storage refused them (none, full): they count for this page */
+let unstored: Record<string, KeepChoice> | undefined;
 /** Questions closed without an answer, this page: kept on this device, asked again next time */
 const unanswered = new Set<string>();
 /** Questions asked now, by `<target>\n<key>`: where each value goes once answered */
@@ -208,7 +208,7 @@ const renamedPlace = (target: string): string => {
 };
 
 function readChoices(): Record<string, KeepChoice> {
-  if (!storage()) return unstored;
+  if (unstored) return unstored;
   const read = readStored(storage, KEEP_CHOICES_KEY);
   const raw = read.success ? read.data : undefined;
   if (typeof raw !== 'object' || raw === null) return {};
@@ -222,7 +222,7 @@ function readChoices(): Record<string, KeepChoice> {
 }
 
 function saveChoices(choices: Record<string, KeepChoice>): void {
-  if (!writeStored(storage, KEEP_CHOICES_KEY, choices).success) unstored = choices;
+  unstored = writeStored(storage, KEEP_CHOICES_KEY, choices).success ? undefined : choices;
   for (const listener of listeners) listener();
 }
 
@@ -516,7 +516,7 @@ export async function setKeepChoice(key: string, keep: KeepAnswer): Promise<Keep
 /** Forgets every choice and unanswered question (tests; a "reset" in an app's settings) */
 export function clearKeepChoices(): void {
   unanswered.clear();
-  unstored = {};
+  unstored = undefined;
   try {
     storage()?.removeItem(KEEP_CHOICES_KEY);
   } catch {

@@ -2,13 +2,19 @@
  * <str-date-picker>: a day, typed or chosen in a calendar. `value`, `min` and `max` are calendar
  * dates (`2026-12-15`, no time zone). With `label`, `hint`, `error`, `required`, `disabled`.
  * `dialog` opens the calendar in a dialog instead of a dropdown. Fires `str-change` (detail
- * `{ value }`, `''` when cleared). Parts: `label`, `input`, `hint`, `error`, `menu`.
+ * `{ value }`, `''` when cleared). Parts: `label`, `input`, `hint`, `error`, `menu`,
+ * `calendar-button`.
  */
 
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { dateToDay, dayToDate } from '../calendarDate';
-import { DATE_PICKER_TEXT_KEYS, type DatePickerMessages } from './datePickerMessages';
+import {
+  DATE_PICKER_TEXT_KEYS,
+  type DatePickerMessages,
+  DEFAULT_DATE_PICKER_MESSAGES,
+} from './datePickerMessages';
+import { icon } from './icon';
 import { fieldStyles, renderFieldText } from './ignite/field';
 import { igniteScope } from './ignite/scope';
 import { libraryTexts } from './ignite/texts';
@@ -66,6 +72,25 @@ export class StrDatePicker extends StrElement {
     </label>`;
   }
 
+  /**
+   * The calendar button: a button with a name, reached with Tab, in the library's slot for its
+   * icon, whose click opens and closes the calendar (#691). The open state has its own slot
+   */
+  _renderCalendarButton(slot: 'calendar-icon' | 'calendar-icon-open') {
+    const m = { ...DEFAULT_DATE_PICKER_MESSAGES, ...this.messages };
+    return html`<button
+      type="button"
+      class="str-icon-button calendar-button"
+      slot=${slot}
+      part="calendar-button"
+      aria-label=${this.value ? m.change : m.choose}
+      aria-expanded=${slot === 'calendar-icon-open' ? 'true' : 'false'}
+      ?disabled=${this.disabled}
+    >
+      ${icon('date')}
+    </button>`;
+  }
+
   override render() {
     if (!this._scope.ready) return this._renderPlain();
     return this._scope.render(html`<igc-date-picker
@@ -84,6 +109,7 @@ export class StrDatePicker extends StrElement {
       @igcChange=${this._onChange}
     >
       ${renderFieldText(this, 'helper-text')}
+      ${this._renderCalendarButton('calendar-icon')}${this._renderCalendarButton('calendar-icon-open')}
     </igc-date-picker>`);
   }
 }

@@ -43,7 +43,7 @@ import type { PostCardMessages } from './postCard';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderReplyPart } from './postFormParts';
 import { renderPostJson } from './postJson';
-import { bindManifest, unbindManifest } from './postManifest';
+import { bindManifest, ownPostType, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
 import { renderPagePart, typeNote } from './postPagePart';
 import { renderPublishPart } from './postPublishPart';
@@ -178,7 +178,12 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) dTagTemplate?: Template;
   @property({ attribute: false }) messages: Partial<PostMessages & PostCardMessages> = {};
 
-  /** What the values would publish that the NIPs don't define (set by `<str-render>`) */
+  /**
+   * Show above Publish what the values would publish that the NIPs don't define (#691 round 8):
+   * for whoever writes the post type (the manifest creator's preview), off everywhere else
+   */
+  @property({ type: Boolean }) standards = false;
+  /** Those warnings (set by `<str-render>` while `standards` is on) */
   @property({ attribute: false }) standardsWarnings: readonly EventStandardsIssue[] = [];
   /** A line above Publish saying what it will do (`editManifest`); the posts drawn inside show it */
   @property({ attribute: false }) publishNote?: string;
@@ -317,8 +322,8 @@ export class StrPost extends StrElement {
 
   override willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('manifest')) void bindManifest(this, this.manifest);
-    // An explicit post type is the app's choice: the event is edited with it, not as a manifest
-    if (changed.has('event') && !this.postType) void bindManifestEvent(this);
+    // An app's post type: the event is edited with it; one from a manifest edited before isn't (#691)
+    if (changed.has('event') && (!this.postType || ownPostType(this))) void bindManifestEvent(this);
     if (
       this._isPage &&
       ['address', 'event', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>

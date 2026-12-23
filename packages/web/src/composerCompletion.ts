@@ -67,7 +67,12 @@ export class StrCompletingTextarea extends StrElement {
   _timer?: ReturnType<typeof setTimeout>;
   /** Counts searches, so an older, slower one doesn't replace a newer one's results */
   _searches = 0;
-  _fieldId = `str-completing-${++fields}`;
+  /** The text field's id, e.g. the one a `<label for>` names; else one of its own */
+  @property({ attribute: 'field-id' }) fieldId?: string;
+  _ownId = `str-completing-${++fields}`;
+  get _fieldId(): string {
+    return this.fieldId || this._ownId;
+  }
 
   override createRenderRoot() {
     return this;

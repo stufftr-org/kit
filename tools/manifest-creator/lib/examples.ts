@@ -62,14 +62,22 @@ export const EXAMPLES: Record<string, Envelope> = {
 const PACKAGE_PARENTS: Envelope[] = [CALENDAR_EVENT_ENVELOPE, MEDIA_POST_ENVELOPE];
 
 /**
+ * Every post type an example may extend: the examples and the packages' parents. The one list for
+ * the editor (`exampleByRef`) and the preview (`exampleRegistrations`), so neither asks relays
+ */
+export const EXAMPLE_PARENTS: readonly Envelope[] = [
+  ...Object.values(EXAMPLES),
+  ...PACKAGE_PARENTS,
+];
+
+/**
  * A parent by reference: an example by its id or an address ending with it
  * (`30078:<pubkey>:stufftr:<id>`), else a post type registered by id (the standard kind 1 post,
  * a package's built-in ones; the calendar event, the photos and videos post)
  */
 export const exampleByRef = (ref: string): Envelope | undefined =>
-  [...Object.values(EXAMPLES), ...PACKAGE_PARENTS].find(
-    (example) => example.id === ref || ref.endsWith(`:${example.id}`)
-  ) ?? registeredEnvelope(ref);
+  EXAMPLE_PARENTS.find((example) => example.id === ref || ref.endsWith(`:${example.id}`)) ??
+  registeredEnvelope(ref);
 
 /** A new post type to start from: a post with one text field */
 export const NEW_POST_TYPE: Envelope = {
@@ -99,3 +107,17 @@ export const NEW_POST_TYPE: Envelope = {
     },
   ],
 };
+
+/**
+ * What the preview registers (`registerManifestAt`): each parent by its id, and by the address an
+ * example's `extends` names it with, so no example's parent is asked from relays
+ */
+export function exampleRegistrations(): Array<[string, Envelope]> {
+  const byId = EXAMPLE_PARENTS.map((parent): [string, Envelope] => [parent.id, parent]);
+  const named = Object.values(EXAMPLES).flatMap((example): Array<[string, Envelope]> => {
+    const ref = example.extends;
+    const parent = typeof ref === 'string' && ref.includes(':') ? exampleByRef(ref) : undefined;
+    return parent ? [[ref as string, parent]] : [];
+  });
+  return [...byId, ...named];
+}

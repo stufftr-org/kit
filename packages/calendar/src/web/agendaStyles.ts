@@ -101,7 +101,8 @@ export const agendaStyles = css`
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0.25rem 0.75rem;
-    padding: 0.375rem 0.25rem;
+    /* Room below the topics before the line */
+    padding: var(--str-space-2) var(--str-space-1) var(--str-space-3);
     border-bottom: 1px solid var(--str-color-outline-variant);
   }
 
@@ -159,7 +160,8 @@ export const agendaStyles = css`
     display: flex;
     flex-wrap: wrap;
     min-width: 0;
-    gap: 0.375rem;
+    gap: var(--str-space-1) var(--str-space-2);
+    margin-top: var(--str-space-1);
   }
 
   .agenda-more {

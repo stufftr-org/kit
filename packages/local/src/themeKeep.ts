@@ -10,7 +10,7 @@
  */
 
 import { isObject } from '@stufftr/core/helpers/json';
-import { DEVICE_KEEPER, type KeepResult, keeperOf, readKept } from './keep';
+import { DEVICE_KEEPER, type KeepResult, keeperOf, readKept, removeKept } from './keep';
 import { knownKeepPlace, readKeptValue, shareKept } from './keepConsent';
 import { registerSharedSetting } from './sharedSettings';
 import { DEFAULT_THEME_KEEP_MESSAGES, type ThemeKeepMessages } from './themeKeepMessages';
@@ -81,14 +81,19 @@ export async function readKeptTheme(
 
 /**
  * "Use for all apps": the theme written to an explicit target, after the user agreed; in shared
- * settings as `theme` and `x-stufftr-theme` (`themeSettings`). Resolves to where it went
+ * settings as `theme` and `x-stufftr-theme` (`themeSettings`). Resolves to where it went. Once
+ * shared, this device's own copy goes, so changes from other devices arrive (review 6472229869);
+ * a change made here afterwards is this device's own again until it is shared
  */
-export function shareKeptTheme(
+export async function shareKeptTheme(
   target: string,
   key: string,
   theme: KeptTheme,
   options: { label?: string } = {}
 ): Promise<KeepResult<string>> {
-  const values = keeperOf(target)?.shared ? themeSettings(theme) : { [key]: theme };
-  return shareKept(target, key, values, options);
+  const shared = keeperOf(target)?.shared;
+  const values = shared ? themeSettings(theme) : { [key]: theme };
+  const place = await shareKept(target, key, values, options);
+  if (shared && place.success && place.data !== DEVICE_KEEPER) await removeKept(DEVICE_KEEPER, key);
+  return place;
 }

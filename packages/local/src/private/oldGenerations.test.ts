@@ -4,7 +4,7 @@ import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure
 import { describe, expect, it } from 'vitest';
 import { groupStore, memoryRows } from './groupStore';
 import { type GenerationSecret, generationKeys, type KeyRing, type SpaceKeyProvider } from './keys';
-import { countsInGeneration, replacedAt } from './oldGenerations';
+import { countsInGeneration, replacedAt, withoutReplacedKept } from './oldGenerations';
 import { wrapEvent } from './wrap';
 
 const secret = (generation: number, fill: string, createdAt: number): GenerationSecret => ({
@@ -71,5 +71,32 @@ describe("an older generation's events after the key changed (#719)", () => {
       'offline before the change',
     ]);
     store.stop();
+  });
+});
+
+describe('kept values the current generation holds (review 6472229869)', () => {
+  const kept = (key: Uint8Array, created_at: number, content: string) =>
+    JSON.parse(
+      JSON.stringify(finalizeEvent({ kind: 30078, created_at, tags: KEPT, content }, key))
+    ) as SignedEvent;
+
+  it('leave out older generations’ copies, whatever their date', () => {
+    // Kept values are signed with the generation's shared `kept` key: one signer for all
+    const keptKey = generateSecretKey();
+    const moved = kept(keptKey, 150, 'jazz');
+    // Someone removed, with the old secret, dated before the change and after the moved copy
+    const forged = kept(keptKey, 199, 'forged');
+    const other = {
+      ...kept(keptKey, 120, 'x'),
+      tags: [['d', 'stufftr:kept:page#/mood'], ...KEPT.slice(1)],
+    } as SignedEvent;
+    const counted = withoutReplacedKept(
+      [
+        { generation: 2, events: [moved] },
+        { generation: 1, events: [moved, forged, other] },
+      ],
+      RING
+    );
+    expect(counted.map((e) => e.content)).toEqual(['jazz', 'x']);
   });
 });

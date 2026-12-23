@@ -46,7 +46,7 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 | `valuesFromEvents(post, events)` | The values read back from the events published with them, for edit mode (`null` where an event has none) |
 | `viewValuesFromEvent(post, event)` | The same for a card: of the event `withoutShownTags` |
 | `withoutShownTags(post, event)` | The event without the tag values its text already shows (a photo or link written in it, a hashtag), so a card doesn't draw them twice; only when the post type shows the `content` as text (a field mapped to it without a JSON `path`) |
-| `standardsWarnings(post, values, format?)` | What the values would publish that the NIPs don't define (`eventStandardsIssues` of `@stufftr/manifest/standardsCheck`): the composer's warnings; none while the values don't pass their checks |
+| `standardsWarnings(post, values, format?)` | What the values would publish that the NIPs don't define (`eventStandardsIssues` of `@stufftr/manifest/standardsCheck`): shown by `<str-post standards>` (the post type's writer), never to everyone who writes a post; none while the values don't pass their checks |
 
 ## A composer's form
 
@@ -128,7 +128,7 @@ A switch for it warns before turning it on: a manifest could then replace the pr
 
 ## Post presets
 
-A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideFields` (hidden fields: not drawn, their `prefill` still published), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…
+A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published: a post type as written, an envelope with its body; a flat manifest has nothing to draw and isn't a valid preset) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideFields` (hidden fields: not drawn, their `prefill` still published), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…
 Posts link the post type itself: a preset is never a manifest of its own.
 `@stufftr/web` applies one to a `<str-post>` (`applyPreset`) and makes the form of its options from its properties (`postOptionsManifest`, Q19 on #698).
 Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_PREFIX` + id), so the last write wins per preset when they sync.

@@ -25,6 +25,15 @@ export const schemaObject = (
   ...(required.length > 0 ? { required } : {}),
 });
 
+/**
+ * A component that draws posts: `false` turns off reading their post types from the relays those
+ * name (`StrPost`'s `manifestRelays`); a page with its relays off turns it off for what it places
+ */
+export const manifestRelays: SchemaObject = {
+  ...flag,
+  description: "false: its posts don't read their post types from the relays those name",
+};
+
 export const postType: SchemaObject = {
   type: 'string',
   description: "A post type: its manifest's address (30078:<pubkey>:stufftr:<id>)",

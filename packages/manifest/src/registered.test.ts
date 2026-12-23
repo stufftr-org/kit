@@ -7,9 +7,12 @@ vi.mock('./lookup', () => ({
   fetchManifestByATag: vi.fn(),
   fetchParentEnvelope: vi.fn(),
 }));
+const hints = { allowed: true };
 vi.mock('@stufftr/signer', () => ({
+  DEFAULT_RELAYS: ['wss://default.example'],
   fetchEvents: vi.fn(),
   fetchEventsFromRelay: vi.fn(),
+  relayHintsAllowed: () => hints.allowed,
 }));
 
 import { fetchManifestByATag, fetchParentEnvelope } from './lookup';
@@ -80,6 +83,32 @@ describe('manifest references', () => {
       `30078:${pubkey}:stufftr:naddr-entity-v1`,
       undefined
     );
+  });
+
+  it('reads an naddr’s public hints, none while the device asks, cached by address (review 6472229869)', async () => {
+    const { encodeNaddr } = await import('@stufftr/core/nostr/nip19');
+    const pubkey = 'c'.repeat(64);
+    const address = (id: string) => `30078:${pubkey}:stufftr:${id}`;
+    const mock = fetchManifestByATag as Mock;
+    mock.mockImplementation(async (at: string) => ({ manifest: post(at.split(':').pop() ?? '') }));
+    const hinted = (id: string) =>
+      encodeNaddr(address(id), ['wss://hint.example', 'ws://127.0.0.1:7777']) ?? '';
+    await resolveManifestRef(hinted('hinted-v1'));
+    expect(mock).toHaveBeenLastCalledWith(address('hinted-v1'), [
+      'wss://default.example',
+      'wss://hint.example',
+    ]);
+    // Read again by its plain address: from the cache
+    mock.mockClear();
+    expect((await resolveManifestRef(address('hinted-v1')))?.id).toBe('hinted-v1');
+    expect(mock).not.toHaveBeenCalled();
+    hints.allowed = false;
+    try {
+      await resolveManifestRef(hinted('asked-v1'));
+      expect(mock).toHaveBeenLastCalledWith(address('asked-v1'), undefined);
+    } finally {
+      hints.allowed = true;
+    }
   });
 
   it('draws only what has a body: an id or address, an inline envelope (review 6471350205)', () => {

@@ -172,4 +172,37 @@ describe('a group store', () => {
     const reader = groupStore({ name: 'r', keys: provider, open, readonly: true });
     expect((await reader.publish(sign({ tags: [['-']] }))).success).toBe(false);
   });
+
+  // #691: a deleted private post comes back, and the other member still sees it
+  it('leaves out what its author deleted, for every member, in every generation', async () => {
+    const shared = new Map();
+    const keys = testKeys([secret(1, 'a')]);
+    const member = () => groupStore({ name: 's', keys: keys.provider, open: memoryRows(shared) });
+    const [a, b] = [member(), member()];
+    const post = sign({ content: 'hi', tags: [['-']] });
+    data(await a.publish(post));
+    // B's open list: told of the deletion, then reads without the post
+    const told: number[] = [];
+    b.subscribe([{ kinds: [1] }, { kinds: [5] }], (event) => told.push(event.kind));
+    await vi.waitFor(async () => expect(data(await b.query([{ kinds: [1] }]))).toHaveLength(1));
+    // Someone else's request changes nothing
+    const other = generateSecretKey();
+    data(await b.publish(sign({ kind: 5, created_at: 101, tags: [['e', post.id], ['-']] }, other)));
+    expect(data(await b.query([{ kinds: [1] }]))).toHaveLength(1);
+    data(await a.publish(sign({ kind: 5, created_at: 102, tags: [['e', post.id], ['-']] })));
+    await vi.waitFor(() => expect(told).toContain(5));
+    expect(data(await b.query([{ kinds: [1] }]))).toEqual([]);
+    expect(data(await a.query([{ kinds: [1] }]))).toEqual([]);
+    // Reopened, and after the keys changed (the post and its request in an older generation)
+    keys.add(secret(2, 'b', 200));
+    const reopened = groupStore({
+      name: 'n',
+      keys: testKeys([secret(2, 'b', 200)]).provider,
+      open: memoryRows(shared),
+    });
+    await vi.waitFor(async () =>
+      expect(data(await reopened.query([{ kinds: [5] }])).length).toBeGreaterThan(0)
+    );
+    expect(data(await reopened.query([{ kinds: [1] }]))).toEqual([]);
+  });
 });

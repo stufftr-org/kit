@@ -43,8 +43,14 @@ const hostOf = (node: Node): Element | null => {
   return root instanceof ShadowRoot ? root.host : null;
 };
 
-/** The `<str-render>` drawing an element, across shadow roots */
+/**
+ * The `<str-render>` drawing an element, across shadow roots. A `<str-post>` that draws its own
+ * post type (top level, not placed by a spec) has it in its own shadow root (review 6472229869)
+ */
 export function drawingRender(element: Element): DrawingRender | undefined {
+  const own =
+    element.localName === 'str-post' ? element.shadowRoot?.querySelector('str-render') : null;
+  if (own) return own as DrawingRender;
   let host = hostOf(element);
   while (host && host.localName !== 'str-render') host = hostOf(host);
   return (host as DrawingRender | null) ?? undefined;

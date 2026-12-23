@@ -29,7 +29,7 @@
           },
           "location": {
             "props": {
-              "description": "Where it takes place: search OpenStreetMap; its venue page is created or linked",
+              "description": "Where it takes place: search OpenStreetMap; its venue page is linked if it has one, and created when you choose to",
               "wikiEntity": "venue-entity-v1"
             }
           }

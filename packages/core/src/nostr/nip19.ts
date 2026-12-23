@@ -179,6 +179,13 @@ export function decodeNaddr(naddr: string): string | undefined {
   return `${kindNumber}:${toHex(pubkey)}:${fromUtf8(identifier)}`;
 }
 
+/** The relays a NIP-19 `naddr` suggests (its TLV hints, as written); empty for anything else */
+export function naddrRelays(naddr: string): string[] {
+  const decoded = decodeBech32(naddr);
+  if (decoded?.prefix !== 'naddr') return [];
+  return (readTlv(decoded.bytes)[1] ?? []).map(fromUtf8);
+}
+
 export type ProfilePointer = {
   /** Hex pubkey */
   pubkey: string;

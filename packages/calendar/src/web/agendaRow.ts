@@ -35,12 +35,13 @@ export const renderAgendaRow = (item: AgendaItem, options: AgendaRowOptions): Te
       <span class="agenda-main">
         ${title}
         ${item.place ? html`<span class="agenda-place">${item.place}</span>` : nothing}
+        ${
+          // Under the place, not a row of their own at the left edge (#691, on a phone)
+          item.topics.length > 0
+            ? html`<span class="agenda-topics">${item.topics.map((t) => html`<span>#${t}</span>`)}</span>`
+            : nothing
+        }
       </span>
-      ${
-        item.topics.length > 0
-          ? html`<span class="agenda-topics">${item.topics.map((t) => html`<span>#${t}</span>`)}</span>`
-          : nothing
-      }
       ${
         options.eventHref
           ? html`<button type="button" class="agenda-more" aria-expanded=${options.open ? 'true' : 'false'} @click=${options.onToggle}>

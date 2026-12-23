@@ -5,6 +5,7 @@ import type { Envelope } from '@stufftr/manifest/envelope';
 import { resolveEnvelope } from '@stufftr/manifest/envelopeLoader';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { StrTheme } from '@stufftr/ui';
+import type { SignedEvent } from '@stufftr/web';
 import { useEffect, useState } from 'react';
 import { AdvancedModeToggle } from '../components/AdvancedModeToggle';
 import { EmbedPanel } from '../components/EmbedPanel';
@@ -97,7 +98,10 @@ export default function Home() {
     void import('@stufftr/ui/web/segmented').then(() => setTabsReady(true));
   }, []);
 
-  const open = (manifest: Envelope, ref?: string) => {
+  /** The published manifest's event opened from the list: its author decides (#691) */
+  const [openedEvent, setOpenedEvent] = useState<SignedEvent | undefined>();
+  const open = (manifest: Envelope, ref?: string, event?: SignedEvent) => {
+    setOpenedEvent(event);
     setOpened(structuredClone(manifest));
     setWritten(manifest);
     setManifestRef(ref);
@@ -139,6 +143,7 @@ export default function Home() {
             <ExamplePicker current={written?.id} onOpen={(manifest) => open(manifest)} />
             <ManifestComposer
               manifest={opened}
+              event={openedEvent}
               onChange={(manifest) => {
                 if (manifest) setWritten(manifest);
               }}

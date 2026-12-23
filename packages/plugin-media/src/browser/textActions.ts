@@ -58,6 +58,7 @@ function uploadButton(field: PostField): FieldAction {
         uploadLater,
       }),
     setting: qualitySetting(config),
+    uploadLater: { label: m.uploadLater, hint: m.uploadLaterHint },
     onClick: ({ targetField, formData, getFormData, onUpdateField, uploadLater }) => {
       const input = document.createElement('input');
       input.type = 'file';
