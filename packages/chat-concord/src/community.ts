@@ -14,6 +14,8 @@ const READY_MS = 10_000;
 
 const targetOf = (community: string, channel: string): string => `${community}:${channel}`;
 const idOf = (target: string): string => `concord:${target}`;
+const channelOf = (conversation: string): string =>
+  splitTarget(conversation.slice(idOf('').length)).channel;
 
 export const splitTarget = (target: string): { community: string; channel: string } => {
   const [community = '', channel = ''] = target.split(':');
@@ -66,8 +68,7 @@ export function followCommunity(
     if (banlist.size > 0) onHidden(conversation, 'banned', (m) => banlist.has(m.pubkey));
     const removed = removals.get(conversation);
     if (!removed) return;
-    const { channel } = splitTarget(conversation.slice(idOf('').length));
-    const isRemoved = removedIn(state, channel, removed);
+    const isRemoved = removedIn(state, channelOf(conversation), removed);
     onHidden(conversation, 'moderator', (m) => !banlist.has(m.pubkey) && isRemoved(m));
   };
 
@@ -87,29 +88,35 @@ export function followCommunity(
 
   const states: Stream<CommunityState> = community.state$;
   const following = states.subscribe((state) => {
-    const conversations = conversationsOf(community);
+    const { communityId } = community;
+    const conversations = conversationsOf(community).filter(
+      (c) => !known.isDeleted(communityId, c.id)
+    );
     known.add(
-      community.communityId,
+      communityId,
       conversations.map((c) => c.id)
     );
     for (const conversation of conversations) {
       onConversation(conversation);
-      read(conversation);
+      if (!conversation.closed) read(conversation);
       hide(conversation.id, state);
     }
-    // A channel that was deleted, or whose key the user lost
+    const deleted = state.controlVerification?.removals;
+    for (const id of known.of(communityId)) {
+      if (!deleted?.has(channelOf(id))) continue;
+      known.markDeleted(communityId, id);
+      onConversation({ id, closed: 'deleted' });
+    }
+    // A channel that was deleted, or that the user can't read anymore
     for (const [id, reader] of readers) {
-      if (conversations.some((c) => c.id === id)) continue;
+      if (conversations.some((c) => c.id === id && !c.closed)) continue;
       reader.stop();
       readers.delete(id);
     }
   });
   // The community changed its keys without the user
   const removed = community.removed$.subscribe(() => {
-    const conversations = conversationsOf(community);
-    known.remove(community.communityId);
-    for (const conversation of conversations)
-      onConversation({ ...conversation, closed: 'removed' });
+    for (const id of known.remove(community.communityId)) onConversation({ id, closed: 'removed' });
   });
 
   return {

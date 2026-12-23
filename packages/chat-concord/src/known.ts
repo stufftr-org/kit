@@ -9,12 +9,18 @@ const KEY = 'stufftr:channels';
 
 interface Known {
   conversations: string[];
+  /** Of these, the channels that were deleted. That is final, but the client learns it after a start */
+  deleted?: string[];
   /** The user was removed: what is on the device stays until they delete it */
   removed?: boolean;
 }
 
 export interface KnownChannels {
   add: (community: string, conversations: readonly string[]) => void;
+  /** The community's conversations this device has shown, also of channels that are gone */
+  of: (community: string) => readonly string[];
+  isDeleted: (community: string, conversation: string) => boolean;
+  markDeleted: (community: string, conversation: string) => void;
   /** The conversations of a community the user was removed from */
   remove: (community: string) => string[];
   /** Forgets the communities the user left; returns their conversations */
@@ -30,16 +36,27 @@ export async function knownChannels(storage: ConcordStorage): Promise<KnownChann
     writing = writing.then(() => storage.setItem(KEY, value)).catch(() => undefined);
   };
   return {
+    of: (community) => known.get(community)?.conversations ?? [],
+    isDeleted: (community, id) => known.get(community)?.deleted?.includes(id) ?? false,
+    markDeleted: (community, id) => {
+      const before = known.get(community);
+      if (!before || before.deleted?.includes(id)) return;
+      known.set(community, { ...before, deleted: [...(before.deleted ?? []), id] });
+      save();
+    },
     add: (community, conversations) => {
+      if (conversations.length === 0) return;
       const before = known.get(community);
       const all = [...new Set([...(before?.conversations ?? []), ...conversations])];
       if (before && !before.removed && all.length === before.conversations.length) return;
-      known.set(community, { conversations: all });
+      const deleted = before?.deleted;
+      known.set(community, { conversations: all, ...(deleted ? { deleted } : {}) });
       save();
     },
     remove: (community) => {
-      const conversations = known.get(community)?.conversations ?? [];
-      known.set(community, { conversations, removed: true });
+      const before = known.get(community);
+      const conversations = before?.conversations ?? [];
+      known.set(community, { ...before, conversations, removed: true });
       save();
       return conversations;
     },

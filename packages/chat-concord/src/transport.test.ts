@@ -319,6 +319,46 @@ describe('concordTransport', () => {
     await vi.waitFor(() => expect(shown()).toMatchObject([{ hidden: 'moderator' }]), WAIT);
   }, 60_000);
 
+  it('keeps a deleted channel readable, also when it was deleted meanwhile, until the user deletes it', async () => {
+    const [owner, reader] = [testAccount(), testAccount()];
+    const { made, general, id } = await community(owner, reader);
+    const [storage, store] = [memoryStorage(), memoryChatStore()];
+    const chat = await openChat(reader, storage, store);
+    await general.sendMessage({ text: 'Bread at 6' });
+    await vi.waitFor(() => expect(chat.messages(id)).toHaveLength(1), WAIT);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    chat.stop();
+    await made.admin.deleteChannel(general.id);
+    const again = await openChat(reader, storage, store);
+    await vi.waitFor(() => expect(again.conversation(id)?.closed).toBe('deleted'), WAIT);
+    expect(again.conversation(id)?.title).toBe('general');
+    expect(again.messages(id).map((m) => m.content)).toEqual(['Bread at 6']);
+    await again.deleteClosed(id);
+    await new Promise((resolve) => setTimeout(resolve, 300)); // stored by then
+    again.stop();
+    const later = stopping(await openChat(reader, storage, store), (c) => c.stop());
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(await later.list()).toEqual([]);
+    expect(later.messages(id)).toEqual([]);
+  }, 60_000);
+
+  it('reads nothing more while the user is banned, and goes on when they are back', async () => {
+    const [owner, reader] = [testAccount(), testAccount()];
+    const { made, general, id } = await community(owner, reader);
+    const chat = stopping(await openChat(reader), (c) => c.stop());
+    await general.sendMessage({ text: 'Before' });
+    const texts = () => chat.messages(id).map((m) => m.content);
+    await vi.waitFor(() => expect(texts()).toEqual(['Before']), WAIT);
+    await made.admin.ban(reader.pubkey);
+    await vi.waitFor(() => expect(chat.conversation(id)?.closed).toBe('removed'), WAIT);
+    await general.sendMessage({ text: 'Meanwhile' });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(texts()).toEqual(['Before']);
+    await made.admin.unban(reader.pubkey);
+    await vi.waitFor(() => expect(texts()).toEqual(['Before', 'Meanwhile']), WAIT);
+    expect(chat.conversation(id)?.closed).toBeUndefined();
+  }, 60_000);
+
   it('stays readable when the user was removed, and says so', async () => {
     const [owner, reader] = [testAccount(), testAccount()];
     const { made, general, id } = await community(owner, reader);
@@ -336,5 +376,10 @@ describe('concordTransport', () => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     expect(again.conversation(id)?.closed).toBe('removed');
     expect(again.messages(id).map((m) => m.content)).toEqual(['Bread at 6']);
+    await again.deleteClosed(id);
+    again.stop();
+    const later = stopping(await openChat(reader, storage, store), (c) => c.stop());
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(await later.list()).toEqual([]);
   }, 60_000);
 });
