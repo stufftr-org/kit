@@ -2,13 +2,15 @@
  * #729 "Never seen in a real browser": keeping data, relays set to Ask, a value that can't be
  * saved (dashboard demo, the test page of the how-to)
  */
+
+import type { Page } from '@playwright/test';
 import { KEEPING_PAGE, menuItem, openDemo, openMenu, pasteManifest, pick } from './support/demo';
 import { expect, test } from './support/fixtures';
 
 const PROMPT = 'Keep these outside this device?';
 
 /** The editor's ⋯ → "On this device" */
-const openOnThisDevice = async (page: import('@playwright/test').Page) => {
+const openOnThisDevice = async (page: Page) => {
   await openMenu(page.locator('#editor'));
   await menuItem(page.locator('#editor'), 'On this device').click();
   await expect(page.getByRole('dialog', { name: 'On this device' })).toBeVisible();
@@ -96,13 +98,9 @@ test('Relays set to Ask', async ({ page, relay, shot }) => {
   await shot('answers');
 });
 
-test("A value that can't be saved", async ({ page, shot }) => {
-  // No private space: the values stay on this device, in localStorage
-  await openDemo(page, { keeper: false });
-  const preview = await pasteManifest(page, KEEPING_PAGE);
-  await expect(preview.getByText('Test keeping').first()).toBeVisible();
-  // The how-to's command: fill localStorage until nothing fits
-  await page.evaluate(() => {
+/** The how-to's command: fill localStorage until nothing fits */
+const fillStorage = (page: Page) =>
+  page.evaluate(() => {
     for (let n = 4e6, i = 0; n >= 1; ) {
       try {
         localStorage.setItem(`fill${i++}`, 'a'.repeat(n));
@@ -111,14 +109,51 @@ test("A value that can't be saved", async ({ page, shot }) => {
       }
     }
   });
+
+const emptyStorage = (page: Page) =>
+  page.evaluate(() => {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith('fill')) localStorage.removeItem(key);
+  });
+
+test("A value that can't be saved", async ({ page, shot }) => {
+  // No private space: the values stay on this device, in localStorage
+  await openDemo(page, { keeper: false });
+  const preview = await pasteManifest(page, KEEPING_PAGE);
+  await expect(preview.getByText('Test keeping').first()).toBeVisible();
+  await fillStorage(page);
   try {
     await pick(preview, 'Topics', 'bitcoin');
     await expect(page.getByText(/Couldn.t save Test keeping: topics/)).toBeVisible();
     await shot('not saved');
   } finally {
-    await page.evaluate(() => {
-      for (const key of Object.keys(localStorage))
-        if (key.startsWith('fill')) localStorage.removeItem(key);
-    });
+    await emptyStorage(page);
+  }
+});
+
+test("A value that can't be saved, with a private space", async ({ page, shot }) => {
+  // Found while testing #729: a private space, full storage, "All only on this device".
+  // Expected: the answer counts until the page closes, no second question, "Couldn't save" shown.
+  await openDemo(page);
+  const preview = await pasteManifest(page, KEEPING_PAGE);
+  await expect(preview.getByText('Test keeping').first()).toBeVisible();
+  await fillStorage(page);
+  try {
+    await pick(preview, 'Topics', 'bitcoin');
+    const prompt = page.locator('str-keep-prompt');
+    await prompt.getByRole('button', { name: 'All only on this device' }).click();
+    await expect(page.getByRole('dialog', { name: PROMPT })).toBeHidden();
+    await shot('answered');
+    // Soft: each expectation is reported, also after an earlier one failed
+    await expect.soft(page.getByText(/Couldn.t save Test keeping: topics/)).toBeVisible();
+    // A second question covers the page and can stop the pick halfway
+    await pick(preview, 'Mood', 'Good').catch(() => undefined);
+    await page.waitForTimeout(1000);
+    await shot('second change');
+    await expect
+      .soft(page.getByRole('dialog', { name: /Keep th(is|ese) outside this device\?/ }))
+      .toBeHidden();
+  } finally {
+    await emptyStorage(page);
   }
 });

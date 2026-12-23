@@ -67,6 +67,12 @@ pnpm test:browser --project=webkit-phone-dark -g "Relays set to Ask"
   testable, with its screenshots; failed tests keep a trace
   (`pnpm exec playwright show-trace <path>`).
 - The browsers come with Playwright: `pnpm exec playwright install` if they are missing.
+- Real Safari, a short check over WebDriver: `node tests/browser/safari.mjs` (once:
+  `safaridriver --enable`, and Safari → Settings → Developer → Allow remote automation). It
+  loads each page light and dark and tries the demo's header links; screenshots go to
+  `tests/browser/results/safari/`. Safari can't be routed, so the pages are served with a
+  Content-Security-Policy that allows no host but the local one (`serve.mjs --isolate`), and
+  nothing is signed.
 
 ### Individual Package Tests
 

@@ -7,6 +7,7 @@ import {
   type BrowserContext,
   test as base,
   expect,
+  type Locator,
   type Page,
   type TestInfo,
 } from '@playwright/test';
@@ -116,3 +117,13 @@ export const notTestable = (reason: string): void => {
   test.info().annotations.push({ type: 'not testable', description: reason });
   test.skip(true, reason);
 };
+
+/**
+ * The innermost element in `scope` with `text` and an Edit (or other) button: one item of a list
+ * (document order puts ancestors first)
+ */
+export const itemOf = (scope: Locator, text: string, button = 'Edit'): Locator =>
+  scope
+    .locator('*')
+    .filter({ hasText: text, has: scope.page().getByRole('button', { name: button, exact: true }) })
+    .last();

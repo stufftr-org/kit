@@ -40,6 +40,8 @@ export interface LocalRelay {
   opened: () => string[];
   /** Relay URLs that got an EVENT */
   publishedTo: () => string[];
+  /** Puts a signed event on every relay, as if published before the test */
+  seed: (event: RelayEvent) => void;
   /** Answers every socket of a context from here */
   attach: (context: BrowserContext) => Promise<void>;
 }
@@ -102,10 +104,12 @@ export function createLocalRelay(): LocalRelay {
   const publishedTo = new Set<string>();
   let subscriptions: Subscription[] = [];
 
+  const seeded: RelayEvent[] = [];
+
   const store = (url: string): RelayEvent[] => {
     const existing = stores.get(url);
     if (existing) return existing;
-    const created: RelayEvent[] = [];
+    const created: RelayEvent[] = [...seeded];
     stores.set(url, created);
     return created;
   };
@@ -175,6 +179,10 @@ export function createLocalRelay(): LocalRelay {
     events: (url) => (url ? [...store(canonical(url))] : [...stores.values()].flat()),
     opened: () => [...opened],
     publishedTo: () => [...publishedTo],
+    seed: (event) => {
+      seeded.push(event);
+      for (const url of stores.keys()) keep(url, event);
+    },
     attach: async (context) => {
       await context.routeWebSocket(/.*/, (socket) => {
         // Never connectToServer(): the socket is answered here only

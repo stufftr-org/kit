@@ -47,6 +47,8 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.7",
     "@playwright/test": "1.65.2",
+    "@stufftr/core": "workspace:*",
+    "@stufftr/manifest": "workspace:*",
     "@types/node": "^26.6.6",
     "@vitest/ui": "^5.1.0",
     "happy-dom": "^21.0.4",
