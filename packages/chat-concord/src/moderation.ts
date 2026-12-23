@@ -2,8 +2,8 @@
  * Who took a message away. The client leaves such messages out without saying so, but the device
  * may have them from before.
  *
- * `canModerate` is ported from @applesauce/concord (`moderationAuthority`, MIT, Copyright (c)
- * 2024-2026 hzrd149), which doesn't export it.
+ * `outranks` and `canModerate` are ported from @applesauce/concord (`moderationAuthority`, MIT, Copyright (c)
+ * 2024-2026 hzrd149), which doesn't export them.
  */
 
 import type { CommunityState } from '@applesauce/concord';
@@ -33,24 +33,30 @@ export const removalOf = ({ kind, pubkey, tags }: Rumor): Removal | undefined =>
   return { by: pubkey, ids, ...(id && version && hash ? { grant: [id, version, hash] } : {}) };
 };
 
-/** Whether `moderator` may delete what `author` wrote in the channel */
-function canModerate(state: CommunityState, channel: string) {
+/** Whether `moderator`'s roles let them delete what `author` wrote in the channel */
+export function outranks(state: CommunityState, channel: string) {
   const { owner } = state.material;
   const roles = new Map(state.roles.map((role) => [role.role_id, role]));
   const standing = (member: string) => resolveStanding(member, owner, roles, state.grants);
-  const verify = vacVerifier(state, state.everyone ? 0n : PERM.MANAGE_MESSAGES);
-  return (moderator: string, author: string, grant?: Citation): boolean => {
+  return (moderator: string, author: string): boolean => {
     const target = standing(author);
     const actor = standing(moderator);
     const here = state.everyone
       ? communityChannelPermissions(state, channel, moderator)
       : actor.permissions;
     return (
-      here !== undefined &&
-      canActOn({ ...actor, permissions: here }, target, PERM.MANAGE_MESSAGES) &&
-      (moderator === owner || verify(moderator, grant, author))
+      here !== undefined && canActOn({ ...actor, permissions: here }, target, PERM.MANAGE_MESSAGES)
     );
   };
+}
+
+/** …and whether the deletion proves it */
+function canModerate(state: CommunityState, channel: string) {
+  const may = outranks(state, channel);
+  const verify = vacVerifier(state, state.everyone ? 0n : PERM.MANAGE_MESSAGES);
+  return (moderator: string, author: string, grant?: Citation): boolean =>
+    may(moderator, author) &&
+    (moderator === state.material.owner || verify(moderator, grant, author));
 }
 
 /** Which of a channel's messages its moderators removed, by what the community says now */

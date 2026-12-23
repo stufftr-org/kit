@@ -40,6 +40,14 @@ export interface CommunityManager {
   edit: (community: string, change: { title?: string; about?: string }) => Promise<Result<void>>;
   /** A channel all members can read; returns the conversation's id */
   addChannel: (community: string, title: string) => Promise<Result<string>>;
+  /** Whether the user may remove what someone else wrote in the channel */
+  mayRemove: (community: string, channel: string, author: string) => boolean;
+  /** Removes someone else's message for everyone */
+  remove: (
+    community: string,
+    channel: string,
+    message: { id: string; pubkey: string }
+  ) => Promise<Result<void>>;
   /** For everyone, and for good */
   deleteChannel: (community: string, channel: string) => Promise<Result<void>>;
 }

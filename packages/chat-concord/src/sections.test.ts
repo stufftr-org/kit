@@ -47,6 +47,8 @@ const manager = (rights = { invite: true, edit: true, channels: true }) => {
     }),
     edit: vi.fn<CommunityManager['edit']>(async () => ok(undefined)),
     addChannel: vi.fn<CommunityManager['addChannel']>(async () => ok('concord:bakers:flour')),
+    mayRemove: vi.fn(() => rights.channels),
+    remove: vi.fn<CommunityManager['remove']>(async () => ok(undefined)),
     deleteChannel: vi.fn<CommunityManager['deleteChannel']>(async () => ok(undefined)),
   };
   stops.push(addManager(ME, own as unknown as CommunityManager));
@@ -100,6 +102,19 @@ describe("Concord's sections in the details", () => {
     expect(row.confirm).toBeTruthy();
     await row.run(context);
     expect(deleteChannel).toHaveBeenCalledWith('bakers', 'general');
+  });
+
+  it('removes a message, if it is still there', async () => {
+    registerConcordSections();
+    const { remove, mayRemove } = manager();
+    const message = { id: 'm', pubkey: 'b'.repeat(64) } as ChatMessage;
+    const ids = (m: ChatMessage) =>
+      sectionsOf('chat:message', { ...context, message: m }).map((s) => s.id);
+    expect(ids(message)).toEqual(['concord-remove-message']);
+    expect(mayRemove).toHaveBeenCalledWith('bakers', 'general', message.pubkey);
+    expect(ids({ ...message, hidden: 'moderator' })).toEqual([]);
+    await (getAction('concord-remove-message') as PanelRow).run({ ...context, message });
+    expect(remove).toHaveBeenCalledWith('bakers', 'general', message);
   });
 
   it('makes a link, copies and withdraws it, and never writes it out', async () => {

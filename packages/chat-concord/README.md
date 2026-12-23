@@ -6,7 +6,8 @@ Nostr relays. Built on [@applesauce/concord](https://jsr.io/@applesauce/concord)
 
 **Experimental, and in progress (#539).** The user can join a community from an invite link, read, write,
 react, edit, delete, reply in threads, send files, and leave; found a community and run it: invite links, name
-and description, channels. Roles, bans, removing messages and private channels follow.
+and description, channels. Someone else's messages can be removed. Roles, bans and
+private channels follow.
 
 ```ts
 import { concordTransport } from '@stufftr/chat-concord';
@@ -53,8 +54,8 @@ The part of a link after `#` opens the community's keys. It is in no conversatio
 ## Running a community
 
 "New chat" founds one. With `./register`, the chat's Details show more to those whose roles allow it: invite
-links to make, copy and withdraw, the name and description, new channels (community), and "Delete channel"
-(channel). Without it, `registerConcordSections(messages?)` from `@stufftr/chat-concord/sections` adds them, in
+links to make, copy and withdraw, the name and description, new channels (community), "Delete channel"
+(channel), and "Remove for everyone" (someone else's message). Without it, `registerConcordSections(messages?)` from `@stufftr/chat-concord/sections` adds them, in
 other words if given. An open panel follows the user's roles.
 
 From code:

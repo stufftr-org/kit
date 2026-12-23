@@ -127,6 +127,33 @@ describe('running a community', () => {
     expect(seen.about).toBe('Bread');
   }, 60_000);
 
+  it('removes what others wrote, not the other way round', async () => {
+    const [owner, writer] = [testAccount(), testAccount()];
+    const { chat: owns, manager } = await open(owner);
+    const { first, community } = await found(manager);
+    const { url } = unwrap(await manager.invite(community));
+    const { chat, manager: theirs } = await open(writer);
+    unwrap(await chat.open('concord', url));
+    const message = unwrap(await chat.send(first.id, { content: 'Rude' }));
+    const mine = unwrap(await owns.send(first.id, { content: 'Welcome' }));
+    const channel = first.target.split(':')[1] ?? '';
+    await vi.waitFor(() => expect(owns.messages(first.id)).toHaveLength(2), WAIT);
+    await vi.waitFor(() => expect(chat.messages(first.id)).toHaveLength(2), WAIT);
+
+    expect(theirs.mayRemove(community, channel, owner.pubkey)).toBe(false);
+    expect((await theirs.remove(community, channel, mine)).success).toBe(false);
+    // The chat deletes one's own
+    expect(manager.mayRemove(community, channel, owner.pubkey)).toBe(false);
+
+    expect(manager.mayRemove(community, channel, writer.pubkey)).toBe(true);
+    unwrap(await manager.remove(community, channel, message));
+    const hidden = (c: Chat) => c.messages(first.id).find((m) => m.id === message.id)?.hidden;
+    await vi.waitFor(
+      () => expect([hidden(owns), hidden(chat)]).toEqual(['moderator', 'moderator']),
+      WAIT
+    );
+  }, 60_000);
+
   it('founds one from "New chat"', async () => {
     const { chat, manager } = await open(testAccount());
     const first = unwrap(await chat.create('concord', { title: 'Bakers', about: 'Bread' }));

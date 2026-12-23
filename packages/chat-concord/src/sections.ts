@@ -1,6 +1,7 @@
 /**
  * @stufftr/chat-concord/sections - What Concord adds to the chat's Details for those who run a
- * community: invite links, its name and description, new channels, and deleting a channel.
+ * community: invite links, its name and description, new channels, deleting a channel, and
+ * removing a message.
  */
 
 import type { PanelContext, PanelRow, PanelSection, PanelView } from '@stufftr/chat';
@@ -31,6 +32,9 @@ const may =
     return rights.some((right) => has?.[right]);
   };
 
+const channelOf = ({ conversation }: PanelContext): string =>
+  conversation.target.split(':')[1] ?? '';
+
 const sections = (m: ConcordMessages): PanelSection[] => [
   {
     id: 'concord-invites',
@@ -57,8 +61,25 @@ const sections = (m: ConcordMessages): PanelSection[] => [
     isShown: (context) => !context.conversation.closed && may('channels')(context),
     run: async (context) => {
       const at = communityOf(context);
-      const channel = context.conversation.target.split(':')[1] ?? '';
-      return at ? at.manager.deleteChannel(at.id, channel) : fail(m.notHere);
+      return at ? at.manager.deleteChannel(at.id, channelOf(context)) : fail(m.notHere);
+    },
+  } satisfies PanelRow,
+  {
+    id: 'concord-remove-message',
+    label: m.removeMessage,
+    place: 'chat:message',
+    isDanger: true,
+    confirm: m.removeMessageConfirm,
+    isShown: (context) => {
+      const { conversation, message } = context;
+      const at = communityOf(context);
+      if (!at || !message || message.hidden || conversation.closed) return false;
+      return at.manager.mayRemove(at.id, channelOf(context), message.pubkey);
+    },
+    run: async (context) => {
+      const at = communityOf(context);
+      if (!at || !context.message) return fail(m.notHere);
+      return at.manager.remove(at.id, channelOf(context), context.message);
     },
   } satisfies PanelRow,
 ];

@@ -9,8 +9,10 @@ import type {
 import type { Conversation } from '@stufftr/chat';
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { CommunityInvite, CommunityManager, CommunityRights } from './managers';
+import { outranks } from './moderation';
 import { type Stream, until } from './streams';
 
+const NOT_ALLOWED = "You aren't allowed to do this anymore";
 /** A change waits this long for the community's relays */
 const CURRENT_MS = 10_000;
 
@@ -53,16 +55,26 @@ export function manageCommunities(options: ManagerOptions): CommunityManager {
     const community = client.getCommunity(id);
     return community ? rightsOf(community) : { invite: false, edit: false, channels: false };
   };
-  /** To change something, if the user still may */
-  const adminFor = async (id: string, right: keyof CommunityRights) => {
+  /** To change something: the community once it is up to date, or an error */
+  const current = async (id: string): Promise<ConcordCommunity> => {
     const community = client.getCommunity(id);
     if (!community) throw new Error("You aren't in this community");
     // The library refuses changes until it knows the community's present state
     const current$: Stream<boolean> = community.authoritative$;
     if (!(await until(current$, (isCurrent) => isCurrent, CURRENT_MS)))
       throw new Error("The community's relays haven't answered yet. Try again in a moment");
-    if (!rightsOf(community)[right]) throw new Error("You aren't allowed to do this anymore");
+    return community;
+  };
+  /** …if the user still may */
+  const adminFor = async (id: string, right: keyof CommunityRights) => {
+    const community = await current(id);
+    if (!rightsOf(community)[right]) throw new Error(NOT_ALLOWED);
     return community.admin;
+  };
+  const mayRemove = (id: string, channel: string, author: string): boolean => {
+    const community = client.getCommunity(id);
+    if (!community || author === community.pubkey) return false;
+    return outranks(community.state$.value, channel)(community.pubkey, author);
   };
   return {
     create: (title, about = '') =>
@@ -108,6 +120,17 @@ export function manageCommunities(options: ManagerOptions): CommunityManager {
       attempt(async () =>
         idOf(community, await (await adminFor(community, 'channels')).createChannel(title))
       ),
+    mayRemove,
+    remove: (id, channelId, message) =>
+      attempt(async () => {
+        const channel = (await current(id)).getChannel(channelId);
+        if (!mayRemove(id, channelId, message.pubkey)) throw new Error(NOT_ALLOWED);
+        if (!channel) throw new Error('This channel is gone');
+        // The device may have it from long ago, but only what relays sent since the start can be removed
+        if (!(await channel.findRumor(message.id)))
+          throw new Error('This message is too old to remove it here');
+        await channel.deleteMessage(message.id);
+      }),
     deleteChannel: (community, channel) =>
       attempt(async () => (await adminFor(community, 'channels')).deleteChannel(channel)),
   };

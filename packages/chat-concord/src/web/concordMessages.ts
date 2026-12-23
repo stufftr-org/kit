@@ -25,6 +25,8 @@ export interface ConcordMessages {
   channelHint: string;
   deleteChannel: string;
   deleteChannelConfirm: string;
+  removeMessage: string;
+  removeMessageConfirm: string;
   /** The community isn't open on this page */
   notHere: string;
   failed: (reason: string) => string;
@@ -52,6 +54,8 @@ export const DEFAULT_CONCORD_MESSAGES: ConcordMessages = {
   channelHint: 'All members can read it and write in it.',
   deleteChannel: 'Delete channel',
   deleteChannelConfirm: "Delete this channel for everyone? This can't be undone.",
+  removeMessage: 'Remove for everyone',
+  removeMessageConfirm: 'Remove this message for everyone?',
   notHere: "This community isn't open here",
   failed: (reason) => `This didn't work: ${reason}`,
 };
