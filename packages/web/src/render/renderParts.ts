@@ -27,7 +27,6 @@ export const confirmPart = (
   answer: (yes: boolean) => void
 ): TemplateResult => html`<str-confirm-dialog
   open
-  exportparts="dialog, header, button, primary"
   heading=${confirmation.title}
   message=${confirmation.message}
   confirm-label=${confirmation.confirmLabel ?? m.confirm}
@@ -38,6 +37,6 @@ export const confirmPart = (
   >${
     confirmation.detail === undefined
       ? nothing
-      : html`<pre class="str-code" part="code">${confirmation.detail}</pre>`
+      : html`<pre class="str-code">${confirmation.detail}</pre>`
   }</str-confirm-dialog
 >`;
