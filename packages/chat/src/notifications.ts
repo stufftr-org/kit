@@ -6,8 +6,10 @@
 
 import type { Chat } from './chat';
 import { isShownMessage } from './messages';
+import { effectiveReadMark, isMessageRead } from './readMark';
 import { now } from './rumor';
 import { isMuted } from './settings';
+import { timeline } from './timeline';
 import type { ChatMessage, Conversation } from './types';
 
 export interface ChatNotification {
@@ -28,9 +30,24 @@ export interface PushDriver {
 /** Older messages arrive while the chat loads: they aren't news */
 const FRESH_SECONDS = 120;
 
+const notificationFor = async (
+  chat: Chat,
+  message: ChatMessage | undefined
+): Promise<ChatNotification | undefined> => {
+  if (!message || message.pubkey === chat.pubkey || !isShownMessage(message.kind)) return undefined;
+  if (message.created_at < now() - FRESH_SECONDS) return undefined;
+  const conversation = chat.conversation(message.conversation);
+  if (!conversation || isMuted(await chat.settings(conversation.id))) return undefined;
+  const entries = timeline(chat.messages(conversation.id), chat.pubkey);
+  const mark = effectiveReadMark(entries, chat.pubkey, await chat.readUpTo(conversation.id));
+  if (isMessageRead(message, mark, entries, chat.pubkey)) return undefined;
+  return { pubkey: chat.pubkey, conversation, message };
+};
+
 /**
- * Calls `notify` for each new message to any of the accounts, except one's own, muted chats'
- * and those `isShown` says the user is looking at
+ * Calls `notify` for each new message to any of the accounts, except one's own, muted chats',
+ * those already marked read (including on another device), and those `isShown` says the user is
+ * looking at
  */
 export function notifyMessages(
   chats: readonly Chat[],
@@ -39,12 +56,8 @@ export function notifyMessages(
 ): () => void {
   const stops = chats.map((chat) =>
     chat.subscribe(async ({ message }) => {
-      if (!message || message.pubkey === chat.pubkey || !isShownMessage(message.kind)) return;
-      if (message.created_at < now() - FRESH_SECONDS) return;
-      const conversation = chat.conversation(message.conversation);
-      if (!conversation || isMuted(await chat.settings(conversation.id))) return;
-      const notification = { pubkey: chat.pubkey, conversation, message };
-      if (!isShown(notification)) notify(notification);
+      const notification = await notificationFor(chat, message);
+      if (notification && !isShown(notification)) notify(notification);
     })
   );
   return () => {

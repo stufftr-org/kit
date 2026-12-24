@@ -53,14 +53,19 @@ people, a chat is continued on its transport; asking for another one (`openConve
 the message's menu.
 
 **The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or
-`chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or
+`chatSettings` and `updateChatSettings` on a `SettingsStore`): mute (`muted`, or
 `mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of
 their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`)
 for them only. `nicknames()` and `setNickname(pubkey, name)` give people names only the user sees;
-`nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own. With
-`chatSyncPart()` they all sync between the user's devices; settings kept on the device before move over
-once. `createDraftSync()` saves the draft as the user types, and `shouldApplySyncedDraft` says when a
-draft from another device may replace the text box (not while they type).
+`nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own. Each chat's
+private last-seen mark (`readUpTo(id)` / `markRead(id)`, `{ at, id }` as `ReadMark`) is stored
+separately per chat, only moves forward (max wins across devices), advances when the user sends a
+message from any device, is debounced while a chat stays open (`createReadSync()`), and lets
+`notifyMessages` skip messages another device already marked read (`isMessageRead`); it never leaves
+the user's own devices. With `chatSyncPart()` they all sync between the user's devices; settings kept
+on the device before move over once. `createDraftSync()` saves the draft as the user types, and
+`shouldApplySyncedDraft` says when a draft from another device may replace the text box (not while
+they type).
 
 **Keyboard.** `stepMessage(entries, id, 'up' | 'down')` moves a highlight through the messages
 (`navigableEntries`); `actionForMessage(entry, context)` says whether Enter edits the message or replies.
