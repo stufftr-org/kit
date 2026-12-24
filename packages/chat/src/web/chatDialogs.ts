@@ -98,8 +98,12 @@ export const withoutConversation = (
   </div>`;
 };
 
-/** Leaving a channel leaves its community: say so */
-export const leaveQuestion = ({ closed, community }: Conversation, m: ChatMessages): string => {
-  if (closed) return closed === 'removed' ? m.deleteHereConfirm : m.deleteChannelConfirm;
+/** Leaving a channel leaves its community, also from the details of one that is closed: say so */
+export const leaveQuestion = (
+  { closed, community }: Conversation,
+  how: 'leave' | 'delete',
+  m: ChatMessages
+): string => {
+  if (how === 'delete') return closed === 'removed' ? m.deleteHereConfirm : m.deleteChannelConfirm;
   return community ? m.leaveCommunityConfirm(community.title || m.community) : m.leaveConfirm;
 };

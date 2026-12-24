@@ -49,7 +49,7 @@ With the same people, a chat is continued on its transport; asking for another o
 
 A channel of a community (`conversation.community`) is never "the chat with these people", whoever its members are: writing to someone opens a private chat with them, and only transports that can start one are offered (`capabilities.create`).
 
-An invite link never joins by itself. `openConversation` returns `{ type: 'notJoined', transport, target }` for it, and the app calls `chat.open(transport, target)` once the user clicked. `target` holds the link's secret: don't show, log or keep it.
+An invite link never joins by itself. `openConversation` returns `{ type: 'notJoined', transport, target }` for it, and the app calls `chat.open(transport, target)` once the user clicked. Where `minSecurity` asks for more than its transport gives, it's an error. `target` holds the link's secret: don't show, log or keep it.
 `chat.preview(transport, target)` says what it leads to, without joining.
 [examples/communities](../../examples/communities) has a transport with all of this in one file.
 

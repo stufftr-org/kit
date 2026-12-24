@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@stufftr/plugin-profile/web/people-search', () => ({}));
 
 import type { StrTree } from '@stufftr/ui/web/tree';
+import { DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { ann, me, town } from '../fixtures/town';
 import type { PanelContext, PanelRow, PanelView } from '../panels';
 import type { NostrChat } from './chatElement';
+import { showDetails } from './details';
 import type { NostrChatList } from './listElement';
 import type { NostrChatPanel } from './panelElement';
 import './panelElement';
@@ -121,6 +123,22 @@ describe('details', () => {
     await expect.poll(details.labels).toContain(label);
     details.click(label);
     await expect.poll(details.heading).toBe('Community');
+  });
+
+  it("a deleted channel's community: asks about leaving it all, and closes its other channels", async () => {
+    const { list, panel, tell, channels, chat } = await open();
+    tell().onConversation({ ...channels.music, closed: 'deleted' });
+    const leave = vi.spyOn(chat, 'leave').mockResolvedValue({ success: true, data: undefined });
+    const details = await detailsOf(list, () =>
+      showDetails(list, { panel: 'chat:community', conversation: channels.music.id })
+    );
+    details.click('Leave community');
+    expect(details.element._asking?.message).toBe(
+      DEFAULT_CHAT_MESSAGES.leaveCommunityConfirm('Town')
+    );
+    details.answer();
+    await expect.poll(() => panel.conversation).toBeFalsy();
+    expect(leave).toHaveBeenCalledWith(channels.music.id);
   });
 
   it('a message found from the list shows in its chat', async () => {
