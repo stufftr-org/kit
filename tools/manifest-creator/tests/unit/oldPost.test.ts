@@ -9,6 +9,7 @@ import '@stufftr/plugin-stars/stub';
 import '@stufftr/plugin-venue/stub';
 import '@stufftr/plugin-wiki-entity/stub';
 import { registerManifestAt } from '@stufftr/manifest/lookup';
+import { valuesFromEvents } from '@stufftr/posts';
 import { loadEventPostType } from '@stufftr/render/byAddress';
 import { postView } from '@stufftr/render/postAt';
 import type { SignedEvent } from '@stufftr/signer';
@@ -31,7 +32,9 @@ describe('an old post (#691)', () => {
       const found = await loadEventPostType(review, []);
       expect(found.missing).toBeUndefined();
       expect(found.loaded.post?.id).toBe('venue-review-v1');
-      const values = postView([review], found.loaded.post ?? { id: '', fields: [] })?.values ?? {};
+      const post = found.loaded.post ?? { id: '', fields: [] };
+      // Editing reads every value (they're published again)
+      const values = valuesFromEvents(post, [review]);
       expect(values.rating).toBe(5);
       expect(values.venue).toEqual([
         expect.objectContaining({
@@ -48,6 +51,11 @@ describe('an old post (#691)', () => {
       expect(values.refs).toEqual([
         'https://www.worldtrip.guide/btc?lat=12.9346422&lng=100.8861028&zoom=20&venue=BTC+Bar',
       ]);
+      // Its card: the photos and the link are written in its text, so they aren't drawn again
+      const shown = postView([review], post)?.values ?? {};
+      expect(shown.rating).toBe(5);
+      expect(shown.photos).toBeUndefined();
+      expect(shown.refs).toBeUndefined();
     } finally {
       stop();
     }

@@ -6,6 +6,8 @@
  */
 export {
   venuePlugin,
+  venueAt,
+  venueFromOsm,
   venueFromTags,
   searchNominatim,
   nominatimToVenue,

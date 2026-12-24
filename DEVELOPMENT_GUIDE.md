@@ -23,7 +23,7 @@ It uses layered architecture where different packages handle specific concerns.
      ┌────────────────▼─────────────────┐
      │ @stufftr/web                  │
      │ (Lit Web Components)             │
-     │ <str-post-form> (StrPost)      │
+     │ <str-post> (StrPost)      │
      │ <str-post-feed>                │
      └────────────────┬─────────────────┘
                       │
@@ -116,7 +116,7 @@ It uses layered architecture where different packages handle specific concerns.
 
 **Components:**
 
-- `<str-post-form>` (`StrPost`) - Composes, edits and shows posts (`mode`: `compose`, `edit`, `view`)
+- `<str-post>` (`StrPost`) - Composes, edits and shows posts (`mode`: `compose`, `edit`, `view`)
 - `<str-post-feed>` - Event stream with refresh() method
 
 **Features:**

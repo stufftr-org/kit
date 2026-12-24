@@ -7,6 +7,7 @@
  * them on the `StrPost` that draws a post type.
  */
 
+import { prefersUploadLater, rememberUploadLater } from '@stufftr/local/browser';
 import '@stufftr/ui/web/split-button';
 import { spaces } from '@stufftr/local/private';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -14,14 +15,17 @@ import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerO
 import { renderSendAt } from '../composerSubmit';
 import { postHiddenParts } from './postHidden';
 import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
+import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
-import { postPublishing } from './postSettings';
+import { postPublishing, postSettings } from './postSettings';
 import { drawingRender, postsAround, postValuesOf } from './postsAround';
 
 /** What the outbox part reads and sets of a `StrPost` */
 export interface OutboxPost extends HTMLElement {
   schedule: boolean;
   drafts: boolean;
+  /** Offers "On Wi-Fi only" for its files (#721) */
+  uploadLater: boolean;
   draftId?: string;
   sendAt?: number;
   /** The private space it goes to ('' for everyone) */
@@ -36,10 +40,20 @@ export interface OutboxPost extends HTMLElement {
 export async function saveDraftOf(post: OutboxPost): Promise<string> {
   const around = postsAround<OutboxPost>(post);
   const drawn = drawingRender(post);
-  const manifest = around.find((p) => p.postType)?.postType ?? drawn?.post;
+  // Never this page's own ref of an inline manifest: it means nothing after a reload (#705 review)
+  const manifest = around.map(lastingPostType).find(Boolean) ?? drawn?.post;
   if (!drawn?.runtime || !manifest) return post._m.typeNotLoaded;
   const draftId = around.find((p) => p.draftId)?.draftId;
-  const item = await saveComposerDraft({ manifest, formData: postValuesOf(drawn), draftId });
+  // An edit of an addressable post stays one: the draft keeps its d-tag (review on #705)
+  const { dTag } = postSettings(postPublishing(post));
+  // Who is signed in, found as publishing finds it: the signer is asked (#691)
+  const item = await saveComposerDraft({
+    manifest,
+    formData: postValuesOf(drawn),
+    draftId,
+    ...(dTag !== undefined ? { dTag } : {}),
+    autoPublish: true,
+  });
   if (!item) return post._m.signInToSave;
   for (const p of around) if (p.draftId === draftId) p.draftId = item.id;
   post.draftId = item.id;
@@ -60,6 +74,9 @@ export function publishedFromDraft(post: OutboxPost): void {
 /** Starts the post again with these values (AI fill sets them, an opened draft too) */
 export function restartPost(post: Element, values: Record<string, unknown> = {}): void {
   drawingRender(post)?.runtime?.set('/post', { ...values });
+  // A new post: nothing in it touched yet, so no "… is required" on what was just cleared
+  const frames = (post as { _frames?: () => { _restart?: () => void }[] })._frames?.() ?? [];
+  for (const frame of frames) frame._restart?.();
 }
 
 /**
@@ -88,7 +105,7 @@ function menuComposer(post: OutboxPost) {
       // An inline manifest of a draft: not drawn by StrPost
     },
     get manifestRef() {
-      return outer?.postType;
+      return around.map(lastingPostType).find(Boolean);
     },
     set manifestRef(ref: string | undefined) {
       if (ref && outer) outer.postType = ref;
@@ -133,12 +150,17 @@ export interface SendButton {
   where: boolean;
 }
 
-const item = (label: string, onClick: () => void, checked?: boolean) =>
+const item = (
+  label: string,
+  onClick: () => void,
+  checked?: boolean,
+  role: 'menuitemradio' | 'menuitemcheckbox' = 'menuitemradio'
+) =>
   html`<button
     type="button"
     slot="menu"
     class="str-menu-item"
-    role=${checked === undefined ? 'menuitem' : 'menuitemradio'}
+    role=${checked === undefined ? 'menuitem' : role}
     aria-checked=${checked === undefined ? nothing : String(checked)}
     @click=${onClick}
   >
@@ -147,7 +169,7 @@ const item = (label: string, onClick: () => void, checked?: boolean) =>
 
 /**
  * One send button with its options in ▾ (#721): publish now; "Publish at…" (`schedule`), which
- * shows the time below; "Save draft" (`drafts`); and where it goes: everyone or each open
+ * shows the time below; "Save draft" (`drafts`); "On Wi-Fi only" (`uploadLater`); and where it goes: everyone or each open
  * private space, the chosen one on the button ("Publish to Prague punks"). Without options, a
  * plain button
  */
@@ -159,6 +181,8 @@ export function renderSendButton(
   const m = post._m;
   const schedule = around.some((p) => p.schedule);
   const drafts = around.some((p) => p.drafts);
+  // One setting with the photo field's checkbox and "Add media" (#721, #691 round 7)
+  const wifi = around.some((p) => p.uploadLater);
   const writable = send.where ? spaces().filter((space) => !space.readonly) : [];
   // The post's space, else its page's group (`/host/space`, `postPublishing`)
   const current = postPublishing(post)?.space ?? '';
@@ -176,6 +200,18 @@ export function renderSendButton(
         ]
       : []),
     ...(drafts ? [item(m.saveDraft, async () => send.onSaved(await saveDraftOf(post)))] : []),
+    ...(wifi
+      ? [
+          item(
+            m.onWifiOnly,
+            () => {
+              rememberUploadLater(!prefersUploadLater());
+            },
+            prefersUploadLater(),
+            'menuitemcheckbox'
+          ),
+        ]
+      : []),
     ...(writable.length > 0
       ? [
           html`<hr slot="menu" class="str-divider" role="separator" />`,

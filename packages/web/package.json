@@ -44,6 +44,10 @@
       "types": "./dist/components.d.ts",
       "import": "./dist/components.js"
     },
+    "./element-props": {
+      "types": "./dist/elementProps.d.ts",
+      "import": "./dist/elementProps.js"
+    },
     "./address-view": {
       "types": "./dist/addressView.d.ts",
       "import": "./dist/addressView.js"

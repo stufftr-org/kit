@@ -8,16 +8,20 @@ import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import '@stufftr/ui/web/confirm-dialog';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PostMessages } from './postMessages';
-import { postsAround } from './postsAround';
+import { postsAround, showsStandards } from './postsAround';
 
 /** The note and the standards warnings above a post's Publish */
 export const renderPublishNotes = (
-  post: Element & { standardsWarnings: readonly EventStandardsIssue[]; _m: PostMessages }
+  post: Element & {
+    standardsWarnings: readonly EventStandardsIssue[];
+    _m: PostMessages;
+  }
 ): TemplateResult => {
   const note = postsAround<Element & { publishNote?: string }>(post).find(
     (around) => around.publishNote
   )?.publishNote;
-  const warnings = post.standardsWarnings;
+  // Only where the post type's writer sees them (`standards`, here or on the post around it)
+  const warnings = showsStandards(post) ? post.standardsWarnings : [];
   return html`${note ? html`<p class="str-hint" part="hint">${note}</p>` : nothing}
     ${
       warnings.length > 0

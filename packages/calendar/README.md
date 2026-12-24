@@ -15,7 +15,7 @@ A domain package next to `@stufftr/wiki`: the date field itself is [`@stufftr/pl
 import { CALENDAR_EVENT_MANIFEST, agendaFilters, groupEventsByDay } from '@stufftr/calendar';
 ```
 
-`CALENDAR_EVENT_ENVELOPE` is the calendar event manifest, `CALENDAR_EVENT_MANIFEST` its post as headless code reads it (`builtInPost` of `@stufftr/manifest/envelopeLoader`), ready to use: `<str-post-form mode="compose" post-type="calendar-event-v1">` (registered by `@stufftr/calendar/components`).
+`CALENDAR_EVENT_ENVELOPE` is the calendar event manifest, `CALENDAR_EVENT_MANIFEST` its post as headless code reads it (`builtInPost` of `@stufftr/manifest/envelopeLoader`), ready to use: `<str-post mode="compose" post-type="calendar-event-v1">` (registered by `@stufftr/calendar/components`).
 All-day or timed is its publish format.
 Its fields use the `date`, `venue`, `profile`, `media` and `hashtag` plugins: import their stubs (`@stufftr/plugin-date/stub`, `@stufftr/plugin-venue/stub`; `@stufftr/web` registers `profile`, `media` and `hashtag`, the CDN bundle all of them) and the composer loads them.
 Its **Source** field marks an event imported from a page (NIP-48 `["proxy", <url>, "web"]`, plus the page as an `r` link, which relays can query); views show "Imported from <site>".
@@ -97,12 +97,12 @@ It is edited with `@stufftr/list`'s functions and `{ listKind: CALENDAR_LISTS }`
 
 | Export                                    | Does                                                                    |
 | ----------------------------------------- | ----------------------------------------------------------------------- |
-| `fetchCalendarItems(address, options?)`   | The calendar event addresses in a calendar's newest version; empty when it's missing or deleted |
+| `fetchCalendarItems(address, options?)`   | The calendar event addresses in a calendar's newest version (`31924:…` or its `naddr1…`); empty when it's missing or deleted |
 | `calendarEventFilters(addresses)`         | Relay filters for events by address, one per kind and author            |
 | `publishesCalendarEvents(manifest)`       | Whether a manifest publishes kind 31922 or 31923                        |
 
 Loading events by address finds all-day events of clients that write no `D` tags, which a day filter misses.
-`<str-calendar-agenda calendar="31924:…">` is built on these.
+`<str-calendar-agenda calendar="31924:…">` is built on these; it loads the calendar and its people again when `relays` changes.
 
 
 ### What an agenda asks relays for
@@ -141,7 +141,7 @@ Defines the elements and registers them: actions at `event-header` on events mad
 | `addresses`          | Given events by address (`31922:…`, `31923:…`), e.g. the ones the user is going to (`answersByAddress`); like `calendar`, also other clients' all-day events |
 | `kinds`, `tagFilters` | Narrow the events, e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` |
 | `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](../../USAGE_GUIDE.md#authors-from-lists) |
-| `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled` | Passed to the feed |
+| `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled`, `.manifestRelays` | Passed to the feed |
 | `eventHref`          | `(address) => string`: rows link to the app's page of an event (e.g. `#/event/<naddr>`); without it a row's title opens the event under it |
 | `messages`           | `Partial<AgendaMessages>` (`DEFAULT_AGENDA_MESSAGES`) |
 | `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](../../USAGE_GUIDE.md#removable-filters) (#700): the reader removes or changes `authors`, the area (`#g`), the topic (`#t`) or `calendar` (a calendar removed: events by day again), and resets them |
@@ -158,17 +158,18 @@ An `agendaSummary` as a PNG (`Promise<Blob>`), e.g. for a story or a chat: `titl
 
 ### `<str-calendar-event>`
 
-One event by `address`: loads its newest version and shows it with the calendar manifest.
+One event by `address`: loads its newest version and shows it with the events' post type (`CALENDAR_EVENT_ENVELOPE`).
 It is the kind view of 31922/31923, so a post linking an event (`nostr:naddr…`) shows it in place.
 
 | Property / attribute | Description |
 | -------------------- | ----------- |
 | `address`            | `31922\|31923:<pubkey>:<d-tag>` |
-| `manifest`, `relays` | Default `CALENDAR_EVENT_MANIFEST` and the default relays |
+| `post-type`, `.envelope`, `relays` | Passed to `<str-post-address>`: another post type, or one as written, drawn when the event names it (else the events' post type, registered for their kinds); default relays |
 | `thread`             | The event's own page: also its comments, reactions and update comments (a `<str-post-feed>` of the one event) |
 | `editable`           | An Edit button: the author republishes the event, anyone else suggests the changes as an update comment (applied for the event's editors) |
+| `.manifestRelays`    | `false`: the relays its post type names aren't used (passed to `<str-post-address>`) |
 
-An event's page with lists (its photos and videos, its performers' other gigs) is a `StrPost` with the event's `address` in a manifest's body (`<str-post-form>` of `@stufftr/web/render`, see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)): the post type's fields and lists, then, with `thread`, this card without its fields.
+An event's page with lists (its photos and videos, its performers' other gigs) is a `StrPost` with the event's `address` in a manifest's body (`<str-post>` of `@stufftr/web/render`, see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)): the post type's fields and lists, then, with `thread`, this card without its fields.
 
 ### Event actions
 

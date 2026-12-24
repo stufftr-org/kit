@@ -13,11 +13,10 @@
  * `container`, `message`, `error`.
  */
 
-import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { loadManifestAt } from '@stufftr/render/byAddress';
 import { type LoadedRender, loadForRender } from '@stufftr/render/load';
-import { COMMUNITY_PERSIST_TARGET, mergePersist } from '@stufftr/render/persist';
+import { COMMUNITY_PERSIST_TARGET, keptPageKey, mergePersist } from '@stufftr/render/persist';
 import '@stufftr/local/web/kept-place';
 import type { KeptPlaceChange } from '@stufftr/local/web/kept-place';
 import type { HostState } from '@stufftr/render/runtime';
@@ -30,6 +29,7 @@ import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardM
 import { type PageSection, sectionList, watchSections } from './dashboardSections';
 import './renderElement';
 import type { StrRender } from './renderElement';
+import { linkRelaysPart } from './renderRelays';
 
 /** `detail` of `str-sections`: the page's sections and the one in view */
 export interface SectionsDetail {
@@ -124,7 +124,12 @@ export class StrDashboard extends StrElement {
 
   override willUpdate(changed: PropertyValues): void {
     if (changed.has('host')) this._host = pageHost(this.host);
-    if (changed.has('manifest') || changed.has('src')) void this._load();
+    // Relays given after `src`, or others: loaded again from them (review 6471440531); the
+    // same relays in a new list load nothing
+    const relaysChanged =
+      changed.has('relays') &&
+      JSON.stringify(this.relays) !== JSON.stringify(changed.get('relays'));
+    if (changed.has('manifest') || changed.has('src') || relaysChanged) void this._load();
     if (changed.has('_loaded') || changed.has('persist')) this._keeping();
   }
 
@@ -173,11 +178,10 @@ export class StrDashboard extends StrElement {
     this._status = loaded?.spec ? 'ready' : 'missing';
   }
 
-  /** What is kept, and for which page: its address (`src`), else the manifest's id */
+  /** What is kept, and for which page (`keptPageKey`) */
   _keeping(): void {
     const loaded = this._loaded;
-    const parts = this.src ? parseAddress(this.src) : undefined;
-    const key = parts?.d ? formatAddress(parts) : loaded?.merged?.id;
+    const key = keptPageKey(this.src, loaded?.merged?.id);
     const name = loaded?.merged?.metadata?.name;
     this._keepPage = key ? { key, ...(name ? { name } : {}) } : undefined;
     this._persist = mergePersist(loaded?.persist, this.persist);
@@ -210,7 +214,8 @@ export class StrDashboard extends StrElement {
   _problems() {
     const issues = (this._loaded?.issues ?? []).filter((issue) => issue.severity === 'fatal');
     if (issues.length === 0 || this._loaded?.issues.some((i) => i.code === 'not-found')) {
-      return html`<p class="str-message" part="message">${this._m.notFound}</p>`;
+      return html`<p class="str-message" part="message">${this._m.notFound}</p>
+        ${linkRelaysPart(this, [this.src], () => void this._load())}`;
     }
     return html`<div class="str-message str-error" part="error">
       ${this._m.cantShow}

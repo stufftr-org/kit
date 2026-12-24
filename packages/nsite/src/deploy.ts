@@ -1,11 +1,13 @@
 /** Deploying a site from the browser (or anywhere with fetch), and reusing one already there */
 
 import { fail, type Result } from '@stufftr/core/helpers/result';
+import { isPublicHttpsUrl } from '@stufftr/core/nostr/relays';
 import {
   fetchBlossomServers,
   fetchEvents,
   getPublicKey,
   isDryRun,
+  knownPublicKey,
   publishToRelays,
   type SignTemplate,
   serverHasBlob,
@@ -79,21 +81,40 @@ const available = async (paths: readonly SitePath[], servers: readonly string[])
   return servers.length > 0;
 };
 
+/** A server URL as compared: lower case, without a trailing slash */
+const sameServer = (url: string): string => url.trim().toLowerCase().replace(/\/+$/, '');
+
+/**
+ * The servers of a snapshot that are asked: those it names that are known (`servers`) and public
+ * `https://`. Anyone can publish a snapshot naming any server: one on this device or network
+ * would be probed, and one its author runs could answer for files the gateway can't find
+ * (review 6471350205)
+ */
+const askedServers = (event: { tags: string[][] }, known: readonly string[]): string[] => {
+  const named = new Set(
+    event.tags.flatMap(([t, url]) => (t === 'server' && url ? [sameServer(url)] : []))
+  );
+  // The known server's own URL, not the event's spelling of it
+  return known.filter((url) => isPublicHttpsUrl(url) && named.has(sameServer(url)));
+};
+
 /**
  * The URL of a snapshot with exactly these files, deployed by anyone. Only snapshots: a named
- * site's owner could replace it later. The hash is computed again, not taken from the event.
+ * site's owner could replace it later. The hash is computed again, not taken from the event;
+ * only known servers (`servers`, default DEFAULT_SITE_SERVERS) are asked for the files.
  */
 export async function findDeployment(
   x: string,
-  options: Pick<DeployOptions, 'relays' | 'gateway'> = {}
+  options: Pick<DeployOptions, 'relays' | 'gateway' | 'servers'> = {}
 ): Promise<string | undefined> {
   const relays = options.relays ?? DEFAULT_SITE_RELAYS;
+  const known = options.servers ?? DEFAULT_SITE_SERVERS;
   const events = await fetchEvents({ kinds: [SITE_SNAPSHOT_KIND], '#x': [x], limit: 10 }, relays);
   for (const event of events) {
     const paths = sitePaths(event);
     if ((await aggregateHash(paths)) !== x) continue;
-    const servers = event.tags.flatMap(([t, url]) => (t === 'server' && url ? [url] : []));
-    if (await available(paths, servers)) return snapshotUrl(event.id, options.gateway);
+    if (await available(paths, askedServers(event, known)))
+      return snapshotUrl(event.id, options.gateway);
   }
   return undefined;
 }
@@ -164,9 +185,16 @@ export async function deploySite(
     const hashes = await Promise.all(blobs.map((blob) => sha256Hex(blob.data)));
     const paths = files.map(({ path }, i) => ({ path, sha256: hashes[i] as string }));
     const x = await aggregateHash(paths);
-    if (options.reuse) {
+    // Test mode asks no servers (review 6472229869)
+    if (options.reuse && !isDryRun()) {
       options.onStep?.('looking');
-      const url = await findDeployment(x, { relays, gateway }).catch(() => undefined);
+      // Asked on the servers it would upload to: the user's own and the defaults. The key as
+      // known, without asking the signer: a reused site needs no signature
+      const pubkey = options.signer?.pubkey ?? knownPublicKey();
+      const own =
+        options.servers ?? (pubkey ? await fetchBlossomServers(pubkey).catch(() => []) : []);
+      const servers = [...new Set([...own, ...(options.servers ? [] : DEFAULT_SITE_SERVERS)])];
+      const url = await findDeployment(x, { relays, gateway, servers }).catch(() => undefined);
       if (url) return { success: true, data: { url, reused: true } };
     }
     return await put({ blobs, paths, x, relays }, options);

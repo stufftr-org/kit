@@ -17,6 +17,8 @@ export const DEFAULT_SCHEMA_MESSAGES: SchemaMessages = {
   required: 'Required: {limit}',
   // A missing value in a group, after its field's label
   requiredValue: 'Required',
+  // A required field left empty, `{limit}` its label (#691, round 7)
+  requiredField: '{limit} is required',
   minimum: 'Must be at least {limit}',
   maximum: 'Must be at most {limit}',
   exclusiveMinimum: 'Must be more than {limit}',
@@ -48,3 +50,11 @@ export function schemaIssueText(
   const text = messages[issue.keyword] ?? messages.invalid ?? DEFAULT_SCHEMA_MESSAGES.invalid ?? '';
   return text.replaceAll('{limit}', show(issue.limit));
 }
+
+/** A required field left empty, in words: "Rating is required" (forms and publishing alike) */
+export const requiredFieldText = (label: string, messages?: SchemaMessages): string =>
+  (
+    messages?.requiredField ??
+    DEFAULT_SCHEMA_MESSAGES.requiredField ??
+    '{limit} is required'
+  ).replace('{limit}', label);

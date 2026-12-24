@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalRelayUrl, isPublicRelayUrl, publicRelayUrls } from './relays';
+import { canonicalRelayUrl, isPublicHttpsUrl, isPublicRelayUrl, publicRelayUrls } from './relays';
 
 describe('relays from a source that isn’t trusted (#705)', () => {
   it('keeps public wss relays', () => {
@@ -58,5 +58,22 @@ describe('relays from a source that isn’t trusted (#705)', () => {
     expect(
       publicRelayUrls(['wss://relay.example', 'wss://relay.example/', 'wss://relay.example/?1'])
     ).toEqual(['wss://relay.example']);
+  });
+});
+
+describe('isPublicHttpsUrl (#705 review)', () => {
+  it('takes public https addresses, and http .onion ones when asked', () => {
+    expect(isPublicHttpsUrl('https://example.com/pay')).toBe(true);
+    for (const url of [
+      'http://example.com',
+      'https://127.1/',
+      'https://[::1]/',
+      'https://u:p@example.com',
+      'https://router.lan',
+      'nope',
+    ])
+      expect(isPublicHttpsUrl(url)).toBe(false);
+    expect(isPublicHttpsUrl('http://abc.onion/pay')).toBe(false);
+    expect(isPublicHttpsUrl('http://abc.onion/pay', { onion: true })).toBe(true);
   });
 });

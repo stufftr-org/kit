@@ -172,4 +172,58 @@ describe("someone else's manifest (#701)", () => {
       target.me = 'a'.repeat(64);
     }
   });
+
+  it('in a <str-post> that edited another manifest before, as an app opens one after another (#691)', async () => {
+    await import('./postElement');
+    await import('./renderElement');
+    target.unknown = false;
+    target.replaces = undefined;
+    const post = document.createElement('str-post') as HTMLElement &
+      ManifestEditing & { event?: unknown; mode?: string; updateComplete: Promise<unknown> };
+    post.mode = 'edit';
+    document.body.append(post);
+    const idOf = () =>
+      (post.jsonCodec?.toJson(post.values ?? {}) as { id?: string } | undefined)?.id;
+    await editManifest(post, { id: 'example', metadata: { name: 'Example' } });
+    await vi.waitFor(() => expect(post.publishNote).toBe('Publishes a new post type'));
+    expect(idOf()).toBe('example');
+    post.event = theirs;
+    await vi.waitFor(() => expect(post.publishNote).toContain('extends “Gigs”'));
+    expect(idOf()).toBe('gigs');
+    post.event = undefined;
+    await post.updateComplete;
+    await editManifest(post, { id: 'example', metadata: { name: 'Example' } });
+    await vi.waitFor(() => expect(post.publishNote).toBe('Publishes a new post type'));
+    expect(idOf()).toBe('example');
+    post.remove();
+  });
+});
+
+describe('which manifest the editor edits (review 6482859972)', () => {
+  it('is told once it opened: someone else’s as an extension of it, the user’s own as it is', async () => {
+    target.me = 'a'.repeat(64);
+    const author = 'f'.repeat(64);
+    const event = {
+      kind: 30078,
+      pubkey: author,
+      tags: [['d', 'stufftr:gigs']],
+      content: JSON.stringify({ id: 'gigs', version: '1.0.0', metadata: { name: 'Gigs' } }),
+    };
+    const opened = async (pubkey: string) => {
+      const post = document.createElement('div') as HTMLElement & ManifestEditing;
+      const told: Array<{ manifest: { id: string; extends?: unknown }; extending?: string }> = [];
+      post.addEventListener('str-manifest-editing', (e) => {
+        told.push((e as CustomEvent<(typeof told)[number]>).detail);
+      });
+      await bindManifestEvent(Object.assign(post, { event: { ...event, pubkey } }));
+      return told;
+    };
+    const [theirs, ...more] = await opened(author);
+    expect(more).toEqual([]);
+    expect(theirs?.manifest.extends).toBe(`30078:${author}:stufftr:gigs`);
+    expect(theirs?.extending).toBe('Gigs');
+    const [mine] = await opened('a'.repeat(64));
+    expect(mine?.manifest.extends).toBeUndefined();
+    expect(mine?.extending).toBeUndefined();
+  });
 });

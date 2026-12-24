@@ -53,6 +53,14 @@ export function settingsKeeper(store: SettingsStore, prefix = ''): Keeper {
         return failed(error);
       }
     },
+    remove: async (key) => {
+      try {
+        await store.remove(prefix + key);
+        return ok(undefined);
+      } catch (error) {
+        return failed(error);
+      }
+    },
     reach: 'devices',
   };
 }

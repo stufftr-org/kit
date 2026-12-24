@@ -3,12 +3,14 @@
  * and the upload settings shared with <str-media-input>. The request itself: uploadRequest.ts.
  */
 
+import { prefersUploadLater } from '@stufftr/local/browser';
 import { dismissActivity, startActivity } from '@stufftr/plugins/activity';
 import { requestSignIn } from '@stufftr/plugins/signIn';
 import type { PostField } from '@stufftr/plugins/types';
 import type { MediaPluginConfig, MediaQuality } from '../core';
 import { formatBytes, type MediaMessages, mediaMessages } from '../mediaMessages';
 import { compressImage, preferredQuality } from './compress';
+import { prepareUploadLater } from './uploadLater';
 import { uploadMedia } from './uploadMedia';
 import { uploadFailureKind } from './uploadRequest';
 
@@ -23,6 +25,8 @@ export interface ContentUploadContext {
   onUpdateField: (fieldId: string, value: unknown) => void;
   /** The media field attached to the text field: its upload settings */
   attachedField?: PostField;
+  /** The post offers "On Wi-Fi only": with the user's choice on, files wait (#721) */
+  uploadLater?: boolean;
 }
 
 /**
@@ -65,6 +69,13 @@ async function uploadOneIntoContent(
       detail: m.sizes(formatBytes(file.size), formatBytes(upload.size)),
       progress: 0,
     });
+    // "On Wi-Fi only" (the post's ▾ menu, #721): prepared now, uploaded later from the outbox
+    if (ctx.uploadLater && config.uploadLater !== false && prefersUploadLater()) {
+      const { url } = await prepareUploadLater(upload, config);
+      injectMediaUrlIntoContent(ctx, targetField.id, url);
+      activity.done(m.waitsForWifi(file.name));
+      return;
+    }
     const { url } = await uploadMedia(upload, {
       config,
       signal: controller.signal,

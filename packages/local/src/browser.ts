@@ -54,4 +54,9 @@ export {
   setRunningParts,
 } from './browser/running';
 export { type StorageEstimate, storageEstimate } from './browser/storageEstimate';
+export {
+  prefersUploadLater,
+  rememberUploadLater,
+  UPLOAD_LATER_EVENT,
+} from './browser/uploadLater';
 export { waitingCount } from './browser/waiting';

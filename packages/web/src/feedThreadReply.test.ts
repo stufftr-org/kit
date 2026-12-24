@@ -3,7 +3,7 @@ import { render } from 'lit';
 import { describe, expect, it } from 'vitest';
 import { renderFeedThread } from './feedThread';
 import './render/postElement';
-import type { StrPostForm } from './render/postElement';
+import type { StrPost } from './render/postElement';
 import type { SignedEvent } from './signer';
 
 const root: SignedEvent = {
@@ -33,11 +33,39 @@ describe('a feed’s reply box (#698)', () => {
       ),
       host
     );
-    const form = host.querySelector('.reply-composer str-post-form') as StrPostForm;
+    const form = host.querySelector('.reply-composer str-post') as StrPost;
     expect(form.mode).toBe('compose');
     expect(form.postType).toBe('kind1-standard-post');
     expect(form.replyTo).toEqual(target);
     expect(form.messages).toEqual({ publish: 'Send' });
     expect(form.schedule).toBe(false);
+  });
+
+  it('doesn’t hide the root’s fields in the reply box or the replies; draws an inline comment manifest (#705 review)', () => {
+    const host = document.createElement('div');
+    const target = { replyToEventId: root.id, replyToPubkey: root.pubkey, rootEventId: root.id };
+    const reply = { ...root, id: 'c'.repeat(64), tags: [['e', root.id]] };
+    const commentManifest = { id: 'inline-comment', version: '1', body: [] };
+    render(
+      renderFeedThread(
+        { root, replies: [reply], reactions: [] } as never,
+        {
+          activeReplyTarget: target,
+          excludeFields: ['content'],
+          commentManifest,
+          displayName: () => '',
+          renderEventActions: () => document.createElement('span') as never,
+          onCommentPublished: () => undefined,
+        } as never
+      ),
+      host
+    );
+    const [card] = host.querySelectorAll<StrPost>('.event-item > str-post');
+    expect(card?.hideFields).toEqual(['content']);
+    const composer = host.querySelector('.reply-composer str-post') as StrPost;
+    expect(composer.hideFields).toBeUndefined();
+    expect(composer.manifest).toBe(commentManifest);
+    const replyCard = host.querySelector('.reply-list str-post') as StrPost;
+    expect(replyCard.hideFields).toBeUndefined();
   });
 });

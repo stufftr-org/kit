@@ -3,8 +3,11 @@
  * later" (as for posts). They wait on this device, unencrypted, and are encrypted when sent.
  */
 
-import { connectionConditions, moveLegacyDatabase } from '@stufftr/local/browser';
-import { prefersUploadLater } from '@stufftr/plugin-media/browser';
+import {
+  connectionConditions,
+  moveLegacyDatabase,
+  prefersUploadLater,
+} from '@stufftr/local/browser';
 import type { Chat } from '../chat';
 import { sendFile } from './sendFile';
 

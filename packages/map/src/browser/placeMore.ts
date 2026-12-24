@@ -7,7 +7,7 @@
  */
 
 import { loadComponent } from '@stufftr/plugins/components';
-import { type MapItem, placeIds, venueOf, wikiPageOf } from '../mapItem';
+import { type MapItem, placeIds, placeRelays, venueOf, wikiPageOf } from '../mapItem';
 
 /** Puts the feed in `container`; false when the app has none or the place no ids */
 async function mountPlaceReviews(
@@ -90,8 +90,9 @@ export interface PlaceMore {
 export async function mountPlaceMore(
   container: HTMLElement,
   item: MapItem,
-  { placeType, reviews, relays }: PlaceMoreOptions
+  { placeType, reviews, relays: given }: PlaceMoreOptions
 ): Promise<PlaceMore> {
+  const relays = placeRelays(item, given);
   const missing =
     placeType && !item.offMap
       ? await mountPlaceDetail(container, item, placeType, relays)
@@ -103,4 +104,6 @@ export async function mountPlaceMore(
 
 /** What `mountPlaceMore` depends on: another key, another mount */
 export const placeMoreKey = (item: MapItem, { placeType, reviews }: PlaceMoreOptions): string =>
-  placeType || reviews ? [placeType, reviews, item.id, ...placeIds(item)].join() : '';
+  placeType || reviews
+    ? [placeType, reviews, item.id, ...placeIds(item), !item.privateIds?.length].join()
+    : '';

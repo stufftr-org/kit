@@ -42,12 +42,23 @@ export const specEditorStyles = css`
     color: var(--str-color-on-surface-variant);
     overflow-wrap: anywhere;
   }
-  .element-actions {
+  /* The element's name with Move up / down / Remove, at the top of its form (UI finding 3 on #691),
+     kept in view while the form scrolls */
+  .element-head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--str-space-2);
-    padding-block-start: var(--str-space-2);
-    border-block-start: 1px solid var(--str-color-outline-variant);
+    padding-block: var(--str-space-2);
+    background: var(--str-color-surface);
+    border-block-end: 1px solid var(--str-color-outline-variant);
+  }
+  .element-head h3 {
+    margin: 0;
   }
   /* Fields clearly further apart than a label and its input (UI finding 5 on #691) */
   .props {

@@ -27,6 +27,11 @@ export interface MapItem extends GeoCoordinates {
    * `gcid:<cid>`; its wiki page as `30818:<pubkey>:<d-tag>`
    */
   ids?: readonly string[];
+  /**
+   * Those of its ids known only from posts in the reader's private spaces (`nostrSource`): the page
+   * around the map isn't told them, nor are the relays it names (`openPlaceIds`, `placeRelays`)
+   */
+  privateIds?: readonly string[];
   /** The ids of the sources it came from (set by the map) */
   sources?: readonly string[];
   /** The Nostr events about it, when it came from them */
@@ -52,6 +57,16 @@ export const placeIds = (item: MapItem): string[] => [
     ...(item.ids ?? []).map(normalizePlaceId),
   ]),
 ];
+
+/** The place's ids a page may know: without those only the reader's private posts tell */
+export const openPlaceIds = (item: MapItem): string[] =>
+  placeIds(item).filter((id) => !item.privateIds?.includes(id));
+
+/** Where to ask about the place: not the given relays (a page's) when that tells a private id */
+export const placeRelays = <T extends readonly string[]>(
+  item: MapItem,
+  relays: T | undefined
+): T | undefined => (item.privateIds?.length ? undefined : relays);
 
 const idWith = (item: MapItem, prefix: string): string | undefined =>
   placeIds(item)
@@ -107,18 +122,30 @@ const joined = (first: MapItem, second: MapItem): MapItem => {
   const events = [...(first.events ?? []), ...(second.events ?? [])];
   // A post that doesn't name its place is named by its text: the other's name is the place's
   const named = first.events && first.description?.startsWith(first.name) ? second : first;
+  const ids = [...new Set([...placeIds(first), ...placeIds(second)])];
+  const open = new Set([...openPlaceIds(first), ...openPlaceIds(second)]);
   const unique = [...new Map(events.map((event) => [event.id, event])).values()];
   return {
     ...second,
     ...known,
     name: named.name,
-    ids: [...new Set([...placeIds(first), ...placeIds(second)])],
+    ids,
+    privateIds: ids.filter((id) => !open.has(id)),
     sources: [...new Set([...(first.sources ?? []), ...(second.sources ?? [])])],
     ...(unique.length > 0 ? { events: unique } : {}),
     // Known from somewhere else too: it may be drawn
     offMap: first.offMap && second.offMap,
   } as MapItem;
 };
+
+/** The slots of the places these ids are known in, in order */
+const slotsOf = (keys: readonly string[], byId: ReadonlyMap<string, number>): number[] =>
+  [...new Set(keys.flatMap((key) => byId.get(key) ?? []))].sort((a, b) => a - b);
+
+/** Points the ids of the slots `from` to `to` */
+function moveSlots(byId: Map<string, number>, from: readonly number[], to: number): void {
+  for (const [key, slot] of byId) if (from.includes(slot)) byId.set(key, to);
+}
 
 /** Items without duplicates: those sharing an id are one, in the order they were first seen */
 export function mergeItems(items: Iterable<MapItem>): MapItem[] {
@@ -127,16 +154,14 @@ export function mergeItems(items: Iterable<MapItem>): MapItem[] {
   let next = 0;
   for (const item of items) {
     const keys = [`own:${item.sources?.[0] ?? ''}:${item.id}`, ...placeIds(item)];
-    const found = [...new Set(keys.flatMap((key) => byId.get(key) ?? []))].sort((a, b) => a - b);
+    const found = slotsOf(keys, byId);
     const slot = found[0] ?? next++;
     // An item may join several seen before (a wiki page that knows both ids)
     const all = [...found.flatMap((n) => merged.get(n) ?? []), item];
     const place = all.reduce(joined, all[0] as MapItem);
     for (const n of found) merged.delete(n);
     merged.set(slot, found.length > 0 ? place : item);
-    if (found.length > 1) {
-      for (const [key, n] of byId) if (found.includes(n)) byId.set(key, slot);
-    }
+    if (found.length > 1) moveSlots(byId, found, slot);
     for (const key of keys) byId.set(key, slot);
   }
   return [...merged.entries()].sort(([a], [b]) => a - b).map(([, item]) => item);

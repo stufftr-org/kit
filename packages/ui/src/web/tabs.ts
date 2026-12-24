@@ -26,9 +26,16 @@ export class StrTabs extends StrElement {
         display: block;
         min-width: 0;
       }
-      /* Room between the tabs and a panel, for labels and focus rings */
+      /*
+       * Room between the tabs and a panel, for labels and focus rings; several things in a panel
+       * stand below each other, with the gap they have elsewhere (#691). A hidden panel keeps no
+       * height (the library's own rule)
+       */
       igc-tab::part(tab-body) {
         padding-block-start: var(--str-space-2);
+        display: flex;
+        flex-direction: column;
+        gap: var(--str-space-4);
       }
     `,
   ];
@@ -67,7 +74,8 @@ export class StrTabs extends StrElement {
   }
 
   override willUpdate(_changed: PropertyValues): void {
-    this.selected = this._shown();
+    // No tabs yet (its sections not connected): the chosen one is kept for when they are
+    if (this._items.length > 0) this.selected = this._shown();
     for (const section of navSections(this)) {
       section.nav = true;
       section.active = section.id === this.selected;

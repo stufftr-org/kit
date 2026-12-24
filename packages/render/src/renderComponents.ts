@@ -18,6 +18,7 @@ import { registerAction } from '@stufftr/plugins/actions';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import {
   flag,
+  manifestRelays,
   schemaObject as object,
   people,
   postType,
@@ -34,7 +35,7 @@ const rule = object({ id: text, check: {}, message: text }, ['id', 'check']);
 
 registerComponent({
   id: 'str-post',
-  tagName: 'str-post-form',
+  tagName: 'str-post',
   scope: 'post',
   // Its element id: a post type placed inline names itself `<dashboard address>#<id>` (#701)
   properties: (input, { id }) => ({ ...input, specId: id }),
@@ -55,7 +56,7 @@ registerComponent({
       hideParts: { type: 'array', items: { enum: [...POST_PARTS] } },
       relays: texts,
       // false: the relays this page names aren't used, in it and inside it (#705)
-      manifestRelays: flag,
+      manifestRelays,
       // The post's contract (#691): names of the envelope's rules, or rules written here
       rules: { type: 'array', items: { anyOf: [text, rule] } },
       output: object({ events: { type: 'array', items: eventContract } }, ['events']),
@@ -85,7 +86,7 @@ registerComponent({
     {
       src: { type: 'string', description: "A page's address (30078:…, naddr1…)" },
       relays: texts,
-      manifestRelays: flag,
+      manifestRelays,
     },
     { required: ['src'] }
   ),

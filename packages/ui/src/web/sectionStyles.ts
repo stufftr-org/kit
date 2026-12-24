@@ -21,6 +21,12 @@ export const sectionStyles = css`
     font-weight: 600;
     color: var(--str-color-on-surface);
   }
+  /* Several things in a section stand below each other with the usual gap, in tabs and on a page (#691) */
+  [part='content'] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--str-space-4);
+  }
   /* A section inside another: a smaller heading */
   .heading:not(.level-2) {
     font-size: var(--str-text-md);

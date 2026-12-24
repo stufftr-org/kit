@@ -5,9 +5,10 @@ import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const published = vi.fn(async () => ({ events: [], afterPublishErrors: [] }));
+const signedIn = vi.fn(async () => 'a'.repeat(64));
 vi.mock('./publish', async (actual) => ({
   ...(await actual<typeof import('./publish')>()),
-  signedInPubkey: async () => 'a'.repeat(64),
+  signedInPubkey: () => signedIn(),
   publishWithHooks: () => published(),
 }));
 
@@ -58,5 +59,19 @@ describe('the kind publishers’ checks in publishPost (Q23 on #698)', () => {
     const outcome = await publishPost({ post, values, confirmUnchecked: async () => true });
     expect(outcome).not.toHaveProperty('warnings');
     expect(published).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('publishPost with an empty required field (#691, round 7)', () => {
+  it('says it’s required, by its label, before a signer is asked', async () => {
+    signedIn.mockClear();
+    const required = post.fields.find((field) => field.required);
+    if (!required) throw new Error('no required field');
+    const outcome = await publishPost({ post, values: { ...values, [required.id]: null } });
+    expect(outcome).toMatchObject({
+      refused: { errors: { [required.id]: expect.stringMatching(/ is required$/) } },
+    });
+    expect(signedIn).not.toHaveBeenCalled();
+    expect(published).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,8 @@
  * (`#<id>`), and which one is in view, so the URL can follow it (#654).
  */
 
+import { decodeUriPart } from '@stufftr/core/helpers/textNormalize';
+
 /** The navigations a section can be chosen in */
 const NAVIGATIONS = new Set(['str-tabs', 'str-section-menu']);
 
@@ -180,7 +182,7 @@ export function watchSections(
   let last = '';
   let moved = false;
   let frame = 0;
-  const hashId = () => decodeURIComponent(globalThis.location?.hash.slice(1) ?? '');
+  const hashId = () => decodeUriPart(globalThis.location?.hash.slice(1) ?? '');
   const tell = () => {
     frame = 0;
     const sections = pageSections(root);

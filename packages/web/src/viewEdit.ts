@@ -86,32 +86,36 @@ export function renderInlineComposer(
   if (isAddressableKind(event.kind) && editPubkey === event.pubkey) {
     return html`
       <div class="view-inline-composer">
-        <str-post-form
+        <str-post
           .mode=${'edit'}
           .event=${event}
           .format=${matchingFormat?.id}
           .space=${destinationOf(event)}
           .messages=${{ saveChanges: m.save, publishing: m.saving }}
           @str-post-published=${() => onComposerClose()}
-        ></str-post-form>
+        ></str-post>
       </div>
     `;
   }
 
   // Kind 1, or someone else's edit: the post type with its current values; what changed is
-  // published as a kind 1 update comment replying to it
+  // published as a kind 1 update comment replying to it. Published now only: a draft, a timed
+  // post or a file uploaded later would go through `signLater` as a whole post (#705 review)
   const isAuthor = editPubkey === event.pubkey;
   return html`
     <div class="view-inline-composer">
       ${isAuthor ? nothing : html`<p class="view-edit-hint str-hint">${m.suggestHint}</p>`}
-      <str-post-form
+      <str-post
         .mode=${'edit'}
         .event=${event}
         .format=${matchingFormat?.id}
         .publisher=${updatePublisher(event, prefill ?? {})}
+        .schedule=${false}
+        .drafts=${false}
+        .uploadLater=${false}
         .messages=${isAuthor ? { saveChanges: m.save, publishing: m.saving } : { saveChanges: m.suggestSubmit, publishing: m.suggestSubmitting }}
         @str-post-published=${() => onComposerClose()}
-      ></str-post-form>
+      ></str-post>
     </div>
   `;
 }

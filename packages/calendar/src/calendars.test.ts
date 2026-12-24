@@ -37,6 +37,7 @@ vi.mock('@stufftr/signer', () => ({
   fetchUserRelays: vi.fn(),
 }));
 
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { CALENDAR_EVENT_MANIFEST } from './calendarManifest';
 import { calendarEventFilters, fetchCalendarItems, publishesCalendarEvents } from './calendars';
 
@@ -47,6 +48,11 @@ describe('calendars', () => {
       `31922:${author}:fest`,
     ]);
     expect(await fetchCalendarItems(`30003:${author}:list`)).toEqual([]);
+    // Its naddr too (#705 review)
+    expect(await fetchCalendarItems(encodeNaddr(calendar) ?? '')).toEqual([
+      `31923:${other}:meetup`,
+      `31922:${author}:fest`,
+    ]);
   });
 
   it('asks for events by address, one filter per kind and author', () => {

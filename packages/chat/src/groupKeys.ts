@@ -59,7 +59,10 @@ export interface GroupKeys extends SpaceKeyProvider {
   history: () => number | undefined;
   /** An admin's choice; members' apps follow it */
   setHistory: (on: boolean) => Promise<Result<void>>;
-  /** The space's lasting id: the one its keys carry, else this conversation's */
+  /**
+   * The space's lasting id: the one its keys carry, else this conversation's; `subscribe` tells
+   * when it changes (the keys of a moved group arrived)
+   */
   spaceId: () => string;
   /**
    * Carries the space into another conversation (a NIP-17 group with fewer members is a new one,
@@ -98,6 +101,33 @@ export function groupKeys(chat: Chat, conversation: string): GroupKeys {
   };
 }
 
+const sortedMessages = (chat: Chat, conversation: string): ChatMessage[] =>
+  [...chat.messages(conversation)].sort((a, b) => a.created_at - b.created_at);
+
+/** The keys anyone shared in a conversation, oldest first */
+const sharesIn = (chat: Chat, conversation: string) =>
+  sortedMessages(chat, conversation).flatMap((message) => {
+    const keys = message.state === 'failed' ? undefined : sharedIn(message);
+    return keys ? [{ ...keys, message }] : [];
+  });
+
+/** Those an admin shared (any member, in a group without admins) */
+const trustedShares = (chat: Chat, conversation: string) => {
+  const { admins = [], members = [] } = chat.conversation(conversation) ?? {};
+  const trusted = admins.length === 0 ? members : admins;
+  return sharesIn(chat, conversation).filter((s) => trusted.includes(s.message.pubkey));
+};
+
+/**
+ * Whether this device sees that a space moved here from the conversation `from` (review on
+ * #705): it is in that conversation too, and `ring` has a secret shared there, which `moveTo`
+ * hands on. Anyone can name a conversation; only its members have its secrets
+ */
+export const movedFrom = (chat: Chat, from: string, ring: KeyRing): boolean =>
+  trustedShares(chat, from).some((share) =>
+    share.secrets.some((secret) => ring.some((known) => known.secret === secret.secret))
+  );
+
 function startKeys(chat: Chat, conversation: string): GroupKeys {
   const admins = () => chat.conversation(conversation)?.admins ?? [];
   const members = () => [...(chat.conversation(conversation)?.members ?? [])].sort();
@@ -105,22 +135,21 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
   // A group without admins (NIP-17, #720): every member hands out and changes the keys
   const noAdmins = () => admins().length === 0;
   const mayManage = () => (noAdmins() ? members().includes(chat.pubkey) : isAdmin());
-  const trusted = () => (noAdmins() ? members() : admins());
-  const messages = () =>
-    [...chat.messages(conversation)].sort((a, b) => a.created_at - b.created_at);
-  const allShares = () =>
-    messages().flatMap((m) => {
-      const keys = m.state === 'failed' ? undefined : sharedIn(m);
-      return keys ? [{ ...keys, message: m }] : [];
-    });
-  const shares = () => allShares().filter((s) => trusted().includes(s.message.pubkey));
+  const messages = () => sortedMessages(chat, conversation);
+  const allShares = () => sharesIn(chat, conversation);
+  const shares = () => trustedShares(chat, conversation);
   const topOf = (secrets: KeyRing) => Math.max(0, ...secrets.map((s) => s.generation));
   /**
-   * Only an admin's key is written with: anyone else could hand out one of their own. What others
-   * shared (an admin who left) opens older generations.
+   * What is handed out (review 6471350205): only what an admin shared (every member, without
+   * admins). A member's own secrets are never signed again as an admin's
+   */
+  const sharedRing = (): KeyRing => mergeRings(...shares().map((s) => s.secrets));
+  /**
+   * What this member reads with. Only an admin's key is written with: anyone else could hand out
+   * one of their own. What others shared (an admin who left) opens older generations, here only
    */
   const ring = (): KeyRing => {
-    const fromTrusted = mergeRings(...shares().map((s) => s.secrets));
+    const fromTrusted = sharedRing();
     const others = allShares().flatMap((s) => s.secrets);
     return mergeRings(
       fromTrusted,
@@ -163,23 +192,26 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     return ok(toHex(await deriveKey(Uint8Array.from(exported.data), `space/${id}`)));
   };
 
-  /** The ring and a new generation after it, as `to` gets them */
+  /**
+   * What is shared and a new generation after it, as `to` gets them. Others' generation numbers
+   * may push the new one's, but no number someone made up to block the next ones (`MAX_AHEAD`),
+   * and their secrets aren't shared
+   */
   const nextRing = async (): Promise<Result<{ ring: KeyRing; made: GenerationSecret }>> => {
     const top = topOf(ring());
-    // Also what an admin who left made, but no number someone made up to block the next ones
-    const known = allShares()
+    const numbers = allShares()
       .flatMap((s) => s.secrets)
       .filter((s) => s.generation <= top + MAX_AHEAD);
     const id = toHex(crypto.getRandomValues(new Uint8Array(16)));
     const secret = await newSecret(id);
     if (!secret.success) return secret;
     const made: GenerationSecret = {
-      generation: topOf(known) + 1,
+      generation: topOf(numbers) + 1,
       secret: secret.data,
       createdAt: Math.floor(Date.now() / 1000),
       id,
     };
-    return ok({ ring: mergeRings(known, [made]), made });
+    return ok({ ring: mergeRings(sharedRing(), [made]), made });
   };
 
   /**
@@ -227,7 +259,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     }
     // Who was added later can read the shared history
     if (last.history && here.some((m) => !last.members.includes(m))) {
-      await share(ring());
+      await share(sharedRing());
       return;
     }
     const isAsked = messages().some(
@@ -239,7 +271,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     );
     if (!isAsked || !answers) return;
     for (const m of messages()) answered.add(m.id);
-    await share(ring());
+    await share(sharedRing());
   };
   // One after another: each step reads what the one before sent
   let working: Promise<void> = Promise.resolve();
@@ -248,7 +280,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
   };
 
   const listeners = new Set<() => void>();
-  const state = () => JSON.stringify([ring(), history()]);
+  const state = () => JSON.stringify([ring(), history(), spaceId()]);
   let known = state();
   const stop = chat.subscribe((change) => {
     if (change.conversation !== conversation) return;
@@ -277,7 +309,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
         const made = await rotate();
         if (!made.success) return made;
       }
-      return share(ring(), on ? Math.floor(Date.now() / 1000) : 0);
+      return share(sharedRing(), on ? Math.floor(Date.now() / 1000) : 0);
     },
     subscribe: (listener) => {
       listeners.add(listener);

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { registerManifest } from '@stufftr/manifest/registered';
+import { getManifest, registerManifest } from '@stufftr/manifest/registered';
 import { describe, expect, it, vi } from 'vitest';
 
 const wikiEvent = (d: string, title: string, pubkey = 'pk') => ({
@@ -36,28 +36,49 @@ vi.mock('@stufftr/signer', async (original) => ({
 import './web';
 import type { StrEntity } from './web';
 
-const breweryManifest = {
-  id: 'brewery-entity-test',
-  version: '1.0.0',
-  titleTemplate: { pattern: '{name} (Brewery)', mode: 'raw' },
-  dTagTemplate: { pattern: '{name}-(brewery)', mode: 'raw' },
-  fields: [
-    {
-      id: 'name',
-      type: 'string',
-      uiPlugin: 'text',
-      required: true,
-      mapTo: [{ kind: 30818, target: 'table' }],
-    },
-    {
-      id: 'website',
-      type: 'string',
-      uiPlugin: 'text',
-      mapTo: [{ kind: 30818, target: 'tag', tagName: 'i' }],
-    },
-  ],
-  metadata: { name: 'Brewery' },
-} as never;
+/** An entity type as an envelope: its fields as `StrText`s of a `StrPost` (a body to draw) */
+const entityEnvelope = (
+  id: string,
+  name: string,
+  props: Record<string, unknown>,
+  fields: { id: string; label: string; required?: boolean; mapTo: unknown[] }[]
+) =>
+  ({
+    id,
+    version: '1.0.0',
+    metadata: { name },
+    body: [
+      {
+        format: 'json-render@0.24',
+        spec: {
+          root: 'post',
+          elements: {
+            post: { type: 'StrPost', props, children: fields.map((f) => f.id) },
+            ...Object.fromEntries(
+              fields.map(({ id: field, ...rest }) => [
+                field,
+                { type: 'StrText', props: { type: 'string', ...rest }, children: [] },
+              ])
+            ),
+          },
+          state: {},
+        },
+      },
+    ],
+  }) as never;
+
+const breweryManifest = entityEnvelope(
+  'brewery-entity-test',
+  'Brewery',
+  {
+    titleTemplate: { pattern: '{name} (Brewery)', mode: 'raw' },
+    dTagTemplate: { pattern: '{name}-(brewery)', mode: 'raw' },
+  },
+  [
+    { id: 'name', label: 'Name', required: true, mapTo: [{ kind: 30818, target: 'table' }] },
+    { id: 'website', label: 'Website', mapTo: [{ kind: 30818, target: 'tag', tagName: 'i' }] },
+  ]
+);
 
 async function pickerWithQuery(query: string, metadata: Record<string, unknown>) {
   const picker = document.createElement('str-entity') as StrEntity;
@@ -87,10 +108,12 @@ describe('<str-entity> create', () => {
 
     p._onCreateRequest();
     await picker.updateComplete;
-    const form = picker.shadowRoot?.querySelector('str-post-form') as DialogPost;
+    const form = picker.shadowRoot?.querySelector('str-post') as DialogPost;
     expect(form).toBeTruthy();
     expect(form.postType).toBe('brewery-entity-test');
     expect(form.values).toEqual({ name: 'Moonshine' });
+    // Nothing is published or uploaded from the dialog: the page goes with the post
+    expect((form as DialogPost & { uploadLater?: boolean }).uploadLater).toBe(false);
 
     // A field change inside the dialog must not look like the picker's value
     form.dispatchEvent(
@@ -104,7 +127,7 @@ describe('<str-entity> create', () => {
 
     // The dialog doesn't publish: its publisher hands the page to the picker, created with the post
     const values = { name: 'Moonshine', website: 'https://moonshine.example.com' };
-    await form.publisher?.({ post: breweryManifest, values });
+    await form.publisher?.({ post: getManifest('brewery-entity-test'), values });
     await picker.updateComplete;
 
     expect(picker.value).toEqual({
@@ -118,7 +141,7 @@ describe('<str-entity> create', () => {
       filled: true,
     });
     expect(outer).toHaveBeenCalledTimes(1);
-    expect(picker.shadowRoot?.querySelector('str-post-form')).toBeNull();
+    expect(picker.shadowRoot?.querySelector('str-post')).toBeNull();
     document.body.removeEventListener('str-value-changed', outer);
   });
 
@@ -128,7 +151,7 @@ describe('<str-entity> create', () => {
     });
     p._onCreateRequest();
     await picker.updateComplete;
-    const form = picker.shadowRoot?.querySelector('str-post-form') as DialogPost;
+    const form = picker.shadowRoot?.querySelector('str-post') as DialogPost;
     expect(form.values).toEqual({ name: 'bitcoin' });
   });
 
@@ -137,19 +160,42 @@ describe('<str-entity> create', () => {
     picker.addEventListener('wiki-entity-create', (e) => e.preventDefault());
     p._onCreateRequest();
     await picker.updateComplete;
-    expect(picker.shadowRoot?.querySelector('str-post-form')).toBeNull();
+    expect(picker.shadowRoot?.querySelector('str-post')).toBeNull();
+  });
+});
+
+describe('<str-entity> create with a flat manifest (review 6471350205)', () => {
+  it('says it has no form to fill in, never composing a plain note', async () => {
+    registerManifest({
+      id: 'flat-entity-test',
+      version: '1.0.0',
+      metadata: { name: 'Distillery' },
+      fields: [{ id: 'name', type: 'string', uiPlugin: 'text', mapTo: [] }],
+    } as never);
+    const { picker, p } = await pickerWithQuery('Spirit', { entityManifest: 'flat-entity-test' });
+    p._onCreateRequest();
+    await picker.updateComplete;
+    expect(picker.shadowRoot?.querySelector('str-post')).toBeNull();
+    expect(picker.shadowRoot?.querySelector('[part=error]')?.textContent).toContain(
+      'Distillery has no form to fill in'
+    );
+    picker.remove();
   });
 });
 
 describe('<str-entity> search', () => {
   it('lists only entities of the picked type', async () => {
-    registerManifest({
-      id: 'beer-entity-test',
-      version: '1.0.0',
-      titleTemplate: { pattern: '{title} (Beer)', mode: 'raw' },
-      dTagTemplate: { pattern: '{title}-(beer)', mode: 'raw' },
-      fields: [],
-    } as never);
+    registerManifest(
+      entityEnvelope(
+        'beer-entity-test',
+        'Beer',
+        {
+          titleTemplate: { pattern: '{title} (Beer)', mode: 'raw' },
+          dTagTemplate: { pattern: '{title}-(beer)', mode: 'raw' },
+        },
+        []
+      )
+    );
     const { p } = await pickerWithQuery('bitcoin', { entityManifest: 'beer-entity-test' });
     await p._search();
     expect(p._results.map((r: { event: { tags: string[][] } }) => r.event.tags[0]?.[1])).toEqual([

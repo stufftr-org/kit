@@ -33,7 +33,6 @@ export const isReplyComposerOpen = (
 export const renderReplies = (
   root: SignedEvent,
   replies: SignedEvent[],
-  excludeFields: string[] | undefined,
   renderEventActions: (event: SignedEvent, rootEvent?: SignedEvent) => TemplateResult,
   menu: { hideMenu?: boolean; menuMessages?: Partial<PostMenuMessages> } = {}
 ): TemplateResult | '' => {
@@ -46,14 +45,13 @@ export const renderReplies = (
       ${visibleReplies.map(
         (reply) => html`
           <div>
-            <str-post-form
+            <str-post
               exportparts=${strExportParts}
               .mode=${'view'}
               .event=${reply}
-              .hideFields=${excludeFields}
               .hideParts=${menu.hideMenu ? ['menu'] : undefined}
               .menuMessages=${menu.menuMessages}
-            ></str-post-form>
+            ></str-post>
             ${renderEventActions(reply, root)}
           </div>
         `

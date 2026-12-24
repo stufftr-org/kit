@@ -7,6 +7,8 @@
  * user's servers are listed in their kind 10063 event (BUD-03).
  */
 
+import { isPublicHttpsUrl } from './relays';
+
 /** Blossom authorization event (BUD-01/02) */
 export const BLOSSOM_AUTH_KIND = 24242;
 
@@ -157,13 +159,16 @@ export const readBlobDescriptor = (json: unknown): BlobDescriptor | undefined =>
   };
 };
 
-/** The servers of a kind 10063 list, in its order */
+/**
+ * The servers of a kind 10063 list, in its order: public `https://` ones only, as an author's list
+ * is read for anyone's images (#705 review: not this device or its network)
+ */
 export const blossomServersOf = (event: { kind: number; tags: string[][] }): string[] =>
   event.kind === BLOSSOM_SERVER_LIST_KIND
     ? [
         ...new Set(
           event.tags
-            .filter((t) => t[0] === 'server' && /^https?:\/\//.test(t[1] ?? ''))
+            .filter((t) => t[0] === 'server' && isPublicHttpsUrl(t[1] ?? ''))
             .map((t) => normalizeServer(t[1] as string))
         ),
       ]

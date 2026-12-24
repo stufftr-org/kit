@@ -109,6 +109,7 @@ export class StrVenueEntityCreate extends StrElement {
       const tags = await syncVenueEntity(this._venue, this._field, {
         sync: true,
         publish,
+        relays: this.relays,
       });
       const created = createdFrom(tags, this._venue);
       if (!created) throw new Error(this._m.nothingLinked);

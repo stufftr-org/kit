@@ -67,7 +67,7 @@
     button:hover { background: #6d28d9; }
     button.tag:hover { background: #ddd6fe; }
 
-    str-wiki-page, str-post-form {
+    str-wiki-page, str-post {
       display: block;
       margin-top: 1rem;
     }
@@ -181,7 +181,7 @@
       <input type="text" id="compose-entity-id" placeholder="e.g. pliny-the-elder" />
       <button type="button" onclick="loadComposer()">Load composer</button>
 
-      <str-post-form id="wiki-composer" mode="compose" post-type="beer-entity-v1"></str-post-form>
+      <str-post id="wiki-composer" mode="compose" post-type="beer-entity-v1"></str-post>
     </div>
 
     <!-- Unsigned event preview -->
@@ -240,7 +240,7 @@ registerManifest(BEER);
 
 &lt;!-- 3. Drop in the elements --&gt;
 &lt;str-wiki-page entity-id="pliny-the-elder" post-type="beer-entity-v1"&gt;&lt;/str-wiki-page&gt;
-&lt;str-post-form mode="compose" post-type="beer-entity-v1"&gt;&lt;/str-post-form&gt;</pre>
+&lt;str-post mode="compose" post-type="beer-entity-v1"&gt;&lt;/str-post&gt;</pre>
     </div>
   </div><!-- /grid -->
 

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (Jan, 2026-12-22, on #713)
 - **Date:** 2026-12-19, rewritten 2026-12-22
-- **Issues:** #713 (Q28–Q31, Q37; Jan's comments of 2026-12-21 and 2026-12-22), #698 (Q27), #691, #707
+- **Issues:** #713 (Q28–Q31, Q37; Jan's comments of 2026-12-21 and 2026-12-22), #698 (Q27), #691 (live community values, 2026-12-23), #707
 
 ## Context
 
@@ -26,6 +26,10 @@ A value is kept in one of three places, named in the manifest:
 | `community` | The group space the page runs in (a chat group, a club) | The group's members |
 
 A page that runs in one group names it, so `community` means that group's space (`community:<id>` when an app names one itself).
+
+Community values are live (Jan, 2026-12-23, on #691):
+- Another member's change shows while the page is open, as private posts do. If the reader is changing the same value at that moment (their change not written yet), theirs stays. A value that arrives this way isn't written back.
+- When the reader picks another group ("Shared with"), the page's community values are read again from that group. A group that keeps none shows the page's own values. The reader's changes in the old group aren't carried into the new one. A change still waiting is written to the group it was made in. Values kept in other places stay as they are.
 
 ### Examples
 

@@ -4,6 +4,7 @@
  * page, saving to lists), and signing and sending the bundle within its output contract
  */
 
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import { dedupeTags } from '@stufftr/core/nostr/tags';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
@@ -100,7 +101,8 @@ export const validateWithPlugins = (
   for (const field of manifest.fields) {
     const value = formData[field.id];
     const plugin = getField(field.uiPlugin);
-    if (value === undefined || !plugin?.check) continue;
+    // An empty value has nothing to check: a required one is said to be required (#691, round 7)
+    if (isEmptyValue(value) || !plugin?.check) continue;
     const activeTargets = getFieldTargets(field).filter((t) => activeKinds.includes(t.kind));
     const found = checkNow(
       plugin,

@@ -9,6 +9,7 @@
  */
 
 import { isObject, unescapePointer } from '@stufftr/core/helpers/json';
+import { decodeUriPart } from '@stufftr/core/helpers/textNormalize';
 
 type Node = Record<string, unknown>;
 
@@ -19,13 +20,7 @@ const IN_PLACE_LISTS = ['allOf', 'anyOf', 'oneOf'];
 const IN_PLACE_ONE = ['not', 'if', 'then', 'else'];
 
 /** A pointer segment; one that isn't valid percent-encoding is taken as written (#705) */
-export function pointerSegment(part: string): string {
-  try {
-    return unescapePointer(decodeURIComponent(part));
-  } catch {
-    return unescapePointer(part);
-  }
-}
+export const pointerSegment = (part: string): string => unescapePointer(decodeUriPart(part));
 
 /** What a JSON pointer (`/$defs/a`) names in a document */
 function atPointer(root: unknown, pointer: string): unknown {

@@ -84,6 +84,8 @@ export class StrGeoInput extends StrElement {
     // Our own value: its point is known more precisely than the geohash says
     const own = had && encodeGeohash(had.lat, had.lon, this.precision) === this.value;
     if (changed.has('value') && !own) this.coords = this.value ? decodeGeohash(this.value) : null;
+    // Cleared from outside (a post started again, a draft deleted): no search left either
+    if (changed.get('value') && !this.value) this._map?.state.clearSearch();
     const look = this._lookAt(had);
     if (!look) return;
     if (this._map) this._map.state.goTo(look);

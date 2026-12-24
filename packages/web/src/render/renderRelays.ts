@@ -1,15 +1,20 @@
 /**
  * @stufftr/web/render - Relays a page names, in `<str-render>` (#705): whether they're used, and
- * the tick list asking the reader about those not answered yet (the device set to `ask`,
- * `@stufftr/local/browser`'s `manifestRelaysMode`)
+ * asking the reader about those not answered yet (`<str-relays-ask>`), also about those the link to
+ * a page that wasn't found names
  */
 
+import { namedRelaysOnDevice } from '@stufftr/local/browser';
+import { naddrHints } from '@stufftr/manifest/naddrHints';
+import type { ManifestRelaysContext } from '@stufftr/render/components';
+import type { LoadedRender } from '@stufftr/render/load';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import { html, nothing, type TemplateResult } from 'lit';
-import '@stufftr/ui/web/tick-list';
-import { setRelayAnswers } from '@stufftr/local/browser';
+import type { LinkRelaysMessages } from './linkRelaysMessages';
+import './relaysAskElement';
 import type { RenderMessages } from './renderMessages';
+import { siteRelays } from './siteRelays';
 
 /**
  * Whether the relays a page names are used: the element's `manifestRelays`, else the host's
@@ -27,51 +32,61 @@ export function manifestRelaysOn(
   return root?.manifestRelays !== false;
 }
 
-/** What the tick list reads from and writes to: `<str-render>`'s */
-export interface RelaysAsker {
-  /** The relays the page names that the reader hasn't answered */
-  _askedRelays: readonly string[];
-  /** Those ticked so far (connect when remembered) */
-  _relayTicks: ReadonlySet<string>;
-  _m: RenderMessages;
+/** What `namedRelays` reads of a `<str-render>` */
+interface NamingRender extends HTMLElement {
+  manifestRelays?: boolean;
+  host?: HostState;
+  spec?: Spec;
+  /** Collects the relays to ask about while drawing */
+  _asking: Set<string>;
 }
-
-/** The answers the Remember button saves: ticked relays connect, the others don't */
-const rememberedRelays = (
-  relays: readonly string[],
-  ticked: ReadonlySet<string>
-): Record<string, 'connect' | 'dont'> =>
-  Object.fromEntries(relays.map((relay) => [relay, ticked.has(relay) ? 'connect' : 'dont']));
-
-const ticking = (ticked: ReadonlySet<string>, relay: string, on: boolean): Set<string> => {
-  const next = new Set(ticked);
-  if (on) next.add(relay);
-  else next.delete(relay);
-  return next;
-};
 
 /**
- * The relays the page would add, as a tick list, and one button remembering all of them: ticked
- * ones to connect, the others not
+ * The relays the spec names: used or not, by the site (`siteRelays`: those it lists aren't asked
+ * about) and the reader's device, and where those to ask about go
  */
-export function relaysAskPart(asker: RelaysAsker): TemplateResult | typeof nothing {
-  const { _askedRelays: relays, _m: m } = asker;
-  if (relays.length === 0) return nothing;
-  return html`<div class="relays-ask" role="status">
-    <str-tick-list
-      exportparts="card, input"
-      label=${m.relaysAsk}
-      .items=${relays.map((relay) => ({ id: relay, label: relay, checked: asker._relayTicks.has(relay) }))}
-      @change=${(e: CustomEvent<{ id: string; checked: boolean }>) => {
-        asker._relayTicks = ticking(asker._relayTicks, e.detail.id, e.detail.checked);
-      }}
-    ></str-tick-list>
-    <button
-      class="str-button str-tonal"
-      part="button"
-      @click=${() => setRelayAnswers(rememberedRelays(relays, asker._relayTicks))}
-    >
-      ${m.relaysRemember}
-    </button>
-  </div>`;
+export const namedRelays = (render: NamingRender): ManifestRelaysContext => ({
+  on: manifestRelaysOn(render.manifestRelays, render.host, render.spec),
+  onDevice: (named) => namedRelaysOnDevice(named, siteRelays(render)),
+  asked: (relays) => {
+    for (const relay of relays) render._asking.add(relay);
+  },
+});
+
+/** The relays the page would add, asked about above it */
+export const relaysAskPart = (relays: readonly string[], m: RenderMessages): TemplateResult =>
+  html`<str-relays-ask
+    .named=${relays}
+    label=${m.relaysAsk}
+    remember=${m.relaysRemember}
+  ></str-relays-ask>`;
+
+/** What a link's page not found reads of its element */
+interface LinkedPage {
+  manifestRelays?: boolean;
+  _m: LinkRelaysMessages;
 }
+
+/**
+ * Below a page that wasn't found: the relays its links (`naddr1…`) name that the reader hasn't
+ * answered; `answered` loads it again. Nothing when the element uses no named relays
+ */
+export const linkRelaysPart = (
+  page: LinkedPage,
+  links: ReadonlyArray<string | undefined>,
+  answered: () => void
+): TemplateResult | typeof nothing =>
+  page.manifestRelays === false
+    ? nothing
+    : html`<str-relays-ask
+            .named=${links.flatMap(naddrHints)}
+        label=${page._m.linkRelaysAsk}
+        remember=${page._m.relaysRemember}
+        @str-relays-answered=${answered}
+      ></str-relays-ask>`;
+
+/** A link to a post type that wasn't found; none for one that is there but can't be drawn */
+export const lostLink = (ref: unknown, loaded: LoadedRender | undefined): string | undefined =>
+  typeof ref === 'string' && (!loaded || loaded.issues.some((i) => i.code === 'not-found'))
+    ? ref
+    : undefined;

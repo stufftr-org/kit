@@ -93,6 +93,8 @@ A list it can't save to is reported by the composer; the post stays published.
 - `listField(options)`, `listFieldPlugin`, `listChoices(value)`, `choiceValue(choice)`
 - `fieldPresets(field, manifest)`: the lists to offer first, those of the `saveField`'s entity manifest (a `venue` field's `wikiEntity`, an `entity` field's `entityManifest`, resolved with `resolveManifestRef` of `@stufftr/manifest/registered`), else the post manifest's own
 - `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items, options)`: what the hook saves, and saving it
+- `unsavable(field, value, formData)`: lists are ticked but what they'd save (`saveField`'s value) has no page yet; the input then says so (`needsPage`), and the hook reports the lists it couldn't save to as an after-publish error, never skipping them silently, nor when it saves the post and the format published none (`kinds: []`) (`choiceName(choice, { presets, pubkey })` names them)
+- `onListPublished(listener)`: hears of every list this page publishes; `<str-list-input>`'s counts follow it after the hook saved
 
 ### Building your own UI
 
@@ -188,7 +190,7 @@ Importing it also:
 - gives the `list` field its input, `<str-list-input>`;
 - adds `<str-list-save>` to events made with manifests that have `lists` (an action at `event-header`, `registerAction` of `@stufftr/plugins/actions`): a post's card (`StrPost` in view mode) shows it in the header, a wiki page's `StrWikiHeader` next to the title, `<str-venue-view>` next to the venue's name.
 
-`<str-list-save>` and `<str-list-input>` show what they wait for: the signer (a remote signer or a permission prompt; after 20 s "Your signer didn't answer" with "Try again", replaced by the lists if the signer still answers), then the relays (the manifest's lists show meanwhile).
+`<str-list-save>` and `<str-list-input>` (once someone is signed in) show what they wait for: the signer (a remote signer or a permission prompt; after 20 s "Your signer didn't answer" with "Try again", replaced by the lists if the signer still answers), then the relays (the manifest's lists show meanwhile).
 A signer that answers without a pubkey (nobody signed in) is an error with "Try again", not an empty list; the signer package forgets the pubkey when nostr-login reports a sign-in or sign-out (`nlAuth`).
 
 ### `<str-list-save>`
@@ -212,7 +214,7 @@ Fires `str-list-change` (`{ list }`) after a list was published.
 
 | Property / attribute | Type                    | Description                                                    |
 | -------------------- | ----------------------- | -------------------------------------------------------------- |
-| `address`            | `string`                | The list to show; empty: the signed-in user's lists            |
+| `address`            | `string`                | The list to show (`kind:pubkey:d` or `naddr1…`; the signer isn't asked, the reader is known only if already signed in); empty: the signed-in user's lists |
 | `relays`             | `string[]`              | Relays besides the list owner's own                            |
 | `messages`           | `Partial<ListMessages>` | Overrides for the user-facing text                             |
 
@@ -224,6 +226,7 @@ Fires `str-list-item-select` (`{ item, list, title }`) when an item is clicked a
 ### `<str-list-input>`
 
 The list field's input; composers set its properties (the [input contract](../../PLUGINS.md)): `value`, `field`, `manifest` (to find the `saveField`'s entity manifest) and `pubkey` (the composer's; then the signer isn't asked).
+Without `pubkey` it uses `knownPublicKey()` of `@stufftr/signer`; with neither, nobody is signed in: it doesn't ask the signer (no prompt and no signer error from opening a form), says `noSigner` ("Sign in with a Nostr signer to use lists.") and loads the lists once a pubkey becomes known (`onKnownPublicKeyChange`).
 It lists the user's lists with the [field's presets](#the-list-field) first, takes new lists by name (an existing name ticks that list) and explains itself (`messages.fieldHint`), so the field needs only a label.
 
 ### Messages

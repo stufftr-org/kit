@@ -42,7 +42,7 @@ class FakeRender extends HTMLElement {
   runtime = { state: () => ({ post: this.values }) };
 }
 customElements.define('str-render', FakeRender);
-customElements.define('str-post-form', class extends HTMLElement {});
+customElements.define('str-post', class extends HTMLElement {});
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -51,7 +51,7 @@ async function drawn(mode: string, values: Record<string, unknown>) {
   render.host = { mode };
   render.values = values;
   const root = render.attachShadow({ mode: 'open' });
-  const postElement = document.createElement('str-post-form') as PostAround;
+  const postElement = document.createElement('str-post') as PostAround;
   const slug = document.createElement('str-wiki-slug') as StrWikiSlug;
   postElement.append(slug);
   root.append(postElement);
@@ -83,6 +83,21 @@ describe('StrWikiSlug (Q20 on #698)', () => {
     expect(postElement.eventTitle).toBe('Bitcoin (Moonshine Beer)');
     await settle(450);
     expect(slug._status).toBe('free');
+    render.remove();
+  });
+
+  it('drops a detail it found itself when the name changes; a chosen one stays (#705 review)', async () => {
+    const { render, slug, postElement } = await drawn('compose', { title: 'Bitcoin' });
+    // Taken: the first free suggestion was found for "Bitcoin"
+    slug._qualifier = 'Moonshine';
+    render.values = { title: 'Lager' };
+    slug._schedule();
+    expect(slug._qualifier).toBe('');
+    expect(postElement.dTag).toBeUndefined();
+    slug._pick('Pale');
+    render.values = { title: 'Ale' };
+    slug._schedule();
+    expect(slug._qualifier).toBe('Pale');
     render.remove();
   });
 

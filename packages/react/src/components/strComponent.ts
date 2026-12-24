@@ -7,6 +7,7 @@
 
 import { loadComponent } from '@stufftr/plugins/components';
 import '@stufftr/web/components';
+import { setGivenProperties } from '@stufftr/web/element-props';
 import {
   type CSSProperties,
   createElement,
@@ -59,6 +60,12 @@ export type StrComponent<
 
 const REACT_PROPS = new Set(['className', 'slot', 'id', 'style', 'children']);
 
+/** The props as the element's properties, without React's own and the event handlers */
+const elementProps = (props: object, events: Record<string, string>): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(props).filter(([name]) => !REACT_PROPS.has(name) && !(name in events))
+  );
+
 /**
  * A wrapper of the element `tagName`, loaded by its component id in the registry (or by a loader,
  * for an element that isn't a component): `events` maps its `on…` props to the element's DOM
@@ -74,6 +81,8 @@ export function strComponent<
 ): StrComponent<P, E> {
   const component = forwardRef<ElementOf<P>, StrComponentProps<P, E>>((props, ref) => {
     const element = useRef<ElementOf<P>>(null);
+    // The props given last, so a prop left out gets the element's own value back
+    const given = useRef(new Map<string, unknown>());
     useImperativeHandle(ref, () => element.current as ElementOf<P>);
 
     useEffect(() => {
@@ -82,12 +91,17 @@ export function strComponent<
 
     // Properties before the element draws (it upgrades with them once loaded)
     useLayoutEffect(() => {
-      const target = element.current as unknown as Record<string, unknown> | null;
+      const target = element.current;
       if (!target) return;
-      for (const [name, value] of Object.entries(props)) {
-        if (REACT_PROPS.has(name) || name in events) continue;
-        target[name] = value;
-      }
+      // A prop left out gets the element's own default, as in <str-render> (#705); the others are
+      // set on every render, as React sets a DOM element's
+      setGivenProperties(
+        target,
+        elementProps(props, events),
+        given.current,
+        (name, value) => Reflect.set(target, name, value),
+        () => false
+      );
     });
 
     useEffect(() => {

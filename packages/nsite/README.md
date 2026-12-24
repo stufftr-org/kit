@@ -20,9 +20,11 @@ if (result.success) console.log(result.data.url);
   - `reuse`: if anyone already deployed exactly these files, returns their page with nothing to
     sign. Otherwise it also publishes a snapshot, so others can reuse this one. Only snapshots are
     reused: they can't change, a named site can.
+    Looking asks the signer nothing (the key as known, `knownPublicKey`, finds the user's own
+    servers), and test mode (`setDryRun`) asks no relays or servers.
   - Signatures: one for all uploads (none when the servers have the files), one for the site, one
     for the snapshot.
   - `servers`: default the user's Blossom servers and `DEFAULT_SITE_SERVERS`.
   - In test mode (`setDryRun`) nothing is uploaded or published.
-- `findDeployment(x, { relays?, gateway? })`: a snapshot's URL by its files' hash.
+- `findDeployment(x, { relays?, gateway?, servers? })`: a snapshot's URL by its files' hash; only known servers (`servers`, default `DEFAULT_SITE_SERVERS`; `deploySite` passes the user's own and the defaults) that the snapshot names, and public `https://` ones, are asked for its files: anyone can publish a snapshot naming any server.
 - `siteTemplate`, `snapshotTemplate`, `sitePaths`, `aggregateHash`, `siteUrl`, `snapshotUrl`.

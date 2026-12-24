@@ -9,6 +9,7 @@
 
 import { html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import {
   DEFAULT_KEPT_DATA_MESSAGES,
   type KeepPromptReach,
@@ -71,7 +72,7 @@ export class StrKeptData extends StrElement {
               (item) => html`<label class="str-checkbox" part="label"
                 ><input
                   type="checkbox"
-                  .checked=${item.on}
+                  .checked=${live(item.on)}
                   @change=${(e: Event) => this._switch(item, (e.target as HTMLInputElement).checked)}
                 /><span
                   >${item.label ?? m.unnamed(item.key)}

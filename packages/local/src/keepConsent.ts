@@ -172,8 +172,8 @@ export interface KeepChoice {
 /** Where the user's choices are kept on this device (`localStorage`) */
 export const KEEP_CHOICES_KEY = 'stufftr:keep-choices';
 
-/** Choices when this device has no storage: for this page only */
-let unstored: Record<string, KeepChoice> = {};
+/** All the choices when the storage refused them (none, full): they count for this page */
+let unstored: Record<string, KeepChoice> | undefined;
 /** Questions closed without an answer, this page: kept on this device, asked again next time */
 const unanswered = new Set<string>();
 /** Questions asked now, by `<target>\n<key>`: where each value goes once answered */
@@ -208,7 +208,7 @@ const renamedPlace = (target: string): string => {
 };
 
 function readChoices(): Record<string, KeepChoice> {
-  if (!storage()) return unstored;
+  if (unstored) return unstored;
   const read = readStored(storage, KEEP_CHOICES_KEY);
   const raw = read.success ? read.data : undefined;
   if (typeof raw !== 'object' || raw === null) return {};
@@ -222,7 +222,7 @@ function readChoices(): Record<string, KeepChoice> {
 }
 
 function saveChoices(choices: Record<string, KeepChoice>): void {
-  if (!writeStored(storage, KEEP_CHOICES_KEY, choices).success) unstored = choices;
+  unstored = writeStored(storage, KEEP_CHOICES_KEY, choices).success ? undefined : choices;
   for (const listener of listeners) listener();
 }
 
@@ -399,6 +399,36 @@ export async function readKeptValue(requested: string, key: string): Promise<Kee
 }
 
 /**
+ * Calls `onChange` when the value `readKeptValue` reads for `key` changes in its place, also by
+ * someone else (a group's member; `Keeper.watch`); returns the stop. A place that can't tell is
+ * never called, nor is a value while the user keeps it only on this device (followed as they
+ * change that)
+ */
+export function watchKeptValue(requested: string, key: string, onChange: () => void): () => void {
+  const target = availableKeepTarget(requested);
+  const keeper = keeperOf(target);
+  if (!keeper?.watch || keeper.shared) return () => undefined;
+  const watch = keeper.watch.bind(keeper);
+  let unwatch: (() => void) | undefined;
+  // Follows the user's choice: watched while kept there, not while only on this device
+  // (review 6471440531)
+  const follow = (): void => {
+    const there = knownKeepPlace(target, key) !== DEVICE_KEEPER;
+    if (there && !unwatch) unwatch = watch(key, onChange);
+    if (!there && unwatch) {
+      unwatch();
+      unwatch = undefined;
+    }
+  };
+  follow();
+  const unfollow = onKeepChoicesChange(follow);
+  return () => {
+    unfollow();
+    unwatch?.();
+  };
+}
+
+/**
  * Keeps `value` for `key` where the user agreed (`keepPlace`: asked the first time); resolves to
  * where it went. A target with no keeper here is its fallback (`availableKeepTarget`). An
  * explicit target (`Keeper.explicit`) is written only with `explicit` (the user's own action);
@@ -486,7 +516,7 @@ export async function setKeepChoice(key: string, keep: KeepAnswer): Promise<Keep
 /** Forgets every choice and unanswered question (tests; a "reset" in an app's settings) */
 export function clearKeepChoices(): void {
   unanswered.clear();
-  unstored = {};
+  unstored = undefined;
   try {
     storage()?.removeItem(KEEP_CHOICES_KEY);
   } catch {

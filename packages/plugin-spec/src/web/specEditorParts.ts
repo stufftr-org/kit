@@ -197,7 +197,7 @@ function keyControl(ctx: FormContext, key: ElementKey): TemplateResult {
 export const issueLine = (issue: ManifestIssue, text: (issue: ManifestIssue) => string) =>
   html`<li>${text(issue)} ${issue.path ? html`<code class="pointer">${issue.path}</code>` : nothing}</li>`;
 
-/** Moving and removing the element, under its form; the root has neither */
+/** Moving and removing the element, at the top of its form beside its name; the root has neither */
 function actions(ctx: FormContext): TemplateResult | typeof nothing {
   if (ctx.id === ctx.spec.root) return nothing;
   const place = placeOf(ctx.spec, ctx.id);
@@ -206,16 +206,14 @@ function actions(ctx: FormContext): TemplateResult | typeof nothing {
   const first = place?.index === 0;
   const last = place?.index === siblings.length - 1;
   const { m } = ctx;
-  return html`<div class="element-actions" part="actions">
-    <str-reorder
+  return html`<str-reorder
       exportparts="button"
       ?first=${first}
       ?last=${last}
       .messages=${{ moveUp: m.up, moveDown: m.down, remove: m.remove }}
       @str-move=${(e: CustomEvent<{ by: -1 | 1 }>) => ctx.move(e.detail.by)}
       @str-remove=${() => ctx.remove()}
-    ></str-reorder>
-  </div>`;
+    ></str-reorder>`;
 }
 
 /** The form of one element: its issues, its props from its contract, `visible`, `repeat`, `on` */
@@ -228,7 +226,10 @@ export function renderForm(ctx: FormContext): TemplateResult {
     ? ctx.form.form.json
     : [...new Set([...Object.keys(properties), ...Object.keys(element.props ?? {})])];
   return html`<div class="props">
-    <h3 class="str-label">${ctx.m.element(ctx.id, element.type)}</h3>
+    <div class="element-head" part="actions">
+      <h3 class="str-label">${ctx.m.element(ctx.id, element.type)}</h3>
+      ${actions(ctx)}
+    </div>
     ${
       ctx.issues.length > 0
         ? html`<ul class="str-message str-warning" part="error">${ctx.issues.map((issue) => issueLine(issue, ctx.issueText))}</ul>`
@@ -238,6 +239,5 @@ export function renderForm(ctx: FormContext): TemplateResult {
     ${names.map((name) => control(ctx, name, (properties[name] ?? {}) as Record<string, unknown>))}
     <span class="str-hint">${ctx.m.keysHint}</span>
     ${ELEMENT_KEYS.map((key) => keyControl(ctx, key))}
-    ${actions(ctx)}
   </div>`;
 }

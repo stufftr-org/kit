@@ -21,7 +21,7 @@ import { locateUser } from '../browser/locate';
 import { mapCss } from '../browser/mapCss';
 import { type MountedMap, mountMap } from '../browser/mountMap';
 import { loadMapSettings } from '../browser/userSettings';
-import { type MapItem, placeIds } from '../mapItem';
+import { type MapItem, openPlaceIds } from '../mapItem';
 import { DEFAULT_MAP_MESSAGES, type MapMessages } from '../mapMessages';
 import type { MapSource } from '../mapSource';
 import { createMapStore, type MapState, type MapStore } from '../mapStore';
@@ -169,7 +169,7 @@ export class StrMap extends StrElement {
       this.dispatchEvent(
         mapEvent('str-map-select', {
           item: now.selected ?? null,
-          links: now.selected ? placeIds(now.selected) : [],
+          links: now.selected ? openPlaceIds(now.selected) : [],
         })
       );
     }

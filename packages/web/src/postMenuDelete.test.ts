@@ -89,3 +89,22 @@ describe('Delete in the post menu (Q40.4 on #560)', () => {
     expect(dialog.open).toBe(true);
   });
 });
+
+describe('the unsigned events in a composer’s menu (#705 review)', () => {
+  it('are built only when the dialog opens, and anew each time', async () => {
+    const unsigned = vi.fn(() => ({ events: [{ kind: 1, tags: [], content: 'x' }] }));
+    const element = document.createElement('str-post-menu');
+    element.composer = { unsigned };
+    document.body.append(element);
+    await element.updateComplete;
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(unsigned).not.toHaveBeenCalled();
+    await element._showRaw();
+    expect(unsigned).toHaveBeenCalledTimes(1);
+    element.shadowRoot?.querySelector('str-dialog.raw-dialog')?.dispatchEvent(new Event('close'));
+    await element.updateComplete;
+    await element._showRaw();
+    expect(unsigned).toHaveBeenCalledTimes(2);
+  });
+});

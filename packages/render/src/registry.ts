@@ -5,6 +5,7 @@
  */
 
 import { postField } from '@stufftr/manifest/envelopeFields';
+import { fieldWithRelays } from '@stufftr/manifest/fieldRelays';
 import type { FieldType, PostField } from '@stufftr/manifest/types';
 import { listActions, onActionsChange } from '@stufftr/plugins/actions';
 import { type Component, listComponents, onComponentsChange } from '@stufftr/plugins/components';
@@ -13,6 +14,7 @@ import type { FieldPlugin } from '@stufftr/plugins/types';
 import { type BuiltCatalog, buildCatalog, type CatalogEntry, type CatalogSource } from './catalog';
 import {
   type ComponentLookup,
+  fieldInputRelays,
   type PropertyContext,
   type RenderComponent,
   typeName,
@@ -76,6 +78,10 @@ export function postFieldOf(
   };
 }
 
+/** A field whose settings name relays: those a spec's relays may be (`fieldInputRelays`) */
+const withInputRelays = (field: PostField, ctx: PropertyContext): PostField =>
+  fieldWithRelays(field, (input) => fieldInputRelays(input, ctx));
+
 /** The element every field is drawn in (`<str-field-frame>` of `/web`): label, hint, error */
 export const FIELD_FRAME = 'str-field-frame';
 
@@ -94,7 +100,7 @@ const fieldComponent = (field: FieldPlugin, entry: CatalogEntry): RenderComponen
   properties: (props, ctx) => ({
     value: props.value,
     mode: ctx.mode,
-    field: ctx.field ?? postFieldOf(field, props, ctx),
+    field: withInputRelays(ctx.field ?? postFieldOf(field, props, ctx), ctx),
     ...(ctx.errors?.[0] === undefined ? {} : { error: ctx.errors[0] }),
   }),
 });

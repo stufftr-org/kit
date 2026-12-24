@@ -5,9 +5,10 @@
  * type is `postType` when given, else the one the shown version names, else the standard wiki
  * type. It is
  * the kind view of 30818, so posts linking a page (`nostr:naddr…`) show it. Needs `@stufftr/web/render`
- * (`<str-post-form>`). Parts: `message`, and the post's own (forwarded).
+ * (`<str-post>`). Parts: `message`, and the post's own (forwarded).
  */
 
+import { DEFAULT_RELAYS } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/web/render';
@@ -16,6 +17,12 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { DEFAULT_WIKI_RELAYS } from '../nip54';
 import { type WikiPage, wikiPageAt, wikiPageOf } from '../wikiPageAt';
 import { DEFAULT_WIKI_PAGE_MESSAGES, type WikiPageMessages } from './wikiPageMessages';
+
+/**
+ * Where a page's post type and linked lists are looked up without relays given: the wiki relays
+ * with the usual ones, so a post type stored only on one of those is still found (#705 review)
+ */
+const WIKI_AND_DEFAULT_RELAYS = [...new Set([...DEFAULT_WIKI_RELAYS, ...DEFAULT_RELAYS])];
 
 @customElement('str-wiki-page')
 export class StrWikiPage extends StrElement {
@@ -28,6 +35,8 @@ export class StrWikiPage extends StrElement {
   /** The post type when the shown version names none (an id or a manifest's address) */
   @property({ attribute: 'post-type' }) postType?: string;
   @property({ type: Array }) relays?: string[];
+  /** `false`: its posts don't read their post types from the relays those name (`StrPost`'s) */
+  @property({ attribute: false }) manifestRelays?: boolean;
   /** Overrides for the user-facing text (e.g. translations) */
   @property({ attribute: false }) messages?: Partial<WikiPageMessages>;
 
@@ -65,14 +74,15 @@ export class StrWikiPage extends StrElement {
       return html`<p class="str-message" part="message">${
         page === undefined ? this._m.loading : this._m.notFound
       }</p>`;
-    return html`<str-post-form
+    return html`<str-post
       mode="view"
       exportparts=${strExportParts}
       .postType=${this.postType}
       .events=${page.events}
       .shown=${page.shown}
-      .relays=${this.relays}
-    ></str-post-form>`;
+      .relays=${this.relays ?? WIKI_AND_DEFAULT_RELAYS}
+      .manifestRelays=${this.manifestRelays}
+    ></str-post>`;
   }
 }
 

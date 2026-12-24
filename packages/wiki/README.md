@@ -98,7 +98,7 @@ A review or rating then cites the entity via `["a", "30818:<pubkey>:<dTag>"]` ta
 <!-- 3. Drop in the elements -->
 <str-wiki-page entity-id="pliny-the-elder" post-type="beer-entity-v1"></str-wiki-page>
 <!-- or by address, e.g. from a link: address="30818:<pubkey>:pliny-the-elder" (the entity, any author's version) -->
-<str-post-form mode="compose" post-type="beer-entity-v1"></str-post-form>
+<str-post mode="compose" post-type="beer-entity-v1"></str-post>
 ```
 
 ---
@@ -299,7 +299,7 @@ export const BEER_REVIEW_ENVELOPE: Envelope = {
 
 ---
 
-`<str-wiki-page>` draws the page's post type with its values (#698): `<str-post-form mode="view">` from `@stufftr/web/render`, with the page's versions as `/host/event`.
+`<str-wiki-page>` draws the page's post type with its values (#698): `<str-post mode="view">` from `@stufftr/web/render`, with the page's versions as `/host/event`.
 So its fields show with their view elements, and its lists (see [MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)), e.g. a brewery's beers, a venue's reviews, photos and videos and upcoming events, list the posts linking the page, with "Add" (`composeLinked`) linking it.
 The standard wiki type has no post view: its only field is the article text.
 
@@ -309,7 +309,7 @@ The picker's props (`entityManifest`, `relays`, `minSearchLength`, `emitExtraTag
 `pickedEntities(value)` lists the picked entities of a field (`ref[]`, one with `maxItems: 1`, or a single one read back).
 `takesSeveral(field)` says whether it takes several, `pickerValue(field, entities)` shapes them as the field holds them (a list for `ref[]`).
 
-"+ Create" (also "Create page" on a picked entity without one) opens `StrPost` composing the entity type, prefilled with the name (its `StrWikiSlug` asks for a detail when the name is taken).
+"+ Create" (also "Create page" on a picked entity without one) opens `StrPost` composing the entity type, prefilled with the name (its `StrWikiSlug` asks for a detail when the name is taken); an inline envelope is drawn as written, and a flat manifest (no body) says it has no form to fill in instead of composing a note (`drawnAs`). Nothing is published or uploaded from it: the page goes with the post.
 It doesn't publish: its `publisher` hands the page to the picker, so its "Add" picks the filled-in page as an entity without a page yet, and the page is published together with the post (a checkbox next to the publish button, like the [venue hub](../../MANIFEST.md#venue-hub)'s), one more event to sign.
 When the post then fails (a relay, the signer), publishing again links the pages already made instead of making them again: those made in this browser session, and after a reload the user's own page with the entity's name and links at its slug.
 That's unless a plugin registered its own form for that type as an action at the place `entity-create` (`registerAction({ id, place: 'entity-create', tagName, matches })`, `@stufftr/plugins/actions`): a custom element with `manifest`, `query` and `relays` properties that dispatches `wiki-entity-created` with `{ dTag, pubkey, displayName }` once the entity exists.
@@ -351,7 +351,7 @@ const reviews = await fetchEvents({ "#a": aTags });
 ### `<str-wiki-page>`
 
 A wiki page (`StrWikiPage`), drawn by `StrPost` in view mode with every author's version and the resolver's pick; the page's post type is `postType` when given, else the one the shown version names, else the standard wiki type.
-It is the kind view of 30818 (posts linking a page show it) and the dashboard component `str-wiki-page` (props `address`, `entityId`, `relays`).
+It is the kind view of 30818 (posts linking a page show it) and the dashboard component `str-wiki-page` (props `address`, `entityId`, `relays`, `manifestRelays`: `false` passes it to its `<str-post>`, so the relays its post type names aren't used).
 
 | Attribute / Property     | Type                        | Description                                                   |
 | ------------------------ | --------------------------- | ------------------------------------------------------------- |
@@ -363,7 +363,7 @@ It is the kind view of 30818 (posts linking a page show it) and the dashboard co
 
 Parts: `message`, and the post's own (forwarded).
 
-Composing or editing a page is `StrPost` with the entity's post type: `<str-post-form mode="compose" post-type="…">`, or `mode="edit"` with the `event`; the page's parts are placed in the post type's spec, `StrWikiSlug` checks a new page's slug while composing, and the wiki's kind publisher writes the page content when `publishPost` publishes kind 30818.
+Composing or editing a page is `StrPost` with the entity's post type: `<str-post mode="compose" post-type="…">`, or `mode="edit"` with the `event`; the page's parts are placed in the post type's spec, `StrWikiSlug` checks a new page's slug while composing, and the wiki's kind publisher writes the page content when `publishPost` publishes kind 30818.
 
 ### The page's parts (#698)
 
@@ -375,7 +375,7 @@ Composing or editing a page is `StrPost` with the entity's post type: `<str-post
 | `StrWikiHeader` | `<str-wiki-header>` | Title, contributors, plugins' `event-header` controls, the `<str-post-menu>` (`hideMenu`) |
 | `StrWikiInfobox` | `<str-wiki-infobox>` | A box around its children, beside the article on wide screens |
 | `StrWikiLinks` | `<str-wiki-links>` | External links (`i`, `r`, the post type's links) and `source` attributions |
-| `StrWikiVersions` | `<str-wiki-versions>` | Every author's version; all the shown one's data (other infobox rows, tags, source); while editing, "Edit from this version" sets the `StrPost`'s `event` to that version |
+| `StrWikiVersions` | `<str-wiki-versions>` | Every author's version; all the shown one's data (other infobox rows, tags, source); while editing, "Edit from this version" sets the `StrPost`'s `event` to that version and clears the `values` the app gave, so the form shows that version |
 | `StrWikiSlug` | `<str-wiki-slug>` | While composing: whether the page's d-tag is free; when taken, a distinguishing detail (suggestions from the fields) that sets the `StrPost`'s `dTag` to the qualified d-tag and its `eventTitle` to the title with the detail in its name part (`entityTitleFor`), at once when the values change, and clears both while there's no name. Publishing asks the same again: the wiki's kind publisher refuses a new page whose d-tag is taken (`wikiPageCheck(messages?)`, `DEFAULT_WIKI_CHECK_MESSAGES`; Q23 on #698); text in `DEFAULT_WIKI_SLUG_MESSAGES` (`messages`) |
 
 The slug reads the values of the `<str-render>` drawing it and checks with `checkEntitySlug` (main entry), taking `relays`.
@@ -388,7 +388,7 @@ Parts: `header`, `title`, `badge`, `infobox`, `links`, `sources`, `data`, `versi
 ### `StrEntities` and `<str-entity-list>`
 
 `StrEntities` (registered by `@stufftr/wiki/components`) lists wiki pages of one type linking the viewed page, e.g. a brewery's beers: props `label`, `kind` (default 30818), `dTagSuffix` (pages of one type, by the end of their d-tag, e.g. `-beer`), `role` (only pages whose role row, this field id, links the viewed page), `links` (`{ "$state": "/host/event/links" }`), and the other lists' props (`authors`, `limit`, `lockFilters`, …).
-Its element is `<str-entity-list>` (`@stufftr/wiki/web`): a `<str-post-feed>` of `@stufftr/web`, which the app loads (the CDN bundle does), with the list's own rule as its `itemFilter`; the role prop is `roleField` there (an element's `role` is ARIA's).
+Its element is `<str-entity-list>` (`@stufftr/wiki/web`): a `<str-post-feed>` of `@stufftr/web`, which the app loads (the CDN bundle does), with the list's own rule as its `itemFilter` (`manifestRelays` is passed on to the feed); the role prop is `roleField` there (an element's `role` is ARIA's).
 The rule is in the main entry: `entityListMatches(event, rule)`, `entityListFilters(source)`, `linkedPageTags(links)`.
 
 ## React
@@ -485,7 +485,7 @@ function collectEntityATags(events: WikiEvent[]): string[];
 
 ```typescript
 const WIKI_KIND = 30818; // @stufftr/core/nostr/nip54's
-const DEFAULT_WIKI_RELAYS: string[]; // wikifreedia.xyz, nos.lol, relay.damus.io
+const DEFAULT_WIKI_RELAYS: string[]; // wikifreedia.xyz, nos.lol, relay.damus.io (`<str-wiki-page>` without `relays` reads its page here, and its post type here and at the signer's `DEFAULT_RELAYS`)
 const STANDARD_WIKI_ENVELOPE: Envelope; // article text only, for plain NIP-54 articles
 const STANDARD_WIKI_MANIFEST: NostrPostManifest; // its post, as headless code reads it
 ```
@@ -538,7 +538,7 @@ function makeWotResolver(followedPubkeys: Set<string>): WikiResolverFunction {
 
 // Show its pick: StrPost in view mode with the versions and the one shown
 // (<str-wiki-page> uses defaultResolver)
-const post = document.querySelector("str-post-form");
+const post = document.querySelector("str-post");
 post.mode = "view";
 post.events = versions; // every author's version of the page, e.g. (await wikiPageOf(dTag, relays)).events
 post.shown = makeWotResolver(new Set(myFollows))(versions);

@@ -17,7 +17,7 @@ import { deletePost, isOwnPost, type RawEventData, rawEventData } from '@stufftr
 import { DRY_RUN_CHANGE_EVENT, getDryRunEntries, type SignedEvent } from '@stufftr/signer';
 import { isWithin, StrElement, strStyles } from '@stufftr/ui/web';
 import { copyText as copyToClipboard } from '@stufftr/ui/web/copy';
-import { html, nothing } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { ref } from 'lit/directives/ref.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
@@ -86,6 +86,16 @@ const renderItem = (item: Action, properties: object) => {
   ></${tag}>`;
 };
 
+/** The dialog's content: the post's raw data, or the composer's unsigned events */
+function rawContent(
+  raw: RawEventData | undefined,
+  unsigned: (() => Parameters<typeof renderUnsignedPanel>[0]) | undefined,
+  m: PostMenuMessages
+): TemplateResult | typeof nothing {
+  if (raw) return renderRawPanel(raw, m);
+  return unsigned ? renderUnsignedPanel(unsigned(), m) : nothing;
+}
+
 @customElement('str-post-menu')
 export class NostrPostMenu extends StrElement {
   static override styles = [...strStyles, postMenuStyles];
@@ -106,6 +116,8 @@ export class NostrPostMenu extends StrElement {
   @state() _logged = false;
   /** The "Publish for real" dialog is open: its panel is made fresh each time */
   @state() _publishOpen = false;
+  /** The raw-data / unsigned-event dialog is open: its content is built only then (#705 review) */
+  @state() _rawOpen = false;
   /** The package's item whose dialog is open */
   @state() _item?: Action;
   @state() _counts: Record<string, number> = {};
@@ -181,7 +193,10 @@ export class NostrPostMenu extends StrElement {
     return items.filter((item) => !isWithin(this, `no-${item.id}`));
   }
 
-  _showRaw(): void {
+  async _showRaw(): Promise<void> {
+    this._rawOpen = true;
+    // Drawn with the content as it is now, then opened
+    await this.updateComplete;
     this._dialog?.showModal();
   }
 
@@ -244,12 +259,12 @@ export class NostrPostMenu extends StrElement {
           messages: m,
           copied: this._copied,
           onCopy: (target) => void this._copy(target),
-          onRaw: () => this._showRaw(),
+          onRaw: () => void this._showRaw(),
           items: this._items(),
           onItem: (item) => void this._showItem(item),
           counts: this._counts,
           ...(composer?.json ? { json: composer.json } : {}),
-          ...(composer?.unsigned ? { onUnsigned: () => this._showRaw() } : {}),
+          ...(composer?.unsigned ? { onUnsigned: () => void this._showRaw() } : {}),
           onDelete: this._deleteItem(m),
           onPublish: this._logged
             ? () => {
@@ -314,8 +329,11 @@ export class NostrPostMenu extends StrElement {
         exportparts="dialog, header, button"
         heading=${raw ? m.rawData : m.unsignedEvent}
         .messages=${{ close: m.close }}
+        @close=${() => {
+          this._rawOpen = false;
+        }}
       >
-        ${raw ? renderRawPanel(raw, m) : composer?.unsigned ? renderUnsignedPanel(composer.unsigned(), m) : nothing}
+        ${this._rawOpen ? rawContent(raw, composer?.unsigned, m) : nothing}
       </str-dialog>
     `;
   }

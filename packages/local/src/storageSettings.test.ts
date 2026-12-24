@@ -41,3 +41,26 @@ describe('moveLocalSettings', () => {
     });
   });
 });
+
+describe('localStorageSettings with a full storage (review 6472229869)', () => {
+  it('lists the values held for the page, and takes them out on remove', async () => {
+    const stored: Record<string, string> = { 'stufftr:setting:stored': JSON.stringify('there') };
+    const full = {
+      getItem: (key: string) => stored[key] ?? null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+      removeItem: (key: string) => void delete stored[key],
+      key: (i: number) => Object.keys(stored)[i] ?? null,
+      get length() {
+        return Object.keys(stored).length;
+      },
+    };
+    const settings = localStorageSettings('stufftr:setting:', () => full);
+    expect((await settings.set('theme', 'dark')).success).toBe(false);
+    expect(await settings.all()).toEqual({ stored: 'there', theme: 'dark' });
+    await settings.remove('theme');
+    expect(await settings.get('theme')).toBeUndefined();
+    expect(await settings.all()).toEqual({ stored: 'there' });
+  });
+});

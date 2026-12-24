@@ -13,7 +13,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import { type NominatimResult, nominatimSearch } from '@stufftr/map';
+import { type NominatimResult, nominatimLookup, nominatimSearch } from '@stufftr/map';
 import { checked, checkNow } from '@stufftr/plugins/checks';
 import { venueInput } from './input';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
@@ -150,6 +150,22 @@ export const searchNominatim = async (
   });
   return results.filter((r) => levels.includes(resultLevel(r)));
 };
+
+/**
+/** The venue of an OSM entity (`nominatimLookup` of `@stufftr/map`); a failure says why */
+export async function venueFromOsm(
+  osmType: 'node' | 'way' | 'relation',
+  osmId: string,
+  precision = 6
+): Promise<Result<VenueData, Error>> {
+  try {
+    const result = await nominatimLookup(osmType, osmId);
+    if (!result) return { success: false, error: new Error(`OSM ${osmType}:${osmId} not found`) };
+    return { success: true, data: nominatimToVenue(result, precision) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+  }
+}
 
 /**
  * Convert a Nominatim result to VenueData.
@@ -349,6 +365,12 @@ function venueTags(value: unknown, field: PostField): [string, ...string[]][] {
   }
   return tags;
 }
+/** A venue at a point only: its geohash and the coordinates it stands for (review 6472229869) */
+export function venueAt(geohash: string): VenueData {
+  const { lat, lon } = decodeGeohash(geohash);
+  return { geohash, lat, lon };
+}
+
 /** One venue from all event tags: "g", "i" (osm/gplace) and "location"; null for none */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: parser handles multiple interoperable tag formats
 export function venueFromTags(tags: string[][], field: PostField): VenueData | null {
@@ -364,8 +386,7 @@ export function venueFromTags(tags: string[][], field: PostField): VenueData | n
   const hasIds = tags.some((t) => t[0] === 'i' && /^(osm|iso3166):/.test(t[1] ?? ''));
   if (!geohash && !hasIds) return null;
 
-  const { lat, lon } = geohash ? decodeGeohash(geohash) : { lat: 0, lon: 0 };
-  const venue: VenueData = { geohash, lat, lon };
+  const venue: VenueData = geohash ? venueAt(geohash) : { geohash, lat: 0, lon: 0 };
 
   // Extract `i` tag identifiers
   for (const tag of tags) {

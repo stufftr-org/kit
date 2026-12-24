@@ -4,7 +4,8 @@ import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import { render } from 'lit';
 import { describe, expect, it } from 'vitest';
-import type { StrPostForm } from './render/postElement';
+import { setComposerDefaults } from './composerDefaults';
+import type { StrPost } from './render/postElement';
 import { DEFAULT_EDIT_MESSAGES, renderInlineComposer } from './viewEdit';
 
 const note: DisplayableEvent = {
@@ -30,7 +31,7 @@ const editorOf = (editPubkey: string, event: DisplayableEvent = note) => {
     }),
     host
   );
-  return host.querySelector('str-post-form') as StrPostForm;
+  return host.querySelector('str-post') as StrPost;
 };
 
 describe('a card’s inline editor (#698)', () => {
@@ -56,5 +57,15 @@ describe('a card’s inline editor (#698)', () => {
       publishing: DEFAULT_EDIT_MESSAGES.suggestSubmitting,
     });
     expect(typeof other.publisher).toBe('function');
+  });
+
+  it('publishes an update comment now only: no draft, time or later upload (#705 review)', () => {
+    setComposerDefaults({ schedule: true, drafts: true, uploadLater: true });
+    try {
+      const other = editorOf('c'.repeat(64));
+      expect([other.schedule, other.drafts, other.uploadLater]).toEqual([false, false, false]);
+    } finally {
+      setComposerDefaults({ schedule: false, drafts: false, uploadLater: false });
+    }
   });
 });

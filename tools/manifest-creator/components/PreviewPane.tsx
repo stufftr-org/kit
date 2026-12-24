@@ -12,7 +12,7 @@ import {
   StrPost,
 } from '@stufftr/react';
 import type { RenderMode } from '@stufftr/render/components';
-import type { StrPostForm } from '@stufftr/web/post';
+import type { StrPost as StrPostElement } from '@stufftr/web/post';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { registerEntityManifests } from '../lib/entityManifests';
 import { styles } from './previewPaneStyles';
@@ -50,7 +50,7 @@ export const PreviewPane = ({
 }: PreviewPaneProps) => {
   const [mode, setMode] = useState<RenderMode>('compose');
   const [currentPubkey, setCurrentPubkey] = useState<string>('');
-  const composerRef = useRef<StrPostForm>(null);
+  const composerRef = useRef<StrPostElement>(null);
   // The values typed, kept when the manifest is edited and drawn again
   const typed = useRef<Record<string, unknown>>({});
   const examples = useExamples();
@@ -59,6 +59,12 @@ export const PreviewPane = ({
     [envelope, manifestRef]
   );
   const feedRef = useRef<NostrPostFeedRef>(null);
+  // Another manifest: the values typed for the one before don't carry over (#705 review)
+  const typedFor = useRef(envelope.id);
+  if (typedFor.current !== envelope.id) {
+    typedFor.current = envelope.id;
+    typed.current = {};
+  }
 
   // Dynamically import web components and plugins (client-only, avoids SSR issues)
   useEffect(() => {
@@ -104,33 +110,39 @@ export const PreviewPane = ({
     composer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  // The signed-in account: the outbox and the feed are its own
+  // The signed-in account: the outbox and the feed are its own. Only the button asks the
+  // signer; opening asks none (review 6471350205)
   const reloadCurrentPubkey = useCallback(async () => {
     const { getPublicKey } = await import('@stufftr/signer');
     const pubkey = await getPublicKey().catch(() => undefined);
     if (pubkey) setCurrentPubkey(pubkey);
   }, []);
 
+  // As far as known, and as any signer's sign-ins, outs and switches change it
   useEffect(() => {
-    void reloadCurrentPubkey();
-  }, [reloadCurrentPubkey]);
-
-  // Reload when the user signs in or out via the nostr-shard-signer widget
-  useEffect(() => {
-    const onAuth = (e: WindowEventMap['nostr-bridge:auth']) => {
-      // Another account (or none): the signer's pubkey is asked again
-      void import('@stufftr/signer').then(({ clearPublicKeyCache }) => clearPublicKeyCache());
-      if (e.detail.loggedIn) void reloadCurrentPubkey();
-      else setCurrentPubkey('');
+    let unfollow = () => {};
+    let left = false;
+    void import('@stufftr/signer').then(({ knownPublicKey, onKnownPublicKeyChange }) => {
+      if (left) return;
+      setCurrentPubkey(knownPublicKey() ?? '');
+      unfollow = onKnownPublicKeyChange((pubkey) => setCurrentPubkey(pubkey ?? ''));
+    });
+    return () => {
+      left = true;
+      unfollow();
     };
-    window.addEventListener('nostr-bridge:auth', onAuth);
-    return () => window.removeEventListener('nostr-bridge:auth', onAuth);
-  }, [reloadCurrentPubkey]);
+  }, []);
 
   // The values typed, kept when the manifest is drawn again
+  // Only the post's own: a post or page drawn inside it fires the event too (#705 review)
   const onStateChange = (e: CustomEvent) => {
-    const data = (e.detail as { state: { post?: Record<string, unknown> } }).state.post;
-    typed.current = { ...data };
+    const from = e.composedPath()[0] as Node | undefined;
+    const { scope, state } = e.detail as {
+      scope?: string;
+      state: { post?: Record<string, unknown> };
+    };
+    if (scope !== '' || from?.getRootNode() !== composerRef.current?.shadowRoot) return;
+    typed.current = { ...state.post };
   };
 
   // Published: the feed shows it
@@ -183,6 +195,8 @@ export const PreviewPane = ({
                 drafts
                 schedule
                 uploadLater
+                // No `standards`: the preview is where posts are written, and what leaves the NIPs is
+                // the post type's to fix, shown in the form above while it's made (#691)
                 replyTo={EDITABLE_REPLY}
               />
             )}
@@ -225,6 +239,7 @@ export const PreviewPane = ({
                 kinds={getManifestAvailableKinds(manifest)}
                 limit={20}
                 manifest={manifest}
+                envelope={envelope}
                 commentsEnabled
                 reactionsEnabled
                 showKind

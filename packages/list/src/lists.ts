@@ -100,6 +100,17 @@ async function publish(event: ListEvent, options: ListRelayOptions): Promise<Res
   }
 }
 
+// Module state: who hears of a list published here (a list field's counts, #691)
+const listeners = new Set<(list: BookmarkList) => void>();
+
+/** Hears of every list this page publishes (saved to, created, changed); returns the stop */
+export function onListPublished(listener: (list: BookmarkList) => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 async function publishList(
   event: ListEvent,
   options: ListRelayOptions
@@ -107,7 +118,9 @@ async function publishList(
   const published = await publish(event, options);
   if (!published.success) return published;
   const list = parseList(published.data);
-  return list ? { success: true, data: list } : fail('Not a list event');
+  if (!list) return fail('Not a list event');
+  for (const listener of listeners) listener(list);
+  return { success: true, data: list };
 }
 
 /** Add `item` to the newest version of `list` */

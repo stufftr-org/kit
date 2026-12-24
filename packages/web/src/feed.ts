@@ -2,6 +2,7 @@
  * @stufftr/web - <str-post-feed>: a list of Nostr events, with removable filters (#700)
  */
 
+import type { Envelope } from '@stufftr/manifest/envelope';
 import type { ScopeOverride } from '@stufftr/manifest/listScope';
 import { fetchManifestByATag } from '@stufftr/manifest/lookup';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -85,6 +86,9 @@ export class NostrPostFeed extends NostrPostElement {
 
   @property({ type: Object }) manifest?: NostrPostManifest;
 
+  /** A post type as written (an envelope): drawn for posts that name it; `manifestRef` wins */
+  @property({ attribute: false }) envelope?: Envelope;
+
   /** The post type its posts are drawn with, by address or registered id (`registerManifestAt`) */
   @property({ type: String, attribute: 'manifest-ref' }) manifestRef?: string;
 
@@ -97,7 +101,8 @@ export class NostrPostFeed extends NostrPostElement {
 
   @property({ type: Boolean, attribute: 'reactions-enabled' }) reactionsEnabled?: boolean;
 
-  @property({ type: Object, attribute: false }) commentManifest?: NostrPostManifest;
+  /** The reply box's post type: an envelope is drawn as written, a flat manifest by its id */
+  @property({ type: Object, attribute: false }) commentManifest?: NostrPostManifest | Envelope;
 
   @property({ type: Array, attribute: false }) reactionOptions?: string[];
 
@@ -184,6 +189,8 @@ export class NostrPostFeed extends NostrPostElement {
    */
   @property({ type: Array, attribute: false })
   trustedEditors?: string[];
+  /** `false`: relays the posts' post types name aren't used (`StrPost`'s `manifestRelays`) */
+  @property({ attribute: false }) manifestRelays?: boolean;
 
   @property({ type: Object, attribute: false })
   messages?: Partial<FeedMessages>;
@@ -416,6 +423,7 @@ export class NostrPostFeed extends NostrPostElement {
   private get _threadContext(): FeedThreadContext {
     return {
       manifest: this.manifest,
+      envelope: this.envelope,
       postType: this.manifestRef,
       commentManifest: this.commentManifest,
       relays: this.relays,
@@ -426,6 +434,7 @@ export class NostrPostFeed extends NostrPostElement {
       activeReplyTarget: this.activeReplyTarget,
       sendComment: this._m.sendComment,
       trustedEditors: this.trustedEditors,
+      manifestRelays: this.manifestRelays,
       hideMenu: this.hideMenu,
       menuMessages: this.menuMessages,
       displayName: (pubkey) => this.displayName(pubkey),

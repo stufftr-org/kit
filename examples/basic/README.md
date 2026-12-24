@@ -24,7 +24,7 @@ The app will be available at `http://localhost:3000`
 This example demonstrates:
 
 - **Authentication** using [nostr-shard-signer](https://github.com/saintego/nostr-shard-signer) (Web3Auth social login, NIP-07 extension or NIP-46 bunker)
-- **Post Creation** with `StrPost` (`<str-post-form>`): with no post type it composes a kind 1 note
+- **Post Creation** with `StrPost` (`<str-post>`): with no post type it composes a kind 1 note
 - **Post Viewing** with `StrPost` in view mode, which `<str-post-feed>` uses for each post
 - **Search & Filter** functionality
 - **Live Updates** when creating posts
@@ -46,10 +46,10 @@ This example demonstrates:
 import '@stufftr/web';
 
 // A post to compose: a post type by its address (or a registered id); none: a kind 1 note
-<str-post-form post-type="30078:<pubkey>:stufftr:my-post-type"></str-post-form>
+<str-post post-type="30078:<pubkey>:stufftr:my-post-type"></str-post>
 
 // A post shown in its card
-<str-post-form mode="view" show-tags show-kind></str-post-form>  // .event = nostrEvent
+<str-post mode="view" show-tags show-kind></str-post>  // .event = nostrEvent
 ```
 
 ### Integration with nostr-shard-signer
@@ -168,7 +168,7 @@ document.getElementById("composer").postType = myPostType.id;
 The Web Components use CSS variables for theming:
 
 ```css
-str-post-form {
+str-post {
   --str-primary: #8b5cf6;
   --str-primary-hover: #7c3aed;
   --str-bg: white;

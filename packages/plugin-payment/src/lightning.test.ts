@@ -4,6 +4,7 @@ import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import { paymentPlugin, presetAmounts } from './core';
 import {
+  fetchPayParams,
   invoiceUrl,
   lightningAddressUrl,
   type PayParams,
@@ -114,6 +115,25 @@ describe('LNURL-pay', () => {
     expect(parsePayParams({ tag: 'withdrawRequest' }).success).toBe(false);
     expect(
       parsePayParams({ tag: 'payRequest', ...params, callback: 'http://insecure' }).success
+    ).toBe(false);
+  });
+
+  it('fetches only public https addresses, (#705 review)', async () => {
+    const asked: string[] = [];
+    const fetchJson = async (url: string) => {
+      asked.push(url);
+      return { tag: 'payRequest', ...params };
+    };
+    for (const url of [
+      'http://127.0.0.1:3000/pay',
+      'https://192.168.1.2/pay',
+      'https://localhost/p',
+    ])
+      expect((await fetchPayParams(url, fetchJson)).success).toBe(false);
+    expect(asked).toEqual([]);
+    expect((await fetchPayParams('https://example.com/pay', fetchJson)).success).toBe(true);
+    expect(
+      parsePayParams({ tag: 'payRequest', ...params, callback: 'https://10.0.0.1/cb' }).success
     ).toBe(false);
   });
 

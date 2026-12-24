@@ -83,6 +83,7 @@ export {
   readKept,
   registerKeeper,
   writeKept,
+  removeKept,
   writeKeptAll,
 } from './keep';
 export { type KeptPlace, keptFallback, keptPlaces } from './keptPlaces';
@@ -114,6 +115,7 @@ export {
   knownKeepPlace,
   onKeepChoicesChange,
   readKeptValue,
+  watchKeptValue,
   setKeepChoice,
   setKeepPrompt,
   shareKept,

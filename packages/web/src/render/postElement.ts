@@ -1,5 +1,5 @@
 /**
- * @stufftr/web/render - <str-post-form>: the element of `StrPost` (#695). `<str-render>` places
+ * @stufftr/web/render - <str-post>: the element of `StrPost` (#695). `<str-render>` places
  * the post's fields inside it and keeps their values in the post's scope; this element adds what
  * a post has around them:
  *
@@ -18,14 +18,17 @@
  *   and, editing an addressable event, its `d` tag (`postSettings`).
  */
 
+import { UPLOAD_LATER_EVENT } from '@stufftr/local/browser';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { valuesFromEvents } from '@stufftr/posts';
+import { readerForKind } from '@stufftr/plugins/kindReaders';
+import { valuesFromEvents, viewValuesFromEvent } from '@stufftr/posts';
 import type { RenderMode } from '@stufftr/render/components';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import type { PostPage } from '@stufftr/render/postPage';
+import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -37,17 +40,20 @@ import type { PostMenuMessages } from '../postMenuMessages';
 import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
 import { bindManifestEvent } from './manifestEditor';
 import type { PostCardMessages } from './postCard';
+import { withEditedVersion } from './postEdits';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderReplyPart } from './postFormParts';
 import { renderPostJson } from './postJson';
-import { bindManifest, unbindManifest } from './postManifest';
+import { bindManifest, ownPostType, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
-import { renderPagePart, typeNote } from './postPagePart';
+import { pageInput, renderPagePart, tellLoaded, typeNote, viewedEvent } from './postPagePart';
 import { renderPublishPart } from './postPublishPart';
+import { redrawInside } from './postRedraw';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
+import { linkRelaysPart, lostLink } from './renderRelays';
 
-/** What `<str-post-form>` fires when its Publish button is pressed */
+/** What `<str-post>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
 
 /**
@@ -75,8 +81,8 @@ const loadRenderer = (): Promise<unknown> =>
     import('../builtInFields'),
   ]));
 
-@customElement('str-post-form')
-export class StrPostForm extends StrElement {
+@customElement('str-post')
+export class StrPost extends StrElement {
   static override styles = [...strStyles, postStyles, composeFormStyles];
 
   @property() mode: RenderMode = 'compose';
@@ -148,7 +154,6 @@ export class StrPostForm extends StrElement {
   @property({ type: Boolean, attribute: 'show-tags' }) showTags = false;
   /** The kind as a badge, and the raw data */
   @property({ type: Boolean, attribute: 'show-kind' }) showKind = false;
-  /** Without the ⋯ menu */
   /**
    * Parts left out (`card`, `author`, `menu`, `format`, … `POST_PARTS`); set by the page, it wins
    * over `/host/hideParts` and the manifest's own
@@ -180,7 +185,12 @@ export class StrPostForm extends StrElement {
   @property({ attribute: false }) dTagTemplate?: Template;
   @property({ attribute: false }) messages: Partial<PostMessages & PostCardMessages> = {};
 
-  /** What the values would publish that the NIPs don't define (set by `<str-render>`) */
+  /**
+   * Show above Publish what the values would publish that the NIPs don't define (#691 round 8):
+   * for whoever writes the post type (the manifest creator's preview), off everywhere else
+   */
+  @property({ type: Boolean }) standards = false;
+  /** Those warnings (set by `<str-render>` while `standards` is on) */
   @property({ attribute: false }) standardsWarnings: readonly EventStandardsIssue[] = [];
   /** A line above Publish saying what it will do (`editManifest`); the posts drawn inside show it */
   @property({ attribute: false }) publishNote?: string;
@@ -208,6 +218,7 @@ export class StrPostForm extends StrElement {
   @state() _asJson = false;
   _jsonText?: string;
   _jsonProblem?: string;
+  _jsonApplied?: boolean;
   _pageLoads = 0;
 
   get _m(): PostMessages {
@@ -218,6 +229,8 @@ export class StrPostForm extends StrElement {
     super.connectedCallback();
     this.addEventListener(POST_STATUS_EVENT, this._onStatus);
     this.addEventListener(FIELD_ISSUES_EVENT, this._onIssues);
+    // ▾'s "On Wi-Fi only" follows the photo field's checkbox (#721)
+    window.addEventListener(UPLOAD_LATER_EVENT, this._onUploadLater);
     // The renderer (json-render's runtime) loads with the first post a page shows (Q15 on #698):
     // a page without posts loads none of it. `<str-render>` placed before then upgrades after
     void loadRenderer();
@@ -229,9 +242,12 @@ export class StrPostForm extends StrElement {
     if (this.manifest && this.hasUpdated) void bindManifest(this, this.manifest);
   }
 
+  _onUploadLater = (): void => this.requestUpdate();
+
   override disconnectedCallback(): void {
     this.removeEventListener(POST_STATUS_EVENT, this._onStatus);
     this.removeEventListener(FIELD_ISSUES_EVENT, this._onIssues);
+    window.removeEventListener(UPLOAD_LATER_EVENT, this._onUploadLater);
     this._drawing?.removeEventListener('str-state-change', this._onValues);
     // Its manifest's registration is the page's: taken back when it leaves (#705)
     unbindManifest(this);
@@ -291,30 +307,13 @@ export class StrPostForm extends StrElement {
   }
 
   override updated(changed: Map<string, unknown>): void {
-    // The field frames inside read it (also those of a post page drawn inside this one)
-    const was = (name: string) => changed.has(name) && changed.get(name) !== undefined;
-    if (was('hideEmpty') || was('hideFields')) {
-      for (const frame of this._frames()) frame.requestUpdate();
-    }
-    const inner = this.shadowRoot?.querySelector('str-render')?.shadowRoot;
-    if (changed.has('publishNote'))
-      for (const post of inner?.querySelectorAll<StrPostForm>('str-post-form') ?? [])
-        post.requestUpdate();
-  }
-
-  /** The field frames drawn in this post, and in the post page it draws itself */
-  _frames(): (Element & { requestUpdate(): void })[] {
-    const inner = this.shadowRoot?.querySelector('str-render')?.shadowRoot;
-    return [
-      ...this.querySelectorAll('str-field-frame'),
-      ...(inner?.querySelectorAll('str-field-frame') ?? []),
-    ] as unknown as (Element & { requestUpdate(): void })[];
+    redrawInside(this, changed);
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('manifest')) void bindManifest(this, this.manifest);
-    // An explicit post type is the app's choice: the event is edited with it, not as a manifest
-    if (changed.has('event') && !this.postType) void bindManifestEvent(this);
+    // An app's post type: the event is edited with it; one from a manifest edited before isn't (#691)
+    if (changed.has('event') && (!this.postType || ownPostType(this))) void bindManifestEvent(this);
     if (
       this._isPage &&
       ['address', 'event', 'events', 'shown', 'values', 'postType', 'mode', 'relays'].some((name) =>
@@ -326,10 +325,11 @@ export class StrPostForm extends StrElement {
     }
     if (changed.has('postType') || changed.has('event') || changed.has('mode'))
       void this._loadType();
-    if (['values', 'event', '_type'].some((name) => changed.has(name))) {
+    if (['values', 'event', '_type', 'mode'].some((name) => changed.has(name))) {
       const values = this._typeValues;
       this._typeState = values ? { post: values } : undefined;
     }
+    if (['event', 'events', 'mode'].some((name) => changed.has(name))) this._hostTypeEvent();
   }
 
   /**
@@ -361,14 +361,22 @@ export class StrPostForm extends StrElement {
     const loaded = found?.loaded;
     if (loaded?.spec) this._type = { spec: loaded.spec, post: loaded.post, output: loaded.output };
     else this._typeError = this._m.typeNotLoaded;
-    this._typeMissing = found && 'missing' in found ? found.missing : undefined;
+    this._typeMissing = found && 'missing' in found ? found.missing : lostLink(ref, loaded);
   }
 
-  /** The values the post type is drawn with: given, else the edited event's */
+  /**
+   * The values the post type is drawn with: given, else the event's: its kind's reader's (a wiki
+   * page's infobox), else read with the post type (in view mode without what its text shows)
+   */
   get _typeValues(): Record<string, unknown> | undefined {
     if (this.values) return this.values;
     const post = this._type?.post;
-    return this.event && post ? valuesFromEvents(post, [this.event]) : undefined;
+    if (!this.event || !post) return undefined;
+    const read = readerForKind(this.event.kind)?.values?.(this.event, post);
+    if (read) return read;
+    return this.mode === 'view'
+      ? viewValuesFromEvent(post, this.event)
+      : valuesFromEvents(post, [this.event]);
   }
 
   /**
@@ -376,27 +384,34 @@ export class StrPostForm extends StrElement {
    * is written into the post's scope, over what the author typed)
    */
   _typeState?: { post: Record<string, unknown> };
+  /** Its `<str-render>`'s host: the mode, and the event's versions as the page */
+  _typeHost: HostState = {};
+
+  /** Its versions are the page (`/host/event`), also while editing one (review 6471350205) */
+  _hostTypeEvent(): void {
+    const event = this.event ? viewedEvent(this.events ?? [this.event], this.event) : undefined;
+    this._typeHost = { mode: this.mode, ...(event ? { event } : {}) };
+  }
 
   /** Loads the post (unless given) and its post type, then its view */
   async _loadPage(): Promise<void> {
     const load = ++this._pageLoads;
     this._page = undefined;
     const { loadPostPage } = await import('@stufftr/render/postPage');
-    const page = await loadPostPage({
-      address: this.address,
-      events: this.events ?? (this.event ? [this.event] : undefined),
-      shown: this.shown ?? this.event,
-      values: this.values,
-      postType: this.postType,
-      relays: this.relays,
-    });
+    const input = pageInput(this);
+    const page = await withEditedVersion(this, await loadPostPage(input), input);
     if (load !== this._pageLoads) return;
     this._page = page;
-    this.dispatchEvent(
-      new CustomEvent('str-post-loaded', {
-        detail: { found: page !== null, manifest: page?.post, values: page?.view.values },
-      })
-    );
+    tellLoaded(this, page);
+  }
+
+  /** What an edit on its card published (`takeEdit`), over the page shown meanwhile */
+  _showEdited(): void {
+    this.requestUpdate();
+    const load = this._pageLoads;
+    void withEditedVersion(this, this._page ?? null, pageInput(this)).then((page) => {
+      if (page && load === this._pageLoads) this._page = page;
+    });
   }
 
   /** A field's issues, by the frame they came through */
@@ -436,7 +451,7 @@ export class StrPostForm extends StrElement {
   }
 
   override render() {
-    if (this._isPage) return this._pagePart();
+    if (this._isPage) return renderPagePart(this);
     if (this.postType || (this.event && this.mode !== 'view') || this._composesNote)
       return this._typePart();
     // The ⋯ menu in the post's top right corner, as in view mode (#691)
@@ -449,19 +464,19 @@ export class StrPostForm extends StrElement {
     </div>`;
   }
 
-  _pagePart() {
-    return renderPagePart(this);
-  }
-
   _typePart() {
     if (this._typeError)
-      return html`<p class="str-message str-error" part="error">${this._typeError}</p>`;
+      return html`<p class="str-message str-error" part="error">${this._typeError}</p>
+        ${linkRelaysPart(this, [this._typeMissing], () => {
+          this._loadedType = undefined;
+          void this._loadType();
+        })}`;
     if (!this._type) return html`<p class="str-hint">${this._m.loading}</p>`;
     return html`${typeNote(this, this._typeMissing)}${renderReplyPart(this, this._m)}<str-render
       .spec=${this._type.spec}
       .post=${this._type.post}
       .output=${this._type.output}
-      .host=${{ mode: this.mode }}
+      .host=${this._typeHost}
       .manifestRelays=${this.manifestRelays}
       .state=${this._typeState}
     ></str-render>`;
@@ -474,6 +489,6 @@ export class StrPostForm extends StrElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'str-post-form': StrPostForm;
+    'str-post': StrPost;
   }
 }

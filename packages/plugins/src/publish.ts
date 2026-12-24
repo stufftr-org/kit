@@ -12,6 +12,8 @@
 import { asError } from '@stufftr/core/helpers/result';
 import { isEmptyValue } from '@stufftr/core/helpers/values';
 import type { NostrTag } from '@stufftr/core/nostr/event';
+import { publicRelayUrls } from '@stufftr/core/nostr/relays';
+import { fieldWithRelays, inputWithRelays } from '@stufftr/manifest/fieldRelays';
 import { eventFitsAll, outputContracts } from '@stufftr/manifest/manifestActions';
 import type { ActionOutput, ManifestAction, NostrPostManifest } from '@stufftr/manifest/types';
 import { publishedFormData } from '@stufftr/manifest/visibility';
@@ -163,6 +165,10 @@ const linkedPage = (tags: Tag[]): { pubkey: string; dTag: string } | undefined =
   return match ? { pubkey: match[1] as string, dTag: match[2] as string } : undefined;
 };
 
+/** The step's field: of the relays its settings name, public ones only (#705), also headless */
+const publicField = (field: PostField): PostField =>
+  fieldWithRelays(field, (input) => inputWithRelays(input, publicRelayUrls));
+
 const contextOf = (
   s: PublishStep,
   manifest: NostrPostManifest,
@@ -173,7 +179,7 @@ const contextOf = (
   formData,
   pubkey: options.pubkey,
   input: s.input,
-  ...(s.field ? { field: s.field } : {}),
+  ...(s.field ? { field: publicField(s.field) } : {}),
   // Required, else the user's choice; undefined when nobody chose (the action's own default)
   enabled: s.required ? true : options.choices?.[s.id],
   publish: checkedPublish(s, options.publish),

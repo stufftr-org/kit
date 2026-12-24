@@ -13,7 +13,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
   src="https://stufftr-org.github.io/kit/stufftr.js"
 ></script>
 
-<str-post-form mode="compose"></str-post-form>
+<str-post mode="compose"></str-post>
 ```
 
 ### Classic `<script>` (IIFE)
@@ -21,7 +21,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
 ```html
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 
-<str-post-form mode="compose"></str-post-form>
+<str-post mode="compose"></str-post>
 ```
 
 The IIFE build exposes a global `Stufftr` object for programmatic access.
@@ -51,7 +51,7 @@ The parts share their code (loaded once), and a field plugin's code loads only w
 | `split/list.js` | bookmark lists (NIP-51) | +7 KB |
 | `split/map.js` | maps: `<str-map>` with places from Nostr, OpenStreetMap and lists; Leaflet and the vector tiles load with the first map | +25 KB (+about 60 KB with the first map, +280 KB for vector tiles) |
 | `split/dashboard.js` | pages as data: `<str-dashboard>`, `<str-render>`; each component they place loads on demand. Load `split/base.js` too when posts made with manifests show | +9 KB |
-| `split/dashboard-editor.js` | writing pages and post types: `editManifest` (a `<str-post-form>` of the manifest form), the spec field and `<str-spec-editor>`, `checkManifest`; loads `split/dashboard.js`'s elements (import its names from there). A page that only shows pages leaves it out | +14 KB on top of `split/dashboard.js` |
+| `split/dashboard-editor.js` | writing pages and post types: `editManifest` (a `<str-post>` of the manifest form), the spec field and `<str-spec-editor>`, `checkManifest`; loads `split/dashboard.js`'s elements (import its names from there). A page that only shows pages leaves it out | +14 KB on top of `split/dashboard.js` |
 | `split/pwa.js` | an installable app: install, update and offline elements, the service worker's registration, shares from other apps | +4 KB |
 | `split/sync.js` | drafts and settings synced between the user's devices (`startEvolustrSync`, `<str-post-sync>`); Evolu loads only when sync turns on | +85 KB (+about 1.5 MB at turn-on) |
 | `split/chat.js` | private chats, groups and public channels, several accounts ([Chat](#chat)) | +149 KB |
@@ -106,11 +106,11 @@ Loading the bundle automatically registers every custom element:
 
 | Component | Tag                     |
 | --------- | ----------------------- |
-| Post      | `<str-post-form>` (`StrPost`: composes, edits and shows posts; `mode`: `compose`, `edit`, `view`; see [@stufftr/web](../web/README.md#str-post-form)) |
+| Post      | `<str-post>` (`StrPost`: composes, edits and shows posts; `mode`: `compose`, `edit`, `view`; see [@stufftr/web](../web/README.md#str-post)) |
 | Fields    | `<str-post-fields>` (a manifest's fields as a form, without publishing or sign-in: `manifest` or `manifest-ref`, `.value`, `change`; e.g. a preset's values and a post's options) |
-| Feed      | `<str-post-feed>` (`manifest-ref`: the post type its posts are drawn with, by address or a registered id, e.g. `MANIFEST_LISTING_ID` of `@stufftr/render/manifestListing`; else each its own) |
+| Feed      | `<str-post-feed>` (`manifest-ref`: the post type its posts are drawn with, by address or a registered id, e.g. `MANIFEST_LISTING_ID` of `@stufftr/render/manifestListing`; else each the type it names; `.manifest`: the post type it reads, never drawn; `.envelope`: a post type as written, drawn for the posts that name it (by label or `a` tag), e.g. the one an editor is writing; `.commentManifest`: the reply box's, an envelope drawn as written, a flat one by its id; `.manifestRelays=false`: relays the post types name aren't used) |
 | Post menu | `<str-post-menu>` (the "⋯" menu of every post and wiki page, venues' pages too; `hideParts: ["menu"]` on a post, `hide-menu` on the feed or the wiki page's header turns it off; a post in the test-mode log also gets "Publish for real…"; "On this device" and "Embed / Share" open their dialogs, `no-local` and `no-embed` leave them out) |
-| Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [MANIFEST.md](../../MANIFEST.md#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post-form>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
+| Dashboard | `<str-dashboard address="30078:…">` or `.dashboard` (a page of components as data; see [MANIFEST.md](../../MANIFEST.md#dashboards)), written with `editManifest(postForm, manifest?)` (a `<str-post>` with the manifest's keys and its body as the spec field, Form / JSON in its ⋯ menu, Publish as kind 30078; preview it with `<str-dashboard .manifest>`; `split/dashboard-editor.js` in the split build) |
 | Embed | `<str-post-embed>` after `loadEmbed()` (a component as a snippet or a page to share; see [@stufftr/embed](../embed/README.md)) |
 | Outbox | `<str-post-outbox>` (posts published later: drafts, timed posts, upload later; see [@stufftr/local](../local/README.md)) |
 | Storage | `<str-post-storage>` (what is kept on the device and how much space is left; free space; see [@stufftr/local](../local/README.md)) |
@@ -254,7 +254,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `ARTICLE_ENVELOPE`, the article manifest, and `ARTICLE_MANIFEST`, its post as headless code reads it: a long-form article (kind 30023): title, summary, image, Markdown text, topics, `published_at` (the first publishing, kept by edits)
 - `<str-article address>`: one article by address, formatted (also how a post linking one shows it); `thread` for its comments and reactions
 - `articleFilter({ authors?, topics?, limit? })`, `articleCard(event)`, `isArticleAddress`, `ARTICLE_KIND`
-- `<str-post-address address .manifest>` (web): any addressable event by address, shown with a manifest; `thread`, `editable`, `exclude-fields`
+- `<str-post-address address post-type .envelope>` (web): any addressable event by address (or another event by its id), drawn with `post-type`, or `.envelope` when the event names it (a feed's rule), else the type it names or its kind's; in both modes, with and without `thread`; `thread`, `editable`, `exclude-fields`, `show-tags`, `show-kind`, `.trustedEditors`, `.manifestRelays`, `.menuMessages`
 
 **Maps** (see [map](../map/README.md))
 
@@ -320,12 +320,12 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - Publishing logged events for real (they're signed, so they go as they are): `dryRunEvents()` (the log, each event once with all its relays), `dryRunBundle(id)` (a logged post and the logged events it links by `a`/`A`/`e`/`E` tags, transitively), `newerOnRelays(entries)` (ids that relays have in a newer version), `publishDryRunEntries(entries, fallbackRelays?)` (sends them, linked events first, also in test mode; removes the published ones from the log; `DryRunPublishResult[]`).
   `publishToRelay(s)` take `{ ignoreDryRun: true }` for the same.
   `publishSignedEvents(entries, { fallbackRelays?, ignoreDryRun? })` sends any signed events that way; `setPublishCapture(handler?)` hands every publish to `handler` instead of the relays (the outbox's capture)
-- `resolvePeople(source, { relays?, onChange? })`: the pubkeys of a people source: pubkeys, and addresses of lists of people (NIP-51), united
+- `resolvePeople(source, { relays?, onChange? })`: the pubkeys of a people source: pubkeys, and addresses of lists of people (NIP-51), united; a newer version of a list that comes while it loads is followed, before it returns without `onChange`, else told to `onChange`
 - `toPubkey(text)`: a person's hex pubkey from a hex key, `npub` or `nprofile` (also as a `nostr:` link or after `@`), else undefined
 - `fetchUserRelays(pubkeys, relays?)`: the NIP-65 relays of one or more users plus `relays` (default: `DEFAULT_RELAYS`); falls back to `relays` when no list is found
 - `getPublishRelays(pubkey, relays?)`: where to publish: the signer's write relays, the user's NIP-65 write relays and `relays` (default: `DEFAULT_RELAYS`)
 - `SIGNING_EVENT` (`'stufftr:signing'`): `window` gets it when `signEvent` starts or stops waiting for the signer (detail `{ pending, kind? }`, `pending` 0 when done), e.g. to show "waiting for approval"; the composer uses it
-- `fetchProfile(pubkey, { relays?, hints? })`, `fetchProfiles(pubkeys, { relays?, hints? })`: user profiles (newest kind 0) from `relays` (default: `DEFAULT_RELAYS`), the `INDEXER_RELAYS` (`wss://purplepag.es`) and up to 4 `hints` (e.g. an `nprofile`'s relays).
+- `fetchProfile(pubkey, { relays?, hints? })`, `fetchProfiles(pubkeys, { relays?, hints? })`: user profiles (newest kind 0) from `relays` (default: `DEFAULT_RELAYS`), the `INDEXER_RELAYS` (`wss://purplepag.es`) and up to 4 `hints` (e.g. an `nprofile`'s relays; public `wss://` ones only, of those `setRelayHintFilter`'s filter keeps: `@stufftr/local/browser` sets it to the device's "Relays named by pages", with `ask` those of relays the reader connected).
   Shared cache: lookups in one tick go out as one request, a pubkey being fetched isn't asked for twice, and one that wasn't found is tried again next time.
   `getCachedProfile(pubkey)` reads the cache.
   The view and feed use them for author and mention names
@@ -350,15 +350,16 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - Upload later: the media field's "Upload later, on wifi" (offered in a composer with `upload-later`, or in every composer after `setComposerDefaults({ uploadLater: true })`, unless the field sets `uploadLater: false`; remembered in the browser) prepares a photo instead of uploading it: shrunk, hashed, its Blossom authorization signed for 7 days, its final URL known (a Blossom server's: the user's first, else the field's).
   Without a Blossom server (nostr.build chooses the URL) the photo gets a placeholder URL (`pending:<sha256>.<ext>`) and nothing is signed: the post is queued unsigned and signed once the photos are up (the signer is asked then).
   Publishing queues the post with its files in the outbox (`<str-post-outbox>`, composer event `str-post-queued`), which uploads them on wifi or on "Upload now" and publishes the post after.
+  The choice is one setting with the post's ▾ "On Wi-Fi only"; the text's "Add media" shows it in its panel, and paste and drop follow it too (`prefersUploadLater`, `rememberUploadLater` of `@stufftr/local/browser`).
   `prepareUploadLater(file, config)` and `uploadPrepared(upload, file)` (the outbox's upload job, registered by the media plugin) do it from your own code
 
 **Shared into a composer**
 
 - `addFilesToComposer(composer, files)`: files into the composer's media field, as if dropped (e.g. shared from another app); false when its manifest has none
-- `post.restart(values?)` (`<str-post-form>`): starts the form again from `values` (another preset, a new share); a plain `prefill` change keeps what the user typed
+- `post.restart(values?)` (`<str-post>`): starts the form again from `values` (another preset, a new share); a plain `prefill` change keeps what the user typed
 - Post presets ([@stufftr/posts](../posts/README.md#post-presets)): a post type and `StrPost`'s properties under a name.
   `newPreset`, `duplicatePreset`, `validatePreset`, `presetHiddenRequired(postType, preset.composer)` (the labels of required fields it hides with no value, which can't be published), `presetFromForm`, `sharedFormData`, `presetFormData`, `settingsPresetStore(settings)` (on `localStorageSettings()` for this device, or a sync's `settings`), `presetSyncPart(label?)` (with `split/sync.js`)
-- `applyPreset(post, preset?, shared?)` (async): sets a `<str-post-form>` up as a preset says (none: back as it was, a kind 1 note): its post type, its properties, and a new start with the preset's values and what was shared (not into fixed fields)
+- `applyPreset(post, preset?, shared?)` (async): sets a `<str-post>` up as a preset says (none: back as it was, a kind 1 note): its post type, its properties, and a new start with the preset's values and what was shared (not into fixed fields)
 - `postOptionsManifest(postType?)`: `StrPost`'s properties as a manifest, read from the element itself (a property added later shows up by itself) as a contract (`postOptionsSchema`) made a form by `propsForm` (`postOptionsForm`): a checkbox per yes/no one, a text input per text one, a list one per line, "Hide" choosing parts of `PRESET_PARTS` (`hideParts`), and with a post type "Fixed" and "Hidden" choosing its fields (`readonlyFields`, `hideFields`); per-post ones stay out (`NOT_PRESET_OPTIONS`).
   Show it with `<str-post-fields>`; `postOptionsFromForm(value, postType?)` and `postOptionsToForm(options, postType?)` turn its values into a preset's `composer` and back (with the same post type).
   Labels: `POST_OPTION_LABELS`, else the property's name.
@@ -391,7 +392,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 **Posts without the components** (see [@stufftr/posts](../posts/README.md))
 
 - `validateAndCoordinate`, `publishWithHooks`, `signAndPublishBundle`, `DEFAULT_PUBLISH_MESSAGES`, `PublishMessages`: publishing a post made with a manifest
-- `manifestRelaysMode()`, `setManifestRelaysMode('allow' | 'ask')`, `relayAnswers()`, `setRelayAnswer(url, answer?)`, `setRelayAnswers(answers)`, `onManifestRelaysChange(listener)`: whether relays named by pages are used on this device, or asked about per relay (#705; also in `<str-post-local>`)
+- `manifestRelaysMode()`, `setManifestRelaysMode('allow' | 'ask')`, `relayAnswers()`, `setRelayAnswer(url, answer?)`, `setRelayAnswers(answers)`, `onManifestRelaysChange(listener)`: whether relays named by pages are asked about per relay on this device (`ask`, the default; not those your site lists in the element's `relays`), or used without asking (`allow`) (#705; also in `<str-post-local>`)
 - `advancedMode()`, `setAdvancedMode(on)`, `onAdvancedModeChange(listener)`: the device's advanced mode, which every composer follows (manifests may publish any kind); `DEFAULT_ADVANCED_MODE_MESSAGES`: a switch's text and the warning to show before turning it on
 - `buildReply`, `ReplyTarget`, `buildReplyTarget`, `buildThreads`, `FeedThread`, `buildReactionEvent`, `publishReaction`: replies, threads, reactions
 - `buildFeedFilters`, `interactionFilters`, `fetchFeedEvents`: feeds and their interactions
@@ -403,7 +404,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `installTokens(document?)`: put the `--str-*` tokens into a document (components do it when they connect)
 - `applyTheme(theme, target?)`, `applyPageTheme(theme)` (the page's theme, one at a time), `parseTheme(value)`, `themeCss(theme, selector?)`, `designSystems`: a [theme](../ui/README.md#themes) (design system, seed colors, font, roundness, …) on the page
 - `themeJson(theme)`, `parseThemeJson(text)`: a theme as JSON text and back (`{ ok, theme }` or `{ ok: false, error }`), e.g. to keep one
-- `readKept(target, key)`, `writeKept(target, key, value)`, `writeKeptAll(target, values)`, `registerKeeper(target, { read, write })`, `keeperOf(target)`: [keeping values](../local/README.md#keeping-values) where the app says (`@stufftr/local`) (`device` built in); `registerNostrKeeper()` (`nostr`: evolustr's settings event all the user's apps share, encrypted to them, written only on their action through a component's own button, only keys a component registered with `registerSharedSetting(key, description)` (listed by `sharedSettings()`), never a page's values) and `registerSettingsKeeper(settings)` (`private`; `startEvolustrSync()` registers its own) from `@stufftr/local/browser`; `ensureCommunityKeepers()` and `registerCommunityKeeper(space)` (`community:<id>`, `communityTarget(id)`: a group space's members share a page's `community` values there, when the page's `host` names the space, `host: { space: { id, name } }`)
+- `readKept(target, key)`, `writeKept(target, key, value)`, `writeKeptAll(target, values)`, `removeKept(target, key)`, `registerKeeper(target, { read, write })`, `keeperOf(target)`: [keeping values](../local/README.md#keeping-values) where the app says (`@stufftr/local`) (`device` built in); `registerNostrKeeper()` (`nostr`: evolustr's settings event all the user's apps share, encrypted to them, written only on their action through a component's own button, only keys a component registered with `registerSharedSetting(key, description)` (listed by `sharedSettings()`), never a page's values) and `registerSettingsKeeper(settings)` (`private`; `startEvolustrSync()` registers its own) from `@stufftr/local/browser`; `ensureCommunityKeepers()` and `registerCommunityKeeper(space)` (`community:<id>`, `communityTarget(id)`: a group space's members share a page's `community` values there, when the page's `host` names the space, `host: { space: { id, name } }`)
 - [The user's say](../local/README.md#the-users-say-keepconsent): `writeKeptValue(target, key, value, options?)` and `readKeptValue(target, key)` (asked before a value first leaves this device; a target with no keeper falls back, `community` to the private space while sync runs, else this device), `keepPlace`, `keepPlaces` (one question per page), `keptPlaces()` and `keptFallback()` (where a page's community values can go), `shareKept` ("Use for all apps"), `keepChoices()`, `setKeepChoice(key, keep)`, `setKeepPrompt(prompt)`, `ensureKeepPrompt()` (`@stufftr/local/web/keep`, which the bundle loads: the prompt, `<str-kept-settings>` and the theme editor's `keep`), `KeepChoice`, `KeepQuestion`; a theme: `readKeptTheme`, `shareKeptTheme`, `themeSettings`, `registerThemeSettings()` (its two shared settings; registered when the bundle loads)
 - `setLocale(tag)`, `getLocale()`: the language of dates and of the wrapped components' own texts
 - `tokensCss()`, `primitivesCss()`, `uiCss()`: the token and primitive stylesheets as text
@@ -426,7 +427,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `eventMedia(event)`, `mediaOfEvents(events)`: the photos and videos of posts, wherever their kind keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the posts referencing addresses or event ids (comments included); `<str-media-gallery>` shows their media (`StrGallery`); a photo opens in `<str-lightbox>` (see the design system)
 - `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
 - Pages of components (`dashboard`, #696): `<str-dashboard>`, `<str-render>`; `envelopeToEvent`, `eventToEnvelope`, `isPostType`, `loadForRender` (to draw), `loadManifestAt`, `loadEventPostType`, `fetchManifestAt`, `registerManifestAt`, `keepState`, `mergePersist`, `persistKey` (keeping a page's state, `persist`), and the components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see [PLUGINS.md](../../PLUGINS.md#components)); texts `DEFAULT_DASHBOARD_MESSAGES`
-- Writing them (`dashboard-editor`, #697, Q40.2 on #560): `editManifest(post, manifest?, { relays, labels })` (a `<str-post-form>` becomes the editor of a manifest; one in edit mode given a manifest's own event does it by itself), `manifestOfEvent`, `manifestForm`, `manifestFormEnvelope`, `manifestFormJson`, `manifestOf`, `manifestPublisher`, `<str-spec-editor>`; `checkManifest` (checked too, before publishing), `outdatedComponents`, `unchangedOutdated`, `canMigrateComponent`, `migrateComponent` (components changed since a page was written, ADR-0024); texts `DEFAULT_MANIFEST_MESSAGES`, `DEFAULT_SPEC_EDITOR_MESSAGES`
+- Writing them (`dashboard-editor`, #697, Q40.2 on #560): `editManifest(post, manifest?, { relays, labels })` (a `<str-post>` becomes the editor of a manifest; one in edit mode given a manifest's own event does it by itself), `manifestOfEvent`, `manifestForm`, `manifestFormEnvelope`, `manifestFormJson`, `manifestOf`, `manifestPublisher`, `<str-spec-editor>`; `checkManifest` (checked too, before publishing), `outdatedComponents`, `unchangedOutdated`, `canMigrateComponent`, `migrateComponent` (components changed since a page was written, ADR-0024); texts `DEFAULT_MANIFEST_MESSAGES`, `DEFAULT_SPEC_EDITOR_MESSAGES`
 - `buildEmbed`, `buildPage`, `EMBED_COMPONENTS`, `embedForEvent`, `loadEmbed` (see `@stufftr/embed`); `deploySite(files, options)` (see `@stufftr/nsite`)
 - An item in posts' "⋯" menu is an action at `event-menu`; a control shown with events made with a manifest (in a post's card and the wiki page's header, the list plugin's Save button) one at `event-header` with `matches` (see [PLUGINS.md](../../PLUGINS.md))
 - `searchEntities`, `entityTypeAffixes`
@@ -454,7 +455,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `itemFor(addressOrId)`, `hasItem(list, item)`: wiki entities count as one item whichever author's version was saved
 - `BOOKMARK_LISTS` (default), `CALENDAR_LISTS`, `ListKind`: pass `{ listKind }` to the functions above for another kind of list, e.g. NIP-52 calendars (31924)
 - `listField({ saveField, label })`: a `list` field for a manifest
-- `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items)`: what a `list` field saves after publishing, and saving it (its `afterPublish` hook)
+- `itemsToSave(field, { formData, events })`, `saveToChoices(choices, items)`: what a `list` field saves after publishing, and saving it (its `afterPublish` hook); `unsavable(field, value, formData)`: ticked lists it can't save to yet (no page); `onListPublished(listener)`: lists this page publishes
 
 **Manifest helpers (preload & cache)**
 
@@ -520,7 +521,7 @@ Avoid loading both the ESM and IIFE bundles simultaneously.
   </head>
   <body>
     <h1>Compose a Post</h1>
-    <str-post-form mode="compose"></str-post-form>
+    <str-post mode="compose"></str-post>
 
     <h2>Recent Posts</h2>
     <str-post-feed></str-post-feed>

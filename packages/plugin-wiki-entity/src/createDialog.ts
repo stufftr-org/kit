@@ -4,8 +4,7 @@
  * whose `publisher` hands the filled-in page to the picker instead of publishing (Q20 on #698).
  */
 
-import { isEnvelope } from '@stufftr/manifest/envelope';
-import { getManifest, registerManifest } from '@stufftr/manifest/registered';
+import { drawnAs, getManifest } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { Publisher } from '@stufftr/web/render';
 import type { CreatedEntity } from '@stufftr/wiki';
@@ -18,23 +17,16 @@ import { type PageForm, pageTags } from './pageDraft';
 /** The entity being created in the dialog */
 export interface Creating {
   manifest: NostrPostManifest;
-  /** Its post type for `StrPost`: the picker's `entityManifest` (an id or address) */
-  postType?: string;
+  /**
+   * How `StrPost` draws it (`drawnAs`): by id or address, or the inline envelope as written;
+   * undefined when it has no body (a flat manifest): the dialog says so
+   */
+  drawn?: ReturnType<typeof drawnAs>;
   prefill: Record<string, unknown>;
   /** A plugin's create form for this type (e.g. venues from OpenStreetMap) */
   creatorTag?: string;
   /** The unlinked entity whose page this is: the created one takes its place */
   replaces?: WikiEntityData;
-}
-
-/** The entity type as `StrPost` draws it: its id or address, an inline envelope registered */
-export function entityPostType(ref: WikiEntityConfig['entityManifest']): string | undefined {
-  if (typeof ref === 'string') return ref;
-  if (ref && isEnvelope(ref)) {
-    registerManifest(ref);
-    return ref.id;
-  }
-  return undefined;
 }
 
 /** What the dialog creates for the picker's entity type; undefined when the type isn't known */
@@ -47,7 +39,7 @@ export function creating(
   if (!manifest) return undefined;
   return {
     manifest,
-    postType: entityPostType(ref),
+    drawn: drawnAs(ref),
     prefill: prefill(manifest),
     creatorTag: entityCreatorFor(manifest)?.tagName,
     ...(replaces ? { replaces } : {}),
@@ -70,6 +62,8 @@ export function renderCreateBody(
     relays: string[];
     /** The publish button's text */
     publishLabel: string;
+    /** Said when the type has no body to draw (a flat manifest) */
+    noBody: string;
     publisher: Publisher;
     onCreated: (created: CreatedEntity) => void;
   }
@@ -83,15 +77,20 @@ export function renderCreateBody(
       @wiki-entity-created=${(e: CustomEvent<CreatedEntity>) => options.onCreated(e.detail)}
     ></${tag}>`;
   }
-  return html`<str-post-form
+  const drawn = dialog.drawn;
+  if (!drawn) return html`<p class="str-message str-error" part="error">${options.noBody}</p>`;
+  // Nothing is published or uploaded here: the page goes with the post
+  return html`<str-post
     mode="compose"
-    .postType=${dialog.postType}
+    .postType=${'postType' in drawn ? drawn.postType : undefined}
+    .manifest=${'manifest' in drawn ? drawn.manifest : undefined}
     .values=${dialog.prefill}
     .relays=${options.relays}
     .drafts=${false}
     .schedule=${false}
+    .uploadLater=${false}
     .hideParts=${['menu']}
     .messages=${{ publish: options.publishLabel }}
     .publisher=${options.publisher}
-  ></str-post-form>`;
+  ></str-post>`;
 }

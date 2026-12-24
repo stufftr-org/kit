@@ -13,9 +13,8 @@
  * more it shows <str-venue-list>. Dispatches 'str-value-changed' with { detail: { value } }.
  */
 
-import { decodeGeohash } from '@stufftr/core/helpers/geohash';
 import { allowsSeveral, isListField, listValue } from '@stufftr/manifest/valueSchema';
-import { type GooglePlace, mapConfig, nominatimLookup } from '@stufftr/map';
+import { type GooglePlace, mapConfig } from '@stufftr/map';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -26,6 +25,8 @@ import {
   searchNominatim,
   type VenueData,
   type VenuePluginConfig,
+  venueAt,
+  venueFromOsm,
 } from '../core';
 
 // Ensure the geo input web component is registered
@@ -102,21 +103,11 @@ export class StrVenueInput extends StrElement {
   ): Promise<VenueData | null> {
     this.isResolving = true;
     this.resolutionError = null;
-
-    try {
-      const result = await nominatimLookup(osmType, osmId);
-      if (!result) {
-        throw new Error(`OSM ${osmType}:${osmId} not found`);
-      }
-      return nominatimToVenue(result, this.precision);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      this.resolutionError = `Failed to resolve OSM data: ${message}`;
-      console.error('OSM resolution failed:', err);
-      return null;
-    } finally {
-      this.isResolving = false;
-    }
+    const venue = await venueFromOsm(osmType, osmId, this.precision);
+    this.isResolving = false;
+    if (venue.success) return venue.data;
+    this.resolutionError = `Failed to resolve OSM data: ${venue.error.message}`;
+    return null;
   }
 
   /**
@@ -177,27 +168,38 @@ export class StrVenueInput extends StrElement {
     this.searchTimeout = setTimeout(() => this.doSearch(), 400);
   }
 
+  /** The search asked last: an older one's late answer is dropped (review 6472229869) */
+  private _search = 0;
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.searchTimeout) clearTimeout(this.searchTimeout);
+    this.searchTimeout = null;
+    this._search++;
+  }
+
   private async doSearch() {
     if (this.searchQuery.length < 3) return;
     const link = parseGoogleMapsUrl(this.searchQuery);
     if (link) return this._searchGoogleLink(link);
+    const search = ++this._search;
     // Searching by name for a pasted Google link's place: the link goes with the picked place
     if (this._googleLink) this._googleNote = this.m.googleLinkKept;
     this.isSearching = true;
     this.showResults = true;
-    try {
-      this.searchResults = await searchNominatim(this.searchQuery, this.levels);
-    } catch (err) {
+    const results = await searchNominatim(this.searchQuery, this.levels).catch((err: unknown) => {
       console.error('Nominatim search failed:', err);
-      this.searchResults = [];
-    } finally {
-      this.isSearching = false;
-    }
+      return [];
+    });
+    if (search !== this._search) return;
+    this.searchResults = results;
+    this.isSearching = false;
   }
 
   /** A pasted Google Maps link: the same place on OSM, else a note to set it on the map */
   private async _searchGoogleLink(link: GoogleMapsLink) {
     if (link.short) return this._lookUpShortLink(link);
+    const search = ++this._search;
     this._googleLink = link;
     this.showResults = true;
     this.isSearching = true;
@@ -205,6 +207,7 @@ export class StrVenueInput extends StrElement {
       results: [],
       spot: false,
     }));
+    if (search !== this._search) return;
     this.searchResults = results;
     this.isSearching = false;
     if (results.length === 0) this._googleNote = this.m.googleNotOnOsm(link.name);
@@ -317,7 +320,7 @@ export class StrVenueInput extends StrElement {
       void venueAtPoint(link, geohash, this.precision).then((venue) => this.emitValue(venue));
       return;
     }
-    this.emitValue({ geohash, ...decodeGeohash(geohash) });
+    this.emitValue(venueAt(geohash));
   }
 
   // ── Value management ───────────────────────────────────────────

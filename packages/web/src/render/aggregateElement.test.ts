@@ -69,4 +69,14 @@ describe('<str-aggregate> (#696)', () => {
     expect(fetchAggregate).toHaveBeenCalledTimes(2);
     expect(fetchAggregate.mock.calls[1]?.[1]).toMatchObject({ tags: { t: 'abcd' } });
   });
+
+  it('loads at once when its aggregate comes after it was placed (#705 review)', async () => {
+    fetchAggregate.mockResolvedValue({ result: { reviews: 1 }, count: 1, capped: false });
+    const { el } = await numbers({ aggregate: [] });
+    expect(fetchAggregate).not.toHaveBeenCalled();
+    el.aggregate = aggregate as never;
+    await el.updateComplete;
+    await settle();
+    expect(fetchAggregate).toHaveBeenCalledTimes(1);
+  });
 });

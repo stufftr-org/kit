@@ -52,6 +52,8 @@ export interface FieldActionContext {
   getFormData?: () => Record<string, unknown>;
   /** Callback to update any field value. */
   onUpdateField: (fieldId: string, value: unknown) => void;
+  /** The post offers "On Wi-Fi only" (upload later): files may wait if the user chose it */
+  uploadLater?: boolean;
 }
 
 /** A choice in a FieldAction's panel, e.g. the media plugin's photo quality */
@@ -89,6 +91,12 @@ export interface FieldAction {
   onDropFiles?: (files: File[], ctx: FieldActionContext) => void | Promise<void>;
   /** The drop zone's text */
   dropLabel?: string;
+  /**
+   * Its files may wait for Wi-Fi (`ctx.uploadLater`): where the post offers it, the panel shows
+   * the "On Wi-Fi only" switch above the choice, one setting with the post's ▾ menu
+   * (`prefersUploadLater` of `@stufftr/local/browser`)
+   */
+  uploadLater?: { label: string; hint?: string };
 }
 
 /** What a `paste` or `drop` field action gets */
@@ -100,6 +108,8 @@ export interface TextareaEventContext {
   onUpdateField: (fieldId: string, value: unknown) => void;
   /** The plugin's own field, attached to the text field (its settings) */
   attachedField?: PostField;
+  /** The post offers "On Wi-Fi only" (upload later): files may wait if the user chose it */
+  uploadLater?: boolean;
 }
 
 export interface ValidationError {

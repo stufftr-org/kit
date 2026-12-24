@@ -2,9 +2,10 @@ import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { describe, expect, it } from 'vitest';
 import { composeLinkedPrefill, composeLinkedRequest, composeLinkedTags } from './composeLinked';
 
-const address = '30023:abc:page';
-const venue = '30818:abc:garage-venue';
-const artist = '30818:abc:faustus-musician';
+const pk = 'a'.repeat(64);
+const address = `30023:${pk}:page`;
+const venue = `30818:${pk}:garage-venue`;
+const artist = `30818:${pk}:faustus-musician`;
 const host = { event: { address, id: 'e1', links: [address] } };
 
 describe('composeLinked', () => {
@@ -100,5 +101,15 @@ describe('composeLinked', () => {
     ];
     expect(composeLinkedTags(pages, new Set([address, venue]))).toBe(`a:${venue}`);
     expect(composeLinkedTags(pages, new Set([venue, artist]))).toBe(`a:${venue},a:${artist}`);
+  });
+
+  it('leaves out links that would add tags of their own (review on #705)', () => {
+    const sneaky = `30818:${pk}:x,p:${'b'.repeat(64)},t:spam`;
+    const pages = [
+      { link: sneaky, from: 'page', checked: true },
+      { link: 'not an address', from: 'page', checked: true },
+      { link: venue, from: 'venue', checked: true },
+    ];
+    expect(composeLinkedTags(pages, new Set([sneaky, 'not an address', venue]))).toBe(`a:${venue}`);
   });
 });

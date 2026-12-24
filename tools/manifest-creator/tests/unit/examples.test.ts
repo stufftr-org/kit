@@ -23,9 +23,16 @@ import '@stufftr/web/components';
 import '@stufftr/calendar/components';
 import '@stufftr/wiki/components';
 import { checkManifest } from '@stufftr/render';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadExample } from '../../lib/exampleLoad';
-import { EXAMPLES, exampleByRef, NEW_POST_TYPE } from '../../lib/examples';
+import { EXAMPLES, exampleByRef, exampleRegistrations, NEW_POST_TYPE } from '../../lib/examples';
+
+// Relays that answer nothing
+const fetched = vi.hoisted(() => vi.fn(async () => []));
+vi.mock('@stufftr/signer', async (original) => ({
+  ...(await original<typeof import('@stufftr/signer')>()),
+  fetchEvents: fetched,
+}));
 
 const resolve = async (ref: string) => exampleByRef(ref);
 // Every issue but a parent named by its id (`bare-ref`): the examples are each other's parents;
@@ -50,5 +57,20 @@ describe('the examples', () => {
     expect(exampleByRef(`30078:${'a'.repeat(64)}:stufftr:venue-review-v1`)?.id).toBe(
       'venue-review-v1'
     );
+  });
+});
+
+// Round 8 on #691: "Venue photos and videos" extends a package's post type (media-post-v1)
+describe('the preview’s parents', () => {
+  it('every example loads its parents as the preview does, with relays that answer nothing', async () => {
+    const { registerManifestAt, parentResolver } = await import('@stufftr/manifest/lookup');
+    const { resolveEnvelope } = await import('@stufftr/manifest/envelopeLoader');
+    for (const [ref, parent] of exampleRegistrations()) registerManifestAt(ref, parent);
+    for (const [key, example] of Object.entries(EXAMPLES)) {
+      const loaded = await resolveEnvelope(structuredClone(example), parentResolver());
+      const unresolved = loaded.issues.filter((issue) => /parent|extends/.test(issue.code));
+      expect(unresolved.map((issue) => `${key} ${issue.code} ${issue.detail ?? ''}`)).toEqual([]);
+    }
+    expect(fetched).not.toHaveBeenCalled();
   });
 });

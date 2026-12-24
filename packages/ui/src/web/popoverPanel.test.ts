@@ -43,4 +43,12 @@ describe('<str-popover-panel>', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closes).toHaveLength(0);
   });
+
+  it('follows light-dismiss turned on while open (review 6471350205)', async () => {
+    const { el, closes } = await panel(false);
+    el.lightDismiss = true;
+    await el.updateComplete;
+    document.querySelector('p')?.click();
+    expect(closes).toHaveLength(1);
+  });
 });

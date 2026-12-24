@@ -1,5 +1,5 @@
 /**
- * @stufftr/web/posts-around - The `StrPost`s (`<str-post-form>`) an element is drawn in, across
+ * @stufftr/web/posts-around - The `StrPost`s (`<str-post>`) an element is drawn in, across
  * shadow roots: a field, a wiki part or a publish-area part asks the posts around it for their
  * settings (`hideFields`, `readonlyFields`, `uploadLater`, …); and the `<str-render>` drawing it,
  * with the post's values. No elements: importing it loads none.
@@ -9,7 +9,7 @@ import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { postValues } from '@stufftr/posts';
 
 /** The elements a post's fields are drawn in: `StrPost`'s and `<str-post-fields>` */
-export const FIELD_HOSTS = 'str-post-form, str-post-fields';
+export const FIELD_HOSTS = 'str-post, str-post-fields';
 
 /**
  * The `StrPost`s around an element (itself included), innermost first; with `selector`, the
@@ -17,7 +17,7 @@ export const FIELD_HOSTS = 'str-post-form, str-post-fields';
  */
 export function postsAround<T extends Element = Element>(
   element: Element,
-  selector = 'str-post-form'
+  selector = 'str-post'
 ): T[] {
   const found: T[] = [];
   let node: Element | null = element;
@@ -29,6 +29,10 @@ export function postsAround<T extends Element = Element>(
   }
   return found;
 }
+
+/** Whether a post, or one around it (the app's `<str-post standards>`), shows standards warnings */
+export const showsStandards = (post: Element): boolean =>
+  postsAround<Element & { standards?: boolean }>(post).some((around) => around.standards);
 
 /** What a part reads of the `<str-render>` drawing it */
 export interface DrawingRender extends HTMLElement {
@@ -43,8 +47,14 @@ const hostOf = (node: Node): Element | null => {
   return root instanceof ShadowRoot ? root.host : null;
 };
 
-/** The `<str-render>` drawing an element, across shadow roots */
+/**
+ * The `<str-render>` drawing an element, across shadow roots. A `<str-post>` that draws its own
+ * post type (top level, not placed by a spec) has it in its own shadow root (review 6472229869)
+ */
 export function drawingRender(element: Element): DrawingRender | undefined {
+  const own =
+    element.localName === 'str-post' ? element.shadowRoot?.querySelector('str-render') : null;
+  if (own) return own as DrawingRender;
   let host = hostOf(element);
   while (host && host.localName !== 'str-render') host = hostOf(host);
   return (host as DrawingRender | null) ?? undefined;

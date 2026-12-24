@@ -55,9 +55,16 @@ export class StrPopoverPanel extends StrElement {
   }
 
   override updated(changed: Map<string, unknown>): void {
-    if (!changed.has('open') || !this.isConnected) return;
-    if (this.open) this._show();
-    else this._hide();
+    if (!this.isConnected) return;
+    if (changed.has('open')) {
+      if (this.open) this._show();
+      else this._hide();
+      return;
+    }
+    if (!this.open) return;
+    // Open, and given another button, side or dismissing (review 6471350205)
+    if (changed.has('lightDismiss')) this._listen(true);
+    if (changed.has('anchor') || changed.has('align')) this.place();
   }
 
   _show(): void {

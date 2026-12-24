@@ -3,6 +3,8 @@
  * browser's Back goes back to the list
  */
 
+import { decodeUriPart } from '@stufftr/core/helpers/textNormalize';
+
 const PREFIX = '#chat=';
 
 /** What it needs of <str-chat-panel> (or <str-chat>): its `conversation`, as an attribute too */
@@ -13,7 +15,7 @@ interface ShowsConversation {
 
 const fromAddress = (): string | undefined =>
   location.hash.startsWith(PREFIX)
-    ? decodeURIComponent(location.hash.slice(PREFIX.length)) || undefined
+    ? decodeUriPart(location.hash.slice(PREFIX.length)) || undefined
     : undefined;
 
 /** Keeps `element`'s open conversation in the address; returns the function that stops */

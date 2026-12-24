@@ -20,7 +20,7 @@ import { ARTICLE_MANIFEST, articleFilter, articleCard } from '@stufftr/article';
 Write one with `StrPost` and the article post type (registered by `@stufftr/article/components`, `registerKindPostType`):
 
 ```html
-<str-post-form mode="compose" post-type="article-v1"></str-post-form>
+<str-post mode="compose" post-type="article-v1"></str-post>
 ```
 
 The text is edited with plugin-markdown's editor (visual, with a toolbar and a switch to Markdown) and shown formatted by its view (`renderMarkdown`: raw HTML is shown as text and script links aren't links, so articles from anyone are safe to show).
@@ -33,6 +33,6 @@ import '@stufftr/article/web';
 
 Defines `<str-article>` and makes it the kind view of 30023: a post linking an article (`nostr:naddr1…`) shows it.
 
-- `<str-article address="30023:<pubkey>:<d-tag>">`: loads the newest version and shows it with the article manifest (web's `<str-post-address>`): title, image, summary, the formatted text, topics, the publishing date.
-  `.manifest` (default `ARTICLE_MANIFEST`), `.relays`, `thread` (the article's page: with its comments, reactions and update comments), `editable` (Edit: its author republishes it, anyone else suggests changes).
-  Parts are forwarded from `<str-post-form>`.
+- `<str-article address="30023:<pubkey>:<d-tag>">`: loads the newest version and shows it with the articles' post type (`ARTICLE_ENVELOPE`, registered for kind 30023; web's `<str-post-address>`): title, image, summary, the formatted text, topics, the publishing date.
+  `post-type` and `.envelope` (passed to `<str-post-address>`: another post type, or one as written, drawn when the article names it), `.relays`, `.manifestRelays` (`false`: the relays its post type names aren't used, passed to `<str-post-address>`; the dashboard component `str-article` takes it too), `thread` (the article's page: with its comments, reactions and update comments), `editable` (Edit: its author republishes it, anyone else suggests changes).
+  Parts are forwarded from `<str-post>`.

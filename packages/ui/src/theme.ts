@@ -27,7 +27,7 @@ export type DesignSystem = (typeof designSystems)[number];
 export const themeSizes = ['small', 'medium', 'large'] as const;
 export type ThemeSize = (typeof themeSizes)[number];
 
-/** CSS of parts: `{ 'str-post-form': { media: { filter: 'grayscale(1)' } } }`; `'*'`: every component */
+/** CSS of parts: `{ 'str-post': { media: { filter: 'grayscale(1)' } } }`; `'*'`: every component */
 export type ThemeParts = Readonly<
   Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>
 >;
@@ -91,7 +91,12 @@ const FETCHING = /url|image|src|element|\/\*/i;
 /** Values that hide a part or pull it over another */
 const HIDING = /opacity|alpha|transparent|-\s*[\d.]/i;
 /** Elements whose parts ask the user to agree or confirm: a theme doesn't style them by name */
-const ASKING = new Set(['str-confirm-dialog', 'str-keep-prompt', 'str-tick-list']);
+const ASKING = new Set([
+  'str-confirm-dialog',
+  'str-keep-prompt',
+  'str-relays-ask',
+  'str-tick-list',
+]);
 const NAME = /^[a-z][a-z0-9-]*$/;
 
 const partStyles = (value: unknown): Record<string, string> =>

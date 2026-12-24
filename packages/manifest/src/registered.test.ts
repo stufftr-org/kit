@@ -7,13 +7,16 @@ vi.mock('./lookup', () => ({
   fetchManifestByATag: vi.fn(),
   fetchParentEnvelope: vi.fn(),
 }));
+const hints = { allowed: true };
 vi.mock('@stufftr/signer', () => ({
+  DEFAULT_RELAYS: ['wss://default.example'],
   fetchEvents: vi.fn(),
   fetchEventsFromRelay: vi.fn(),
+  allowedRelayHints: (urls: string[]) => (hints.allowed ? urls : []),
 }));
 
 import { fetchManifestByATag, fetchParentEnvelope } from './lookup';
-import { getManifest, registerManifest, resolveManifestRef } from './registered';
+import { drawnAs, getManifest, registerManifest, resolveManifestRef } from './registered';
 
 const post = (id: string): NostrPostManifest => ({ id, version: '1.0.0', fields: [] });
 
@@ -61,13 +64,65 @@ describe('manifest references', () => {
   });
 
   it('fetches a published manifest by address once and remembers it', async () => {
-    const address = '30078:pk:stufftr:custom-entity-v1';
+    const address = `30078:${'c'.repeat(64)}:stufftr:custom-entity-v1`;
     (fetchManifestByATag as Mock).mockResolvedValue({ manifest: post('custom-entity-v1') });
     const [a, b] = await Promise.all([resolveManifestRef(address), resolveManifestRef(address)]);
     expect(a?.id).toBe('custom-entity-v1');
     expect(b).toBe(a);
     expect(fetchManifestByATag).toHaveBeenCalledTimes(1);
     expect(getManifest(address)?.id).toBe('custom-entity-v1');
+  });
+
+  it('reads a published manifest’s naddr as its address (review 6471350205)', async () => {
+    const { encodeNaddr } = await import('@stufftr/core/nostr/nip19');
+    const pubkey = 'd'.repeat(64);
+    (fetchManifestByATag as Mock).mockResolvedValue({ manifest: post('naddr-entity-v1') });
+    const naddr = encodeNaddr(`30078:${pubkey}:stufftr:naddr-entity-v1`) ?? '';
+    expect((await resolveManifestRef(naddr))?.id).toBe('naddr-entity-v1');
+    expect(fetchManifestByATag).toHaveBeenLastCalledWith(
+      `30078:${pubkey}:stufftr:naddr-entity-v1`,
+      undefined
+    );
+  });
+
+  it('reads an naddr’s public hints, none while the device asks, cached by address (review 6472229869)', async () => {
+    const { encodeNaddr } = await import('@stufftr/core/nostr/nip19');
+    const pubkey = 'c'.repeat(64);
+    const address = (id: string) => `30078:${pubkey}:stufftr:${id}`;
+    const mock = fetchManifestByATag as Mock;
+    mock.mockImplementation(async (at: string) => ({ manifest: post(at.split(':').pop() ?? '') }));
+    const hinted = (id: string) =>
+      encodeNaddr(address(id), ['wss://hint.example', 'ws://127.0.0.1:7777']) ?? '';
+    await resolveManifestRef(hinted('hinted-v1'));
+    expect(mock).toHaveBeenLastCalledWith(address('hinted-v1'), [
+      'wss://default.example',
+      'wss://hint.example',
+    ]);
+    // Read again by its plain address: from the cache
+    mock.mockClear();
+    expect((await resolveManifestRef(address('hinted-v1')))?.id).toBe('hinted-v1');
+    expect(mock).not.toHaveBeenCalled();
+    hints.allowed = false;
+    try {
+      await resolveManifestRef(hinted('asked-v1'));
+      expect(mock).toHaveBeenLastCalledWith(address('asked-v1'), undefined);
+    } finally {
+      hints.allowed = true;
+    }
+  });
+
+  it('draws only what has a body: an id or address, an inline envelope (review 6471350205)', () => {
+    registerManifest(post('flat-v1'));
+    registerManifest(envelope('drawn-v1', ['name']));
+    const inline = envelope('inline-drawn-v1', ['name']);
+    expect(drawnAs('flat-v1')).toBeUndefined();
+    expect(drawnAs(post('inline-flat-v1'))).toBeUndefined();
+    expect(drawnAs('drawn-v1')).toEqual({ postType: 'drawn-v1' });
+    expect(drawnAs(inline)).toEqual({ manifest: inline });
+    expect(drawnAs(`30078:${'c'.repeat(64)}:stufftr:x`)).toEqual({
+      postType: `30078:${'c'.repeat(64)}:stufftr:x`,
+    });
+    expect(drawnAs('not-known-yet')).toEqual({ postType: 'not-known-yet' });
   });
 
   it('is undefined for an unknown id', async () => {

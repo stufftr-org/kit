@@ -25,12 +25,14 @@ json-render and Zod are dependencies of this package only: `core`, `manifest`, p
   Only the app sets it.
   A spec's `setState`, `pushState`, `removeState` and `$bindState` can't write there, and a spec's own `state.host` is ignored.
 - **Kept between visits (`persist`, #713).** The state at each pointer of the manifest's `persist` (MANIFEST.md) is read back when the page starts and written half a second (`PERSIST_DELAY_MS`) after it last changed, and when the page goes: `keepState(runtime, { persist, page, keeping, label?, delayMs?, onUnsaved? })` returns that stop.
-  `keeping` is the app's `{ read(target, key), write(target, key, value, label), agree? }` (`PersistKeeping`; `@stufftr/web` keeps it with `@stufftr/local`'s keepers, through the user's choices); `agree(values, all)`, when given, comes before writing changed values, with every value of the page (`KeptEntry`: target, key, label), so the user is asked once per page; a value the user changed before the kept one came isn't replaced, and what was read back isn't written again.
+  `keeping` is the app's `{ read(target, key), write(target, key, value, label), agree?, watch? }` (`PersistKeeping`; `@stufftr/web` keeps it with `@stufftr/local`'s keepers, through the user's choices); `agree(values, all)`, when given, comes before writing changed values, with every value of the page (`KeptEntry`: target, key, label), so the user is asked once per page; a value the user changed before the kept one came isn't replaced, and what was read back isn't written again.
   Each value is written as it stands when its write runs (after the user's answer), one write at a time per value, so the newest is written last; when the page goes, `write` gets `{ quiet: true }` and nothing is asked (a value the user hasn't placed yet stays on this device).
   A write that resolves to `{ success: false, error }` or rejects wasn't kept: `onUnsaved(entry, error)` is told once, until a write of that value works again (`onUnsaved(entry)`), since the value is gone when the page closes (#705).
+  Community values follow their place (ADR-0025): when `/host/space` changes, each value whose place changed is read again from the new group (a group that keeps none shows the page's own value), nothing is written for it, and a change still waiting goes to the group it was made in; values kept elsewhere stay. `watch(target, key, onChange)`, when given, tells of another member's change: it is read and shown, unless the reader's own change is still waiting, asked about (`agree`) or being written (then it is read once that settles), and isn't written back; the stop ends every watch.
   Each value is kept under `<page>#<pointer>` (`persistKey`): the page is the manifest's address (`30078:<pubkey>:<d>`) when it has one, else its id.
   `mergePersist(manifest, app)`: the app's entries over the manifest's (the app overrides, as with `hideParts`), `null` taking one out; the app may name its own targets, but not `nostr`, and no pointer into `/host` or a post's fields.
   A page's state never goes to `nostr` (the settings all the user's apps share, Q30 on #713): `keepState` skips such an entry too.
+  `keptPageKey(src, id)`: the key a page's values and the reader's choices are kept under: its address (`src`), an id the app registered or set inline as it is, a bare id found on relays with its author (`<pubkey>:<id>`, since anyone may publish one with that id; review on #705), else none.
   `community` is kept in the group space the host names (`/host/space`): `pageKeepTarget(target, host)` makes it `community:<id>` (`COMMUNITY_PERSIST_TARGET`), read when the page starts and at each write.
   A target nothing keeps in is `keeping`'s to resolve (`@stufftr/ui`'s `availableKeepTarget`: `community` without a space, or one not open here, falls back to the private space or this device).
 
@@ -43,18 +45,19 @@ No UI framework; usable by any renderer.
   A spec that writes `"children": []` everywhere still validates.
 - `RENDER_FORMAT` (`json-render`) and `RENDER_VERSIONS` (`['0.24']`): the body format and the versions this renderer reads, most preferred first. json-render changes things in minor versions, so a body is read only in a listed version.
 - `BUILT_IN_ACTIONS`: `setState`, `pushState`, `removeState`, `validateForm`, which every spec may use without a catalog entry.
-- `createRuntime(spec, { state, host, handlers, functions, checks, confirm, now })`: the renderer's state and actions, for one scope.
+- `createRuntime(spec, { state, host, handlers, functions, checks, confirm, guard, now })`: the renderer's state and actions, for one scope.
   - `state` is merged over the spec's own `state`.
   - `host` is the host's context, at `/host` (`HostState`, `HOST_PATH`).
   - `handlers` are the catalog's actions by name (`publish` and registered actions).
   - `functions` are for `$computed` props.
   - `checks` are check functions beside json-render's, such as `rule`.
-  - `confirm` asks the user before an action with `confirm` runs.
+  - `confirm` asks the user before an action with `confirm` runs (`Confirmation`: `title`, `message`, labels, `variant`, and `detail`, text shown as it is below the message).
+  - `guard(action, own)` is asked before a handler's action runs, after the spec's `confirm`: `own` is true when the app's own control started it (`execute`'s `own`, true for a call without `trigger`), so the app can ask the user itself when a control the spec drew did. It resolves to whether the action runs (review on #705).
   - `now` is the clock for the loop guard.
 
-  It returns `{ store, state(), set(path, value), setHost(host), context(scope?), execute(binding, scope?, trigger?), registerField(path, config), validate(path), validateAll(), results(), subscribe(listener) }`.
+  It returns `{ store, state(), set(path, value), setHost(host), context(scope?), execute(binding, scope?, trigger?, own?), registerField(path, config), validate(path), validateAll(), results(), subscribe(listener) }`.
   - `set` is how the spec and components write.
-    It returns `false` when it refuses a write: a path under `/host` (`isHostPath`), or the change after more than `MAX_PROPAGATION` (100) changes in a row without a 50 ms pause.
+    It returns `false` when it refuses a write: a path under `/host` (`isHostPath`, with or without the leading slash, as json-render reads paths), or the change after more than `MAX_PROPAGATION` (100) changes in a row without a 50 ms pause.
     That breaks loops of components answering each other's values, as #684's dashboards did.
   - `setHost` is the app's.
   - `execute` resolves the binding's params (in a repeat's scope too), runs the built-in actions itself, and the rest through their handler, with json-render's `onSuccess`/`onError` chains, at most 64 steps per press.
@@ -75,7 +78,8 @@ No UI framework; usable by any renderer.
   - its slots, and the DOM event of each of its events and outputs.
 
   Helpers:
-  - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element, and a spec's `relays` only as public `wss://` relays (`publicRelayUrls` of core, #705: a page from relays isn't trusted, so drawing it never connects to this device or its network; an app sets other relays on the element itself). They also follow the page and the device (`ctx.manifestRelays`, #705): none when the page turned them off (`on: false`, and `manifestRelays: false` reaches the posts and pages inside it); with the device set to ask (`ctx.manifestRelays.onDevice`, which the browser's renderer passes: `namedRelaysOnDevice` of `@stufftr/local/browser`; render's main entry doesn't read the device itself), the reader's own (`getDefaultRelays`) plus those answered Connect, the unanswered ones given to `ctx.manifestRelays.asked`.
+  - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element, and a spec's `relays` only as public `wss://` relays (`publicRelayUrls` of core, #705: a page from relays isn't trusted, so drawing it never connects to this device or its network; an app sets other relays on the element itself), With `ctx.written`, the props as the spec wrote them: `relays` computed from state, or another prop (outputs aside) that reads the reader's own state, give the element the reader's relays (`getDefaultRelays`) instead (review on #705). `ctx.scope` is the repeat the element is in, `ctx.kept` the pointers the page keeps.
+  - `privateState`: `PRIVATE_STATE` (`/post`, `/host/user`, `/host/space`), `privatePaths(state, kept?)` (with `/host/event` when the host marks it `private`, a post in a private space, and the pointers given as `kept`: `<str-render>` gives those shared with a group), `readPaths(value, base?)` (the state paths an expression reads, without running it: `$state`, `$bindState`, `$template`'s parts, `$item` and `$bindItem` under the repeat's base, inside `$cond` and `$computed`'s args; `''` for a source it can't tell) and `readsPrivate(value, privates, scope?)`. They also follow the page and the device (`ctx.manifestRelays`, #705): none when the page turned them off (`on: false`, and `manifestRelays: false` reaches the posts and pages inside it); when the device asks about them (`ctx.manifestRelays.onDevice`, which the browser's renderer passes: `namedRelaysOnDevice` of `@stufftr/local/browser`; render's main entry doesn't read the device itself), the reader's own (`getDefaultRelays`) plus those answered Connect or listed by the site, the unanswered ones given to `ctx.manifestRelays.asked`, except those of an element that wouldn't use them, as it reads the reader's own state.
   - `outputValue(component, output, event)` reads an output's value from its event (by default `detail[<output>]`).
   - `typeName(id)` turns a registry id into a type: `Str` and the id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`, the field `stars` → `StrStars`).
 
@@ -157,8 +161,8 @@ The post's `rules` name the envelope's rules, or are rules written whole.
 
 - Reading and publishing its values (`postValues`, `valuesFromEvents`, `publishPost`, `standardsWarnings`) is `@stufftr/posts`'s (see [its README](../posts/README.md#publishing)), so publishing needs neither json-render nor Zod.
 - `ruleCheck(post)`: the `rule` check (`{ "type": "rule", "args": { "name": "<rule id>" } }`); it holds when the post's rule holds for its values, also while the field is empty (the field only shows the rule).
-- `loadManifestAt(address, relays?)`: a manifest (a post type, a page) by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), found by `@stufftr/manifest/lookup`'s address rule (`fetchManifestAt`; `registerManifestAt` makes one known without relays, an app's own, a demo's) and loaded with `loadForRender` once per address and relays, its parents too (a bare id in `extends` the author's first); a failure (not found, relays down) isn't kept, the next call tries again (#705).
-- `loadEventPostType(event, relays?)`: the post type an event is drawn with, by the event rule (`fetchManifestForEvent`): `{ loaded, ref, missing? }`; when the one it names isn't found (or doesn't fit it), its kind's (`kindPostType`), with `missing` naming it, so the post is drawn, never only an error (#691). `loadPostPage` uses it (its `missingType`) unless given a `postType`.
+- `loadManifestAt(address, relays?)`: a manifest (a post type, a page) by its address (`30078:<pubkey>:stufftr:<id>` or `naddr1…`), an `naddr`'s relay hints read too, found by `@stufftr/manifest/lookup`'s address rule (`fetchManifestAt`; `registerManifestAt` makes one known without relays, an app's own, a demo's) and loaded with `loadForRender` once per address and relays, its parents too (a bare id in `extends` the author's first); a failure (not found, relays down) isn't kept, the next call tries again (#705).
+- `loadEventPostType(event, relays?)`: the post type an event is drawn with, by the event rule (`fetchManifestForEvent`): `{ loaded, ref, missing? }`; when the one it names isn't found (or doesn't fit it), its kind's (`kindPostType`), with `missing` naming it, so the post is drawn, never only an error (#691). `loadPostPage` uses it (its `missingType`) unless given a `postType`. A shown post's values (`postView`) leave out the tag values its text already shows (`withoutShownTags` of `@stufftr/posts`), so a card draws a photo written in the text once.
   `<address>#<element id>` is a post type placed inline in that dashboard (#701): `postTypePart(dashboard, id)` (`@stufftr/render/postTypePart`) takes the `StrPost` element's subtree, with the fields it takes, as a post type.
 
 ## Pages and numbers
@@ -212,5 +216,5 @@ An element's props as a post type (`propsForm`), so a composer edits them with t
 
 ## Elements
 
-The Lit elements that draw a spec (`<str-render>`, `<str-post-form>`, `<str-field-frame>`, `<str-dashboard>`, `<str-compose-linked>`, `<str-aggregate>`) are `@stufftr/web`'s: see [its README](../web/README.md#rendering-a-spec-stufftrwebrender) (#698, Q15); the spec editor `<str-spec-editor>` is `@stufftr/plugin-spec`'s.
+The Lit elements that draw a spec (`<str-render>`, `<str-post>`, `<str-field-frame>`, `<str-dashboard>`, `<str-compose-linked>`, `<str-aggregate>`) are `@stufftr/web`'s: see [its README](../web/README.md#rendering-a-spec-stufftrwebrender) (#698, Q15); the spec editor `<str-spec-editor>` is `@stufftr/plugin-spec`'s.
 `web` builds on this package's main entry; this package depends on no UI framework.

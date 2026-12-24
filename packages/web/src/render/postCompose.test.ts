@@ -6,7 +6,7 @@ import type { SignedEvent } from '@stufftr/signer';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it, vi } from 'vitest';
 import './postElement';
-import type { StrPostForm } from './postElement';
+import type { StrPost } from './postElement';
 import type { StrRender } from './renderElement';
 
 const requests: PublishRequest[] = [];
@@ -20,7 +20,7 @@ vi.mock('@stufftr/posts', async (original) => ({
 }));
 
 const queuedWith: { sendAt?: number; space?: string }[] = [];
-const drafts: { formData: unknown; draftId?: string }[] = [];
+const drafts: { formData: unknown; draftId?: string; autoPublish?: boolean; dTag?: string }[] = [];
 vi.mock('../composerOutbox', async (original) => ({
   ...(await original<typeof import('../composerOutbox')>()),
   publishOrQueue: async (
@@ -36,7 +36,12 @@ vi.mock('../composerOutbox', async (original) => ({
       queued: { id: 'item-1', sendAt },
     };
   },
-  saveComposerDraft: async (draft: { formData: unknown; draftId?: string }) => {
+  saveComposerDraft: async (draft: {
+    formData: unknown;
+    draftId?: string;
+    autoPublish?: boolean;
+    dTag?: string;
+  }) => {
     drafts.push(draft);
     return { id: 'draft-2' };
   },
@@ -59,14 +64,14 @@ const review: SignedEvent = {
 };
 
 /** A StrPost drawn and its type's own StrPost (inside its <str-render>) */
-async function drawn(props: Partial<StrPostForm>) {
-  const el = document.createElement('str-post-form');
+async function drawn(props: Partial<StrPost>) {
+  const el = document.createElement('str-post');
   Object.assign(el, props);
   document.body.append(el);
   const inner = () =>
     (el.shadowRoot?.querySelector('str-render') as StrRender | null)?.shadowRoot?.querySelector(
-      'str-post-form'
-    ) as StrPostForm | null;
+      'str-post'
+    ) as StrPost | null;
   // By time, not ticks: the first draw loads its parts, slower on a slow machine
   const until = Date.now() + 5000;
   const ready = () =>
@@ -78,7 +83,7 @@ async function drawn(props: Partial<StrPostForm>) {
   return { el, render: el.shadowRoot?.querySelector('str-render') as StrRender, inner: inner() };
 }
 
-async function publish(inner: StrPostForm | null) {
+async function publish(inner: StrPost | null) {
   await inner?.updateComplete;
   // A plain button, or the send button's action when it has options (#721)
   const split = inner?.shadowRoot?.querySelector('str-split-button');
@@ -178,6 +183,7 @@ describe('StrPost composing and editing (#698, Q14)', () => {
       postType: 'venue-review-page',
       drafts: true,
       draftId: 'draft-1',
+      dTag: 'my-review',
       values: { rating: 2 },
     });
     for (let i = 0; i < 5; i++) await settle();
@@ -190,7 +196,43 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     expect(drafts).toHaveLength(1);
     expect(drafts[0]?.draftId).toBe('draft-1');
     expect(drafts[0]?.formData).toEqual({ rating: 2 });
+    // An edit of an addressable post is published under its d-tag again (review on #705)
+    expect(drafts[0]?.dTag).toBe('my-review');
+    // Who is signed in is asked of the signer, as publishing does (#691: always "Sign in")
+    expect(drafts[0]?.autoPublish).toBe(true);
     expect(el.draftId).toBe('draft-2');
+    el.remove();
+    unregister();
+  });
+
+  it('offers “On Wi-Fi only” in ▾ with uploadLater: one setting with the photo field’s (#721)', async () => {
+    const { prefersUploadLater, rememberUploadLater } = await import('@stufftr/local/browser');
+    rememberUploadLater(false);
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      uploadLater: true,
+    });
+    for (let i = 0; i < 5; i++) await settle();
+    await inner?.updateComplete;
+    const wifi = () =>
+      [...(inner?.shadowRoot?.querySelectorAll('[role="menuitemcheckbox"]') ?? [])].find((b) =>
+        b.textContent?.includes('On Wi-Fi only')
+      );
+    expect(wifi()?.getAttribute('aria-checked')).toBe('false');
+    (wifi() as HTMLElement).click();
+    expect(prefersUploadLater()).toBe(true);
+    await inner?.updateComplete;
+    expect(wifi()?.getAttribute('aria-checked')).toBe('true');
+    // Changed elsewhere (the photo field's checkbox): the menu follows
+    rememberUploadLater(false);
+    await inner?.updateComplete;
+    expect(wifi()?.getAttribute('aria-checked')).toBe('false');
+    el.uploadLater = false;
+    await el.updateComplete;
+    await inner?.updateComplete;
+    expect(wifi()).toBeUndefined();
     el.remove();
     unregister();
   });

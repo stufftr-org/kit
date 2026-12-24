@@ -22,7 +22,7 @@ import type {
   StrAggregate as StrAggregateElement,
   StrComposeLinked as StrComposeLinkedElement,
   StrDashboard as StrDashboardElement,
-  StrPostForm,
+  StrPost as StrPostElement,
   StrRender as StrRenderElement,
 } from '@stufftr/web/render';
 import { type StrComponent, strComponent } from './strComponent';
@@ -37,12 +37,16 @@ const POST_EVENTS = {
   // Its values as they're typed (from the <str-render> drawing its post type)
   onStateChange: 'str-state-change',
 } as const;
-export const StrPost: StrComponent<StrPostForm, typeof POST_EVENTS> = strComponent<
-  StrPostForm,
+export const StrPost: StrComponent<StrPostElement, typeof POST_EVENTS> = strComponent<
+  StrPostElement,
   typeof POST_EVENTS
->('str-post-form', 'str-post', POST_EVENTS);
+>('str-post', 'str-post', POST_EVENTS);
 
-export const StrDashboard = strComponent<StrDashboardElement>('str-dashboard', 'str-dashboard');
+export const StrDashboard = strComponent<StrDashboardElement, { onStateChange: string }>(
+  'str-dashboard',
+  'str-dashboard',
+  { onStateChange: 'str-state-change' }
+);
 export const StrAggregate = strComponent<StrAggregateElement, { onChange: string }>(
   'str-aggregate',
   'str-aggregate',

@@ -152,7 +152,7 @@
             "type": "StrVenue",
             "props": {
               "label": "Tasted at",
-              "description": "Where you had it: search OpenStreetMap; its venue page is created or linked",
+              "description": "Where you had it: search OpenStreetMap; its venue page is linked if it has one, and created when you choose to",
               "type": "geo[]",
               "schema": {
                 "maxItems": 1
@@ -188,7 +188,7 @@
             "type": "StrVenue",
             "props": {
               "label": "Purchased at",
-              "description": "Where you bought it, if you did: search OpenStreetMap; its venue page is created or linked",
+              "description": "Where you bought it, if you did: search OpenStreetMap; its venue page is linked if it has one, and created when you choose to",
               "type": "geo[]",
               "schema": {
                 "maxItems": 1

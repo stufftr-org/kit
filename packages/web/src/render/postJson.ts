@@ -6,8 +6,9 @@
  * envelope, so this is the manifest editor's JSON mode.
  */
 
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
-import { buildPostEvents } from '@stufftr/posts';
+import { buildPostEvents, postValues, valuesFromEvents } from '@stufftr/posts';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import { html, nothing, type TemplateResult } from 'lit';
 import { postPublishing, postSettings } from './postSettings';
@@ -20,10 +21,14 @@ export interface JsonPost extends HTMLElement {
   /** The values as typing left them: changed since (from outside, e.g. Migrate), the text follows */
   _jsonValues?: string;
   _jsonProblem?: string;
+  /** Whether the text last typed became the form's values (its problem a note, not a refusal) */
+  _jsonApplied?: boolean;
   _m: {
     jsonHint: string;
     notJson: (problem: string) => string;
     jsonRefused: (problem: string) => string;
+    jsonUnknownKeys: (keys: readonly string[]) => string;
+    jsonOtherKind: (kind: number) => string;
   };
   requestUpdate(): void;
 }
@@ -50,6 +55,36 @@ const textOf = (post: JsonPost): string => {
   return JSON.stringify(codec ? codec.toJson(values) : values, null, 2);
 };
 
+/** Whether pasted JSON is a Nostr event (`kind`, `tags`, `content`), not values by field */
+const isEvent = (
+  json: Record<string, unknown>
+): json is Record<string, unknown> & DisplayableEvent =>
+  typeof json.kind === 'number' && Array.isArray(json.tags) && typeof json.content === 'string';
+
+type Made =
+  | { success: true; data: Record<string, unknown>; problem?: string }
+  | { success: false; error: string };
+
+/**
+ * Values by field from the text (#691, round 7): an event of the post type is read as editing
+ * reads it (`valuesFromEvents`); any key that isn't a field is named, never dropped silently (#670)
+ */
+function byFields(post: JsonPost, json: Record<string, unknown>): Made {
+  const type = drawingRender(post)?.post;
+  if (!type) return { success: true, data: { ...json } };
+  if (isEvent(json)) {
+    const kinds = new Set(type.fields.flatMap((field) => field.mapTo.map((t) => t.kind)));
+    if (!kinds.has(json.kind)) return { success: false, error: post._m.jsonOtherKind(json.kind) };
+    return { success: true, data: postValues({ post: valuesFromEvents(type, [json]) }) };
+  }
+  const ids = new Set(type.fields.map((field) => field.id));
+  const unknown = Object.keys(json).filter((key) => !ids.has(key));
+  const data = Object.fromEntries(Object.entries(json).filter(([key]) => ids.has(key)));
+  return unknown.length > 0
+    ? { success: true, data, problem: post._m.jsonUnknownKeys(unknown) }
+    : { success: true, data };
+}
+
 /** Typed: kept as typed, and the form's values when it is an object */
 function typed(post: JsonPost, text: string): void {
   post._jsonText = text;
@@ -60,11 +95,16 @@ function typed(post: JsonPost, text: string): void {
     }
     // As the composer's `restart` sets them (`restartPost`); what the codec refuses, not at all
     const json = values as Record<string, unknown>;
-    const made = codecOf(post)?.fromJson(json) ?? { success: true, data: { ...json } };
-    post._jsonProblem = made.success ? undefined : post._m.jsonRefused(made.error);
+    const codec = codecOf(post);
+    const made: Made = codec ? codec.fromJson(json) : byFields(post, json);
+    post._jsonProblem = made.success ? made.problem : post._m.jsonRefused(made.error);
+    post._jsonApplied = made.success;
     if (made.success) drawingRender(post)?.runtime?.set('/post', made.data);
+    // A pasted event is read once: the text shows the values it gave, editable as such
+    if (made.success && !codec && isEvent(json)) post._jsonText = undefined;
     post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
   } catch (error) {
+    post._jsonApplied = false;
     post._jsonValues = JSON.stringify(postValuesOf(drawingRender(post)));
     post._jsonProblem = post._m.notJson(error instanceof Error ? error.message : String(error));
   }
@@ -86,7 +126,8 @@ export function renderPostJson(post: JsonPost): TemplateResult {
   // First: values changed from outside drop the typed text and its problem
   const text = textOf(post);
   const problem = post._jsonProblem;
-  const errors = problem ? [] : fieldErrors(post);
+  // The fields' errors too when the text became the values (keys left out are only a note)
+  const errors = problem && !post._jsonApplied ? [] : fieldErrors(post);
   return html`<div class="post-json" part="json">
     <span class="str-hint">${post._m.jsonHint}</span>
     <textarea
@@ -113,6 +154,25 @@ export interface UnsignedPreview {
   content: string;
 }
 
+/** What building the post's events takes besides its values (`buildPostEvents`'s options) */
+function buildOptions(post: HTMLElement) {
+  const settings = postSettings(postPublishing(post));
+  return {
+    pubkey: NOBODY_PUBKEY,
+    selectedFormatId: settings.format ?? '',
+    ...(settings.manifestRef ? { manifestRef: settings.manifestRef } : {}),
+    ...(settings.dTag ? { dTag: settings.dTag } : {}),
+    ...(settings.eventTitle ? { eventTitle: settings.eventTitle } : {}),
+    ...settings.replyTo,
+    ...(settings.extraTags ? { extraTags: settings.extraTags } : {}),
+    ...(settings.advanced ? { advanced: true } : {}),
+  };
+}
+
+/** The post's values and settings as text: whether what it would publish changed */
+export const publishInputs = (post: HTMLElement | undefined): string =>
+  post ? JSON.stringify([postValuesOf(drawingRender(post)), buildOptions(post)]) : '';
+
 /**
  * The events the post's values would publish now, built as publishing builds them
  * (`buildPostEvents`, with the post's own settings: format, reply, d-tag, manifest link), or why
@@ -123,20 +183,10 @@ export function unsignedEvents(
 ): { events: UnsignedPreview[] } | { problems: string[] } {
   const render = drawingRender(post);
   if (!render?.post) return { events: [] };
-  const settings = postSettings(postPublishing(post));
   // A post the app publishes itself (e.g. a manifest): its publisher's events
   const own = postPublishing(post)?.publisher?.unsigned;
   if (own) return own({ values: postValuesOf(render) });
-  const built = buildPostEvents(render.post, postValuesOf(render), {
-    pubkey: NOBODY_PUBKEY,
-    selectedFormatId: settings.format ?? '',
-    ...(settings.manifestRef ? { manifestRef: settings.manifestRef } : {}),
-    ...(settings.dTag ? { dTag: settings.dTag } : {}),
-    ...(settings.eventTitle ? { eventTitle: settings.eventTitle } : {}),
-    ...settings.replyTo,
-    ...(settings.extraTags ? { extraTags: settings.extraTags } : {}),
-    ...(settings.advanced ? { advanced: true } : {}),
-  });
+  const built = buildPostEvents(render.post, postValuesOf(render), buildOptions(post));
   if ('bundle' in built) {
     return {
       events: built.bundle.events.map(({ kind, tags, content }) => ({ kind, tags, content })),

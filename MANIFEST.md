@@ -114,7 +114,7 @@ The element's `title` prop names it (its `metadata.name`, else the element id).
 An id that isn't there or isn't a `StrPost` is an issue (`part-not-found`, `part-not-a-post`).
 Posts made with it, there or in the published dashboard itself, carry the dashboard's plain `a` tag and the label `["l", "<element id>", "stufftr.part"]` ([NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#which-manifest-an-event-was-made-with)); their manifest label is `<dashboard id>#<element id>`.
 
-`StrPost` in view mode (`<str-post-form>`, also in `<str-wiki-page>`) draws an event with the post type it names (`postTypeRefOf` of `@stufftr/render`): the address (with the part its label names); else the label's id: one the app registered, then any author's published one.
+`StrPost` in view mode (`<str-post>`, also in `<str-wiki-page>`) draws an event with the post type it names (`postTypeRefOf` of `@stufftr/render`): the address (with the part its label names); else the label's id: one the app registered, then any author's published one.
 `fetchManifestForEvent` of `@stufftr/manifest/lookup` finds it the same way for code without the renderer (the wiki page's parts use it).
 A manifest found by id can differ from the one the event was made with (same id by another author, or a changed version), so `fetchManifestForEvent` uses it only when the event's tags fit its fields.
 The lookup reads the newest event that is an envelope, resolves its `extends`, and gives its post; an envelope without a `StrPost` gives none.
@@ -399,8 +399,8 @@ Limits are in the value's schema:
 | `StrVenue`           | `geo[]`  | `maxItems` (`1`: one venue) | Like `StrGeo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page type, an id, address or inline manifest, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)). Several venues (no `maxItems: 1`) are edited as a list |
 | `StrGroup`           | `object` / `object[]` | `minItems`, `maxItems` (rows) | Its fields are its children, see [groups](#groups) |
 | `StrSpec`            | `object[]` |                        | A manifest's body (`[{ format, spec }]`) edited as a tree and its elements' forms, with the post's other values as the rest of the manifest (`@stufftr/plugin-spec`); its check blocks publishing on fatal issues, the rest are warnings. `relays`: where a post type placed inline is published as its own (default: the user's) |
-| `StrList`            | `string[]` |                        | `saveField`: the field whose wiki entity is saved (a venue field's page, an entity field's entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [saving to lists](#saving-to-lists) |
-| `StrEntity`          | `ref[]`  | `maxItems` (`1`: one entity) | `entityManifest`: the entity type ([reference](#referencing-entity-manifests)), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags). Without `maxItems: 1` it picks several. In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post, and the other pickers of the same `entityManifest` in the form offer them too (the same page, created once) |
+| `StrList`            | `string[]` |                        | `saveField`: the field whose wiki entity is saved (a venue field's page, an entity field's entity); without it, the post itself. `relays`: read and saved to besides the user's own ([public ones only](#dashboards)). The value: list addresses and `new:<title>`. See [saving to lists](#saving-to-lists) |
+| `StrEntity`          | `ref[]`  | `maxItems` (`1`: one entity) | `entityManifest`: the entity type ([reference](#referencing-entity-manifests): an id, a `30078:` address or `naddr1…`, looked up on `relays` too), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags). Without `maxItems: 1` it picks several. In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post, and the other pickers of the same `entityManifest` in the form offer them too (the same page, created once) |
 
 ## Groups
 
@@ -536,6 +536,7 @@ Field plugins register **field actions** too, for every field of their component
 
 Elements run actions from their events with json-render's `on`, e.g. a button's `"on": { "press": { "action": "composeLinked", "params": { … } } }`.
 An action other than the built-in ones (`setState` and the like) runs only from a press or a submit.
+`publish` runs as it is only from the post's own Publish (its `submit`): from any other control of the spec (a button with a label of its own), the app first asks the user itself, showing the events they would sign, fields the page hides included, and in a post being shown (view mode with `/host/event`) it doesn't run.
 Publishing is an action as well (`publish`): its output contract is the kinds of `publishFormats` and `mapTo` (addressable ones with their `d` tag; a post type that publishes notes may publish replies as NIP-22 comments, kind 1111), narrowed by `output`.
 Every event an action makes is checked **before signing** against the action's registered contract and the declaration's narrowing of it, both: an event outside them is never signed.
 
@@ -655,7 +656,7 @@ For a page that isn't published yet (a place without a wiki page), the app gives
 | `lockFilters`| Removable filters (#700): the reader may remove and change the filters that scope a list to a community (`authors`, the area `#g`, the topic `t`, `calendar`); `true` (or their names) keeps them. Never the structural ones (`links`, `postType`, `manifests`, `kinds`) |
 
 **How they show.**
-- `StrFeed`: posts as a short text and author, opening in full; `itemHide` (field ids) leaves those fields out of its posts, e.g. what the page shows already.
+- `StrFeed`: posts as a short text and author, opening in full; `itemHide` (field ids) leaves those fields out of its posts, e.g. what the page shows already; `manifestRelays: false`: its posts don't read their post types from the relays those name (also set when the page turns its relays off).
 - `StrGallery`: the photos and videos of the posts (`<str-media-gallery>`, `@stufftr/plugin-media`), wherever each kind keeps them: `imeta` tags (NIP-92; NIP-68 pictures, kind 20; NIP-71 videos, kinds 21 and 22), `image` / `thumb` tags, `r` tags of image or video files, links in the text, URLs in JSON content.
   The same file shows once (by its hash); `self` (an address or id) puts that post's own media first, e.g. a page's own photo.
 - `StrAgenda`: calendar events from today (`@stufftr/calendar`).
@@ -962,6 +963,7 @@ Search offers results of those levels (Nominatim's `addresstype`), and each gets
 | all     | `i` `iso3166:CZ` (NIP-73), `i` `wikidata:Q…` when OSM has one, `location` (the name)    |
 
 So "everything in Czechia" is one `#i: ["iso3166:CZ"]` query, whatever level was picked.
+A page's lists (`/host/event/links`) don't link a place or a city by its country: a gig's gallery shows what links the gig or its place, not everything in its country; only a country (no `g`) is linked by `iso3166:` (`hostLinks` of `@stufftr/posts`).
 Cities and countries get no wiki pages: their identity is ISO 3166, OSM and Wikidata, and disputed areas follow OpenStreetMap.
 
 ### Venue hub
@@ -974,7 +976,7 @@ The action's `required: true` removes the opt-out; `linkOnly` fields always requ
 The checkbox starts ticked; `default: false` starts it unticked, and an app overrides both with `configureVenuePlugin({ createPages })`, e.g. `false` for automatic imports.
 Unticked, no page is created or updated, but an existing page of the venue is still linked.
 A place OpenStreetMap doesn't have (placed by its address or the author's pin) gets a page too, with NIP-73's `i geo:<geohash>` as its id.
-This runs when `StrPost` publishes (`publishPost` of `@stufftr/posts`); an app that publishes itself (`StrPost`'s `publisher`) calls `runBeforePublish` (see [`StrPost`](./packages/web/README.md#str-post-form)).
+This runs when `StrPost` publishes (`publishPost` of `@stufftr/posts`); an app that publishes itself (`StrPost`'s `publisher`) calls `runBeforePublish` (see [`StrPost`](./packages/web/README.md#str-post)).
 
 The venue type's fields declare their OSM source with `sources: { "osm": … }`:
 
@@ -997,9 +999,11 @@ The manifest creator's `venue-entity-v1` example does both.
 A page of components (#696) is a manifest whose body is a json-render spec without a `StrPost` at its root.
 It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were never published.
 `<str-dashboard>` (`@stufftr/web/render`) draws one given inline (`.manifest`) or by its address (`src`), with its own state.
-A component's `relays` in a spec (`StrPost`, `StrDashboard`, `StrAggregate`, a feed) are where it reads, never where the user's posts publish, and only public `wss://` relays are used: not `ws://`, this device or its network (#705), since a page from relays isn't trusted; each one left out is an issue (`relay-not-used`, presentation).
+A component's `relays` in a spec (`StrPost`, `StrDashboard`, `StrAggregate`, a feed) are where it reads, never where the user's posts publish, and only public `wss://` relays are used: not `ws://`, this device or its network (#705), since a page from relays isn't trusted; each one left out is an issue (`relay-not-used`, presentation). They must be written out (`relays` computed from state aren't used), and the reader's own state never goes to them: a component whose props, its outputs aside, read it (what is typed or shown in a post, `/post`; who reads, `/host/user`; the group, `/host/space`; a post in a private space shown, `/host/event`; a kept value shared with a group, `community`; or a source that can't be told) reads from the reader's relays instead, without those its links (`naddr1…`) name. Props computed from the spec's own state (filters picked from its options, also when the page keeps them on the device or privately, `$item` over its lists, a public post's `/host/event`) still go to its relays.
+The same goes for relays in a field's settings (`relays`, or a setting ending in `Relays`, such as `StrProfile`'s `searchRelays`): filtered alike, also for the field's actions while publishing (`StrList` saves to its `relays` besides the user's), and none left means the field's own.
 A page turns the relays it names off with `manifestRelays: false` on its root `StrPost` or `StrDashboard` (then the posts and pages inside it don't use theirs either; the element's `manifest-relays` attribute and the app's `/host/manifestRelays` win over it): its elements read from the app's or the reader's relays.
-The reader decides for their device in "On this device" (`<str-post-local>`): Allow all (the default) or Ask, where the page reads from the usual relays and lists the relays it names as a tick list with one Remember button (ticked: read from), remembered per relay.
+The reader decides for their device in "On this device" (`<str-post-local>`): Ask (the default), where the page reads from the usual relays and lists the relays it names as a tick list with one Remember button (ticked: read from), remembered per relay; or Allow all.
+Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`, `<str-post>` or feed) aren't asked about, by relay: a post type on the page naming another one still asks.
 
 ```json
 {

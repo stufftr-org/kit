@@ -41,7 +41,7 @@ Start with simple post creation and viewing, then scale up to manifest-driven st
                  │
     ┌────────────▼──────────────────┐
     │ @stufftr/web               │  (Lit Web Components)
-    │ <str-post-form> (StrPost)     │
+    │ <str-post> (StrPost)     │
     │ <str-post-feed>             │
     └────────────┬──────────────────┘
                  │
@@ -294,7 +294,7 @@ The fastest way to get started — add one script tag:
   </head>
   <body>
     <h1>Create a Post</h1>
-    <str-post-form mode="compose"></str-post-form>
+    <str-post mode="compose"></str-post>
   </body>
 </html>
 ```
@@ -305,7 +305,7 @@ Or use the IIFE build for older browsers:
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 ```
 
-**📦 What's included:** All web components (`<str-post-form>`, `<str-post-feed>`, …) + all 6 plugins are automatically registered.
+**📦 What's included:** All web components (`<str-post>`, `<str-post-feed>`, …) + all 6 plugins are automatically registered.
 [Full CDN docs →](./packages/cdn/README.md)
 
 ---
@@ -321,7 +321,7 @@ Or use the IIFE build for older browsers:
     </script>
   </head>
   <body>
-    <str-post-form mode="compose"></str-post-form>
+    <str-post mode="compose"></str-post>
   </body>
 </html>
 ```
@@ -385,8 +385,8 @@ const stars = getField("stars");
 Universal Web Components that work in any framework or vanilla HTML.
 
 ```html
-<str-post-form mode="compose"></str-post-form>
-<str-post-form mode="view" address="30023:<pubkey>:<d-tag>"></str-post-form>
+<str-post mode="compose"></str-post>
+<str-post mode="view" address="30023:<pubkey>:<d-tag>"></str-post>
 <str-post-feed></str-post-feed>
 ```
 
@@ -397,7 +397,7 @@ Built-in plugin loading:
 - Built-in plugin ids supported automatically: `media`, `hashtag`, `stars`, `geo`, `date`, `profile`, `embed`, `venue`, `markdown`, `list`.
 - You only need manual plugin imports for custom or external plugin packages.
 
-`<str-post-form>` is `StrPost`: it composes, edits and shows posts (`mode`: `compose`, `edit`, `view`; see [its docs](./packages/web/README.md#str-post-form)).
+`<str-post>` is `StrPost`: it composes, edits and shows posts (`mode`: `compose`, `edit`, `view`; see [its docs](./packages/web/README.md#str-post)).
 Composing with no `postType`, no `event` and nothing placed inside, it writes a kind 1 note; an event that names no post type is shown with its kind's (the standard kind 1 post type for notes).
 This means text, media (`r` tags), and hashtags (`t` tags) render out of the box for standard kind 1 posts.
 
@@ -510,7 +510,7 @@ Single-file CDN bundle with all components and plugins — no npm required.
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 
 <!-- Use components -->
-<str-post-form mode="compose"></str-post-form>
+<str-post mode="compose"></str-post>
 ```
 
 **Bundle size:** ~1.2 MB raw / under 400 KB gzipped

@@ -37,6 +37,7 @@ const sources = [
 - `nostrSource`: `kinds` (default 1), `authors`, `tags`, `relays`, `limit`, `toItem`.
   It asks by the area's geohash cells (`areaFilter` of `@stufftr/core/helpers/geoArea`).
   Posts kept in the user's private spaces are included while a space is open (`addSpace` of `@stufftr/local/private`), as in every read.
+  What only such a post tells stays with the reader: its place's ids are the item's `privateIds`, which `str-map-select`'s `links` leaves out (`openPlaceIds(item)`), and the open place's page and reviews are asked from the app's relays, not from `relays` (`placeRelays(item, relays)`).
 - `overpassSource`: `filters`, `limit`, `toItem`, `locale`, `proxyUrl`.
   Answers are kept for an hour for areas near each other; a busy server is asked again, then the next one.
 - `listSource`: reads common names of fields (`lat`/`latitude`/`coordinates`, `lng`/`lon`, `category`/`type`, `rating`, `googlePlaceId`, …, also under `extensions`); `toItem` for others.
@@ -109,7 +110,7 @@ const map = mountMap(document.querySelector('#map'), store);
 // map.update(options), map.destroy(); `await map.ready` is Leaflet's own map
 ```
 
-Options: `mode` (`browse`, `pick`), `point`, `onPoint`, `cluster` (`{ radius: 30, aloneFrom: 14 }`, or `false`), `pin(item, { selected })` (an element or your own markup), `user`, `scrollWheelZoom`, `messages`, `styled`, `onError`.
+Options: `mode` (`browse`, `pick`), `point`, `onPoint`, `cluster` (`{ radius: 30, aloneFrom: 14 }`, or `false`), `pin(item, { selected })` (an element, or a text set as HTML: never build it from a place's name or other data, which come from strangers; give an element for that), `user`, `scrollWheelZoom`, `messages`, `styled`, `onError`.
 It adds its styles once to the document or shadow root it is in (`mapCss`; `styled: true` when you add them), and leaves the page's own Leaflet (`window.L`) alone.
 
 - `fitGoogleCard(holder)`: keeps Google's card (`itemCardUrl`) at the size where it shows the name, rating and number of reviews, scaled to `holder`.
@@ -193,3 +194,4 @@ Next.js needs no `dynamic(…, { ssr: false })`: the server renders an empty box
 `import '@stufftr/map/components'` registers `str-map` (`StrMap`): a list's inputs (`postType`, `authors`, `kinds`, `tags`, `manifests`, `links`, `relays`), `posts`, `postsLabel`, `osm` (Overpass filters), `osmLabel`, `center`, `zoom`, `reviews`, `wiki`, `placeType`, `hideSearch`, `hideSources`.
 `import '@stufftr/plugin-venue/components'` registers `str-place-detail` (`StrPlaceDetail`: `ids`, `address`, `postType`, `relays`), e.g. beside the map with its `links`.
 Its outputs let the page follow it: `geohashes` (the area in view) as a feed's `tags: { "g": … }`, `links` (the open place's ids) as its `links`.
+The relays a page names get the area in view when the reader allowed them (#705), as after every move, a search or "my location"; the question about them says so.

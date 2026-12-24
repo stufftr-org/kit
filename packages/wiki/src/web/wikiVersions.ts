@@ -21,7 +21,10 @@ export class StrWikiVersions extends WikiPagePart {
   /** The edit starts from this version: the post being edited gets it */
   _editFrom(event: WikiEvent): void {
     const edited = postsAround(this).find((post) => post.event !== undefined);
-    if (edited) edited.event = event;
+    if (!edited) return;
+    // The version's values, not the ones the app started with (review 6471350205)
+    edited.values = undefined;
+    edited.event = event;
   }
 
   _editButton(event: WikiEvent) {

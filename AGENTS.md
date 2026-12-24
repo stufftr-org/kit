@@ -24,7 +24,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 
 ### Names
 
-- Elements, primitive classes and tokens use the `str-` prefix (`<str-post-form>`, `str-button`, `--str-color-primary`; ADR-0017); TypeScript names that carry it too (`StrElement`, `strStyles`).
+- Elements, primitive classes and tokens use the `str-` prefix (`<str-post>`, `str-button`, `--str-color-primary`; ADR-0017); TypeScript names that carry it too (`StrElement`, `strStyles`).
 - Data written to relays uses the `stufftr` namespace (`NAMESPACE` in `@stufftr/manifest/nip78`); code that reads it also accepts `nostr-post` from before the rename (`NAMESPACES`, #648).
 - DOM events of elements use the element prefix (`str-post-published`); events on `window` the namespace (`stufftr:signing`).
 - Browser storage names start with `stufftr` (`stufftr:accounts`, `stufftr-outbox`).
@@ -108,7 +108,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
 - `@stufftr/render`: renders manifests and dashboards (the json-render spec of an envelope's body) with the registered components: the catalog built from their contracts, checking a spec, the runtime (state scopes, the read-only `/host`, actions), loading a manifest to draw.
   No UI framework; built on `core`, `manifest`, `plugins`, `posts` and `signer`.
   json-render and Zod are its dependencies only.
-  Its elements (`<str-render>`, `StrPost`'s `<str-post-form>`, the field frame, `<str-dashboard>`) are `web`'s (`@stufftr/web/render`), so the tiers run `core` → `manifest` → `render` → `web` → domains, `embed`, `cdn` (Q15 on #698).
+  Its elements (`<str-render>`, `StrPost`'s `<str-post>`, the field frame, `<str-dashboard>`) are `web`'s (`@stufftr/web/render`), so the tiers run `core` → `manifest` → `render` → `web` → domains, `embed`, `cdn` (Q15 on #698).
   Publishing a post (`publishPost`) is `posts`'s: publishing needs neither json-render nor Zod.
 - `@stufftr/local`: events on the device beside the relays: the outbox, posts published later (drafts, timed posts, upload later), private spaces, and keeping values (the keepers and their consent).
   Its main entry depends only on `signer` and `core` (no dependencies), so it could move out of the repo; its `/web` elements build on `@stufftr/ui`, which never depends on it.

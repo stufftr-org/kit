@@ -79,5 +79,13 @@ describe('Blossom uploads', () => {
     };
     expect(blossomServersOf(list)).toEqual(['https://a.example', 'https://b.example']);
     expect(blossomServersOf({ ...list, kind: 1 })).toEqual([]);
+    // Not this device or its network, not plain http (#705 review)
+    const local = [
+      'http://a.example',
+      'https://127.0.0.1:3000',
+      'https://192.168.1.5',
+      'https://nas.local',
+    ];
+    expect(blossomServersOf({ ...list, tags: local.map((url) => ['server', url]) })).toEqual([]);
   });
 });

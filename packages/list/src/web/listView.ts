@@ -10,7 +10,8 @@
  * { detail: { list, deleted? } } after a list was published or deleted.
  */
 
-import { getPublicKey, hasNostrSigner } from '@stufftr/signer';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
+import { getPublicKey, hasNostrSigner, knownPublicKey } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
 import { html, nothing } from 'lit';
@@ -48,25 +49,43 @@ export class StrListView extends StrElement {
     if (changed.has('address') || changed.has('relays')) void this._load();
   }
 
+  _loads = 0;
+
   async _load(): Promise<void> {
+    const load = ++this._loads;
+    // An answer for an address or relays given before isn't shown (#705 review)
+    const current = () => load === this._loads;
     this._lists = null;
     this._error = '';
     const options = { relays: this.relays };
+    // `kind:pubkey:d` or an `naddr1…`
+    const parts = this.address ? parseAddress(this.address) : undefined;
+    const address = parts ? formatAddress(parts) : this.address;
     try {
-      this._me = hasNostrSigner() ? await getPublicKey().catch(() => '') : '';
-      const owner = this.address.split(':')[1];
-      if (!this.address && !this._me) {
+      // Someone's list by its address: the reader's key only if already known, so viewing a
+      // list never asks the signer (#705 review); their own lists ask
+      const me = address
+        ? (knownPublicKey() ?? '')
+        : hasNostrSigner()
+          ? await getPublicKey().catch(() => '')
+          : '';
+      if (!current()) return;
+      this._me = me;
+      if (!address && !me) {
         this._error = this._m.noSigner;
         return;
       }
-      const lists = owner ? await fetchLists(owner, options) : await fetchMyLists(options);
-      this._lists = this.address ? lists.filter((l) => l.address === this.address) : lists;
-      this._titles = await fetchItemTitles(
+      const lists = parts ? await fetchLists(parts.pubkey, options) : await fetchMyLists(options);
+      if (!current()) return;
+      this._lists = address ? lists.filter((l) => l.address === address) : lists;
+      const titles = await fetchItemTitles(
         this._lists.flatMap((l) => l.items),
         this.relays
       );
+      if (current()) this._titles = titles;
     } catch (error) {
-      this._error = this._m.failed(error instanceof Error ? error.message : String(error));
+      if (current())
+        this._error = this._m.failed(error instanceof Error ? error.message : String(error));
     }
   }
 

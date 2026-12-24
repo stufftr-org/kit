@@ -35,9 +35,14 @@ function memberKeys(first: KeyRing) {
 }
 
 /** A member of the group space whose rows are `rows` (shared, in memory) */
-function member(name: string, rows: Map<string, Map<string, SignedEvent>>, ring: KeyRing) {
+function member(
+  name: string,
+  rows: Map<string, Map<string, SignedEvent>>,
+  ring: KeyRing,
+  open = memoryRows(rows)
+) {
   const { keys, add } = memberKeys(ring);
-  const store = groupStore({ name, keys, open: memoryRows(rows) });
+  const store = groupStore({ name, keys, open });
   let clock = 1000;
   const keeper = communityKeeper({
     store,
@@ -73,6 +78,31 @@ describe('communityKeeper', () => {
 
     // One row per page and pointer, whoever wrote it
     expect([...(rows.values().next().value?.values() ?? [])]).toHaveLength(1);
+    alena.store.stop();
+    sebastian.store.stop();
+  });
+
+  it('tells a watching member when another one changes the value (#691, 7973313764)', async () => {
+    const rows = new Map<string, Map<string, SignedEvent>>();
+    const ring = [secret(1, 'a')];
+    // Synced rows: a member's write reaches the other's store, as Evolu syncs them
+    const open = memoryRows(rows);
+    const alena = member('alena', rows, ring, open);
+    const sebastian = member('sebastian', rows, ring, open);
+    const told: string[] = [];
+    const stop = alena.keeper.watch?.('page#/genre', () => told.push('genre'));
+    alena.keeper.watch?.('page#/other', () => told.push('other'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    data(await sebastian.keeper.write('page#/genre', 'bebop'));
+    for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(told).toContain('genre');
+    expect(told).not.toContain('other');
+    expect(data(await alena.keeper.read('page#/genre'))).toBe('bebop');
+    stop?.();
+    told.length = 0;
+    data(await sebastian.keeper.write('page#/genre', 'cool'));
+    for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(told).toEqual([]);
     alena.store.stop();
     sebastian.store.stop();
   });

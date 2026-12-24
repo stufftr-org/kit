@@ -7,24 +7,18 @@
 
 import type { Result } from '@stufftr/core/helpers/result';
 import type { Envelope } from '@stufftr/manifest/envelope';
+import { subtree } from '@stufftr/manifest/envelopeFields';
 
 interface PartElement {
   type?: string;
   props?: Record<string, unknown>;
   children?: string[];
+  slots?: Record<string, string[]>;
 }
 
-/** The element ids of a subtree: the element and everything under it */
-function subtreeIds(elements: Record<string, PartElement>, root: string): Set<string> {
-  const ids = new Set<string>();
-  const queue = [root];
-  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-    if (ids.has(id) || !elements[id]) continue;
-    ids.add(id);
-    queue.push(...(elements[id]?.children ?? []));
-  }
-  return ids;
-}
+/** The element ids of a subtree: the element and everything it places, in children and slots */
+const subtreeIds = (elements: Record<string, PartElement>, root: string): Set<string> =>
+  new Set(subtree({ elements }, root).filter((id) => elements[id]));
 
 /**
  * The post type a dashboard places as its element `part`: an envelope whose body is the
@@ -75,12 +69,16 @@ export function postTypePart(
   };
 }
 
-/** The post types a dashboard places inline: `StrPost` elements with children and no `postType` */
+/**
+ * The post types a dashboard places inline: `StrPost` elements with children and no `postType`,
+ * not the body's root (a plain post type is its root `StrPost`, already its own; #691)
+ */
 export function inlinePostTypes(dashboard: Envelope): { id: string; title?: string }[] {
   return dashboard.body.flatMap((entry) =>
     Object.entries((entry.spec as { elements?: Record<string, PartElement> }).elements ?? {})
       .filter(
-        ([, element]) =>
+        ([id, element]) =>
+          id !== (entry.spec as { root?: string }).root &&
           element.type === 'StrPost' &&
           (element.children?.length ?? 0) > 0 &&
           element.props?.postType === undefined
@@ -122,11 +120,12 @@ export function withPartPublished(dashboard: Envelope, part: string, address: st
   const elements = Object.fromEntries(
     Object.entries(spec.elements)
       .filter(([id]) => !moved.has(id))
-      .map(([id, el]) =>
-        id === part
-          ? [id, { ...el, props: { ...el.props, postType: address }, children: [] }]
-          : [id, el]
-      )
+      .map(([id, el]) => {
+        if (id !== part) return [id, el];
+        // The part's subtree moved to the published post type: it places nothing here
+        const { slots: _moved, ...rest } = el;
+        return [id, { ...rest, props: { ...el.props, postType: address }, children: [] }];
+      })
   );
   const kept = new Set(Object.keys(elements));
   const fields = dashboard.fields?.filter((field) => !moved.has(field.id) || kept.has(field.id));

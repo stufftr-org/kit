@@ -12,7 +12,9 @@
  */
 
 import { asError } from '@stufftr/core/helpers/result';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { persistProblem, REFUSED_PERSIST_TARGETS } from '@stufftr/manifest/envelopePersist';
+import { bareRefAuthor, isRegisteredRef } from '@stufftr/manifest/lookup';
 import { HOST_PATH, type HostState, type RenderRuntime, type StateChange } from './runtime';
 
 /** Reads and writes kept values by target and key (`@stufftr/ui`'s `readKeptValue`/`writeKeptValue`) */
@@ -37,6 +39,12 @@ export interface PersistKeeping {
    * would leave the device. Optional: without it, `write` alone decides
    */
   agree?: (values: readonly KeptEntry[], all: readonly KeptEntry[]) => Promise<unknown>;
+  /**
+   * Calls `onChange` when the value kept for `key` in `target` changes there (another member
+   * of a group); returns the stop. Optional: without it values are read when the page starts and
+   * when its place changes
+   */
+  watch?: (target: string, key: string, onChange: () => void) => () => void;
 }
 
 /** One persisted value of the page: where it goes, its key, its name for the user */
@@ -113,7 +121,13 @@ const touches = (path: string, pointer: string): boolean =>
 /**
  * Keeps the state of `runtime` at the persisted pointers: reads each back (unless the user changed
  * it meanwhile), then writes it after it changed (`delayMs`). Returns the stop, which writes what
- * is still waiting
+ * is still waiting.
+ *
+ * A community value follows its place (#691, 7973313764): when `/host/space` changes it is read
+ * again from the new group (its value there, else the page's own), and a write still waiting
+ * goes to the place it was made for; values kept elsewhere stay. With `keeping.watch` another
+ * member's change shows while the page is open, unless the reader's own is still waiting; a
+ * value read this way isn't written back
  */
 export function keepState(runtime: RenderRuntime, options: KeepStateOptions): () => void {
   const { page, keeping, delayMs = PERSIST_DELAY_MS } = options;
@@ -122,10 +136,14 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
   );
   const label = options.label ?? ((pointer: string) => `${page} ${pointer}`);
   const pointers = Object.keys(persist);
-  /** Changed since the page started: not replaced by what was kept */
-  const changed = new Set<string>();
-  const waiting = new Set<string>();
+  /** The user's changes per pointer: a read started before one isn't shown */
+  const edits = new Map<string, number>();
+  /** Changed and not written yet, with the place each change was made for */
+  const waiting = new Map<string, string>();
+  /** The page's own values, shown in a place that keeps none */
+  const initial = new Map(pointers.map((pointer) => [pointer, runtime.store.get(pointer)]));
   let restoring = false;
+  let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** Where `pointer` is kept now: its target, a community's in the host's space */
   const targetOf = (pointer: string): string | undefined => {
@@ -135,23 +153,28 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
       : pageKeepTarget(target, runtime.store.get(HOST_PATH) as HostState | undefined);
   };
 
-  const entryOf = (pointer: string): KeptEntry | undefined => {
-    const target = targetOf(pointer);
-    return target === undefined
+  const entryOf = (pointer: string, target = targetOf(pointer)): KeptEntry | undefined =>
+    target === undefined
       ? undefined
       : { target, key: persistKey(page, pointer), label: label(pointer) };
-  };
 
   /** The keys whose last write failed: told once, until one is kept again */
   const unsaved = new Set<string>();
   /** The write running per key: the next waits for it, so the newest value is written last */
   const writing = new Map<string, Promise<void>>();
-  const writeOne = (entry: KeptEntry, pointer: string, quiet: boolean): void => {
+  const writeOne = (
+    entry: KeptEntry,
+    pointer: string,
+    quiet: boolean,
+    given?: unknown[]
+  ): Promise<void> => {
+    // The value as it stands now, not when the write was asked for (#705); leaving a place,
+    // the value it had there
+    const valueNow = (): unknown => (given ? given[0] : runtime.store.get(pointer));
+    const writeOptions = quiet ? { quiet } : undefined;
     const run = async (): Promise<void> => {
-      // The value as it stands now, not when the write was asked for (#705)
-      const value = runtime.store.get(pointer);
       const result = await keeping
-        .write(entry.target, entry.key, value, entry.label, quiet ? { quiet } : undefined)
+        .write(entry.target, entry.key, valueNow(), entry.label, writeOptions)
         .then(
           (written) => written as { success?: boolean; error?: unknown } | undefined,
           (error: unknown) => ({ success: false, error })
@@ -171,66 +194,157 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
     void next.finally(() => {
       if (writing.get(entry.key) === next) writing.delete(entry.key);
     });
+    return next;
   };
 
-  /** Writes what changed; `quiet` when the page goes away: nothing is asked then */
-  const flush = (quiet = false): void => {
-    clearTimeout(timer);
-    timer = undefined;
-    const writes = [...waiting].flatMap((pointer) => {
-      const entry = entryOf(pointer);
+  /**
+   * The reader's own changes not settled yet per pointer: asked about or being written. Until
+   * they are, another member's change isn't shown (it would be written back as the reader's,
+   * or undo theirs); one that came meanwhile is read once they are (review 6471350205)
+   */
+  const settling = new Map<string, number>();
+  const missed = new Set<string>();
+  const settle = (pointer: string, done: Promise<unknown>): void => {
+    settling.set(pointer, (settling.get(pointer) ?? 0) + 1);
+    void done
+      .catch(() => {})
+      .then(() => {
+        const left = (settling.get(pointer) ?? 1) - 1;
+        if (left > 0) {
+          settling.set(pointer, left);
+          return;
+        }
+        settling.delete(pointer);
+        const place = places.get(pointer);
+        if (missed.delete(pointer) && place && !waiting.has(pointer))
+          read(pointer, place.target, false);
+      });
+  };
+
+  /**
+   * Writes what changed, each to the place it was changed for; `quiet` when the page goes away:
+   * nothing is asked then. `only`: those pointers, with their values now (leaving their place)
+   */
+  const flush = (quiet = false, only?: readonly string[]): void => {
+    if (!only) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    const due = [...waiting].filter(([pointer]) => !only || only.includes(pointer));
+    const writes = due.flatMap(([pointer, target]) => {
+      waiting.delete(pointer);
+      const entry = entryOf(pointer, target);
       return entry ? [{ entry, pointer }] : [];
     });
-    waiting.clear();
     if (writes.length === 0) return;
-    const write = () => {
-      for (const { entry, pointer } of writes) writeOne(entry, pointer, quiet);
-    };
-    if (!keeping.agree || quiet) {
-      write();
-      return;
+    const values = only
+      ? new Map(writes.map((w) => [w.pointer, [runtime.store.get(w.pointer)]]))
+      : undefined;
+    const write = () =>
+      Promise.all(
+        writes.map(({ entry, pointer }) => writeOne(entry, pointer, quiet, values?.get(pointer)))
+      );
+    const asked =
+      !keeping.agree || quiet
+        ? write()
+        : keeping
+            .agree(
+              writes.map((w) => w.entry),
+              pointers.flatMap((pointer) => entryOf(pointer) ?? [])
+            )
+            .catch(() => {})
+            .then(write);
+    for (const { pointer } of writes) settle(pointer, asked);
+  };
+
+  /** Shows a value read from its place, not written back */
+  const show = (pointer: string, value: unknown): void => {
+    restoring = true;
+    try {
+      runtime.set(pointer, value);
+    } finally {
+      restoring = false;
     }
-    const all = pointers.flatMap((pointer) => entryOf(pointer) ?? []);
+  };
+
+  /** Where each pointer is read from now, and the stop of its watch there */
+  const places = new Map<string, { target: string; unwatch?: () => void }>();
+
+  /**
+   * Reads `pointer` from its place (unless the user changes it meanwhile). `orInitial`: a place
+   * that keeps none shows the page's own value (a group chosen after the page started)
+   */
+  const read = (pointer: string, target: string, orInitial: boolean): void => {
+    const edit = edits.get(pointer) ?? 0;
     void keeping
-      .agree(
-        writes.map((w) => w.entry),
-        all
-      )
-      .catch(() => {})
-      .then(write);
+      .read(target, persistKey(page, pointer))
+      .then((kept) => {
+        const current = !stopped && places.get(pointer)?.target === target;
+        if (!current || !kept.success || (edits.get(pointer) ?? 0) !== edit) return;
+        if (kept.data !== undefined) show(pointer, kept.data);
+        else if (orInitial) show(pointer, initial.get(pointer));
+      })
+      .catch(() => {});
+  };
+
+  /** Follows `pointer` in `target`: read there, and watched for other members' changes */
+  const follow = (pointer: string, target: string, orInitial: boolean): void => {
+    places.get(pointer)?.unwatch?.();
+    const key = persistKey(page, pointer);
+    const unwatch = keeping.watch?.(target, key, () => {
+      // The reader's own change still waiting, asked about or being written stays
+      if (waiting.has(pointer) || settling.has(pointer)) missed.add(pointer);
+      else read(pointer, target, false);
+    });
+    places.set(pointer, { target, ...(unwatch ? { unwatch } : {}) });
+    read(pointer, target, orInitial);
+  };
+
+  /** The host's space changed: values whose place changed are read from the new one */
+  const moved = (): void => {
+    const leaving = pointers.filter((pointer) => targetOf(pointer) !== places.get(pointer)?.target);
+    // What waits is written where it was made, with the value it had there
+    flush(false, leaving);
+    for (const pointer of leaving) follow(pointer, targetOf(pointer) as string, true);
   };
 
   const stop = runtime.subscribe((changes: StateChange[]) => {
     if (restoring) return;
+    if (changes.some((change) => touches(change.path, `${HOST_PATH}/space`))) moved();
+    let any = false;
     for (const pointer of pointers) {
       if (!changes.some((change) => touches(change.path, pointer))) continue;
-      changed.add(pointer);
-      waiting.add(pointer);
+      edits.set(pointer, (edits.get(pointer) ?? 0) + 1);
+      waiting.set(pointer, targetOf(pointer) as string);
+      any = true;
     }
-    if (waiting.size === 0) return;
+    if (!any) return;
     clearTimeout(timer);
     timer = setTimeout(() => flush(), delayMs);
   });
 
-  for (const pointer of pointers) {
-    const target = targetOf(pointer) as string;
-    void keeping
-      .read(target, persistKey(page, pointer))
-      .then((kept) => {
-        if (!kept.success || kept.data === undefined || changed.has(pointer)) return;
-        restoring = true;
-        try {
-          runtime.set(pointer, kept.data);
-        } finally {
-          restoring = false;
-        }
-      })
-      .catch(() => {});
-  }
+  for (const pointer of pointers) follow(pointer, targetOf(pointer) as string, false);
 
   return () => {
     stop();
+    stopped = true;
+    for (const place of places.values()) place.unwatch?.();
     // Leaving the page asks nothing (#705): what the user hasn't placed yet stays on this device
     flush(true);
   };
+}
+
+/**
+ * The key a page's values (and the reader's choices where they go) are kept under: its address
+ * (`src`, author and d tag); a bare id the app registered, or the id of a manifest the app set
+ * inline, as it is; a bare id found on relays with its author (`<pubkey>:<id>`), since anyone may
+ * publish a manifest with any id (review on #705); undefined when nothing names it
+ */
+export function keptPageKey(src: string | undefined, id: string | undefined): string | undefined {
+  if (!src) return id;
+  const parts = parseAddress(src);
+  if (parts?.d) return formatAddress(parts);
+  if (isRegisteredRef(src)) return id;
+  const author = bareRefAuthor(src);
+  return author && id ? `${author}:${id}` : undefined;
 }

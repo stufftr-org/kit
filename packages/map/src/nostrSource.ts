@@ -8,8 +8,9 @@ import { areaFilter, isInBounds } from '@stufftr/core/helpers/geoArea';
 import { decodeGeohash, isValidGeohash } from '@stufftr/core/helpers/geohash';
 import { fail } from '@stufftr/core/helpers/result';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
+import { destinationOf } from '@stufftr/local/private';
 import { type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
-import { type MapItem, normalizePlaceId } from './mapItem';
+import { type MapItem, normalizePlaceId, placeIds } from './mapItem';
 import type { MapSource } from './mapSource';
 
 const PREVIEW_LENGTH = 280;
@@ -44,6 +45,10 @@ export function eventToItem(event: SignedEvent): MapItem | undefined {
     events: [event],
   };
 }
+
+/** The place of a post in a private space: only the reader may know what it is about */
+const keptPrivate = (item: MapItem, event: SignedEvent): MapItem =>
+  destinationOf(event) === '' ? item : { ...item, privateIds: placeIds(item) };
 
 export interface NostrSourceOptions extends Partial<Omit<MapSource, 'query' | 'whole'>> {
   /** Default 1 */
@@ -81,7 +86,7 @@ export function nostrSource(options: NostrSourceOptions = {}): MapSource {
       const placesOf = (events: readonly SignedEvent[]): MapItem[] =>
         events.flatMap((event) => {
           const item = toItem(event);
-          return item && isInBounds(item, bounds) ? [item] : [];
+          return item && isInBounds(item, bounds) ? [keptPrivate(item, event)] : [];
         });
       try {
         const events = await fetchEvents(filter, relays, {

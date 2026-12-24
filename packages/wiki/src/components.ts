@@ -12,7 +12,7 @@ import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
 import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
-import { text, texts } from '@stufftr/plugins/contractSchemas';
+import { manifestRelays, text, texts } from '@stufftr/plugins/contractSchemas';
 import { registerField } from '@stufftr/plugins/fields';
 import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
 import { registerKindReader } from '@stufftr/plugins/kindReaders';
@@ -107,6 +107,7 @@ registerComponent({
     address: { type: 'string', description: '30818:<pubkey>:<d-tag>' },
     entityId: { type: 'string', description: "The page's d-tag, by any author" },
     relays: { type: 'array', items: { type: 'string' } },
+    manifestRelays,
   }),
 });
 
@@ -136,6 +137,7 @@ registerComponent({
     },
     limit: { type: 'integer', minimum: 1, maximum: 500 },
     relays: texts,
+    manifestRelays,
     lockFilters: {
       anyOf: [
         { type: 'boolean' },

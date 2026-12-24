@@ -70,4 +70,23 @@ describe('components for dashboards', () => {
     const events = Object.keys(component?.events ?? {});
     expect(keysOf(component?.output).filter((name) => !events.includes(name))).toEqual([]);
   });
+
+  /** An element's code, its classes' up to `HTMLElement` (templates in its own methods) */
+  const codeOf = (element: unknown): string => {
+    let code = '';
+    for (let c = element; c && c !== HTMLElement; c = Object.getPrototypeOf(c)) code += String(c);
+    return code;
+  };
+
+  // Review 6472229869: each one that draws posts takes `manifestRelays`, so a page with its
+  // relays off turns them off there too; the next one isn't forgotten
+  it.each(drawn)('%s: takes manifestRelays when it draws posts', async (id) => {
+    await loadComponent(id);
+    const component = getComponent(id);
+    const element = customElements.get(component?.tagName ?? '') as typeof LitElement | undefined;
+    const drawsPosts =
+      element?.elementProperties.has('manifestRelays') ||
+      /<str-post(-address|-feed)?[\s>]/.test(codeOf(element));
+    if (drawsPosts) expect(keysOf(component?.input)).toContain('manifestRelays');
+  });
 });

@@ -8,7 +8,7 @@ import { queryOverpass } from './overpass';
 import { osmToItem, overpassQuery, overpassSource } from './overpassSource';
 
 const fetchEvents = vi.hoisted(() => vi.fn());
-vi.mock('@stufftr/signer', () => ({ fetchEvents }));
+vi.mock('@stufftr/signer', async (original) => ({ ...(await original<object>()), fetchEvents }));
 
 const bounds = { north: 50.1, south: 50.0, east: 14.5, west: 14.4 };
 const query = (more: Partial<MapQuery> = {}): MapQuery => ({

@@ -10,7 +10,7 @@ import type { SignedEvent } from '@stufftr/signer';
 import { gigManifest, reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it, vi } from 'vitest';
 import './postElement';
-import type { StrPostForm } from './postElement';
+import type { StrPost } from './postElement';
 import './renderElement';
 import { POST_PUBLISHED_EVENT } from './postEvents';
 import type { StrRender } from './renderElement';
@@ -43,7 +43,7 @@ const field = (type: string): RenderComponent => ({
 const components: Record<string, RenderComponent> = {
   StrPost: {
     type: 'StrPost',
-    tagName: () => 'str-post-form',
+    tagName: () => 'str-post',
     props: ['rules', 'output', 'postType', 'address', 'hideFields'],
     slots: ['default'],
     scope: 'post',
@@ -99,7 +99,7 @@ const fieldOf = (el: StrRender, id: string) => {
   const fields = [...(el.shadowRoot?.querySelectorAll('post-test-field') ?? [])] as PostTestField[];
   return fields.find((f) => f.field?.id === id);
 };
-const postOf = (el: StrRender) => el.shadowRoot?.querySelector('str-post-form') as StrPostForm;
+const postOf = (el: StrRender) => el.shadowRoot?.querySelector('str-post') as StrPost;
 const press = async (el: StrRender) => {
   const post = postOf(el);
   await post.updateComplete;
@@ -111,7 +111,7 @@ const press = async (el: StrRender) => {
   await post.updateComplete;
 };
 
-describe('<str-post-form> in <str-render>', () => {
+describe('<str-post> in <str-render>', () => {
   it('gives fields the loader’s field list and publishes their values on submit', async () => {
     // One event published: StrPost says "Published." (none: "Done!", a format without kinds)
     const event = {
@@ -193,6 +193,37 @@ describe('<str-post-form> in <str-render>', () => {
     expect(el.shadowRoot?.querySelector('str-confirm-dialog')).toBeNull();
   });
 
+  it('signs what the publish question showed: changed meanwhile, it asks again (review on #705)', async () => {
+    const requests: PublishRequest[] = [];
+    const el = await draw(reviewManifest, async (request) => {
+      requests.push(request);
+      return { events: [], afterPublishErrors: [] };
+    });
+    const dialog = () => el.shadowRoot?.querySelector('str-confirm-dialog');
+    const shown = () => dialog()?.querySelector('pre')?.textContent ?? '';
+    const answer = async (event: string) => {
+      dialog()?.dispatchEvent(new CustomEvent(event));
+      await settle();
+      await el.updateComplete;
+    };
+    fieldOf(el, 'venue')?.type(['30818:x:garage']);
+    el.runtime?.set('/post/rating', 3);
+    // A control of the spec's own, not the post's Publish
+    const pressed = el.runtime?.execute({ action: 'publish' }, undefined, 'press');
+    await settle();
+    await el.updateComplete;
+    expect(shown()).toMatch(/rating\W+3\b/);
+    // The page's own data comes while the question is open
+    el.runtime?.set('/post/rating', 5);
+    await answer('str-confirm');
+    expect(requests).toEqual([]);
+    expect(dialog()?.message).toContain('changed');
+    expect(shown()).toMatch(/rating\W+5\b/);
+    await answer('str-confirm');
+    await pressed;
+    expect(requests.map((r) => r.values.rating)).toEqual([5]);
+  });
+
   it('checks a rule at its field before publishing', async () => {
     const publisher = vi.fn(
       async (): Promise<PublishOutcome> => ({ events: [], afterPublishErrors: [] })
@@ -268,7 +299,7 @@ describe('<str-post-form> in <str-render>', () => {
   });
 });
 
-describe('<str-post-form> with an address: an entity page (#698)', () => {
+describe('<str-post> with an address: an entity page (#698)', () => {
   const pk = 'b'.repeat(64);
   const version = (created_at: number, rating: number): SignedEvent => ({
     id: String(created_at).padStart(64, '0'),
@@ -283,8 +314,8 @@ describe('<str-post-form> with an address: an entity page (#698)', () => {
     ],
   });
 
-  const page = async (props: Partial<StrPostForm>) => {
-    const el = document.createElement('str-post-form');
+  const page = async (props: Partial<StrPost>) => {
+    const el = document.createElement('str-post');
     Object.assign(el, { mode: 'view', ...props });
     document.body.append(el);
     // Until the page has loaded (the renderer and the page load on first use) and is drawn
@@ -301,7 +332,11 @@ describe('<str-post-form> with an address: an entity page (#698)', () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     // The post type the event names (its label), the post's versions as the app has them
     const el = await page({ events: [version(1, 2), version(2, 5)] });
-    const render = el.shadowRoot?.querySelector('str-render') as StrRender;
+    const render = await vi.waitFor(() => {
+      const drawn = el.shadowRoot?.querySelector('str-render');
+      if (!drawn) throw new Error('not drawn yet');
+      return drawn;
+    });
     expect(render.state).toEqual({ post: { rating: 5 } });
     expect(render.host).toEqual({
       mode: 'view',
@@ -314,6 +349,38 @@ describe('<str-post-form> with an address: an entity page (#698)', () => {
     expect(render.spec?.root).toBe('post');
     // Its lists' "Add" goes through the page's <str-compose-linked>
     expect(render.closest('str-compose-linked')).not.toBeNull();
+    unregister();
+  });
+
+  it('editing a version: the page is /host/event; its kind’s reader gives the values (review 6471350205)', async () => {
+    const { registerKindReader } = await import('@stufftr/plugins/kindReaders');
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const unread = registerKindReader({
+      id: 'test-reader',
+      kinds: [30078],
+      values: (event) => ({ rating: JSON.parse(event.content).rating + 100 }),
+    });
+    const el = document.createElement('str-post');
+    Object.assign(el, { mode: 'edit', postType: 'venue-review-page', event: version(2, 5) });
+    document.body.append(el);
+    const drawn = () => el.shadowRoot?.querySelector('str-render') as StrRender | null;
+    for (let i = 0; i < 50 && !drawn(); i++) await settle();
+    await el.updateComplete;
+    expect(drawn()?.host).toMatchObject({
+      mode: 'edit',
+      event: { address: `30078:${pk}:review-1`, id: version(2, 5).id },
+    });
+    expect(drawn()?.state).toEqual({ post: { rating: 105 } });
+    // Another version picked: its values, once the app's are cleared
+    Object.assign(el, { values: { rating: 1 } });
+    await el.updateComplete;
+    expect(drawn()?.state).toEqual({ post: { rating: 1 } });
+    Object.assign(el, { values: undefined, event: version(3, 4) });
+    await el.updateComplete;
+    expect(drawn()?.state).toEqual({ post: { rating: 104 } });
+    expect(drawn()?.host?.event?.id).toBe(version(3, 4).id);
+    el.remove();
+    unread();
     unregister();
   });
 
@@ -330,10 +397,63 @@ describe('<str-post-form> with an address: an entity page (#698)', () => {
   });
 });
 
-describe('<str-post-form> standards warnings', () => {
-  it('lists what the values would publish that the NIPs don’t define, above Publish', async () => {
-    const form = document.createElement('str-post-form') as StrPostForm;
+describe('<str-post> standards warnings', () => {
+  it('shows none by default: only the post type’s writer can act on them (#691 round 8)', async () => {
+    const form = document.createElement('str-post') as StrPost;
     form.mode = 'compose';
+    form.append(document.createElement('span'));
+    document.body.append(form);
+    form.standardsWarnings = [{ code: 'standard-tag', at: 'venue', nip: 'NIP-10' }];
+    await form.updateComplete;
+    expect(form.shadowRoot?.querySelector('.str-warning')).toBeNull();
+    form.remove();
+  });
+
+  it('on the post around it: the post drawn inside shows them, also when it is turned on later (review 6482859972)', async () => {
+    const unregister = registerManifestAt('standards-type', {
+      $schema: 'stufftr:manifest@0.1.0',
+      id: 'standards-type',
+      version: '1.0.0',
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: {
+            root: 'post',
+            elements: {
+              post: { type: 'StrPost', props: {}, children: ['text'] },
+              text: {
+                type: 'StrText',
+                props: { type: 'string', mapTo: [{ kind: 1, target: 'tag', tagName: 'venue' }] },
+                children: [],
+              },
+            },
+          },
+        },
+      ],
+    });
+    const outer = document.createElement('str-post') as StrPost;
+    outer.mode = 'compose';
+    outer.postType = 'standards-type';
+    outer.values = { text: 'here' };
+    document.body.append(outer);
+    const render = () => outer.shadowRoot?.querySelector('str-render') as StrRender | null;
+    await vi.waitFor(() => expect(render()?.runtime).toBeDefined());
+    const inner = () => render()?.shadowRoot?.querySelector('str-post') as StrPost | null;
+    await vi.waitFor(() => expect(inner()).toBeTruthy());
+    const listed = () => inner()?.shadowRoot?.querySelectorAll('.str-warning li').length;
+    expect(listed()).toBe(0);
+    outer.standards = true;
+    await vi.waitFor(() => expect(listed()).toBe(1));
+    render()?.runtime?.set('/post/text', '');
+    await vi.waitFor(() => expect(listed()).toBe(0));
+    outer.remove();
+    unregister();
+  });
+
+  it('with `standards`, lists what the values would publish that the NIPs don’t define, above Publish', async () => {
+    const form = document.createElement('str-post') as StrPost;
+    form.mode = 'compose';
+    form.standards = true;
     // A field placed inside (an empty one composes a note)
     form.append(document.createElement('span'));
     document.body.append(form);

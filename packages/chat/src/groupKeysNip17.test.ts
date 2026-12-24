@@ -2,7 +2,7 @@ import { currentSecret } from '@stufftr/local/private';
 import type { SignedEvent } from '@stufftr/signer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChat } from './chat';
-import { groupKeys } from './groupKeys';
+import { groupKeys, movedFrom } from './groupKeys';
 import { memoryRelays, testAccount } from './testing';
 import { nip17Transport } from './transports/nip17';
 
@@ -73,6 +73,11 @@ describe('group spaces of NIP-17 groups (#720)', () => {
     expect(theirs.spaceId()).toBe(group.id);
     const current = currentSecret(theirs.ring());
     expect(current.success && current.data.secret).toBe(next.secret);
+    // Sebastian was in the old group too and sees the move; naming the group proves nothing
+    await arrived(s, group.id);
+    expect(movedFrom(s, group.id, theirs.ring())).toBe(true);
+    expect(movedFrom(s, group.id, [{ ...next, secret: 'f'.repeat(64) }])).toBe(false);
+    expect(movedFrom(s, 'nip17:unknown', theirs.ring())).toBe(false);
     old.stop();
     theirs.stop();
   });
@@ -91,6 +96,47 @@ describe('group spaces of NIP-17 groups (#720)', () => {
       await s.list();
       expect(mine.ring()).toHaveLength(3);
       expect(theirs.ring()).toHaveLength(3);
+    });
+    const ours = currentSecret(mine.ring());
+    const other = currentSecret(theirs.ring());
+    expect(ours.success && other.success && ours.data.id === other.data.id).toBe(true);
+    mine.stop();
+    theirs.stop();
+  });
+
+  // One-to-one works like a group without admins (#691)
+  it('in a one-to-one chat, either of the two makes the first key', async () => {
+    const [a, s] = await Promise.all([start(alena), start(sebastian)]);
+    const dm = data(await a.create('nip17', { members: [sebastian.pubkey] }));
+    expect(dm.members).toHaveLength(2);
+    // Sebastian, who didn't start the chat, makes it once he has it
+    data(await a.send(dm.id, { content: 'Hi' }));
+    await arrived(s, dm.id);
+    const theirs = groupKeys(s, dm.id);
+    expect(theirs.canRotate()).toBe(true);
+    const made = data(await theirs.rotate());
+    const mine = groupKeys(a, dm.id);
+    await vi.waitFor(async () => {
+      await a.list();
+      expect(mine.ring().map((k) => k.secret)).toEqual([made.secret]);
+    });
+    mine.stop();
+    theirs.stop();
+  });
+
+  it('in a one-to-one chat, both making the first key at once end with the same one', async () => {
+    const [a, s] = await Promise.all([start(alena), start(sebastian)]);
+    const dm = data(await a.create('nip17', { members: [sebastian.pubkey] }));
+    data(await a.send(dm.id, { content: 'Hi' }));
+    await arrived(s, dm.id);
+    const mine = groupKeys(a, dm.id);
+    const theirs = groupKeys(s, dm.id);
+    await Promise.all([mine.rotate(), theirs.rotate()]);
+    await vi.waitFor(async () => {
+      await a.list();
+      await s.list();
+      expect(mine.ring()).toHaveLength(2);
+      expect(theirs.ring()).toHaveLength(2);
     });
     const ours = currentSecret(mine.ring());
     const other = currentSecret(theirs.ring());

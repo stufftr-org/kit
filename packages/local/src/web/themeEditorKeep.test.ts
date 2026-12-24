@@ -185,6 +185,25 @@ describe('<str-theme-editor keep>', () => {
     expect(writes.at(-1)).toEqual(['theme', { roundness: 0.4 }]);
   });
 
+  it('asks nothing when it leaves before the theme was placed (#705 review)', async () => {
+    const { keeper, writes } = testKeeper();
+    stops.push(registerKeeper('test', keeper));
+    const asked = vi.fn(async () => 'target' as const);
+    stops.push(setKeepPrompt(asked));
+    vi.useFakeTimers();
+    const { el } = await editor((el) => {
+      el.keep = 'test';
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    el.theme = { roundness: 0.4 };
+    // Changed, then gone before the write was due: written quietly, on this device
+    el._keepSoon();
+    el.remove();
+    await vi.advanceTimersByTimeAsync(THEME_KEEP_DELAY_MS);
+    expect(asked).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
+  });
+
   it('waits for its keeper to be registered', async () => {
     const { el } = await editor((el) => {
       el.keep = 'later';

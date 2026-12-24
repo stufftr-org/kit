@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest';
 import './fieldFrame';
 import type { StrFieldFrame } from './fieldFrame';
 import './postElement';
-import type { StrPostForm } from './postElement';
+import type { StrPost } from './postElement';
 // Loaded up front: StrPost loads it lazily, which could finish after the test ended
 import './renderElement';
 
 describe('empty fields in view mode, at the field frames (hideEmpty, Q13 on #698)', () => {
   it('hides the frame of an empty field, and shows it once the post sets hideEmpty false', async () => {
-    const post = document.createElement('str-post-form') as StrPostForm;
+    const post = document.createElement('str-post') as StrPost;
     post.mode = 'view';
     const frame = document.createElement('str-field-frame') as StrFieldFrame;
     frame.mode = 'view';
@@ -37,7 +37,7 @@ describe('empty fields in view mode, at the field frames (hideEmpty, Q13 on #698
     // In every mode (Q22 on #698): its input isn't drawn either
     expect(hidesField('compose', 'geo', [['geo']])).toBe(true);
     expect(hidesField('edit', 'geo', [['other']])).toBe(false);
-    const post = document.createElement('str-post-form') as StrPostForm;
+    const post = document.createElement('str-post') as StrPost;
     post.mode = 'view';
     post.hideFields = ['geo'];
     const frame = document.createElement('str-field-frame') as StrFieldFrame;
@@ -55,7 +55,7 @@ describe('empty fields in view mode, at the field frames (hideEmpty, Q13 on #698
   });
 
   it('shows a field a post around it fixes (readonlyFields) as its value, not an input (Q19)', async () => {
-    const post = document.createElement('str-post-form') as StrPostForm;
+    const post = document.createElement('str-post') as StrPost;
     post.mode = 'compose';
     post.readonlyFields = ['title'];
     const frame = document.createElement('str-field-frame') as StrFieldFrame;

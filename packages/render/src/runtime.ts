@@ -44,6 +44,8 @@ export interface Confirmation {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'default' | 'danger';
+  /** Shown as it is below the message, e.g. the events an action would sign */
+  detail?: string;
 }
 
 /** The host's context, read-only for specs at `/host` */
@@ -55,10 +57,11 @@ export interface HostState {
   screen?: { width: number; height: number };
   /**
    * The post being viewed: entity pages filter their lists by it. `links`: its addresses (every
-   * version), ids and `i` values, what posts linking it link (`hostEventOf` of `@stufftr/posts`).
-   * `value`: a page that isn't published yet, as a field linking it takes it (a venue)
+   * version), ids and `i` values, what posts linking it link (`hostEventOf` of `@stufftr/posts`);
+   * `private`: it is in a private space, so it is the reader's own (`privateState`); `value`: a
+   * page that isn't published yet, as a field linking it takes it (a venue)
    */
-  event?: { address?: string; id?: string; links?: string[]; value?: unknown };
+  event?: { address?: string; id?: string; links?: string[]; private?: boolean; value?: unknown };
   /**
    * The group space the page runs in: what it keeps in `community` goes there (`persist`,
    * #713). Without one, such values fall back to the user's private space or this device
@@ -91,6 +94,13 @@ export interface RuntimeOptions {
   checks?: Record<string, ValidationFunction>;
   /** Asks the user to confirm an action; resolves to whether they did. Default: confirmed */
   confirm?: (confirmation: Confirmation) => Promise<boolean>;
+  /**
+   * Asked before a handler's action runs (not a built-in one), after the spec's own `confirm`:
+   * `own` when the app's own control started it (a `StrPost`'s Publish, a call of the app's), so
+   * the app can ask the user itself when a control the spec drew did (review on #705). Resolves
+   * to whether it runs; a rejection is the action's error
+   */
+  guard?: (action: string, own: boolean) => Promise<boolean>;
   /** The time now in ms, for the loop guard (default `Date.now`) */
   now?: () => number;
 }
@@ -118,9 +128,15 @@ export interface RenderRuntime {
   /**
    * Runs an element's action binding (its params resolved in `scope`), for its element's event
    * `trigger`. An action other than the built-in ones is refused unless `trigger` is a gesture
-   * (`GESTURES`); a direct call without `trigger` is the app's own and isn't checked
+   * (`GESTURES`); a direct call without `trigger` is the app's own and isn't checked. `own`: the
+   * element is the app's own control for it (a `StrPost`'s Publish), told to `options.guard`
    */
-  execute: (binding: ActionBinding, scope?: RepeatScope, trigger?: string) => Promise<void>;
+  execute: (
+    binding: ActionBinding,
+    scope?: RepeatScope,
+    trigger?: string,
+    own?: boolean
+  ) => Promise<void>;
   /** Registers a field's checks under its state path (for `validateForm` and `validateAll`) */
   registerField: (path: string, config: ValidationConfig) => () => void;
   /** Checks the field at `path` now */
@@ -151,9 +167,16 @@ export function resolvePushed(value: unknown, get: (path: string) => unknown): u
   return Object.fromEntries(keys.map((key) => [key, resolvePushed(record[key], get)]));
 }
 
-/** Whether a JSON Pointer is the host's context or inside it */
-export const isHostPath = (path: string): boolean =>
-  path === HOST_PATH || path.startsWith(`${HOST_PATH}/`) || path === '' || path === '/';
+/**
+ * Whether a JSON Pointer is the host's context, inside it, or the whole state.
+ * Read the way json-render parses paths: the leading slash is optional (`host/space` is `/host/space`)
+ * and `~1`, `~0` are unescaped in each segment.
+ */
+export const isHostPath = (path: string): boolean => {
+  if (path === '' || path === '/') return true;
+  const first = (path.startsWith('/') ? path.slice(1) : path).split('/')[0] ?? '';
+  return first.replace(/~1/g, '/').replace(/~0/g, '~') === HOST_PATH.slice(1);
+};
 
 const withoutHost = (state: StateModel = {}): StateModel =>
   Object.fromEntries(Object.entries(state).filter(([key]) => key !== 'host'));
@@ -277,7 +300,8 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
   const perform = async (
     binding: ActionBinding,
     gesture: boolean,
-    budget: Budget
+    budget: Budget,
+    own: boolean
   ): Promise<void> => {
     const resolved = resolveAction(binding, store.getSnapshot());
     if (builtIn(resolved.action, resolved.params)) return;
@@ -287,6 +311,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
     const handler = options.handlers?.[resolved.action];
     if (!handler) throw refused(`No handler for the action "${resolved.action}"`);
     if (resolved.confirm && options.confirm && !(await options.confirm(resolved.confirm))) return;
+    if (options.guard && !(await options.guard(resolved.action, own))) return;
     await executeAction({
       action: { ...resolved, stepBudget: budget },
       handler,
@@ -294,7 +319,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
       setState: (path, value) => {
         set(path, value);
       },
-      executeAction: (next) => perform(next, gesture, budget),
+      executeAction: (next) => perform(next, gesture, budget, own),
     });
   };
 
@@ -304,7 +329,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
     set,
     setHost: (host) => write(HOST_PATH, host),
     context,
-    execute: async (binding, scope, trigger) => {
+    execute: async (binding, scope, trigger, own = trigger === undefined) => {
       const budget: Budget = { remaining: MAX_STEPS, limit: MAX_STEPS, reported: false };
       const ctx = context(scope);
       const params = binding.params
@@ -316,7 +341,7 @@ export function createRuntime(spec: Spec | undefined, options: RuntimeOptions = 
           )
         : undefined;
       const gesture = trigger === undefined || GESTURES.includes(trigger);
-      await perform(params ? { ...binding, params } : binding, gesture, budget);
+      await perform(params ? { ...binding, params } : binding, gesture, budget, own);
     },
     registerField: (path, given) => {
       // A spec's regular expressions are checked before they run (Q24 on #698)

@@ -19,6 +19,8 @@ export interface WikiEntityMessages {
   createDialogTitle: (typeName?: string) => string;
   /** The create dialog's button: the page isn't published yet, but with the post */
   addWithPost: string;
+  /** The entity type has no body to draw a form from (a flat manifest) */
+  noBody: (typeName?: string) => string;
   versions: (count: number) => string;
   preview: string;
   previewLabel: (dTag: string) => string;
@@ -59,6 +61,8 @@ export const DEFAULT_WIKI_ENTITY_MESSAGES: WikiEntityMessages = {
   distinctSlug: 'with a distinct slug',
   createDialogTitle: (typeName) => `Create ${typeName ?? 'entity'}`,
   addWithPost: 'Add: published with the post',
+  noBody: (typeName) =>
+    `${typeName ?? 'This entity type'} has no form to fill in here: its manifest has fields but no body`,
   versions: (count) => `${count} version${count === 1 ? '' : 's'}`,
   preview: 'Preview',
   previewLabel: (dTag) => `Preview ${dTag}`,

@@ -1,6 +1,6 @@
 /**
  * The events and publishing types of a `StrPost` (#695, #698), apart from publishing itself so
- * `<str-post-form>` names them without loading the renderer, the outbox or consent
+ * `<str-post>` names them without loading the renderer, the outbox or consent
  */
 
 import type { PublishOutcome, PublishRequest } from '@stufftr/posts';

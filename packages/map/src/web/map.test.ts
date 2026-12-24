@@ -48,6 +48,12 @@ describe('<str-map>', () => {
     expect(events[1]).toEqual({ type: 'select', detail: { item: null, links: [] } });
   });
 
+  it('doesn’t tell the page the ids only a private post knows (review on #727)', async () => {
+    const { map, events } = await show('browse');
+    map.state.select({ ...bar, privateIds: ['gplace:X'] });
+    expect(events).toMatchObject([{ type: 'select', detail: { links: ['osm:node:1'] } }]);
+  });
+
   it('lists its sources behind one button, to switch each on and off', async () => {
     const { map } = await show('browse');
     const root = map.shadowRoot;

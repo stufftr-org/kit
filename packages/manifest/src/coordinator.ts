@@ -17,7 +17,7 @@ import { withAlt } from './alt';
 import type { CellCodec } from './groupCell';
 import { groupRows, isGroupField } from './groupFields';
 import { groupTagFields, withTagExtra } from './groupTags';
-import { validateManifest } from './manifest';
+import { fieldLabel, validateManifest } from './manifest';
 import {
   getActiveKinds,
   getFieldsByKind,
@@ -31,7 +31,7 @@ import { setValueAtPath } from './objectPath';
 import { plainTextContent, structuredContentValue } from './postRoles';
 import { postTypeRefTags } from './postTypeRef';
 import { refAddresses } from './refValues';
-import { DEFAULT_SCHEMA_MESSAGES } from './schemaMessages';
+import { DEFAULT_SCHEMA_MESSAGES, requiredFieldText } from './schemaMessages';
 import type { EventBundle, FormData, NostrPostManifest, PostField, ValidationError } from './types';
 import { baseType, validateFieldValue } from './valueSchema';
 import { groupRequiredErrors, hiddenByRule, publishedFormData } from './visibility';
@@ -114,7 +114,7 @@ export const validateFormData = (
     if (field.required && hasActiveMapping && hasNoValue(field, formData[field.id])) {
       errors.push({
         field: field.id,
-        message: `Required field "${field.id}" is missing`,
+        message: requiredFieldText(fieldLabel(field)),
         code: 'MISSING_REQUIRED_FIELD',
       });
     }

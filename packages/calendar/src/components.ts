@@ -6,7 +6,7 @@
 import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
 import { listElementFilters } from '@stufftr/manifest/listFilters';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
-import { listSourceInput, texts } from '@stufftr/plugins/contractSchemas';
+import { listSourceInput, manifestRelays, texts } from '@stufftr/plugins/contractSchemas';
 import { CALENDAR_EVENT_ENVELOPE } from './calendarManifest';
 
 // Calendar events (31922, 31923) without a post type of their own are drawn with it (#698)
@@ -26,6 +26,7 @@ registerComponent({
     eventZones: { type: 'boolean' },
     ...listSourceInput,
     calendar: { type: 'string', description: "One calendar's events: 31924:<pubkey>:<d-tag>" },
+    manifestRelays,
   }),
   output: {
     type: 'object',
@@ -49,6 +50,7 @@ registerComponent({
       address: { type: 'string', description: '31922:… or 31923:<pubkey>:<d-tag>' },
       thread: { type: 'boolean', description: 'With its comments' },
       relays: texts,
+      manifestRelays,
     },
     { required: ['address'] }
   ),

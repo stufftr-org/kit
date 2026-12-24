@@ -57,8 +57,9 @@ const spec = {
   },
 } as unknown as Spec;
 
-const address = '31923:abc:gig';
-const venue = '30818:abc:garage-venue';
+const pk = 'a'.repeat(64);
+const address = `31923:${pk}:gig`;
+const venue = `30818:${pk}:garage-venue`;
 
 async function settle(...elements: Array<{ updateComplete: Promise<unknown> }>): Promise<void> {
   for (let i = 0; i < 3; i++) {
@@ -87,7 +88,7 @@ describe('composeLinked in <str-compose-linked>', () => {
     const dialog = frame.shadowRoot?.querySelector('str-dialog');
     expect(dialog?.hasAttribute('open')).toBe(true);
     expect(dialog?.getAttribute('heading')).toBe('Add: Photo');
-    const composer = frame.shadowRoot?.querySelector('str-post-form') as
+    const composer = frame.shadowRoot?.querySelector('str-post') as
       | (HTMLElement & { postType?: string; values?: Record<string, unknown> })
       | null;
     expect(composer?.postType).toBe('linked-media-v1');
@@ -97,7 +98,7 @@ describe('composeLinked in <str-compose-linked>', () => {
     expect((composer as { extraTags?: string } | null)?.extraTags).toBe(`a:${venue}`);
     also?.click();
     await settle(frame);
-    const after = frame.shadowRoot?.querySelector('str-post-form') as { extraTags?: string };
+    const after = frame.shadowRoot?.querySelector('str-post') as { extraTags?: string };
     expect(after.extraTags).toBeUndefined();
     frame.remove();
   });

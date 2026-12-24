@@ -10,6 +10,7 @@ import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import {
   flag,
   listSourceInput,
+  manifestRelays,
   schemaObject as object,
   text,
   texts,
@@ -194,7 +195,7 @@ const theme = {
     parts: {
       type: 'object',
       description:
-        'CSS of parts by element (`*`: every one): {"str-post-form": {"media": {"filter": "grayscale(1)"}}}',
+        'CSS of parts by element (`*`: every one): {"str-post": {"media": {"filter": "grayscale(1)"}}}',
       additionalProperties: {
         type: 'object',
         additionalProperties: { type: 'object', additionalProperties: text },
@@ -273,6 +274,7 @@ registerComponent({
     ...listInput,
     commentsEnabled: flag,
     reactionsEnabled: flag,
+    manifestRelays,
     itemHide: {
       ...texts,
       description: "Field ids its posts don't draw, e.g. what the page around it already shows",
@@ -289,6 +291,7 @@ registerComponent({
   load: () => import('./gallery'),
   input: strictInput({
     ...listInput,
+    manifestRelays,
     self: {
       type: 'string',
       description:

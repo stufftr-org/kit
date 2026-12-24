@@ -44,6 +44,8 @@ export class StrWikiSlug extends StrElement {
   @state() _qualifier = '';
   /** The user chose the detail: no longer picked for them */
   _chosen = false;
+  /** The name the qualifier was found for */
+  _named?: string;
   _render?: DrawingRender;
   _timer?: ReturnType<typeof setTimeout>;
   _checks = 0;
@@ -114,6 +116,12 @@ export class StrWikiSlug extends StrElement {
     if (!force && key === this._checked) return;
     this._checked = key;
     clearTimeout(this._timer);
+    // A qualifier found for another name goes with it; one the user chose stays (#705 review)
+    const type = this._render?.post;
+    const nameId = type ? nameFieldId(type) : undefined;
+    const name = nameId ? String(this._values[nameId] ?? '').trim() : '';
+    if (!this._chosen && name !== this._named) this._qualifier = '';
+    this._named = name;
     // The values changed: the post's d-tag and title follow now, not after the check (#705 review)
     this._setPostDTag();
     const check = ++this._checks;
@@ -130,7 +138,10 @@ export class StrWikiSlug extends StrElement {
         qualifier: chosen ? this._qualifier.trim() : '',
         candidates: chosen ? [] : this._suggestions(),
         relays: this.relays ?? DEFAULT_WIKI_RELAYS,
-      }).catch(() => ({ status: 'unknown' as const, qualifier: this._qualifier }));
+      }).catch(() => ({
+        status: 'unknown' as const,
+        qualifier: chosen ? this._qualifier : '',
+      }));
       if (check !== this._checks) return;
       this._qualifier = result.qualifier;
       this._status = result.status;

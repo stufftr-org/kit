@@ -59,7 +59,7 @@ Else a plain invoice, with the message as a LUD-12 comment.
 | `profileLightning(profile)` | A profile's Lightning: `lud16`, else `lud06` |
 | `lightningAddressUrl(address)`, `payUrl(target)` | The LNURL-pay URL (`https://<domain>/.well-known/lnurlp/<user>`) |
 | `payUri(url)` | `lightning:LNURL1…` of a pay URL: a QR any wallet pays without an amount set here |
-| `fetchPayParams(url, fetchJson?)`, `parsePayParams(json)` | The service's parameters (`PayParams`: callback, range in msat, `commentAllowed`, `allowsNostr`, `nostrPubkey`); errors for `status: ERROR` and bad answers |
+| `fetchPayParams(url, fetchJson?)`, `parsePayParams(json)` | Only a public `https` address (or an `http` `.onion`, LUD-06) is fetched, and the callback must be one too (`isPublicHttpsUrl` of core); an `nprofile` target keeps only its public relays. The service's parameters (`PayParams`: callback, range in msat, `commentAllowed`, `allowsNostr`, `nostrPubkey`); errors for `status: ERROR` and bad answers |
 | `requestInvoice(params, amountMsat, { comment?, zapRequest?, lnurl?, fetchJson? })`, `invoiceUrl(…)`, `amountAllowed(…)` | An invoice (`{ pr, verify? }`); the amount checked against the range first |
 | `checkSettled(verify, fetchJson?)` | Whether a LUD-21 verify link says the invoice was paid |
 | `resolvePayee(text, owner, deps)`, `canZap(payee)` | A payee ready to pay (`Payee`: target, URL, parameters, pubkey, Lightning address) and whether it can be zapped |

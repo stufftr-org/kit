@@ -6,7 +6,8 @@ import { newPreset } from '@stufftr/posts';
 import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
 import { setComposerDefaults } from '../composerDefaults';
-import type { StrPostForm } from './postElement';
+import type { StrPost } from './postElement';
+import { lastingPostType } from './postManifest';
 import * as presets from './postPresets';
 
 describe('post presets on StrPost (Q19 on #698)', () => {
@@ -75,7 +76,7 @@ describe('post presets on StrPost (Q19 on #698)', () => {
 
   it('set up a StrPost: its post type, options and values; back as it was without one', async () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
-    const post = document.createElement('str-post-form') as StrPostForm;
+    const post = document.createElement('str-post') as StrPost;
     post.mode = 'compose';
     const preset = newPreset('Reviews', {
       manifest: { id: 'venue-review-page' },
@@ -95,11 +96,50 @@ describe('post presets on StrPost (Q19 on #698)', () => {
   });
 
   it('keep what was shared out of the fields the preset fixes', async () => {
-    const post = document.createElement('str-post-form') as StrPostForm;
+    const post = document.createElement('str-post') as StrPost;
     const preset = newPreset('Fixed', {
       composer: { readonlyFields: ['content'], prefill: { content: 'Photo:' } },
     });
     await presets.applyPreset(post, preset, { text: 'Sunset' });
     expect(post.values).toEqual({ content: 'Photo:' });
+  });
+
+  it('clears the values with the preset: an edited event shows (review 6471440531)', async () => {
+    const post = document.createElement('str-post') as StrPost;
+    await presets.applyPreset(post, newPreset('Prefilled', { composer: { prefill: { x: 1 } } }));
+    await presets.applyPreset(post, undefined);
+    expect(post.values).toBeUndefined();
+  });
+
+  it('lets the preset applied last win over one still loading', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const post = document.createElement('str-post') as StrPost;
+    const slow = presets.applyPreset(
+      post,
+      newPreset('Slow', { manifest: { address: `30078:${'a'.repeat(64)}:stufftr:slow` } })
+    );
+    await presets.applyPreset(
+      post,
+      newPreset('Local', {
+        manifest: { id: 'venue-review-page' },
+        composer: { prefill: { rating: 2 } },
+      })
+    );
+    await slow;
+    expect(post.postType).toBe('venue-review-page');
+    expect(post.values).toEqual({ rating: 2 });
+    unregister();
+  });
+
+  it('never keeps a preset’s own JSON key in a draft: it is gone after a reload', async () => {
+    const post = document.createElement('str-post') as StrPost;
+    await presets.applyPreset(
+      post,
+      newPreset('Inline', {
+        manifest: { json: { id: 'inline', version: '1.0.0', fields: [], body: [] } },
+      })
+    );
+    expect(post.postType?.startsWith('stufftr-preset-')).toBe(true);
+    expect(lastingPostType(post)).toBeUndefined();
   });
 });

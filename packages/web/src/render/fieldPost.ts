@@ -28,7 +28,7 @@ export interface FrameOfPost extends HTMLElement {
   _changed(value: unknown): void;
 }
 
-/** What a post element (`<str-post-form>`, `<str-post-fields>`) offers the fields in it */
+/** What a post element (`<str-post>`, `<str-post-fields>`) offers the fields in it */
 interface PostHost extends Element {
   /** Its post type, when it holds one (`<str-post-fields>`) */
   postManifest?: NostrPostManifest;
@@ -36,6 +36,7 @@ interface PostHost extends Element {
   format?: string;
   /** The author, for inputs that use the user's data */
   pubkey?: string;
+  uploadLater?: boolean;
 }
 
 /** The post a field is in */
@@ -49,6 +50,8 @@ export interface FieldPost {
   /** The kinds the chosen format writes */
   activeKinds: number[];
   pubkey?: string;
+  /** A post around offers "On Wi-Fi only" (`uploadLater`, #721) */
+  uploadLater: boolean;
 }
 
 /** The field frames drawn in `post` (its own, not those of a post or a group's row inside it) */
@@ -78,6 +81,7 @@ export function fieldPostOf(frame: Element): FieldPost | undefined {
     set: (id, value) => frames.find((f) => f.field?.id === id)?._changed(value),
     activeKinds: getActiveKinds(post, host.format ? { selectedFormatId: host.format } : {}),
     ...(host.pubkey ? { pubkey: host.pubkey } : {}),
+    uploadLater: postsAround<PostHost>(frame, FIELD_HOSTS).some((p) => p.uploadLater),
   };
 }
 
@@ -98,6 +102,8 @@ export interface BoundFieldAction {
   runLabel?: string;
   dropLabel?: string;
   dropFiles?: (files: File[]) => void | Promise<void>;
+  /** The "On Wi-Fi only" switch: only where the post offers it */
+  uploadLater?: { label: string; hint?: string };
 }
 
 /** The toolbar buttons of an attached field (its plugin's `field-toolbar` actions) */
@@ -119,6 +125,7 @@ export function toolbarActions(at: FieldPost, field: PostField): BoundFieldActio
         formData: at.values(),
         getFormData: at.values,
         onUpdateField: at.set,
+        uploadLater: at.uploadLater,
       });
       const { onDropFiles } = action;
       return {
@@ -128,6 +135,7 @@ export function toolbarActions(at: FieldPost, field: PostField): BoundFieldActio
         setting: action.setting,
         runLabel: action.runLabel,
         dropLabel: action.dropLabel,
+        uploadLater: at.uploadLater ? action.uploadLater : undefined,
         dropFiles: onDropFiles ? (files: File[]) => onDropFiles(files, context()) : undefined,
         run: () => action.onClick(context()),
       };
@@ -167,6 +175,7 @@ export function textEventHandler(
         getFormData: at.values,
         onUpdateField: at.set,
         attachedField: attached,
+        uploadLater: at.uploadLater,
       });
     }
   };

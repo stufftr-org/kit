@@ -11,6 +11,8 @@ import { type DrawingRender, postsAround as postsAroundOf } from '@stufftr/web/p
 export interface PostAround extends HTMLElement {
   mode?: string;
   event?: unknown;
+  /** Values an app gave: they win over the event's, so a version picked replaces them */
+  values?: Record<string, unknown>;
   dTag?: string;
   /** The events' title instead of the title template's */
   eventTitle?: string;

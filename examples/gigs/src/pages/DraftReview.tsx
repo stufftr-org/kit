@@ -1,6 +1,6 @@
 import { isDryRun } from '@stufftr/signer';
 import { addFilesToComposer } from '@stufftr/web';
-import type { StrPostForm } from '@stufftr/web/post';
+import type { StrPost } from '@stufftr/web/post';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type GigDraft, unlinkedNames } from '../lib/ai';
 import { addressOf, type Duplicate, findDuplicates, previewEvent } from '../lib/draft';
@@ -113,7 +113,7 @@ function Preview({ draft }: { draft: GigDraft }) {
     <>
       <p className="str-hint">How it will look:</p>
       {preview.event ? (
-        <str-post-form
+        <str-post
           mode="view"
           postType={GIG_MANIFEST.id}
           event={preview.event}
@@ -145,7 +145,7 @@ export function DraftReview({
 }) {
   const [published, setPublished] = useState<string>();
   const section = useRef<HTMLElement>(null);
-  const composer = useRef<StrPostForm>(null);
+  const composer = useRef<StrPost>(null);
   // Shown below the steps before it: brought into view (the key remounts it for each draft)
   useEffect(() => {
     section.current?.scrollIntoView({ behavior: 'smooth' });
@@ -181,7 +181,7 @@ export function DraftReview({
         </>
       )}
       <h3>{draft ? '4. Correct and publish' : 'Fill in the gig'}</h3>
-      <str-post-form
+      <str-post
         ref={composer}
         mode="compose"
         postType={GIG_MANIFEST.id}

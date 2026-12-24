@@ -4,26 +4,54 @@
  * (`<str-post-address thread>`: the post drawn this way, then its comments and reactions).
  */
 
-import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { destinationOf } from '@stufftr/local/private';
+import { isEnvelope } from '@stufftr/manifest/envelope';
+import { hostEventOf } from '@stufftr/posts';
 import { withUpdateComments } from '@stufftr/render/pageUpdates';
-import type { PostPage } from '@stufftr/render/postPage';
+import type { PostPage, PostPageInput } from '@stufftr/render/postPage';
+import type { HostState } from '@stufftr/render/runtime';
 import type { SignedEvent } from '@stufftr/signer';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PostMenuMessages } from '../postMenuMessages';
 import './postCard';
 import type { PostCardMessages } from './postCard';
+import { takeEdit, withEdits } from './postEdits';
+import type { PostPublishedDetail } from './postEvents';
 import { postHiddenParts } from './postHidden';
+import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
+import { linkRelaysPart } from './renderRelays';
+
+/**
+ * The page's `/host/event`, marked `private` when the post is in a private space: what its type
+ * computes from it then never goes to relays the type names (review on #705)
+ */
+const privateIf = (
+  event: HostState['event'],
+  shown: SignedEvent | undefined
+): HostState['event'] =>
+  event && shown && destinationOf(shown) !== '' ? { ...event, private: true } : event;
+
+/** A post's versions as `/host/event`, `private` when it is in a private space */
+export const viewedEvent = (versions: readonly SignedEvent[], shown: SignedEvent) =>
+  privateIf(hostEventOf(versions), shown);
 
 /** What the page part reads of `StrPost` */
 export interface PagePost extends HTMLElement {
   _page?: PostPage | null;
   _accepted: ReadonlySet<string>;
+  _showEdited(): void;
+  _loadPage(): Promise<void>;
   _m: PostMessages;
   address?: string;
   event?: SignedEvent;
   relays?: string[];
+  events?: SignedEvent[];
+  shown?: SignedEvent;
+  values?: Record<string, unknown>;
   linkValue?: unknown;
+  postType?: string;
+  manifest?: unknown;
   manifestRelays?: boolean;
   thread: boolean;
   editable: boolean;
@@ -38,18 +66,54 @@ export interface PagePost extends HTMLElement {
   messages: Partial<PostMessages & PostCardMessages>;
 }
 
+/** What the page is loaded from */
+export const pageInput = (post: PagePost): PostPageInput => ({
+  address: post.address,
+  events: post.events ?? (post.event ? [post.event] : undefined),
+  shown: post.shown ?? post.event,
+  values: post.values,
+  postType: post.postType,
+  relays: post.relays,
+});
+
+/** Tells the page around the post whether it could be loaded, and with what it is drawn */
+export const tellLoaded = (post: PagePost, page: PostPage | null): void => {
+  const detail = { found: page !== null, manifest: page?.post, values: page?.view.values };
+  post.dispatchEvent(new CustomEvent('str-post-loaded', { detail }));
+};
+
+/** The host of its `<str-render>`: the post as the page, `private` kept, with its `linkValue` */
+export function pageHost(
+  post: Pick<PagePost, 'linkValue'>,
+  page: Pick<PostPage, 'view' | 'shown'>
+): HostState {
+  const event = privateIf(page.view.event, page.shown);
+  const value = post.linkValue;
+  return { mode: 'view', event: value === undefined ? event : { ...event, value } };
+}
+
 /** The post's page with its comments and reactions: the thread draws the post itself */
 function threadPart(post: PagePost): TemplateResult | typeof nothing {
-  const address = post.address ?? post._page?.view.event.address;
+  // An event that isn't addressable: by its id (#705 review)
+  const shown = post._page?.view.event;
+  const address = post.address ?? shown?.address ?? shown?.id ?? post.event?.id;
   if (!address) return nothing;
   void import('../addressView');
+  // Its `.manifest` as written, else its post type; not this page's own ref of the manifest (#705)
+  const envelope = isEnvelope(post.manifest) ? post.manifest : undefined;
   return html`<str-post-address
     thread
     .address=${address}
     .relays=${post.relays}
-    .manifest=${post._page?.post as NostrPostManifest | undefined}
+    .postType=${envelope ? undefined : lastingPostType(post)}
+    .envelope=${envelope}
     .excludeFields=${post.hideFields}
     ?editable=${post.editable}
+    .showTags=${post.showTags}
+    .showKind=${post.showKind}
+    .trustedEditors=${post.trustedEditors}
+    .manifestRelays=${post.manifestRelays}
+    .menuMessages=${post.menuMessages}
   ></str-post-address>`;
 }
 
@@ -70,10 +134,13 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
   if (post.thread && !hidden.has('comments')) return threadPart(post);
   const loaded = post._page;
   if (loaded === null)
-    return html`<p class="str-message str-error" part="error">${post._m.postNotLoaded}</p>`;
+    return html`<p class="str-message str-error" part="error">${post._m.postNotLoaded}</p>
+      ${linkRelaysPart(post, [post.address, post.postType], () => void post._loadPage())}`;
   if (!loaded) return html`<p class="str-hint">${post._m.loading}</p>`;
+  // With what an edit on its card published, before the app has it (#691 round 8)
+  const interactionEvents = withEdits(post, post.interactionEvents);
   const page = withUpdateComments(loaded, {
-    interactionEvents: post.interactionEvents,
+    interactionEvents,
     trustedEditors: post.trustedEditors,
     accepted: post._accepted,
   });
@@ -82,7 +149,7 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
       .spec=${page.spec}
       .post=${page.post}
       .output=${page.output}
-      .host=${{ mode: 'view', event: { ...page.view.event, value: post.linkValue } }}
+      .host=${pageHost(post, page)}
       .manifestRelays=${post.manifestRelays}
       .state=${{ post: page.view.values }}
     ></str-render>
@@ -95,7 +162,7 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
     .original=${loaded.shown}
     .post=${page.post}
     .linkedEvents=${post.linkedEvents}
-    .interactionEvents=${post.interactionEvents}
+    .interactionEvents=${interactionEvents}
     .trustedEditors=${post.trustedEditors}
     .accepted=${post._accepted}
     .messages=${post.messages}
@@ -104,6 +171,9 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
     .showTags=${post.showTags}
     .showKind=${post.showKind}
     .hiddenParts=${hidden}
+    @str-post-published=${(e: CustomEvent<PostPublishedDetail>) => {
+      takeEdit(post, loaded.shown, e.detail);
+    }}
     @str-post-suggestions=${(e: CustomEvent<{ accepted: ReadonlySet<string> }>) => {
       post._accepted = e.detail.accepted;
     }}

@@ -13,6 +13,8 @@ import type { NostrProfile } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+// The device's setting for relays named in content (its mentions' hints)
+import '@stufftr/local/browser';
 import { noteTextStyles } from './noteTextStyles';
 import { fetchProfiles } from './signer';
 import { DEFAULT_NOSTR_LINK_BASE, renderNoteContent } from './viewContent';

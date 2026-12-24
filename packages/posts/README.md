@@ -1,6 +1,6 @@
 # @stufftr/posts
 
-Publishing and reading stufftr posts without a UI: what `StrPost` (`<str-post-form>`), `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on, for an app that brings its own UI.
+Publishing and reading stufftr posts without a UI: what `StrPost` (`<str-post>`), `<str-post-feed>` (`@stufftr/web`) and the React wrappers build on, for an app that brings its own UI.
 No Lit, no React, no DOM: a test checks every module.
 
 It builds on `@stufftr/manifest` (manifests, update-comment rules), `@stufftr/core` (events, comment rules), `@stufftr/signer` (signing, relays) and `@stufftr/plugins` (the fields' plugins and their publish hooks).
@@ -43,8 +43,10 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 | `buildPostEvents(post, formData, options)`, `checkPostEvents(request, built, pubkey)` | The two steps of `publishPost` that a post signed later (`signQueuedPost`) goes through too: the events its values make (validated and mapped, its template's d-tag unless `options.dTag` is set, its template's title), and whether they may be published (valid, within `request.output`, passing the kind publishers' checks; `{ refused }` or `{ unknown }`) |
 | `templateTitle(post, values)`, `templateDTag(post, values)`, `withTemplateTitle(bundle, values, given?)` (`given`: a title instead of the template's, `PublishRequest.eventTitle`) | The post's `titleTemplate` and `dTagTemplate` filled (Q20 on #698): its events' `title` tag, and the `d` tag as a NIP-54 d-tag; `publishPost` uses them |
 | `postValues(state)` | A post scope's values (`/post`), unset fields (`null`) left out |
-| `valuesFromEvents(post, events)` | The values read back from the events published with them, for view and edit mode (`null` where an event has none) |
-| `standardsWarnings(post, values, format?)` | What the values would publish that the NIPs don't define (`eventStandardsIssues` of `@stufftr/manifest/standardsCheck`): the composer's warnings; none while the values don't pass their checks |
+| `valuesFromEvents(post, events)` | The values read back from the events published with them, for edit mode (`null` where an event has none) |
+| `viewValuesFromEvent(post, event)` | The same for a card: of the event `withoutShownTags` |
+| `withoutShownTags(post, event)` | The event without the tag values its text already shows (a photo or link written in it, a hashtag), so a card doesn't draw them twice; only when the post type shows the `content` as text (a field mapped to it without a JSON `path`) |
+| `standardsWarnings(post, values, format?)` | What the values would publish that the NIPs don't define (`eventStandardsIssues` of `@stufftr/manifest/standardsCheck`): shown by `<str-post standards>` (the post type's writer), never to everyone who writes a post; none while the values don't pass their checks |
 
 ## A composer's form
 
@@ -73,7 +75,7 @@ A post of a manifest's body (`StrPost`, #695), read as the loader gives it (`loa
 | --- | --- |
 | `asksForSomething(query)` | Whether a feed has any filter set |
 | `buildFeedFilters(query)`, `buildFetchFilter`, `buildFetchFilters`, `parseFilterTags`, `FeedQuery` | Relay filters for a feed (authors, kinds, tags, …; `linkFilters`: one filter per kind of link, from `listLinkFilters`) |
-| `hostLinks(events)` | What posts linking events link: `{ addresses, ids, links }` (every version's address, the ids of those without one, `i` values) |
+| `hostLinks(events)` | What posts linking events link: `{ addresses, ids, links }` (every version's address, the ids of those without one, `i` values; a country's `iso3166:` only on an event without a `g` geohash, so posts at a place or in a city aren't linked by their country) |
 | `newestItems(events)` | The newest version of each post: per address, and per d-tag for wiki pages; newest first |
 | `hostEventOf(events)` | An entity page's `/host/event` for lists drawn on it: `{ address, id, links }` of the viewed event's versions (its addresses, ids and `i` values) |
 | `loadPageNames(links, { relays?, onNames? })` | Pages' names by address (or event id), from their titles without the type in brackets; names from the d-tags at once (`onNames`) until the pages arrive (the pages "Add" offers, #698) |
@@ -126,9 +128,9 @@ A switch for it warns before turning it on: a manifest could then replace the pr
 
 ## Post presets
 
-A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideFields` (hidden fields: not drawn, their `prefill` still published), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…
+A post's setup saved under a name, picked e.g. when something is shared into the app: its post type (`manifest`: a published one's `address`, a built-in `id`, or `json` never published: a post type as written, an envelope with its body; a flat manifest has nothing to draw and isn't a valid preset) and `StrPost`'s properties (`composer`, by property name): `prefill` (the values filled in first: hashtags, links, a venue), `readonlyFields` (fixed fields), `hideFields` (hidden fields: not drawn, their `prefill` still published), `hideParts`, `relays`, `extraTags`, `uploadLater`, `drafts`…
 Posts link the post type itself: a preset is never a manifest of its own.
-`@stufftr/web` applies one to a `<str-post-form>` (`applyPreset`) and makes the form of its options from its properties (`postOptionsManifest`, Q19 on #698).
+`@stufftr/web` applies one to a `<str-post>` (`applyPreset`) and makes the form of its options from its properties (`postOptionsManifest`, Q19 on #698).
 Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_PREFIX` + id), so the last write wins per preset when they sync.
 
 | Function | What it does |

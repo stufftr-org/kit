@@ -2,7 +2,7 @@
  * @stufftr/posts - Publishing a post of a manifest's body (`StrPost`, #695): its values in its
  * scope, reading them from its events (view, edit), the standards warnings of what it would
  * publish, and publishing it. No UI and no json-render: a bot, a CLI or `@stufftr/ai` publishes
- * an envelope's post with this alone; `@stufftr/web`'s `<str-post-form>` builds on it.
+ * an envelope's post with this alone; `@stufftr/web`'s `<str-post>` builds on it.
  *
  * Publishing runs what the composer runs: the values checked (schemas, `required`, the rules, the
  * plugins'), mapped with `mapTo` and `attachTo` into events (`validateAndCoordinate`), checked
@@ -11,8 +11,10 @@
  */
 
 import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
+import { isShownInNote, tokenizeNoteContent } from '@stufftr/core/nostr/noteContent';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import { eventFits } from '@stufftr/manifest/manifestActions';
+import { getFieldsByKind } from '@stufftr/manifest/manifestMappings';
 import { type EventStandardsIssue, eventStandardsIssues } from '@stufftr/manifest/standardsCheck';
 import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
 import { checkByKind } from '@stufftr/plugins/kindPublishers';
@@ -39,6 +41,40 @@ export function valuesFromEvents(
 ): Record<string, unknown> {
   const values = Object.assign({}, ...events.map((event) => extractPrefillFromEvent(event, post)));
   return Object.fromEntries(post.fields.map((field) => [field.id, values[field.id] ?? null]));
+}
+
+type ReadEvent = Parameters<typeof extractPrefillFromEvent>[0];
+
+/**
+ * An event as its card shows it: without the tag values its text already shows (a photo or link
+ * written in it, a hashtag), so they aren't drawn twice (#691, round 7). Only when the post type
+ * shows the event's `content` as text (a field mapped to it without a JSON `path`): a JSON
+ * content that happens to hold a URL keeps its tags
+ */
+export function withoutShownTags<E extends ReadEvent>(post: NostrPostManifest, event: E): E {
+  const fields = getFieldsByKind(post, event.kind, [event.kind]);
+  const asText = fields.some((field) =>
+    field.mapTo.some((t) => t.kind === event.kind && t.target === 'content' && !t.path)
+  );
+  if (!asText) return event;
+  const tagNames = new Set(
+    fields.flatMap((field) =>
+      field.mapTo.flatMap((t) => (t.kind === event.kind && t.target === 'tag' ? [t.tagName] : []))
+    )
+  );
+  const tokens = tokenizeNoteContent(event.content, event.tags);
+  const tags = event.tags.filter(
+    ([name, value]) => !(name && value && tagNames.has(name) && isShownInNote(tokens, value))
+  );
+  return tags.length === event.tags.length ? event : { ...event, tags };
+}
+
+/** The values a post's card shows: `valuesFromEvents` of the event `withoutShownTags` */
+export function viewValuesFromEvent(
+  post: NostrPostManifest,
+  event: ReadEvent
+): Record<string, unknown> {
+  return valuesFromEvents(post, [withoutShownTags(post, event)]);
 }
 
 /** What publishing a post needs */
@@ -214,9 +250,7 @@ export async function checkPostEvents(
 
 /** Publishes a post's values: checked, mapped, within its output, signed (see the module's notes) */
 export async function publishPost(request: PublishRequest): Promise<PublishOutcome> {
-  const pubkey = await signedInPubkey(undefined, true);
-  if (!pubkey) return { refused: { errors: {}, message: 'Sign in to publish' } };
-  const coordinate = (formData: Record<string, unknown>) =>
+  const build = (formData: Record<string, unknown>, pubkey: string) =>
     buildPostEvents(request.post, formData, {
       pubkey,
       selectedFormatId: request.format ?? '',
@@ -227,6 +261,12 @@ export async function publishPost(request: PublishRequest): Promise<PublishOutco
       ...(request.extraTags ? { extraTags: request.extraTags } : {}),
       ...(request.advanced ? { advanced: true } : {}),
     });
+  // The fields first: an empty required one is named before a signer is asked (#691, round 7)
+  const values = build(request.values, NOBODY_PUBKEY);
+  if ('validationError' in values) return { refused: refusalOf(values.validationError) };
+  const pubkey = await signedInPubkey(undefined, true);
+  if (!pubkey) return { refused: { errors: {}, message: 'Sign in to publish' } };
+  const coordinate = (formData: Record<string, unknown>) => build(formData, pubkey);
   const checked = await checkPostEvents(request, coordinate(request.values), pubkey);
   if ('refused' in checked) return checked;
   const { unknown } = checked;

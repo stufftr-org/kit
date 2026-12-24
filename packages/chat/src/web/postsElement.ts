@@ -1,7 +1,8 @@
 /**
- * <str-chat-posts>: a group's private posts, from the chat's "⋯" menu. A composer that publishes to
- * the group's space, and its posts. Only for groups whose keys come from the chat (Marmot), with
- * rows the app opens (`startChatHistory({ open })`). Parts: `error`, `button`.
+ * <str-chat-posts>: a chat's private posts, from the chat's "⋯" menu. A composer that publishes to
+ * the members' space, and its posts. For end-to-end encrypted chats with members
+ * (`hasPrivateSpace`: Marmot, NIP-17 groups and one-to-one chats), with rows the app opens
+ * (`startChatHistory({ open })`). Parts: `error`, `button`.
  */
 
 import '@stufftr/web/post';
@@ -20,6 +21,8 @@ import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 const spaces = new Map<string, GroupSpace>();
 
 const POSTS = [{ kinds: [1] }];
+/** What changes the list: posts, and deletion requests (the space leaves deleted posts out, #691) */
+const CHANGES = [...POSTS, { kinds: [5] }];
 /** What the group's composer writes: a kind 1 note */
 const COMPOSED = kindPostType(1).id;
 
@@ -64,7 +67,17 @@ export class StrChatPosts extends StrElement {
 
   @state() _status: 'opening' | 'open' | 'notOpen' = 'opening';
   @state() _posts: readonly SignedEvent[] = [];
+  /** The space's lasting id (`GroupSpace.id`): the same after a group moved (`moveTo`, #691) */
+  @state() _space?: string;
   _unsubscribe?: () => void;
+  /** Counts the openings: one another conversation or leaving the page overtook stops */
+  _opens = 0;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Back on the page
+    if (this.hasUpdated) void this._open();
+  }
 
   override updated(changed: Map<string, unknown>): void {
     if (changed.has('chat') || changed.has('conversation')) void this._open();
@@ -72,43 +85,72 @@ export class StrChatPosts extends StrElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this._opens += 1;
     this._unsubscribe?.();
     this._unsubscribe = undefined;
   }
 
   async _open(): Promise<void> {
     const { chat, conversation } = this;
+    const opening = ++this._opens;
     this._unsubscribe?.();
     this._unsubscribe = undefined;
     if (!chat || !conversation) return;
     this._status = 'opening';
+    this._posts = [];
     const space = await spaceOf(chat, conversation, this.messages.you);
     const started = await space?.start();
+    if (opening !== this._opens) return;
     if (!space || !started?.success) {
       this._status = 'notOpen';
       return;
     }
     const show = async () => {
       const found = await space.store.query(POSTS);
+      if (opening !== this._opens) return;
       this._posts = found.success ? found.data : [];
     };
-    this._unsubscribe = space.store.subscribe(POSTS, () => void show());
+    const follow = () => {
+      this._space = space.id();
+    };
+    const stops = [space.store.subscribe(CHANGES, () => void show()), space.onIdChange(follow)];
+    this._unsubscribe = () => {
+      for (const stop of stops) stop();
+    };
+    follow();
     this._status = 'open';
     await show();
   }
 
+  /** Published: the box starts again, so Publish doesn't post it twice (#691) */
+  _published = (e: Event): void => {
+    const post = e.currentTarget as (Element & { restart?: () => void }) | null;
+    post?.restart?.();
+  };
+
+  /** A chat between two people: its own texts (#691) */
+  get _two(): boolean {
+    return this.chat?.conversation(this.conversation)?.members.length === 2;
+  }
+
   override render() {
-    const { messages: m, _status: status } = this;
-    if (status === 'opening') return html`<p role="status">${m.postsOpening}</p>`;
+    const { messages: m, _status: status, _two: two } = this;
+    if (status === 'opening')
+      return html`<p role="status">${two ? m.postsOpeningTwo : m.postsOpening}</p>`;
     if (status === 'notOpen') {
-      return html`<div class="str-message str-error" part="error" role="alert">${m.postsNotOpen}</div>
+      return html`<div class="str-message str-error" part="error" role="alert">${two ? m.postsNotOpenTwo : m.postsNotOpen}</div>
         <button type="button" class="str-button str-outlined" part="button" @click=${() => void this._open()}>
           ${m.retry}
         </button>`;
     }
-    return html`<p>${m.postsAbout}</p>
-      <str-post-form .mode=${'compose'} .postType=${COMPOSED} .space=${this.conversation}></str-post-form>
-      ${this._posts.length ? this._posts.map((event) => html`<str-post-form .mode=${'view'} .event=${event}></str-post-form>`) : nothing}`;
+    return html`<p>${two ? m.postsAboutTwo : m.postsAbout}</p>
+      <str-post
+        .mode=${'compose'}
+        .postType=${COMPOSED}
+        .space=${this._space}
+        @str-post-published=${this._published}
+      ></str-post>
+      ${this._posts.length ? this._posts.map((event) => html`<str-post .mode=${'view'} .event=${event}></str-post>`) : nothing}`;
   }
 }
 

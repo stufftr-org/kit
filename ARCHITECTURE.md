@@ -51,7 +51,7 @@ Tokens and primitives sit in CSS cascade layers, so a page's own CSS always wins
 }
 
 /* Reach inside a component through its parts */
-str-post-form::part(card) {
+str-post::part(card) {
   box-shadow: none;
 }
 ```

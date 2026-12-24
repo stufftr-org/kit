@@ -73,4 +73,37 @@ describe('<str-venue-input>', () => {
     expect(values[0]?.lat).toBeCloseTo(50.08, 1);
     expect(values[0]?.lon).toBeCloseTo(14.42, 1);
   });
+
+  it('drops an older search’s late answer (review 6472229869)', async () => {
+    const { input, box, type } = await show();
+    const answers: ((results: unknown[]) => void)[] = [];
+    asked.mockImplementation(
+      () => new Promise((resolve) => answers.push((found) => resolve(Response.json(found))))
+    );
+    const enter = () =>
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    const place = (name: string, id: number) => ({
+      place_id: id,
+      osm_id: id,
+      osm_type: 'node',
+      name,
+      display_name: name,
+      lat: '50',
+      lon: '14',
+      class: 'amenity',
+      type: 'pub',
+    });
+    type('Paris bar');
+    enter();
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    type('Prague pub');
+    enter();
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    const names = () => input.shadowRoot?.textContent ?? '';
+    answers[1]?.([place('Prague pub', 2)]);
+    answers[0]?.([place('Paris bar', 1)]);
+    await vi.waitFor(() => expect(names()).toContain('Prague pub'));
+    expect(names()).not.toContain('Paris bar');
+    asked.mockImplementation(async () => Response.json([]));
+  });
 });

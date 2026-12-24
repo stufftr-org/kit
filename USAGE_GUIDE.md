@@ -267,10 +267,10 @@ npm install @stufftr/web
   </head>
   <body>
     <!-- Composer for creating posts (no post type: a kind 1 note) -->
-    <str-post-form mode="compose"></str-post-form>
+    <str-post mode="compose"></str-post>
 
     <!-- View single event -->
-    <str-post-form mode="view" address="30023:<pubkey>:<d-tag>"></str-post-form>
+    <str-post mode="view" address="30023:<pubkey>:<d-tag>"></str-post>
 
     <!-- Feed of events -->
     <str-post-feed kinds="[1]" limit="20"></str-post-feed>
@@ -280,10 +280,10 @@ npm install @stufftr/web
 
 ### Components
 
-#### `<str-post-form>` (`StrPost`)
+#### `<str-post>` (`StrPost`)
 
 Composes, edits and shows posts, from `@stufftr/web/render` (also loaded by `@stufftr/web` and the CDN bundle).
-Every property and part is listed in [its docs](./packages/web/README.md#str-post-form).
+Every property and part is listed in [its docs](./packages/web/README.md#str-post).
 
 **Attributes and properties:**
 
@@ -323,7 +323,7 @@ An app with its own `publisher` that publishes itself runs the actions with `run
 **Example:**
 
 ```html
-<str-post-form id="composer" mode="compose"></str-post-form>
+<str-post id="composer" mode="compose"></str-post>
 
 <script type="module">
   import '@stufftr/web';
@@ -406,7 +406,7 @@ viewer.interactionEvents = updateCommentReplies;
 **Example:**
 
 ```html
-<str-post-form id="viewer" mode="view" editable show-tags></str-post-form>
+<str-post id="viewer" mode="view" editable show-tags></str-post>
 
 <script type="module">
   import "https://stufftr-org.github.io/kit/stufftr.js";
@@ -449,7 +449,7 @@ Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](./pack
 - `comments-enabled`, `reactions-enabled` - Comments (kind-1 replies to notes, NIP-22 comments on other kinds) and reactions (NIP-25, with `k` and, on addressable events, `a`)
 - `exclude-fields` - JSON array of field IDs to hide
 - `editable` - Edit button on the author's addressable posts
-- `hide-menu` - Posts without their "⋯" menu (see `<str-post-form>`); `menuMessages` overrides its text
+- `hide-menu` - Posts without their "⋯" menu (see `<str-post>`); `menuMessages` overrides its text
 - `filter-bar` - The reader can remove and change its filters ([removable filters](#removable-filters)); `lockFilters`, `hostLockFilters`, `filterMessages`
 
 <a id="authors-from-lists"></a>
@@ -499,7 +499,7 @@ A page of ways to support a person or project is a post like any other: one addr
 - `StrLinks`: tip pages as their own buttons.
 
 A payment view zaps the event's author.
-Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, and create it with `<str-post-form mode="compose" post-type="support-v1" d-tag="<d-tag>">` (edit it with `mode="edit"` and the `event`).
+Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, and create it with `<str-post mode="compose" post-type="support-v1" d-tag="<d-tag>">` (edit it with `mode="edit"` and the `event`).
 `<str-dialog-button label="♥ Support">` (`@stufftr/ui`) puts it behind a button.
 `examples/support` has the whole page, with a `support-v1` manifest.
 
@@ -514,10 +514,10 @@ Import the components it may place (`@stufftr/web/components`, `@stufftr/calenda
 
 #### Writing a page or post type
 
-A manifest is written as a post of the manifest form: `editManifest(postForm, manifest?)` of `@stufftr/web/manifest-editor` makes a `<str-post-form>` its editor, its keys as fields and its body as the spec field (`@stufftr/plugin-spec/web`: the elements as a tree, each one's props as a form from its contract).
+A manifest is written as a post of the manifest form: `editManifest(postForm, manifest?)` of `@stufftr/web/manifest-editor` makes a `<str-post>` its editor, its keys as fields and its body as the spec field (`@stufftr/plugin-spec/web`: the elements as a tree, each one's props as a form from its contract).
 The post's ⋯ menu switches between the form and the manifest as JSON, and shows the event Publish would send.
 Components changed since the manifest was opened are warned about at the body, with "Migrate" where a migration is registered, and Publish asks first while their elements are unchanged (Q32, Q33 on #698).
-A `<str-post-form mode="edit">` given a manifest's own event opens it by itself.
+A `<str-post mode="edit">` given a manifest's own event opens it by itself.
 Preview a page beside it with `<str-dashboard .manifest>`.
 See the [web README](packages/web/README.md#writing-a-manifest-stufftrwebmanifest-editor).
 
@@ -559,17 +559,17 @@ Make fields read-only and fill them in at the component, via HTML attributes or 
 **Web Components (HTML attributes):**
 
 ```html
-<str-post-form
+<str-post
   mode="compose"
   post-type="review-v1"
   readonly-fields='["author"]'
-></str-post-form>
+></str-post>
 ```
 
 **Web Components (JavaScript properties):**
 
 ```html
-<str-post-form id="composer" mode="compose" post-type="review-v1"></str-post-form>
+<str-post id="composer" mode="compose" post-type="review-v1"></str-post>
 
 <script>
   const composer = document.getElementById("composer");
@@ -693,8 +693,8 @@ The venue plugin (`@stufftr/plugin-venue`) automatically validates and resolves 
 
 ```html
 <!-- Web Component -->
-<str-post-form id="composer" mode="compose" post-type="venue-review-v1">
-</str-post-form>
+<str-post id="composer" mode="compose" post-type="venue-review-v1">
+</str-post>
 
 <script>
   const composer = document.getElementById("composer");
@@ -767,7 +767,7 @@ A page restyles them on three levels; see `packages/ui/README.md` for every toke
 2. **Parts**: `::part()` with the shared part names (`card`, `header`, `button`, `primary`, `input`, `chip`, …):
 
 ```css
-str-post-form::part(card) {
+str-post::part(card) {
   border-left: 4px solid var(--str-color-primary);
 }
 ```
@@ -776,7 +776,7 @@ str-post-form::part(card) {
 
 ```js
 import { registerStyles, unstyled } from '@stufftr/ui';
-registerStyles('str-post-form', '.str-button { text-transform: uppercase; }');
+registerStyles('str-post', '.str-button { text-transform: uppercase; }');
 registerStyles('*', myStyles, { mode: 'replace' }); // every component
 ```
 
@@ -784,7 +784,7 @@ Dark mode is applied when an ancestor has the class `dark` (`followColorScheme` 
 
 ```html
 <div class="dark">
-  <str-post-form mode="compose"></str-post-form>
+  <str-post mode="compose"></str-post>
 </div>
 ```
 
@@ -950,7 +950,7 @@ function UserFeed({ pubkey }: { pubkey: string }) {
 
 #### `<StrPost>` and the components' wrappers
 
-`StrPost` wraps `<str-post-form>` (`@stufftr/web/render`): a post composed, edited or shown with its card, with the element's properties as props (`mode`, `postType`, `event`, `values`, `replyTo`, `format`, `space`, `schedule`, `drafts`, `draftId`, `uploadLater`, `interactionEvents`, `editable`, `hideParts`, `thread`, …) and its events as `onPublished`, `onQueued`, `onStatus`, `onEditRequest`, `onSuggestions` and `onStateChange` (each gets the DOM event).
+`StrPost` wraps `<str-post>` (`@stufftr/web/render`): a post composed, edited or shown with its card, with the element's properties as props (`mode`, `postType`, `event`, `values`, `replyTo`, `format`, `space`, `schedule`, `drafts`, `draftId`, `uploadLater`, `interactionEvents`, `editable`, `hideParts`, `thread`, …) and its events as `onPublished`, `onQueued`, `onStatus`, `onEditRequest`, `onSuggestions` and `onStateChange` (each gets the DOM event). A prop left out on a later render gets the element's own value back: its class's default, as in `<str-render>` (`@stufftr/web/element-props`).
 
 ```tsx
 import { StrPost } from "@stufftr/react";
@@ -959,7 +959,7 @@ import { StrPost } from "@stufftr/react";
 <StrPost mode="view" event={event} interactionEvents={replies} editable />
 ```
 
-Every registered component has its wrapper in the same way: `StrDashboard`, `StrAggregate` (`onChange`), `StrRender` (`onStateChange`), `StrComposeLinked`, `StrSpecEditor` (`onSpecChange`), and the layout and controls `StrSplit` (`onResize`, `onCollapse`), `StrTabs` (`onSelect`), `StrMenu` (`onSelect`), `StrSection`, `StrGrid`, `StrDrawer` (`onToggle`, `onSelect`), `StrButton`, `StrCombo` (`onChange`), `StrDatePicker` (`onChange`) and `StrThemeEditor` (`onThemeChange`, `onKeepError`); `StrKeptData` is `@stufftr/ui`'s `<str-kept-data>` (where the user keeps their data: `items`, `onChange`), `StrKeptSettings` `@stufftr/local/web/keep`'s `<str-kept-settings>` (it with the user's choices).
+Every registered component has its wrapper in the same way: `StrDashboard` (`onStateChange`), `StrAggregate` (`onChange`), `StrRender` (`onStateChange`), `StrComposeLinked`, `StrSpecEditor` (`onSpecChange`), and the layout and controls `StrSplit` (`onResize`, `onCollapse`), `StrTabs` (`onSelect`), `StrMenu` (`onSelect`), `StrSection`, `StrGrid`, `StrDrawer` (`onToggle`, `onSelect`), `StrButton`, `StrCombo` (`onChange`), `StrDatePicker` (`onChange`) and `StrThemeEditor` (`onThemeChange`, `onKeepError`); `StrKeptData` is `@stufftr/ui`'s `<str-kept-data>` (where the user keeps their data: `items`, `onChange`), `StrKeptSettings` `@stufftr/local/web/keep`'s `<str-kept-settings>` (it with the user's choices).
 A wrapper loads its element on first use (by its component id, `loadComponent`), sets its props as the element's properties (objects and arrays too), and keeps `className`, `slot`, `id`, `style` and `children` as React's.
 `strComponent(tagName, componentIdOrLoader, events)` makes one for another element, e.g. a domain's.
 

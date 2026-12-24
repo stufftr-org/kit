@@ -63,6 +63,8 @@ export interface MediaMessages {
   uploadLaterHint: string;
   /** No Blossom server: the photos are uploaded and the post signed when they go */
   uploadLaterSignLater: string;
+  /** "Add media" with "On Wi-Fi only" on: the file waits, its link is in the text already */
+  waitsForWifi: (name: string) => string;
   /** A photo's description (`alt: true`): its label and placeholder */
   altLabel: string;
   altPlaceholder: string;
@@ -112,6 +114,7 @@ export const DEFAULT_MEDIA_MESSAGES: MediaMessages = {
     'Photos wait in the outbox and upload on wifi or when you choose; the post is published after',
   uploadLaterSignLater:
     'Your signer will be asked when the photos upload: the post is signed with their links then',
+  waitsForWifi: (name) => `${name} will upload on Wi-Fi; its link is in the text`,
   fileCount: (count, max) => `${count}/${max} files`,
   altLabel: 'Description of the photo',
   altPlaceholder: 'Describe the photo',

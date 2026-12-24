@@ -138,7 +138,7 @@ const remove = applyTheme({
   elevation: 0, // shadows: 0 flat, 1 as designed, up to 3
   size: 'large', // small, medium, large
   spacing: 1.2, // 0.5 to 2
-  parts: { 'str-post-form': { media: { filter: 'grayscale(1)' } } },
+  parts: { 'str-post': { media: { filter: 'grayscale(1)' } } },
 });
 ```
 
@@ -146,7 +146,7 @@ const remove = applyTheme({
 Taken off, a theme that set light or dark leaves the `dark` class as it found it.
 `applyPageTheme(theme)` puts on the page's theme: the one that stays (`<str-theme-editor apply="page">`); it replaces the page theme put on before.
 Error, warning, success and info colors stay fixed.
-A theme may come from anyone: `parseTheme(value)` keeps only valid values (hex colors, font names, numbers in range, part styles that can't load files, move over the page, or make a part see-through or lay it over another: no `opacity`, `transform`, `rotate`, `mix-blend-mode`, `opacity()` or `transparent` values, or negative margins; and none for the elements that ask the user to agree or confirm, `str-confirm-dialog`, `str-keep-prompt`, `str-tick-list`, #705), and `applyTheme` and `themeCss(theme, selector?)` (the same as CSS text, e.g. for a server) check it themselves.
+A theme may come from anyone: `parseTheme(value)` keeps only valid values (hex colors, font names, numbers in range, part styles that can't load files, move over the page, or make a part see-through or lay it over another: no `opacity`, `transform`, `rotate`, `mix-blend-mode`, `opacity()` or `transparent` values, or negative margins; and none for the elements that ask the user to agree or confirm, `str-confirm-dialog`, `str-keep-prompt`, `str-relays-ask`, `str-tick-list`, #705; the first three have no parts at all, so no rule reaches them through the elements around them either), and `applyTheme` and `themeCss(theme, selector?)` (the same as CSS text, e.g. for a server) check it themselves.
 
 Editing a theme, for an editor in any UI library (`<str-theme-editor>` is one), with pure functions that return checked themes:
 
@@ -216,10 +216,10 @@ Components expose their key elements as parts with the same names everywhere, so
 `container`, `card`, `header`, `title`, `content`, `footer`, `actions`, `button`, `primary` (the main action, next to `button`), `input`, `label`, `hint`, `error`, `chip`, `badge`, `dialog`, `menu`, `avatar`, `media`.
 
 ```css
-str-post-form::part(card) {
+str-post::part(card) {
   border-left: 4px solid var(--str-color-primary);
 }
-str-post-form::part(primary) {
+str-post::part(primary) {
   text-transform: uppercase;
 }
 ```
@@ -235,7 +235,7 @@ It also applies to components already on the page.
 import { clearStyles, registerStyles, unstyled } from '@stufftr/ui';
 
 // Added after the component's own styles
-const remove = registerStyles('str-post-form', '.str-button { letter-spacing: 0.05em; }');
+const remove = registerStyles('str-post', '.str-button { letter-spacing: 0.05em; }');
 
 // Replace everything: start from the component's bare HTML
 registerStyles('*', myDesignSystemCss, { mode: 'replace' });
@@ -326,7 +326,7 @@ html`<str-confirm-dialog open heading="Delete the draft?" message="It can't be u
 - Opens like `<str-dialog>` (`open`, `showModal()`, `close()`).
 - Fires `str-confirm` on the primary action and stays open, so the caller can run the action and close it; fires `str-cancel` when it closes otherwise (Cancel, Close, Escape), its detail `{ button }` true when Cancel closed it.
 - `busy`: the primary action is disabled and says `busy-label`; `done`: only the message shows, without the buttons (e.g. what the action did).
-- Parts: `dialog`, `header`, `content` (the message), `actions`, `button`, `primary`.
+- No parts (review on #705): it asks the user to agree, and a theme from anyone styles parts, also ones the elements around it give on, so it could hide what is asked or which button does what. It follows the theme's tokens (colors, shape, font) like the rest.
 - Messages (`ConfirmDialogMessages`): `confirm` ("OK"), `cancel`, `close`.
 
 ### `<str-prompt-dialog>` (`@stufftr/ui/web/prompt-dialog`)
@@ -614,7 +614,7 @@ prompt.addEventListener('str-keep-answer', (e) => use(e.detail.answer)); // { g:
   A `move` question (`{ kind: 'move', reach, count }`) asks whether values kept on this device meanwhile move (sync became active).
 - Plain data in, an event out: it shows `.question` (`KeepPromptQuestion`; none: nothing) and fires `str-keep-answer` (`{ answer }`: per value by key for a consent, `target` or `device` for a move, or none when closed with Close or Escape, or when it leaves the page while asking), then clears `.question`.
   It asks nothing by itself: `@stufftr/local/web/keep`'s `ensureKeepPrompt()` makes it the page's prompt, one question at a time ([the user's say](../local/README.md#the-users-say-keepconsent)).
-- Built on `<str-confirm-dialog>`; parts as its (`dialog`, `header`, `content`, `actions`, `button`, `primary`).
+- Built on `<str-confirm-dialog>`; no parts, as it has none (review on #705).
 - Messages: `KeepPromptMessages` (`DEFAULT_KEEP_PROMPT_MESSAGES`); `keepQuestionText(question, messages)` words a question for an app's own UI.
 
 ### `<str-kept-data>` (`@stufftr/ui/web/kept-data`)
@@ -723,6 +723,7 @@ html`<str-split start-size="30%" collapsible>
 ```
 
 - **`<str-split>`** (`@stufftr/ui/web/split`): slots `start` and `end` (several elements in one stand below each other); `orientation` (`horizontal`, `vertical`), `start-size`, `end-size`, `start-min`, `end-min`, `start-max`, `end-max` (CSS lengths or percentages), `fixed`, `collapsible`, `collapsed` (`start`, `end`).
+  Unless `fixed`, a touch anywhere within 24px of the bar drags it (WCAG 2.5.8), and the browser never takes that drag for scrolling, also right after a flick.
   Fires `str-resize` (`{ start, end }`, px) and `str-collapse` (`{ collapsed }`).
   The panes stay side by side on a narrow screen (a page or a dashboard's `visible` shows something else there).
   Parts: `container`, `bar`, `start`, `end`.
@@ -735,9 +736,10 @@ html`<str-split start-size="30%" collapsible>
 - **`<str-section>`** (`@stufftr/ui/web/section`, #696 Q35): a part of a page: `label`, `icon` (an icon's name or an emoji), `disabled`, its `id` its anchor; sections nest.
   On a long page (no navigation around it) it shows its label as a heading, one level deeper per section it is in; inside a navigation the navigation shows the label and only its chosen section (`nav`, `active`, set by it).
   `hidden` leaves it out, with its entry in a navigation.
+  Several elements in it stand below each other with the usual gap, in a navigation and on a page.
   Fires `str-section-change` (bubbling) when its label, icon, id or `hidden` changed.
   Parts: `header`, `content`.
-- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): its tabs are its `<str-section>` children (named by their `id`; one without is `section-<n>` by its place; hidden ones have no tab), or `tabs` (`{ id, label, icon?, disabled? }`) with each panel the child with the tab's id as `slot`; `selected` (default the first), `align`.
+- **`<str-tabs>`** (`@stufftr/ui/web/tabs`): its tabs are its `<str-section>` children (named by their `id`; one without is `section-<n>` by its place; hidden ones have no tab), or `tabs` (`{ id, label, icon?, disabled? }`) with each panel the child with the tab's id as `slot`; `selected` (default the first), `align`. Several elements in one panel stand below each other with the usual gap.
   Only the selected section shows.
   Fires `str-select` (`{ selected }`).
   Parts: `header`, `tab`, `content`.
@@ -748,7 +750,8 @@ html`<str-split start-size="30%" collapsible>
   Parts: `nav`, `button`, `content`.
 - **`<str-date-picker>`** (`@stufftr/ui/web/date-picker`): `value`, `min`, `max` as `YYYY-MM-DD` (a day, no time zone), `label`, `hint`, `error`, `required`, `disabled`, `dialog` (the calendar in a dialog).
   Fires `str-change` (`{ value }`, `''` when cleared).
-  Parts: `label`, `input`, `hint`, `error`, `menu`.
+  The calendar opens from a button reached with Tab, named by `messages.choose` or `messages.change` (with a date), or with Alt+↓ in the field; closed with the button, the focus stays on it.
+  Parts: `label`, `input`, `hint`, `error`, `menu`, `calendar-button`.
   Messages: `DatePickerMessages`.
 - **`<str-combo>`** (`@stufftr/ui/web/combo`): `options` (texts or `{ value, label?, group? }`), `value` (a list; with `single` one value, `''` for none), `label`, `placeholder`, `hint`, `error`, `required`, `disabled`, `loading`.
   Fires `str-change` (`{ value }`).
