@@ -32,15 +32,17 @@ export interface AskedPublish {
   /** `options.guard` of a post's runtime (see the module): whether an action runs */
   guard: (action: string, own: boolean) => Promise<boolean>;
   /**
-   * Before publishing, once the files are uploaded: `unchanged` when the values are those agreed
-   * to (always for the post's own Publish), else asks again: `again` (read them again) or `no`
+   * Taken when a publish starts: whether its values are still those agreed to, asked before it
+   * signs, once the files are uploaded. `unchanged` (always for the post's own Publish), else asks
+   * again: `again` (read them again) or `no`. Each publish keeps its own, so another one started
+   * meanwhile doesn't end the check
    */
-  agreed: () => Promise<'unchanged' | 'again' | 'no'>;
+  start: () => () => Promise<'unchanged' | 'again' | 'no'>;
 }
 
 /** Asking about a post's `publish`; `elementKey` names the `StrPost` element it would publish */
 export function askedPublish(render: PublishGuardHost, elementKey?: () => string): AskedPublish {
-  /** What the user agreed to sign; none for the post's own Publish */
+  /** What the user agreed to sign, for the publish about to start; none for the post's own */
   let shown: string | undefined;
   const post = (): HTMLElement | undefined => {
     const element = elementKey ? render._elements.get(elementKey()) : undefined;
@@ -48,21 +50,22 @@ export function askedPublish(render: PublishGuardHost, elementKey?: () => string
   };
   const inputs = () => publishInputs(post());
 
-  /** Asks until the answer is about the values as they are then */
-  const ask = async (): Promise<boolean> => {
+  /** Asks until the answer is about the values as they are then: those, or none for a no */
+  const ask = async (before?: string): Promise<string | undefined> => {
     const m = render._m;
-    do {
-      const again = shown !== undefined;
-      shown = inputs();
+    let last = before;
+    for (;;) {
+      const now = inputs();
       const yes = await render._confirm({
         title: m.publishAskTitle,
-        message: again ? m.publishAskAgain : m.publishAskMessage,
+        message: last === undefined ? m.publishAskMessage : m.publishAskAgain,
         confirmLabel: m.publishAskConfirm,
         detail: preview(post()),
       });
-      if (!yes) return false;
-    } while (inputs() !== shown);
-    return true;
+      if (!yes) return undefined;
+      if (inputs() === now) return now;
+      last = now;
+    }
   };
 
   return {
@@ -73,11 +76,17 @@ export function askedPublish(render: PublishGuardHost, elementKey?: () => string
       // A post being shown: its author's values, not the reader's to sign
       if (render._mode === 'view' && render.host?.event !== undefined)
         throw new Error(render._m.publishInView);
-      return ask();
+      shown = await ask();
+      return shown !== undefined;
     },
-    agreed: async () => {
-      if (shown === undefined || inputs() === shown) return 'unchanged';
-      return (await ask()) ? 'again' : 'no';
+    start: () => {
+      let agreed = shown;
+      shown = undefined;
+      return async () => {
+        if (agreed === undefined || inputs() === agreed) return 'unchanged';
+        agreed = await ask(agreed);
+        return agreed === undefined ? 'no' : 'again';
+      };
     },
   };
 }
