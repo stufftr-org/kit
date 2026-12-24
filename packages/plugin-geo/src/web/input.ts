@@ -9,7 +9,7 @@
  * name of a place picked from the search.
  */
 
-import type { MapMessages, MapView } from '@stufftr/map';
+import { type MapMessages, type MapView, PLACE_ZOOM } from '@stufftr/map';
 import type { MapEventDetails, StrMap } from '@stufftr/map/web';
 import '@stufftr/map/web';
 import type { PostField } from '@stufftr/plugins/types';
@@ -26,6 +26,16 @@ const POINT_ZOOM = 13;
 const FOCUS_ZOOM = 18;
 /** Without a value or focus */
 const START = { lat: 48.8566, lon: 2.3522, zoom: 3 };
+
+/** How close a value is shown: a country's or city's short geohash from further away */
+function zoomOf(geohash: string, exact: boolean): number {
+  if (geohash.length <= 2) return 5;
+  if (geohash.length <= 4) return 11;
+  return exact ? PLACE_ZOOM : POINT_ZOOM;
+}
+
+const samePoint = (a?: GeoCoordinates | null, b?: GeoCoordinates | null): boolean =>
+  a === b || (!!a && !!b && a.lat === b.lat && a.lon === b.lon);
 
 const round = (degrees: number): number => Math.round(degrees * 100000) / 100000;
 
@@ -46,6 +56,17 @@ export class StrGeoInput extends StrElement {
    */
   @property({ attribute: false })
   focusPoint: string | null = null;
+
+  /**
+   * The value's exact point where the one around knows it (a venue picked from a search): the
+   * geohash alone is up to 600 m off. The pin is set there and the map shows its street
+   */
+  @property({
+    attribute: false,
+    hasChanged: (now: GeoCoordinates | null, before?: GeoCoordinates | null) =>
+      !samePoint(now, before),
+  })
+  point: GeoCoordinates | null = null;
 
   /** When true, hides the built-in search bar (useful when wrapped by another component) */
   @property({ type: Boolean })
@@ -79,26 +100,35 @@ export class StrGeoInput extends StrElement {
   _start: MapView = START;
 
   override willUpdate(changed: Map<string, unknown>): void {
-    if (!changed.has('value') && !changed.has('focusPoint')) return;
+    if (!changed.has('value') && !changed.has('focusPoint') && !changed.has('point')) return;
     const had = this.coords;
     // Our own value: its point is known more precisely than the geohash says
     const own = had && encodeGeohash(had.lat, had.lon, this.precision) === this.value;
-    if (changed.has('value') && !own) this.coords = this.value ? decodeGeohash(this.value) : null;
+    const point = changed.has('point') && this.value ? this.point : null;
+    if (point) this.coords = { lat: point.lat, lon: point.lon };
+    else if (changed.has('value') && !own)
+      this.coords = this.value ? decodeGeohash(this.value) : null;
     // Cleared from outside (a post started again, a draft deleted): no search left either
     if (changed.get('value') && !this.value) this._map?.state.clearSearch();
-    const look = this._lookAt(had);
+    const look = this._lookAt(had, !!point);
     if (!look) return;
     if (this._map) this._map.state.goTo(look);
     else this._start = look;
   }
 
   /**
-   * Where to look for the new value: the first one (e.g. an edited event's place) moves the map
-   * there, a later one doesn't; without one, the point to look at
+   * Where to look for the new value: a point set from outside (an edited event's place, a venue
+   * picked from a search) moves the map there, each time; the user's own press doesn't
+   * (`setCoords`). Without a value, the point to look at. A place keeps a closer zoom
    */
-  _lookAt(had: GeoCoordinates | null): MapView | undefined {
+  _lookAt(had: GeoCoordinates | null, exact: boolean): MapView | undefined {
     const { defaultZoom } = this.config;
-    if (this.coords) return had ? undefined : { ...this.coords, zoom: defaultZoom ?? POINT_ZOOM };
+    if (this.coords && this.value) {
+      if (samePoint(had, this.coords)) return undefined;
+      const zoom = zoomOf(this.value, exact);
+      const now = this._map?.state.get().view.zoom ?? 0;
+      return { ...this.coords, zoom: zoom >= POINT_ZOOM ? Math.max(zoom, now) : zoom };
+    }
     if (this.focusPoint) return { ...decodeGeohash(this.focusPoint), zoom: FOCUS_ZOOM };
     return this._map ? undefined : { ...START, zoom: defaultZoom ?? START.zoom };
   }
@@ -106,7 +136,8 @@ export class StrGeoInput extends StrElement {
   /** `label`: the place's name, when picked from the search */
   private setCoords(lat: number, lon: number, label?: string) {
     this.coords = { lat: round(lat), lon: round(lon) };
-    const zoom = Math.max(this._map?.state.get().view.zoom ?? 0, POINT_ZOOM);
+    // A place found by its name: its street
+    const zoom = Math.max(this._map?.state.get().view.zoom ?? 0, label ? PLACE_ZOOM : POINT_ZOOM);
     this._map?.state.goTo({ ...this.coords, zoom });
     this.value = encodeGeohash(this.coords.lat, this.coords.lon, this.precision);
     this.dispatchEvent(

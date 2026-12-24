@@ -37,7 +37,7 @@ import { googleLinkFocus, searchGoogleLink, venueAtPoint } from '../googleSearch
 import { type VenueLevel, venueLevels } from '../levels';
 import { loadVenueFromPage, needsPage, venueFromAddress } from '../venuePage';
 import { renderGooglePlaces, renderShortLinkName } from './googleShortParts';
-import { renderOsmResults, renderVenueCard, VENUE_SEARCH_ID } from './inputParts';
+import { pickedPoint, renderOsmResults, renderVenueCard, VENUE_SEARCH_ID } from './inputParts';
 import { venueInputStyles } from './inputStyles';
 import { DEFAULT_VENUE_INPUT_MESSAGES, type VenueInputMessages } from './venueMessages';
 
@@ -409,7 +409,6 @@ export class StrVenueInput extends StrElement {
     return html`
       <div class="container">
         ${this.renderVenueSearch()}
-        
         ${
           this.isResolving
             ? html`<div class="str-message str-info">🔄 Resolving OSM venue data…</div>`
@@ -433,6 +432,7 @@ export class StrVenueInput extends StrElement {
   private _renderMap() {
     return html`<str-geo-input
       .value=${this.value?.geohash ?? null}
+      .point=${pickedPoint(this.value)}
       .focusPoint=${googleLinkFocus(this._googleLink)}
       .field=${this.field}
       .hideSearch=${true}

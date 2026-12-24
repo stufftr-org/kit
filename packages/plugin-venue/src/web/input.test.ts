@@ -106,4 +106,16 @@ describe('<str-venue-input>', () => {
     expect(names()).not.toContain('Paris bar');
     asked.mockImplementation(async () => Response.json([]));
   });
+
+  it('gives the map the exact point of a picked place, none for one set on the map (#727)', async () => {
+    const { input } = await show();
+    const point = () => input.shadowRoot?.querySelector('str-geo-input')?.point;
+    const venue = { geohash: 'w4rqnz', lat: 13.7234, lon: 100.5712 };
+    input.value = { ...venue, osmType: 'node', osmId: '1', name: 'Blueprint' };
+    await input.updateComplete;
+    expect(point()).toEqual({ lat: 13.7234, lon: 100.5712 });
+    input.value = venue;
+    await input.updateComplete;
+    expect(point()).toBeNull();
+  });
 });
