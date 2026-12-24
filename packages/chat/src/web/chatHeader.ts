@@ -3,11 +3,11 @@
 import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
 import { html, nothing } from 'lit';
+import type { ChatMessages } from '../chatMessages';
 import type { OpenedConversation } from '../openConversation';
 import { conversationName, conversationPicture, nameOf } from '../people';
 import { type ChatSettings, isMuted } from '../settings';
 import type { Conversation, SecurityLevel, TransportId } from '../types';
-import type { ChatMessages } from './chatMessages';
 import { avatar } from './parts';
 
 /** "Marmot (experimental)": the transport's name, and that it's new where it is */

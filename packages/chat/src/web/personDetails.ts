@@ -10,12 +10,12 @@ import '@stufftr/ui/web/copy';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Chat } from '../chat';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { conversationName, nameOf, pictureOf, profileNameOf } from '../people';
 import { isOneToOne } from '../security';
 import { isMuted } from '../settings';
 import type { ConversationSummary } from '../summary';
 import { transportName } from './chatHeader';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 import { avatar } from './parts';
 import { personDetailsStyles } from './personDetailsStyles';
 

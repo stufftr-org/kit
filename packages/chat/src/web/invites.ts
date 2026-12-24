@@ -6,11 +6,11 @@
 
 import { isGuest } from '../browser/chats';
 import type { Chat } from '../chat';
+import type { ChatMessages } from '../chatMessages';
 import type { OpenedConversation } from '../openConversation';
 import type { CommunityPreview, Conversation, Result } from '../types';
 import { withoutConversation } from './chatDialogs';
 import type { NostrChat } from './chatElement';
-import type { ChatMessages } from './chatMessages';
 import './communityPreview';
 import { html } from 'lit';
 

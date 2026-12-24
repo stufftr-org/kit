@@ -13,10 +13,10 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { groupRows } from '../browser/history';
 import type { Chat } from '../chat';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { type GroupSpace, groupSpace } from '../groupSpace';
 import { conversationName } from '../people';
 import { isOneToOne } from '../security';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 
 // Module state: a group's space stays open once opened, for its composers and views
 const spaces = new Map<string, GroupSpace>();

@@ -318,6 +318,7 @@ The "⋯" menus keep what is used often (reply, react, copy, search, mark as unr
 - **Person**: as `<str-chat-person>`.
 
 A package adds to a panel with `registerAction`, at the place `chat:community`, `chat:conversation`, `chat:message` or `chat:person`: a row the chat draws (`PanelRow`, with `run`), or an element of its own under its label (`PanelView`, with `tagName`, which gets `.context`).
+Its code may come later (`load`); when that fails the panel says why, and offers to try again.
 Both get a `PanelContext`: the chat, conversation, message or person, and the messages.
 
 ```ts

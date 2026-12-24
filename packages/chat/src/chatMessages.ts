@@ -1,8 +1,8 @@
 /** User-facing text of the chat elements, with English defaults apps override (`messages`) */
 
 import type { MarkdownFormat } from '@stufftr/plugin-markdown';
-import type { SecurityLevel } from '../types';
 import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessages';
+import type { SecurityLevel } from './types';
 
 export interface ChatMessages extends DetailsMessages {
   signIn: string;

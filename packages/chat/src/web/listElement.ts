@@ -12,6 +12,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import type { Chat, ChatListener } from '../chat';
 import { quickChange } from '../chatDetails';
+import type { ChatMessages } from '../chatMessages';
 import { chatListEntries, communityKey } from '../communities';
 import {
   type ChatFilter,
@@ -27,7 +28,6 @@ import type { ConversationSummary } from '../summary';
 import type { Conversation, DeviceState, Result, SecurityLevel, TransportId } from '../types';
 import { ChatElement } from './chatBase';
 import { securityChoice, transportName } from './chatHeader';
-import type { ChatMessages } from './chatMessages';
 import { listStyles } from './chatStyles';
 import { type DetailsTarget, detailsView, showDetails } from './details';
 import { deviceNotices } from './deviceNotices';

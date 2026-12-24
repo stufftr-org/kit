@@ -1,8 +1,8 @@
 /** In the chat list: adding a device to chats that are on each device (Marmot) */
 
 import { html, nothing, type TemplateResult } from 'lit';
+import type { ChatMessages } from '../chatMessages';
 import type { DeviceLinks, DeviceState, Result } from '../types';
-import type { ChatMessages } from './chatMessages';
 
 export interface DeviceNoticesContext {
   state: DeviceState;

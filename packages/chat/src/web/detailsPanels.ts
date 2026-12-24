@@ -6,9 +6,9 @@ import { keyed } from 'lit/directives/keyed.js';
 import type { Chat } from '../chat';
 import { lowerTransports } from '../chatDetails';
 import { communityKey } from '../communities';
-import { conversationName, conversationPicture } from '../people';
+import { communityPicture, conversationName, conversationPicture } from '../people';
 import { isWithPeople } from '../security';
-import type { ChatSettings } from '../settings';
+import { type ChatSettings, isMuted } from '../settings';
 import type { ChatTransport, Conversation } from '../types';
 import { menuItems, menuItemView } from './chatMenu';
 import type { DetailsTarget } from './details';
@@ -61,8 +61,8 @@ const ofCommunity = (element: StrChatDetails, subject: Subject): TemplateResult 
   const { chat, conversation, transport } = subject;
   const { messages: m } = element;
   const key = communityKey(conversation) ?? conversation.id;
-  const { title, picture } = conversation.community ?? {};
-  return html`${detailsTop(title || m.community, picture)} ${people(element, subject)}
+  const title = conversation.community?.title || m.community;
+  return html`${detailsTop(title, communityPicture(conversation))} ${people(element, subject)}
     ${protocolSection(transport, m)}
     ${muteField(element._community, m, (change) => void chat.configure(key, change))}`;
 };
@@ -91,6 +91,8 @@ const ofConversation = (element: StrChatDetails, subject: Subject): TemplateResu
   const configure = (change: ChatSettings) => void chat.configure(conversation.id, change);
   const [lower] = lowerTransports(chat, transport.level, element);
   const { community } = conversation;
+  const toCommunity = () =>
+    element._push({ panel: 'chat:community', conversation: conversation.id });
   const name = conversationName(conversation, chat.pubkey, m.you, {
     title: settings.title,
     nicknames: chat.nicknames(),
@@ -108,7 +110,7 @@ const ofConversation = (element: StrChatDetails, subject: Subject): TemplateResu
           {
             label: m.community,
             value: community.title ?? '',
-            run: () => element._push({ panel: 'chat:community', conversation: conversation.id }),
+            run: toCommunity,
           },
         ]
       : []),
@@ -127,7 +129,14 @@ const ofConversation = (element: StrChatDetails, subject: Subject): TemplateResu
         ? detailsRow({ label: m.switchDown, run: () => element._switchDown(subject, lower) })
         : nothing
     )}
-    ${muteField(settings, m, configure)}
+    <div>
+      ${muteField(settings, m, configure)}
+      ${
+        community && isMuted(element._community)
+          ? detailsRow({ label: m.mutedWithCommunity, run: toCommunity })
+          : nothing
+      }
+    </div>
     <div>${rows.map(detailsRow)}</div>`;
 };
 

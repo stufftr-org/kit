@@ -7,8 +7,8 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Chat } from '../chat';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { DISAPPEAR_CHOICES, type Disappearing } from '../disappearing';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 
 @customElement('str-chat-disappearing')
 export class StrChatDisappearing extends StrElement {

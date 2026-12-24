@@ -7,10 +7,10 @@ import '@stufftr/ui/web/confirm-dialog';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/prompt-dialog';
 import { html, type TemplateResult } from 'lit';
+import type { ChatMessages } from '../chatMessages';
 import type { OpenedConversation } from '../openConversation';
 import type { Conversation, TransportId } from '../types';
 import { securityChoice } from './chatHeader';
-import type { ChatMessages } from './chatMessages';
 
 export const actionDialog = (panel: { label: string; view: HTMLElement }, close: () => void) =>
   html`<str-dialog open heading=${panel.label} @close=${close}>${panel.view}</str-dialog>`;

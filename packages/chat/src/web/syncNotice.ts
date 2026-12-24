@@ -10,7 +10,7 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { historySync, onHistorySync, waitingSync } from '../browser/history';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 
 /** Unlocks that need the user's input in <str-post-sync> first */
 const NEEDS_INPUT = new Set(['recoveryPhrase', 'setupStrong']);

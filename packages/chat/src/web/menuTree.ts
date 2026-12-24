@@ -3,11 +3,11 @@
 import '@stufftr/ui/web/tree';
 import type { TreeItem } from '@stufftr/ui/web/tree';
 import { html } from 'lit';
+import type { ChatMessages } from '../chatMessages';
 import type { ChatListEntry } from '../communities';
 import { conversationName, previewText } from '../people';
 import { isMuted } from '../settings';
 import type { ConversationSummary } from '../summary';
-import type { ChatMessages } from './chatMessages';
 import { type ListAction, listActions } from './listMenu';
 
 type Tree = Extract<ChatListEntry, { type: 'tree' }>;

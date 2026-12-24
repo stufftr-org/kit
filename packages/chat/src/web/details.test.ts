@@ -112,6 +112,17 @@ describe('details', () => {
     await expect.poll(() => panel.conversation).toBeUndefined();
   });
 
+  it('a channel says when its community is muted, and leads there', async () => {
+    const { chat, ofChat } = await open();
+    const details = await ofChat();
+    const label = 'Muted with the community';
+    expect(details.labels()).not.toContain(label);
+    await chat.configure('community:town:town', { muted: true });
+    await expect.poll(details.labels).toContain(label);
+    details.click(label);
+    await expect.poll(details.heading).toBe('Community');
+  });
+
   it('a message found from the list shows in its chat', async () => {
     const { list, act, channels, panel, element, says } = await open();
     const song = says(ann, 'A song', channels.music);
@@ -134,6 +145,29 @@ describe('details', () => {
 });
 
 describe('what packages add', () => {
+  it('says when its code cannot be loaded, and tries again', async () => {
+    let isOnline = false;
+    const load = vi.fn(async () => {
+      if (!isOnline) throw new Error('Offline');
+    });
+    register({
+      id: 'lazy',
+      label: 'Invites',
+      place: 'chat:community',
+      tagName: 'test-lazy',
+      load,
+    });
+    const details = await (await open()).ofCommunity();
+    const alert = () => details.root.querySelector('[role=alert]')?.textContent;
+    await expect.poll(alert).toContain('Offline');
+    expect(load).toHaveBeenCalledTimes(1);
+    isOnline = true;
+    details.click('Try again');
+    await expect.poll(() => details.root.querySelector('test-lazy')).toBeTruthy();
+    expect(alert()).toBeUndefined();
+    expect(details.labels()).not.toContain('Try again');
+  });
+
   it('is there while it applies, dangerous rows last', async () => {
     let may = false;
     register(row({ id: 'ban', label: 'Ban', isDanger: true, place: 'chat:community' }));

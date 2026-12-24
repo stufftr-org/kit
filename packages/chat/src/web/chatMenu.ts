@@ -6,11 +6,11 @@ import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import { isWithin } from '@stufftr/ui/web';
 import { groupRows, historyOf } from '../browser/history';
 import type { Chat } from '../chat';
+import type { ChatMessages } from '../chatMessages';
 import { hasPrivateSpace } from '../security';
 import type { ChatTransport, Conversation, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
 import { chatHeader } from './chatHeader';
-import type { ChatMessages } from './chatMessages';
 import { showDetails } from './details';
 
 /** What others can open: the public channel, or a chat with the user (never whom they write to) */

@@ -17,6 +17,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import type { Chat } from '../chat';
 import { endOf } from '../chatDetails';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { communityKey } from '../communities';
 import { pubkeysFromText } from '../openConversation';
 import {
@@ -36,7 +37,6 @@ import {
   renameDialog,
 } from './chatDialogs';
 import { transportName } from './chatHeader';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 import type { DetailsTarget } from './details';
 import { ownDetails, type Subject } from './detailsPanels';
 import { detailsRow } from './detailsParts';
@@ -67,6 +67,9 @@ export class StrChatDetails extends StrElement {
   @state() _allPeople = false;
   /** Packages' elements, kept while the panel is open so that what is typed in them stays */
   @state() _views: ReadonlyMap<string, HTMLElement> = new Map();
+  /** Those whose code couldn't be loaded, e.g. offline: the user may try again */
+  @state() _failed: ReadonlySet<string> = new Set();
+  readonly _loading = new Set<string>();
   _loads = 0;
   _stop?: () => void;
 
@@ -105,6 +108,7 @@ export class StrChatDetails extends StrElement {
     this._error = '';
     this._allPeople = false;
     this._views = new Map();
+    this._failed = new Set();
     void this._load();
   }
 
@@ -253,15 +257,31 @@ export class StrChatDetails extends StrElement {
 
   _packageView({ id, label, tagName, attributes = {} }: PanelView, context: PanelContext) {
     const view = this._views.get(id);
+    const hasFailed = this._failed.has(id);
+    const make = () => {
+      if (this._views.has(id)) return;
+      const made = document.createElement(tagName);
+      for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, value);
+      this._views = new Map([...this._views, [id, made]]);
+    };
+    const fail = (error: unknown) => {
+      this._failed = new Set([...this._failed, id]);
+      this._error = this.messages.failed(error instanceof Error ? error.message : String(error));
+    };
+    const again = () => {
+      this._error = '';
+      this._failed = new Set([...this._failed].filter((failed) => failed !== id));
+    };
     if (view) Object.assign(view, { context });
-    else
-      void loadAction(id).then(() => {
-        if (this._views.has(id)) return;
-        const made = document.createElement(tagName);
-        for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, value);
-        this._views = new Map([...this._views, [id, made]]);
-      });
-    return html`<str-section label=${label}>${view ?? nothing}</str-section>`;
+    else if (!hasFailed && !this._loading.has(id)) {
+      this._loading.add(id);
+      void loadAction(id)
+        .then(make, fail)
+        .finally(() => this._loading.delete(id));
+    }
+    return html`<str-section label=${label}
+      >${hasFailed ? detailsRow({ label: this.messages.retry, run: again }) : (view ?? nothing)}</str-section
+    >`;
   }
 
   /** What packages registered for the panel, and last what can't be undone */
