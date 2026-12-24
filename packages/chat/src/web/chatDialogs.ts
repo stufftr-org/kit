@@ -100,6 +100,6 @@ export const withoutConversation = (
 
 /** Leaving a channel leaves its community: say so */
 export const leaveQuestion = ({ closed, community }: Conversation, m: ChatMessages): string => {
-  if (closed) return closed === 'deleted' ? m.deleteChannelConfirm : m.deleteHereConfirm;
+  if (closed) return closed === 'removed' ? m.deleteHereConfirm : m.deleteChannelConfirm;
   return community ? m.leaveCommunityConfirm(community.title || m.community) : m.leaveConfirm;
 };

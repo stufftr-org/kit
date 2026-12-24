@@ -22,6 +22,8 @@ const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 export interface RowContext extends BodyContext {
   canWrite: boolean;
+  /** Also where only others write */
+  canReact: boolean;
   /** The conversation's entries by message id, for quotes */
   entries: ReadonlyMap<string, TimelineEntry>;
   pinnedIds?: ReadonlySet<string>;
@@ -66,13 +68,13 @@ const item = (label: string, run: () => void, danger = false) =>
   </button>`;
 
 const menu = (entry: TimelineEntry, context: RowContext) => {
-  const { messages: m, on, chat, canWrite, level } = context;
+  const { messages: m, on, chat, canWrite, canReact, level } = context;
   const { message, text } = entry;
   const own = message.pubkey === chat.pubkey;
   const isText = !typedContent(message) && chat.attachments(message).length === 0;
   return html`<str-menu-button label=${m.messageMenu}>
     ${
-      canWrite
+      canReact
         ? html`<div class="quick">
               ${QUICK_REACTIONS.map(
                 (emoji) =>
@@ -85,11 +87,11 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
                     ${emoji}
                   </button>`
               )}
-            </div>
-            ${item(m.reply, () => on.reply(entry))}
-            ${on.thread ? item(m.replyInThread, () => on.thread?.(message.id)) : nothing}`
+            </div>`
         : nothing
     }
+    ${canWrite ? item(m.reply, () => on.reply(entry)) : nothing}
+    ${canWrite && on.thread ? item(m.replyInThread, () => on.thread?.(message.id)) : nothing}
     ${text ? item(m.copy, () => void copyText(text)) : nothing}
     ${on.select ? item(m.select, () => on.select?.(message.id)) : nothing}
     ${item(context.pinnedIds?.has(message.id) ? m.unpinMessage : m.pinMessage, () => on.togglePin(message))}
@@ -170,7 +172,7 @@ const reactions = (entry: TimelineEntry, context: RowContext) => {
               part="chip"
               title=${pubkeys.map((p) => nameOf(p, context.chat.nicknames())).join(', ')}
               aria-pressed=${pubkeys.includes(context.chat.pubkey)}
-              ?disabled=${!context.canWrite || pubkeys.includes(context.chat.pubkey)}
+              ?disabled=${!context.canReact || pubkeys.includes(context.chat.pubkey)}
               @click=${() => context.on.react(message, emoji, image)}
             >
               ${

@@ -64,11 +64,19 @@ export async function loadForm(
   return manifest ?? chatFormOf(plugins);
 }
 
-/** In the input's place where nothing can be written anymore */
-export const closedNote = (closed: 'removed' | 'deleted', m: ChatMessages) =>
-  html`<div class="notice str-message" role="status">
-    ${closed === 'deleted' ? m.channelDeleted : m.noLongerIn}
-  </div>`;
+/** In the input's place where the user can't write */
+export const closedNote = (
+  closed: NonNullable<Conversation['closed']> | 'readOnly',
+  m: ChatMessages
+) => {
+  const text = {
+    deleted: m.channelDeleted,
+    removed: m.noLongerIn,
+    noAccess: m.noAccess,
+    readOnly: m.readOnly,
+  };
+  return html`<div class="notice str-message" role="status">${text[closed]}</div>`;
+};
 
 /** Renders the waiting-files banner and <str-chat-input> for an open conversation */
 export function chatInputView(

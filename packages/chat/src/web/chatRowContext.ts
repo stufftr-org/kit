@@ -45,7 +45,8 @@ export function buildRowContext(
     plugins: element._viewPlugins,
     messages: element._m,
     trusted: entries.some((e) => e.message.pubkey === chat.pubkey),
-    canWrite: element.mode !== 'read' && !conversation.closed,
+    canWrite: element.mode !== 'read' && !conversation.closed && !conversation.readOnly,
+    canReact: element.mode !== 'read' && !conversation.closed,
     reveal: (id) => {
       element._revealed = new Set([...element._revealed, id]);
     },

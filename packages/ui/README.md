@@ -342,6 +342,7 @@ html`<str-prompt-dialog open heading="Rename" label="Name" .value=${name} confir
 ```
 
 - A `<str-dialog>` asking for one value: `heading`, one text input (`label`, default the heading; `hint`, `value`, `placeholder`, `required`), Cancel (`cancel-label`) and the primary action (`confirm-label`).
+- What is inside the element shows below the input, e.g. a `<str-tick-list>`.
 - Fires `str-submit` (`{ value }`) on the primary action or Enter and stays open, so the caller closes it; fires `str-cancel` when it closes otherwise (Cancel, Close, Escape).
 - Parts: `dialog`, `header`, `label`, `input`, `hint`, `actions`, `button`, `primary`.
 - Messages (`PromptDialogMessages`, the same as `ConfirmDialogMessages`): `confirm` ("OK"), `cancel`, `close`.

@@ -20,6 +20,10 @@ export interface ChatMessages extends DetailsMessages {
   authorBanned: string;
   show: string;
   noLongerIn: string;
+  /** To this channel alone */
+  noAccess: string;
+  /** Only others write in this channel */
+  readOnly: string;
   channelDeleted: string;
   deleteHere: string;
   deleteHereConfirm: string;
@@ -256,6 +260,8 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   authorBanned: 'Its author was banned',
   show: 'Show',
   noLongerIn: "You're no longer in this community",
+  noAccess: 'You no longer have access to this channel',
+  readOnly: 'Only some people can write in this channel',
   channelDeleted: 'This channel was deleted',
   deleteHere: 'Delete from this device',
   deleteHereConfirm: 'Delete the whole community with its messages from this device?',
