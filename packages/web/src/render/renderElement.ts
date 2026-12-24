@@ -49,7 +49,7 @@ import { askedPublish } from './publishGuard';
 import { placeNodes } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart, unsavedPart } from './renderParts';
-import { keepRenderState } from './renderPersist';
+import { groupKept, keepRenderState } from './renderPersist';
 import {
   eventBindings,
   loadedField,
@@ -123,7 +123,6 @@ export class StrRender extends StrElement {
   @state() _unsaved = new Map<string, string>();
   /** Relays the spec names that the reader hasn't answered (device set to ask, #705) */
   @state() _askedRelays: readonly string[] = [];
-  @state() _relayTicks: ReadonlySet<string> = new Set();
   _asking = new Set<string>();
   _relaysStop?: () => void;
   /** Field errors publishing reported, per post scope */
@@ -215,7 +214,7 @@ export class StrRender extends StrElement {
       holder.runtime
         ? runPublish({
             ...this._publishRun(holder.runtime, post, elementKey),
-            agreed: asked.agreed,
+            agreed: asked.start(),
           })
         : undefined;
     const checks = { ...(post ? { rule: ruleCheck(post) } : {}), ...this.checks };
@@ -295,7 +294,7 @@ export class StrRender extends StrElement {
 
   override render() {
     const c = this._confirming;
-    return html`${relaysAskPart(this)}
+    return html`${relaysAskPart(this._askedRelays, this._m)}
       <div class="body" part="container"></div>
       ${unsavedPart([...this._unsaved.values()])} ${issuesPart(this._issues)}
       ${c ? confirmPart(c.confirmation, this._m, (yes) => this._answer(yes)) : nothing}`;
@@ -416,7 +415,7 @@ export class StrRender extends StrElement {
       ...(refused ? { refused } : {}),
       ...(loaded ? { field: loaded } : {}),
       manifestRelays: this._namedRelays,
-      kept: Object.keys(this.persist ?? {}),
+      kept: groupKept(this.persist),
     };
   }
 

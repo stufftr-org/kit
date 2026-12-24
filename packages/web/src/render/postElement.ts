@@ -51,6 +51,7 @@ import { renderPublishPart } from './postPublishPart';
 import { redrawInside } from './postRedraw';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
+import { linkRelaysPart, lostLink } from './renderRelays';
 
 /** What `<str-post>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
@@ -355,7 +356,7 @@ export class StrPost extends StrElement {
     const loaded = found?.loaded;
     if (loaded?.spec) this._type = { spec: loaded.spec, post: loaded.post, output: loaded.output };
     else this._typeError = this._m.typeNotLoaded;
-    this._typeMissing = found && 'missing' in found ? found.missing : undefined;
+    this._typeMissing = found && 'missing' in found ? found.missing : lostLink(ref, loaded);
   }
 
   /**
@@ -455,7 +456,7 @@ export class StrPost extends StrElement {
   }
 
   override render() {
-    if (this._isPage) return this._pagePart();
+    if (this._isPage) return renderPagePart(this);
     if (this.postType || (this.event && this.mode !== 'view') || this._composesNote)
       return this._typePart();
     // The ⋯ menu in the post's top right corner, as in view mode (#691)
@@ -468,13 +469,13 @@ export class StrPost extends StrElement {
     </div>`;
   }
 
-  _pagePart() {
-    return renderPagePart(this);
-  }
-
   _typePart() {
     if (this._typeError)
-      return html`<p class="str-message str-error" part="error">${this._typeError}</p>`;
+      return html`<p class="str-message str-error" part="error">${this._typeError}</p>
+        ${linkRelaysPart(this, [this._typeMissing], () => {
+          this._loadedType = undefined;
+          void this._loadType();
+        })}`;
     if (!this._type) return html`<p class="str-hint">${this._m.loading}</p>`;
     return html`${typeNote(this, this._typeMissing)}${renderReplyPart(this, this._m)}<str-render
       .spec=${this._type.spec}

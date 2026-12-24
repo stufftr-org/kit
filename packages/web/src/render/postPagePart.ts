@@ -20,6 +20,7 @@ import type { PostPublishedDetail } from './postEvents';
 import { postHiddenParts } from './postHidden';
 import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
+import { linkRelaysPart } from './renderRelays';
 
 /** What the page part reads of `StrPost` */
 /**
@@ -40,6 +41,7 @@ export interface PagePost extends HTMLElement {
   _page?: PostPage | null;
   _accepted: ReadonlySet<string>;
   _showEdited(): void;
+  _loadPage(): Promise<void>;
   _m: PostMessages;
   address?: string;
   event?: SignedEvent;
@@ -102,7 +104,8 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
   if (post.thread && !hidden.has('comments')) return threadPart(post);
   const loaded = post._page;
   if (loaded === null)
-    return html`<p class="str-message str-error" part="error">${post._m.postNotLoaded}</p>`;
+    return html`<p class="str-message str-error" part="error">${post._m.postNotLoaded}</p>
+      ${linkRelaysPart(post, [post.address, post.postType], () => void post._loadPage())}`;
   if (!loaded) return html`<p class="str-hint">${post._m.loading}</p>`;
   // With what an edit on its card published, before the app has it (#691 round 8)
   const interactionEvents = withEdits(post, post.interactionEvents);

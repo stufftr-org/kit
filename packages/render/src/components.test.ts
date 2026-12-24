@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { namedRelaysOnDevice, setManifestRelaysMode, setRelayAnswer } from '@stufftr/local/browser';
 import { getDefaultRelays } from '@stufftr/posts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -64,6 +65,14 @@ describe("a spec's relays (#705)", () => {
         kept: ['/notes'],
       } as never).relays
     ).toEqual(getDefaultRelays());
+    // Nor do the relays a link carries: it is its plain address there
+    const plain = `30078:${'a'.repeat(64)}:stufftr:x`;
+    const address = encodeNaddr(plain, evil);
+    const linked = { ...feed, props: ['relays', 'address'] };
+    const at = (path: string) =>
+      elementProperties(linked, { address }, ctx({ address: { $state: path } })).address;
+    expect(at('/host/user/link')).toBe(plain);
+    expect(at('/picked')).toBe(address);
     // An output bound to state isn't a value sent anywhere
     const aggregate = { ...feed, props: ['relays', 'result'], events: { result: 'change' } };
     expect(
