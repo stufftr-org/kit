@@ -137,7 +137,10 @@ export async function openConversation(
 ): Promise<OpenedConversation> {
   const { target, transport, minSecurity = 'public' } = request;
   const invites = target ? chat.transports.find((t) => t.opens?.(target)) : undefined;
-  if (target && invites) return { type: 'notJoined', transport: invites.id, target };
+  if (target && invites)
+    return isAtLeast(invites.level, minSecurity)
+      ? { type: 'notJoined', transport: invites.id, target }
+      : error('This chat is not secure enough');
   const known = target ? chat.conversation(target) : undefined;
   const byId = known || !target ? undefined : await openByIdOf(chat, target, request);
   if (byId) return byId;

@@ -88,6 +88,30 @@ describe('communities in <str-chat-list>', () => {
     expect(list._list).toEqual([]);
   });
 
+  it('show what is new while more keeps arriving', async () => {
+    const t = await town();
+    const list = show<NostrChatList>('str-chat-list', t);
+    await treeOf(list);
+    const { settings } = t.chat;
+    // Reading the settings takes longer than the next message
+    t.chat.settings = async (id) => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return settings(id);
+    };
+    let count = 0;
+    const burst = setInterval(() => {
+      count += 1;
+      t.says(ann, `${count}`);
+    }, 2);
+    const isNew = () => list._list.some((s) => s.unread > 0);
+    await expect
+      .poll(isNew, { timeout: 500, interval: 5 })
+      .toBe(true)
+      .finally(() => {
+        clearInterval(burst);
+      });
+  });
+
   it('open channels and threads in the panel', async () => {
     const t = await town();
     const root = t.says(me, 'Lunch?');
