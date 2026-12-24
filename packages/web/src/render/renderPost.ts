@@ -7,6 +7,7 @@
 
 import { missingUploadsIn } from '@stufftr/local';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import { withFieldRelays } from '@stufftr/manifest/fieldRelays';
 import { hiddenRequiredFields } from '@stufftr/manifest/hiddenRequired';
 import { fieldLabel } from '@stufftr/manifest/manifest';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
@@ -16,7 +17,11 @@ import {
   standardsWarnings,
   waitForUploads,
 } from '@stufftr/posts';
-import type { RenderComponent } from '@stufftr/render/components';
+import {
+  fieldInputRelays,
+  type ManifestRelaysContext,
+  type RenderComponent,
+} from '@stufftr/render/components';
 import type { Confirmation, RenderRuntime } from '@stufftr/render/runtime';
 import type { ActionBinding, ValidationCheck } from '@stufftr/render/specTypes';
 import { SIGNING_EVENT, type SigningDetail } from '@stufftr/signer';
@@ -31,7 +36,7 @@ import {
   type PublishSettings,
 } from './postEvents';
 import { postPublisher, postPublishing, postSettings, type QueuedOutcome } from './postSettings';
-import { postsAround } from './postsAround';
+import { postsAround, showsStandards } from './postsAround';
 import type { RenderMessages } from './renderMessages';
 
 /**
@@ -91,6 +96,8 @@ export interface PublishRun {
   runtime: RenderRuntime;
   post: NostrPostManifest | undefined;
   output: ActionOutput | undefined;
+  /** The relays the post type names: used, or not (`manifestRelays`, the reader's device) */
+  manifestRelays?: ManifestRelaysContext;
   settings: PublishSettings;
   publisher: Publisher;
   /** The `StrPost` element, told how it goes */
@@ -223,7 +230,8 @@ export async function runPublish(run: PublishRun): Promise<void> {
       ...run.settings,
       ...postSettings(own),
       // The post type as the author agreed to it, and their choices (#598)
-      post: consent?.manifest ?? run.post,
+      // The relays its fields name: those drawing it may use (review 6482859972)
+      post: withFieldRelays(consent?.manifest ?? run.post, (input) => fieldInputRelays(input, run)),
       ...(consent ? { choices: consent.choices } : {}),
       values,
       ...(run.output ? { output: run.output } : {}),
@@ -258,8 +266,7 @@ export function warnStandards(
   format: PublishSettings['format']
 ): void {
   if (!element || !('standardsWarnings' in element)) return;
-  const shown = (element as { standards?: boolean }).standards;
-  (element as { standardsWarnings?: unknown }).standardsWarnings = shown
+  (element as { standardsWarnings?: unknown }).standardsWarnings = showsStandards(element)
     ? standardsWarnings(post, postValues(runtime.state()), format)
     : [];
 }

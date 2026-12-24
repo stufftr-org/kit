@@ -184,12 +184,10 @@ describe('preset lists', () => {
 });
 
 describe('loading', () => {
-  it('says it waits for the signer, then shows the presets while the lists load', async () => {
-    const { signerMock } = await import('../testRelay.testHelpers');
-    let givePubkey: (pk: string) => void = () => {};
-    signerMock.getPublicKey.mockImplementationOnce(
-      () => new Promise<string>((resolve) => (givePubkey = resolve))
-    );
+  it('asks no signer while nobody is signed in, and loads the lists once someone is', async () => {
+    const { signerMock, signIn } = await import('../testRelay.testHelpers');
+    signIn(undefined);
+    signerMock.getPublicKey.mockClear();
     let answerRelays: (events: never[]) => void = () => {};
     // The relay list lookup answers at once; the lists themselves wait
     signerMock.fetchEvents.mockImplementationOnce(
@@ -207,13 +205,16 @@ describe('loading', () => {
     await settle();
     await el.updateComplete;
     const shown = () => el.shadowRoot?.textContent?.replace(/\s+/g, ' ') ?? '';
-    expect(shown()).toContain('Waiting for your signer…');
+    expect(shown()).toContain('Sign in with a Nostr signer to use lists.');
+    expect(shown()).not.toContain('Try again');
+    expect(signerMock.getPublicKey).not.toHaveBeenCalled();
 
-    givePubkey('eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee');
+    signIn('eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee');
     await settle();
     await el.updateComplete;
     expect(shown()).toContain('Visited');
     expect(shown()).toContain('Loading your lists…');
+    expect(signerMock.getPublicKey).not.toHaveBeenCalled();
 
     answerRelays([]);
     await settle();

@@ -24,6 +24,10 @@ describe('opening a manifest in the editor (#691)', () => {
     await openIn(post, NEW_POST_TYPE as Envelope, event as never);
     expect(post.event).toBe(event);
     expect(edited).toEqual([]);
+    // Edit on the same one again: the editor starts over (review 6482859972)
+    await openIn(post, NEW_POST_TYPE as Envelope, event as never);
+    expect(post.event).toEqual(event);
+    expect(post.event).not.toBe(event);
     await openIn(post, NEW_POST_TYPE as Envelope, undefined);
     expect(post.event).toBeUndefined();
     expect(edited).toEqual([NEW_POST_TYPE]);

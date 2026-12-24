@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { prefersUploadLater, rememberUploadLater } from '@stufftr/local/browser';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import './fieldActionPanel';
 import type { PanelFieldAction, StrFieldActionPanel } from './fieldActionPanel';
 
@@ -55,6 +55,21 @@ describe('"On Wi-Fi only" in "Add media"’s panel (#691 round 8)', () => {
     rememberUploadLater(true);
     await element.updateComplete;
     expect(box(element)?.checked).toBe(true);
+  });
+
+  it('stays off when storage refuses the choice (review 6482859972)', async () => {
+    const element = await panel(action({ label: 'Upload later, on wifi' }));
+    const refuse = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    const input = box(element);
+    if (!input) throw new Error('no checkbox');
+    input.checked = true;
+    input.dispatchEvent(new Event('change'));
+    await element.updateComplete;
+    refuse.mockRestore();
+    expect(prefersUploadLater()).toBe(false);
+    expect(input.checked).toBe(false);
   });
 
   it('not where the post doesn’t offer it', async () => {

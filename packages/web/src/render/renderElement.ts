@@ -20,6 +20,7 @@ import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { publishPost } from '@stufftr/posts';
 import {
   type ComponentLookup,
+  type ManifestRelaysContext,
   outputValue,
   type RenderComponent,
   type RenderMode,
@@ -245,6 +246,7 @@ export class StrRender extends StrElement {
       runtime,
       post,
       output: post === this.post ? this.output : undefined,
+      manifestRelays: this._namedRelays,
       settings: this.publishing,
       publisher: this.publisher,
       element: elementKey ? this._elements.get(elementKey()) : undefined,
@@ -407,12 +409,17 @@ export class StrRender extends StrElement {
       ...(this.post ? { post: this.post } : {}),
       ...(refused ? { refused } : {}),
       ...(loaded ? { field: loaded } : {}),
-      manifestRelays: {
-        on: manifestRelaysOn(this.manifestRelays, this.host, this.spec),
-        onDevice: namedRelaysOnDevice,
-        asked: (relays) => {
-          for (const relay of relays) this._asking.add(relay);
-        },
+      manifestRelays: this._namedRelays,
+    };
+  }
+
+  /** The relays the spec names: used or not, by the reader's device, and those to ask about */
+  get _namedRelays(): ManifestRelaysContext {
+    return {
+      on: manifestRelaysOn(this.manifestRelays, this.host, this.spec),
+      onDevice: namedRelaysOnDevice,
+      asked: (relays) => {
+        for (const relay of relays) this._asking.add(relay);
       },
     };
   }

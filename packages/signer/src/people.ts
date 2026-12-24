@@ -63,7 +63,7 @@ export interface PeopleOptions {
 
 type Versions = Map<string, SignedEvent>;
 
-/** Reads one list: its newest version so far, later ones through `onNewer` */
+/** Reads one list: its newest version so far; ones that come after the answer through `onNewer` */
 async function readList(
   address: string,
   relays: string[] | undefined,
@@ -86,13 +86,15 @@ async function readList(
     authors: [pubkey],
     ...(Number(kind) === 3 ? {} : { '#d': [dTag] }),
   };
-  keep(
-    await fetchEvents(filter, from, {
-      onUpdate: (events) => {
-        if (keep(events)) onNewer();
-      },
-    }).catch(() => [])
-  );
+  // What the relays send before the answer is part of it, not newer than it (#705)
+  let answered = false;
+  const found = await fetchEvents(filter, from, {
+    onUpdate: (events) => {
+      if (keep(events) && answered) onNewer();
+    },
+  }).catch(() => []);
+  answered = true;
+  keep(found);
   return versions.get(address);
 }
 

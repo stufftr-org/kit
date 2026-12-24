@@ -195,8 +195,8 @@ export const PreviewPane = ({
                 drafts
                 schedule
                 uploadLater
-                // Only the post type's writer sees what leaves the NIPs (#691 round 8)
-                standards
+                // No `standards`: the preview is where posts are written, and what leaves the NIPs is
+                // the post type's to fix, shown in the form above while it's made (#691)
                 replyTo={EDITABLE_REPLY}
               />
             )}

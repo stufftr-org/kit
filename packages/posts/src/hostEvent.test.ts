@@ -33,6 +33,33 @@ describe('hostLinks', () => {
   });
 });
 
+describe('hostLinks: a country', () => {
+  it("doesn't link an event at a place or in a city by its country (#691)", () => {
+    const gig = event({
+      kind: 31923,
+      tags: [
+        ['d', 'gig'],
+        ['g', 'w4rw0e'],
+        ['i', 'osm:node:1'],
+        ['i', 'iso3166:TH'],
+      ],
+    });
+    expect(hostLinks([gig]).links).toEqual(['osm:node:1']);
+  });
+
+  it('links a country where it is what the event is about (no geohash)', () => {
+    const country = event({
+      kind: 30818,
+      tags: [
+        ['d', 'thailand'],
+        ['i', 'osm:relation:2067731'],
+        ['i', 'iso3166:TH'],
+      ],
+    });
+    expect(hostLinks([country]).links).toEqual(['osm:relation:2067731', 'iso3166:TH']);
+  });
+});
+
 describe('hostEventOf (#698)', () => {
   it('is the page as its lists link it: its address, and its i links', () => {
     expect(hostEventOf([page])).toEqual({

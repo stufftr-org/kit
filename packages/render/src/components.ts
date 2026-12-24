@@ -6,6 +6,7 @@
  */
 
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
+import { inputWithRelays } from '@stufftr/manifest/fieldRelays';
 import type { PostField } from '@stufftr/manifest/types';
 import { getDefaultRelays } from '@stufftr/posts';
 
@@ -100,7 +101,10 @@ export const typeName = (id: string): string =>
  * page turned them off; with the device set to ask, the reader's own (`getDefaultRelays`) plus those
  * answered Connect, or none (its own) until one is, the unanswered ones reported
  */
-function specRelays(value: unknown, ctx: PropertyContext): string[] | undefined {
+function specRelays(
+  value: unknown,
+  ctx: Pick<PropertyContext, 'manifestRelays'>
+): string[] | undefined {
   if (!Array.isArray(value) || ctx.manifestRelays?.on === false) return undefined;
   const named = publicRelayUrls(value);
   const device = ctx.manifestRelays?.onDevice?.(named);
@@ -111,31 +115,15 @@ function specRelays(value: unknown, ctx: PropertyContext): string[] | undefined 
     : undefined;
 }
 
-/** A relay list a spec names: `relays`, or a field setting ending in `Relays` (`searchRelays`) */
-const isRelayList = (name: string, value: unknown): boolean =>
-  (name === 'relays' || name.endsWith('Relays')) && Array.isArray(value);
-
-/** Whether a field's settings name relays (else they go to its element as they are) */
-export const hasRelayList = (input: Readonly<Record<string, unknown>>): boolean =>
-  Object.entries(input).some(([name, value]) => isRelayList(name, value));
-
 /**
- * A field's settings (its `input`) as its element gets them: relay lists filtered like a
- * component's `relays` (`StrProfile`'s `searchRelays`, `StrEntity`'s `relays`; review 6471350205)
+ * A field's settings (its `input`) as its element gets them, and its actions while publishing:
+ * relay lists filtered like a component's `relays` (`StrProfile`'s `searchRelays`, `StrEntity`'s
+ * and `StrList`'s `relays`; reviews 6471350205, 6482859972)
  */
-export function fieldInputRelays(
+export const fieldInputRelays = (
   input: Readonly<Record<string, unknown>>,
-  ctx: PropertyContext
-): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(input).flatMap(([name, value]) => {
-      if (!isRelayList(name, value)) return [[name, value]];
-      // None left: the element's own relays (an empty list would read from nowhere)
-      const relays = specRelays(value, ctx);
-      return relays?.length ? [[name, relays]] : [];
-    })
-  );
-}
+  ctx: Pick<PropertyContext, 'manifestRelays'>
+): Record<string, unknown> => inputWithRelays(input, (relays) => specRelays(relays, ctx));
 
 /** The props of `props` the component takes, as element properties (`relays` filtered) */
 export function elementProperties(

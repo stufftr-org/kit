@@ -30,6 +30,10 @@ export function postsAround<T extends Element = Element>(
   return found;
 }
 
+/** Whether a post, or one around it (the app's `<str-post standards>`), shows standards warnings */
+export const showsStandards = (post: Element): boolean =>
+  postsAround<Element & { standards?: boolean }>(post).some((around) => around.standards);
+
 /** What a part reads of the `<str-render>` drawing it */
 export interface DrawingRender extends HTMLElement {
   /** The post type it draws */

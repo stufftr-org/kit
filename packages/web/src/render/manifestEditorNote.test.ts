@@ -198,3 +198,32 @@ describe("someone else's manifest (#701)", () => {
     post.remove();
   });
 });
+
+describe('which manifest the editor edits (review 6482859972)', () => {
+  it('is told once it opened: someone else’s as an extension of it, the user’s own as it is', async () => {
+    target.me = 'a'.repeat(64);
+    const author = 'f'.repeat(64);
+    const event = {
+      kind: 30078,
+      pubkey: author,
+      tags: [['d', 'stufftr:gigs']],
+      content: JSON.stringify({ id: 'gigs', version: '1.0.0', metadata: { name: 'Gigs' } }),
+    };
+    const opened = async (pubkey: string) => {
+      const post = document.createElement('div') as HTMLElement & ManifestEditing;
+      const told: Array<{ manifest: { id: string; extends?: unknown }; extending?: string }> = [];
+      post.addEventListener('str-manifest-editing', (e) => {
+        told.push((e as CustomEvent<(typeof told)[number]>).detail);
+      });
+      await bindManifestEvent(Object.assign(post, { event: { ...event, pubkey } }));
+      return told;
+    };
+    const [theirs, ...more] = await opened(author);
+    expect(more).toEqual([]);
+    expect(theirs?.manifest.extends).toBe(`30078:${author}:stufftr:gigs`);
+    expect(theirs?.extending).toBe('Gigs');
+    const [mine] = await opened('a'.repeat(64));
+    expect(mine?.manifest.extends).toBeUndefined();
+    expect(mine?.extending).toBeUndefined();
+  });
+});

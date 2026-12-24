@@ -8,14 +8,12 @@
  */
 
 import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
-import { naddrRelays } from '@stufftr/core/nostr/nip19';
-import { publicRelayUrls } from '@stufftr/core/nostr/relays';
-import { DEFAULT_RELAYS, relayHintsAllowed } from '@stufftr/signer';
 import { type Envelope, isEnvelope } from './envelope';
 import { loadEnvelope, parentRefs } from './envelopeLoader';
 import { onEnvelopesChange, registerEnvelope, registeredEnvelope } from './envelopeRegistry';
 import { onManifestPartsChange } from './loader';
 import { fetchManifestByATag, fetchParentEnvelope } from './lookup';
+import { withHints } from './naddrHints';
 import type { NostrPostManifest } from './types';
 
 /** Posts by id (registered as posts) and by the `30078:` address they were fetched from */
@@ -149,16 +147,6 @@ export function getManifest(ref: ManifestReference | undefined): NostrPostManife
 const pending = new Map<string, Promise<NostrPostManifest | undefined>>();
 
 /**
- * The relays to read an `naddr`'s manifest from: `relays` (default the defaults) and its hints,
- * as relays a page names (review 6472229869): public `wss://` only, none while the device asks
- * about them (`relayHintsAllowed`)
- */
-const withHints = (ref: string, relays: string[] | undefined): string[] | undefined => {
-  const hints = relayHintsAllowed() ? publicRelayUrls(naddrRelays(ref)) : [];
-  return hints.length > 0 ? [...new Set([...(relays ?? DEFAULT_RELAYS), ...hints])] : relays;
-};
-
-/**
  * Like getManifest, but also fetches a published manifest from relays
  * when the reference is its address (`30078:<pubkey>:stufftr:<id>`), so any
  * app can use custom entity manifests without registering them in code, and
@@ -180,9 +168,12 @@ export async function resolveManifestRef(
   const parts = typeof ref === 'string' ? parseAddress(ref) : undefined;
   if (typeof ref !== 'string' || parts?.kind !== 30078) return undefined;
   const address = formatAddress(parts);
-  let request = pending.get(address);
+  const from = withHints(ref, relays);
+  // Asked with hints: not answered by a request without them, which may not find it
+  const key = from === relays ? address : `${address}|${from?.join()}`;
+  let request = pending.get(key);
   if (!request) {
-    request = fetchManifestByATag(address, withHints(ref, relays))
+    request = fetchManifestByATag(address, from)
       .then((stored) => {
         if (stored) {
           posts.set(address, stored.manifest);
@@ -191,8 +182,8 @@ export async function resolveManifestRef(
         return stored?.manifest;
       })
       .catch(() => undefined)
-      .finally(() => pending.delete(address));
-    pending.set(address, request);
+      .finally(() => pending.delete(key));
+    pending.set(key, request);
   }
   return request;
 }

@@ -8,6 +8,7 @@
  */
 
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -38,15 +39,22 @@ export class StrListInput extends StrElement {
   @state() _my: MyListsState = NOT_LOADED;
   @state() _presets: ListPreset[] = [];
   @state() _newTitle = '';
+  /** Nobody signed in yet: the signer isn't asked until someone is (#691) */
+  @state() _signedOut = false;
 
   get _m(): ListMessages {
     return { ...DEFAULT_LIST_MESSAGES, ...this.messages };
   }
 
   _stopListening?: () => void;
+  _stopKnown?: () => void;
 
   override connectedCallback(): void {
     super.connectedCallback();
+    // Someone signs in while the form is open: their lists load
+    this._stopKnown = onKnownPublicKeyChange((pubkey) => {
+      if (pubkey && this._signedOut) void this._load();
+    });
     // A list saved to (the field's `list-save` after publishing): its count follows (#691)
     this._stopListening = onListPublished((list) => {
       const lists = this._my.lists;
@@ -59,6 +67,7 @@ export class StrListInput extends StrElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._stopListening?.();
+    this._stopKnown?.();
   }
 
   get _choices(): ListChoice[] {
@@ -97,13 +106,20 @@ export class StrListInput extends StrElement {
   _load(): Promise<void> {
     const relays = this.field?.input?.relays as string[] | undefined;
     const load = ++this._loads;
+    const pubkey = this.pubkey || knownPublicKey();
+    // Not signed in: no signer prompt or signer error just because a form shows (#691)
+    this._signedOut = !pubkey;
+    if (!pubkey) {
+      this._my = NOT_LOADED;
+      return Promise.resolve();
+    }
     return loadMyLists(
       relays,
       this._m,
       (patch) => {
         if (load === this._loads) this._my = { ...this._my, ...patch };
       },
-      this.pubkey
+      pubkey
     );
   }
 
@@ -176,7 +192,11 @@ export class StrListInput extends StrElement {
           <span>${m.newListChoice(choice.title ?? '')}</span>
         </label>`
       )}
-      ${renderLoadState(this._my, m, () => void this._load())}
+      ${
+        this._signedOut
+          ? html`<div class="str-hint">${m.noSigner}</div>`
+          : renderLoadState(this._my, m, () => void this._load())
+      }
       <form class="new-list str-toolbar" @submit=${this._addNew}>
         <input
           class="str-input"

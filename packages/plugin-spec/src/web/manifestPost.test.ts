@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import type { Envelope } from '@stufftr/manifest/envelope';
+import { checkManifest } from '@stufftr/render/checkManifest';
 import { manifestForm, manifestFormEnvelope, manifestFormJson } from '@stufftr/render/manifestForm';
 import '@stufftr/web/render';
 import '@stufftr/web/built-in-fields';
@@ -9,8 +10,9 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import '../web';
 
 afterEach(() => document.body.replaceChildren());
-// The post's Publish loads its split button lazily: loaded before the environment goes
-afterAll(() => import('@stufftr/ui/web/split-button'));
+// What the post still loads after the test, loaded before the environment goes: Publish's split
+// button, and the spec field's check (its Zod part) (#705)
+afterAll(() => Promise.all([import('@stufftr/ui/web/split-button'), checkManifest(page)]));
 
 const page = {
   $schema: 'stufftr:manifest@0.1.0',
