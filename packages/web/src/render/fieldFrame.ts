@@ -54,7 +54,7 @@ import {
   toolbarActions,
 } from './fieldPost';
 import { fieldToolbar } from './fieldToolbar';
-import { FIELD_HOSTS, postsAround } from './postsAround';
+import { FIELD_HOSTS, inPublicPost, postsAround } from './postsAround';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
 import { renderFieldConsentOf } from './postConsent';
@@ -339,7 +339,7 @@ export class StrFieldFrame extends StrElement {
     const tag = customTag(plugin?.viewTagName ?? plugin?.inputTagName);
     if (tag) {
       const name = unsafeStatic(tag);
-      return staticHtml`<${name} .value=${this.value} .field=${field}></${name}>`;
+      return staticHtml`<${name} .value=${this.value} .field=${field} .isPublic=${inPublicPost(this)}></${name}>`;
     }
     if (typeof this.value === 'string' && WEB_ADDRESS.test(this.value))
       return html`<a class="value" href=${this.value} target="_blank" rel="noopener noreferrer nofollow">${this.value}</a>`;

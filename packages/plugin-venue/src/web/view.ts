@@ -47,16 +47,23 @@ export class StrVenueView extends StrElement {
   @property({ type: Object })
   field: PostField | null = null;
 
+  /**
+   * The venue is of a public post (the field's frame says so): its page is looked up by itself.
+   * Else, e.g. in a private space, only when the reader opens the row: relays would learn the place
+   */
+  @property({ attribute: false })
+  isPublic = false;
+
   /** Overrides for the user-facing text */
   @property({ attribute: false })
   messages?: Partial<VenueViewMessages>;
 
   @state() private wikiOpen = false;
   /**
-   * The page of a venue the post doesn't link, looked up by its ids once the view is on screen
-   * (feeds show many): its row shows only when there is one (#705)
+   * The page of a venue the post doesn't link, looked up by its ids; null: none. Of a public
+   * post once the view is on screen (feeds show many): the row shows only when there is one (#705)
    */
-  @state() private _foundPage?: { pubkey: string; dTag: string };
+  @state() private _foundPage?: { pubkey: string; dTag: string } | null;
   private _lookedFor?: unknown;
   private _stopWaiting?: () => void;
 
@@ -91,7 +98,7 @@ export class StrVenueView extends StrElement {
       const one: PostField | null = this.field && { ...this.field, type: 'geo' };
       return this.value.map(
         (venue) =>
-          html`<str-venue-view .value=${venue} .field=${one} .messages=${this.messages}></str-venue-view>`
+          html`<str-venue-view .value=${venue} .field=${one} .messages=${this.messages} .isPublic=${this.isPublic}></str-venue-view>`
       );
     }
 
@@ -178,15 +185,24 @@ export class StrVenueView extends StrElement {
   /** Looks a venue's page up once it is on screen, unless the post links it */
   override updated(): void {
     const v = this._fromPage ?? this.value;
-    if (!v || typeof v !== 'object' || Array.isArray(v) || v === this._lookedFor) return;
+    if (!this.isPublic || !v || typeof v !== 'object' || Array.isArray(v)) return;
+    if (v === this._lookedFor) return;
     this._stopWaiting?.();
     this._lookedFor = v;
     if (v.wikiEntity || !this._mayHavePage(v)) return;
-    this._stopWaiting = whenOnScreen(this, () => {
-      void findVenuePage(v).then((page) => {
-        if (this._lookedFor === v) this._foundPage = page;
-      });
+    this._stopWaiting = whenOnScreen(this, () => this._lookUp(v));
+  }
+
+  private _lookUp(v: VenueData): void {
+    this._lookedFor = v;
+    void findVenuePage(v).then((page) => {
+      if (this._lookedFor === v) this._foundPage = page ?? null;
     });
+  }
+
+  private _onWikiToggle(open: boolean, v: VenueData): void {
+    this.wikiOpen = open;
+    if (open && !v.wikiEntity && !this._foundPage && v !== this._lookedFor) this._lookUp(v);
   }
 
   override disconnectedCallback(): void {
@@ -199,23 +215,23 @@ export class StrVenueView extends StrElement {
   /** The venue's wiki page, loaded only when opened (feeds show many posts) */
   private renderWikiPage(v: VenueData) {
     const page = v.wikiEntity ?? this._foundPage;
-    if (!page) return nothing;
+    if (!page && (this.isPublic || !this._mayHavePage(v))) return nothing;
     const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
     const known = getManifest(ref);
     // A published manifest's address: fetch it once; unknown manifests show the article text
     if (!known && ref && this.wikiOpen) {
       void resolveManifestRef(ref).then((manifest) => manifest && this.requestUpdate());
     }
-    const body = html`<str-wiki-page
+    const body = page
+      ? html`<str-wiki-page
           .postType=${typeof ref === 'string' ? ref : undefined}
           .entityId=${page.dTag}
-        ></str-wiki-page>`;
+        ></str-wiki-page>`
+      : html`<p class="str-hint">${this._foundPage === null ? this.m.wikiPageNone : this.m.wikiPageLooking}</p>`;
     return html`
       <details
         class="venue-wiki"
-        @toggle=${(e: Event) => {
-          this.wikiOpen = (e.target as HTMLDetailsElement).open;
-        }}
+        @toggle=${(e: Event) => this._onWikiToggle((e.target as HTMLDetailsElement).open, v)}
       >
         <summary>${this.m.wikiPage}</summary>
         ${this.wikiOpen ? body : nothing}
