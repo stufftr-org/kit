@@ -4,7 +4,15 @@
  */
 
 import type { Page } from '@playwright/test';
-import { KEEPING_PAGE, menuItem, openDemo, openMenu, pasteManifest, pick } from './support/demo';
+import {
+  KEEPING_PAGE,
+  menuItem,
+  openDemo,
+  openMenu,
+  pasteManifest,
+  pick,
+  RELAYS_PAGE,
+} from './support/demo';
 import { expect, test } from './support/fixtures';
 
 const PROMPT = 'Keep these outside this device?';
@@ -65,8 +73,18 @@ test('Relays set to Ask', async ({ page, relay, shot }) => {
   );
   await page.reload();
 
+  // A feed that reads private state (#729's page: tags from /topics) keeps to the reader's
+  // relays: nothing to ask about
   await openDemo(page, { keeper: false });
   let preview = await pasteManifest(page, KEEPING_PAGE);
+  await expect(preview.getByText('Test keeping').first()).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(preview.getByText(/tick the ones to read from/)).toBeHidden();
+  expect(relay.opened(), 'private state keeps them away').not.toContain('wss://offchain.pub/');
+
+  await page.reload();
+  await openDemo(page, { keeper: false });
+  preview = await pasteManifest(page, RELAYS_PAGE);
   const ask = preview.getByText(/tick the ones to read from/);
   await expect(ask).toBeVisible();
   const band = preview.getByRole('checkbox', { name: /relay\.nostr\.band/ });
@@ -85,7 +103,7 @@ test('Relays set to Ask', async ({ page, relay, shot }) => {
 
   await page.reload();
   await openDemo(page, { keeper: false });
-  preview = await pasteManifest(page, KEEPING_PAGE);
+  preview = await pasteManifest(page, RELAYS_PAGE);
   await expect(preview.getByText('Test keeping').first()).toBeVisible();
   await page.waitForTimeout(1000);
   await expect(preview.getByText(/tick the ones to read from/)).toBeHidden();
