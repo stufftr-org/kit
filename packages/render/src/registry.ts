@@ -5,6 +5,7 @@
  */
 
 import { postField } from '@stufftr/manifest/envelopeFields';
+import { fieldWithRelays } from '@stufftr/manifest/fieldRelays';
 import type { FieldType, PostField } from '@stufftr/manifest/types';
 import { listActions, onActionsChange } from '@stufftr/plugins/actions';
 import { type Component, listComponents, onComponentsChange } from '@stufftr/plugins/components';
@@ -14,7 +15,6 @@ import { type BuiltCatalog, buildCatalog, type CatalogEntry, type CatalogSource 
 import {
   type ComponentLookup,
   fieldInputRelays,
-  hasRelayList,
   type PropertyContext,
   type RenderComponent,
   typeName,
@@ -80,9 +80,7 @@ export function postFieldOf(
 
 /** A field whose settings name relays: those a spec's relays may be (`fieldInputRelays`) */
 const withInputRelays = (field: PostField, ctx: PropertyContext): PostField =>
-  field.input && hasRelayList(field.input)
-    ? { ...field, input: fieldInputRelays(field.input, ctx) }
-    : field;
+  fieldWithRelays(field, (input) => fieldInputRelays(input, ctx));
 
 /** The element every field is drawn in (`<str-field-frame>` of `/web`): label, hint, error */
 export const FIELD_FRAME = 'str-field-frame';

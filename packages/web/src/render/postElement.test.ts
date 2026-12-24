@@ -193,6 +193,37 @@ describe('<str-post> in <str-render>', () => {
     expect(el.shadowRoot?.querySelector('str-confirm-dialog')).toBeNull();
   });
 
+  it('signs what the publish question showed: changed meanwhile, it asks again (review on #705)', async () => {
+    const requests: PublishRequest[] = [];
+    const el = await draw(reviewManifest, async (request) => {
+      requests.push(request);
+      return { events: [], afterPublishErrors: [] };
+    });
+    const dialog = () => el.shadowRoot?.querySelector('str-confirm-dialog');
+    const shown = () => dialog()?.querySelector('pre')?.textContent ?? '';
+    const answer = async (event: string) => {
+      dialog()?.dispatchEvent(new CustomEvent(event));
+      await settle();
+      await el.updateComplete;
+    };
+    fieldOf(el, 'venue')?.type(['30818:x:garage']);
+    el.runtime?.set('/post/rating', 3);
+    // A control of the spec's own, not the post's Publish
+    const pressed = el.runtime?.execute({ action: 'publish' }, undefined, 'press');
+    await settle();
+    await el.updateComplete;
+    expect(shown()).toMatch(/rating\W+3\b/);
+    // The page's own data comes while the question is open
+    el.runtime?.set('/post/rating', 5);
+    await answer('str-confirm');
+    expect(requests).toEqual([]);
+    expect(dialog()?.message).toContain('changed');
+    expect(shown()).toMatch(/rating\W+5\b/);
+    await answer('str-confirm');
+    await pressed;
+    expect(requests.map((r) => r.values.rating)).toEqual([5]);
+  });
+
   it('checks a rule at its field before publishing', async () => {
     const publisher = vi.fn(
       async (): Promise<PublishOutcome> => ({ events: [], afterPublishErrors: [] })
@@ -301,7 +332,11 @@ describe('<str-post> with an address: an entity page (#698)', () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     // The post type the event names (its label), the post's versions as the app has them
     const el = await page({ events: [version(1, 2), version(2, 5)] });
-    const render = el.shadowRoot?.querySelector('str-render') as StrRender;
+    const render = await vi.waitFor(() => {
+      const drawn = el.shadowRoot?.querySelector('str-render');
+      if (!drawn) throw new Error('not drawn yet');
+      return drawn;
+    });
     expect(render.state).toEqual({ post: { rating: 5 } });
     expect(render.host).toEqual({
       mode: 'view',
@@ -367,6 +402,47 @@ describe('<str-post> standards warnings', () => {
     await form.updateComplete;
     expect(form.shadowRoot?.querySelector('.str-warning')).toBeNull();
     form.remove();
+  });
+
+  it('on the post around it: the post drawn inside shows them, also when it is turned on later (review 6482859972)', async () => {
+    const unregister = registerManifestAt('standards-type', {
+      $schema: 'stufftr:manifest@0.1.0',
+      id: 'standards-type',
+      version: '1.0.0',
+      body: [
+        {
+          format: 'json-render@0.24',
+          spec: {
+            root: 'post',
+            elements: {
+              post: { type: 'StrPost', props: {}, children: ['text'] },
+              text: {
+                type: 'StrText',
+                props: { type: 'string', mapTo: [{ kind: 1, target: 'tag', tagName: 'venue' }] },
+                children: [],
+              },
+            },
+          },
+        },
+      ],
+    });
+    const outer = document.createElement('str-post') as StrPost;
+    outer.mode = 'compose';
+    outer.postType = 'standards-type';
+    outer.values = { text: 'here' };
+    document.body.append(outer);
+    const render = () => outer.shadowRoot?.querySelector('str-render') as StrRender | null;
+    await vi.waitFor(() => expect(render()?.runtime).toBeDefined());
+    const inner = () => render()?.shadowRoot?.querySelector('str-post') as StrPost | null;
+    await vi.waitFor(() => expect(inner()).toBeTruthy());
+    const listed = () => inner()?.shadowRoot?.querySelectorAll('.str-warning li').length;
+    expect(listed()).toBe(0);
+    outer.standards = true;
+    await vi.waitFor(() => expect(listed()).toBe(1));
+    render()?.runtime?.set('/post/text', '');
+    await vi.waitFor(() => expect(listed()).toBe(0));
+    outer.remove();
+    unregister();
   });
 
   it('with `standards`, lists what the values would publish that the NIPs don’t define, above Publish', async () => {

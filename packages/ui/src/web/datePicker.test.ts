@@ -20,4 +20,28 @@ describe('<str-date-picker> (#691)', () => {
     expect(names()).toEqual(['calendar-icon: Change Date', 'calendar-icon-open: Change Date']);
     picker.remove();
   });
+
+  it('keeps the focus on the button that closed the calendar (review 6482859972)', async () => {
+    const picker = document.createElement('str-date-picker') as StrDatePicker;
+    picker._scope = { ready: true, render: (content) => content };
+    document.body.append(picker);
+    await picker.updateComplete;
+    const inner = picker.shadowRoot as ShadowRoot;
+    const button = (slot: string) => inner.querySelector<HTMLElement>(`[slot="${slot}"]`);
+    const close = () => {
+      const library = inner.querySelector('igc-date-picker');
+      library?.dispatchEvent(new CustomEvent('igcClosing'));
+      // The library takes the open state's button out of its slot
+      (inner.activeElement as HTMLElement | null)?.blur();
+      library?.dispatchEvent(new CustomEvent('igcClosed'));
+    };
+    button('calendar-icon-open')?.focus();
+    close();
+    expect(inner.activeElement).toBe(button('calendar-icon'));
+    // Closed another way (a day chosen, Escape): the library puts the focus itself
+    (inner.activeElement as HTMLElement).blur();
+    close();
+    expect(inner.activeElement).toBeNull();
+    picker.remove();
+  });
 });

@@ -1,7 +1,18 @@
 import type { Spec } from '@json-render/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const lookup = vi.hoisted(() => ({
+  registered: new Set<string>(),
+  authors: new Map<string, string>(),
+}));
+vi.mock('@stufftr/manifest/lookup', () => ({
+  isRegisteredRef: (ref: string) => lookup.registered.has(ref),
+  bareRefAuthor: (ref: string) => lookup.authors.get(ref),
+}));
+
 import {
   keepState,
+  keptPageKey,
   mergePersist,
   PERSIST_DELAY_MS,
   type PersistKeeping,
@@ -443,5 +454,20 @@ describe('community values follow their place (#691, 7973313764)', () => {
     await settle();
     expect(runtime.store.get('/genre')).toBe('jazz');
     expect([...watchers.values()].every((set) => set.size === 0)).toBe(true);
+  });
+});
+
+describe('keptPageKey (review on #705)', () => {
+  const pk = 'a'.repeat(64);
+
+  it('is a page’s address, an id the app vouches for, else the id with its author', () => {
+    expect(keptPageKey(`30078:${pk}:budget`, 'budget')).toBe(`30078:${pk}:budget`);
+    expect(keptPageKey(undefined, 'budget')).toBe('budget');
+    lookup.registered.add('mine');
+    expect(keptPageKey('mine', 'mine')).toBe('mine');
+    // Anyone's manifest with that id: kept apart, its own choices too
+    lookup.authors.set('budget', 'b'.repeat(64));
+    expect(keptPageKey('budget', 'budget')).toBe(`${'b'.repeat(64)}:budget`);
+    expect(keptPageKey('unknown', 'unknown')).toBeUndefined();
   });
 });

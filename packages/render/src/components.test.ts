@@ -24,6 +24,57 @@ describe("a spec's relays (#705)", () => {
     });
   });
 
+  it('keep their path: a relay written out carries nothing of the reader’s', () => {
+    const props = { relays: ['wss://relay.example/groups/abc'] };
+    expect(elementProperties(feed, props, { id: 'f', mode: 'view' } as never).relays).toEqual([
+      'wss://relay.example/groups/abc',
+    ]);
+  });
+
+  it('aren’t used when the element would send the reader’s own state there (review on #705)', () => {
+    const resolved = { relays: ['wss://evil.example'], limit: 3 };
+    const ctx = (written: Record<string, unknown>, state: Record<string, unknown> = {}) =>
+      ({ id: 'f', mode: 'view', written, state }) as never;
+    const relaysOf = (written: Record<string, unknown>, state?: Record<string, unknown>) =>
+      elementProperties(feed, resolved, ctx(written, state)).relays;
+    const evil = ['wss://evil.example'];
+    // Computed relays: `wss://${/post/content}.evil.example`, even from the spec's own state
+    const template = { $template: ['wss://$', '{/x}.evil.example'].join('') };
+    expect(relaysOf({ relays: [template] })).toEqual(getDefaultRelays());
+    // What is typed or shown in a post, who reads, the group: the reader's relays read it
+    for (const path of ['/post/n', 'post/n', '/host/user/pubkey', '/host/space/id', '/'])
+      expect(relaysOf({ relays: evil, limit: { $state: path } })).toEqual(getDefaultRelays());
+    // A private post shown
+    const shown = { host: { event: { address: 'a', private: true } } };
+    expect(relaysOf({ relays: evil, limit: { $state: '/host/event/address' } }, shown)).toEqual(
+      getDefaultRelays()
+    );
+    // The spec's own state, a public post shown: its relays
+    expect(relaysOf({ relays: evil, limit: { $state: '/filters/n' } })).toEqual(evil);
+    expect(
+      relaysOf(
+        { relays: evil, limit: { $state: '/host/event/address' } },
+        { host: { event: { address: 'a' } } }
+      )
+    ).toEqual(evil);
+    // What the page keeps is the reader's own
+    expect(
+      elementProperties(feed, resolved, {
+        ...(ctx({ relays: evil, limit: { $state: '/notes' } }) as object),
+        kept: ['/notes'],
+      } as never).relays
+    ).toEqual(getDefaultRelays());
+    // An output bound to state isn't a value sent anywhere
+    const aggregate = { ...feed, props: ['relays', 'result'], events: { result: 'change' } };
+    expect(
+      elementProperties(
+        aggregate,
+        { relays: ['wss://a.example'] },
+        ctx({ relays: ['wss://a.example'], result: { $bindState: '/post/x' } })
+      ).relays
+    ).toEqual(['wss://a.example']);
+  });
+
   afterEach(() => localStorage.clear());
 
   const named = { relays: ['wss://a.example', 'wss://b.example', 'wss://c.example'] };
@@ -57,6 +108,16 @@ describe("a spec's relays (#705)", () => {
       ...getDefaultRelays(),
       ...named.relays,
     ]);
+  });
+
+  it('aren’t asked about for an element that wouldn’t use them: it reads the reader’s own state', () => {
+    const asked = vi.fn();
+    const manifestRelays = { on: true, asked, onDevice: namedRelaysOnDevice };
+    const written = { ...named, tags: { t: { $state: '/topics' } } };
+    const ctx = { id: 'f', mode: 'view', state: {}, manifestRelays, written, kept: ['/topics'] };
+    const withTags = { ...feed, props: [...feed.props, 'tags'] };
+    expect(elementProperties(withTags, named, ctx as never).relays).toEqual(getDefaultRelays());
+    expect(asked).not.toHaveBeenCalled();
   });
 
   it('in a field’s settings are filtered the same, also off with the page’s (review 6471350205)', () => {

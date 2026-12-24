@@ -24,10 +24,10 @@ import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { readerForKind } from '@stufftr/plugins/kindReaders';
-import { hostEventOf, valuesFromEvents, viewValuesFromEvent } from '@stufftr/posts';
+import { valuesFromEvents, viewValuesFromEvent } from '@stufftr/posts';
 import type { RenderMode } from '@stufftr/render/components';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
-import type { PostPage } from '@stufftr/render/postPage';
+import type { PostPage, PostPageInput } from '@stufftr/render/postPage';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
@@ -40,13 +40,15 @@ import type { PostMenuMessages } from '../postMenuMessages';
 import { FIELD_ISSUES_EVENT, type FieldIssues, issuesOf } from './fieldIssues';
 import { bindManifestEvent } from './manifestEditor';
 import type { PostCardMessages } from './postCard';
+import { withEditedVersion } from './postEdits';
 import { POST_STATUS_EVENT, type PostStatusDetail, type Publisher } from './postEvents';
 import { renderReplyPart } from './postFormParts';
 import { renderPostJson } from './postJson';
 import { bindManifest, ownPostType, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
-import { renderPagePart, typeNote } from './postPagePart';
+import { renderPagePart, typeNote, viewedEvent } from './postPagePart';
 import { renderPublishPart } from './postPublishPart';
+import { redrawInside } from './postRedraw';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
 
@@ -146,7 +148,6 @@ export class StrPost extends StrElement {
   @property({ type: Boolean, attribute: 'show-tags' }) showTags = false;
   /** The kind as a badge, and the raw data */
   @property({ type: Boolean, attribute: 'show-kind' }) showKind = false;
-  /** Without the ⋯ menu */
   /**
    * Parts left out (`card`, `author`, `menu`, `format`, … `POST_PARTS`); set by the page, it wins
    * over `/host/hideParts` and the manifest's own
@@ -300,24 +301,7 @@ export class StrPost extends StrElement {
   }
 
   override updated(changed: Map<string, unknown>): void {
-    // The field frames inside read it (also those of a post page drawn inside this one)
-    const was = (name: string) => changed.has(name) && changed.get(name) !== undefined;
-    if (was('hideEmpty') || was('hideFields')) {
-      for (const frame of this._frames()) frame.requestUpdate();
-    }
-    const inner = this.shadowRoot?.querySelector('str-render')?.shadowRoot;
-    // Posts drawn inside read its settings (`postsAround`)
-    if (['publishNote', 'schedule', 'drafts', 'uploadLater'].some((name) => changed.has(name)))
-      for (const post of inner?.querySelectorAll<StrPost>('str-post') ?? []) post.requestUpdate();
-  }
-
-  /** The field frames drawn in this post, and in the post page it draws itself */
-  _frames(): (Element & { requestUpdate(): void })[] {
-    const inner = this.shadowRoot?.querySelector('str-render')?.shadowRoot;
-    return [
-      ...this.querySelectorAll('str-field-frame'),
-      ...(inner?.querySelectorAll('str-field-frame') ?? []),
-    ] as unknown as (Element & { requestUpdate(): void })[];
+    redrawInside(this, changed);
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
@@ -399,8 +383,20 @@ export class StrPost extends StrElement {
 
   /** Its versions are the page (`/host/event`), also while editing one (review 6471350205) */
   _hostTypeEvent(): void {
-    const event = this.event ? hostEventOf(this.events ?? [this.event]) : undefined;
+    const event = this.event ? viewedEvent(this.events ?? [this.event], this.event) : undefined;
     this._typeHost = { mode: this.mode, ...(event ? { event } : {}) };
+  }
+
+  /** What the page is loaded from */
+  get _pageInput(): PostPageInput {
+    return {
+      address: this.address,
+      events: this.events ?? (this.event ? [this.event] : undefined),
+      shown: this.shown ?? this.event,
+      values: this.values,
+      postType: this.postType,
+      relays: this.relays,
+    };
   }
 
   /** Loads the post (unless given) and its post type, then its view */
@@ -408,15 +404,18 @@ export class StrPost extends StrElement {
     const load = ++this._pageLoads;
     this._page = undefined;
     const { loadPostPage } = await import('@stufftr/render/postPage');
-    const page = await loadPostPage({
-      address: this.address,
-      events: this.events ?? (this.event ? [this.event] : undefined),
-      shown: this.shown ?? this.event,
-      values: this.values,
-      postType: this.postType,
-      relays: this.relays,
-    });
+    const input = this._pageInput;
+    const page = await withEditedVersion(this, await loadPostPage(input), input);
     if (load === this._pageLoads) this._page = page;
+  }
+
+  /** What an edit on its card published (`takeEdit`), over the page shown meanwhile */
+  _showEdited(): void {
+    this.requestUpdate();
+    const load = this._pageLoads;
+    void withEditedVersion(this, this._page ?? null, this._pageInput).then((page) => {
+      if (page && load === this._pageLoads) this._page = page;
+    });
   }
 
   /** A field's issues, by the frame they came through */

@@ -4,12 +4,14 @@
  * `@stufftr/local/browser`'s `manifestRelaysMode`)
  */
 
+import { namedRelaysOnDevice, setRelayAnswers } from '@stufftr/local/browser';
+import type { ManifestRelaysContext } from '@stufftr/render/components';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import { html, nothing, type TemplateResult } from 'lit';
 import '@stufftr/ui/web/tick-list';
-import { setRelayAnswers } from '@stufftr/local/browser';
 import type { RenderMessages } from './renderMessages';
+import { siteRelays } from './siteRelays';
 
 /**
  * Whether the relays a page names are used: the element's `manifestRelays`, else the host's
@@ -26,6 +28,27 @@ export function manifestRelaysOn(
   const root = spec?.elements[spec.root]?.props as Record<string, unknown> | undefined;
   return root?.manifestRelays !== false;
 }
+
+/** What `namedRelays` reads of a `<str-render>` */
+interface NamingRender extends HTMLElement {
+  manifestRelays?: boolean;
+  host?: HostState;
+  spec?: Spec;
+  /** Collects the relays to ask about while drawing */
+  _asking: Set<string>;
+}
+
+/**
+ * The relays the spec names: used or not, by the site (`siteRelays`: those it lists aren't asked
+ * about) and the reader's device, and where those to ask about go
+ */
+export const namedRelays = (render: NamingRender): ManifestRelaysContext => ({
+  on: manifestRelaysOn(render.manifestRelays, render.host, render.spec),
+  onDevice: (named) => namedRelaysOnDevice(named, siteRelays(render)),
+  asked: (relays) => {
+    for (const relay of relays) render._asking.add(relay);
+  },
+});
 
 /** What the tick list reads from and writes to: `<str-render>`'s */
 export interface RelaysAsker {

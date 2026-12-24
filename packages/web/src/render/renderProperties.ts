@@ -26,6 +26,8 @@ export interface PropertiesContext {
   field?: PostField;
   /** Whether the spec's relays are used, and where unanswered ones go (#705) */
   manifestRelays?: ManifestRelaysContext;
+  /** The state pointers the page keeps (`persist`): the reader's own, like `/post` */
+  kept?: readonly string[];
 }
 
 /** Sets the element's properties and attributes that changed; registers a field's checks */
@@ -47,6 +49,9 @@ export function setElementProperties(
     ...(errors.length > 0 ? { errors } : {}),
     ...(context.field ? { field: context.field } : {}),
     ...(context.manifestRelays ? { manifestRelays: context.manifestRelays } : {}),
+    written: (resolved.element.props ?? {}) as Record<string, unknown>,
+    ...(resolved.scope ? { scope: resolved.scope } : {}),
+    ...(context.kept ? { kept: context.kept } : {}),
   });
   const attributes = new Set(component.attributes ?? []);
   // A property given before and not now (a field's error once fixed) gets the element's own (#705)

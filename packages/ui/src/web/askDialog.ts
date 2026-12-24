@@ -5,7 +5,7 @@
  * caller has its answer (`_answer()`) closing isn't a cancel; otherwise it fires `str-cancel`.
  */
 
-import { html, type PropertyValues, type TemplateResult } from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import './dialog';
 import {
@@ -63,10 +63,13 @@ export class StrAskDialog extends StrElement {
     this.dispatchEvent(new CustomEvent('str-cancel', { detail, bubbles: true, composed: true }));
   }
 
-  /** The <str-dialog> around `content` */
-  _dialog(content: TemplateResult): TemplateResult {
+  /**
+   * The <str-dialog> around `content`; `parts`: its parts given on (`dialog, header`), none for
+   * a dialog that asks the user to agree (see `<str-confirm-dialog>`)
+   */
+  _dialog(content: TemplateResult, parts = ''): TemplateResult {
     return html`<str-dialog
-      exportparts="dialog, header"
+      exportparts=${parts || nothing}
       heading=${this.heading}
       .open=${this.open}
       .messages=${{ close: this._m.close }}

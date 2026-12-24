@@ -17,7 +17,7 @@ import { postHiddenParts } from './postHidden';
 import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
 import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
-import { postPublishing } from './postSettings';
+import { postPublishing, postSettings } from './postSettings';
 import { drawingRender, postsAround, postValuesOf } from './postsAround';
 
 /** What the outbox part reads and sets of a `StrPost` */
@@ -44,11 +44,14 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
   const manifest = around.map(lastingPostType).find(Boolean) ?? drawn?.post;
   if (!drawn?.runtime || !manifest) return post._m.typeNotLoaded;
   const draftId = around.find((p) => p.draftId)?.draftId;
+  // An edit of an addressable post stays one: the draft keeps its d-tag (review on #705)
+  const { dTag } = postSettings(postPublishing(post));
   // Who is signed in, found as publishing finds it: the signer is asked (#691)
   const item = await saveComposerDraft({
     manifest,
     formData: postValuesOf(drawn),
     draftId,
+    ...(dTag !== undefined ? { dTag } : {}),
     autoPublish: true,
   });
   if (!item) return post._m.signInToSave;

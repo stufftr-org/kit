@@ -11,6 +11,7 @@
  * page is offered once, the viewed page first.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { refAddresses } from '@stufftr/manifest/refValues';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { isListField, listValue } from '@stufftr/manifest/valueSchema';
@@ -104,12 +105,20 @@ export function composeLinkedPrefill(
   return prefill;
 }
 
+/**
+ * Whether a link can go into `extraTags`: an address, without the `,` that separates its tags.
+ * A page's d tag and its values are its author's: a comma would add tags of theirs to the post
+ * the reader signs (review on #705)
+ */
+const taggable = (link: string): boolean =>
+  !link.includes(',') && parseAddress(link.trim()) !== undefined;
+
 /** The composer's `extraTags`: an `a` tag for each ticked page without a field */
 export const composeLinkedTags = (
   pages: readonly LinkedPage[],
   ticked: ReadonlySet<string>
 ): string =>
   pages
-    .filter((page) => !page.to && ticked.has(page.link))
+    .filter((page) => !page.to && ticked.has(page.link) && taggable(page.link))
     .map((page) => `a:${page.link}`)
     .join(',');

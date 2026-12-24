@@ -9,6 +9,7 @@
  */
 
 import { decodeNaddr, decodeProfile } from '@stufftr/core/nostr/nip19';
+import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { DEFAULT_RELAYS, fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
 import { fetchUserRelays } from './relays';
@@ -63,7 +64,7 @@ export interface PeopleOptions {
 
 type Versions = Map<string, SignedEvent>;
 
-/** Reads one list: its newest version so far, later ones through `onNewer` */
+/** Reads one list: its newest version so far; ones that come after the answer through `onNewer` */
 async function readList(
   address: string,
   relays: string[] | undefined,
@@ -71,7 +72,10 @@ async function readList(
   versions: Versions
 ): Promise<SignedEvent | undefined> {
   const [, kind, pubkey = '', dTag = ''] = address.match(LIST_ADDRESS) ?? [];
-  const from = relays ?? (await fetchUserRelays(pubkey).catch(() => DEFAULT_RELAYS));
+  // The author's relays are theirs to name: only public ones, so a list can't make the reader's
+  // browser reach their own device or network (review on #705)
+  const theirs = relays ? [] : publicRelayUrls(await fetchUserRelays(pubkey).catch(() => []));
+  const from = relays ?? (theirs.length > 0 ? theirs : DEFAULT_RELAYS);
   const keep = (events: readonly SignedEvent[]): boolean => {
     const newest = events.reduce<SignedEvent | undefined>(
       (best, event) => (!best || event.created_at > best.created_at ? event : best),
@@ -86,13 +90,15 @@ async function readList(
     authors: [pubkey],
     ...(Number(kind) === 3 ? {} : { '#d': [dTag] }),
   };
-  keep(
-    await fetchEvents(filter, from, {
-      onUpdate: (events) => {
-        if (keep(events)) onNewer();
-      },
-    }).catch(() => [])
-  );
+  // What the relays send before the answer is part of it, not newer than it (#705)
+  let answered = false;
+  const found = await fetchEvents(filter, from, {
+    onUpdate: (events) => {
+      if (keep(events) && answered) onNewer();
+    },
+  }).catch(() => []);
+  answered = true;
+  keep(found);
   return versions.get(address);
 }
 

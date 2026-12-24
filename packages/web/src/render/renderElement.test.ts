@@ -43,7 +43,7 @@ const box = (type: string, extra: Partial<RenderComponent> = {}): RenderComponen
   ...extra,
 });
 const components: Record<string, RenderComponent> = {
-  StrPost: box('StrPost', { scope: 'post' }),
+  StrPost: box('StrPost', { scope: 'post', events: { submit: 'str-post-submit' } }),
   StrSplit: box('StrSplit', { slots: ['start', 'end'] }),
   StrTabs: box('StrTabs'),
   StrSection: box('StrSection'),
@@ -237,7 +237,39 @@ describe('<str-render>', () => {
     expect(issues(el).join(' ')).toContain('press');
     (body(el).querySelector('test-button') as HTMLElement).click();
     await settle(el);
+    // A control the spec drew, not the post's Publish: the app asks first (review on #705)
+    expect(publish).not.toHaveBeenCalled();
+    const dialog = el.shadowRoot?.querySelector('str-confirm-dialog') as HTMLElement & {
+      heading: string;
+    };
+    expect(dialog.heading).toBe('Publish under your name?');
+    expect(dialog.querySelector('pre')).not.toBeNull();
+    dialog.dispatchEvent(new CustomEvent('str-confirm'));
+    await settle(el);
     expect(publish).toHaveBeenCalledTimes(1);
+  });
+
+  it('publishes from the post’s own Publish without asking, never from a post shown (review on #705)', async () => {
+    const publish = vi.fn();
+    const spec = {
+      root: 'post',
+      elements: {
+        post: { type: 'StrPost', props: {}, children: ['send'] },
+        send: { type: 'StrButton', props: { label: 'More' }, on: { press: { action: 'publish' } } },
+      },
+    } as unknown as Spec;
+    const el = await draw(spec, { handlers: { publish } });
+    body(el).firstElementChild?.dispatchEvent(new CustomEvent('str-post-submit'));
+    await settle(el);
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(el.shadowRoot?.querySelector('str-confirm-dialog')).toBeNull();
+    el.host = { mode: 'view', event: { id: 'e1' } } as never;
+    await settle(el);
+    (body(el).querySelector('test-button') as HTMLElement).click();
+    await settle(el);
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(el.shadowRoot?.querySelector('str-confirm-dialog')).toBeNull();
+    expect(issues(el).join(' ')).toContain('can’t be published');
   });
 
   it('doesn’t draw an element placed inside itself', async () => {

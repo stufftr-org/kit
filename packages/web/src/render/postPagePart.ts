@@ -4,8 +4,12 @@
  * (`<str-post-address thread>`: the post drawn this way, then its comments and reactions).
  */
 
+import { destinationOf } from '@stufftr/local/private';
+import { isEnvelope } from '@stufftr/manifest/envelope';
+import { hostEventOf } from '@stufftr/posts';
 import { withUpdateComments } from '@stufftr/render/pageUpdates';
 import type { PostPage } from '@stufftr/render/postPage';
+import type { HostState } from '@stufftr/render/runtime';
 import type { SignedEvent } from '@stufftr/signer';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PostMenuMessages } from '../postMenuMessages';
@@ -14,16 +18,34 @@ import type { PostCardMessages } from './postCard';
 import { takeEdit, withEdits } from './postEdits';
 import type { PostPublishedDetail } from './postEvents';
 import { postHiddenParts } from './postHidden';
+import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
 
 /** What the page part reads of `StrPost` */
+/**
+ * The page's `/host/event`, marked `private` when the post is in a private space: what its type
+ * computes from it then never goes to relays the type names (review on #705)
+ */
+const privateIf = (
+  event: HostState['event'],
+  shown: SignedEvent | undefined
+): HostState['event'] =>
+  event && shown && destinationOf(shown) !== '' ? { ...event, private: true } : event;
+
+/** A post's versions as `/host/event`, `private` when it is in a private space */
+export const viewedEvent = (versions: readonly SignedEvent[], shown: SignedEvent) =>
+  privateIf(hostEventOf(versions), shown);
+
 export interface PagePost extends HTMLElement {
   _page?: PostPage | null;
   _accepted: ReadonlySet<string>;
+  _showEdited(): void;
   _m: PostMessages;
   address?: string;
   event?: SignedEvent;
   relays?: string[];
+  postType?: string;
+  manifest?: unknown;
   manifestRelays?: boolean;
   thread: boolean;
   editable: boolean;
@@ -45,10 +67,14 @@ function threadPart(post: PagePost): TemplateResult | typeof nothing {
   const address = post.address ?? shown?.address ?? shown?.id ?? post.event?.id;
   if (!address) return nothing;
   void import('../addressView');
+  // Its `.manifest` as written, else its post type; not this page's own ref of the manifest (#705)
+  const envelope = isEnvelope(post.manifest) ? post.manifest : undefined;
   return html`<str-post-address
     thread
     .address=${address}
     .relays=${post.relays}
+    .postType=${envelope ? undefined : lastingPostType(post)}
+    .envelope=${envelope}
     .excludeFields=${post.hideFields}
     ?editable=${post.editable}
     .showTags=${post.showTags}
@@ -90,7 +116,7 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
       .spec=${page.spec}
       .post=${page.post}
       .output=${page.output}
-      .host=${{ mode: 'view', event: page.view.event }}
+      .host=${{ mode: 'view', event: privateIf(page.view.event, page.shown) }}
       .manifestRelays=${post.manifestRelays}
       .state=${{ post: page.view.values }}
     ></str-render>

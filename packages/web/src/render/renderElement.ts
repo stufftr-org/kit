@@ -14,12 +14,13 @@
  */
 
 import { sameValue } from '@stufftr/core/helpers/json';
-import { namedRelaysOnDevice, onManifestRelaysChange } from '@stufftr/local/browser';
+import { onManifestRelaysChange } from '@stufftr/local/browser';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { publishPost } from '@stufftr/posts';
 import {
   type ComponentLookup,
+  type ManifestRelaysContext,
   outputValue,
   type RenderComponent,
   type RenderMode,
@@ -44,6 +45,7 @@ import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { composeLinkedHandler } from './composeLinked';
 import type { Publisher, PublishSettings } from './postEvents';
+import { askedPublish } from './publishGuard';
 import { placeNodes } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart, unsavedPart } from './renderParts';
@@ -56,8 +58,9 @@ import {
   warnStandards,
 } from './renderPost';
 import { type PropertiesContext, setElementProperties } from './renderProperties';
-import { manifestRelaysOn, relaysAskPart } from './renderRelays';
+import { namedRelays, relaysAskPart } from './renderRelays';
 import { renderStyles } from './renderStyles';
+import { markPlaced } from './siteRelays';
 import './fieldFrame';
 import { defaultLookup } from './lookup';
 import type { Drawn, StateChangeDetail, Walk } from './renderTypes';
@@ -207,8 +210,14 @@ export class StrRender extends StrElement {
     post?: NostrPostManifest
   ): RenderRuntime {
     const holder: { runtime?: RenderRuntime } = {};
+    const asked = askedPublish(this, elementKey);
     const publish: ActionHandler = () =>
-      holder.runtime ? runPublish(this._publishRun(holder.runtime, post, elementKey)) : undefined;
+      holder.runtime
+        ? runPublish({
+            ...this._publishRun(holder.runtime, post, elementKey),
+            agreed: asked.agreed,
+          })
+        : undefined;
     const checks = { ...(post ? { rule: ruleCheck(post) } : {}), ...this.checks };
     holder.runtime = createRuntime(this.spec, {
       ...(stateModel ? { state: stateModel } : {}),
@@ -225,6 +234,7 @@ export class StrRender extends StrElement {
       ...(this.functions ? { functions: this.functions } : {}),
       checks,
       confirm: (confirmation) => this._confirm(confirmation),
+      guard: asked.guard,
     });
     return holder.runtime;
   }
@@ -245,6 +255,7 @@ export class StrRender extends StrElement {
       runtime,
       post,
       output: post === this.post ? this.output : undefined,
+      manifestRelays: this._namedRelays,
       settings: this.publishing,
       publisher: this.publisher,
       element: elementKey ? this._elements.get(elementKey()) : undefined,
@@ -284,19 +295,16 @@ export class StrRender extends StrElement {
 
   override render() {
     const c = this._confirming;
-    return html`<div class="body" part="container"></div>
+    return html`${relaysAskPart(this)}
+      <div class="body" part="container"></div>
       ${unsavedPart([...this._unsaved.values()])} ${issuesPart(this._issues)}
-      ${relaysAskPart(this)}
       ${c ? confirmPart(c.confirmation, this._m, (yes) => this._answer(yes)) : nothing}`;
   }
 
   /** Confirmations waiting while another is shown, in the order they were asked */
   _waiting: Array<{ confirmation: Confirmation; answer: (yes: boolean) => void }> = [];
 
-  /**
-   * Asks the user in a dialog; resolves to whether they confirmed. Asked while another dialog is
-   * open, it waits its turn
-   */
+  /** Asks the user in a dialog, after one that is open; resolves to whether they confirmed */
   _confirm(confirmation: Confirmation): Promise<boolean> {
     return new Promise<boolean>((answer) => {
       if (this._confirming) this._waiting.push({ confirmation, answer });
@@ -407,14 +415,14 @@ export class StrRender extends StrElement {
       ...(this.post ? { post: this.post } : {}),
       ...(refused ? { refused } : {}),
       ...(loaded ? { field: loaded } : {}),
-      manifestRelays: {
-        on: manifestRelaysOn(this.manifestRelays, this.host, this.spec),
-        onDevice: namedRelaysOnDevice,
-        asked: (relays) => {
-          for (const relay of relays) this._asking.add(relay);
-        },
-      },
+      manifestRelays: this._namedRelays,
+      kept: Object.keys(this.persist ?? {}),
     };
+  }
+
+  /** The relays the spec names: used or not, by the reader's device, and those to ask about */
+  get _namedRelays(): ManifestRelaysContext {
+    return namedRelays(this);
   }
 
   /** The component of an element's type, unless it isn't drawn in this mode; an unknown type is an issue */
@@ -432,6 +440,7 @@ export class StrRender extends StrElement {
     const element = this._elements.get(key);
     if (element && element.localName === tag) return element;
     const created = document.createElement(tag);
+    markPlaced(created);
     this._elements.set(key, created);
     return created;
   }
@@ -460,7 +469,9 @@ export class StrRender extends StrElement {
       const path = drawn.bindings[name];
       if (path !== undefined) this._write(runtime, path, outputValue(drawn.component, name, event));
       for (const binding of eventBindings(drawn.component, drawn.on, name)) {
-        void runtime.execute(binding, drawn.scope, name).catch((error: unknown) => {
+        // A post's own Publish is its `submit`; any other control the spec draws is asked about
+        const own = name === 'submit' && drawn.component.scope === 'post';
+        void runtime.execute(binding, drawn.scope, name, own).catch((error: unknown) => {
           const message = error instanceof Error ? error.message : String(error);
           this._failures = [...this._failures, this._m.actionFailed(binding.action, message)];
           this.requestUpdate();
