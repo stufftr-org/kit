@@ -177,8 +177,11 @@ export class StrChatDetails extends StrElement {
   /** Asks, then leaves the chat or community, or deletes what is left of it here */
   _end({ chat, conversation }: Subject, how: 'leave' | 'delete'): void {
     const m = this.messages;
+    const { closed: _, ...left } = conversation;
+    // Of a closed channel, only the channel would seem to be gone
+    const gone = how === 'leave' ? left : conversation;
     this._asking = {
-      message: leaveQuestion(conversation, m),
+      message: leaveQuestion(conversation, how, m),
       confirm: this._endLabel(conversation, how),
       danger: true,
       run: () =>
@@ -186,9 +189,9 @@ export class StrChatDetails extends StrElement {
           how === 'delete'
             ? ok(await chat.deleteClosed(conversation.id))
             : chat.leave(conversation.id)
-        ).then((left) => {
-          if (!left) return;
-          this._tell('chat-left', conversation);
+        ).then((isDone) => {
+          if (!isDone) return;
+          this._tell('chat-left', gone);
           this._close();
         }),
     };
