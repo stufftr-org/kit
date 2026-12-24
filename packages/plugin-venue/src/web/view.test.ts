@@ -1,0 +1,81 @@
+// @vitest-environment happy-dom
+
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+const findVenuePage = vi.hoisted(() => vi.fn());
+vi.mock('../wikiSync', async (original) => ({
+  ...(await original<typeof import('../wikiSync')>()),
+  findVenuePage,
+}));
+
+import './view';
+import type { StrVenueView } from './view';
+
+// The browser says when the view is on screen
+let onScreen: (() => void)[] = [];
+beforeEach(() => {
+  onScreen = [];
+  findVenuePage.mockReset();
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        onScreen.push(() => callback([{ isIntersecting: true }]));
+      }
+      observe() {}
+      disconnect() {}
+    }
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+async function shown(): Promise<StrVenueView> {
+  const view = document.createElement('str-venue-view') as StrVenueView;
+  view.field = {
+    id: 'location',
+    type: 'geo',
+    mapTo: [],
+    input: { wikiEntity: 'some-venue' },
+  } as never;
+  view.value = {
+    geohash: 'w4rqnzx',
+    lat: 13.7,
+    lon: 100.5,
+    name: 'Blueprint',
+    osmType: 'node',
+    osmId: 1,
+  } as never;
+  document.body.append(view);
+  await view.updateComplete;
+  return view;
+}
+const row = (view: StrVenueView) =>
+  [...(view.shadowRoot?.querySelectorAll('summary') ?? [])].some((s) =>
+    s.textContent?.includes('Venue wiki page')
+  );
+const settle = async (view: StrVenueView) => {
+  await new Promise((done) => setTimeout(done, 0));
+  await view.updateComplete;
+};
+
+it('no wiki page row for a venue without a page; looked up only on screen (#705)', async () => {
+  findVenuePage.mockResolvedValue(undefined);
+  const view = await shown();
+  expect(row(view)).toBe(false);
+  expect(findVenuePage).not.toHaveBeenCalled();
+  for (const show of onScreen) show();
+  await settle(view);
+  expect(findVenuePage).toHaveBeenCalledTimes(1);
+  expect(row(view)).toBe(false);
+});
+
+it('shows the row once its page is found (#705)', async () => {
+  findVenuePage.mockResolvedValue({ pubkey: 'a'.repeat(64), dTag: 'blueprint' });
+  const view = await shown();
+  for (const show of onScreen) show();
+  await settle(view);
+  expect(row(view)).toBe(true);
+});

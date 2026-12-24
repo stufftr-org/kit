@@ -162,6 +162,35 @@ describe('publishing a StrPost (#698)', () => {
     unregister();
   });
 
+  it('says a failed publish once, also after trying again; none left once it works (#705)', async () => {
+    let fails = true;
+    signer(async () => ({}));
+    const publisher = async () => {
+      if (fails) throw new Error("Your signer didn't answer.");
+      return { events: [], afterPublishErrors: [] };
+    };
+    registerField({ id: 'once', type: 'string' });
+    const unregister = registerManifestAt('once', envelopeOf('once', 'StrOnce'));
+    const { el, inner } = await compose('once', { x: 'v' }, { publisher });
+    const render = () => el.shadowRoot?.querySelector('str-render') as StrRender;
+    const told = () => `${text(render())} ${text(inner())}`.split("didn't answer").length - 1;
+    const again = async () => {
+      publish(inner());
+      for (let i = 0; i < 20; i++) await tick();
+      await inner()?.updateComplete;
+      await render().updateComplete;
+    };
+    for (let i = 0; i < 6; i++) await tick();
+    await again();
+    expect(told()).toBe(1);
+    await again();
+    expect(told()).toBe(1);
+    fails = false;
+    await again();
+    expect(told()).toBe(0);
+    unregister();
+  });
+
   it('waits for running uploads before publishing, stops when one failed', async () => {
     const unregister = registerManifestAt('uploads', envelopeOf('uploads', 'StrTextarea'));
     const requests: PublishRequest[] = [];
