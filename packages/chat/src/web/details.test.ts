@@ -11,7 +11,7 @@ import type { NostrChat } from './chatElement';
 import type { NostrChatList } from './listElement';
 import type { NostrChatPanel } from './panelElement';
 import './panelElement';
-import { detailsOf } from './testDetails';
+import { detailsOf } from '../fixtures/details';
 
 const stops: Array<() => void> = [];
 const register = (section: PanelRow | PanelView) => stops.push(registerAction(section));

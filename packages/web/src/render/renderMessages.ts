@@ -80,7 +80,7 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   unsaved: (label, reason) =>
     `Couldn’t save ${label}: it will be gone when you close the page (${reason})`,
   relaysAsk:
-    'Parts of this page may be missing: it also names these relays, which aren’t read without asking you. To add some, tick the ones to read from',
+    'Parts of this page may be missing: it also names these relays, which aren’t read without asking you. To add some, tick the ones to read from (they can see what you pick on this page)',
   relaysRemember: 'Remember',
   publishAskTitle: 'Publish under your name?',
   publishAskMessage:

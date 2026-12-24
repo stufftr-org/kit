@@ -1,7 +1,7 @@
 /** Test helper: the details a chat element shows */
 
 import { expect } from 'vitest';
-import type { StrChatDetails } from './detailsElement';
+import type { StrChatDetails } from '../web/detailsElement';
 
 /** Runs `open`, then waits for the panel */
 export async function detailsOf(host: HTMLElement, open: () => unknown) {

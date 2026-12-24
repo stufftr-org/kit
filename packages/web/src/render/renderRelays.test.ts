@@ -1,12 +1,23 @@
 // @vitest-environment happy-dom
 
-import { relayAnswers, setManifestRelaysMode } from '@stufftr/local/browser';
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
+import { relayAnswers, setManifestRelaysMode, setRelayAnswer } from '@stufftr/local/browser';
 import type { PublishRequest } from '@stufftr/posts';
 import type { RenderComponent } from '@stufftr/render/components';
 import type { Spec } from '@stufftr/render/specTypes';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const fetched = vi.hoisted(() => vi.fn());
+vi.mock('@stufftr/signer', async (original) => ({
+  ...(await original<typeof import('@stufftr/signer')>()),
+  fetchEvents: fetched,
+}));
+
+import './dashboardElement';
+import './postElement';
 import './renderElement';
 import type { StrRender } from './renderElement';
+import { groupKept } from './renderPersist';
 import { markPlaced, siteRelays } from './siteRelays';
 
 class TestFeed extends HTMLElement {
@@ -17,7 +28,7 @@ customElements.define('test-feed', TestFeed);
 const feed: RenderComponent = {
   type: 'StrFeed',
   tagName: () => 'test-feed',
-  props: ['relays'],
+  props: ['relays', 'tags'],
   slots: [],
   events: {},
 };
@@ -37,6 +48,10 @@ const spec = (manifestRelays?: boolean) =>
     },
   }) as unknown as Spec;
 
+/** What `<str-relays-ask>` shows in a shadow root */
+const askIn = (shadow: ShadowRoot | null | undefined) =>
+  shadow?.querySelector('str-relays-ask')?.shadowRoot;
+
 async function draw(page: Spec, setUp?: (render: StrRender) => void) {
   const render = document.createElement('str-render') as StrRender;
   render.components = (type) => (type === 'StrFeed' ? feed : undefined);
@@ -50,7 +65,7 @@ async function draw(page: Spec, setUp?: (render: StrRender) => void) {
     shadow,
     feed: shadow.querySelector('test-feed') as TestFeed,
     asked: () => {
-      const list = shadow.querySelector('str-tick-list') as
+      const list = askIn(shadow)?.querySelector('str-tick-list') as
         | (HTMLElement & { items: Array<{ id: string }> })
         | null;
       return (list?.items ?? []).map((item) => item.id);
@@ -75,13 +90,13 @@ describe('relays a page names, in <str-render> (#705)', () => {
     const { render, shadow, feed: element, asked } = await draw(spec());
     expect(element.relays).toBeUndefined();
     expect(asked()).toEqual(['wss://a.example', 'wss://b.example']);
-    shadow
-      .querySelector('str-tick-list')
+    askIn(shadow)
+      ?.querySelector('str-tick-list')
       ?.dispatchEvent(
         new CustomEvent('change', { detail: { id: 'wss://a.example', checked: true } })
       );
     await render.updateComplete;
-    shadow.querySelector<HTMLButtonElement>('.relays-ask > button')?.click();
+    askIn(shadow)?.querySelector<HTMLButtonElement>('.ask > button')?.click();
     for (let i = 0; i < 4; i++) await render.updateComplete;
     expect(relayAnswers()).toEqual({ 'wss://a.example': 'connect', 'wss://b.example': 'dont' });
     expect(element.relays).toContain('wss://a.example');
@@ -131,6 +146,79 @@ describe('relays a page names, in <str-render> (#705)', () => {
       render.host = { manifestRelays: false } as never;
     });
     expect(host.asked()).toEqual([]);
+  });
+});
+
+describe('what the page keeps (Jan’s decision on #705)', () => {
+  it('never goes to a page’s relays when a group shares it', () => {
+    expect(groupKept({ '/topics': 'private', '/note': 'device', '/plan': 'community' })).toEqual([
+      '/plan',
+    ]);
+    expect(groupKept(undefined)).toEqual([]);
+  });
+
+  it('goes to those allowed: a feed of the reader’s topics asks about and reads the page’s relay', async () => {
+    setRelayAnswer('wss://a.example', 'connect');
+    const page = {
+      root: 'feed',
+      state: { topics: ['bitcoin'] },
+      elements: {
+        feed: {
+          type: 'StrFeed',
+          props: {
+            relays: ['wss://a.example', 'wss://b.example'],
+            tags: { t: { $state: '/topics' } },
+          },
+          children: [],
+        },
+      },
+    } as unknown as Spec;
+    const kept = await draw(page, (render) => {
+      render.persist = { '/topics': 'device' };
+    });
+    expect(kept.feed.relays).toContain('wss://a.example');
+    expect(kept.asked()).toEqual(['wss://b.example']);
+    const shared = await draw(page, (render) => {
+      render.persist = { '/topics': 'community' };
+    });
+    expect(shared.feed.relays).not.toContain('wss://a.example');
+    expect(shared.asked()).toEqual([]);
+  });
+});
+
+describe('the relays a link names (Jan’s decision on #705)', () => {
+  const link = encodeNaddr(`30078:${'a'.repeat(64)}:stufftr:far`, ['wss://far.example']) ?? '';
+  const settle = async (el: { updateComplete: Promise<unknown> }) => {
+    for (let i = 0; i < 6; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await el.updateComplete;
+    }
+  };
+  afterEach(() => {
+    localStorage.clear();
+    document.body.replaceChildren();
+    fetched.mockReset();
+  });
+
+  it.each([
+    ['str-dashboard', { src: link }],
+    ['str-post', { mode: 'compose', postType: link }],
+    ['str-post', { mode: 'view', address: link }],
+  ] as const)('<%s>: not found, it asks about them; allowed, it reads them', async (tag, props) => {
+    fetched.mockResolvedValue([]);
+    const el = Object.assign(document.createElement(tag), props);
+    document.body.append(el);
+    await vi.waitFor(async () => {
+      await settle(el);
+      expect(askIn(el.shadowRoot)?.querySelector('str-tick-list')).toBeTruthy();
+    });
+    const asked = () => fetched.mock.calls.flatMap(([, relays]) => relays ?? []);
+    expect(asked()).not.toContain('wss://far.example');
+    setRelayAnswer('wss://far.example', 'connect');
+    await vi.waitFor(() => expect(asked()).toContain('wss://far.example'));
+    await settle(el);
+    // Answered: not asked again, though it isn't there either
+    expect(askIn(el.shadowRoot)?.querySelector('str-tick-list')).toBeFalsy();
   });
 });
 

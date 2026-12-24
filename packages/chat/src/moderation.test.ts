@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { ann, ben, me, town } from './fixtures/town';
 import { deletion, edit, reaction } from './messages';
 import { makeRumor } from './rumor';
 import { memoryChatStore } from './store';
-import { ann, ben, me, town } from './testTown';
 import { timeline } from './timeline';
 import type { MessageDraft } from './types';
 

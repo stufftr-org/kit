@@ -66,27 +66,29 @@ export const newestProfiles = (events: readonly SignedEvent[]): Map<string, Nost
   return profiles;
 };
 
-let hintsAllowed: () => boolean = () => true;
+type HintFilter = (hints: readonly string[]) => readonly string[];
+let hintFilter: HintFilter = (hints) => hints;
 
 /**
- * Whether relay hints from content (a mention's `nprofile`, a payee's) may be used: the device's
- * setting, which `@stufftr/local/browser` sets here (#705 review; asked: none are used)
+ * Sets which relay hints from content (a mention's `nprofile`, a payee's, an `naddr1…`'s) may be
+ * used: `@stufftr/local/browser` sets the device's answers here (#705: with Ask, those of relays
+ * the reader connected)
  */
-export const setRelayHintsAllowed = (allowed: () => boolean): void => {
-  hintsAllowed = allowed;
+export const setRelayHintFilter = (filter: HintFilter): void => {
+  hintFilter = filter;
 };
 
-/** Whether relay hints from content may be used now (`setRelayHintsAllowed`) */
-export const relayHintsAllowed = (): boolean => hintsAllowed();
+/** Of relay hints from content, those that may be used now: public `wss://`, and the filter's */
+export const allowedRelayHints = (hints: readonly string[]): string[] => [
+  ...hintFilter(publicRelayUrls(hints)),
+];
 
 /** Relays plus indexers plus up to MAX_RELAY_HINTS public `wss://` hints, without duplicates */
 const requestRelays = (relays: string[], hints: Iterable<string>): string[] => {
   const base = [...new Set([...relays, ...INDEXER_RELAYS])];
-  const extra = hintsAllowed()
-    ? publicRelayUrls([...hints])
-        .filter((url) => !base.includes(url))
-        .slice(0, MAX_RELAY_HINTS)
-    : [];
+  const extra = allowedRelayHints([...hints])
+    .filter((url) => !base.includes(url))
+    .slice(0, MAX_RELAY_HINTS);
   return [...base, ...extra];
 };
 

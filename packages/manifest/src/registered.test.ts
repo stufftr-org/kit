@@ -12,7 +12,7 @@ vi.mock('@stufftr/signer', () => ({
   DEFAULT_RELAYS: ['wss://default.example'],
   fetchEvents: vi.fn(),
   fetchEventsFromRelay: vi.fn(),
-  relayHintsAllowed: () => hints.allowed,
+  allowedRelayHints: (urls: string[]) => (hints.allowed ? urls : []),
 }));
 
 import { fetchManifestByATag, fetchParentEnvelope } from './lookup';

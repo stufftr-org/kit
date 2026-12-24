@@ -6,7 +6,7 @@ import {
   fetchProfiles,
   getCachedProfile,
   newestProfiles,
-  setRelayHintsAllowed,
+  setRelayHintFilter,
 } from './profiles';
 
 vi.mock('./fetch', () => ({
@@ -83,13 +83,17 @@ describe('fetchProfiles', () => {
       'wss://purplepag.es',
       'wss://hint.example',
     ]);
-    setRelayHintsAllowed(() => false);
+    setRelayHintFilter((hints) => hints.filter((url) => url !== 'wss://hint.example'));
     await fetchProfiles(['carol'], {
       relays: ['wss://app.example'],
-      hints: ['wss://hint.example'],
+      hints: ['wss://hint.example', 'wss://ok.example'],
     });
-    expect(mockFetch.mock.calls[1]?.[1]).toEqual(['wss://app.example', 'wss://purplepag.es']);
-    setRelayHintsAllowed(() => true);
+    expect(mockFetch.mock.calls[1]?.[1]).toEqual([
+      'wss://app.example',
+      'wss://purplepag.es',
+      'wss://ok.example',
+    ]);
+    setRelayHintFilter((hints) => hints);
   });
 
   it('serves found profiles from the cache and shares a lookup in flight', async () => {

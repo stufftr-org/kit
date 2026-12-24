@@ -26,7 +26,7 @@ export interface PropertiesContext {
   field?: PostField;
   /** Whether the spec's relays are used, and where unanswered ones go (#705) */
   manifestRelays?: ManifestRelaysContext;
-  /** The state pointers the page keeps (`persist`): the reader's own, like `/post` */
+  /** The kept pointers whose values never go to a spec's relays (`groupKept`) */
   kept?: readonly string[];
 }
 
