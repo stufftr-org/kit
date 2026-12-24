@@ -5,9 +5,9 @@
  * tests and apps may give their own.
  */
 
-import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { inputWithRelays } from '@stufftr/manifest/fieldRelays';
+import { withoutHints } from '@stufftr/manifest/naddrHints';
 import type { PostField } from '@stufftr/manifest/types';
 import { getDefaultRelays } from '@stufftr/posts';
 import { privatePaths, readsPrivate } from './privateState';
@@ -154,12 +154,33 @@ function sendsPrivate(component: RenderComponent, ctx: PropertyContext): boolean
   );
 }
 
-/** A link as the plain address it names, without the relays it carries; anything else as it is */
-const withoutHints = (value: unknown): unknown => {
-  const parts =
-    typeof value === 'string' && value.startsWith('naddr1') ? parseAddress(value) : undefined;
-  return parts ? formatAddress(parts) : value;
-};
+const isPlain = (value: unknown): value is Record<string, unknown> =>
+  value !== null &&
+  typeof value === 'object' &&
+  [Object.prototype, null].includes(Object.getPrototypeOf(value));
+
+/** Lists and objects already read by `withoutLinkRelays`: the same one gives the same result */
+const read = new WeakMap<object, unknown>();
+
+/**
+ * A prop's value with its links (`naddr1…`) as plain addresses, without the relays they name: also
+ * those in a list (`manifests`) or an inline post type (its `extends`). The value itself when it
+ * has none
+ */
+function withoutLinkRelays(value: unknown): unknown {
+  if (typeof value === 'string') return withoutHints(value);
+  if (!Array.isArray(value) && !isPlain(value)) return value;
+  if (read.has(value)) return read.get(value);
+  const entries = Object.entries(value).map(([key, was]) => [key, was, withoutLinkRelays(was)]);
+  const changed = entries.some(([, was, now]) => was !== now);
+  const result = !changed
+    ? value
+    : Array.isArray(value)
+      ? entries.map(([, , now]) => now)
+      : Object.fromEntries(entries.map(([key, , now]) => [key, now]));
+  read.set(value, result);
+  return result;
+}
 
 /** The props of `props` the component takes, as element properties (`relays` filtered) */
 export function elementProperties(
@@ -178,7 +199,7 @@ export function elementProperties(
   );
   if (own) {
     for (const name of Object.keys(known))
-      if (!Object.hasOwn(component.events, name)) known[name] = withoutHints(known[name]);
+      if (!Object.hasOwn(component.events, name)) known[name] = withoutLinkRelays(known[name]);
     known.relays = getDefaultRelays();
   }
   // A page with its relays turned off turns them off for the posts and pages placed in it

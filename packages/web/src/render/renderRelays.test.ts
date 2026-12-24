@@ -204,6 +204,7 @@ describe('the relays a link names (Jan’s decision on #705)', () => {
   it.each([
     ['str-dashboard', { src: link }],
     ['str-post', { mode: 'compose', postType: link }],
+    ['str-post', { mode: 'compose', postType: `${link}#post` }],
     ['str-post', { mode: 'view', address: link }],
   ] as const)('<%s>: not found, it asks about them; allowed, it reads them', async (tag, props) => {
     fetched.mockResolvedValue([]);

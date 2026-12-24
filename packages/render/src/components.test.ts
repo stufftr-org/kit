@@ -69,10 +69,25 @@ describe("a spec's relays (#705)", () => {
     const plain = `30078:${'a'.repeat(64)}:stufftr:x`;
     const address = encodeNaddr(plain, evil);
     const linked = { ...feed, props: ['relays', 'address'] };
-    const at = (path: string) =>
-      elementProperties(linked, { address }, ctx({ address: { $state: path } })).address;
+    const at = (path: string, link = address) =>
+      elementProperties(linked, { address: link }, ctx({ address: { $state: path } })).address;
     expect(at('/host/user/link')).toBe(plain);
+    expect(at('/host/user/link', `${address}#post`)).toBe(`${plain}#post`);
     expect(at('/picked')).toBe(address);
+    // Also in a list of manifests, and in an inline post type
+    const inside = (value: unknown) =>
+      elementProperties(
+        { ...feed, props: ['relays', 'postType'] },
+        { postType: value },
+        ctx({ postType: { $state: '/host/user/link' } })
+      ).postType;
+    expect(inside([address, 'beer-review'])).toEqual([plain, 'beer-review']);
+    const inline = { post: { extends: `${address}#post`, fields: [] } };
+    expect(inside(inline)).toEqual({ post: { extends: `${plain}#post`, fields: [] } });
+    // The same object each time, so the element doesn't load it again
+    expect(inside(inline)).toBe(inside(inline));
+    const none = { post: { extends: plain } };
+    expect(inside(none)).toBe(none);
     // An output bound to state isn't a value sent anywhere
     const aggregate = { ...feed, props: ['relays', 'result'], events: { result: 'change' } };
     expect(
