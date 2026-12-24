@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ann, ben, me, town } from './fixtures/town';
 import { deletion, edit, reaction } from './messages';
-import { makeRumor } from './rumor';
+import { notifyMessages } from './notifications';
+import { makeRumor, now } from './rumor';
 import { memoryChatStore } from './store';
 import { timeline } from './timeline';
 import type { MessageDraft } from './types';
@@ -28,7 +29,7 @@ describe('a message someone else took away', () => {
     expect(shown).toMatchObject({ text: 'Very rude', deleted: false });
     expect(shown?.hidden).toBeUndefined();
     // The moderator takes it back
-    tell().onMessage({ ...rude, conversation });
+    tell().onHidden(conversation, 'moderator', () => false);
     expect(entries()[1]).toMatchObject({ text: 'Very rude', deleted: false });
   });
 
@@ -42,6 +43,57 @@ describe('a message someone else took away', () => {
     const [first, second] = timeline(chat.messages(general.id), me);
     expect(first).toMatchObject({ text: 'Hello', reactions: [{ emoji: '👍' }] });
     expect(second).toMatchObject({ text: '', hidden: 'banned' });
+  });
+});
+
+describe('what is hidden', () => {
+  const hiddenIn = ({ chat, channels }: Town) =>
+    chat.messages(channels.general.id).map((m) => m.hidden);
+
+  it('stays so when a relay sends it again, and what a banned person writes next is too', async () => {
+    const t = await town();
+    const conversation = t.channels.general.id;
+    const spam = t.says(ben, 'Spam');
+    t.tell().onHidden(conversation, 'banned', (m) => m.pubkey === ben);
+    t.tell().onMessage({ ...spam, conversation });
+    t.says(ben, 'More spam');
+    t.says(ann, 'Hello');
+    expect(hiddenIn(t)).toEqual(['banned', 'banned', undefined]);
+    // One reason doesn't undo another
+    t.tell().onHidden(conversation, 'moderator', () => false);
+    expect(hiddenIn(t)).toEqual(['banned', 'banned', undefined]);
+    t.tell().onHidden(conversation, 'banned', () => false);
+    expect(hiddenIn(t)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('stays so after a start, until the transport says otherwise', async () => {
+    const store = memoryChatStore();
+    const before = await town({ store });
+    const conversation = before.channels.general.id;
+    const spam = before.says(ben, 'Spam');
+    before.tell().onHidden(conversation, 'banned', (m) => m.pubkey === ben);
+    before.chat.stop();
+    const t = await town({ store });
+    t.tell().onMessage({ ...spam, conversation });
+    expect(hiddenIn(t)).toEqual(['banned']);
+    t.tell().onHidden(conversation, 'banned', () => false);
+    expect(hiddenIn(t)).toEqual([undefined]);
+  });
+
+  it('notifies nobody', async () => {
+    const { chat, channels, tell } = await town();
+    const conversation = channels.general.id;
+    const texts: string[] = [];
+    notifyMessages([chat], ({ message }) => texts.push(message.content));
+    const says = (pubkey: string, content: string) =>
+      tell().onMessage({
+        ...makeRumor({ kind: 9, content, tags: [], created_at: now() }, pubkey),
+        conversation,
+      });
+    tell().onHidden(conversation, 'banned', (m) => m.pubkey === ben);
+    says(ben, 'Spam');
+    says(ann, 'Hello');
+    await expect.poll(() => texts).toEqual(['Hello']);
   });
 });
 

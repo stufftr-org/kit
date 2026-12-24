@@ -6,8 +6,8 @@
 
 import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import type { Chat } from './chat';
+import type { ChatMessages } from './chatMessages';
 import type { ChatMessage, Conversation, Result } from './types';
-import type { ChatMessages } from './web/chatMessages';
 
 /** What a section is about */
 export interface PanelContext {

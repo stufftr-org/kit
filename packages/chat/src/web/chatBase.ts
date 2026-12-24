@@ -6,7 +6,7 @@ import { html, type PropertyValues, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { pageChat } from '../browser/chats';
 import type { Chat, ChatListener } from '../chat';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 
 interface Bridge {
   getAuthState: () => { loggedIn: boolean };

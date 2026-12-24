@@ -150,7 +150,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const notify: ChatListener = (change) => {
     for (const listener of listeners) listener(change);
   };
-  const { all: messages, keep, hidden } = createKeptMessages(store);
+  const { all: messages, keep, hidden, forget } = createKeptMessages(store);
   for (const message of await store.messages()) {
     const { kept } = keep(message);
     if (kept !== message) void store.putMessage(kept);
@@ -174,12 +174,12 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
     if (expired(message)) return;
     const { kept, isNew } = keep(message);
     void store.putMessage(kept);
-    notify({ conversation: message.conversation, ...(isNew ? { message } : {}) });
+    notify({ conversation: message.conversation, ...(isNew ? { message: kept } : {}) });
   };
 
   const drop = async (id: string): Promise<void> => {
     conversations.delete(id);
-    messages.delete(id);
+    forget(id);
     await store.removeConversation(id);
     notify({});
   };

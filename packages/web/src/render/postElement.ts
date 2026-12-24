@@ -51,7 +51,7 @@ import { renderPublishPart } from './postPublishPart';
 import { redrawInside } from './postRedraw';
 import type { PostReplyTo } from './postSettings';
 import { postStyles } from './postStyles';
-import { linkRelaysPart } from './renderRelays';
+import { linkRelaysPart, lostLink } from './renderRelays';
 
 /** What `<str-post>` fires when its Publish button is pressed */
 export const POST_SUBMIT_EVENT = 'str-post-submit';
@@ -356,7 +356,7 @@ export class StrPost extends StrElement {
     const loaded = found?.loaded;
     if (loaded?.spec) this._type = { spec: loaded.spec, post: loaded.post, output: loaded.output };
     else this._typeError = this._m.typeNotLoaded;
-    this._typeMissing = found && 'missing' in found ? found.missing : undefined;
+    this._typeMissing = found && 'missing' in found ? found.missing : lostLink(ref, loaded);
   }
 
   /**
@@ -472,7 +472,7 @@ export class StrPost extends StrElement {
   _typePart() {
     if (this._typeError)
       return html`<p class="str-message str-error" part="error">${this._typeError}</p>
-        ${linkRelaysPart(this, [this.postType], () => {
+        ${linkRelaysPart(this, [this._typeMissing], () => {
           this._loadedType = undefined;
           void this._loadType();
         })}`;

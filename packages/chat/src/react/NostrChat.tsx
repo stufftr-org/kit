@@ -2,9 +2,9 @@ import { createElement } from 'react';
 import '../web/chatElement'; // Register <str-chat>
 import type { Chat } from '../chat';
 import type { ChatForm } from '../chatForm';
+import type { ChatMessages } from '../chatMessages';
 import type { Conversation, SecurityLevel } from '../types';
 import type { NostrChat as NostrChatElement } from '../web/chatElement';
-import type { ChatMessages } from '../web/chatMessages';
 import { useElement } from './useElement';
 
 export interface NostrChatProps {

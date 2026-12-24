@@ -71,7 +71,8 @@ With `chatSyncPart()` they all sync between the user's devices; settings kept on
 A message a moderator removed, or whose author was banned (`hidden` on the message), stays on this device but is collapsed with the reason; its text, pictures and links show only after "Show".
 Until then it isn't in search, quotes, pins or media, and it's no unread one.
 One this device never had isn't fetched.
-The transport says which with `onHidden`.
+The transport says which with `onHidden(conversation, reason, isHidden)`: `isHidden` is also asked about each message that comes later, until the transport calls it again for that reason, which also undoes it.
+What is hidden notifies nobody.
 
 A message its author deleted is really gone: the device keeps only that there was one, also when a copy of it comes again.
 
@@ -199,6 +200,7 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
 ## `/browser`
 
 - `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`, with `&thread=<id>` in a thread), so a reload or a link opens it, and Back goes to the list.
+  Give an invite link as `target`, never as `conversation`: behind its `#` is a secret, and the address stays in the browser's history. A `conversation` with a `#` isn't kept there; `{ keeps: (conversation) => boolean }` says otherwise which are.
 - `forwardMessage(chat, message, to)`: sends it to another chat as the user's own, files included.
   `forwardMessages(chat, items, to, sent?)` forwards several in order; when one fails it stops and says which went (`sent`), so trying again with them sends only the rest.
   `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.
@@ -316,6 +318,7 @@ The "⋯" menus keep what is used often (reply, react, copy, search, mark as unr
 - **Person**: as `<str-chat-person>`.
 
 A package adds to a panel with `registerAction`, at the place `chat:community`, `chat:conversation`, `chat:message` or `chat:person`: a row the chat draws (`PanelRow`, with `run`), or an element of its own under its label (`PanelView`, with `tagName`, which gets `.context`).
+Its code may come later (`load`); when that fails the panel says why, and offers to try again.
 Both get a `PanelContext`: the chat, conversation, message or person, and the messages.
 
 ```ts

@@ -44,6 +44,7 @@ import {
 import { chatInputView, closedNote, loadForm } from './chatSend';
 import { chatStyles } from './chatStyles';
 import { type DetailsTarget, detailsView } from './details';
+import type { RowContext } from './messageRow';
 import './inputElement';
 import { followInvite, withoutOpen } from './invites';
 import { messageList } from './messageList';
@@ -384,6 +385,26 @@ export class NostrChat extends ChatElement {
     this._undoCount = 0;
   }
 
+  /** Under the messages: what is done with those picked, else where the user writes */
+  _bottom(
+    rowContext: RowContext | undefined,
+    chat: Chat,
+    conversation: Conversation,
+    level: SecurityLevel
+  ) {
+    const { _m: m } = this;
+    if (this._selected && rowContext)
+      return selectionBar({
+        count: this._selected.size,
+        messages: m,
+        on: selectionActions(this, chat, level, rowContext.entries),
+      });
+    if (this.mode === 'read') return nothing;
+    return conversation.closed || conversation.readOnly
+      ? closedNote(conversation.closed ?? 'readOnly', m)
+      : chatInputView(this, conversation, level);
+  }
+
   override render() {
     const { _chat: chat, _open: conversation, _transport: transport, _m: m } = this;
     if (!chat) return this._signIn();
@@ -400,19 +421,7 @@ export class NostrChat extends ChatElement {
       ${this._upgrade ? upgradeOffer(m, () => void this._switchTo(this._upgrade ?? '', conversation.members)) : nothing}
       ${rowContext ? renderPinnedBar(this, rowContext.entries) : nothing}
       <div class="scroll">${rowContext ? messageList(rowContext) : nothing}</div>
-      ${notice}${
-        this._selected && rowContext
-          ? selectionBar({
-              count: this._selected.size,
-              messages: m,
-              on: selectionActions(this, chat, level, rowContext.entries),
-            })
-          : this.mode === 'read'
-            ? nothing
-            : conversation.closed || conversation.readOnly
-              ? closedNote(conversation.closed ?? 'readOnly', m)
-              : chatInputView(this, conversation, level)
-      }
+      ${notice}${this._bottom(rowContext, chat, conversation, level)}
       ${
         this._panel
           ? actionDialog(this._panel, () => {

@@ -37,9 +37,30 @@ const isCommunityMuted = async (chat: Chat, conversation: Conversation): Promise
 /** Older messages arrive while the chat loads: they aren't news */
 const FRESH_SECONDS = 120;
 
+/** From someone else, just written, and nothing a moderator took away */
+const isNews = ({ pubkey }: Chat, message: ChatMessage): boolean =>
+  message.pubkey !== pubkey &&
+  isShownMessage(message.kind) &&
+  !message.hidden &&
+  message.created_at >= now() - FRESH_SECONDS;
+
+/** Not in a muted chat or community, nor in a thread the user isn't in */
+const isWanted = async (
+  chat: Chat,
+  conversation: Conversation,
+  message: ChatMessage
+): Promise<boolean> => {
+  const settings = await chat.settings(conversation.id);
+  if (isMuted(settings) || (await isCommunityMuted(chat, conversation))) return false;
+  const thread = threadOf(message);
+  if (!thread) return true;
+  const joined = joinedThreads(chat.messages(conversation.id), chat.pubkey, settings.threads);
+  return joined.some(({ root }) => root.message.id === thread);
+};
+
 /**
  * Calls `notify` for each new message to any of the accounts, except one's own, muted chats',
- * those in threads the user isn't in, and those `isShown` says the user is looking at
+ * those a moderator took away, those in threads the user isn't in, and those `isShown` says the user is looking at
  */
 export function notifyMessages(
   chats: readonly Chat[],
@@ -48,17 +69,9 @@ export function notifyMessages(
 ): () => void {
   const stops = chats.map((chat) =>
     chat.subscribe(async ({ message }) => {
-      if (!message || message.pubkey === chat.pubkey || !isShownMessage(message.kind)) return;
-      if (message.created_at < now() - FRESH_SECONDS) return;
+      if (!message || !isNews(chat, message)) return;
       const conversation = chat.conversation(message.conversation);
-      if (!conversation) return;
-      const settings = await chat.settings(conversation.id);
-      if (isMuted(settings) || (await isCommunityMuted(chat, conversation))) return;
-      const thread = threadOf(message);
-      if (thread) {
-        const joined = joinedThreads(chat.messages(conversation.id), chat.pubkey, settings.threads);
-        if (!joined.some(({ root }) => root.message.id === thread)) return;
-      }
+      if (!conversation || !(await isWanted(chat, conversation, message))) return;
       const notification = { pubkey: chat.pubkey, conversation, message };
       if (!isShown(notification)) notify(notification);
     })

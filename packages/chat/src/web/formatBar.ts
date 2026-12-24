@@ -7,7 +7,7 @@ import type { MarkdownFormat } from '@stufftr/plugin-markdown';
 import '@stufftr/plugin-markdown/web/toolbar';
 import { icon } from '@stufftr/ui/web';
 import { html } from 'lit';
-import type { ChatMessages } from './chatMessages';
+import type { ChatMessages } from '../chatMessages';
 
 export const formatBar = (
   m: ChatMessages,

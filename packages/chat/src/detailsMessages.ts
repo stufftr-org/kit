@@ -12,6 +12,8 @@ export interface DetailsMessages {
   protocol: string;
   notifications: string;
   notificationsOn: string;
+  /** In a channel: none come from it, whatever it is set to */
+  mutedWithCommunity: string;
 }
 
 export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
@@ -25,4 +27,5 @@ export const DEFAULT_DETAILS_MESSAGES: DetailsMessages = {
   protocol: 'Protocol and security',
   notifications: 'Notifications',
   notificationsOn: 'On',
+  mutedWithCommunity: 'Muted with the community',
 };

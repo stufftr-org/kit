@@ -9,13 +9,13 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { forwardMessages } from '../browser/forward';
 import type { Chat } from '../chat';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { matchesSearch } from '../listFilter';
 import { conversationName, conversationPicture } from '../people';
 import { isAtLeast } from '../security';
 import type { ConversationSummary } from '../summary';
 import type { TimelineEntry } from '../timeline';
 import type { SecurityLevel } from '../types';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 import { avatar } from './parts';
 
 @customElement('str-chat-forward')

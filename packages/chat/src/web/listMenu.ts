@@ -3,8 +3,8 @@
 import '@stufftr/ui/web/menu-button';
 import { html } from 'lit';
 import { QUICK_ACTIONS, type QuickAction } from '../chatDetails';
+import type { ChatMessages } from '../chatMessages';
 import { type ChatSettings, isMuted } from '../settings';
-import type { ChatMessages } from './chatMessages';
 
 export type ListAction = QuickAction | 'details';
 

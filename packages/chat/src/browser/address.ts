@@ -29,8 +29,21 @@ const toHash = (conversation: string | null, thread: string | null): string =>
     ? `${PREFIX}${encodeURIComponent(conversation)}${thread ? THREAD + encodeURIComponent(thread) : ''}`
     : '';
 
+export interface KeepInAddressOptions {
+  /**
+   * Whether a conversation may stand in the address, which the browser's history keeps. Without it
+   * nothing with a `#` does: behind it an invite link has its secret.
+   */
+  keeps?: (conversation: string) => boolean;
+}
+
+const isNoLink = (conversation: string): boolean => !conversation.includes('#');
+
 /** Keeps `element`'s open conversation in the address; returns the function that stops */
-export function keepChatInAddress(element: ShowsConversation & Element): () => void {
+export function keepChatInAddress(
+  element: ShowsConversation & Element,
+  { keeps = isNoLink }: KeepInAddressOptions = {}
+): () => void {
   const show = ({ conversation, thread }: ReturnType<typeof fromAddress>) => {
     if (conversation !== element.conversation) element.conversation = conversation;
     if (thread !== element.thread) element.thread = thread;
@@ -38,7 +51,8 @@ export function keepChatInAddress(element: ShowsConversation & Element): () => v
   if (fromAddress().conversation) show(fromAddress());
   const onAddress = () => show(fromAddress());
   const observer = new MutationObserver(() => {
-    const hash = toHash(element.getAttribute('conversation'), element.getAttribute('thread'));
+    const open = element.getAttribute('conversation');
+    const hash = toHash(open && keeps(open) ? open : null, element.getAttribute('thread'));
     const { conversation = null, thread = null } = fromAddress();
     if (hash === toHash(conversation, thread)) return;
     history.pushState(null, '', `${location.pathname}${location.search}${hash}`);

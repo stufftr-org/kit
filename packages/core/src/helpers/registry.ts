@@ -6,7 +6,7 @@
  *   brings the earlier one back;
  * - **every registration can be undone** (`register` returns the function);
  * - **any item can be lazy**: an item with `load` is a stub; `load(id)` runs the newest pending
- *   `load` of that id once (it typically imports a module that registers the full item). A stub
+ *   `load` of that id once, again after it failed (it typically imports a module that registers the full item). A stub
  *   registered after the full item goes below it: its module is loaded already and wouldn't
  *   register the item again, so the stub would hide it for good (#668).
  *
@@ -86,7 +86,14 @@ export function createRegistry<T extends RegistryItem>(): Registry<T> {
     const pending = [...(byId.get(id) ?? [])].reverse().find((i) => i.load && !loaded.has(i));
     if (!pending?.load) return get(id);
     loaded.add(pending);
-    const run = pending.load().finally(() => loading.delete(id));
+    const run = pending
+      .load()
+      .catch((error: unknown) => {
+        // E.g. offline: the next `load` tries again
+        loaded.delete(pending);
+        throw error;
+      })
+      .finally(() => loading.delete(id));
     loading.set(id, run);
     await run;
     return get(id);

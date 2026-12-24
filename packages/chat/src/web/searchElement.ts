@@ -7,9 +7,9 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Chat } from '../chat';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { nameOf } from '../people';
 import { searchTimeline, timeline } from '../timeline';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 import { clock, dayName } from './parts';
 
 @customElement('str-chat-search')

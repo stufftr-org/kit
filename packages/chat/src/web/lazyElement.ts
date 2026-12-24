@@ -7,7 +7,7 @@
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 
 @customElement('str-chat-lazy')
 export class StrChatLazy extends StrElement {

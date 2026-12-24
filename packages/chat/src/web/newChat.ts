@@ -5,11 +5,11 @@ import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/removable-chip';
 import { html, nothing } from 'lit';
+import type { ChatMessages } from '../chatMessages';
 import { nameOf, pictureOf } from '../people';
 import { startsWithPeople } from '../security';
 import type { ChatTransport, TransportId } from '../types';
 import { transportName } from './chatHeader';
-import type { ChatMessages } from './chatMessages';
 import { avatar } from './parts';
 
 export interface NewChatContext {

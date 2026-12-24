@@ -8,7 +8,7 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { historyOf } from '../browser/history';
 import type { Chat } from '../chat';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 
 @customElement('str-chat-history')
 export class StrChatHistory extends StrElement {
