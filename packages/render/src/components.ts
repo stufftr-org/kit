@@ -9,6 +9,8 @@ import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { inputWithRelays } from '@stufftr/manifest/fieldRelays';
 import type { PostField } from '@stufftr/manifest/types';
 import { getDefaultRelays } from '@stufftr/posts';
+import { privatePaths, readsPrivate } from './privateState';
+import type { RepeatScope } from './runtime';
 import { hasExpression } from './specLoading';
 
 /** The page's mode: a post's form, the form of a post being edited, or a post shown */
@@ -61,10 +63,14 @@ export interface PropertyContext {
   /** The relays the spec names (`relays`): used, or not, and those to ask the reader about (#705) */
   manifestRelays?: ManifestRelaysContext;
   /**
-   * The props as the spec wrote them, before resolving: whether `relays` and the others are
-   * computed from state (review on #705). Without them, the props given count as written
+   * The props as the spec wrote them, before resolving: whether they read the reader's own state
+   * (`privateState`, review on #705). Without them, the props given count as written
    */
   written?: Readonly<Record<string, unknown>>;
+  /** The repeat the element is in: where its `$item` comes from */
+  scope?: RepeatScope;
+  /** The state pointers the page keeps (`persist`): the reader's own too */
+  kept?: readonly string[];
 }
 
 /**
@@ -99,18 +105,9 @@ export const typeName = (id: string): string =>
     .join('')}`;
 
 /**
- * A relay a spec names, as it is used: its origin only (`wss://host[:port]`), so no path or query
- * carries anything to the relay (review on #705)
- */
-const relayOrigin = (url: string): string => {
-  const at = url.indexOf('/', 'wss://'.length);
-  return at < 0 ? url : url.slice(0, at);
-};
-
-/**
  * A spec's `relays` as an element gets them (a page from relays isn't trusted, #705): public
- * `wss://` ones only, by their origin, each once, so drawing it never connects to this device or
- * its network; none when the page turned them off; with the device set to ask, the reader's own
+ * `wss://` ones only, each once, so drawing it never connects to this device or
+ * its network; none when the page turned them off; when the device asks, the reader's own
  * (`getDefaultRelays`) plus those answered Connect, or none (its own) until one is, the unanswered
  * ones reported. An app sets others on the element
  */
@@ -119,7 +116,7 @@ function specRelays(
   ctx: Pick<PropertyContext, 'manifestRelays'>
 ): string[] | undefined {
   if (!Array.isArray(value) || ctx.manifestRelays?.on === false) return undefined;
-  const named = [...new Set(publicRelayUrls(value).map(relayOrigin))];
+  const named = publicRelayUrls(value);
   const device = ctx.manifestRelays?.onDevice?.(named);
   if (!device || device.mode === 'allow') return named;
   if (device.ask.length > 0) ctx.manifestRelays?.asked?.(device.ask);
@@ -139,17 +136,22 @@ export const fieldInputRelays = (
 ): Record<string, unknown> => inputWithRelays(input, (relays) => specRelays(relays, ctx));
 
 /**
- * Whether the spec computes any prop of the element from state (`$state`, `$template`, …), its
- * outputs (`$bindState` of `result`) aside
+ * Whether the element's props as written would send the reader's own state anywhere (review on
+ * #705): `relays` computed at all (the spec picks where they go), or another prop, its outputs
+ * aside, computed from private state (`readsPrivate`)
  */
-const computedProps = (
-  component: RenderComponent,
-  written: Readonly<Record<string, unknown>> | undefined
-): boolean =>
-  written !== undefined &&
-  component.props.some(
-    (name) => !Object.hasOwn(component.events, name) && hasExpression(written[name])
+function sendsPrivate(component: RenderComponent, ctx: PropertyContext): boolean {
+  const { written } = ctx;
+  if (!written) return false;
+  if (hasExpression(written.relays)) return true;
+  const privates = privatePaths(ctx.state, ctx.kept);
+  return component.props.some(
+    (name) =>
+      name !== 'relays' &&
+      !Object.hasOwn(component.events, name) &&
+      readsPrivate(written[name], privates, ctx.scope)
   );
+}
 
 /** The props of `props` the component takes, as element properties (`relays` filtered) */
 export function elementProperties(
@@ -157,16 +159,16 @@ export function elementProperties(
   props: Readonly<Record<string, unknown>>,
   ctx: PropertyContext
 ): Record<string, unknown> {
+  // The reader's own state never goes to relays the spec chose (review on #705): such an element
+  // reads from the reader's relays (lists of people too, not their authors'), and the spec's
+  // aren't asked about for it, as an answer would change nothing
+  const own = component.props.includes('relays') && sendsPrivate(component, ctx);
   const known = Object.fromEntries(
     component.props
-      .filter((name) => Object.hasOwn(props, name))
+      .filter((name) => Object.hasOwn(props, name) && !(own && name === 'relays'))
       .map((name) => [name, name === 'relays' ? specRelays(props[name], ctx) : props[name]])
   );
-  // Values from state never go to relays the spec chose (review on #705): `relays` are only ever
-  // written out, and an element whose other props are computed reads from the reader's relays
-  // (lists of people too, not their authors')
-  if (component.props.includes('relays') && computedProps(component, ctx.written))
-    known.relays = getDefaultRelays();
+  if (own) known.relays = getDefaultRelays();
   // A page with its relays turned off turns them off for the posts and pages placed in it
   if (ctx.manifestRelays?.on === false && component.props.includes('manifestRelays'))
     known.manifestRelays = false;

@@ -48,6 +48,10 @@ export interface RenderMessages {
    */
   publishAskTitle: string;
   publishAskMessage: string;
+  /** Over it when the values changed while the user was asked */
+  publishAskAgain: string;
+  /** The user said no when asked again */
+  notPublished: string;
   publishAskConfirm: string;
   /** A part of a post shown (view mode) asked to publish: refused */
   publishInView: string;
@@ -76,11 +80,13 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   unsaved: (label, reason) =>
     `Couldn’t save ${label}: it will be gone when you close the page (${reason})`,
   relaysAsk:
-    'This page reads from the usual relays. It names these too: tick the ones to read from',
+    'Parts of this page may be missing: it also names these relays, which aren’t read without asking you. To add some, tick the ones to read from',
   relaysRemember: 'Remember',
   publishAskTitle: 'Publish under your name?',
   publishAskMessage:
     'A part of this page, not its Publish button, asks to publish. This is what you would sign:',
+  publishAskAgain: 'What you would sign changed while you were asked. This is it now:',
   publishAskConfirm: 'Publish',
+  notPublished: 'Not published.',
   publishInView: 'A post being shown can’t be published from it.',
 };

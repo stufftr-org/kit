@@ -68,7 +68,7 @@ export class StrChatPosts extends StrElement {
 
   @state() _status: 'opening' | 'open' | 'notOpen' = 'opening';
   @state() _posts: readonly SignedEvent[] = [];
-  /** The space's lasting id (`keys.spaceId()`): the same after a group moved (`moveTo`, #691) */
+  /** The space's lasting id (`GroupSpace.id`): the same after a group moved (`moveTo`, #691) */
   @state() _space?: string;
   _unsubscribe?: () => void;
   /** Counts the openings: one another conversation or leaving the page overtook stops */
@@ -112,9 +112,9 @@ export class StrChatPosts extends StrElement {
       this._posts = found.success ? found.data : [];
     };
     const follow = () => {
-      this._space = space.keys.spaceId();
+      this._space = space.id();
     };
-    const stops = [space.store.subscribe(CHANGES, () => void show()), space.keys.subscribe(follow)];
+    const stops = [space.store.subscribe(CHANGES, () => void show()), space.onIdChange(follow)];
     this._unsubscribe = () => {
       for (const stop of stops) stop();
     };

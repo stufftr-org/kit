@@ -24,7 +24,7 @@ import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import type { Template } from '@stufftr/manifest/template';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { readerForKind } from '@stufftr/plugins/kindReaders';
-import { hostEventOf, valuesFromEvents, viewValuesFromEvent } from '@stufftr/posts';
+import { valuesFromEvents, viewValuesFromEvent } from '@stufftr/posts';
 import type { RenderMode } from '@stufftr/render/components';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import type { PostPage, PostPageInput } from '@stufftr/render/postPage';
@@ -46,7 +46,7 @@ import { renderReplyPart } from './postFormParts';
 import { renderPostJson } from './postJson';
 import { bindManifest, ownPostType, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
-import { renderPagePart, typeNote } from './postPagePart';
+import { renderPagePart, typeNote, viewedEvent } from './postPagePart';
 import { renderPublishPart } from './postPublishPart';
 import { redrawInside } from './postRedraw';
 import type { PostReplyTo } from './postSettings';
@@ -383,7 +383,7 @@ export class StrPost extends StrElement {
 
   /** Its versions are the page (`/host/event`), also while editing one (review 6471350205) */
   _hostTypeEvent(): void {
-    const event = this.event ? hostEventOf(this.events ?? [this.event]) : undefined;
+    const event = this.event ? viewedEvent(this.events ?? [this.event], this.event) : undefined;
     this._typeHost = { mode: this.mode, ...(event ? { event } : {}) };
   }
 
