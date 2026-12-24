@@ -22,9 +22,9 @@ describe('"On this device": relays named by pages (#705)', () => {
     const shadow = local.shadowRoot as ShadowRoot;
     expect(shadow.querySelector('str-kept-settings')).not.toBeNull();
     const mode = shadow.querySelector('str-segmented');
-    expect(mode?.getAttribute('value')).toBe('allow');
-    mode?.dispatchEvent(new CustomEvent('str-segmented-change', { detail: { value: 'ask' } }));
-    expect(manifestRelaysMode()).toBe('ask');
+    expect(mode?.getAttribute('value')).toBe('ask');
+    mode?.dispatchEvent(new CustomEvent('str-segmented-change', { detail: { value: 'allow' } }));
+    expect(manifestRelaysMode()).toBe('allow');
     await local.updateComplete;
     const list = shadow.querySelector('.manifest-relays str-tick-list') as HTMLElement & {
       items: Array<{ id: string; checked: boolean }>;

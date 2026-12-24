@@ -29,7 +29,7 @@ import { ChatElement } from './chatBase';
 import { securityChoice, transportName } from './chatHeader';
 import type { ChatMessages } from './chatMessages';
 import { listStyles } from './chatStyles';
-import { communityTree } from './communityTree';
+import { chatTree } from './chatTree';
 import { type DetailsTarget, detailsView, showDetails } from './details';
 import { deviceNotices } from './deviceNotices';
 import { type Invite, inviteView, isInvite, joinInvite, lookUpInvite } from './invites';
@@ -426,7 +426,7 @@ export class NostrChatList extends ChatElement {
           (entry) =>
             entry.type === 'chat'
               ? this._row(entry.summary)
-              : communityTree(entry, {
+              : chatTree(entry, {
                   messages: m,
                   self: chat.pubkey,
                   // What is searched for must show

@@ -193,6 +193,37 @@ describe('<str-post> in <str-render>', () => {
     expect(el.shadowRoot?.querySelector('str-confirm-dialog')).toBeNull();
   });
 
+  it('signs what the publish question showed: changed meanwhile, it asks again (review on #705)', async () => {
+    const requests: PublishRequest[] = [];
+    const el = await draw(reviewManifest, async (request) => {
+      requests.push(request);
+      return { events: [], afterPublishErrors: [] };
+    });
+    const dialog = () => el.shadowRoot?.querySelector('str-confirm-dialog');
+    const shown = () => dialog()?.querySelector('pre')?.textContent ?? '';
+    const answer = async (event: string) => {
+      dialog()?.dispatchEvent(new CustomEvent(event));
+      await settle();
+      await el.updateComplete;
+    };
+    fieldOf(el, 'venue')?.type(['30818:x:garage']);
+    el.runtime?.set('/post/rating', 3);
+    // A control of the spec's own, not the post's Publish
+    const pressed = el.runtime?.execute({ action: 'publish' }, undefined, 'press');
+    await settle();
+    await el.updateComplete;
+    expect(shown()).toMatch(/rating\W+3\b/);
+    // The page's own data comes while the question is open
+    el.runtime?.set('/post/rating', 5);
+    await answer('str-confirm');
+    expect(requests).toEqual([]);
+    expect(dialog()?.message).toContain('changed');
+    expect(shown()).toMatch(/rating\W+5\b/);
+    await answer('str-confirm');
+    await pressed;
+    expect(requests.map((r) => r.values.rating)).toEqual([5]);
+  });
+
   it('checks a rule at its field before publishing', async () => {
     const publisher = vi.fn(
       async (): Promise<PublishOutcome> => ({ events: [], afterPublishErrors: [] })
@@ -301,7 +332,11 @@ describe('<str-post> with an address: an entity page (#698)', () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     // The post type the event names (its label), the post's versions as the app has them
     const el = await page({ events: [version(1, 2), version(2, 5)] });
-    const render = el.shadowRoot?.querySelector('str-render') as StrRender;
+    const render = await vi.waitFor(() => {
+      const drawn = el.shadowRoot?.querySelector('str-render');
+      if (!drawn) throw new Error('not drawn yet');
+      return drawn;
+    });
     expect(render.state).toEqual({ post: { rating: 5 } });
     expect(render.host).toEqual({
       mode: 'view',
