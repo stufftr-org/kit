@@ -69,7 +69,7 @@ export interface PropertyContext {
   written?: Readonly<Record<string, unknown>>;
   /** The repeat the element is in: where its `$item` comes from */
   scope?: RepeatScope;
-  /** The state pointers the page keeps (`persist`): the reader's own too */
+  /** Kept state pointers (`persist`) whose values never go to a spec's relays either */
   kept?: readonly string[];
 }
 

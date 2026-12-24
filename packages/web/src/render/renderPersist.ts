@@ -16,7 +16,12 @@ import {
 } from '@stufftr/local';
 import { ensureCommunityKeepers } from '@stufftr/local/browser';
 import { ensureKeepPrompt } from '@stufftr/local/web/keep';
-import { type KeepStateOptions, keepState, type PersistKeeping } from '@stufftr/render/persist';
+import {
+  COMMUNITY_PERSIST_TARGET,
+  type KeepStateOptions,
+  keepState,
+  type PersistKeeping,
+} from '@stufftr/render/persist';
 import type { RenderRuntime } from '@stufftr/render/runtime';
 import type { RenderMessages } from './renderMessages';
 
@@ -55,3 +60,13 @@ export function keepRenderState(
     ...(onUnsaved ? { onUnsaved } : {}),
   });
 }
+
+/**
+ * The kept pointers whose values never go to relays a page names, allowed ones neither: those
+ * shared with a group, which are its members' too. The reader's own kept choices (topics picked)
+ * may go to a relay the reader or the site allowed (Jan's decision on #705)
+ */
+export const groupKept = (persist: Readonly<Record<string, string>> | undefined): string[] =>
+  Object.entries(persist ?? {}).flatMap(([pointer, target]) =>
+    target.split(':')[0] === COMMUNITY_PERSIST_TARGET ? [pointer] : []
+  );

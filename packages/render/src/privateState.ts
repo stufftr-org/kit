@@ -1,9 +1,9 @@
 /**
  * @stufftr/render/privateState - Which state is the reader's own (review on #705): what is
  * typed or shown in a post (`/post`), who reads (`/host/user`), the group the page runs in
- * (`/host/space`), a private post being shown (`/host/event` when `private`), and values the
- * page keeps. A prop computed from it never goes to relays the spec chose: such an element reads
- * from the reader's relays. The spec's own data (its `state`, filters picked from its options) is
+ * (`/host/space`), a private post being shown (`/host/event` when `private`), and kept
+ * values a group shares. A prop computed from it never goes to relays the spec chose: such an element reads
+ * from the reader's relays. The spec's own data (its `state`, filters picked from its options, kept or not) is
  * no secret: reading a page's relay already tells it what is looked at, as visiting a website
  * does.
  *
@@ -90,7 +90,7 @@ export function readPaths(value: unknown, base?: string): string[] {
   return Object.entries(value).flatMap(([key, inner]) => keyPaths(key, inner, base));
 }
 
-/** The private paths of a page now: the fixed ones, a private post shown, and what it keeps */
+/** The private paths of a page now: the fixed ones, a private post shown, and those given (`kept`) */
 export function privatePaths(state: StateModel, kept: readonly string[] = []): string[] {
   const host = state.host as { event?: { private?: boolean } } | undefined;
   return [...PRIVATE_STATE, ...(host?.event?.private ? ['/host/event'] : []), ...kept];
