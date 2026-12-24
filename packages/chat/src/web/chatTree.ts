@@ -1,4 +1,4 @@
-/** A community in the chat list: `<str-tree>` with its channels and the user's threads */
+/** Chats that belong together, as one `<str-tree>` in the chat list: each with the user's threads */
 
 import '@stufftr/ui/web/tree';
 import type { TreeItem } from '@stufftr/ui/web/tree';
@@ -9,12 +9,12 @@ import { isMuted } from '../settings';
 import type { ConversationSummary } from '../summary';
 import type { ChatMessages } from './chatMessages';
 
-type Community = Extract<ChatListEntry, { type: 'community' }>;
+type Tree = Extract<ChatListEntry, { type: 'tree' }>;
 
-export interface CommunityTreeContext {
+export interface ChatTreeContext {
   messages: ChatMessages;
   self: string;
-  /** Ids that are folded: communities, and channels with their threads */
+  /** Ids that are folded: trees, and chats with their threads */
   folded: ReadonlySet<string>;
   /** The open conversation, and thread in it */
   selected: string | undefined;
@@ -26,9 +26,9 @@ export interface CommunityTreeContext {
 /** A thread's item: message ids are hex, so the last space ends the conversation's id */
 const threadItem = (conversation: string, thread: string): string => `${conversation} ${thread}`;
 
-const channelItem = (
+const chatItem = (
   { conversation, settings, unread, threads }: ConversationSummary,
-  { messages: m, self, folded }: CommunityTreeContext
+  { messages: m, self, folded }: ChatTreeContext
 ): TreeItem => ({
   id: conversation.id,
   label: conversationName(conversation, self, m.you, { title: settings.title }),
@@ -46,30 +46,30 @@ const channelItem = (
   })),
 });
 
-export const communityTree = (community: Community, context: CommunityTreeContext) => {
+export const chatTree = (tree: Tree, context: ChatTreeContext) => {
   const { messages: m, folded, selected, thread, select, fold } = context;
   const picked = (id: string): void => {
-    for (const summary of community.channels) {
+    for (const summary of tree.chats) {
       const { conversation, threads } = summary;
       const of = threads.find((t) => threadItem(conversation.id, t.root.message.id) === id);
       if (conversation.id === id || of) select(summary, of?.root.message.id);
     }
   };
-  const open = community.channels.find((c) => c.conversation.id === selected);
-  // A thread the user isn't in has no item: its channel is marked
+  const open = tree.chats.find((c) => c.conversation.id === selected);
+  // A thread the user isn't in has no item: its chat is marked
   const inList = open?.threads.some((t) => t.root.message.id === thread);
   const item: TreeItem = {
-    id: community.id,
-    label: community.title,
-    picture: community.picture ?? '',
+    id: tree.id,
+    label: tree.title,
+    picture: tree.picture ?? '',
     group: true,
-    folded: folded.has(community.id),
-    children: community.channels.map((c) => channelItem(c, context)),
+    folded: folded.has(tree.id),
+    children: tree.chats.map((c) => chatItem(c, context)),
   };
   return html`<str-tree
     exportparts="container: content, item: card, avatar, badge"
     required
-    .label=${community.title}
+    .label=${tree.title}
     .items=${[item]}
     .selected=${open && selected ? (thread && inList ? threadItem(selected, thread) : selected) : ''}
     .messages=${{ count: m.unread }}

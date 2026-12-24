@@ -1,18 +1,18 @@
-/** The chat list's levels: communities with their channels, and those with the user's threads */
+/** The chat list's levels: trees of chats that belong together, and those with the user's threads */
 
 import type { ConversationSummary } from './summary';
 import type { Conversation } from './types';
 
-/** Chats of their own as they are, and the channels of a community together */
+/** Chats of their own as they are, and those that belong together as a tree, e.g. a community's channels */
 export type ChatListEntry =
   | { type: 'chat'; id: string; summary: ConversationSummary }
   | {
-      type: 'community';
+      type: 'tree';
       /** Also where its own settings are kept (`folded`) */
       id: string;
       title: string;
       picture?: string;
-      channels: readonly ConversationSummary[];
+      chats: readonly ConversationSummary[];
     };
 
 /** The id a community's settings are kept under: two transports may use the same one */
@@ -22,15 +22,15 @@ export const communityKey = ({
 }: Pick<Conversation, 'transport' | 'community'>): string | undefined =>
   community ? `community:${transport}:${community.id}` : undefined;
 
-const nameOfChannel = ({ conversation, settings }: ConversationSummary): string =>
+const nameOf = ({ conversation, settings }: ConversationSummary): string =>
   settings.title || conversation.title || conversation.target;
 
 /**
- * A community stands where the first of its channels does, so with the newest message on top; its
- * channels are by name, or they would change places with every message.
+ * A tree stands where the first of its chats does, so with the newest message on top; its
+ * chats are by name, or they would change places with every message.
  */
 export function chatListEntries(list: readonly ConversationSummary[]): ChatListEntry[] {
-  const communities = new Map<string, ConversationSummary[]>();
+  const trees = new Map<string, ConversationSummary[]>();
   const entries: ChatListEntry[] = [];
   for (const summary of list) {
     const { conversation } = summary;
@@ -39,24 +39,24 @@ export function chatListEntries(list: readonly ConversationSummary[]): ChatListE
       entries.push({ type: 'chat', id: conversation.id, summary });
       continue;
     }
-    const known = communities.get(id);
+    const known = trees.get(id);
     if (known) {
       known.push(summary);
       continue;
     }
-    const channels = [summary];
-    communities.set(id, channels);
+    const chats = [summary];
+    trees.set(id, chats);
     const { title, picture } = conversation.community ?? {};
     entries.push({
-      type: 'community',
+      type: 'tree',
       id,
       title: title || conversation.transport,
       ...(picture ? { picture } : {}),
-      channels,
+      chats,
     });
   }
-  for (const channels of communities.values()) {
-    channels.sort((a, b) => nameOfChannel(a).localeCompare(nameOfChannel(b)));
+  for (const chats of trees.values()) {
+    chats.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   }
   return entries;
 }

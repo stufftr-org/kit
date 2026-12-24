@@ -236,7 +236,7 @@ Without sync they stay on the device, for the next sign-in.
 - `<str-chat-panel>`: the list and the open chat, beside each other or one at a time.
 - `<str-chat-list>`: the list.
   Fires `chat-select`, then `chat-thread` (the id of the thread's first message) when it was a thread.
-  A community is a `<str-tree>` of its channels, each with the threads the user is in and what is unread; folding is kept with the user's settings (`chatListEntries` groups the rows).
+  Chats that belong together, today a community's channels, are a `<str-tree>`, each with the threads the user is in and what is unread; folding is kept with the user's settings (`chatListEntries` groups the rows).
   Its New chat picks people with `<str-people-search>` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
   "Note to self" starts a chat only the user reads.
 - `<str-chat>`: one chat.
