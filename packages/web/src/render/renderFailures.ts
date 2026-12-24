@@ -3,6 +3,8 @@
  * its last failure (#705). A failure its own post already says (`toldByPost`) isn't said twice.
  */
 
+import type { RenderMessages } from './renderMessages';
+
 /** The latest failure of each action (by the element that ran it) */
 export type Failures = ReadonlyMap<string, string>;
 
@@ -22,11 +24,15 @@ export const withFailure = (
   failures: Failures,
   key: string,
   error: unknown,
-  say: (message: string) => string
+  action: string,
+  messages: Pick<RenderMessages, 'actionFailed'>
 ): Failures =>
   typeof error === 'object' && error !== null && told.has(error)
     ? failures
     : new Map([
         ...withoutFailure(failures, key),
-        [key, say(error instanceof Error ? error.message : String(error))],
+        [
+          key,
+          messages.actionFailed(action, error instanceof Error ? error.message : String(error)),
+        ],
       ]);
