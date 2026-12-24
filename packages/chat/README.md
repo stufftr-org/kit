@@ -260,7 +260,7 @@ Without sync they stay on the device, for the next sign-in.
 | `members` | chat | npubs or hex keys, separated by commas |
 | `transport`, `target`, `relays` | chat | A channel or group to open |
 | `mode` | chat, panel | `read-write` (default), `read`, `write` |
-| `min-security` | all | `public` (default), `basic`, `high` |
+| `min-security` | all | `public` (default), `basic`, `high`. In the list: for what New chat opens by a link or id |
 | `allow-downgrade` | all | `true` (default), `false` |
 | `files-button` | chat, panel | Photos and files as a button next to + instead of in its menu |
 | `plugins` | chat, panel | Shorthand for the input's form and the views, e.g. `markdown,media,geo` |

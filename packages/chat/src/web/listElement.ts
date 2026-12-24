@@ -21,8 +21,9 @@ import {
   parseChatFilter,
   withSamePeople,
 } from '../listFilter';
-import { type OpenedConversation, openConversation } from '../openConversation';
+import { NOT_SECURE, type OpenedConversation, openConversation } from '../openConversation';
 import { chatPeople, conversationName, conversationPicture, previewText } from '../people';
+import { isAtLeast } from '../security';
 import { isMuted } from '../settings';
 import type { ConversationSummary } from '../summary';
 import type { Conversation, DeviceState, Result, SecurityLevel, TransportId } from '../types';
@@ -59,8 +60,9 @@ export class NostrChatList extends ChatElement {
   @property() filter: string | ChatFilter = '';
   /** What can be started: `none`, or some of `dm,group,channel,community` */
   @property() create = 'dm,group,community';
-  /** Whether a chat may be continued over a less secure transport in its details */
+  /** A link, channel or group less secure than this isn't opened, nor offered in a chat's details */
   @property({ attribute: 'min-security' }) minSecurity: SecurityLevel = 'public';
+  /** Whether a chat may be continued over a less secure transport in its details */
   @property({ attribute: 'allow-downgrade', converter: (value) => value !== 'false' })
   allowDowngrade = true;
 
@@ -178,6 +180,11 @@ export class NostrChatList extends ChatElement {
   /** What was typed to open: an invite link shows where it leads first */
   async _openTarget(chat: Chat, target: string): Promise<void> {
     const invites = chat.transports.find((t) => t.opens?.(target));
+    // Channels and groups are public
+    if (!isAtLeast(invites?.level ?? 'public', this.minSecurity)) {
+      this._take({ success: false, error: new Error(NOT_SECURE) });
+      return;
+    }
     if (!invites) {
       this._take(await chat.open(target.includes("'") ? 'nip29' : 'nip28', target));
       return;
