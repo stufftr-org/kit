@@ -29,6 +29,13 @@ describe('sealedStorage', () => {
     expect(asked).toBe(2);
   });
 
+  it("keeps a value that isn't JSON, also as the first one", async () => {
+    const { signer, pubkey } = testAccount();
+    const inner = memoryStorage();
+    await sealedStorage(inner, signer, pubkey).setItem('text', 'Fresh bread');
+    expect(await sealedStorage(inner, signer, pubkey).getItem('text')).toBe('Fresh bread');
+  });
+
   it("doesn't ask the signer until there is something to keep", async () => {
     const { signer, pubkey } = testAccount();
     let asked = 0;

@@ -49,7 +49,11 @@ const sections = (m: ConcordMessages): PanelSection[] => [
     place: 'chat:community',
     tagName: 'str-concord-invites',
     load: () => import('./web/invites'),
-    isShown: may('invite'),
+    // Who may not invite anymore can still withdraw their own links
+    isShown: (context) => {
+      const at = communityOf(context);
+      return may('invite')(context) || !!at?.manager.invites(at.id).length;
+    },
   } satisfies PanelView,
   {
     id: 'concord-manage',

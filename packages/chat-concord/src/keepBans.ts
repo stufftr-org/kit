@@ -8,10 +8,10 @@
 import { type CommunityState, PERM, VSK } from '@applesauce/concord';
 import type { ConcordCommunity } from '@applesauce/concord/client';
 import { banlistLocator } from '@applesauce/concord/helpers';
-import { hexToBytes } from 'nostr-tools/utils';
+import { fromHex } from './storage';
 
 const headOf = ({ controlVerification, material }: CommunityState) => {
-  const eid = banlistLocator(hexToBytes(material.community_id));
+  const eid = banlistLocator(fromHex(material.community_id));
   return { eid, head: controlVerification?.heads.get(eid) };
 };
 

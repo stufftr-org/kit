@@ -163,6 +163,30 @@ describe('concordTransport', () => {
     expect([asks, reader.signed]).toEqual([[], []]);
   }, 40_000);
 
+  it("starts again when the signer didn't answer the first time", async () => {
+    const [owner, reader] = [testAccount(), testAccount()];
+    const { id } = await community(owner, reader);
+    let asked = 0;
+    let isAway = false;
+    const signer = {
+      ...reader.signer,
+      getPublicKey: async () => {
+        asked += 1;
+        if (isAway) throw new Error('No answer');
+        isAway = true; // once the chat knows who it is for
+        return reader.pubkey;
+      },
+    };
+    const chat = stopping(await openChat({ ...reader, signer }), (c) => c.stop());
+    await vi.waitFor(() => expect(asked).toBeGreaterThan(1));
+    const target = id.slice('concord:'.length);
+    expect(await chat.open('concord', target)).toMatchObject({ error: new Error('No answer') });
+    signer.getPublicKey = async () => reader.pubkey;
+    await vi.waitFor(async () => {
+      expect(await chat.open('concord', target)).toMatchObject({ success: true });
+    }, 15_000);
+  }, 40_000);
+
   it('leaves the whole community', async () => {
     const [owner, reader] = [testAccount(), testAccount()];
     const { made, id } = await community(owner, reader);

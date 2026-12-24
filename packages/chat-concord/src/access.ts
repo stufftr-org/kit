@@ -106,7 +106,18 @@ function overwritesOf(community: ConcordCommunity, channel: string) {
       (own?.deny ?? 0n) & ~WRITE
     );
   };
-  return { set, openToAll };
+  /** What gives more access, before the guests' rights change */
+  const loosen = async (before: ChannelAccess, change: ChannelAccessChange): Promise<void> => {
+    if (before.isPrivate && !change.isPrivate) await admin.setChannelPrivacy(channel, false);
+    if (before.isRestricted && !change.isRestricted) await openToAll();
+  };
+  /** What takes access away, once the guests have theirs */
+  const tighten = async (before: ChannelAccess, change: ChannelAccessChange): Promise<void> => {
+    if (!before.isPrivate && change.isPrivate) await admin.setChannelPrivacy(channel, true);
+    if (!before.isRestricted && change.isRestricted)
+      await set({ kind: 'everyone' }, WRITE, 0n, WRITE);
+  };
+  return { set, loosen, tighten };
 }
 
 /** What a guest may do after the change */
@@ -145,22 +156,18 @@ export async function changeAccess(
   channel: string,
   change: ChannelAccessChange
 ): Promise<void> {
-  const { admin } = community;
   const before = accessTo(community, channel);
   if (!before) return;
   if (change.isPrivate && change.isRestricted) throw new Error(UNSUPPORTED);
-  const { set, openToAll } = overwritesOf(community, channel);
-  const wasOpen = !before.isRestricted;
-  if (before.isPrivate && !change.isPrivate) await admin.setChannelPrivacy(channel, false);
-  if (before.isRestricted && !change.isRestricted) await openToAll();
+  const { set, loosen, tighten } = overwritesOf(community, channel);
+  await loosen(before, change);
   // In an open channel another app's rules for reading mean nothing to us
   const mask = before.isPrivate || change.isPrivate ? READ | WRITE : WRITE;
-  const mayNeedKeys = before.isRestricted && change.isRestricted;
   const { isChanged, isAdded } = await changeGuests(before, change, mask, set);
-  if (!before.isPrivate && change.isPrivate) await admin.setChannelPrivacy(channel, true);
-  if (wasOpen && change.isRestricted) await set({ kind: 'everyone' }, WRITE, 0n, WRITE);
+  await tighten(before, change);
   // The library (0.4.0) sends somebody new the key to write, but their app takes it only after a new
   // start. New keys for all who write reach them right away. Saved without a change, it is a second
   // try: the keys may not have got out the first time
-  else if (mayNeedKeys && (isAdded || !isChanged)) await community.mintChannelWriters(channel);
+  const mayNeedKeys = before.isRestricted && change.isRestricted;
+  if (mayNeedKeys && (isAdded || !isChanged)) await community.mintChannelWriters(channel);
 }

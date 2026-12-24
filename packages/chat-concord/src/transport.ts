@@ -136,13 +136,22 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       client.dispose();
     };
     // Relays may be slow or away: the chats kept on the device show meanwhile
-    const started = client.start();
-    started.catch(() => context.onChange());
+    let starting: Promise<void> | undefined;
+    /** Once; after it failed (the signer didn't answer, say), the next use tries again */
+    const start = (): Promise<void> => {
+      starting ??= client.start().catch((error: unknown) => {
+        starting = undefined;
+        context.onChange();
+        throw error;
+      });
+      return starting;
+    };
+    start().catch(() => {});
 
     const attempt = <T>(use: () => Promise<Result<T>>): Promise<Result<T>> =>
       use().catch((error: unknown) => fail(asError(error)));
     const withClient = <T>(use: () => Promise<Result<T>>): Promise<Result<T>> =>
-      attempt(() => started.then(use));
+      attempt(() => start().then(use));
     /** The community as the device knows it; one it doesn't know may be in the list on the relays */
     const followedOf = async (target: string): Promise<Followed | undefined> => {
       const { community: id } = splitTarget(target);
@@ -151,8 +160,8 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
         return community && followed.get(community);
       };
       const restored$: Stream<boolean> = client.restored$;
-      await Promise.race([started, until(restored$, (is) => is, CHANNELS_MS)]);
-      return find() ?? started.then(find);
+      await Promise.race([start(), until(restored$, (is) => is, CHANNELS_MS)]);
+      return find() ?? start().then(find);
     };
 
     const channelsIn = (id: string): Conversation[] => {

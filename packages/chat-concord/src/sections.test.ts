@@ -138,6 +138,20 @@ describe("Concord's sections in the details", () => {
     expect(shown(gone)).not.toContain('concord-delete-channel');
   });
 
+  it('lets who may not invite anymore withdraw their links, but make none', async () => {
+    registerConcordSections();
+    const { invite, withdraw } = manager({ invite: false, edit: false, channels: false });
+    const ids = () => sectionsOf('chat:community', context).map((s) => s.id);
+    expect(ids()).toEqual([]);
+    await invite('bakers');
+    expect(ids()).toEqual(['concord-invites']);
+    const { root } = await show<StrConcordInvites>('str-concord-invites');
+    expect(() => press(root, 'New invite link')).toThrow('No New invite link');
+    press(root, 'Withdraw');
+    (await find(root, 'str-confirm-dialog')).dispatchEvent(new CustomEvent('str-confirm'));
+    await expect.poll(() => withdraw.mock.calls).toEqual([['one']]);
+  });
+
   it('deletes the channel, not the community', async () => {
     registerConcordSections();
     const { deleteChannel } = manager();
@@ -371,6 +385,34 @@ describe("Concord's sections in the details", () => {
     ]);
   });
 
+  it('keeps who writes while the user looks at who reads', async () => {
+    const { access, setAccess } = manager();
+    access.mockReturnValue({
+      isPrivate: false,
+      isRestricted: true,
+      mayChange: true,
+      guests: [
+        { kind: 'role', id: 'r', name: 'Bakers', reads: false, writes: true, canChange: true },
+      ],
+    });
+    const { root } = await show('str-concord-access');
+    const reads = async (detail: 'all' | 'some') =>
+      (await find(root, 'str-choice-list')).dispatchEvent(new CustomEvent('change', { detail }));
+    press(root, 'Change');
+    await reads('some');
+    await reads('all');
+    press(root, 'Save');
+    await expect.poll(() => setAccess.mock.calls).toHaveLength(1);
+    expect(setAccess.mock.calls[0]?.[2]).toMatchObject({ isPrivate: false, isRestricted: true });
+    // Both at once can't be written in
+    await expect.poll(() => root.querySelector('str-dialog')).toBeNull();
+    press(root, 'Change');
+    await reads('some');
+    press(root, 'Save');
+    await expect.poll(() => setAccess.mock.calls).toHaveLength(2);
+    expect(setAccess.mock.calls[1]?.[2]).toMatchObject({ isPrivate: true, isRestricted: false });
+  });
+
   it("says why there is no such choice on Concord's older roles", async () => {
     registerConcordSections();
     const { hasNewRoles } = manager();
@@ -413,5 +455,13 @@ describe("Concord's sections in the details", () => {
     submit(await find(root, 'str-prompt-dialog'), 'flour');
     const alert = await find(root, '[role=alert]');
     expect(alert.textContent).toContain('Your role is gone');
+    // Also when it throws, and it can be tried again
+    addChannel.mockRejectedValue(new Error('Failed to fetch'));
+    press(root, 'New channel');
+    submit(await find(root, 'str-prompt-dialog'), 'flour');
+    await expect
+      .poll(() => root.querySelector('[role=alert]')?.textContent)
+      .toContain('Failed to fetch');
+    expect(root.querySelector('button')?.disabled).toBe(false);
   });
 });

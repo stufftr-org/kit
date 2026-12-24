@@ -71,7 +71,7 @@ import { managerOf } from '@stufftr/chat-concord';
 const manager = managerOf(chat.pubkey); // while the account's chat is open
 const first = await manager.create('Bakers', 'Bread'); // its first channel, a conversation
 manager.rights(community); // { invite, edit, channels }: what the user may do, by their roles
-await manager.invite(community, 'Friends'); // a link; `invites` lists the user's own, `withdraw` ends one
+await manager.invite(community, 'Friends'); // a link; `invites` lists the user's own, `withdraw` ends one, also for who may not invite anymore
 await manager.edit(community, { title: 'Millers' });
 await manager.setPicture(community, file); // a PNG, JPEG, WebP or GIF; `undefined` takes it away
 await manager.addChannel(community, 'flour', { isPrivate: true }); // its conversation's id

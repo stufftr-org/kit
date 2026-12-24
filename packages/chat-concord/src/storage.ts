@@ -40,7 +40,7 @@ const toHex = (bytes: Uint8Array): string => {
   return hex;
 };
 
-const fromHex = (hex: string): Uint8Array<ArrayBuffer> =>
+export const fromHex = (hex: string): Uint8Array<ArrayBuffer> =>
   Uint8Array.from({ length: hex.length / 2 }, (_, i) =>
     Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16)
   );
@@ -54,10 +54,14 @@ const importKey = (raw: Uint8Array): Promise<CryptoKey> =>
 /** Whether every list in the value is empty: the client writes such ones without any community */
 const holdsNothing = (value: string): boolean => {
   const lists: unknown[] = [];
-  JSON.parse(value, (_key, part: unknown) => {
-    if (Array.isArray(part)) lists.push(...part);
-    return part;
-  });
+  try {
+    JSON.parse(value, (_key, part: unknown) => {
+      if (Array.isArray(part)) lists.push(...part);
+      return part;
+    });
+  } catch {
+    return false; // plain text, such as what the client decrypted: something to keep
+  }
   return lists.length === 0;
 };
 

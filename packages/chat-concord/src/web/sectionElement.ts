@@ -1,7 +1,7 @@
 /** What Concord's sections share: the community they are about, one change at a time, its error */
 
 import type { PanelContext } from '@stufftr/chat';
-import { fail, type Result } from '@stufftr/core/helpers/result';
+import { asError, fail, type Result } from '@stufftr/core/helpers/result';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
@@ -44,7 +44,11 @@ export class ConcordSection extends StrElement {
     this._busy = true;
     this._error = '';
     const at = this._at;
-    const result = at ? await run(at.manager, at.id) : fail(this._m.notHere);
+    // A run may also throw: code it loads can't be fetched, say
+    const result = await (async () =>
+      at ? run(at.manager, at.id) : fail(this._m.notHere))().catch((error: unknown) =>
+      fail(asError(error))
+    );
     this._busy = false;
     if (!result.success) this._error = this._m.failed(result.error.message);
     return result.success;

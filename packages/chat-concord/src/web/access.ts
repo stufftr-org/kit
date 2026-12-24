@@ -64,7 +64,12 @@ export class StrConcordAccess extends ConcordSection {
     const { _draft: draft, context } = this;
     if (!draft || !context) return;
     const channel = channelOf(context);
-    if (await this._change((manager, id) => manager.setAccess(id, channel, draft)))
+    // Who writes is chosen only where all read; the draft keeps it while the user looks at both. A
+    // channel that is both already, from another app, isn't changed silently: saving says why
+    const { isPrivate, isRestricted } = this._access ?? draft;
+    const isBoth = isPrivate && isRestricted;
+    const change = draft.isPrivate && !isBoth ? { ...draft, isRestricted: false } : draft;
+    if (await this._change((manager, id) => manager.setAccess(id, channel, change)))
       this._draft = undefined;
   }
 
@@ -110,11 +115,7 @@ export class StrConcordAccess extends ConcordSection {
         ]}
         @change=${(e: CustomEvent<string>) => {
           const isSome = e.detail === 'some';
-          this._set(
-            right === 'reads'
-              ? { isPrivate: isSome, isRestricted: false }
-              : { isRestricted: isSome }
-          );
+          this._set(right === 'reads' ? { isPrivate: isSome } : { isRestricted: isSome });
         }}
       ></str-choice-list>
       ${isClosed ? this._guests(right, draft) : nothing}`;

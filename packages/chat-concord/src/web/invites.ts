@@ -1,6 +1,6 @@
 /**
  * <str-concord-invites>: the invite links the user made for a community, to copy and withdraw, and
- * a new one. The chat's Details show it to who may invite; `.context` comes from there.
+ * a new one. The chat's Details show it to who may invite or has such links; `.context` comes from there.
  */
 
 import '@stufftr/ui/web/confirm-dialog';
@@ -89,16 +89,20 @@ export class StrConcordInvites extends ConcordSection {
             )}</ul>`
           : nothing
       }
-      <button
-        type="button"
-        class="str-button str-small"
-        ?disabled=${this._busy}
-        @click=${() => {
-          this._isNaming = true;
-        }}
-      >
-        ${m.newInvite}
-      </button>
+      ${
+        at?.manager.rights(at.id).invite
+          ? html`<button
+              type="button"
+              class="str-button str-small"
+              ?disabled=${this._busy}
+              @click=${() => {
+                this._isNaming = true;
+              }}
+            >
+              ${m.newInvite}
+            </button>`
+          : nothing
+      }
       ${
         this._isNaming
           ? html`<str-prompt-dialog
