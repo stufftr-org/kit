@@ -2,7 +2,7 @@ import { currentSecret } from '@stufftr/local/private';
 import type { SignedEvent } from '@stufftr/signer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChat } from './chat';
-import { groupKeys } from './groupKeys';
+import { groupKeys, movedFrom } from './groupKeys';
 import { memoryRelays, testAccount } from './testing';
 import { nip17Transport } from './transports/nip17';
 
@@ -73,6 +73,11 @@ describe('group spaces of NIP-17 groups (#720)', () => {
     expect(theirs.spaceId()).toBe(group.id);
     const current = currentSecret(theirs.ring());
     expect(current.success && current.data.secret).toBe(next.secret);
+    // Sebastian was in the old group too and sees the move; naming the group proves nothing
+    await arrived(s, group.id);
+    expect(movedFrom(s, group.id, theirs.ring())).toBe(true);
+    expect(movedFrom(s, group.id, [{ ...next, secret: 'f'.repeat(64) }])).toBe(false);
+    expect(movedFrom(s, 'nip17:unknown', theirs.ring())).toBe(false);
     old.stop();
     theirs.stop();
   });

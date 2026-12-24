@@ -19,7 +19,7 @@ export interface ManifestRelaysMessages {
 
 export const DEFAULT_MANIFEST_RELAYS_MESSAGES: ManifestRelaysMessages = {
   heading: 'Relays named by pages',
-  hint: 'A page can name relays to read from. Allow all uses them; Ask reads from the usual relays and asks you about each one, once.',
+  hint: 'A page can name relays to read from. Ask reads from the usual relays and asks you about each one, once; Allow all uses them without asking.',
   mode: 'Relays named by pages',
   allow: 'Allow all',
   ask: 'Ask',

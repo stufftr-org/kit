@@ -23,11 +23,15 @@ const segments = (path: string): string[] =>
     .split('/')
     .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'));
 
-/** Whether `path` is `prefix` or inside it; the whole state (`''`, `/`) is inside every prefix */
-const within = (path: string, prefix: string): boolean => {
+/**
+ * Whether reading `path` reads anything at `prefix`: it is `prefix`, inside it, or around it
+ * (`/host` holds `/host/user`; the whole state, `''` or `/`, holds everything)
+ */
+const overlaps = (path: string, prefix: string): boolean => {
   if (path === '' || path === '/') return true;
   const at = segments(path);
-  return segments(prefix).every((segment, i) => at[i] === segment);
+  const of = segments(prefix);
+  return at.slice(0, of.length).every((segment, i) => of[i] === segment);
 };
 
 /** An unknown source: counts as private */
@@ -99,5 +103,5 @@ export const readsPrivate = (
   scope?: RepeatScope
 ): boolean =>
   readPaths(value, scope?.basePath).some(
-    (path) => path === UNKNOWN || privates.some((prefix) => within(path, prefix))
+    (path) => path === UNKNOWN || privates.some((prefix) => overlaps(path, prefix))
   );

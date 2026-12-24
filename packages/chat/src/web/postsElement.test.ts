@@ -32,12 +32,10 @@ const opened = vi.hoisted(() => {
           };
         },
       },
-      keys: {
-        spaceId: () => state.id,
-        subscribe: (listener: () => void) => {
-          state.told.add(listener);
-          return () => state.told.delete(listener);
-        },
+      id: () => state.id,
+      onIdChange: (listener: () => void) => {
+        state.told.add(listener);
+        return () => state.told.delete(listener);
       },
     };
     return { state, space };

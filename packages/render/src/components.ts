@@ -107,7 +107,7 @@ export const typeName = (id: string): string =>
 /**
  * A spec's `relays` as an element gets them (a page from relays isn't trusted, #705): public
  * `wss://` ones only, each once, so drawing it never connects to this device or
- * its network; none when the page turned them off; with the device set to ask, the reader's own
+ * its network; none when the page turned them off; when the device asks, the reader's own
  * (`getDefaultRelays`) plus those answered Connect, or none (its own) until one is, the unanswered
  * ones reported. An app sets others on the element
  */
@@ -159,15 +159,16 @@ export function elementProperties(
   props: Readonly<Record<string, unknown>>,
   ctx: PropertyContext
 ): Record<string, unknown> {
+  // The reader's own state never goes to relays the spec chose (review on #705): such an element
+  // reads from the reader's relays (lists of people too, not their authors'), and the spec's
+  // aren't asked about for it, as an answer would change nothing
+  const own = component.props.includes('relays') && sendsPrivate(component, ctx);
   const known = Object.fromEntries(
     component.props
-      .filter((name) => Object.hasOwn(props, name))
+      .filter((name) => Object.hasOwn(props, name) && !(own && name === 'relays'))
       .map((name) => [name, name === 'relays' ? specRelays(props[name], ctx) : props[name]])
   );
-  // The reader's own state never goes to relays the spec chose (review on #705): such an element
-  // reads from the reader's relays (lists of people too, not their authors')
-  if (component.props.includes('relays') && sendsPrivate(component, ctx))
-    known.relays = getDefaultRelays();
+  if (own) known.relays = getDefaultRelays();
   // A page with its relays turned off turns them off for the posts and pages placed in it
   if (ctx.manifestRelays?.on === false && component.props.includes('manifestRelays'))
     known.manifestRelays = false;

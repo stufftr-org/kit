@@ -37,6 +37,7 @@ import {
 } from './postEvents';
 import { postPublisher, postPublishing, postSettings, type QueuedOutcome } from './postSettings';
 import { postsAround, showsStandards } from './postsAround';
+import type { AskedPublish } from './publishGuard';
 import type { RenderMessages } from './renderMessages';
 
 /**
@@ -105,6 +106,8 @@ export interface PublishRun {
   messages: RenderMessages;
   /** Asks the author to confirm (a dialog); resolves to whether they did */
   confirm: (confirmation: Confirmation) => Promise<boolean>;
+  /** Whether the values are still those the user agreed to, when asked (`askedPublish`) */
+  agreed?: AskedPublish['agreed'];
   /** Shows the field errors the publisher reported (none: clears them) */
   showErrors: (errors: Readonly<Record<string, string>>) => void;
 }
@@ -146,6 +149,19 @@ async function uploadedValues(
   }
   const values = postValues(runtime.state());
   return missingUploadsIn(values).length > 0 ? { refused: m.filesElsewhere } : { values };
+}
+
+/** The uploaded values, those the user agreed to when asked: changed since, asked again */
+async function agreedValues(
+  run: PublishRun,
+  onStep: (step: string) => void
+): ReturnType<typeof uploadedValues> {
+  for (;;) {
+    const ready = await uploadedValues(run.runtime, run.messages, onStep);
+    const agreed = 'refused' in ready ? 'unchanged' : ((await run.agreed?.()) ?? 'unchanged');
+    if (agreed === 'unchanged') return ready;
+    if (agreed === 'no') return { refused: run.messages.notPublished };
+  }
 }
 
 /** Says how publishing ended (refused, queued, published) and fires the element's event */
@@ -212,7 +228,7 @@ export async function runPublish(run: PublishRun): Promise<void> {
     say();
   };
   say();
-  const ready = await uploadedValues(runtime, m, onStep);
+  const ready = await agreedValues(run, onStep);
   if ('refused' in ready) {
     signing.stop();
     tell(element, { state: 'refused', message: ready.refused });

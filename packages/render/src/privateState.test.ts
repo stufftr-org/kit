@@ -16,6 +16,13 @@ describe('privateState (review on #705)', () => {
     expect(readPaths({ $computed: 'join', args: { a: { $state: '/y' } } })).toEqual(['/y']);
   });
 
+  it('counts a path around a private one as private: it holds it', () => {
+    expect(readsPrivate({ $state: '/host' }, PRIVATE_STATE)).toBe(true);
+    expect(readsPrivate({ $state: '/notes' }, [...PRIVATE_STATE, '/notes/a'])).toBe(true);
+    expect(readsPrivate({ $state: '/host/mode' }, PRIVATE_STATE)).toBe(false);
+    expect(readsPrivate({ $state: '/notes/b' }, [...PRIVATE_STATE, '/notes/a'])).toBe(false);
+  });
+
   it('counts what it can’t tell as private', () => {
     expect(readsPrivate({ $item: 'name' }, PRIVATE_STATE)).toBe(true);
     expect(readsPrivate({ $directive: 'x' }, PRIVATE_STATE)).toBe(true);

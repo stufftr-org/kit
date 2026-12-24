@@ -112,7 +112,7 @@ await space.start(); // an admin (any member in a NIP-17 group) makes the first 
 ```
 
 `<str-chat>` does this from its menu (see below); call it yourself for your own UI.
-Composers then offer the space as a destination, and pages run in it (`<str-dashboard>`'s `host: { space: { id: space.keys.spaceId(), name: 'Our group' } }`) keep their `community` values there, for its members ([keepers](../local/README.md#private-spaces)).
+Composers then offer the space as a destination, and pages run in it (`<str-dashboard>`'s `host: { space: { id: space.id(), name: 'Our group' } }`) keep their `community` values there, for its members ([keepers](../local/README.md#private-spaces)).
 Keys travel in the group's own messages (`groupKeys`).
 When someone leaves, an admin's app makes new ones and moves the posts.
 Only keys an admin shared (any member, in a group without admins) are written with and handed out again: what someone else posts as keys can't become an admin's.
@@ -125,7 +125,7 @@ The member who shared the keys last answers requests from members who joined lat
 A one-to-one NIP-17 chat works the same way, as a group of two without admins: either of the two makes the first key.
 Removing someone from a NIP-17 group makes a new conversation of the others; `space.keys.moveTo(newConversation.id)` carries the space there: the ring with a new generation, which the one who left can't read.
 The space keeps its lasting id (`keys.spaceId()`, the first conversation's), so its posts and kept values stay the same space, and older generations stay readable.
-The keys carry that id: a member who opens the space before they came finds it under the new conversation's, until they do (`keys.subscribe` tells).
+The keys carry that id. A device uses it (`space.id()`) only when it sees the move: it is in the conversation the id names, and these keys hold a secret shared there. Until then, and for a member who wasn't in the old group, the space has the new conversation's id there; `space.onIdChange` tells when it changes.
 What someone removed writes with an old key after the change is ignored ([#719](https://github.com/stufftr-org/kit/issues/719)).
 
 See [private spaces](../local/README.md#private-spaces).
@@ -260,7 +260,7 @@ A chat whose messages disappear shows ⏱ and the time in its header, and on eac
 With `startChatHistory`, the chat's "⋯" menu has "Message history", and the list says when the user's sync must be unlocked to get their chats back.
 Its Unlock asks the signer (or passkey) at once and shows the sync's progress in place; a recovery phrase or another choice is asked there.
 While the sync is off (and the user has a chat) the list offers it ("Keep your chats on your other devices too?"), after notifications: Turn on starts it (`HistorySync.turnOn`) and shows its progress the same way.
-The menu of such a chat also has "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.keys.spaceId()`, the same after a group moved) and starts again after publishing.
+The menu of such a chat also has "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.id()`, the same after a group moved) and starts again after publishing.
 A post its author deletes leaves the open list at once, on every member's device.
 While the group isn't open on this device yet it says so, with Try again.
 

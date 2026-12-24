@@ -154,6 +154,25 @@ export interface UnsignedPreview {
   content: string;
 }
 
+/** What building the post's events takes besides its values (`buildPostEvents`'s options) */
+function buildOptions(post: HTMLElement) {
+  const settings = postSettings(postPublishing(post));
+  return {
+    pubkey: NOBODY_PUBKEY,
+    selectedFormatId: settings.format ?? '',
+    ...(settings.manifestRef ? { manifestRef: settings.manifestRef } : {}),
+    ...(settings.dTag ? { dTag: settings.dTag } : {}),
+    ...(settings.eventTitle ? { eventTitle: settings.eventTitle } : {}),
+    ...settings.replyTo,
+    ...(settings.extraTags ? { extraTags: settings.extraTags } : {}),
+    ...(settings.advanced ? { advanced: true } : {}),
+  };
+}
+
+/** The post's values and settings as text: whether what it would publish changed */
+export const publishInputs = (post: HTMLElement | undefined): string =>
+  post ? JSON.stringify([postValuesOf(drawingRender(post)), buildOptions(post)]) : '';
+
 /**
  * The events the post's values would publish now, built as publishing builds them
  * (`buildPostEvents`, with the post's own settings: format, reply, d-tag, manifest link), or why
@@ -164,20 +183,10 @@ export function unsignedEvents(
 ): { events: UnsignedPreview[] } | { problems: string[] } {
   const render = drawingRender(post);
   if (!render?.post) return { events: [] };
-  const settings = postSettings(postPublishing(post));
   // A post the app publishes itself (e.g. a manifest): its publisher's events
   const own = postPublishing(post)?.publisher?.unsigned;
   if (own) return own({ values: postValuesOf(render) });
-  const built = buildPostEvents(render.post, postValuesOf(render), {
-    pubkey: NOBODY_PUBKEY,
-    selectedFormatId: settings.format ?? '',
-    ...(settings.manifestRef ? { manifestRef: settings.manifestRef } : {}),
-    ...(settings.dTag ? { dTag: settings.dTag } : {}),
-    ...(settings.eventTitle ? { eventTitle: settings.eventTitle } : {}),
-    ...settings.replyTo,
-    ...(settings.extraTags ? { extraTags: settings.extraTags } : {}),
-    ...(settings.advanced ? { advanced: true } : {}),
-  });
+  const built = buildPostEvents(render.post, postValuesOf(render), buildOptions(post));
   if ('bundle' in built) {
     return {
       events: built.bundle.events.map(({ kind, tags, content }) => ({ kind, tags, content })),

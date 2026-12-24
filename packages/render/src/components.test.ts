@@ -110,6 +110,16 @@ describe("a spec's relays (#705)", () => {
     ]);
   });
 
+  it('aren’t asked about for an element that wouldn’t use them: it reads the reader’s own state', () => {
+    const asked = vi.fn();
+    const manifestRelays = { on: true, asked, onDevice: namedRelaysOnDevice };
+    const written = { ...named, tags: { t: { $state: '/topics' } } };
+    const ctx = { id: 'f', mode: 'view', state: {}, manifestRelays, written, kept: ['/topics'] };
+    const withTags = { ...feed, props: [...feed.props, 'tags'] };
+    expect(elementProperties(withTags, named, ctx as never).relays).toEqual(getDefaultRelays());
+    expect(asked).not.toHaveBeenCalled();
+  });
+
   it('in a field’s settings are filtered the same, also off with the page’s (review 6471350205)', () => {
     const input = {
       searchRelays: ['ws://127.0.0.1:8080', 'wss://nos.lol'],
