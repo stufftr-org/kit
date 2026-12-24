@@ -98,6 +98,20 @@ const sections = (m: ConcordMessages): PanelSection[] => [
     isShown: (context) => !context.conversation.closed && may('channels')(context),
   } satisfies PanelView,
   {
+    id: 'concord-access',
+    label: m.access,
+    place: 'chat:conversation',
+    tagName: 'str-concord-access',
+    load: () => import('./web/access'),
+    isShown: (context) => {
+      const at = communityOf(context);
+      if (!at || context.conversation.closed || !at.manager.rights(at.id).channels) return false;
+      const access = at.manager.access(at.id, channelOf(context));
+      // On the older roles: why there is no such thing
+      return access ? access.mayChange : !at.manager.hasNewRoles(at.id);
+    },
+  } satisfies PanelView,
+  {
     id: 'concord-delete-channel',
     label: m.deleteChannel,
     place: 'chat:conversation',

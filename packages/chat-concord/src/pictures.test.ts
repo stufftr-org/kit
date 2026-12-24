@@ -66,7 +66,9 @@ describe("communities' pictures", () => {
     const first = await open(reader, storage);
     unwrap(await first.chat.open('concord', url));
     await vi.waitFor(async () => expect(await first.picture()).toBe('data:,GIF89a bread'), WAIT);
-    expect(await storage.getItem('stufftr:pictures')).not.toContain('bread');
+    const kept = () => storage.getItem('stufftr:pictures');
+    await vi.waitFor(async () => expect(await kept()).toBeTruthy(), WAIT);
+    expect(await kept()).not.toContain('bread');
     first.chat.stop();
 
     load.mockClear();

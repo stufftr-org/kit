@@ -4,6 +4,8 @@
  */
 
 import type { InviteBundle } from '@applesauce/concord';
+import type { ConcordCommunity } from '@applesauce/concord/client';
+import { JoinLeaveFactory } from '@applesauce/concord/factories';
 import {
   defaultNetworkPolicy,
   filterRelays,
@@ -59,6 +61,16 @@ export async function readInvite(
   } catch {
     return fail(UNREADABLE);
   }
+}
+
+/**
+ * For who was removed: the library (0.4.0) only sends the join from before again when it still knows
+ * the community, and the removal counts more than that one.
+ */
+export async function joinAgain(community: ConcordCommunity): Promise<void> {
+  const { members, material } = community.state$.value;
+  if (members.has(community.pubkey) || material.owner === community.pubkey) return;
+  await community.publishToPlane({ plane: 'guestbook' }, await JoinLeaveFactory.create('join'));
 }
 
 /** Why joining failed, in words that hold nothing of the link */

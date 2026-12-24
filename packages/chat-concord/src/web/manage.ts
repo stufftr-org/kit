@@ -5,6 +5,7 @@
 
 import '@stufftr/ui/web/drop-zone';
 import '@stufftr/ui/web/prompt-dialog';
+import '@stufftr/ui/web/tick-list';
 import { css, html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { type Named, nameForm, nameFormStyles } from './nameForm';
@@ -29,6 +30,8 @@ export class StrConcordManage extends ConcordSection {
 
   /** What the open dialog is for; the name and description are those from when it opened */
   @state() _open?: Named | 'channel';
+  /** The new channel */
+  @state() _isPrivate = false;
   /** What saving does with the picture; `url` shows the chosen one */
   @state() _picture?: { file: File; url: string } | 'none';
 
@@ -60,8 +63,9 @@ export class StrConcordManage extends ConcordSection {
   async _addChannel(name: string): Promise<void> {
     const title = name.trim();
     if (!title) return;
+    const isPrivate = this._isPrivate;
     this._close();
-    await this._change((manager, id) => manager.addChannel(id, title));
+    await this._change((manager, id) => manager.addChannel(id, title, { isPrivate }));
   }
 
   _dialog() {
@@ -73,12 +77,30 @@ export class StrConcordManage extends ConcordSection {
         required
         heading=${m.newChannel}
         label=${m.channelName}
-        hint=${m.channelHint}
+        hint=${this._isPrivate ? '' : m.channelHint}
         confirm-label=${m.create}
         cancel-label=${m.cancel}
         @str-submit=${(e: CustomEvent<{ value: string }>) => void this._addChannel(e.detail.value)}
         @str-cancel=${() => this._close()}
-      ></str-prompt-dialog>`;
+        >${
+          this._at?.manager.hasNewRoles(this._at.id)
+            ? html`<str-tick-list
+                .items=${[
+                  {
+                    id: 'private',
+                    label: m.privateChannel,
+                    description: m.privateChannelHint,
+                    checked: this._isPrivate,
+                  },
+                ]}
+                @change=${(e: CustomEvent<{ checked: boolean }>) => {
+                  e.stopPropagation();
+                  this._isPrivate = e.detail.checked;
+                }}
+              ></str-tick-list>`
+            : nothing
+        }</str-prompt-dialog
+      >`;
     return nameForm(
       {
         heading: m.edit,
@@ -146,6 +168,7 @@ export class StrConcordManage extends ConcordSection {
       ${
         rights?.channels
           ? button(m.newChannel, () => {
+              this._isPrivate = false;
               this._open = 'channel';
             })
           : nothing

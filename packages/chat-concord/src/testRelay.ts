@@ -34,7 +34,12 @@ export function installTestRelay(): SignedEvent[] {
     };
     const request = (id: string, filters: FetchFilter[]) => {
       const subscription = { filters, send: (e: SignedEvent) => answer(['EVENT', id, e]) };
-      for (const event of events) if (matches(event, filters)) subscription.send(event);
+      // As relays do: the newest first, no more than the filter asks for
+      const newest = [...events].sort((a, b) => b.created_at - a.created_at);
+      const found = filters.flatMap((f) =>
+        newest.filter((event) => matchesFilter(event, f)).slice(0, f.limit)
+      );
+      for (const event of new Set(found)) subscription.send(event);
       answer(['EOSE', id]);
       subscriptions.add(subscription);
       own.set(id, subscription);

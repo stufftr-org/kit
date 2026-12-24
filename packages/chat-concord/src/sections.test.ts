@@ -3,6 +3,8 @@ import type { ChatMessage, PanelContext, PanelRow } from '@stufftr/chat';
 import { sectionsOf } from '@stufftr/chat';
 import { ok } from '@stufftr/core/helpers/result';
 import { getAction } from '@stufftr/plugins/actions';
+import type { StrPromptDialog } from '@stufftr/ui/web/prompt-dialog';
+import type { StrTickList } from '@stufftr/ui/web/tick-list';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addManager,
@@ -17,6 +19,7 @@ import type { StrConcordPerson } from './web/person';
 import './web/invites';
 import './web/manage';
 import './web/bans';
+import './web/access';
 import './web/channel';
 import './web/person';
 
@@ -33,7 +36,13 @@ const context = {
 } as unknown as PanelContext & { message?: ChatMessage };
 
 const ANN = 'b'.repeat(64);
-const NOBODY: CommunityPerson = { isBanned: false, mayRemove: false, mayBan: false, roles: [] };
+const NOBODY: CommunityPerson = {
+  isBanned: false,
+  mayRemove: false,
+  mayBan: false,
+  endingBans: [],
+  roles: [],
+};
 
 const stops: Array<() => void> = [];
 afterEach(() => {
@@ -60,6 +69,9 @@ const manager = (rights = { invite: true, edit: true, channels: true }) => {
     edit: vi.fn<CommunityManager['edit']>(async () => ok(undefined)),
     setPicture: vi.fn<CommunityManager['setPicture']>(async () => ok(undefined)),
     editChannel: vi.fn<CommunityManager['editChannel']>(async () => ok(undefined)),
+    hasNewRoles: vi.fn(() => true),
+    access: vi.fn<CommunityManager['access']>(() => undefined),
+    setAccess: vi.fn<CommunityManager['setAccess']>(async () => ok(undefined)),
     addChannel: vi.fn<CommunityManager['addChannel']>(async () => ok('concord:bakers:flour')),
     mayRemove: vi.fn(() => rights.channels),
     remove: vi.fn<CommunityManager['remove']>(async () => ok(undefined)),
@@ -258,6 +270,7 @@ describe("Concord's sections in the details", () => {
       isBanned: false,
       mayRemove: true,
       mayBan: true,
+      endingBans: [],
       roles: [{ id: 'admin', ready: 'admin', has: false, canChange: true }],
     });
     const message = { id: 'm', pubkey: ANN } as ChatMessage;
@@ -299,6 +312,97 @@ describe("Concord's sections in the details", () => {
     expect(root.querySelector('li')?.textContent).toContain('Ann');
     press(root, 'Lift the ban');
     await expect.poll(() => unban.mock.calls).toEqual([['bakers', ANN]]);
+  });
+
+  it("asks before a role is taken that ends bans the user can't make", async () => {
+    const { person, setRole } = manager();
+    const roles = [{ id: 'admin', ready: 'admin' as const, has: true, canChange: true }];
+    person.mockReturnValue({ ...NOBODY, roles, endingBans: ['c'.repeat(64)] });
+    const { root } = await show<StrConcordPerson>('str-concord-person', {
+      person: ANN,
+      chat: { ...context.chat, nicknames: () => ({ ['c'.repeat(64)]: 'Cleo' }) },
+    } as unknown as Partial<PanelContext>);
+    const list = await find(root, 'str-tick-list');
+    list.dispatchEvent(new CustomEvent('change', { detail: { id: 'admin', checked: false } }));
+    const asked = (await find(root, 'str-confirm-dialog')) as HTMLElement & { message: string };
+    expect(asked.getAttribute('message') ?? asked.message).toContain('Cleo');
+    expect(setRole).not.toHaveBeenCalled();
+    asked.dispatchEvent(new CustomEvent('str-confirm'));
+    await expect.poll(() => setRole.mock.calls).toEqual([['bakers', ANN, 'admin', false, 'Admin']]);
+  });
+
+  it('lets the user choose who writes, and changes nothing before it is saved', async () => {
+    const { access, setAccess } = manager();
+    const ben = 'd'.repeat(64);
+    const guest = { kind: 'member' as const, reads: false, writes: false };
+    access.mockReturnValue({
+      isPrivate: false,
+      isRestricted: false,
+      mayChange: true,
+      guests: [
+        { ...guest, id: ANN, canChange: true },
+        { ...guest, id: ben, canChange: false },
+      ],
+    });
+    const { root } = await show('str-concord-access', {
+      chat: { ...context.chat, nicknames: () => ({ [ANN]: 'Ann', [ben]: 'Ben' }) },
+    } as unknown as Partial<PanelContext>);
+    press(root, 'Change');
+    await find(root, 'str-choice-list');
+    root
+      .querySelectorAll('str-choice-list')[1]
+      ?.dispatchEvent(new CustomEvent('change', { detail: 'some' }));
+    await find(root, 'str-tick-list');
+    const people = [...root.querySelectorAll('str-tick-list')].at(-1) as StrTickList;
+    expect(people.items).toMatchObject([
+      { label: 'Ann', checked: false, disabled: false },
+      { label: 'Ben', checked: false, disabled: true },
+    ]);
+    people.dispatchEvent(
+      new CustomEvent('change', { detail: { id: `member:${ANN}`, checked: true } })
+    );
+    expect(setAccess).not.toHaveBeenCalled();
+    press(root, 'Save');
+    await expect.poll(() => setAccess.mock.calls).toHaveLength(1);
+    expect(setAccess.mock.calls[0]).toMatchObject([
+      'bakers',
+      'general',
+      { isPrivate: false, isRestricted: true, guests: [{ id: ANN, writes: true }, { id: ben }] },
+    ]);
+  });
+
+  it("says why there is no such choice on Concord's older roles", async () => {
+    registerConcordSections();
+    const { hasNewRoles } = manager();
+    const ids = () => sectionsOf('chat:conversation', context).map((s) => s.id);
+    expect(ids()).not.toContain('concord-access');
+    hasNewRoles.mockReturnValue(false);
+    expect(ids()).toContain('concord-access');
+    const { root } = await show('str-concord-access');
+    expect(root.textContent).toContain('older roles');
+    expect(root.querySelector('button')).toBeNull();
+  });
+
+  it('makes a private channel', async () => {
+    const { addChannel } = manager();
+    const { root } = await show<StrConcordManage>('str-concord-manage');
+    press(root, 'New channel');
+    const dialog = (await find(root, 'str-prompt-dialog')) as StrPromptDialog;
+    await dialog.updateComplete;
+    const input = dialog.shadowRoot?.querySelector('input') as HTMLInputElement;
+    input.value = 'mill';
+    input.dispatchEvent(new Event('input'));
+    (await find(root, 'str-prompt-dialog str-tick-list')).dispatchEvent(
+      new CustomEvent('change', { detail: { id: 'private', checked: true } })
+    );
+    // The hint goes; what was typed stays
+    await expect.poll(() => dialog.hint).toBe('');
+    await dialog.updateComplete;
+    expect(input.value).toBe('mill');
+    submit(dialog, input.value);
+    await expect
+      .poll(() => addChannel.mock.calls)
+      .toEqual([['bakers', 'mill', { isPrivate: true }]]);
   });
 
   it('says why it did not work', async () => {

@@ -44,8 +44,40 @@ export interface CommunityPerson {
   mayRemove: boolean;
   /** Ban them, or lift the ban */
   mayBan: boolean;
+  /** Whose bans end when this person loses their roles, and can't be kept by the user */
+  endingBans: string[];
   /** Empty when the user may not give this person roles */
   roles: CommunityRole[];
+}
+
+/** A role or a member that a channel lets in by name */
+export interface ChannelGuest {
+  kind: 'role' | 'member';
+  id: string;
+  /** Of a role: one of ours, or its name */
+  ready?: ReadyRole;
+  name?: string;
+  reads: boolean;
+  writes: boolean;
+  /** Only for who ranks below the user */
+  canChange: boolean;
+}
+
+export interface ChannelAccess {
+  /** Only its guests read it, and the owner */
+  isPrivate: boolean;
+  /** Only its guests write in it, and the owner */
+  isRestricted: boolean;
+  mayChange: boolean;
+  /** Everybody who could be let in, the roles first */
+  guests: ChannelGuest[];
+}
+
+export interface ChannelAccessChange {
+  isPrivate: boolean;
+  isRestricted: boolean;
+  /** Who isn't in here loses what they had */
+  guests: ReadonlyArray<Pick<ChannelGuest, 'kind' | 'id' | 'reads' | 'writes'>>;
 }
 
 export interface PeopleManager {
@@ -88,8 +120,24 @@ export interface CommunityManager extends PeopleManager {
   edit: (community: string, change: { title?: string; about?: string }) => Promise<Result<void>>;
   /** A new picture, or none. It is encrypted first */
   setPicture: (community: string, picture: Blob | undefined) => Promise<Result<void>>;
-  /** A channel all members can read; returns the conversation's id */
-  addChannel: (community: string, title: string) => Promise<Result<string>>;
+  /** Whether it is on Roles v2: private channels, and channels in which only some write, need them */
+  hasNewRoles: (community: string) => boolean;
+  /**
+   * A channel all members can read, or a private one, at first only for the user and the owner;
+   * returns the conversation's id
+   */
+  addChannel: (
+    community: string,
+    title: string,
+    options?: { isPrivate?: boolean }
+  ) => Promise<Result<string>>;
+  /** Who may read and write in it; `undefined` on Concord's older roles */
+  access: (community: string, channel: string) => ChannelAccess | undefined;
+  setAccess: (
+    community: string,
+    channel: string,
+    change: ChannelAccessChange
+  ) => Promise<Result<void>>;
   /** Whether the user may remove what someone else wrote in the channel */
   mayRemove: (community: string, channel: string, author: string) => boolean;
   /** Removes someone else's message for everyone */

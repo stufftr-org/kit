@@ -22,7 +22,8 @@ import {
   splitTarget,
 } from './community';
 import { concordFiles } from './files';
-import { isInvite, joinError, readInvite } from './invites';
+import { foundedHere } from './founding';
+import { isInvite, joinAgain, joinError, readInvite } from './invites';
 import { knownChannels } from './known';
 import { manageCommunities, PUBLIC_INVITE_APP } from './manage';
 import { addManager } from './managers';
@@ -60,9 +61,10 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
     const kept = (options.storage ?? (() => memoryStorage()))(pubkey);
     const storage = sealedStorage(kept, signer, pubkey);
     const relays = options.relays ?? DEFAULT_RELAYS;
-    const [known, pictures] = await Promise.all([
+    const [known, pictures, founded] = await Promise.all([
       knownChannels(storage),
       knownPictures(storage, options.pictures),
+      foundedHere(storage),
     ]);
     const client = new ConcordClient({
       signer,
@@ -82,9 +84,11 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       const running = new Set(
         all.flatMap((s) => client.getCommunity(s.material.community_id) ?? [])
       );
-      for (const community of running)
-        if (!followed.has(community))
-          followed.set(community, followCommunity(community, context, known, pictures));
+      for (const community of running) {
+        if (followed.has(community)) continue;
+        followed.set(community, followCommunity(community, context, known, pictures));
+        void founded.finish(community);
+      }
       for (const [community, { stop }] of followed) {
         if (running.has(community)) continue;
         stop();
@@ -116,6 +120,7 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
       inviteBase: options.inviteBase ?? PUBLIC_INVITE_APP,
       firstChannel,
       idOf: conversationId,
+      founded,
     });
     const removeManager = addManager(pubkey, manager);
     // An open panel shows the links the user made on another device
@@ -157,7 +162,10 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
 
     const join = async (link: string): Promise<Result<Conversation>> => {
       try {
-        const first = await firstChannel(await client.joinByLink(link));
+        const before = new Set(followed.keys());
+        const community = await client.joinByLink(link);
+        if (before.has(community)) await joinAgain(community);
+        const first = await firstChannel(community);
         return first ? ok(first) : fail('Joined. Its channels will show once its relays answer.');
       } catch (error) {
         return fail(joinError(error));
@@ -183,7 +191,8 @@ export function concordTransport(options: ConcordOptions = {}): ChatTransport {
           return ok({
             title: name,
             ...(description ? { about: description } : {}),
-            ...(joined ? { joined: joined.id } : {}),
+            // Who was removed can join again
+            ...(joined && !joined.closed ? { joined: joined.id } : {}),
           });
         }),
       send: ({ target }, rumor) =>

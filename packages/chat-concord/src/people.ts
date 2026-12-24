@@ -1,39 +1,20 @@
 /** What moderators do about people: roles, removing and banning them (CORD-04, CORD-06) */
 
-import { ADMIN_PERMS, type CommunityState, PERM } from '@applesauce/concord';
+import { type CommunityState, PERM } from '@applesauce/concord';
 import type { ConcordCommunity } from '@applesauce/concord/client';
-import { compareRanks, parsePermissions, rankKeyBetween } from '@applesauce/concord/helpers';
+import { rankKeyBetween } from '@applesauce/concord/helpers';
+import { endingBans, keepBans } from './keepBans';
 import type { CommunityPerson, CommunityRole, PeopleManager, ReadyRole } from './managers';
 import { attempt, NOT_ALLOWED } from './results';
-
-type Rank = number | string;
-type Role = CommunityState['roles'][number];
-
-/**
- * Ordinary roles, found again by what they allow, so also after a new name, and when another app
- * made them. Banning takes the person's roles, so it needs the right to manage roles
- */
-const READY: Record<ReadyRole, bigint> = {
-  admin: ADMIN_PERMS,
-  moderator: PERM.MANAGE_MESSAGES | PERM.KICK | PERM.BAN | PERM.MANAGE_ROLES,
-};
-const READY_ROLES = Object.keys(READY) as ReadyRole[];
-/** Of a legacy role: room for others above and below */
-const RANK_STEP = 100;
-/** The rank of somebody without a role */
-const NO_RANK = 0xffffffff;
-
-const rankOf = ({ rank, position }: Pick<Role, 'rank' | 'position'>): Rank =>
-  rank ?? position ?? NO_RANK;
-
-/** The community's roles, the highest first; those of a single channel aside */
-const rolesOf = ({ roles }: CommunityState): Role[] =>
-  roles
-    .filter((r) => !r.deleted && (!r.scope || r.scope.kind === 'server'))
-    .sort((a, b) => compareRanks(rankOf(a), rankOf(b)));
-
-const readyRole = (state: CommunityState, ready: ReadyRole): Role | undefined =>
-  rolesOf(state).find((r) => parsePermissions(r.permissions) === READY[ready]);
+import {
+  canSign,
+  permissionsOf,
+  type Rank,
+  READY_ROLES,
+  rankOf,
+  readyRole,
+  rolesOf,
+} from './roles';
 
 /** Below all others; an admin above the moderators */
 const newRank = (state: CommunityState, ready: ReadyRole): Rank => {
@@ -48,9 +29,6 @@ const newRank = (state: CommunityState, ready: ReadyRole): Rank => {
   if (between <= from) throw new Error('No rank is free above the moderators');
   return between;
 };
-
-const canSign = ({ material }: ConcordCommunity): boolean =>
-  !material.control_pk || !!material.control_root;
 
 const personIn = (community: ConcordCommunity, pubkey: string): CommunityPerson => {
   const { admin } = community;
@@ -77,15 +55,19 @@ const personIn = (community: ConcordCommunity, pubkey: string): CommunityPerson 
     isBanned,
     mayRemove: !isBanned && state.members.has(pubkey) && mayManage && may(PERM.KICK),
     mayBan: isBanned ? may(PERM.BAN) : mayManage && may(PERM.BAN),
+    endingBans: isOther && mayManage ? endingBans(community, pubkey) : [],
     // Someone who isn't in the community can't use a role
     roles: mayManage && !isBanned && state.members.has(pubkey) ? [...ready, ...others] : [],
   };
 };
 
+/** Of a legacy role: room for others above and below */
+const RANK_STEP = 100;
+
 const canMake = ({ admin, state$, pubkey }: ConcordCommunity, ready: ReadyRole): boolean => {
   const { isOwner, permissions } = admin.standingOf(pubkey);
   if (isOwner) return true;
-  if ((READY[ready] & ~permissions) !== 0n) return false;
+  if ((permissionsOf(state$.value, ready) & ~permissions) !== 0n) return false;
   try {
     return admin.canDo(PERM.MANAGE_ROLES, newRank(state$.value, ready));
   } catch {
@@ -93,7 +75,13 @@ const canMake = ({ admin, state$, pubkey }: ConcordCommunity, ready: ReadyRole):
   }
 };
 
-const NOBODY: CommunityPerson = { isBanned: false, mayRemove: false, mayBan: false, roles: [] };
+const NOBODY: CommunityPerson = {
+  isBanned: false,
+  mayRemove: false,
+  mayBan: false,
+  endingBans: [],
+  roles: [],
+};
 
 export function managePeople(
   find: (id: string) => ConcordCommunity | undefined,
@@ -126,10 +114,16 @@ export function managePeople(
           (p) => p.roles.find((r) => r.ready === ready)?.canChange
         );
         const { admin, state$ } = community;
+        if (!has) await keepBans(community, pubkey);
         const role = readyRole(state$.value, ready)?.role_id;
         if (!role && !has) return;
         const given =
-          role ?? (await admin.createRole(name, newRank(state$.value, ready), READY[ready]));
+          role ??
+          (await admin.createRole(
+            name,
+            newRank(state$.value, ready),
+            permissionsOf(state$.value, ready)
+          ));
         // All of the person's roles go out together; one that was deleted would be refused
         const { grants, roles } = state$.value;
         const kept = (grants.get(pubkey) ?? []).filter(
@@ -139,8 +133,9 @@ export function managePeople(
       }),
     kick: (id, pubkey) =>
       attempt(async () => {
-        const { admin } = await allowed(id, pubkey, (p) => p.mayRemove);
-        await admin.kick(pubkey);
+        const community = await allowed(id, pubkey, (p) => p.mayRemove);
+        await keepBans(community, pubkey);
+        await community.admin.kick(pubkey);
       }),
     ban: (id, pubkey, { newKeys }) =>
       attempt(async () => {

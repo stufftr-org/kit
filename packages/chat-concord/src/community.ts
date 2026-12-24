@@ -1,16 +1,17 @@
 /** Follows a community: its channels as conversations, and what is written in them */
 
-import type { CommunityState } from '@applesauce/concord';
+import { type CommunityState, PERM } from '@applesauce/concord';
 import type { ConcordCommunity } from '@applesauce/concord/client';
-import { compareChannelOrder } from '@applesauce/concord/helpers';
+import { communityChannelPermissions, compareChannelOrder } from '@applesauce/concord/helpers';
 import type { Conversation, Rumor, TransportContext } from '@stufftr/chat';
+import { isRestricted, UNSUPPORTED } from './access';
 import { type ChannelReader, readChannel } from './channel';
 import type { KnownChannels } from './known';
 import { rightsOf } from './manage';
 import { fromConcord, toConcord } from './messages';
 import { type Removal, removedIn } from './moderation';
 import type { KnownPictures } from './pictures';
-import { type Stream, until } from './streams';
+import { currentOf, type Stream, until } from './streams';
 
 /** The user's keys may still be on their way when the first message is written */
 const READY_MS = 10_000;
@@ -28,12 +29,30 @@ export const splitTarget = (target: string): { community: string; channel: strin
   return { community, channel };
 };
 
+const hasKey = ({ material }: CommunityState, channel: string): boolean =>
+  material.channels.some((held) => held.id === channel);
+
 /** One conversation per channel the user can read, in the community's own order */
 export const conversationsOf = (community: ConcordCommunity, picture?: string): Conversation[] => {
-  const { metadata, members, channels, material, banlist } = community.state$.value;
+  const state = community.state$.value;
+  const { metadata, members, channels, material, banlist, everyone } = state;
   const readable = channels.filter(
-    (c) => !c.private || material.channels.some((held) => held.id === c.channel_id)
+    (c) => !c.private || (c.metadataReadable !== false && hasKey(state, c.channel_id))
   );
+  /** Unknown while its rules are on their way: then it is as if there were none */
+  const may = (channel: string, who: string, right: bigint): boolean => {
+    const has = everyone && communityChannelPermissions(state, channel, who);
+    return has === undefined || (has & right) !== 0n;
+  };
+  const { pubkey } = community;
+  // On Roles v2 who was removed can't write anymore, until they join again. Certain only once the
+  // library says so: before that, not everybody who joined is known
+  const isRemoved = (channel: string): boolean => {
+    if (!everyone || pubkey === material.owner || members.has(pubkey)) return false;
+    const readiness = community.getChannel(channel)?.writeReadiness$('send');
+    const now = readiness && currentOf(readiness);
+    return !!now && !now.ready && now.reason === 'denied';
+  };
   const title = metadata?.name || material.name;
   return readable.sort(compareChannelOrder).map((channel) => {
     const target = targetOf(community.communityId, channel.channel_id);
@@ -41,8 +60,11 @@ export const conversationsOf = (community: ConcordCommunity, picture?: string): 
       id: idOf(target),
       transport: 'concord',
       target,
-      // Who can read a private channel isn't known from the community's member list
-      members: channel.private ? [] : [...members].sort(),
+      // On the older roles nothing says who can read a private channel
+      members:
+        channel.private && !everyone
+          ? []
+          : [...members].filter((who) => may(channel.channel_id, who, PERM.VIEW_CHANNEL)).sort(),
       title: channel.name,
       relays: metadata?.relays ?? [],
       community: {
@@ -51,7 +73,8 @@ export const conversationsOf = (community: ConcordCommunity, picture?: string): 
         ...(picture ? { picture } : {}),
       },
       // `undefined` counts: the user may be back
-      closed: banlist.has(community.pubkey) ? 'removed' : undefined,
+      closed: banlist.has(pubkey) || isRemoved(channel.channel_id) ? 'removed' : undefined,
+      readOnly: may(channel.channel_id, pubkey, PERM.SEND_MESSAGES) ? undefined : true,
       // Also when it was taken away
       about: (typeof channel.topic === 'string' && channel.topic) || undefined,
     };
@@ -72,6 +95,7 @@ export function followCommunity(
 ): Followed {
   const { pubkey, onConversation, onHidden, onMessage } = context;
   const readers = new Map<string, ChannelReader>();
+  const rights = new Map<string, { unsubscribe: () => void }>();
   const removals = new Map<string, readonly Removal[]>();
 
   /** Marks what the device has of what moderators took away */
@@ -96,16 +120,39 @@ export function followCommunity(
       },
     });
     readers.set(id, reader);
+    // Whether the user was removed is known a moment after the members changed
+    let isDenied = false;
+    const readiness$: Stream<{ ready: boolean; reason?: string }> = channel.writeReadiness$('send');
+    const following = readiness$.subscribe(({ reason }) => {
+      if (isDenied === (reason === 'denied')) return;
+      isDenied = !isDenied;
+      queueMicrotask(() => rights.has(id) && show(community.state$.value));
+    });
+    rights.set(id, following);
+  };
+
+  const stopReading = (id: string, reader: ChannelReader): void => {
+    reader.stop();
+    readers.delete(id);
+    rights.get(id)?.unsubscribe();
+    rights.delete(id);
   };
 
   let shown = '';
   /** An open panel shows what the user may do now, and what the community is like */
-  const recheck = ({ metadata, grants, banlist, roles }: CommunityState): void => {
+  const recheck = (state: CommunityState): void => {
+    const { metadata, grants, banlist, roles, channelOverwrites, everyone, channels } = state;
     const now = JSON.stringify([
       rightsOf(community),
       metadata?.description,
       [...grants],
       [...banlist],
+      !!everyone,
+      channels.map((c) => [c.channel_id, c.private]),
+      [...(channelOverwrites ?? [])].map(([id, rules]) => [
+        id,
+        rules.map((r) => [r.target, `${r.allow}`, `${r.deny}`]),
+      ]),
       roles.map((r) => [r.role_id, r.name, r.permissions, r.deleted]),
     ]);
     if (now !== shown) context.onChange();
@@ -129,7 +176,12 @@ export function followCommunity(
     }
     recheck(state);
     const deleted = state.controlVerification?.removals;
+    const isShown = new Set(conversations.map((c) => c.id));
     for (const id of known.of(communityId)) {
+      const channel = state.channels.find((c) => c.channel_id === channelOf(id));
+      // Only what is certain: the key is on the device from the start, the name comes later
+      if (channel?.private && !isShown.has(id) && !hasKey(state, channel.channel_id))
+        onConversation({ id, closed: state.banlist.has(pubkey) ? 'removed' : 'noAccess' });
       if (!deleted?.has(channelOf(id))) continue;
       known.markDeleted(communityId, id);
       onConversation({ id, closed: 'deleted' });
@@ -137,8 +189,7 @@ export function followCommunity(
     // A channel that was deleted, or that the user can't read anymore
     for (const [id, reader] of readers) {
       if (conversations.some((c) => c.id === id && !c.closed)) continue;
-      reader.stop();
-      readers.delete(id);
+      stopReading(id, reader);
     }
   };
   const following = states.subscribe(show);
@@ -150,9 +201,16 @@ export function followCommunity(
 
   return {
     send: async (target, rumor) => {
+      // Right after a start its channels may still be on their way
+      await until(states, () => readers.has(idOf(target)), READY_MS);
       const channel = community.getChannel(splitTarget(target).channel);
       const reader = readers.get(idOf(target));
       if (!channel || !reader) throw new Error("This channel can't be written in");
+      const { value: state } = community.state$;
+      const { channel: channelId } = splitTarget(target);
+      const isPrivate = state.channels.some((c) => c.channel_id === channelId && c.private);
+      if (state.everyone && isPrivate && isRestricted(state, channelId))
+        throw new Error(UNSUPPORTED);
       return reader.sending(async () => {
         await until(channel.writeReadiness$('send'), ({ ready }) => ready, READY_MS);
         const id = await channel.sendEvent(toConcord(rumor));
@@ -164,7 +222,7 @@ export function followCommunity(
       following.unsubscribe();
       stopPicture();
       removed.unsubscribe();
-      for (const reader of readers.values()) reader.stop();
+      for (const [id, reader] of readers) stopReading(id, reader);
     },
   };
 }

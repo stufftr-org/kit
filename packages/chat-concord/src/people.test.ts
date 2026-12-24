@@ -1,59 +1,13 @@
-import { type Chat, createChat, memoryChatStore } from '@stufftr/chat';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { managerOf } from './managers';
-import { type TestAccount, testAccount, unwrap } from './testAccount';
+import { testAccount, unwrap } from './testAccount';
 import { installTestRelay } from './testRelay';
-import { concordTransport } from './transport';
-
-const RELAYS = ['wss://relay.example.com'];
-const WAIT = { timeout: 15_000, interval: 50 };
-const stops: Array<() => void> = [];
-
-const open = async (account: TestAccount) => {
-  const chat = await createChat({
-    store: memoryChatStore(),
-    signer: account.signer,
-    transports: [concordTransport({ relays: RELAYS })],
-  });
-  stops.push(() => chat.stop());
-  const manager = managerOf(account.pubkey);
-  if (!manager) throw new Error('No manager');
-  await chat.preview('concord', 'nothing');
-  return { chat, manager, pubkey: account.pubkey };
-};
-
-/** A community of an owner, with these many who joined and wrote */
-const town = async (count: number) => {
-  const owner = await open(testAccount());
-  const first = unwrap(await owner.manager.create('Bakers', 'Bread'));
-  const id = first.community?.id ?? '';
-  const { url } = unwrap(await owner.manager.invite(id));
-  const people = [];
-  for (let i = 0; i < count; i++) {
-    const person = await open(testAccount());
-    unwrap(await person.chat.open('concord', url));
-    unwrap(await person.chat.send(first.id, { content: `Hello from ${i}` }));
-    people.push(person);
-  }
-  const texts = (chat: Chat) =>
-    chat
-      .messages(first.id)
-      .filter((m) => !m.hidden)
-      .map((m) => m.content);
-  await vi.waitFor(() => expect(texts(owner.chat)).toHaveLength(count), WAIT);
-  return { owner, people, id, channel: first.id, url, texts };
-};
-
-const has = (person: { roles: Array<{ id: string; has: boolean }> }) =>
-  person.roles.filter((r) => r.has).map((r) => r.id);
+import { has, open, stopAll, town, WAIT } from './testTown';
 
 describe('moderating people', () => {
   beforeAll(() => {
     installTestRelay();
   });
-  afterEach(() => {
-    for (const stop of stops.splice(0)) stop();
-  });
+  afterEach(stopAll);
 
   it('gives the ready-made roles, each only what ranks below', async () => {
     const { owner, people, id } = await town(3);
@@ -63,7 +17,14 @@ describe('moderating people', () => {
       of(who, about)
         .roles.filter((r) => r.canChange)
         .map((r) => r.id);
-    expect(of(ann, ben)).toEqual({ isBanned: false, mayRemove: false, mayBan: false, roles: [] });
+    const nothing = {
+      isBanned: false,
+      mayRemove: false,
+      mayBan: false,
+      endingBans: [],
+      roles: [],
+    };
+    expect(of(ann, ben)).toEqual(nothing);
     expect(of(owner, owner)).toMatchObject({ mayRemove: false, mayBan: false, roles: [] });
 
     // The moderator first: the admin's role goes above it
@@ -75,7 +36,7 @@ describe('moderating people', () => {
     expect(can(ben, cleo)).toEqual([]);
     expect(of(ann, ben)).toMatchObject({ mayRemove: true, mayBan: true });
     await vi.waitFor(() => expect(of(ben, ann).mayBan).toBe(false), WAIT);
-    expect(of(ben, ann)).toEqual({ isBanned: false, mayRemove: false, mayBan: false, roles: [] });
+    expect(of(ben, ann)).toEqual(nothing);
     expect((await ben.manager.kick(id, ann.pubkey)).success).toBe(false);
     expect((await ben.manager.ban(id, ann.pubkey, { newKeys: false })).success).toBe(false);
 
@@ -85,28 +46,29 @@ describe('moderating people', () => {
     unwrap(await ann.manager.ban(id, ben.pubkey, { newKeys: false }));
     await vi.waitFor(() => expect(of(owner, ben).isBanned).toBe(true), WAIT);
 
-    // Taking one role leaves the person's other one. What they changed as an admin lapses
+    // Taking one role leaves the person's other one. What they changed as an admin stays
+    expect(of(owner, ann).endingBans).toEqual([]);
     unwrap(await owner.manager.setRole(id, ann.pubkey, 'moderator', true, 'Moderator'));
     await vi.waitFor(() => expect(has(of(owner, ann))).toEqual(['admin', 'moderator']), WAIT);
     unwrap(await owner.manager.setRole(id, ann.pubkey, 'admin', false, 'Admin'));
     await vi.waitFor(() => expect(has(of(owner, ann))).toEqual(['moderator']), WAIT);
-    await vi.waitFor(() => expect(has(of(owner, cleo))).toEqual([]), WAIT);
-    expect(of(owner, ben).isBanned).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(has(of(owner, cleo))).toEqual(['moderator']);
+    expect(of(owner, ben).isBanned).toBe(true);
   }, 60_000);
 
-  it('removes someone, who can still read and come back', async () => {
+  it('removes someone, who comes back with an invite link', async () => {
     const { owner, people, id, channel, url, texts } = await town(1);
     const [ann] = people as [typeof owner];
     unwrap(await owner.manager.kick(id, ann.pubkey));
-    await vi.waitFor(
-      () => expect(owner.manager.person(id, ann.pubkey).mayRemove).toBe(false),
-      WAIT
-    );
-    unwrap(await owner.chat.send(channel, { content: 'Without Ann' }));
-    await vi.waitFor(() => expect(texts(ann.chat)).toContain('Without Ann'), WAIT);
-    expect((await owner.chat.preview('concord', url)).success).toBe(true);
-    unwrap(await ann.chat.send(channel, { content: 'Still here' }));
-    await vi.waitFor(() => expect(texts(owner.chat)).toContain('Still here'), WAIT);
+    await vi.waitFor(() => expect(ann.chat.conversation(channel)?.closed).toBe('removed'), WAIT);
+    expect(owner.manager.person(id, ann.pubkey).mayRemove).toBe(false);
+    expect((await ann.chat.send(channel, { content: 'Still here' })).success).toBe(false);
+    expect(unwrap(await ann.chat.preview('concord', url)).joined).toBeUndefined();
+    unwrap(await ann.chat.open('concord', url));
+    await vi.waitFor(() => expect(ann.chat.conversation(channel)?.closed).toBeUndefined(), WAIT);
+    unwrap(await ann.chat.send(channel, { content: 'Back' }));
+    await vi.waitFor(() => expect(texts(owner.chat)).toContain('Back'), WAIT);
   }, 60_000);
 
   it('bans someone by the list alone: hidden, but they can read; and lifts it', async () => {
@@ -120,6 +82,7 @@ describe('moderating people', () => {
       isBanned: true,
       mayRemove: false,
       mayBan: true,
+      endingBans: [],
       roles: [],
     });
     expect(owner.manager.hasPublicLink(id)).toBe(true);

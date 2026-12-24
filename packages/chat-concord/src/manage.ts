@@ -7,14 +7,19 @@ import type {
   ConcordInviteLink,
 } from '@applesauce/concord/client';
 import type { Conversation } from '@stufftr/chat';
+import { accessTo, changeAccess } from './access';
+import type { Founded } from './founding';
 import type { CommunityInvite, CommunityManager, CommunityRights } from './managers';
 import { outranks } from './moderation';
 import { managePeople } from './people';
 import { attempt, NOT_ALLOWED } from './results';
+import { canSign } from './roles';
 import { type Stream, until } from './streams';
 
 /** A change waits this long for the community's relays */
 const CURRENT_MS = 10_000;
+
+const OLD_ROLES = "This community uses Concord's older roles, which don't have this";
 
 /** A public app that opens invite links (CORD-05 §2) */
 export const PUBLIC_INVITE_APP = 'https://vectorapp.io';
@@ -27,6 +32,7 @@ interface ManagerOptions {
   /** Once its channels are known */
   firstChannel: (community: ConcordCommunity) => Promise<Conversation | undefined>;
   idOf: (community: string, channel: string) => string;
+  founded: Founded;
 }
 
 const inviteOf = ({ signerPubkey, url, createdAt, label }: ConcordInviteLink): CommunityInvite => ({
@@ -37,17 +43,18 @@ const inviteOf = ({ signerPubkey, url, createdAt, label }: ConcordInviteLink): C
 });
 
 /** By the user's roles, once they have the key that signs changes: it comes with their first role */
-export const rightsOf = ({ admin, material }: ConcordCommunity): CommunityRights => {
-  const canSign = !material.control_pk || !!material.control_root;
+export const rightsOf = (community: ConcordCommunity): CommunityRights => {
+  const { admin } = community;
+  const isSigner = canSign(community);
   return {
-    invite: canSign && admin.canDo(PERM.CREATE_INVITE),
-    edit: canSign && admin.canDo(PERM.MANAGE_METADATA),
-    channels: canSign && admin.canDo(PERM.MANAGE_CHANNELS),
+    invite: isSigner && admin.canDo(PERM.CREATE_INVITE),
+    edit: isSigner && admin.canDo(PERM.MANAGE_METADATA),
+    channels: isSigner && admin.canDo(PERM.MANAGE_CHANNELS),
   };
 };
 
 export function manageCommunities(options: ManagerOptions): CommunityManager {
-  const { client, relays, inviteBase, firstChannel, idOf } = options;
+  const { client, relays, inviteBase, firstChannel, idOf, founded } = options;
   const rights = (id: string): CommunityRights => {
     const community = client.getCommunity(id);
     return community ? rightsOf(community) : { invite: false, edit: false, channels: false };
@@ -60,6 +67,7 @@ export function manageCommunities(options: ManagerOptions): CommunityManager {
     const current$: Stream<boolean> = community.authoritative$;
     if (!(await until(current$, (isCurrent) => isCurrent, CURRENT_MS)))
       throw new Error("The community's relays haven't answered yet. Try again in a moment");
+    await founded.finish(community);
     return community;
   };
   /** …if the user still may */
@@ -77,7 +85,9 @@ export function manageCommunities(options: ManagerOptions): CommunityManager {
     create: (title, about = '') =>
       attempt(async () => {
         const made = await client.createNewCommunity(title, about, [...relays]);
+        await founded.add(made.communityId);
         const first = await firstChannel(made);
+        await founded.finish(made);
         if (!first)
           throw new Error('The community was created. It will show once its relays answer.');
         return first;
@@ -113,10 +123,26 @@ export function manageCommunities(options: ManagerOptions): CommunityManager {
           ...(about === undefined ? {} : { description: about }),
         })
       ),
-    addChannel: (community, title) =>
-      attempt(async () =>
-        idOf(community, await (await adminFor(community, 'channels')).createChannel(title))
-      ),
+    hasNewRoles: (id) => !!client.getCommunity(id)?.state$.value.everyone,
+    addChannel: (id, title, { isPrivate = false } = {}) =>
+      attempt(async () => {
+        const admin = await adminFor(id, 'channels');
+        if (isPrivate && !client.getCommunity(id)?.state$.value.everyone)
+          throw new Error(OLD_ROLES);
+        return idOf(id, await admin.createChannel(title, isPrivate ? { private: true } : {}));
+      }),
+    access: (id, channel) => {
+      const community = client.getCommunity(id);
+      return community && accessTo(community, channel);
+    },
+    setAccess: (id, channel, change) =>
+      attempt(async () => {
+        const community = await current(id);
+        const now = accessTo(community, channel);
+        if (!now) throw new Error(OLD_ROLES);
+        if (!now.mayChange) throw new Error(NOT_ALLOWED);
+        await changeAccess(community, channel, change);
+      }),
     ...managePeople(
       (id) => client.getCommunity(id),
       current,

@@ -5,6 +5,7 @@
 
 import '@stufftr/ui/web/confirm-dialog';
 import '@stufftr/ui/web/tick-list';
+import { nameOf } from '@stufftr/chat';
 import type { TickItem } from '@stufftr/ui/web/tick-list';
 import { html, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
@@ -13,7 +14,7 @@ import { ConcordSection } from './sectionElement';
 
 @customElement('str-concord-person')
 export class StrConcordPerson extends ConcordSection {
-  @state() _asked?: 'remove' | 'ban';
+  @state() _asked?: 'remove' | 'ban' | { role: string };
   /** Of the open question */
   @state() _newKeys = false;
   /** Shown as it will be while it is given or taken */
@@ -29,6 +30,14 @@ export class StrConcordPerson extends ConcordSection {
     // With a public link, whoever is banned comes back under another key: new keys help little there
     this._newKeys = !!at && !at.manager.hasPublicLink(at.id);
     this._asked = what;
+  }
+
+  /** Their bans that would end with the roles, by name */
+  get _bansEnd(): string {
+    const at = this._at;
+    const ending = at?.manager.person(at.id, this._who).endingBans ?? [];
+    const names = ending.map((who) => nameOf(who, this.context?.chat.nicknames()));
+    return names.length > 0 ? this._m.bansEnd(names.join(', ')) : '';
   }
 
   async _setRole(id: string, has: boolean): Promise<void> {
@@ -52,12 +61,31 @@ export class StrConcordPerson extends ConcordSection {
       this._asked = undefined;
   }
 
+  get _isModern(): boolean {
+    const at = this._at;
+    return !!at?.manager.hasNewRoles(at.id);
+  }
+
+  _tickRole(id: string, has: boolean): void {
+    // The box shows the role again until the question is answered
+    if (!has && this._bansEnd) this._asked = { role: id };
+    else void this._setRole(id, has);
+    this.requestUpdate();
+  }
+
+  async _takeRole(id: string): Promise<void> {
+    await this._setRole(id, false);
+    this._asked = undefined;
+  }
+
   _role = ({ id, ready, name, has, canChange }: CommunityRole): TickItem => {
     const m = this._m;
     return {
       id,
       label: ready ? m.roles[ready].name : (name ?? id),
-      description: ready ? m.roles[ready].hint : m.otherRole,
+      description: ready
+        ? `${m.roles[ready].hint} ${this._isModern ? m.decisionsStay : m.decisionsEnd}`
+        : m.otherRole,
       checked: this._setting?.id === id ? this._setting.has : has,
       disabled: this._busy || !canChange,
     };
@@ -66,12 +94,27 @@ export class StrConcordPerson extends ConcordSection {
   _dialog() {
     const { _m: m, _asked: asked } = this;
     if (!asked) return nothing;
+    if (typeof asked === 'object')
+      return html`<str-confirm-dialog
+        open
+        variant="danger"
+        heading=${m.takeRole}
+        message=${`${m.takeRoleConfirm} ${this._bansEnd}`}
+        confirm-label=${m.takeRole}
+        busy-label=${m.working}
+        cancel-label=${m.cancel}
+        ?busy=${this._busy}
+        @str-confirm=${() => void this._takeRole(asked.role)}
+        @str-cancel=${() => {
+          this._asked = undefined;
+        }}
+      ></str-confirm-dialog>`;
     const isBan = asked === 'ban';
     return html`<str-confirm-dialog
       open
       variant="danger"
       heading=${isBan ? m.ban : m.removePerson}
-      message=${isBan ? m.banConfirm : m.removePersonConfirm}
+      message=${isBan ? m.banConfirm : [m.removePersonConfirm, this._isModern ? '' : m.mayStillWrite, this._bansEnd].filter(Boolean).join(' ')}
       confirm-label=${isBan ? m.ban : m.removePerson}
       busy-label=${m.working}
       cancel-label=${m.cancel}
@@ -122,7 +165,7 @@ export class StrConcordPerson extends ConcordSection {
               label=${m.rolesOf}
               .items=${person.roles.map(this._role)}
               @change=${(e: CustomEvent<{ id: string; checked: boolean }>) =>
-                void this._setRole(e.detail.id, e.detail.checked)}
+                this._tickRole(e.detail.id, e.detail.checked)}
             ></str-tick-list>`
           : nothing
       }
