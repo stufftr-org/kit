@@ -35,4 +35,9 @@ export const confirmPart = (
   variant=${confirmation.variant ?? 'default'}
   @str-confirm=${() => answer(true)}
   @str-cancel=${() => answer(false)}
-></str-confirm-dialog>`;
+  >${
+    confirmation.detail === undefined
+      ? nothing
+      : html`<pre class="str-code" part="code">${confirmation.detail}</pre>`
+  }</str-confirm-dialog
+>`;

@@ -47,6 +47,7 @@ export function setElementProperties(
     ...(errors.length > 0 ? { errors } : {}),
     ...(context.field ? { field: context.field } : {}),
     ...(context.manifestRelays ? { manifestRelays: context.manifestRelays } : {}),
+    written: (resolved.element.props ?? {}) as Record<string, unknown>,
   });
   const attributes = new Set(component.attributes ?? []);
   // A property given before and not now (a field's error once fixed) gets the element's own (#705)

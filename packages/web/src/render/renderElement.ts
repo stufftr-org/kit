@@ -45,6 +45,7 @@ import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { composeLinkedHandler } from './composeLinked';
 import type { Publisher, PublishSettings } from './postEvents';
+import { publishGuard } from './publishGuard';
 import { placeNodes } from './renderDom';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart, unsavedPart } from './renderParts';
@@ -226,6 +227,7 @@ export class StrRender extends StrElement {
       ...(this.functions ? { functions: this.functions } : {}),
       checks,
       confirm: (confirmation) => this._confirm(confirmation),
+      guard: publishGuard(this, elementKey),
     });
     return holder.runtime;
   }
@@ -467,7 +469,9 @@ export class StrRender extends StrElement {
       const path = drawn.bindings[name];
       if (path !== undefined) this._write(runtime, path, outputValue(drawn.component, name, event));
       for (const binding of eventBindings(drawn.component, drawn.on, name)) {
-        void runtime.execute(binding, drawn.scope, name).catch((error: unknown) => {
+        // A post's own Publish is its `submit`; any other control the spec draws is asked about
+        const own = name === 'submit' && drawn.component.scope === 'post';
+        void runtime.execute(binding, drawn.scope, name, own).catch((error: unknown) => {
           const message = error instanceof Error ? error.message : String(error);
           this._failures = [...this._failures, this._m.actionFailed(binding.action, message)];
           this.requestUpdate();

@@ -44,18 +44,19 @@ No UI framework; usable by any renderer.
   A spec that writes `"children": []` everywhere still validates.
 - `RENDER_FORMAT` (`json-render`) and `RENDER_VERSIONS` (`['0.24']`): the body format and the versions this renderer reads, most preferred first. json-render changes things in minor versions, so a body is read only in a listed version.
 - `BUILT_IN_ACTIONS`: `setState`, `pushState`, `removeState`, `validateForm`, which every spec may use without a catalog entry.
-- `createRuntime(spec, { state, host, handlers, functions, checks, confirm, now })`: the renderer's state and actions, for one scope.
+- `createRuntime(spec, { state, host, handlers, functions, checks, confirm, guard, now })`: the renderer's state and actions, for one scope.
   - `state` is merged over the spec's own `state`.
   - `host` is the host's context, at `/host` (`HostState`, `HOST_PATH`).
   - `handlers` are the catalog's actions by name (`publish` and registered actions).
   - `functions` are for `$computed` props.
   - `checks` are check functions beside json-render's, such as `rule`.
-  - `confirm` asks the user before an action with `confirm` runs.
+  - `confirm` asks the user before an action with `confirm` runs (`Confirmation`: `title`, `message`, labels, `variant`, and `detail`, text shown as it is below the message).
+  - `guard(action, own)` is asked before a handler's action runs, after the spec's `confirm`: `own` is true when the app's own control started it (`execute`'s `own`, true for a call without `trigger`), so the app can ask the user itself when a control the spec drew did. It resolves to whether the action runs (review on #705).
   - `now` is the clock for the loop guard.
 
-  It returns `{ store, state(), set(path, value), setHost(host), context(scope?), execute(binding, scope?, trigger?), registerField(path, config), validate(path), validateAll(), results(), subscribe(listener) }`.
+  It returns `{ store, state(), set(path, value), setHost(host), context(scope?), execute(binding, scope?, trigger?, own?), registerField(path, config), validate(path), validateAll(), results(), subscribe(listener) }`.
   - `set` is how the spec and components write.
-    It returns `false` when it refuses a write: a path under `/host` (`isHostPath`), or the change after more than `MAX_PROPAGATION` (100) changes in a row without a 50 ms pause.
+    It returns `false` when it refuses a write: a path under `/host` (`isHostPath`, with or without the leading slash, as json-render reads paths), or the change after more than `MAX_PROPAGATION` (100) changes in a row without a 50 ms pause.
     That breaks loops of components answering each other's values, as #684's dashboards did.
   - `setHost` is the app's.
   - `execute` resolves the binding's params (in a repeat's scope too), runs the built-in actions itself, and the rest through their handler, with json-render's `onSuccess`/`onError` chains, at most 64 steps per press.
@@ -76,7 +77,7 @@ No UI framework; usable by any renderer.
   - its slots, and the DOM event of each of its events and outputs.
 
   Helpers:
-  - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element, and a spec's `relays` only as public `wss://` relays (`publicRelayUrls` of core, #705: a page from relays isn't trusted, so drawing it never connects to this device or its network; an app sets other relays on the element itself). They also follow the page and the device (`ctx.manifestRelays`, #705): none when the page turned them off (`on: false`, and `manifestRelays: false` reaches the posts and pages inside it); with the device set to ask (`ctx.manifestRelays.onDevice`, which the browser's renderer passes: `namedRelaysOnDevice` of `@stufftr/local/browser`; render's main entry doesn't read the device itself), the reader's own (`getDefaultRelays`) plus those answered Connect, the unanswered ones given to `ctx.manifestRelays.asked`.
+  - `elementProperties(component, props, ctx)` gives the element's properties: only the props the component names reach the element, and a spec's `relays` only as public `wss://` relays (`publicRelayUrls` of core, #705: a page from relays isn't trusted, so drawing it never connects to this device or its network; an app sets other relays on the element itself), each by its origin (no path or query). With `ctx.written`, the props as the spec wrote them: `relays` computed from state, or any other prop computed from state (outputs aside), give the element the reader's relays (`getDefaultRelays`) instead, so values from state never go to relays the spec chose. They also follow the page and the device (`ctx.manifestRelays`, #705): none when the page turned them off (`on: false`, and `manifestRelays: false` reaches the posts and pages inside it); with the device set to ask (`ctx.manifestRelays.onDevice`, which the browser's renderer passes: `namedRelaysOnDevice` of `@stufftr/local/browser`; render's main entry doesn't read the device itself), the reader's own (`getDefaultRelays`) plus those answered Connect, the unanswered ones given to `ctx.manifestRelays.asked`.
   - `outputValue(component, output, event)` reads an output's value from its event (by default `detail[<output>]`).
   - `typeName(id)` turns a registry id into a type: `Str` and the id without `str-` in PascalCase (`str-date-picker` → `StrDatePicker`, the field `stars` → `StrStars`).
 
