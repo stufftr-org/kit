@@ -67,31 +67,36 @@ const item = (label: string, run: () => void, danger = false) =>
     ${label}
   </button>`;
 
+const quickReactions = (message: ChatMessage, { messages: m, on }: RowContext) =>
+  html`<div class="quick">
+    ${QUICK_REACTIONS.map(
+      (emoji) =>
+        html`<button
+          type="button"
+          class="str-icon-button"
+          aria-label=${m.react(emoji)}
+          @click=${() => on.react(message, emoji)}
+        >
+          ${emoji}
+        </button>`
+    )}
+  </div>`;
+
+const replyItems = (entry: TimelineEntry, { messages: m, on, canWrite }: RowContext) => {
+  if (!canWrite) return nothing;
+  const { id } = entry.message;
+  return html`${item(m.reply, () => on.reply(entry))}
+  ${on.thread ? item(m.replyInThread, () => on.thread?.(id)) : nothing}`;
+};
+
 const menu = (entry: TimelineEntry, context: RowContext) => {
   const { messages: m, on, chat, canWrite, canReact, level } = context;
   const { message, text } = entry;
   const own = message.pubkey === chat.pubkey;
   const isText = !typedContent(message) && chat.attachments(message).length === 0;
   return html`<str-menu-button label=${m.messageMenu}>
-    ${
-      canReact
-        ? html`<div class="quick">
-              ${QUICK_REACTIONS.map(
-                (emoji) =>
-                  html`<button
-                    type="button"
-                    class="str-icon-button"
-                    aria-label=${m.react(emoji)}
-                    @click=${() => on.react(message, emoji)}
-                  >
-                    ${emoji}
-                  </button>`
-              )}
-            </div>`
-        : nothing
-    }
-    ${canWrite ? item(m.reply, () => on.reply(entry)) : nothing}
-    ${canWrite && on.thread ? item(m.replyInThread, () => on.thread?.(message.id)) : nothing}
+    ${canReact ? quickReactions(message, context) : nothing}
+    ${replyItems(entry, context)}
     ${text ? item(m.copy, () => void copyText(text)) : nothing}
     ${on.select ? item(m.select, () => on.select?.(message.id)) : nothing}
     ${item(context.pinnedIds?.has(message.id) ? m.unpinMessage : m.pinMessage, () => on.togglePin(message))}

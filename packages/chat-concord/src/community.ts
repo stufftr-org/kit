@@ -98,14 +98,25 @@ export function followCommunity(
   const rights = new Map<string, { unsubscribe: () => void }>();
   const removals = new Map<string, readonly Removal[]>();
 
-  /** Marks what the device has of what moderators took away */
+  /** Whether the relays confirmed what the community says; before, marks from the last time stay */
+  let isCurrent = false;
+  /** Says what moderators took away, also of what is read later */
   const hide = (conversation: string, state: CommunityState): void => {
     const { banlist } = state;
-    if (banlist.size > 0) onHidden(conversation, 'banned', (m) => banlist.has(m.pubkey));
-    const removed = removals.get(conversation);
-    if (!removed) return;
+    onHidden(
+      conversation,
+      'banned',
+      (m) => banlist.has(m.pubkey) || (!isCurrent && m.hidden === 'banned')
+    );
+    const removed = removals.get(conversation) ?? [];
     const isRemoved = removedIn(state, channelOf(conversation), removed);
-    onHidden(conversation, 'moderator', (m) => !banlist.has(m.pubkey) && isRemoved(m));
+    // Older removals are read page by page, or not anymore
+    const known = new Set(removed.flatMap((r) => r.ids));
+    onHidden(
+      conversation,
+      'moderator',
+      (m) => isRemoved(m) || (m.hidden === 'moderator' && !(isCurrent && known.has(m.id)))
+    );
   };
 
   const read = ({ id, target }: Conversation): void => {
@@ -159,6 +170,21 @@ export function followCommunity(
     shown = now;
   };
 
+  /** Closes the channels that were deleted, or that the user can't read anymore */
+  const close = (state: CommunityState, isShown: ReadonlySet<string>): void => {
+    const { communityId } = community;
+    const deleted = state.controlVerification?.removals;
+    for (const id of known.of(communityId)) {
+      const channel = state.channels.find((c) => c.channel_id === channelOf(id));
+      // Only what is certain: the key is on the device from the start, the name comes later
+      if (channel?.private && !isShown.has(id) && !hasKey(state, channel.channel_id))
+        onConversation({ id, closed: state.banlist.has(pubkey) ? 'removed' : 'noAccess' });
+      if (!deleted?.has(channelOf(id))) continue;
+      known.markDeleted(communityId, id);
+      onConversation({ id, closed: 'deleted' });
+    }
+  };
+
   const states: Stream<CommunityState> = community.state$;
   const show = (state: CommunityState): void => {
     const { communityId } = community;
@@ -175,17 +201,7 @@ export function followCommunity(
       hide(conversation.id, state);
     }
     recheck(state);
-    const deleted = state.controlVerification?.removals;
-    const isShown = new Set(conversations.map((c) => c.id));
-    for (const id of known.of(communityId)) {
-      const channel = state.channels.find((c) => c.channel_id === channelOf(id));
-      // Only what is certain: the key is on the device from the start, the name comes later
-      if (channel?.private && !isShown.has(id) && !hasKey(state, channel.channel_id))
-        onConversation({ id, closed: state.banlist.has(pubkey) ? 'removed' : 'noAccess' });
-      if (!deleted?.has(channelOf(id))) continue;
-      known.markDeleted(communityId, id);
-      onConversation({ id, closed: 'deleted' });
-    }
+    close(state, new Set(conversations.map((c) => c.id)));
     // A channel that was deleted, or that the user can't read anymore
     for (const [id, reader] of readers) {
       if (conversations.some((c) => c.id === id && !c.closed)) continue;
@@ -193,6 +209,12 @@ export function followCommunity(
     }
   };
   const following = states.subscribe(show);
+  const current$: Stream<boolean> = community.authoritative$;
+  const confirming = current$.subscribe((is) => {
+    if (is === isCurrent) return;
+    isCurrent = is;
+    for (const id of known.of(community.communityId)) hide(id, community.state$.value);
+  });
   const stopPicture = pictures.follow(community, () => show(community.state$.value));
   // The community changed its keys without the user
   const removed = community.removed$.subscribe(() => {
@@ -220,6 +242,7 @@ export function followCommunity(
     },
     stop: () => {
       following.unsubscribe();
+      confirming.unsubscribe();
       stopPicture();
       removed.unsubscribe();
       for (const [id, reader] of readers) stopReading(id, reader);

@@ -323,9 +323,12 @@ describe('concordTransport', () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
     chat.stop();
     const again = stopping(await openChat(reader, storage, store), (c) => c.stop());
-    // Once the relay has sent everything again
+    const texts: string[] = [];
+    again.subscribe(() => texts.push(shown(again)[0]?.text ?? ''));
+    // Once the relay has sent everything again; never in between either
     await new Promise((resolve) => setTimeout(resolve, 1500));
     expect(shown(again)).toMatchObject(hidden);
+    expect(texts.filter(Boolean)).toEqual([]);
   }, 40_000);
 
   it('goes from the list when the user left in another app, while this one was closed', async () => {

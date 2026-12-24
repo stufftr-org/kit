@@ -13,7 +13,7 @@ const PAGES = 8;
 interface ChannelOptions {
   pubkey: string;
   onRumor: (rumor: Rumor) => void;
-  /** All known so far, after each batch: what `onRumor` gave may be among what they removed */
+  /** All known so far, after a batch with new ones: what `onRumor` gave may be among what they removed */
   onRemovals: (removals: readonly Removal[]) => void;
 }
 
@@ -41,14 +41,14 @@ export function readChannel(channel: ConcordChannel, options: ChannelOptions): C
   };
 
   const pass = (rumors: readonly Rumor[]): void => {
+    const before = removals.size;
     for (const rumor of rumors) {
       const removal = removalOf(rumor);
       if (removal) removals.set(rumor.id, removal);
       if (underway > 0 && rumor.pubkey === pubkey) held.set(rumor.id, rumor);
       else onRumor(rumor);
     }
-    // Each time: a relay may send the removal first, and the message after it would show again
-    if (rumors.length > 0 && removals.size > 0) onRemovals([...removals.values()]);
+    if (removals.size > before) onRemovals([...removals.values()]);
   };
 
   const readPage = (index: number, before?: Before): void => {

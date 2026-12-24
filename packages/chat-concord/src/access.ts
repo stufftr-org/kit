@@ -84,19 +84,9 @@ export function accessTo(community: ConcordCommunity, channel: string): ChannelA
   };
 }
 
-/**
- * Several changes, one after another; what fails leaves the ones before. In an order in which nobody
- * has more access meanwhile than before or after, and nobody new to a list is locked out for long.
- */
-export async function changeAccess(
-  community: ConcordCommunity,
-  channel: string,
-  change: ChannelAccessChange
-): Promise<void> {
+/** Changes a channel's rules */
+function overwritesOf(community: ConcordCommunity, channel: string) {
   const { admin } = community;
-  const before = accessTo(community, channel);
-  if (!before) return;
-  if (change.isPrivate && change.isRestricted) throw new Error(UNSUPPORTED);
   const rule = (target: Target) => ruleFor(rulesOf(community.state$.value, channel), target);
   /** Changes the rights in `mask`; what else is allowed or denied stays, so do other apps' denials */
   const set = async (target: Target, mask: bigint, allow: bigint, deny = 0n): Promise<void> => {
@@ -116,24 +106,57 @@ export async function changeAccess(
       (own?.deny ?? 0n) & ~WRITE
     );
   };
+  return { set, openToAll };
+}
 
+/** What a guest may do after the change */
+const nextOf = (change: ChannelAccessChange, { kind, id }: Target & { id?: string }) => {
+  const next = change.guests.find((g) => g.kind === kind && g.id === id);
+  return {
+    mayRead: change.isPrivate && !!next?.reads,
+    mayWrite: change.isRestricted && !!next?.writes,
+  };
+};
+
+/** Whether something changed, and whether somebody may write who couldn't */
+async function changeGuests(
+  before: ChannelAccess,
+  change: ChannelAccessChange,
+  mask: bigint,
+  set: ReturnType<typeof overwritesOf>['set']
+): Promise<{ isChanged: boolean; isAdded: boolean }> {
+  let isChanged = false;
+  let isAdded = false;
+  for (const { kind, id, writes } of before.guests.filter((g) => g.canChange)) {
+    const { mayRead, mayWrite } = nextOf(change, { kind, id });
+    if (mayWrite && !writes) isAdded = true;
+    if (mayWrite !== writes) isChanged = true;
+    await set({ kind, id }, mask, (mayRead ? READ : 0n) | (mayWrite ? WRITE : 0n));
+  }
+  return { isChanged, isAdded };
+}
+
+/**
+ * Several changes, one after another; what fails leaves the ones before. In an order in which nobody
+ * has more access meanwhile than before or after, and nobody new to a list is locked out for long.
+ */
+export async function changeAccess(
+  community: ConcordCommunity,
+  channel: string,
+  change: ChannelAccessChange
+): Promise<void> {
+  const { admin } = community;
+  const before = accessTo(community, channel);
+  if (!before) return;
+  if (change.isPrivate && change.isRestricted) throw new Error(UNSUPPORTED);
+  const { set, openToAll } = overwritesOf(community, channel);
   const wasOpen = !before.isRestricted;
   if (before.isPrivate && !change.isPrivate) await admin.setChannelPrivacy(channel, false);
   if (before.isRestricted && !change.isRestricted) await openToAll();
   // In an open channel another app's rules for reading mean nothing to us
   const mask = before.isPrivate || change.isPrivate ? READ | WRITE : WRITE;
   const mayNeedKeys = before.isRestricted && change.isRestricted;
-  let isChanged = false;
-  let isAdded = false;
-  for (const { kind, id, writes, canChange } of before.guests) {
-    if (!canChange) continue;
-    const next = change.guests.find((g) => g.kind === kind && g.id === id);
-    const mayWrite = change.isRestricted && !!next?.writes;
-    const mayRead = change.isPrivate && !!next?.reads;
-    if (mayWrite && !writes) isAdded = true;
-    if (mayWrite !== writes) isChanged = true;
-    await set({ kind, id }, mask, (mayRead ? READ : 0n) | (mayWrite ? WRITE : 0n));
-  }
+  const { isChanged, isAdded } = await changeGuests(before, change, mask, set);
   if (!before.isPrivate && change.isPrivate) await admin.setChannelPrivacy(channel, true);
   if (wasOpen && change.isRestricted) await set({ kind: 'everyone' }, WRITE, 0n, WRITE);
   // The library (0.4.0) sends somebody new the key to write, but their app takes it only after a new

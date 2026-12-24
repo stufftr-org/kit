@@ -82,7 +82,7 @@ describe('readChannel', () => {
     await expect.poll(() => [...got]).toEqual(['2', '1']);
   });
 
-  it('names the removals again after a message that came later than its removal', () => {
+  it('names the removals once: the chat keeps to them for what comes later', () => {
     const { channel, add } = pretendChannel();
     const told: string[] = [];
     readChannel(channel, {
@@ -92,6 +92,6 @@ describe('readChannel', () => {
     });
     add({ ...rumor(2), kind: 5, tags: [['e', '1']] });
     add(rumor(1));
-    expect(told).toEqual(['kind 5', '1 removed', 'kind 9', '1 removed']);
+    expect(told).toEqual(['kind 5', '1 removed', 'kind 9']);
   });
 });
