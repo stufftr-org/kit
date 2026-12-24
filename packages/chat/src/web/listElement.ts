@@ -28,9 +28,9 @@ import { ChatElement } from './chatBase';
 import { securityChoice, transportName } from './chatHeader';
 import type { ChatMessages } from './chatMessages';
 import { listStyles } from './chatStyles';
-import { chatTree } from './chatTree';
 import { deviceNotices } from './deviceNotices';
 import { type Invite, inviteView, isInvite, joinInvite, lookUpInvite } from './invites';
+import { menuTree } from './menuTree';
 import { newChatDialog } from './newChat';
 import { avatar, clock, dayName } from './parts';
 import './offers';
@@ -402,7 +402,7 @@ export class NostrChatList extends ChatElement {
           (entry) =>
             entry.type === 'chat'
               ? this._row(entry.summary)
-              : chatTree(entry, {
+              : menuTree(entry, {
                   messages: m,
                   self: chat.pubkey,
                   // What is searched for must show

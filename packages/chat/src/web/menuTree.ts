@@ -1,4 +1,4 @@
-/** Chats that belong together, as one `<str-tree>` in the chat list: each with the user's threads */
+/** What belongs together in the list, as one `<str-tree>`: today chats, each with the user's threads */
 
 import '@stufftr/ui/web/tree';
 import type { TreeItem } from '@stufftr/ui/web/tree';
@@ -11,7 +11,7 @@ import type { ChatMessages } from './chatMessages';
 
 type Tree = Extract<ChatListEntry, { type: 'tree' }>;
 
-export interface ChatTreeContext {
+export interface MenuTreeContext {
   messages: ChatMessages;
   self: string;
   /** Ids that are folded: trees, and chats with their threads */
@@ -28,7 +28,7 @@ const threadItem = (conversation: string, thread: string): string => `${conversa
 
 const chatItem = (
   { conversation, settings, unread, threads }: ConversationSummary,
-  { messages: m, self, folded }: ChatTreeContext
+  { messages: m, self, folded }: MenuTreeContext
 ): TreeItem => ({
   id: conversation.id,
   label: conversationName(conversation, self, m.you, { title: settings.title }),
@@ -46,7 +46,7 @@ const chatItem = (
   })),
 });
 
-export const chatTree = (tree: Tree, context: ChatTreeContext) => {
+export const menuTree = (tree: Tree, context: MenuTreeContext) => {
   const { messages: m, folded, selected, thread, select, fold } = context;
   const picked = (id: string): void => {
     for (const summary of tree.chats) {
