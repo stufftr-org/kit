@@ -21,7 +21,7 @@ export class StrDisclosure extends StrElement {
   @property() label = '';
   @property({ type: Boolean, reflect: true }) open = false;
   /** `view`: the content as it is, no header (what a post's reader sees) */
-  @property() mode = '';
+  @property({ reflect: true }) mode = '';
 
   _scope = igniteScope(this, 'expansionPanel');
 

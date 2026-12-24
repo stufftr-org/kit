@@ -41,6 +41,10 @@ export interface PostMessages extends LinkRelaysMessages {
   /** "Publish at" (`schedule`), and once a timed post is queued */
   sendAt: string;
   sendAtHint: string;
+  /** The button beside the time that removes it: published now again */
+  clearSendAt: string;
+  /** The send button while a time is set, instead of "Publish" */
+  schedule: string;
   scheduled: (date: Date) => string;
   /** The button with `drafts`, and once it saved */
   saveDraft: string;
@@ -93,7 +97,9 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   queued:
     'Saved to the outbox: the photos upload on wifi or when you choose, then the post is published',
   sendAt: 'Publish at',
-  sendAtHint: 'Empty: now. Signed now, sent at that time while the app is open, else when it opens',
+  sendAtHint: 'Signed now, sent at that time while the app is open, else when it opens',
+  clearSendAt: 'Remove the time: publish now',
+  schedule: 'Schedule',
   scheduled: (date) => `Saved to the outbox: published at ${date.toLocaleString()}`,
   saveDraft: 'Save draft',
   publishNow: 'Publish now',

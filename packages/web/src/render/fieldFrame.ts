@@ -94,6 +94,9 @@ const labelHint = (field: PostField) => {
 const sameValue = (a: unknown, b: unknown): boolean =>
   (isEmptyValue(a) && isEmptyValue(b)) || JSON.stringify(a) === JSON.stringify(b);
 
+/** A text that is a web address and nothing else: shown as a link */
+const WEB_ADDRESS = /^https?:\/\/[^\s<>"]+$/i;
+
 @customElement('str-field-frame')
 export class StrFieldFrame extends StrElement {
   static override styles = [...strStyles, ...fieldFrameStyles];
@@ -338,6 +341,8 @@ export class StrFieldFrame extends StrElement {
       const name = unsafeStatic(tag);
       return staticHtml`<${name} .value=${this.value} .field=${field}></${name}>`;
     }
+    if (typeof this.value === 'string' && WEB_ADDRESS.test(this.value))
+      return html`<a class="value" href=${this.value} target="_blank" rel="noopener noreferrer nofollow">${this.value}</a>`;
     return html`<span class="value">${Array.isArray(this.value) ? this.value.join(', ') : shown(this.value)}</span>`;
   }
 
