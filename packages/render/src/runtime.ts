@@ -150,9 +150,16 @@ export function resolvePushed(value: unknown, get: (path: string) => unknown): u
   return Object.fromEntries(keys.map((key) => [key, resolvePushed(record[key], get)]));
 }
 
-/** Whether a JSON Pointer is the host's context or inside it */
-export const isHostPath = (path: string): boolean =>
-  path === HOST_PATH || path.startsWith(`${HOST_PATH}/`) || path === '' || path === '/';
+/**
+ * Whether a JSON Pointer is the host's context, inside it, or the whole state.
+ * Read the way json-render parses paths: the leading slash is optional (`host/space` is `/host/space`)
+ * and `~1`, `~0` are unescaped in each segment.
+ */
+export const isHostPath = (path: string): boolean => {
+  if (path === '' || path === '/') return true;
+  const first = (path.startsWith('/') ? path.slice(1) : path).split('/')[0] ?? '';
+  return first.replace(/~1/g, '/').replace(/~0/g, '~') === HOST_PATH.slice(1);
+};
 
 const withoutHost = (state: StateModel = {}): StateModel =>
   Object.fromEntries(Object.entries(state).filter(([key]) => key !== 'host'));

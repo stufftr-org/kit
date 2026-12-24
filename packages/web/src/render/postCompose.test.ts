@@ -20,7 +20,7 @@ vi.mock('@stufftr/posts', async (original) => ({
 }));
 
 const queuedWith: { sendAt?: number; space?: string }[] = [];
-const drafts: { formData: unknown; draftId?: string; autoPublish?: boolean }[] = [];
+const drafts: { formData: unknown; draftId?: string; autoPublish?: boolean; dTag?: string }[] = [];
 vi.mock('../composerOutbox', async (original) => ({
   ...(await original<typeof import('../composerOutbox')>()),
   publishOrQueue: async (
@@ -40,6 +40,7 @@ vi.mock('../composerOutbox', async (original) => ({
     formData: unknown;
     draftId?: string;
     autoPublish?: boolean;
+    dTag?: string;
   }) => {
     drafts.push(draft);
     return { id: 'draft-2' };
@@ -182,6 +183,7 @@ describe('StrPost composing and editing (#698, Q14)', () => {
       postType: 'venue-review-page',
       drafts: true,
       draftId: 'draft-1',
+      dTag: 'my-review',
       values: { rating: 2 },
     });
     for (let i = 0; i < 5; i++) await settle();
@@ -194,6 +196,8 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     expect(drafts).toHaveLength(1);
     expect(drafts[0]?.draftId).toBe('draft-1');
     expect(drafts[0]?.formData).toEqual({ rating: 2 });
+    // An edit of an addressable post is published under its d-tag again (review on #705)
+    expect(drafts[0]?.dTag).toBe('my-review');
     // Who is signed in is asked of the signer, as publishing does (#691: always "Sign in")
     expect(drafts[0]?.autoPublish).toBe(true);
     expect(el.draftId).toBe('draft-2');

@@ -1,15 +1,16 @@
-import { spaces } from '@stufftr/local/private';
+import { addSpace, type GenerationSecret, spaces } from '@stufftr/local/private';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Chat } from './chat';
 import type { GroupKeys } from './groupKeys';
 
 const keys = vi.hoisted(() => ({
   id: 'nip17:new',
+  ring: [] as GenerationSecret[],
   listeners: new Set<() => void>(),
 }));
 vi.mock('./groupKeys', () => ({
   groupKeys: (): Partial<GroupKeys> => ({
-    ring: () => [],
+    ring: () => keys.ring,
     members: () => [],
     spaceId: () => keys.id,
     subscribe: (listener) => {
@@ -34,6 +35,7 @@ const rows = () => ({
 describe('a moved group’s space (review 6482859972)', () => {
   afterEach(() => {
     keys.id = 'nip17:new';
+    keys.ring = [];
   });
 
   it('opened before its keys came, is found by its lasting id once they do', () => {
@@ -45,5 +47,33 @@ describe('a moved group’s space (review 6482859972)', () => {
     space.stop();
     expect(ids()).toEqual([]);
     expect(keys.listeners.size).toBe(0);
+  });
+
+  it('doesn’t take over a space another conversation holds without its keys (review on #705)', () => {
+    const secret = (generation: number, value: string): GenerationSecret => ({
+      generation,
+      secret: value,
+      createdAt: generation,
+      id: value,
+    });
+    const held = {
+      id: 'nip17:community',
+      name: 'Community',
+      store: {} as never,
+      keys: { ring: () => [secret(1, 'a'), secret(2, 'b')] } as never,
+    };
+    const remove = addSpace(held);
+    // A stranger's group names the community's id in its keys
+    keys.id = 'nip17:community';
+    keys.ring = [secret(1, 'x')];
+    const space = groupSpace({} as Chat, 'nip17:stranger', 'Stranger', rows as never);
+    expect(spaces().find((s) => s.id === 'nip17:community')).toBe(held);
+    expect(ids()).toContain('nip17:stranger');
+    // A move carries the held ring, its newest secret included
+    keys.ring = [secret(2, 'b'), secret(3, 'c')];
+    for (const listener of keys.listeners) listener();
+    expect(spaces().find((s) => s.id === 'nip17:community')?.name).toBe('Stranger');
+    space.stop();
+    remove();
   });
 });
