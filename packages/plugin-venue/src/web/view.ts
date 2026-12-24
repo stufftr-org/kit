@@ -29,6 +29,7 @@ import { googleMapsCidUrl } from '../googleLink';
 import { loadVenueFromPage, needsPage } from '../venuePage';
 import { canHaveVenuePage } from '../wikiEntity';
 import { findVenuePage } from '../wikiSync';
+import { whenOnScreen } from './onScreen';
 import { DEFAULT_VENUE_VIEW_MESSAGES, type VenueViewMessages } from './venueMessages';
 import { venueViewStyles } from './viewStyles';
 
@@ -54,10 +55,12 @@ export class StrVenueView extends StrElement {
 
   @state() private wikiOpen = false;
   /**
-   * The page of a venue the post doesn't link, looked up by its ids when the row is opened:
-   * 'looking', then the page or null (none)
+   * The page of a venue the post doesn't link, looked up by its ids once the view is on screen
+   * (feeds show many): its row shows only when there is one (#705)
    */
-  @state() private _foundPage?: { pubkey: string; dTag: string } | null | 'looking';
+  @state() private _foundPage?: { pubkey: string; dTag: string };
+  private _lookedFor?: unknown;
+  private _stopWaiting?: () => void;
 
   private get m(): VenueViewMessages {
     return { ...DEFAULT_VENUE_VIEW_MESSAGES, ...this.messages };
@@ -174,37 +177,47 @@ export class StrVenueView extends StrElement {
     return !!this.field?.input?.wikiEntity && canHaveVenuePage(v);
   }
 
-  /** Opened: the linked page, else the venue's page looked up by its ids (once) */
-  private _onWikiToggle(open: boolean, v: VenueData): void {
-    this.wikiOpen = open;
-    if (!open || v.wikiEntity || this._foundPage !== undefined) return;
-    this._foundPage = 'looking';
-    void findVenuePage(v).then((page) => {
-      if (this.value === v || this._fromPage === v) this._foundPage = page ?? null;
+  /** Looks a venue's page up once it is on screen, unless the post links it */
+  override updated(): void {
+    const v = this._fromPage ?? this.value;
+    if (!v || typeof v !== 'object' || Array.isArray(v) || v === this._lookedFor) return;
+    this._stopWaiting?.();
+    this._lookedFor = v;
+    if (v.wikiEntity || !this._mayHavePage(v)) return;
+    this._stopWaiting = whenOnScreen(this, () => {
+      void findVenuePage(v).then((page) => {
+        if (this._lookedFor === v) this._foundPage = page;
+      });
     });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._stopWaiting?.();
+    // Moved to another place in the page: waited for again
+    if (!this._foundPage) this._lookedFor = undefined;
   }
 
   /** The venue's wiki page, loaded only when opened (feeds show many posts) */
   private renderWikiPage(v: VenueData) {
-    if (!this._mayHavePage(v)) return nothing;
+    const page = v.wikiEntity ?? this._foundPage;
+    if (!page) return nothing;
     const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
     const known = getManifest(ref);
     // A published manifest's address: fetch it once; unknown manifests show the article text
     if (!known && ref && this.wikiOpen) {
       void resolveManifestRef(ref).then((manifest) => manifest && this.requestUpdate());
     }
-    const found = this._foundPage;
-    const page = v.wikiEntity ?? (found && found !== 'looking' ? found : undefined);
-    const body = page
-      ? html`<str-wiki-page
+    const body = html`<str-wiki-page
           .postType=${typeof ref === 'string' ? ref : undefined}
           .entityId=${page.dTag}
-        ></str-wiki-page>`
-      : html`<p class="str-hint">${found === 'looking' ? this.m.wikiPageLooking : this.m.wikiPageNone}</p>`;
+        ></str-wiki-page>`;
     return html`
       <details
         class="venue-wiki"
-        @toggle=${(e: Event) => this._onWikiToggle((e.target as HTMLDetailsElement).open, v)}
+        @toggle=${(e: Event) => {
+          this.wikiOpen = (e.target as HTMLDetailsElement).open;
+        }}
       >
         <summary>${this.m.wikiPage}</summary>
         ${this.wikiOpen ? body : nothing}

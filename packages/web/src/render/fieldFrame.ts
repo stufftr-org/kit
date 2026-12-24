@@ -97,6 +97,9 @@ const WEB_ADDRESS = /^https?:\/\/[^\s<>"]+$/i;
 const sameValue = (a: unknown, b: unknown): boolean =>
   (isEmptyValue(a) && isEmptyValue(b)) || JSON.stringify(a) === JSON.stringify(b);
 
+/** A text that is a web address and nothing else: shown as a link */
+const WEB_ADDRESS = /^https?:\/\/[^\s<>"]+$/i;
+
 @customElement('str-field-frame')
 export class StrFieldFrame extends StrElement {
   static override styles = [...strStyles, ...fieldFrameStyles];

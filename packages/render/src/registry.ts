@@ -121,10 +121,11 @@ const viewComponent = (component: Component, entry: CatalogEntry): RenderCompone
   events: component.events ?? {},
   ...(component.scope ? { scope: component.scope } : {}),
   ...(component.viewOnly ? { viewOnly: true } : {}),
-  // A post or dashboard element also takes the mode it's drawn in (compose, edit, view)
+  // A post or dashboard element also takes the mode it's drawn in (compose, edit, view), and one
+  // that asks for it (`takesMode`: a disclosure shows its content without the header in view mode)
   properties: (props: Readonly<Record<string, unknown>>, ctx: PropertyContext) => ({
     ...(component.properties?.(props, { id: ctx.id }) ?? props),
-    ...(component.scope ? { mode: ctx.mode } : {}),
+    ...(component.scope || component.takesMode ? { mode: ctx.mode } : {}),
     ...hostLock(component, ctx),
   }),
 });
