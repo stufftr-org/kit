@@ -75,19 +75,25 @@ export async function sendFileLater(
   window.dispatchEvent(new Event(WAITING_FILES_EVENT));
 }
 
+/** Sends it, and forgets it once it is sent */
+async function sendWaiting(chat: Chat, waiting: WaitingFile): Promise<void> {
+  const { id, conversation, file, thread } = waiting;
+  const root = chat.messages(conversation).find((m) => m.id === thread);
+  // Not into the channel instead, where others would see it without what it answers
+  if (thread && !root) return;
+  const sent = await sendFile(root ? inThread(chat, root) : chat, conversation, file);
+  if (!sent.success || id === undefined) return;
+  await request((await store('readwrite')).delete(id));
+  window.dispatchEvent(new Event(WAITING_FILES_EVENT));
+}
+
 /** Sends what waits, one after another; `anyway`: also on mobile data */
 export async function sendWaitingFiles(chat: Chat, anyway = false): Promise<void> {
   // Two tabs would send the same file twice
   const run = async (): Promise<void> => {
-    for (const { id, conversation, file, thread } of await waitingOf(chat.pubkey)) {
+    for (const waiting of await waitingOf(chat.pubkey)) {
       if (!anyway && shouldWait()) return;
-      const root = chat.messages(conversation).find((m) => m.id === thread);
-      // Not into the channel instead, where others would see it without what it answers
-      if (thread && !root) continue;
-      const sent = await sendFile(root ? inThread(chat, root) : chat, conversation, file);
-      if (!sent.success || id === undefined) continue;
-      await request((await store('readwrite')).delete(id));
-      window.dispatchEvent(new Event(WAITING_FILES_EVENT));
+      await sendWaiting(chat, waiting);
     }
   };
   if (navigator.locks) await navigator.locks.request(`stufftr-chat-files:${chat.pubkey}`, run);

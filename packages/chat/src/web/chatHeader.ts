@@ -95,6 +95,29 @@ const headerAbout = (
     .join(' · ');
 };
 
+/** Its picture, name and what is known of it; a chat with one person leads to them */
+const headerTitle = (
+  { conversation, pubkey, messages: m, on }: HeaderContext,
+  name: string,
+  about: string,
+  peer: string | undefined
+) => {
+  const title = html`${avatar(name, conversationPicture(conversation, pubkey))}
+    <div class="names">
+      <div class="name" part="title">${name}</div>
+      ${about ? html`<div class="about">${about}</div>` : nothing}
+    </div>`;
+  if (!peer || !on.person) return title;
+  return html`<button
+    type="button"
+    class="person-trigger"
+    aria-label=${m.personDetails}
+    @click=${() => on.person?.(peer)}
+  >
+    ${title}
+  </button>`;
+};
+
 export const chatHeader = (context: HeaderContext) => {
   const { conversation, level, settings, nicknames, pubkey, messages: m, on } = context;
   const name =
@@ -108,26 +131,7 @@ export const chatHeader = (context: HeaderContext) => {
   const peer = isWithPeople(conversation) && others.length === 1 ? others[0] : undefined;
   return html`<div class="header" part="header">
     <slot name="back"></slot>
-    ${
-      peer && on.person
-        ? html`<button
-            type="button"
-            class="person-trigger"
-            aria-label=${m.personDetails}
-            @click=${() => on.person?.(peer)}
-          >
-            ${avatar(name, conversationPicture(conversation, pubkey))}
-            <div class="names">
-              <div class="name" part="title">${name}</div>
-              ${about ? html`<div class="about">${about}</div>` : nothing}
-            </div>
-          </button>`
-        : html`${avatar(name, conversationPicture(conversation, pubkey))}
-            <div class="names">
-              <div class="name" part="title">${name}</div>
-              ${about ? html`<div class="about">${about}</div>` : nothing}
-            </div>`
-    }
+    ${headerTitle(context, name, about, peer)}
     <span class="str-badge ${LEVEL_TONE[level]}" part="badge" title=${m.levelHints[level]}
       >${level === 'public' ? nothing : html`<span aria-hidden="true">🔒 </span>`}<span class="level-text"
         >${m.levels[level]}</span

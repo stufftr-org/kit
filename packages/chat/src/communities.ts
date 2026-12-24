@@ -1,5 +1,6 @@
 /** The chat list's levels: trees of chats that belong together, and those with the user's threads */
 
+import { communityPicture } from './people';
 import type { ConversationSummary } from './summary';
 import type { Conversation } from './types';
 
@@ -46,11 +47,11 @@ export function chatListEntries(list: readonly ConversationSummary[]): ChatListE
     }
     const chats = [summary];
     trees.set(id, chats);
-    const { title, picture } = conversation.community ?? {};
+    const picture = communityPicture(conversation);
     entries.push({
       type: 'tree',
       id,
-      title: title || conversation.transport,
+      title: conversation.community?.title || conversation.transport,
       ...(picture ? { picture } : {}),
       chats,
     });
