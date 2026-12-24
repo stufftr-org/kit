@@ -59,6 +59,16 @@ export function manifestOfEvent(event: {
   }
 }
 
+/** Fired on the post once it edits a manifest: which one, as written (an extension of the one given) */
+export const MANIFEST_EDITING_EVENT = 'str-manifest-editing';
+
+/** `MANIFEST_EDITING_EVENT`'s detail */
+export interface ManifestEditingDetail {
+  manifest: Envelope;
+  /** The name of someone else's manifest it extends, when it was opened from theirs */
+  extending?: string;
+}
+
 /** Makes `post` the editor of `manifest` (none: a new one) */
 export async function editManifest(
   post: ManifestEditing,
@@ -81,6 +91,12 @@ export async function editManifest(
   post.publisher = manifestPublisher(form, relays ? { relays } : {}) as unknown as Publisher;
   post.values = form.values;
   post.manifest = manifestFormEnvelope(form);
+  const written = post.jsonCodec.toJson(form.values) as Envelope;
+  post.dispatchEvent(
+    new CustomEvent<ManifestEditingDetail>(MANIFEST_EDITING_EVENT, {
+      detail: { manifest: written, ...(options.extending ? { extending: options.extending } : {}) },
+    })
+  );
   followPublishTarget(
     post,
     relays,

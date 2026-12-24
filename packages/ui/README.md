@@ -752,7 +752,7 @@ html`<str-split start-size="30%" collapsible>
   Parts: `nav`, `button`, `content`.
 - **`<str-date-picker>`** (`@stufftr/ui/web/date-picker`): `value`, `min`, `max` as `YYYY-MM-DD` (a day, no time zone), `label`, `hint`, `error`, `required`, `disabled`, `dialog` (the calendar in a dialog).
   Fires `str-change` (`{ value }`, `''` when cleared).
-  The calendar opens from a button reached with Tab, named by `messages.choose` or `messages.change` (with a date), or with Alt+↓ in the field.
+  The calendar opens from a button reached with Tab, named by `messages.choose` or `messages.change` (with a date), or with Alt+↓ in the field; closed with the button, the focus stays on it.
   Parts: `label`, `input`, `hint`, `error`, `menu`, `calendar-button`.
   Messages: `DatePickerMessages`.
 - **`<str-combo>`** (`@stufftr/ui/web/combo`): `options` (texts or `{ value, label?, group? }`), `value` (a list; with `single` one value, `''` for none), `label`, `placeholder`, `hint`, `error`, `required`, `disabled`, `loading`.

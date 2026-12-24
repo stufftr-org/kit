@@ -7,6 +7,7 @@ import { eventToEnvelope } from './envelopeNostr';
 import { onEnvelopesChange, registeredEnvelope } from './envelopeRegistry';
 import { onManifestPartsChange } from './loader';
 import { isBareRef } from './manifestRefs';
+import { withHints } from './naddrHints';
 import type { StoredManifest } from './nip78';
 import {
   MANIFEST_D_TAG_PREFIX,
@@ -98,9 +99,13 @@ export function onRegisteredAtChange(listener: (address: string) => void): () =>
 const registeredAt = (ref: string): Envelope | undefined =>
   (atAddress.get(canonicalAddress(ref)) as Envelope | undefined) ?? registeredEnvelope(ref);
 
-/** Normalize a manifest reference to a full a-tag. Bare IDs become `30078::<dTag>`. */
-const toATag = (ref: string): string =>
-  ref.startsWith(`${NIP78_KIND}:`) ? ref : `${NIP78_KIND}::${MANIFEST_D_TAG_PREFIX}${ref}`;
+/** Normalize a manifest reference to a full a-tag (an `naddr1…` too). Bare IDs become `30078::<dTag>`. */
+function toATag(ref: string): string {
+  const plain = ref.startsWith('naddr1') ? (decodeNaddr(ref) ?? ref) : ref;
+  return plain.startsWith(`${NIP78_KIND}:`)
+    ? plain
+    : `${NIP78_KIND}::${MANIFEST_D_TAG_PREFIX}${plain}`;
+}
 
 /** Get a manifest from the cache (if present) by an `a` tag or key. */
 export function getCachedManifest(aTag: string): StoredManifest | undefined {
@@ -217,7 +222,8 @@ async function fetchParent(
   askedAsParent.add(canonicalAddress(ref));
   const registered = registeredAt(ref);
   if (registered) return registered;
-  if (!isBareRef(ref)) return (await fetchEnvelope(ref, relays, fallbackToD))?.envelope;
+  if (!isBareRef(ref))
+    return (await fetchEnvelope(toATag(ref), withHints(ref, relays), fallbackToD))?.envelope;
   const own = `${NIP78_KIND}:${childAuthor}:${MANIFEST_D_TAG_PREFIX}${ref}`;
   const byAuthor = childAuthor ? await fetchEnvelope(own, relays, false) : undefined;
   if (byAuthor || !fallbackToD) return byAuthor?.envelope;
@@ -253,7 +259,8 @@ export const parentResolver =
 /**
  * A manifest by address (the address rule), as written (its parents not resolved): the app's
  * (`registerManifestAt`, `registerEnvelope`), else that author's newest at that d tag on relays
- * (`naddr1…` and an old `nostr-post:` d tag read as its `stufftr:` address). A bare id is the
+ * (`naddr1…`, on its relay hints too, and an old `nostr-post:` d tag read as its `stufftr:`
+ * address). A bare id is the
  * app's, else any author's (#698)
  */
 export async function fetchManifestAt(
@@ -264,7 +271,7 @@ export async function fetchManifestAt(
   const known = registeredAt(key);
   if (known) return known;
   if (isBareRef(key)) return fetchParent(key, '', relays, true);
-  return (await fetchEnvelope(key, relays, false))?.envelope;
+  return (await fetchEnvelope(key, withHints(address, relays), false))?.envelope;
 }
 
 /** The author an address names (`30078:<pubkey>:…`), for its parents */
@@ -318,14 +325,17 @@ export async function fetchManifestByATag(
   const key = toATag(aTag);
   const cached = manifestCache.get(key);
   if (cached) return cached;
-  const existing = inflight.get(key);
+  const from = withHints(aTag, relays);
+  // Asked with hints: not answered by a request without them, which may not find it
+  const asking = from === relays ? key : `${key}|${from?.join()}`;
+  const existing = inflight.get(asking);
   if (existing) return existing;
-  const promise = doFetchManifest(key, relays, fallbackToD);
-  inflight.set(key, promise);
+  const promise = doFetchManifest(key, from, fallbackToD);
+  inflight.set(asking, promise);
   try {
     return await promise;
   } finally {
-    inflight.delete(key);
+    inflight.delete(asking);
   }
 }
 

@@ -169,3 +169,32 @@ describe('a person as text (toPubkey)', () => {
     expect(toPubkey(`30000:${HEX}:friends`)).toBeUndefined();
   });
 });
+
+describe('resolvePeople with onChange (review 6482859972)', () => {
+  it('takes what the relays send before the answer as part of it: no second pass', async () => {
+    const mine = list('a', 'admins', [['p', pk('1')]]);
+    mockFetch.mockImplementation(async (_filter, _relays, options) => {
+      options.onUpdate([mine]);
+      updates.push(options.onUpdate);
+      return [mine];
+    });
+    let reads = 0;
+    // Each pass over the lists reads the list's tags
+    const tags = mine.tags;
+    Object.defineProperty(mine, 'tags', {
+      get: () => {
+        reads += 1;
+        return tags;
+      },
+    });
+    const onChange = vi.fn();
+    expect(await resolvePeople(address('a', 'admins'), { onChange })).toEqual([pk('1')]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // One pass: its `p` and its `a` tags
+    expect(reads).toBe(2);
+    expect(onChange).not.toHaveBeenCalled();
+    // One that comes after is still told
+    updates[0]?.([list('a', 'admins', [['p', pk('2')]], 2)]);
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith([pk('2')]));
+  });
+});

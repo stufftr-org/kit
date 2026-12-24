@@ -92,7 +92,11 @@ export class StrFieldActionPanel extends StrElement {
         <input
           type="checkbox"
           .checked=${this._uploadLater}
-          @change=${(e: Event) => rememberUploadLater((e.target as HTMLInputElement).checked)}
+          @change=${(e: Event) => {
+            const input = e.target as HTMLInputElement;
+            // Storage refused it: the box shows what the setting is
+            if (!rememberUploadLater(input.checked)) input.checked = this._uploadLater;
+          }}
         />
         ${label}
       </label>

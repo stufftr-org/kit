@@ -228,4 +228,69 @@ describe('an edit on the card shows at once, without a reload (#691 round 8)', (
     el.remove();
     unregister();
   });
+
+  const next: SignedEvent = {
+    ...review,
+    id: '3'.padStart(64, '0'),
+    created_at: 60,
+    content: JSON.stringify({ rating: 1 }),
+  };
+
+  it('also when the app gives the versions and the one shown, among the others’ (review 6482859972)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const theirs = { ...review, id: '9'.padStart(64, '0'), pubkey: other };
+    const { el, card } = await shown({ events: [theirs, review], shown: review });
+    published(card, [next]);
+    const after = await redrawn(el);
+    expect(after.event?.id).toBe(next.id);
+    expect(rating(after)).toBe(1);
+    const page = (el as unknown as { _page: { events: SignedEvent[] } })._page;
+    expect(page.events.map((e) => e.id)).toEqual([theirs.id, next.id]);
+    // What the app gave is its own; giving it again keeps the edit
+    expect(el.shown).toBe(review);
+    el.events = [theirs, review];
+    await el.updateComplete;
+    expect((await redrawn(el)).event?.id).toBe(next.id);
+    el.remove();
+    unregister();
+  });
+
+  it('keeps the page drawn meanwhile, and takes no linked event for a reply (review 6482859972)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, card } = await shown({ event: review, interactionEvents: [] });
+    const linked: SignedEvent = { ...comment(pk, 4, 60), kind: 20, content: 'a photo' };
+    published(card, [next, linked]);
+    await el.updateComplete;
+    // The same card, not "Loading…"
+    expect(el.shadowRoot?.querySelector('str-post-card')).toBe(card);
+    const after = await redrawn(el);
+    expect(after.event?.id).toBe(next.id);
+    expect(after.interactionEvents ?? []).toEqual([]);
+    el.remove();
+    unregister();
+  });
+});
+
+describe('the thread’s post type (review 6482859972)', () => {
+  const threadOf = async (props: Partial<StrPost>) => {
+    const { el } = await shown({ event: review, thread: true, ...props });
+    const thread = el.shadowRoot?.querySelector('str-post-address');
+    const given = { postType: thread?.postType, envelope: thread?.envelope };
+    el.remove();
+    return given;
+  };
+
+  it('is the post’s: its address or id, or its manifest as written', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    expect(await threadOf({ postType: 'venue-review-page' })).toEqual({
+      postType: 'venue-review-page',
+      envelope: undefined,
+    });
+    // Never this page's own ref of the manifest
+    expect(await threadOf({ manifest: reviewManifest })).toEqual({
+      postType: undefined,
+      envelope: reviewManifest,
+    });
+    unregister();
+  });
 });

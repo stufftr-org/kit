@@ -171,15 +171,21 @@ export const listSaveAction: PublishStepAction = {
     if (!field) return undefined;
     const relays = field.input?.relays;
     const presets = await fieldPresets(field, manifest);
+    const choices = listChoices(value);
+    const items = itemsToSave(field, { formData, events });
     // Never skipped silently: the post says which lists it couldn't save to (#691)
-    if (unsavable(field, value, formData)) {
-      const names = listChoices(value).map((choice) => choiceName(choice, { presets, pubkey }));
-      const what = manifest?.fields.find((f) => f.id === field.input?.saveField)?.metadata?.label;
-      throw new Error(
-        `Not saved to ${names.join(', ')}: ${what ? `the ${what.toLowerCase()}` : 'it'} has no page yet`
-      );
+    if (items.length === 0 && choices.length > 0) {
+      const names = choices.map((choice) => choiceName(choice, { presets, pubkey }));
+      const saveField = field.input?.saveField;
+      const what = manifest?.fields.find((f) => f.id === saveField)?.metadata?.label;
+      // Without `saveField` the post is saved: a format that only runs its actions publishes none
+      const why =
+        typeof saveField === 'string'
+          ? `${what ? `the ${what.toLowerCase()}` : 'it'} has no page yet`
+          : 'no post was published';
+      throw new Error(`Not saved to ${names.join(', ')}: ${why}`);
     }
-    await saveToChoices(listChoices(value), itemsToSave(field, { formData, events }), {
+    await saveToChoices(choices, items, {
       relays: Array.isArray(relays) ? (relays as string[]) : undefined,
       presets,
       pubkey,

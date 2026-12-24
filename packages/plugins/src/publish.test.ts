@@ -149,3 +149,32 @@ describe('publishing actions (#598)', () => {
     });
   });
 });
+
+describe('relays a field’s settings name (review 6482859972)', () => {
+  it('reach its action as public ones only, also without the renderer', async () => {
+    const seen: unknown[] = [];
+    const undoRelays = registerAction({
+      id: 'test-relays',
+      field: 'relayed',
+      trigger: 'afterPublish',
+      run: async ({ field: of }) => {
+        seen.push(of?.input);
+        return undefined;
+      },
+    } as PublishStepAction);
+    const relayed = (relays: string[]) => ({
+      id: 'review',
+      version: '1',
+      fields: [{ ...field('lists', 'relayed'), input: { relays, saveField: 'venue' } }],
+    });
+    const options = { pubkey: 'pk', publish, events: [] };
+    const local = ['ws://127.0.0.1:8080', 'wss://192.168.1.2'];
+    await runAfterPublish(relayed([...local, 'wss://a.example']), { lists: ['x'] }, options);
+    await runAfterPublish(relayed(local), { lists: ['x'] }, options);
+    undoRelays();
+    expect(seen).toEqual([
+      { relays: ['wss://a.example'], saveField: 'venue' },
+      { saveField: 'venue' },
+    ]);
+  });
+});

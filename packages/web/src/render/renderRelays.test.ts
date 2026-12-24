@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { relayAnswers, setManifestRelaysMode } from '@stufftr/local/browser';
+import type { PublishRequest } from '@stufftr/posts';
 import type { RenderComponent } from '@stufftr/render/components';
 import type { Spec } from '@stufftr/render/specTypes';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -98,5 +99,45 @@ describe('relays a page names, in <str-render> (#705)', () => {
       render.host = { manifestRelays: false } as never;
     });
     expect(host.asked()).toEqual([]);
+  });
+});
+
+describe('relays a field names, while publishing (review 6482859972)', () => {
+  afterEach(() => {
+    localStorage.clear();
+    document.body.replaceChildren();
+  });
+
+  /** The relays the field's actions get */
+  async function publishedWith(manifestRelays?: boolean): Promise<unknown> {
+    const relays = ['ws://127.0.0.1:8080', 'wss://a.example'];
+    const requests: PublishRequest[] = [];
+    const render = document.createElement('str-render') as StrRender;
+    render.components = () => undefined;
+    render.manifestRelays = manifestRelays;
+    render.spec = {
+      root: 'post',
+      elements: { post: { type: 'StrPost', props: {}, children: [] } },
+    };
+    render.post = {
+      id: 'm',
+      version: '1',
+      fields: [{ id: 'lists', type: 'string[]', uiPlugin: 'list', input: { relays }, mapTo: [] }],
+    } as never;
+    render.publisher = async (request) => {
+      requests.push(request);
+      return { events: [], afterPublishErrors: [] };
+    };
+    document.body.append(render);
+    await render.updateComplete;
+    await render.runtime?.execute({ action: 'publish' });
+    return requests[0]?.post.fields[0]?.input?.relays;
+  }
+
+  it('are those the page may use', async () => {
+    expect(await publishedWith()).toEqual(['wss://a.example']);
+    expect(await publishedWith(false)).toBeUndefined();
+    setManifestRelaysMode('ask');
+    expect(await publishedWith()).toBeUndefined();
   });
 });
