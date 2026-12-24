@@ -1,9 +1,9 @@
 import { ConcordCommunity } from '@applesauce/concord/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { unwrap } from './fixtures/account';
+import { installTestRelay } from './fixtures/relay';
+import { type Opened, stopAll, town, WAIT } from './fixtures/town';
 import type { ChannelAccessChange } from './managers';
-import { unwrap } from './testAccount';
-import { installTestRelay } from './testRelay';
-import { type Opened, stopAll, town, WAIT } from './testTown';
 
 const channelOf = (conversation: string): string => conversation.split(':')[2] ?? '';
 const texts = ({ chat }: Opened, id: string) => chat.messages(id).map((m) => m.content);

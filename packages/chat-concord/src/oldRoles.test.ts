@@ -1,9 +1,9 @@
 /** A community on Concord's older roles, as those founded in older apps are */
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { unwrap } from './testAccount';
-import { installTestRelay } from './testRelay';
-import { has, type Opened, stopAll, town, WAIT } from './testTown';
+import { unwrap } from './fixtures/account';
+import { installTestRelay } from './fixtures/relay';
+import { has, type Opened, stopAll, town, WAIT } from './fixtures/town';
 
 vi.mock('./founding', () => ({
   foundedHere: async () => ({ add: async () => undefined, finish: async () => undefined }),

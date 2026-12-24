@@ -2,9 +2,9 @@
 
 import { type Chat, createChat, memoryChatStore } from '@stufftr/chat';
 import { expect, vi } from 'vitest';
-import { managerOf } from './managers';
-import { type TestAccount, testAccount, unwrap } from './testAccount';
-import { concordTransport } from './transport';
+import { managerOf } from '../managers';
+import { concordTransport } from '../transport';
+import { type TestAccount, testAccount, unwrap } from './account';
 
 const RELAYS = ['wss://relay.example.com'];
 export const WAIT = { timeout: 15_000, interval: 50 };

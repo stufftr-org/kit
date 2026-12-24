@@ -2,11 +2,11 @@ import { createChat, memoryChatStore } from '@stufftr/chat';
 import { ok } from '@stufftr/core/helpers/result';
 import { sha256Hex } from '@stufftr/plugin-media';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { type TestAccount, testAccount, unwrap } from './fixtures/account';
+import { installTestRelay } from './fixtures/relay';
 import { managerOf } from './managers';
 import type { PictureTools } from './pictures';
 import { memoryStorage } from './storage';
-import { type TestAccount, testAccount, unwrap } from './testAccount';
-import { installTestRelay } from './testRelay';
 import { concordTransport } from './transport';
 
 const RELAYS = ['wss://relay.example.com'];

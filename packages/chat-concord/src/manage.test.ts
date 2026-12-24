@@ -1,9 +1,9 @@
 import { type Chat, createChat, memoryChatStore } from '@stufftr/chat';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { type TestAccount, testAccount, unwrap } from './fixtures/account';
+import { installTestRelay } from './fixtures/relay';
 import { type CommunityManager, managerOf } from './managers';
 import { memoryStorage } from './storage';
-import { type TestAccount, testAccount, unwrap } from './testAccount';
-import { installTestRelay } from './testRelay';
 import { concordTransport } from './transport';
 
 const RELAYS = ['wss://relay.example.com'];

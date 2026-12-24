@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { testAccount } from './fixtures/account';
 import { memoryStorage, sealedStorage } from './storage';
-import { testAccount } from './testAccount';
 
 describe('sealedStorage', () => {
   it('keeps no value readable, and opens them with the same signer', async () => {

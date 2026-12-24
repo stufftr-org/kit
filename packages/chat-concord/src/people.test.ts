@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { testAccount, unwrap } from './testAccount';
-import { installTestRelay } from './testRelay';
-import { has, open, stopAll, town, WAIT } from './testTown';
+import { testAccount, unwrap } from './fixtures/account';
+import { installTestRelay } from './fixtures/relay';
+import { has, open, stopAll, town, WAIT } from './fixtures/town';
 
 describe('moderating people', () => {
   beforeAll(() => {

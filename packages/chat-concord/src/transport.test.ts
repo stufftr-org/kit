@@ -4,10 +4,10 @@ import { decryptMedia, normalizeMediaAttachment, parseImeta } from '@applesauce/
 import { createChat, edit, memoryChatStore, reaction, threadReply, timeline } from '@stufftr/chat';
 import type { SignedEvent } from '@stufftr/signer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type TestAccount, testAccount, unwrap } from './fixtures/account';
+import { installTestRelay } from './fixtures/relay';
 import { managerOf } from './managers';
 import { memoryStorage } from './storage';
-import { type TestAccount, testAccount, unwrap } from './testAccount';
-import { installTestRelay } from './testRelay';
 import { concordTransport } from './transport';
 
 const RELAYS = ['wss://relay.example.com'];
