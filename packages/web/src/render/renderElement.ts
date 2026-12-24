@@ -412,6 +412,7 @@ export class StrRender extends StrElement {
       ...(refused ? { refused } : {}),
       ...(loaded ? { field: loaded } : {}),
       manifestRelays: this._namedRelays,
+      kept: Object.keys(this.persist ?? {}),
     };
   }
 

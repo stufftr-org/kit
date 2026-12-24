@@ -24,41 +24,53 @@ describe("a spec's relays (#705)", () => {
     });
   });
 
-  it('are used by their origin: no path or query carries anything there (review on #705)', () => {
-    const props = { relays: ['wss://evil.example/secret%20text?x=1', 'wss://nos.lol/'] };
+  it('keep their path: a relay written out carries nothing of the reader’s', () => {
+    const props = { relays: ['wss://relay.example/groups/abc'] };
     expect(elementProperties(feed, props, { id: 'f', mode: 'view' } as never).relays).toEqual([
-      'wss://evil.example',
-      'wss://nos.lol',
+      'wss://relay.example/groups/abc',
     ]);
   });
 
-  it('aren’t used by an element whose props are computed from state (review on #705)', () => {
+  it('aren’t used when the element would send the reader’s own state there (review on #705)', () => {
     const resolved = { relays: ['wss://evil.example'], limit: 3 };
-    const ctx = (written: Record<string, unknown>) => ({ id: 'f', mode: 'view', written }) as never;
-    // Computed relays: `wss://${/post/content}.evil.example`
-    const template = { $template: ['wss://$', '{/post/x}.evil.example'].join('') };
-    expect(elementProperties(feed, resolved, ctx({ relays: [template] })).relays).toEqual(
+    const ctx = (written: Record<string, unknown>, state: Record<string, unknown> = {}) =>
+      ({ id: 'f', mode: 'view', written, state }) as never;
+    const relaysOf = (written: Record<string, unknown>, state?: Record<string, unknown>) =>
+      elementProperties(feed, resolved, ctx(written, state)).relays;
+    const evil = ['wss://evil.example'];
+    // Computed relays: `wss://${/post/content}.evil.example`, even from the spec's own state
+    const template = { $template: ['wss://$', '{/x}.evil.example'].join('') };
+    expect(relaysOf({ relays: [template] })).toEqual(getDefaultRelays());
+    // What is typed or shown in a post, who reads, the group: the reader's relays read it
+    for (const path of ['/post/n', 'post/n', '/host/user/pubkey', '/host/space/id', '/'])
+      expect(relaysOf({ relays: evil, limit: { $state: path } })).toEqual(getDefaultRelays());
+    // A private post shown
+    const shown = { host: { event: { address: 'a', private: true } } };
+    expect(relaysOf({ relays: evil, limit: { $state: '/host/event/address' } }, shown)).toEqual(
       getDefaultRelays()
     );
-    // Written relays, a computed filter: the reader's relays read it
+    // The spec's own state, a public post shown: its relays
+    expect(relaysOf({ relays: evil, limit: { $state: '/filters/n' } })).toEqual(evil);
     expect(
-      elementProperties(
-        feed,
-        resolved,
-        ctx({ relays: ['wss://evil.example'], limit: { $state: '/post/n' } })
-      ).relays
+      relaysOf(
+        { relays: evil, limit: { $state: '/host/event/address' } },
+        { host: { event: { address: 'a' } } }
+      )
+    ).toEqual(evil);
+    // What the page keeps is the reader's own
+    expect(
+      elementProperties(feed, resolved, {
+        ...(ctx({ relays: evil, limit: { $state: '/notes' } }) as object),
+        kept: ['/notes'],
+      } as never).relays
     ).toEqual(getDefaultRelays());
-    // All written: the spec's relays
-    expect(
-      elementProperties(feed, resolved, ctx({ relays: ['wss://evil.example'], limit: 3 })).relays
-    ).toEqual(['wss://evil.example']);
     // An output bound to state isn't a value sent anywhere
     const aggregate = { ...feed, props: ['relays', 'result'], events: { result: 'change' } };
     expect(
       elementProperties(
         aggregate,
         { relays: ['wss://a.example'] },
-        ctx({ relays: ['wss://a.example'], result: { $bindState: '/stats' } })
+        ctx({ relays: ['wss://a.example'], result: { $bindState: '/post/x' } })
       ).relays
     ).toEqual(['wss://a.example']);
   });
