@@ -502,7 +502,7 @@ A draft synced from another device (`/evolustr`) can be edited here, but its pho
 
 ## Timed posts
 
-The composer's `schedule` attribute adds "Publish at" (a date and time; empty for now).
+The composer's `schedule` attribute adds "Publish at…" to the send button (a date and time; × or "Publish now" removes it).
 The post is signed now and queued with `sendAt` (`queuePost(outbox, formData, pubkey, publish, { sendAt })` in `@stufftr/posts`): many relays refuse events dated in the future, so it keeps the signing date.
 The runner sends it at its time while the app is open; when the app was closed then, it's sent when it opens and the queue marks it late (`isLate`).
 "Send now" sends it before its time.

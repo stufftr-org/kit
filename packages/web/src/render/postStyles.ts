@@ -40,14 +40,26 @@ export const postStyles = css`
   }
   .actions .str-message {
     margin: 0;
-    flex: 1;
+    /* On its own line where there's no room to read it beside the button */
+    flex: 1 1 20rem;
   }
   /* "Publish at" (a timed post) */
   .send-at {
+    flex-basis: 100%;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--str-space-2);
     font-size: var(--str-text-md);
+  }
+  /* Its remove button beside it, also on a phone */
+  .send-at .str-input {
+    flex: 0 1 16rem;
+    width: auto;
+    min-width: 0;
+  }
+  .send-at label,
+  .send-at .str-hint {
+    flex-basis: 100%;
   }
 `;

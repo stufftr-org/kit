@@ -168,8 +168,8 @@ const item = (
   </button>`;
 
 /**
- * One send button with its options in ▾ (#721): publish now; "Publish at…" (`schedule`), which
- * shows the time below; "Save draft" (`drafts`); "On Wi-Fi only" (`uploadLater`); and where it goes: everyone or each open
+ * One send button with its options in ▾ (#721): publish now (a chosen time is dropped);
+ * "Publish at…" (`schedule`), which shows the time below and "Schedule" on the button; "Save draft" (`drafts`); "On Wi-Fi only" (`uploadLater`); and where it goes: everyone or each open
  * private space, the chosen one on the button ("Publish to Prague punks"). Without options, a
  * plain button
  */
@@ -190,7 +190,17 @@ export function renderSendButton(
   const choose = (space: string) => {
     post.space = space;
   };
-  const label = chosen ? m.publishTo(chosen.name) : send.label;
+  const timed = schedule && post.sendAt !== undefined;
+  const label = timed ? m.schedule : chosen ? m.publishTo(chosen.name) : send.label;
+  const setSendAt = (value: number | undefined) => {
+    // Removed at every post around it: one of them may have been given the time
+    for (const p of value === undefined ? around : []) p.sendAt = undefined;
+    post.sendAt = value;
+  };
+  const publishNow = () => {
+    setSendAt(undefined);
+    send.submit();
+  };
   const options = [
     ...(schedule
       ? [
@@ -220,18 +230,7 @@ export function renderSendButton(
         ]
       : []),
   ];
-  const sendAt =
-    schedule && post.sendAt !== undefined
-      ? renderSendAt(
-          {
-            value: post.sendAt,
-            onChange: (value) => {
-              post.sendAt = value;
-            },
-          },
-          m
-        )
-      : nothing;
+  const sendAt = timed ? renderSendAt({ value: post.sendAt, onChange: setSendAt }, m) : nothing;
   const button =
     options.length === 0
       ? html`<button
@@ -248,7 +247,7 @@ export function renderSendButton(
           ?disabled=${post._busy}
           @str-press=${send.submit}
         >
-          ${item(m.publishNow, send.submit)} ${options}
+          ${item(m.publishNow, publishNow)} ${options}
         </str-split-button>`;
   return { button, sendAt };
 }
