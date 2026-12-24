@@ -33,6 +33,13 @@ describe('createRuntime', () => {
     const runtime = createRuntime(specOf(sceneManifest), { host: { signedIn: false } });
     expect(runtime.set('/host/signedIn', true)).toBe(false);
     expect(runtime.set('/host', {})).toBe(false);
+    expect(runtime.set('host/signedIn', true)).toBe(false);
+    expect(runtime.set('host', {})).toBe(false);
+    expect(runtime.set('/h~0st', 1)).toBe(true);
+    await runtime.execute({
+      action: 'setState',
+      params: { statePath: 'host/space', value: { id: 'other' } },
+    });
     await runtime.execute({
       action: 'setState',
       params: { statePath: '/host/mode', value: 'compose' },

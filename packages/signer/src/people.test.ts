@@ -9,6 +9,7 @@ vi.mock('./relays', () => ({
 import { fetchEvents } from './fetch';
 import type { FetchFilter, SignedEvent } from './index';
 import { needsResolving, parsePeople, resolvePeople, toPubkey } from './people';
+import { fetchUserRelays } from './relays';
 
 const pk = (c: string) => c.repeat(64);
 const address = (author: string, d: string) => `30000:${pk(author)}:${d}`;
@@ -50,6 +51,19 @@ beforeEach(() => {
 });
 
 describe('resolvePeople', () => {
+  it('reads a list only from its author’s public relays (review on #705)', async () => {
+    (fetchUserRelays as Mock).mockResolvedValueOnce([
+      'ws://192.168.1.1:8080',
+      'wss://localhost:7777',
+      'wss://own.example',
+    ]);
+    await resolvePeople([address('a', 'x')]);
+    expect(mockFetch.mock.calls[0]?.[1]).toEqual(['wss://own.example']);
+    (fetchUserRelays as Mock).mockResolvedValueOnce(['ws://10.0.0.1']);
+    await resolvePeople([address('b', 'x')]);
+    expect(mockFetch.mock.calls[1]?.[1]).toEqual(['wss://default.example']);
+  });
+
   it('unites pubkeys, lists, and the lists a list names', async () => {
     stored = [
       list('a', 'admins', [
