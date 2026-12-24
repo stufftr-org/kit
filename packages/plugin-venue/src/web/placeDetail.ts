@@ -72,6 +72,8 @@ export class StrPlaceDetail extends StrElement {
   /** The entity type (its manifest's id or address) of a place without a page */
   @property({ attribute: 'post-type' }) postType?: string;
   @property({ attribute: false }) relays?: string[];
+  /** Only a private post tells of the place: relays its entity type names never learn it (#727) */
+  @property({ attribute: false }) isPrivate = false;
   @property({ attribute: false }) messages?: Partial<PlaceDetailMessages>;
 
   /** null: nothing to draw */
@@ -179,10 +181,10 @@ export class StrPlaceDetail extends StrElement {
     // The page's body without a card around it: this is part of one already
     const hideParts = ['card'];
     if (found.kind === 'page')
-      return staticHtml`<${tag} mode="view" .address=${found.address} @str-post-loaded=${this._loaded} .hideParts=${hideParts} .relays=${this.relays}></${tag}>`;
+      return staticHtml`<${tag} mode="view" .address=${found.address} .isPrivate=${this.isPrivate} @str-post-loaded=${this._loaded} .hideParts=${hideParts} .relays=${this.relays}></${tag}>`;
     return html`${this._renderCreate(found.venue)}
       ${staticHtml`<${tag} mode="view" .events=${[found.event]} .postType=${this.postType}
-        .linkValue=${found.venue} @str-post-loaded=${this._loaded} .hideParts=${hideParts} .relays=${this.relays}></${tag}>`}`;
+        .linkValue=${found.venue} .isPrivate=${this.isPrivate} @str-post-loaded=${this._loaded} .hideParts=${hideParts} .relays=${this.relays}></${tag}>`}`;
   }
 }
 

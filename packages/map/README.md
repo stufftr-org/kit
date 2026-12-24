@@ -37,7 +37,7 @@ const sources = [
 - `nostrSource`: `kinds` (default 1), `authors`, `tags`, `relays`, `limit`, `toItem`.
   It asks by the area's geohash cells (`areaFilter` of `@stufftr/core/helpers/geoArea`).
   Posts kept in the user's private spaces are included while a space is open (`addSpace` of `@stufftr/local/private`), as in every read.
-  What only such a post tells stays with the reader: its place's ids are the item's `privateIds`, which `str-map-select`'s `links` leaves out (`openPlaceIds(item)`), and the open place's page and reviews are asked from the app's relays, not from `relays` (`placeRelays(item, relays)`).
+  What only such a post tells stays with the reader: its place's ids are the item's `privateIds`, which `str-map-select`'s `links` leaves out (`openPlaceIds(item)`), and the open place's page and reviews are asked from the app's relays, not from `relays` (`placeRelays(item, relays)`); relays the place's post type names aren't told it either (`isPrivate`).
 - `overpassSource`: `filters`, `limit`, `toItem`, `locale`, `proxyUrl`.
   Answers are kept for an hour for areas near each other; a busy server is asked again, then the next one.
 - `listSource`: reads common names of fields (`lat`/`latitude`/`coordinates`, `lng`/`lon`, `category`/`type`, `rating`, `googlePlaceId`, …, also under `extensions`); `toItem` for others.
@@ -159,7 +159,7 @@ import '@stufftr/wiki/components';
 map.placeType = '30078:<pubkey>:stufftr:venue-entity-v1';
 ```
 
-`<str-place-detail>` works without a map too: `.place` (a venue field's value, `venueOf(item)`) with `.facts` (`category`, `website`, `phone`, `hours`), `.ids` (one of them OpenStreetMap's) or `address` (its wiki page); `post-type`, `.relays`, `.messages`.
+`<str-place-detail>` works without a map too: `.place` (a venue field's value, `venueOf(item)`) with `.facts` (`category`, `website`, `phone`, `hours`), `.ids` (one of them OpenStreetMap's) or `address` (its wiki page); `post-type`, `.relays`, `.messages`, `.isPrivate` (only a private post tells of the place: relays its post type names never learn it; `StrPost` has the same property).
 It fires `str-place-detail-ready` (`{ drawn, page, missing }`, `missing` the `.facts` the page doesn't say) once `StrPost` has drawn the page, or `drawn: false` when there is none to draw; part: `button`.
 Without a UI: `placePage(venue, { manifest, facts, relays })` of `@stufftr/plugin-venue` gives the page's address or the draft, an unsigned event.
 

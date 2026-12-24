@@ -18,3 +18,12 @@ it('marks a private post in /host/event, also with a linkValue (review on #727)'
   });
   expect(pageHost({}, page([['-']])).event).toEqual({ id, private: true });
 });
+
+it('marks a page only a private post tells of, though its event is not private (#727)', () => {
+  const venue = { name: 'Bar' };
+  expect(pageHost({ linkValue: venue, isPrivate: true }, page([])).event).toEqual({
+    id,
+    value: venue,
+    private: true,
+  });
+});

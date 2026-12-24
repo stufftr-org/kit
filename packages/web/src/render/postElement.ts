@@ -139,6 +139,8 @@ export class StrPost extends StrElement {
    * fills it in instead of a link (`composeLinked`)
    */
   @property({ attribute: false }) linkValue?: unknown;
+  /** In view mode, a page only a private post tells of: `/host/event` is `private` (#727) */
+  @property({ attribute: false }) isPrivate = false;
   /** In view mode, after the post: its comments and reactions */
   @property({ type: Boolean }) thread = false;
   /** In view mode, an Edit button on its card */

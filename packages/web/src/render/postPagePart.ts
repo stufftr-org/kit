@@ -50,6 +50,7 @@ export interface PagePost extends HTMLElement {
   shown?: SignedEvent;
   values?: Record<string, unknown>;
   linkValue?: unknown;
+  isPrivate?: boolean;
   postType?: string;
   manifest?: unknown;
   manifestRelays?: boolean;
@@ -82,12 +83,16 @@ export const tellLoaded = (post: PagePost, page: PostPage | null): void => {
   post.dispatchEvent(new CustomEvent('str-post-loaded', { detail }));
 };
 
-/** The host of its `<str-render>`: the post as the page, `private` kept, with its `linkValue` */
+/**
+ * The host of its `<str-render>`: the post as the page, with its `linkValue`; `private` when the
+ * post is, or when the app says only a private post tells of it (`isPrivate`)
+ */
 export function pageHost(
-  post: Pick<PagePost, 'linkValue'>,
+  post: Pick<PagePost, 'linkValue' | 'isPrivate'>,
   page: Pick<PostPage, 'view' | 'shown'>
 ): HostState {
-  const event = privateIf(page.view.event, page.shown);
+  const told = privateIf(page.view.event, page.shown);
+  const event = told && post.isPrivate ? { ...told, private: true } : told;
   const value = post.linkValue;
   return { mode: 'view', event: value === undefined ? event : { ...event, value } };
 }

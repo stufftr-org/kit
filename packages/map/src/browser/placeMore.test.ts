@@ -79,6 +79,17 @@ describe('what a card shows of a place (#681)', () => {
     expect(placeMoreKey(bar, {})).toBe('');
   });
 
+  it('says when only a private post tells of the place (#727)', async () => {
+    register('str-place-detail', 'test-detail');
+    const told = async (item: MapItem) => {
+      const box = holder();
+      await mountPlaceMore(box, item, { placeType: 'place-v1' });
+      return (box.firstElementChild as { isPrivate?: boolean } | null)?.isPrivate;
+    };
+    expect(await told({ ...bar, privateIds: ['osm:node:1'] })).toBe(true);
+    expect(await told(bar)).toBe(false);
+  });
+
   it("replaces the Lit card's facts and buttons", async () => {
     register('str-place-detail', 'test-detail');
     const card = document.createElement('str-map-place');

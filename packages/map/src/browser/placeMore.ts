@@ -54,6 +54,7 @@ async function mountPlaceDetail(
     place: venueOf(item),
     facts: { category, website, phone, hours },
     postType: placeType,
+    isPrivate: !!item.privateIds?.length,
     ...(relays ? { relays } : {}),
   });
   // The card's own facts stay until it is drawn
