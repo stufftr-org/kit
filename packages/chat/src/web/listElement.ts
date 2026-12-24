@@ -87,6 +87,8 @@ export class NostrChatList extends ChatElement {
   @state() _deviceError = '';
   _title = '';
   _loads = 0;
+  /** The load the list shows */
+  _shown = 0;
   /** Chats shown with their transport: the same people have another one */
   _named = new Set<string>();
 
@@ -110,8 +112,9 @@ export class NostrChatList extends ChatElement {
     const kept = await Promise.all(
       [...new Set(foldable)].map(async (id) => ({ id, settings: await chat.settings(id) }))
     );
-    // Something changed meanwhile: a later load has it, and may be done already
-    if (load !== this._loads || chat !== this._chat) return;
+    // A later load is done already. One that still runs is no reason to wait: more may follow it
+    if (load < this._shown || chat !== this._chat) return;
+    this._shown = load;
     this._folded = new Set(kept.filter((k) => k.settings.folded).map((k) => k.id));
     this._muted = new Set(kept.filter((k) => isMuted(k.settings)).map((k) => k.id));
     this._list = summaries;

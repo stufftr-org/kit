@@ -86,4 +86,10 @@ describe('an invite link', () => {
       expect(join).not.toHaveBeenCalled();
     }
   );
+
+  it('is refused where chats must be more secure than its transport', async () => {
+    const chat = await setup().chat;
+    const opened = await openConversation(chat, { target: LINK, minSecurity: 'high' });
+    expect(opened).toEqual({ type: 'error', error: new Error('This chat is not secure enough') });
+  });
 });
