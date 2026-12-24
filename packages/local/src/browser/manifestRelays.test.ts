@@ -13,11 +13,37 @@ import {
 const named = ['wss://a.example', 'wss://b.example', 'wss://c.example'];
 
 describe('relays named by pages (#705)', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
 
-  it('allows them all by default', () => {
-    expect(manifestRelaysMode()).toBe('allow');
+  it('asks by default, except about those the site lists; allow is a stored choice', () => {
+    expect(manifestRelaysMode()).toBe('ask');
+    expect(namedRelaysOnDevice(named)).toEqual({ mode: 'ask', connect: [], ask: named });
+    expect(namedRelaysOnDevice(named, ['wss://B.example/'])).toEqual({
+      mode: 'ask',
+      connect: ['wss://b.example'],
+      ask: ['wss://a.example', 'wss://c.example'],
+    });
+    setManifestRelaysMode('allow');
+    expect(localStorage.getItem('stufftr:manifest-relays')).toBe('allow');
     expect(namedRelaysOnDevice(named)).toEqual({ mode: 'allow', connect: named, ask: [] });
+  });
+
+  it('what storage refuses lasts for the visit', () => {
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    expect(setRelayAnswer('wss://a.example', 'connect')).toBe(false);
+    expect(namedRelaysOnDevice(named).connect).toEqual(['wss://a.example']);
+    expect(setManifestRelaysMode('allow')).toBe(false);
+    expect(manifestRelaysMode()).toBe('allow');
+    full.mockRestore();
+    expect(setManifestRelaysMode('ask')).toBe(true);
+    expect(setRelayAnswers({ 'wss://a.example': undefined })).toBe(true);
+    expect(localStorage.getItem('stufftr:manifest-relays')).toBe('ask');
+    expect(relayAnswers()).toEqual({});
   });
 
   it('with ask, uses those answered Connect and asks about the rest, per relay', () => {
