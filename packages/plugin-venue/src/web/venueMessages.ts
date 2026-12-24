@@ -60,6 +60,9 @@ export interface VenueViewMessages {
   mapDetails: string;
   /** Summary of the collapsible wiki page of the venue */
   wikiPage: string;
+  /** Of a post that isn't public, opened: while its page is looked up, and when there is none */
+  wikiPageLooking: string;
+  wikiPageNone: string;
   /** Summary of Google's place card (shown when the app set a Maps Embed key) */
   googleCard: string;
 }
@@ -69,6 +72,8 @@ export const DEFAULT_VENUE_VIEW_MESSAGES: VenueViewMessages = {
   googleMaps: 'Google Maps',
   mapDetails: 'Coordinates',
   wikiPage: 'Venue wiki page',
+  wikiPageLooking: 'Looking for its page…',
+  wikiPageNone: 'No wiki page for this place yet',
   googleCard: 'On Google Maps',
 };
 

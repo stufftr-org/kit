@@ -548,6 +548,7 @@ The media plugin has `upload-servers` and `keep-location`, the profile plugin `s
 | -------- | ----------- | ----------------------------------- |
 | `.value` | `unknown`   | Deserialized field value            |
 | `.field` | `PostField` | Full field definition from manifest |
+| `.isPublic` | `boolean` | Whether the field is in a post shown that is known to be public. Ask relays or other services about the value by yourself only then; else wait until the reader asks (#705) |
 
 ## A post's form data as JSON
 

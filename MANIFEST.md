@@ -970,6 +970,7 @@ Cities and countries get no wiki pages: their identity is ISO 3166, OSM and Wiki
 
 A `StrVenue` field with `wikiEntity` also creates the venue's wiki page from OpenStreetMap when a review (or a wiki page, e.g. a brewery's location) is published, or updates it when OSM has a newer version of the place; only for an exact place, not a city or country.
 When a post is shown, its venue's page has a row that opens it ("Venue wiki page"), looked up once the venue is on screen; a venue without a page has none.
+In a private post the row is always there and the page is looked up only when the reader opens it, so relays don't learn the place.
 The review or page links to it with an `a` tag.
 The post type declares it as a `create-venue-page` [action](#actions) naming the field.
 The author sees what will happen, an editable slug and an opt-out checkbox next to the publish button: a page is one more event to sign, and without it the post keeps the venue's own tags, so a page made later still finds it.

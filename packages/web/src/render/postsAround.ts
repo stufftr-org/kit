@@ -38,7 +38,7 @@ export const showsStandards = (post: Element): boolean =>
 export interface DrawingRender extends HTMLElement {
   /** The post type it draws */
   post?: NostrPostManifest;
-  host?: { mode?: unknown };
+  host?: { mode?: unknown; event?: { private?: boolean } };
   runtime?: { state(): Record<string, unknown>; set(path: string, value: unknown): void };
 }
 
@@ -58,6 +58,16 @@ export function drawingRender(element: Element): DrawingRender | undefined {
   let host = hostOf(element);
   while (host && host.localName !== 'str-render') host = hostOf(host);
   return (host as DrawingRender | null) ?? undefined;
+}
+
+/**
+ * Whether an element is in a public post being shown: its page (`/host/event`) isn't marked
+ * `private` and no post around it goes to a private space. Not known (no event): not public
+ */
+export function inPublicPost(element: Element): boolean {
+  const event = drawingRender(element)?.host?.event;
+  const around = postsAround<Element & { space?: string }>(element);
+  return !!event && !event.private && !around.some((post) => post.space);
 }
 
 /** The post's values in a drawing's scope (`/post`), as published */
