@@ -35,6 +35,11 @@ describe('<str-confirm-dialog>', () => {
     return el;
   }
 
+  it('gives no parts a theme could hide what it asks with (review on #705)', async () => {
+    const el = await confirm();
+    expect(el.shadowRoot?.querySelectorAll('[part], [exportparts]')).toHaveLength(0);
+  });
+
   it('shows the message, Cancel and the action', async () => {
     const el = await confirm();
     expect(el.shadowRoot?.textContent).toContain('It can’t be undone.');

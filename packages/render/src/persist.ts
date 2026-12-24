@@ -12,7 +12,9 @@
  */
 
 import { asError } from '@stufftr/core/helpers/result';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { persistProblem, REFUSED_PERSIST_TARGETS } from '@stufftr/manifest/envelopePersist';
+import { bareRefAuthor, isRegisteredRef } from '@stufftr/manifest/lookup';
 import { HOST_PATH, type HostState, type RenderRuntime, type StateChange } from './runtime';
 
 /** Reads and writes kept values by target and key (`@stufftr/ui`'s `readKeptValue`/`writeKeptValue`) */
@@ -330,4 +332,19 @@ export function keepState(runtime: RenderRuntime, options: KeepStateOptions): ()
     // Leaving the page asks nothing (#705): what the user hasn't placed yet stays on this device
     flush(true);
   };
+}
+
+/**
+ * The key a page's values (and the reader's choices where they go) are kept under: its address
+ * (`src`, author and d tag); a bare id the app registered, or the id of a manifest the app set
+ * inline, as it is; a bare id found on relays with its author (`<pubkey>:<id>`), since anyone may
+ * publish a manifest with any id (review on #705); undefined when nothing names it
+ */
+export function keptPageKey(src: string | undefined, id: string | undefined): string | undefined {
+  if (!src) return id;
+  const parts = parseAddress(src);
+  if (parts?.d) return formatAddress(parts);
+  if (isRegisteredRef(src)) return id;
+  const author = bareRefAuthor(src);
+  return author && id ? `${author}:${id}` : undefined;
 }

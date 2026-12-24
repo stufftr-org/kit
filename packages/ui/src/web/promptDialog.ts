@@ -44,7 +44,8 @@ export class StrPromptDialog extends StrAskDialog {
 
   override render() {
     const m = this._m;
-    return this._dialog(html`<form @submit=${(e: SubmitEvent) => this._submit(e)}>
+    return this._dialog(
+      html`<form @submit=${(e: SubmitEvent) => this._submit(e)}>
       <label class="str-field">
         <span class="str-label" part="label">${this.label || this.heading}</span>
         <input
@@ -69,7 +70,9 @@ export class StrPromptDialog extends StrAskDialog {
           ${this.confirmLabel ?? m.confirm}
         </button>
       </div>
-    </form>`);
+    </form>`,
+      'dialog, header'
+    );
   }
 }
 
