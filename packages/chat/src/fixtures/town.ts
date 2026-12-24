@@ -1,9 +1,9 @@
 /** Test helper: a pretend community with two channels, whose transport has threads */
 
-import { type ChatOptions, createChat } from './chat';
-import { textMessage } from './messages';
-import { makeRumor, now } from './rumor';
-import { threadReply } from './threads';
+import { type ChatOptions, createChat } from '../chat';
+import { textMessage } from '../messages';
+import { makeRumor, now } from '../rumor';
+import { threadReply } from '../threads';
 import type {
   ChatTransport,
   Conversation,
@@ -11,7 +11,7 @@ import type {
   NewConversation,
   Rumor,
   TransportEvents,
-} from './types';
+} from '../types';
 
 export const [me, ann, ben] = ['1', '2', '3'].map((c) => c.repeat(64)) as [string, string, string];
 

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/plugin-profile/web/people-search', () => ({}));
 
-import { ann, me, town } from '../testTown';
+import { ann, me, town } from '../fixtures/town';
 import type { NostrChat } from './chatElement';
 import type { NostrChatList } from './listElement';
 import type { NostrChatPanel } from './panelElement';

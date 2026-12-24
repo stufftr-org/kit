@@ -9,8 +9,8 @@
  * - `ask` (the default): the page reads from the reader's own relays; the named relays not yet answered are
  *   listed on the page to tick. The answer is per relay, not per page: a relay connected once is
  *   added on every page that names it. Those the site itself lists (`relays` on the element it
- *   places) aren't asked about. Relay hints in content (a mention's `nprofile`) aren't used
- *   then, and aren't asked about (`setRelayHintsAllowed` of `@stufftr/signer`).
+ *   places) aren't asked about. Relay hints in content (a mention's `nprofile`, a link's `naddr1…`)
+ *   are used when their relay is answered Connect (`setRelayHintFilter` of `@stufftr/signer`).
  *
  * Kept in `localStorage`: the mode at `stufftr:manifest-relays` (absent: `ask`) and the answers at `stufftr:manifest-relays:answers`, by the relay's canonical URL
  * (`canonicalRelayUrl` of core: `wss://relay.example/` and `WSS://RELAY.EXAMPLE:443` are one). What storage
@@ -23,7 +23,7 @@ export type ManifestRelaysMode = 'allow' | 'ask';
 export type RelayAnswer = 'connect' | 'dont';
 
 import { canonicalRelayUrl } from '@stufftr/core/nostr/relays';
-import { setRelayHintsAllowed } from '@stufftr/signer';
+import { setRelayHintFilter } from '@stufftr/signer';
 
 const MODE_KEY = 'stufftr:manifest-relays';
 const ANSWERS_KEY = 'stufftr:manifest-relays:answers';
@@ -168,5 +168,5 @@ export function namedRelaysOnDevice(
   };
 }
 
-// Profile lookups use content's relay hints only while the device allows a page's relays
-setRelayHintsAllowed(() => manifestRelaysMode() !== 'ask');
+// Relay hints in content: those of relays this device reads from
+setRelayHintFilter((hints) => namedRelaysOnDevice(hints).connect);

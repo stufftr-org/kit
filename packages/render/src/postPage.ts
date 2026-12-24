@@ -9,6 +9,7 @@
 import type { Spec } from '@json-render/core';
 import { parseAddress } from '@stufftr/core/nostr/address';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
+import { withHints } from '@stufftr/manifest/naddrHints';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { readerForKind } from '@stufftr/plugins/kindReaders';
 import type { SignedEvent } from '@stufftr/signer';
@@ -48,7 +49,7 @@ async function versionsOf(input: PostPageInput, kind: number | undefined): Promi
   if (input.events) return input.events;
   const reader = kind === undefined ? undefined : readerForKind(kind);
   const address = input.address ?? '';
-  if (!reader?.versions) return loadPostAt(address, input.relays);
+  if (!reader?.versions) return loadPostAt(address, withHints(address, input.relays));
   return (await reader.versions(address, input.relays).catch(() => [])) as SignedEvent[];
 }
 

@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/plugin-profile/web/people-search', () => ({}));
 
-import { ann, ben, me, town } from '../testTown';
+import { detailsOf } from '../fixtures/details';
+import { ann, ben, me, town } from '../fixtures/town';
 import { timeline } from '../timeline';
 import type { NostrChat } from './chatElement';
-import { detailsOf } from './testDetails';
 import './chatElement';
 
 async function open() {
