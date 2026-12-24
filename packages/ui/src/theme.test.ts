@@ -61,6 +61,7 @@ describe('parseTheme', () => {
           },
           'str-confirm-dialog': { primary: { color: '#111' } },
           'str-keep-prompt': { primary: { color: '#111' } },
+          'str-relays-ask': { card: { color: '#111' } },
           'str-tick-list': { input: { color: '#111' } },
         },
       })

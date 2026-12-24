@@ -91,7 +91,12 @@ const FETCHING = /url|image|src|element|\/\*/i;
 /** Values that hide a part or pull it over another */
 const HIDING = /opacity|alpha|transparent|-\s*[\d.]/i;
 /** Elements whose parts ask the user to agree or confirm: a theme doesn't style them by name */
-const ASKING = new Set(['str-confirm-dialog', 'str-keep-prompt', 'str-tick-list']);
+const ASKING = new Set([
+  'str-confirm-dialog',
+  'str-keep-prompt',
+  'str-relays-ask',
+  'str-tick-list',
+]);
 const NAME = /^[a-z][a-z0-9-]*$/;
 
 const partStyles = (value: unknown): Record<string, string> =>

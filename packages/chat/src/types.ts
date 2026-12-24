@@ -87,7 +87,7 @@ export interface ChatMessage extends Rumor {
   state?: MessageState;
   /**
    * Someone else took it away (`onHidden`): it stays on this device, collapsed with the reason until
-   * the user wants to see it. The same message by `onMessage` undoes it.
+   * the user wants to see it. `onHidden` again for that reason undoes it.
    */
   hidden?: HiddenReason;
 }
@@ -258,7 +258,7 @@ export interface TransportSession {
    * id is another one); the chat puts it in place of its own. Until then the transport keeps back
    * what comes from relays of it, or it would show twice.
    */
-  send: (conversation: Conversation, rumor: Rumor) => Promise<Result<Rumor | void>>;
+  send: (conversation: Conversation, rumor: Rumor) => Promise<Result<Rumor | undefined>>;
   /** Reads a conversation the transport doesn't follow by itself (public ones) */
   watch?: (conversation: Conversation) => () => void;
   invite?: (conversation: Conversation, pubkey: string) => Promise<Result<void>>;

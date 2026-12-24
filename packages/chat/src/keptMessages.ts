@@ -22,12 +22,17 @@ export interface KeptMessages {
   all: Map<string, Map<string, ChatMessage>>;
   /** Adds or replaces it; returns it as kept, and whether it's a new one with something to show */
   keep: (message: ChatMessage) => { kept: ChatMessage; isNew: boolean };
-  /** Those someone else took away, marked so */
+  /**
+   * Someone else took away what `isHidden` says, also of what comes later, until it is called again
+   * for that reason; returns the messages whose mark changes, for `keep`
+   */
   hidden: (
     conversation: string,
     reason: HiddenReason,
     isHidden: (message: ChatMessage) => boolean
   ) => ChatMessage[];
+  /** The conversation is gone from the device */
+  forget: (conversation: string) => void;
 }
 
 export function createKeptMessages(store: Pick<ChatStore, 'putMessage'>): KeptMessages {
@@ -53,22 +58,44 @@ export function createKeptMessages(store: Pick<ChatStore, 'putMessage'>): KeptMe
       void store.putMessage(left);
     }
   };
+  /** By conversation: what others took away, by why */
+  const rules = new Map<string, Map<HiddenReason, (message: ChatMessage) => boolean>>();
+  /** Why it is hidden. A mark from before the start stays until the transport says otherwise */
+  const reasonOf = (message: ChatMessage): HiddenReason | undefined => {
+    if (!isShownMessage(message.kind)) return undefined;
+    const of = rules.get(message.conversation);
+    for (const [reason, isHidden] of of ?? []) if (isHidden(message)) return reason;
+    return message.hidden && !of?.has(message.hidden) ? message.hidden : undefined;
+  };
+  const marked = (message: ChatMessage, reason: HiddenReason | undefined): ChatMessage => {
+    if (message.hidden === reason) return message;
+    const { hidden: _, ...shown } = message;
+    return reason ? { ...shown, hidden: reason } : shown;
+  };
   return {
     all,
     keep: (message) => {
       const of = all.get(message.conversation) ?? new Map<string, ChatMessage>();
       all.set(message.conversation, of);
-      const kept = emptied(message);
-      const isNew = !of.has(message.id) && !isGone(message);
+      const before = of.get(message.id);
+      // A copy that comes again doesn't know of the mark
+      const known = marked(emptied(message), message.hidden ?? before?.hidden);
+      const kept = marked(known, reasonOf(known));
+      const isNew = !before && !isGone(message);
       of.set(message.id, kept);
       // Not while it's on its way: others would still have what is gone here
       const { kind, state } = message;
       if (kind === DELETION_KIND && state !== 'sending' && state !== 'failed') empty(message, of);
       return { kept, isNew };
     },
-    hidden: (conversation, reason, isHidden) =>
-      [...(all.get(conversation)?.values() ?? [])]
-        .filter((m) => m.hidden !== reason && isShownMessage(m.kind) && isHidden(m))
-        .map((m) => ({ ...m, hidden: reason })),
+    hidden: (conversation, reason, isHidden) => {
+      const of = rules.get(conversation) ?? new Map();
+      rules.set(conversation, of.set(reason, isHidden));
+      return [...(all.get(conversation)?.values() ?? [])].filter((m) => m.hidden !== reasonOf(m));
+    },
+    forget: (conversation) => {
+      all.delete(conversation);
+      rules.delete(conversation);
+    },
   };
 }

@@ -18,6 +18,7 @@ import './postElement';
 import './renderElement';
 import type { StrRender } from './renderElement';
 import { groupKept } from './renderPersist';
+import { lostLink } from './renderRelays';
 import { markPlaced, siteRelays } from './siteRelays';
 
 class TestFeed extends HTMLElement {
@@ -203,6 +204,7 @@ describe('the relays a link names (Jan’s decision on #705)', () => {
   it.each([
     ['str-dashboard', { src: link }],
     ['str-post', { mode: 'compose', postType: link }],
+    ['str-post', { mode: 'compose', postType: `${link}#post` }],
     ['str-post', { mode: 'view', address: link }],
   ] as const)('<%s>: not found, it asks about them; allowed, it reads them', async (tag, props) => {
     fetched.mockResolvedValue([]);
@@ -219,6 +221,16 @@ describe('the relays a link names (Jan’s decision on #705)', () => {
     await settle(el);
     // Answered: not asked again, though it isn't there either
     expect(askIn(el.shadowRoot)?.querySelector('str-tick-list')).toBeFalsy();
+  });
+});
+
+describe('a post type’s link that wasn’t found', () => {
+  it('is asked about; one that is there but can’t be drawn isn’t', () => {
+    const loaded = (code: string) => ({ issues: [{ code }] }) as never;
+    expect(lostLink('naddr1x', undefined)).toBe('naddr1x');
+    expect(lostLink('naddr1x', loaded('not-found'))).toBe('naddr1x');
+    expect(lostLink('naddr1x', loaded('schema'))).toBeUndefined();
+    expect(lostLink({ id: 'an event' }, undefined)).toBeUndefined();
   });
 });
 

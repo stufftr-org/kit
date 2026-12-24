@@ -7,6 +7,7 @@
 
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { inputWithRelays } from '@stufftr/manifest/fieldRelays';
+import { withoutHints } from '@stufftr/manifest/naddrHints';
 import type { PostField } from '@stufftr/manifest/types';
 import { getDefaultRelays } from '@stufftr/posts';
 import { privatePaths, readsPrivate } from './privateState';
@@ -153,6 +154,34 @@ function sendsPrivate(component: RenderComponent, ctx: PropertyContext): boolean
   );
 }
 
+const isPlain = (value: unknown): value is Record<string, unknown> =>
+  value !== null &&
+  typeof value === 'object' &&
+  [Object.prototype, null].includes(Object.getPrototypeOf(value));
+
+/** Lists and objects already read by `withoutLinkRelays`: the same one gives the same result */
+const read = new WeakMap<object, unknown>();
+
+/**
+ * A prop's value with its links (`naddr1…`) as plain addresses, without the relays they name: also
+ * those in a list (`manifests`) or an inline post type (its `extends`). The value itself when it
+ * has none
+ */
+function withoutLinkRelays(value: unknown): unknown {
+  if (typeof value === 'string') return withoutHints(value);
+  if (!Array.isArray(value) && !isPlain(value)) return value;
+  if (read.has(value)) return read.get(value);
+  const entries = Object.entries(value).map(([key, was]) => [key, was, withoutLinkRelays(was)]);
+  const changed = entries.some(([, was, now]) => was !== now);
+  const result = !changed
+    ? value
+    : Array.isArray(value)
+      ? entries.map(([, , now]) => now)
+      : Object.fromEntries(entries.map(([key, , now]) => [key, now]));
+  read.set(value, result);
+  return result;
+}
+
 /** The props of `props` the component takes, as element properties (`relays` filtered) */
 export function elementProperties(
   component: RenderComponent,
@@ -161,14 +190,18 @@ export function elementProperties(
 ): Record<string, unknown> {
   // The reader's own state never goes to relays the spec chose (review on #705): such an element
   // reads from the reader's relays (lists of people too, not their authors'), and the spec's
-  // aren't asked about for it, as an answer would change nothing
+  // aren't asked about for it, nor those its links (`naddr1…`) name
   const own = component.props.includes('relays') && sendsPrivate(component, ctx);
   const known = Object.fromEntries(
     component.props
       .filter((name) => Object.hasOwn(props, name) && !(own && name === 'relays'))
       .map((name) => [name, name === 'relays' ? specRelays(props[name], ctx) : props[name]])
   );
-  if (own) known.relays = getDefaultRelays();
+  if (own) {
+    for (const name of Object.keys(known))
+      if (!Object.hasOwn(component.events, name)) known[name] = withoutLinkRelays(known[name]);
+    known.relays = getDefaultRelays();
+  }
   // A page with its relays turned off turns them off for the posts and pages placed in it
   if (ctx.manifestRelays?.on === false && component.props.includes('manifestRelays'))
     known.manifestRelays = false;
