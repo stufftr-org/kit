@@ -41,6 +41,7 @@ export class StrDatePicker extends StrElement {
   @property({ attribute: false }) messages?: Partial<DatePickerMessages>;
 
   _scope = igniteScope(this, 'datePicker');
+  _closedByButton = false;
 
   _change(value: string): void {
     if (value === this.value) return;
@@ -70,6 +71,18 @@ export class StrDatePicker extends StrElement {
       />
       ${renderFieldText(this)}
     </label>`;
+  }
+
+  /** The calendar closes: by its button, which the library then takes out of its slot */
+  _closing(): void {
+    this._closedByButton = this.shadowRoot?.activeElement?.slot === 'calendar-icon-open';
+  }
+
+  /** Closed by its button: the closed state's button gets the focus the other one had (#705) */
+  _closed(): void {
+    if (this._closedByButton)
+      this.renderRoot.querySelector<HTMLElement>('[slot="calendar-icon"]')?.focus();
+    this._closedByButton = false;
   }
 
   /**
@@ -107,6 +120,8 @@ export class StrDatePicker extends StrElement {
       .invalid=${this.error !== ''}
       .resourceStrings=${libraryTexts(DATE_PICKER_TEXT_KEYS, this.messages)}
       @igcChange=${this._onChange}
+      @igcClosing=${this._closing}
+      @igcClosed=${this._closed}
     >
       ${renderFieldText(this, 'helper-text')}
       ${this._renderCalendarButton('calendar-icon')}${this._renderCalendarButton('calendar-icon-open')}

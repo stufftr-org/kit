@@ -16,6 +16,7 @@ import {
   onRegisteredAtChange,
   parentResolver,
 } from '@stufftr/manifest/lookup';
+import { withHints } from '@stufftr/manifest/naddrHints';
 import { splitPostTypeRef, withPartOf } from '@stufftr/manifest/postTypeRef';
 import { getManifest } from '@stufftr/manifest/registered';
 import type { SignedEvent } from '@stufftr/signer';
@@ -89,10 +90,12 @@ const keyOf = (address: string, relays?: string[]) =>
 export function loadManifestAt(address: string, relays?: string[]): Promise<LoadedRender> {
   const { address: whole, part } = splitPostTypeRef(address);
   const at = canonicalAddress(whole);
-  return once(keyOf(part ? `${at}#${part}` : at, relays), () =>
+  // An `naddr1…`'s relay hints: where it and its parents are read too (#705)
+  const from = withHints(whole, relays);
+  return once(keyOf(part ? `${at}#${part}` : at, from), () =>
     part
-      ? loadPart(at, part, relays)
-      : fetchManifestAt(at, relays).then((raw) => loadRaw(raw, authorOf(at), relays))
+      ? loadPart(at, part, from)
+      : fetchManifestAt(at, from).then((raw) => loadRaw(raw, authorOf(at), from))
   );
 }
 

@@ -399,7 +399,7 @@ Limits are in the value's schema:
 | `StrVenue`           | `geo[]`  | `maxItems` (`1`: one venue) | Like `StrGeo`, plus `providers` (`['osm']`; `'google'` with the app's Places key, see [Google Maps links](#google-maps-links)) and `levels` (`['country', 'city', 'place']`, default exact places, see [location levels](#location-levels)), `wikiEntity`: the venue's wiki page type, an id, address or inline manifest, see [venue hub](#venue-hub) (created by the `create-venue-page` [action](#actions)); `linkOnly` (only the page's `a` tag and role, no venue tags, see [roles in posts](#references-with-a-role-in-posts)). Several venues (no `maxItems: 1`) are edited as a list |
 | `StrGroup`           | `object` / `object[]` | `minItems`, `maxItems` (rows) | Its fields are its children, see [groups](#groups) |
 | `StrSpec`            | `object[]` |                        | A manifest's body (`[{ format, spec }]`) edited as a tree and its elements' forms, with the post's other values as the rest of the manifest (`@stufftr/plugin-spec`); its check blocks publishing on fatal issues, the rest are warnings. `relays`: where a post type placed inline is published as its own (default: the user's) |
-| `StrList`            | `string[]` |                        | `saveField`: the field whose wiki entity is saved (a venue field's page, an entity field's entity); without it, the post itself. `relays`. The value: list addresses and `new:<title>`. See [saving to lists](#saving-to-lists) |
+| `StrList`            | `string[]` |                        | `saveField`: the field whose wiki entity is saved (a venue field's page, an entity field's entity); without it, the post itself. `relays`: read and saved to besides the user's own ([public ones only](#dashboards)). The value: list addresses and `new:<title>`. See [saving to lists](#saving-to-lists) |
 | `StrEntity`          | `ref[]`  | `maxItems` (`1`: one entity) | `entityManifest`: the entity type ([reference](#referencing-entity-manifests): an id, a `30078:` address or `naddr1…`, looked up on `relays` too), which limits search to it and enables "+ Create"; `relays`; `minSearchLength` (2); `emitExtraTags` (`false`: don't copy the entity's `i` tags). Without `maxItems: 1` it picks several. In a post's view, each linked page is a row that opens it; "+ Create" pages are published with the post, and the other pickers of the same `entityManifest` in the form offer them too (the same page, created once) |
 
 ## Groups
@@ -960,6 +960,7 @@ Search offers results of those levels (Nominatim's `addresstype`), and each gets
 | all     | `i` `iso3166:CZ` (NIP-73), `i` `wikidata:Q…` when OSM has one, `location` (the name)    |
 
 So "everything in Czechia" is one `#i: ["iso3166:CZ"]` query, whatever level was picked.
+A page's lists (`/host/event/links`) don't link a place or a city by its country: a gig's gallery shows what links the gig or its place, not everything in its country; only a country (no `g`) is linked by `iso3166:` (`hostLinks` of `@stufftr/posts`).
 Cities and countries get no wiki pages: their identity is ISO 3166, OSM and Wikidata, and disputed areas follow OpenStreetMap.
 
 ### Venue hub
@@ -996,7 +997,7 @@ A page of components (#696) is a manifest whose body is a json-render spec witho
 It replaces #684's dashboards (`root`, `state`, `$bind`, `output`), which were never published.
 `<str-dashboard>` (`@stufftr/web/render`) draws one given inline (`.manifest`) or by its address (`src`), with its own state.
 A component's `relays` in a spec (`StrPost`, `StrDashboard`, `StrAggregate`, a feed) are where it reads, never where the user's posts publish, and only public `wss://` relays are used: not `ws://`, this device or its network (#705), since a page from relays isn't trusted; each one left out is an issue (`relay-not-used`, presentation).
-The same goes for relays in a field's settings (`relays`, or a setting ending in `Relays`, such as `StrProfile`'s `searchRelays`): filtered alike, and none left means the field's own.
+The same goes for relays in a field's settings (`relays`, or a setting ending in `Relays`, such as `StrProfile`'s `searchRelays`): filtered alike, also for the field's actions while publishing (`StrList` saves to its `relays` besides the user's), and none left means the field's own.
 A page turns the relays it names off with `manifestRelays: false` on its root `StrPost` or `StrDashboard` (then the posts and pages inside it don't use theirs either; the element's `manifest-relays` attribute and the app's `/host/manifestRelays` win over it): its elements read from the app's or the reader's relays.
 The reader decides for their device in "On this device" (`<str-post-local>`): Allow all (the default) or Ask, where the page reads from the usual relays and lists the relays it names as a tick list with one Remember button (ticked: read from), remembered per relay.
 

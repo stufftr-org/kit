@@ -100,11 +100,15 @@ export default function Home() {
 
   /** The published manifest's event opened from the list: its author decides (#691) */
   const [openedEvent, setOpenedEvent] = useState<SignedEvent | undefined>();
+  /** Its address: the preview and the embed code use it while the editor edits that manifest */
+  const [openedRef, setOpenedRef] = useState<string | undefined>();
   const open = (manifest: Envelope, ref?: string, event?: SignedEvent) => {
     setOpenedEvent(event);
+    setOpenedRef(ref);
     setOpened(structuredClone(manifest));
     setWritten(manifest);
-    setManifestRef(ref);
+    // Set once the editor says it edits this one: someone else's opens as an extension (#691)
+    setManifestRef(undefined);
   };
 
   return (
@@ -144,6 +148,10 @@ export default function Home() {
             <ManifestComposer
               manifest={opened}
               event={openedEvent}
+              onEditing={(manifest, isEvents) => {
+                setWritten(manifest);
+                setManifestRef(isEvents ? openedRef : undefined);
+              }}
               onChange={(manifest) => {
                 if (manifest) setWritten(manifest);
               }}

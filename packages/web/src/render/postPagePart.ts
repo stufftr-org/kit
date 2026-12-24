@@ -4,6 +4,7 @@
  * (`<str-post-address thread>`: the post drawn this way, then its comments and reactions).
  */
 
+import { isEnvelope } from '@stufftr/manifest/envelope';
 import { withUpdateComments } from '@stufftr/render/pageUpdates';
 import type { PostPage } from '@stufftr/render/postPage';
 import type { SignedEvent } from '@stufftr/signer';
@@ -14,16 +15,20 @@ import type { PostCardMessages } from './postCard';
 import { takeEdit, withEdits } from './postEdits';
 import type { PostPublishedDetail } from './postEvents';
 import { postHiddenParts } from './postHidden';
+import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
 
 /** What the page part reads of `StrPost` */
 export interface PagePost extends HTMLElement {
   _page?: PostPage | null;
   _accepted: ReadonlySet<string>;
+  _showEdited(): void;
   _m: PostMessages;
   address?: string;
   event?: SignedEvent;
   relays?: string[];
+  postType?: string;
+  manifest?: unknown;
   manifestRelays?: boolean;
   thread: boolean;
   editable: boolean;
@@ -45,10 +50,14 @@ function threadPart(post: PagePost): TemplateResult | typeof nothing {
   const address = post.address ?? shown?.address ?? shown?.id ?? post.event?.id;
   if (!address) return nothing;
   void import('../addressView');
+  // Its `.manifest` as written, else its post type; not this page's own ref of the manifest (#705)
+  const envelope = isEnvelope(post.manifest) ? post.manifest : undefined;
   return html`<str-post-address
     thread
     .address=${address}
     .relays=${post.relays}
+    .postType=${envelope ? undefined : lastingPostType(post)}
+    .envelope=${envelope}
     .excludeFields=${post.hideFields}
     ?editable=${post.editable}
     .showTags=${post.showTags}
