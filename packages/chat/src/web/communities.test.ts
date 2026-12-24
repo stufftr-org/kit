@@ -198,4 +198,22 @@ describe('an invite link', () => {
     await expect.poll(() => selected.mock.calls).toEqual([[t.village.id]]);
     expect(t.joined).toEqual([LINK]);
   });
+
+  it.each([
+    [LINK, 'high'],
+    ['a'.repeat(64), 'basic'],
+  ] as const)(
+    "isn't opened from New chat below the panel's min-security: %s",
+    async (target, min) => {
+      const t = await town();
+      const panel = show<NostrChatPanel>('str-chat-panel', t, { minSecurity: min });
+      await panel.updateComplete;
+      const list = inside<NostrChatList>(panel, 'str-chat-list');
+      const open = vi.spyOn(t.chat, 'open');
+      await list._openTarget(t.chat, target);
+      expect(list._error).toContain('not secure enough');
+      expect(preview(list)).toBeNull();
+      expect(open).not.toHaveBeenCalled();
+    }
+  );
 });

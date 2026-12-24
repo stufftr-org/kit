@@ -42,6 +42,8 @@ const sameMembers = (a: readonly string[], b: readonly string[]): boolean =>
 
 /** Its id is a private chat's, but this device doesn't have it (yet: it may still be loading) */
 export const NOT_HERE = "This chat isn't on this device yet";
+/** Its transport gives less than `minSecurity` asks for */
+export const NOT_SECURE = 'This chat is not secure enough';
 
 const error = (message: string): OpenedConversation => ({
   type: 'error',
@@ -111,7 +113,7 @@ async function openByIdOf(
   const own = chat.transports.find((t) => t.id === prefix);
   if (!own) return undefined;
   if (own.level !== 'public') return error(NOT_HERE);
-  if (!isAtLeast('public', minSecurity)) return error('This chat is not secure enough');
+  if (!isAtLeast('public', minSecurity)) return error(NOT_SECURE);
   return opened(await chat.open(own.id, rest.join(':'), relays));
 }
 
@@ -140,14 +142,13 @@ export async function openConversation(
   if (target && invites)
     return isAtLeast(invites.level, minSecurity)
       ? { type: 'notJoined', transport: invites.id, target }
-      : error('This chat is not secure enough');
+      : error(NOT_SECURE);
   const known = target ? chat.conversation(target) : undefined;
   const byId = known || !target ? undefined : await openByIdOf(chat, target, request);
   if (byId) return byId;
   const asked = chat.transports.find((t) => t.id === (known?.transport ?? transport));
   const people = asked?.level === 'public' ? undefined : peopleOf(request);
-  if (!isAtLeast(levelOf(asked, people), minSecurity))
-    return error('This chat is not secure enough');
+  if (!isAtLeast(levelOf(asked, people), minSecurity)) return error(NOT_SECURE);
   if (known) return { type: 'open', conversation: known };
   return people ? openWith(chat, people, request) : openTarget(chat, asked, request);
 }
