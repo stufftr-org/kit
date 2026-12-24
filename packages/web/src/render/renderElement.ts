@@ -214,7 +214,7 @@ export class StrRender extends StrElement {
       holder.runtime
         ? runPublish({
             ...this._publishRun(holder.runtime, post, elementKey),
-            agreed: asked.agreed,
+            agreed: asked.start(),
           })
         : undefined;
     const checks = { ...(post ? { rule: ruleCheck(post) } : {}), ...this.checks };

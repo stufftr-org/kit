@@ -107,7 +107,7 @@ export interface PublishRun {
   /** Asks the author to confirm (a dialog); resolves to whether they did */
   confirm: (confirmation: Confirmation) => Promise<boolean>;
   /** Whether the values are still those the user agreed to, when asked (`askedPublish`) */
-  agreed?: AskedPublish['agreed'];
+  agreed?: ReturnType<AskedPublish['start']>;
   /** Shows the field errors the publisher reported (none: clears them) */
   showErrors: (errors: Readonly<Record<string, string>>) => void;
 }

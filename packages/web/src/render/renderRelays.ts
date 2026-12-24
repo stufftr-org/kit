@@ -7,6 +7,7 @@
 import { namedRelaysOnDevice } from '@stufftr/local/browser';
 import { naddrHints } from '@stufftr/manifest/naddrHints';
 import type { ManifestRelaysContext } from '@stufftr/render/components';
+import type { LoadedRender } from '@stufftr/render/load';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -55,7 +56,6 @@ export const namedRelays = (render: NamingRender): ManifestRelaysContext => ({
 /** The relays the page would add, asked about above it */
 export const relaysAskPart = (relays: readonly string[], m: RenderMessages): TemplateResult =>
   html`<str-relays-ask
-    exportparts="card, input, button"
     .named=${relays}
     label=${m.relaysAsk}
     remember=${m.relaysRemember}
@@ -79,9 +79,14 @@ export const linkRelaysPart = (
   page.manifestRelays === false
     ? nothing
     : html`<str-relays-ask
-        exportparts="card, input, button"
-        .named=${links.flatMap(naddrHints)}
+            .named=${links.flatMap(naddrHints)}
         label=${page._m.linkRelaysAsk}
         remember=${page._m.relaysRemember}
         @str-relays-answered=${answered}
       ></str-relays-ask>`;
+
+/** A link to a post type that wasn't found; none for one that is there but can't be drawn */
+export const lostLink = (ref: unknown, loaded: LoadedRender | undefined): string | undefined =>
+  typeof ref === 'string' && (!loaded || loaded.issues.some((i) => i.code === 'not-found'))
+    ? ref
+    : undefined;

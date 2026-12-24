@@ -4,7 +4,7 @@
  * remembering all of them: ticked ones to connect, the others not (#705). Shows only those not
  * answered on this device nor listed by the site; nothing when none are left. Fires
  * `str-relays-answered` when fewer are left to ask about, answered here or elsewhere. Internal.
- * Parts: `card`, `input`, `button`.
+ * No parts: a page's theme doesn't style what asks the reader (review on #705).
  */
 
 import {
@@ -82,13 +82,12 @@ export class StrRelaysAsk extends StrElement {
     if (this._shown.length === 0) return nothing;
     return html`<div class="ask" role="status">
       <str-tick-list
-        exportparts="card, input"
         label=${this.label}
         .items=${this._shown.map((relay) => ({ id: relay, label: relay, checked: this._ticked.has(relay) }))}
         @change=${(e: CustomEvent<{ id: string; checked: boolean }>) =>
           this._tick(e.detail.id, e.detail.checked)}
       ></str-tick-list>
-      <button class="str-button str-tonal" part="button" @click=${this._remember}>
+      <button class="str-button str-tonal" @click=${this._remember}>
         ${this.remember}
       </button>
     </div>`;
