@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@stufftr/plugin-profile/web/people-search', () => ({}));
 
 import type { StrTree } from '@stufftr/ui/web/tree';
+import { ann, me, town } from '../fixtures/town';
 import type { PanelContext, PanelRow, PanelView } from '../panels';
-import { ann, me, town } from '../testTown';
 import type { NostrChat } from './chatElement';
 import type { NostrChatList } from './listElement';
 import type { NostrChatPanel } from './panelElement';
