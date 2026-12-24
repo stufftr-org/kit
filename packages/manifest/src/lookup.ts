@@ -99,6 +99,19 @@ export function onRegisteredAtChange(listener: (address: string) => void): () =>
 const registeredAt = (ref: string): Envelope | undefined =>
   (atAddress.get(canonicalAddress(ref)) as Envelope | undefined) ?? registeredEnvelope(ref);
 
+/** Whether the app made a manifest known under `ref` (`registerManifestAt`, `registerManifest`) */
+export const isRegisteredRef = (ref: string): boolean => registeredAt(ref) !== undefined;
+
+// Module state: who the manifest of a bare id was found by on relays (review on #705)
+const bareAuthors = new Map<string, string>();
+
+/**
+ * The author whose manifest a bare id was found by on relays (any author's: the id is theirs to
+ * choose); undefined when the app registered it, or it wasn't fetched
+ */
+export const bareRefAuthor = (ref: string): string | undefined =>
+  bareAuthors.get(canonicalAddress(ref));
+
 /** Normalize a manifest reference to a full a-tag (an `naddr1…` too). Bare IDs become `30078::<dTag>`. */
 function toATag(ref: string): string {
   const plain = ref.startsWith('naddr1') ? (decodeNaddr(ref) ?? ref) : ref;
@@ -228,6 +241,7 @@ async function fetchParent(
   const byAuthor = childAuthor ? await fetchEnvelope(own, relays, false) : undefined;
   if (byAuthor || !fallbackToD) return byAuthor?.envelope;
   const other = await fetchEnvelope(toATag(ref), relays, true);
+  if (other) bareAuthors.set(canonicalAddress(ref), other.pubkey);
   if (other) {
     console.warn(
       `[stufftr] Manifest "${ref}" is a bare id: found by ${other.pubkey}, ` +

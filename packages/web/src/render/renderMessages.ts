@@ -42,6 +42,15 @@ export interface RenderMessages {
   relaysAsk: string;
   /** Remembers the ticked ones as connected, the others as not */
   relaysRemember: string;
+  /**
+   * The app's own question when a part of the page, not the post's Publish, asks to publish
+   * (review on #705): heading, text over the events it would sign, and its button
+   */
+  publishAskTitle: string;
+  publishAskMessage: string;
+  publishAskConfirm: string;
+  /** A part of a post shown (view mode) asked to publish: refused */
+  publishInView: string;
 }
 
 export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
@@ -69,4 +78,9 @@ export const DEFAULT_RENDER_MESSAGES: RenderMessages = {
   relaysAsk:
     'This page reads from the usual relays. It names these too: tick the ones to read from',
   relaysRemember: 'Remember',
+  publishAskTitle: 'Publish under your name?',
+  publishAskMessage:
+    'A part of this page, not its Publish button, asks to publish. This is what you would sign:',
+  publishAskConfirm: 'Publish',
+  publishInView: 'A post being shown can’t be published from it.',
 };

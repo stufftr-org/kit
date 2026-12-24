@@ -13,11 +13,10 @@
  * `container`, `message`, `error`.
  */
 
-import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import { loadManifestAt } from '@stufftr/render/byAddress';
 import { type LoadedRender, loadForRender } from '@stufftr/render/load';
-import { COMMUNITY_PERSIST_TARGET, mergePersist } from '@stufftr/render/persist';
+import { COMMUNITY_PERSIST_TARGET, keptPageKey, mergePersist } from '@stufftr/render/persist';
 import '@stufftr/local/web/kept-place';
 import type { KeptPlaceChange } from '@stufftr/local/web/kept-place';
 import type { HostState } from '@stufftr/render/runtime';
@@ -178,11 +177,10 @@ export class StrDashboard extends StrElement {
     this._status = loaded?.spec ? 'ready' : 'missing';
   }
 
-  /** What is kept, and for which page: its address (`src`), else the manifest's id */
+  /** What is kept, and for which page (`keptPageKey`) */
   _keeping(): void {
     const loaded = this._loaded;
-    const parts = this.src ? parseAddress(this.src) : undefined;
-    const key = parts?.d ? formatAddress(parts) : loaded?.merged?.id;
+    const key = keptPageKey(this.src, loaded?.merged?.id);
     const name = loaded?.merged?.metadata?.name;
     this._keepPage = key ? { key, ...(name ? { name } : {}) } : undefined;
     this._persist = mergePersist(loaded?.persist, this.persist);
