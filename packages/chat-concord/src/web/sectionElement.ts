@@ -44,11 +44,12 @@ export class ConcordSection extends StrElement {
     this._busy = true;
     this._error = '';
     const at = this._at;
-    // A run may also throw: code it loads can't be fetched, say
-    const result = await (async () =>
-      at ? run(at.manager, at.id) : fail(this._m.notHere))().catch((error: unknown) =>
-      fail(asError(error))
-    );
+    let result: Result<unknown>;
+    try {
+      result = at ? await run(at.manager, at.id) : fail(this._m.notHere);
+    } catch (error) {
+      result = fail(asError(error)); // code it loads can't be fetched, say
+    }
     this._busy = false;
     if (!result.success) this._error = this._m.failed(result.error.message);
     return result.success;
