@@ -29,6 +29,7 @@ import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardM
 import { type PageSection, sectionList, watchSections } from './dashboardSections';
 import './renderElement';
 import type { StrRender } from './renderElement';
+import { linkRelaysPart } from './renderRelays';
 
 /** `detail` of `str-sections`: the page's sections and the one in view */
 export interface SectionsDetail {
@@ -213,7 +214,8 @@ export class StrDashboard extends StrElement {
   _problems() {
     const issues = (this._loaded?.issues ?? []).filter((issue) => issue.severity === 'fatal');
     if (issues.length === 0 || this._loaded?.issues.some((i) => i.code === 'not-found')) {
-      return html`<p class="str-message" part="message">${this._m.notFound}</p>`;
+      return html`<p class="str-message" part="message">${this._m.notFound}</p>
+        ${linkRelaysPart(this, [this.src], () => void this._load())}`;
     }
     return html`<div class="str-message str-error" part="error">
       ${this._m.cantShow}

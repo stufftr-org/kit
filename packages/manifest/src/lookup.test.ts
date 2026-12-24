@@ -17,7 +17,7 @@ const hints = vi.hoisted(() => ({ allowed: true }));
 vi.mock('@stufftr/signer', () => ({
   fetchEvents: vi.fn(),
   DEFAULT_RELAYS: ['wss://default.example'],
-  relayHintsAllowed: () => hints.allowed,
+  allowedRelayHints: (urls: string[]) => (hints.allowed ? urls : []),
 }));
 
 import { fetchEvents } from '@stufftr/signer';

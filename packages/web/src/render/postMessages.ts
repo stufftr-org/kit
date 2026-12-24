@@ -5,8 +5,9 @@
 
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from '../replyTargetMessages';
+import { DEFAULT_LINK_RELAYS_MESSAGES, type LinkRelaysMessages } from './linkRelaysMessages';
 
-export interface PostMessages {
+export interface PostMessages extends LinkRelaysMessages {
   publish: string;
   /** The button in edit mode */
   saveChanges: string;
@@ -68,6 +69,7 @@ const what: Record<EventStandardsIssue['code'], (at: string) => string> = {
 };
 
 export const DEFAULT_POST_MESSAGES: PostMessages = {
+  ...DEFAULT_LINK_RELAYS_MESSAGES,
   publish: 'Publish',
   saveChanges: 'Save changes',
   publishing: 'Publishing…',
