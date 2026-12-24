@@ -49,6 +49,29 @@ describe('createRuntime', () => {
     expect(runtime.store.get('/host/signedIn')).toBe(true);
   });
 
+  it('asks the guard before a handler runs: whether the app’s own control started it (review on #705)', async () => {
+    const publish = vi.fn();
+    const guard = vi.fn(async (_action: string, own: boolean) => own);
+    const runtime = createRuntime(specOf(sceneManifest), { handlers: { publish }, guard });
+    await runtime.execute({ action: 'publish' }, undefined, 'press');
+    expect(guard).toHaveBeenLastCalledWith('publish', false);
+    expect(publish).not.toHaveBeenCalled();
+    await runtime.execute({ action: 'publish' }, undefined, 'submit', true);
+    expect(publish).toHaveBeenCalledTimes(1);
+    // The app's own call
+    await runtime.execute({ action: 'publish' });
+    expect(guard).toHaveBeenLastCalledWith('publish', true);
+    expect(publish).toHaveBeenCalledTimes(2);
+    // Built-in actions don't ask
+    guard.mockClear();
+    await runtime.execute(
+      { action: 'setState', params: { statePath: '/x', value: 1 } },
+      undefined,
+      'press'
+    );
+    expect(guard).not.toHaveBeenCalled();
+  });
+
   it('pushState adds a row, removeState removes it, setState sets a value', async () => {
     const runtime = createRuntime(listSpec);
     const changes = vi.fn();

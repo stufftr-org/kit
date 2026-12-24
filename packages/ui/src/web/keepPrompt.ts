@@ -148,7 +148,6 @@ export class StrKeepPrompt extends StrElement {
       : [];
     const here = question.kind === 'consent' ? allAs(question, 'device') : 'device';
     return html`<str-confirm-dialog
-      exportparts="dialog, header, content, actions, button, primary"
       .open=${true}
       heading=${text.heading}
       message=${text.message}
@@ -162,7 +161,6 @@ export class StrKeepPrompt extends StrElement {
       >${
         listed
           ? html`<str-kept-data
-              exportparts="content, label, hint"
               .messages=${this._m.list}
               .items=${items}
               @str-kept-change=${(e: CustomEvent<{ key: string; on: boolean }>) => {

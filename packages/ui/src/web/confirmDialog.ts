@@ -5,8 +5,10 @@
  * the message (e.g. an error). Fires `str-confirm` on the primary action (it stays open: the
  * caller closes it, e.g. after the action ran) and `str-cancel` when it closes otherwise (Cancel,
  * Close, Escape; detail `{ button }`: true when Cancel closed it, false for Close or Escape). While `busy` the primary action is disabled and says `busy-label`; `done` shows
- * only the message, without the buttons (e.g. what the action did). Parts: `dialog`, `header`,
- * `content`, `actions`, `button`, `primary`.
+ * only the message, without the buttons (e.g. what the action did). No parts (review on #705): it
+ * asks the user to agree, and a theme from anyone styles parts, also ones given on by the elements
+ * around it, so it could hide what is asked or which button does what; it follows the theme's
+ * tokens (colors, shape, font) like the rest.
  */
 
 import { html, nothing } from 'lit';
@@ -59,19 +61,18 @@ export class StrConfirmDialog extends StrAskDialog {
     const primary = this.busy
       ? (this.busyLabel ?? this.confirmLabel ?? m.confirm)
       : (this.confirmLabel ?? m.confirm);
-    return this._dialog(html`<p class="message" part="content" role="status">${this.message}</p>
+    return this._dialog(html`<p class="message" role="status">${this.message}</p>
       <slot></slot>
       ${
         this.done
           ? nothing
-          : html`<div class="str-dialog-actions" part="actions">
-              <button type="button" class="str-button" part="button" @click=${() => this._cancel()}>
+          : html`<div class="str-dialog-actions">
+              <button type="button" class="str-button" @click=${() => this._cancel()}>
                 ${this.cancelLabel ?? m.cancel}
               </button>
               <button
                 type="button"
                 class="str-button str-filled ${this.variant === 'danger' ? 'str-danger' : ''}"
-                part="button primary"
                 ?disabled=${this.busy}
                 @click=${() => this._confirm()}
               >

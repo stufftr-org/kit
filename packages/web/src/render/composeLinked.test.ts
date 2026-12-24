@@ -57,8 +57,9 @@ const spec = {
   },
 } as unknown as Spec;
 
-const address = '31923:abc:gig';
-const venue = '30818:abc:garage-venue';
+const pk = 'a'.repeat(64);
+const address = `31923:${pk}:gig`;
+const venue = `30818:${pk}:garage-venue`;
 
 async function settle(...elements: Array<{ updateComplete: Promise<unknown> }>): Promise<void> {
   for (let i = 0; i < 3; i++) {

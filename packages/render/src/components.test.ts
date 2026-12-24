@@ -24,6 +24,45 @@ describe("a spec's relays (#705)", () => {
     });
   });
 
+  it('are used by their origin: no path or query carries anything there (review on #705)', () => {
+    const props = { relays: ['wss://evil.example/secret%20text?x=1', 'wss://nos.lol/'] };
+    expect(elementProperties(feed, props, { id: 'f', mode: 'view' } as never).relays).toEqual([
+      'wss://evil.example',
+      'wss://nos.lol',
+    ]);
+  });
+
+  it('aren’t used by an element whose props are computed from state (review on #705)', () => {
+    const resolved = { relays: ['wss://evil.example'], limit: 3 };
+    const ctx = (written: Record<string, unknown>) => ({ id: 'f', mode: 'view', written }) as never;
+    // Computed relays: `wss://${/post/content}.evil.example`
+    const template = { $template: ['wss://$', '{/post/x}.evil.example'].join('') };
+    expect(elementProperties(feed, resolved, ctx({ relays: [template] })).relays).toEqual(
+      getDefaultRelays()
+    );
+    // Written relays, a computed filter: the reader's relays read it
+    expect(
+      elementProperties(
+        feed,
+        resolved,
+        ctx({ relays: ['wss://evil.example'], limit: { $state: '/post/n' } })
+      ).relays
+    ).toEqual(getDefaultRelays());
+    // All written: the spec's relays
+    expect(
+      elementProperties(feed, resolved, ctx({ relays: ['wss://evil.example'], limit: 3 })).relays
+    ).toEqual(['wss://evil.example']);
+    // An output bound to state isn't a value sent anywhere
+    const aggregate = { ...feed, props: ['relays', 'result'], events: { result: 'change' } };
+    expect(
+      elementProperties(
+        aggregate,
+        { relays: ['wss://a.example'] },
+        ctx({ relays: ['wss://a.example'], result: { $bindState: '/stats' } })
+      ).relays
+    ).toEqual(['wss://a.example']);
+  });
+
   afterEach(() => localStorage.clear());
 
   const named = { relays: ['wss://a.example', 'wss://b.example', 'wss://c.example'] };
