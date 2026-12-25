@@ -1,0 +1,26 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrDate",
+      "props": {
+        "label": "When",
+        "type": "date",
+        "precision": "time",
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "start"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

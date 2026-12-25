@@ -1,0 +1,30 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrStars",
+      "props": {
+        "label": "Rating",
+        "type": "number",
+        "schema": {
+          "minimum": 1,
+          "maximum": 5
+        },
+        "showNumber": true,
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "rating"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

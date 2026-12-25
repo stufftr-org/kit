@@ -1,0 +1,32 @@
+{
+  "root": "combo",
+  "state": {
+    "genres": ["punk"]
+  },
+  "elements": {
+    "combo": {
+      "type": "StrCombo",
+      "props": {
+        "label": "Genres",
+        "options": [
+          {
+            "value": "punk",
+            "label": "Punk"
+          },
+          {
+            "value": "jazz",
+            "label": "Jazz"
+          },
+          {
+            "value": "folk",
+            "label": "Folk"
+          }
+        ],
+        "value": {
+          "$bindState": "/genres"
+        }
+      },
+      "children": []
+    }
+  }
+}

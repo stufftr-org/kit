@@ -1,0 +1,16 @@
+{
+  "root": "part",
+  "elements": {
+    "part": {
+      "type": "StrEntities",
+      "props": {
+        "label": "Beers",
+        "dTagSuffix": "-beer",
+        "links": {
+          "$state": "/host/event/links"
+        }
+      },
+      "children": []
+    }
+  }
+}

@@ -9,10 +9,9 @@
  */
 
 import { registerKindPostType } from '@stufftr/manifest/kindPostTypes';
-import { SCOPE_FILTERS } from '@stufftr/manifest/listScope';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
-import { manifestRelays, text, texts } from '@stufftr/plugins/contractSchemas';
+import { lockFilters, manifestRelays, text, texts } from '@stufftr/plugins/contractSchemas';
 import { registerField } from '@stufftr/plugins/fields';
 import { registerKindPublisher } from '@stufftr/plugins/kindPublishers';
 import { registerKindReader } from '@stufftr/plugins/kindReaders';
@@ -52,14 +51,17 @@ const page = {
     ...text,
     description: "The page: any version's address, on a page /host/event/address",
   },
-  relays: texts,
+  relays: { ...texts, description: 'Relay URLs it reads the page from' },
 };
 
 registerComponent({
   id: 'str-wiki-header',
   tagName: 'str-wiki-header',
   load: () => import('./web/wikiHeader'),
-  input: strictInput({ ...page, hideMenu: { type: 'boolean' } }),
+  input: strictInput(
+    { ...page, hideMenu: { type: 'boolean', description: 'true: leaves out the "⋯" menu' } },
+    { description: "A wiki page's heading: its title, its authors, its actions and menu" }
+  ),
   viewOnly: true,
 });
 
@@ -69,14 +71,19 @@ registerComponent({
   load: () => import('./web/wikiInfobox'),
   // The fields it shows are its children
   slots: ['default'],
-  input: strictInput({}),
+  input: strictInput(
+    {},
+    { description: "A wiki page's infobox: its children's fields as rows beside the article" }
+  ),
 });
 
 registerComponent({
   id: 'str-wiki-links',
   tagName: 'str-wiki-links',
   load: () => import('./web/wikiLinks'),
-  input: strictInput(page),
+  input: strictInput(page, {
+    description: "A wiki page's links to other places, and who its data comes from",
+  }),
   viewOnly: true,
 });
 
@@ -85,7 +92,10 @@ registerComponent({
   id: 'str-wiki-versions',
   tagName: 'str-wiki-versions',
   load: () => import('./web/wikiVersions'),
-  input: strictInput(page),
+  input: strictInput(page, {
+    description:
+      "A wiki page's versions by every author, and all it contains; in edit mode, the one to start from",
+  }),
 });
 
 // A new page's slug, while composing: free or taken, and the detail that tells entities apart
@@ -93,7 +103,13 @@ registerComponent({
   id: 'str-wiki-slug',
   tagName: 'str-wiki-slug',
   load: () => import('./web/wikiSlug'),
-  input: strictInput({ relays: texts }),
+  input: strictInput(
+    { relays: { ...texts, description: 'Relay URLs it looks for pages with the same slug on' } },
+    {
+      description:
+        "A new wiki page's slug while composing: free or taken, and a detail that tells pages apart",
+    }
+  ),
 });
 
 // The article: the page's text, without a label in view mode
@@ -103,12 +119,19 @@ registerComponent({
   id: 'str-wiki-page',
   tagName: 'str-wiki-page',
   load: () => import('./web/wikiPage'),
-  input: strictInput({
-    address: { type: 'string', description: '30818:<pubkey>:<d-tag>' },
-    entityId: { type: 'string', description: "The page's d-tag, by any author" },
-    relays: { type: 'array', items: { type: 'string' } },
-    manifestRelays,
-  }),
+  input: strictInput(
+    {
+      address: { type: 'string', description: '30818:<pubkey>:<d-tag>' },
+      entityId: { type: 'string', description: "The page's d-tag, by any author" },
+      relays: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Relay URLs it reads the page from',
+      },
+      manifestRelays,
+    },
+    { description: "A wiki page (NIP-54) by its address or d-tag, with every author's version" }
+  ),
 });
 
 registerComponent({
@@ -116,35 +139,38 @@ registerComponent({
   tagName: 'str-entity-list',
   load: () => import('./web/entityList'),
   viewOnly: true,
-  input: strictInput({
-    label: { ...text, description: "The list's heading" },
-    kind: { type: 'integer', minimum: 0, description: "The pages' kind (default 30818)" },
-    dTagSuffix: { ...text, description: 'Only pages whose d-tag ends with it: one entity type' },
-    role: {
-      ...text,
-      description:
-        'Only pages whose infobox row of this field links the viewed page (its d-tag in links)',
+  input: strictInput(
+    {
+      label: { ...text, description: "The list's heading" },
+      kind: { type: 'integer', minimum: 0, description: "The pages' kind (default 30818)" },
+      dTagSuffix: { ...text, description: 'Only pages whose d-tag ends with it: one entity type' },
+      role: {
+        ...text,
+        description:
+          'Only pages whose infobox row of this field links the viewed page (its d-tag in links)',
+      },
+      links: {
+        anyOf: [text, texts],
+        description: 'What the pages link to, any of it: on an entity page /host/event/links',
+      },
+      authors: { anyOf: [text, texts], description: 'Pubkeys, or addresses of lists of people' },
+      tags: {
+        type: 'object',
+        additionalProperties: { anyOf: [text, texts] },
+        description: 'Tag values by tag name',
+      },
+      limit: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 500,
+        description: 'How many pages it asks the relays for',
+      },
+      relays: { ...texts, description: 'Relay URLs it reads from' },
+      manifestRelays,
+      lockFilters,
     },
-    links: {
-      anyOf: [text, texts],
-      description: 'What the pages link to, any of it: on an entity page /host/event/links',
-    },
-    authors: { anyOf: [text, texts], description: 'Pubkeys, or addresses of lists of people' },
-    tags: {
-      type: 'object',
-      additionalProperties: { anyOf: [text, texts] },
-      description: 'Tag values by tag name',
-    },
-    limit: { type: 'integer', minimum: 1, maximum: 500 },
-    relays: texts,
-    manifestRelays,
-    lockFilters: {
-      anyOf: [
-        { type: 'boolean' },
-        { type: 'array', items: { type: 'string', enum: [...SCOPE_FILTERS] }, uniqueItems: true },
-      ],
-    },
-  }),
+    { description: 'Wiki pages of one type linking the viewed page, e.g. the beers of a brewery' }
+  ),
   properties: ({ tags, links, kind, role, ...input }) => ({
     ...input,
     ...(role === undefined ? {} : { roleField: role }),

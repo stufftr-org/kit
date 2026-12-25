@@ -46,35 +46,92 @@ registerComponent({
       postType,
       address: { type: 'string', description: 'One post by its address, shown in view mode' },
       // A post type placed inline in a dashboard: its name (`postTypePart`, #691)
-      title: text,
-      thread: flag,
+      title: { ...text, description: "A post type placed inline in a page: the post type's name" },
+      thread: { ...flag, description: "true: the post's comments and reactions under it" },
       // In view mode, leave out fields without a value (default true; Q13 on #698)
-      hideEmpty: { ...flag, default: true },
+      hideEmpty: {
+        ...flag,
+        default: true,
+        description: "Default true: in view mode, fields without a value aren't drawn",
+      },
       // Field ids whose views aren't drawn; still published and in the values (Q12 on #698)
-      hideFields: texts,
+      hideFields: {
+        ...texts,
+        description: 'Field ids not drawn in any mode; still published with their value',
+      },
       // Parts of the card and the composer left out (Q18, Q19 on #698); the page's list wins
-      hideParts: { type: 'array', items: { enum: [...POST_PARTS] } },
-      relays: texts,
+      hideParts: {
+        type: 'array',
+        items: { enum: [...POST_PARTS] },
+        description:
+          "Parts of the post's card and form left out (`card`: the whole frame); the page's list wins",
+      },
+      relays: { ...texts, description: 'Relay URLs it reads the post and its post type from' },
       // false: the relays this page names aren't used, in it and inside it (#705)
       manifestRelays,
       // The post's contract (#691): names of the envelope's rules, or rules written here
-      rules: { type: 'array', items: { anyOf: [text, rule] } },
-      output: object({ events: { type: 'array', items: eventContract } }, ['events']),
-      publishFormats: { type: 'array', items: { type: 'object' } },
-      actions: { type: 'array', items: { type: 'object' } },
-      linkManifest: flag,
-      lists: { type: 'array', items: { type: 'object' } },
-      listType: text,
+      rules: {
+        type: 'array',
+        items: { anyOf: [text, rule] },
+        description:
+          "Names of the envelope's rules, or rules written whole: publishing waits while one is false",
+      },
+      output: {
+        ...object({ events: { type: 'array', items: eventContract } }, ['events']),
+        description:
+          '`{ events: [{ kind, requiredTags }] }`: what publishing may produce, narrowing its kinds',
+      },
+      publishFormats: {
+        type: 'array',
+        items: { type: 'object' },
+        description:
+          "Choices of event kinds (`kinds`), the `default` one, and whether the author can pick (`userSelectable`); without it, kinds come from the fields' `mapTo`",
+      },
+      actions: {
+        type: 'array',
+        items: { type: 'object' },
+        description: "What runs besides publishing the post, e.g. creating a venue's wiki page",
+      },
+      linkManifest: {
+        ...flag,
+        description: 'Default true: events made with it carry its label and address',
+      },
+      lists: {
+        type: 'array',
+        items: { type: 'object' },
+        description:
+          'Lists people save its events to (`@stufftr/list`); without it, no Save button',
+      },
+      listType: {
+        ...text,
+        description: "The type part of its lists' d-tags; default: the manifest's id",
+      },
       // Checked by the package that owns it (`@stufftr/wiki`'s part of the format)
-      wikiConfig: { type: 'object' },
-      constants: { type: 'object' },
+      wikiConfig: { type: 'object', description: 'Wiki entity types only (`@stufftr/wiki`)' },
+      constants: {
+        type: 'object',
+        description: 'Named values rules and formulas read (`{ "var": "constants.maxScore" }`)',
+      },
       // A template (#698): `{ "pattern": "${name} at ${venue}", "mode": "text" }`
-      alt: TEMPLATE_SCHEMA,
+      alt: {
+        ...TEMPLATE_SCHEMA,
+        description: 'The alt text (NIP-31) template of every kind it publishes',
+      },
       // The title and d tags of its events, filled with its values (Q20 on #698)
-      titleTemplate: TEMPLATE_SCHEMA,
-      dTagTemplate: TEMPLATE_SCHEMA,
+      titleTemplate: {
+        ...TEMPLATE_SCHEMA,
+        description: "The `title` tag of its events, filled with the post's values",
+      },
+      dTagTemplate: {
+        ...TEMPLATE_SCHEMA,
+        description: 'The `d` tag of its addressable events, filled and made a NIP-54 d-tag',
+      },
     },
-    { bindable: ['postType', 'address', 'thread', 'relays'] }
+    {
+      bindable: ['postType', 'address', 'thread', 'relays'],
+      description:
+        "A post: its field children hold the post's values; it publishes them in compose and edit mode and shows them in view mode",
+    }
   ),
 });
 
@@ -85,10 +142,10 @@ registerComponent({
   input: strictInput(
     {
       src: { type: 'string', description: "A page's address (30078:…, naddr1…)" },
-      relays: texts,
+      relays: { ...texts, description: 'Relay URLs it reads the page from' },
       manifestRelays,
     },
-    { required: ['src'] }
+    { required: ['src'], description: 'Another page, drawn here with its own state' }
   ),
 });
 
@@ -113,22 +170,42 @@ registerComponent({
     {
       label: { ...text, description: "The numbers' heading" },
       postType,
-      manifests: texts,
+      manifests: { ...texts, description: 'Manifest ids: posts made with any of them' },
       links: {
         anyOf: [text, texts],
         description: 'Addresses, event ids or i values the posts link to, any of them (#698)',
       },
       authors: people,
-      kinds: { type: 'array', items: { type: 'integer' } },
+      kinds: {
+        type: 'array',
+        items: { type: 'integer' },
+        description: 'Event kinds: posts of any of them',
+      },
       tags,
-      maxEvents: { type: 'integer', minimum: 1, maximum: 5000 },
-      hideEmpty: flag,
-      aggregate: { type: 'array', minItems: 1, items: aggregation },
-      relays: texts,
+      maxEvents: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 5000,
+        description: 'The most posts it reads (default 500); a count then shows as "500+"',
+      },
+      hideEmpty: { ...flag, description: 'true: nothing is drawn while there are no posts' },
+      aggregate: {
+        type: 'array',
+        minItems: 1,
+        items: aggregation,
+        description:
+          'The numbers: each an `op` (count, mean, …) over a `field`, or a `formula`, named `as`',
+      },
+      relays: { ...texts, description: 'Relay URLs it reads from' },
       // Where its result goes in state (`{ "$bindState": "/stats" }`), e.g. to hide a part
-      result: { type: 'object' },
+      result: {
+        type: 'object',
+        description:
+          'Where its result goes in the state (`{ "$bindState": "/stats" }`), e.g. to hide a part',
+      },
     },
     {
+      description: 'Numbers over the posts of a source: counts, means, sums, grouped or by formula',
       required: ['aggregate'],
       bindable: [
         'label',

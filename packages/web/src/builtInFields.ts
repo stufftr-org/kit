@@ -8,47 +8,80 @@ import { schemaObject as input } from '@stufftr/plugins/contractSchemas';
 import { registerField } from '@stufftr/plugins/fields';
 import type { FieldPlugin } from '@stufftr/plugins/types';
 
+const text = { type: 'string' };
+
+/** A field's input with what the field is */
+const described = (schema: Record<string, unknown>, description: string) => ({
+  ...schema,
+  description,
+});
+
 // More keys than these are kept, never published: templates read them (`{style.code}`, #698)
 const option = {
   type: 'object',
   required: ['value'],
   additionalProperties: true,
   properties: {
-    value: { type: 'string' },
-    label: { type: 'string' },
-    description: { type: 'string' },
+    value: { type: 'string', description: 'What is published: language-neutral' },
+    label: { type: 'string', description: 'What the author sees; translations change it' },
+    description: { type: 'string', description: 'Help text of the option' },
     group: { type: 'string' },
   },
 };
 
 /** The built-in inputs' fields (data only: the composer draws them) */
 export const BUILT_IN_FIELDS: readonly FieldPlugin[] = [
-  { id: 'text', type: 'string', input: input({ value: { type: 'string' } }) },
+  { id: 'text', type: 'string', input: described(input({ value: text }), 'One line of text') },
   // Shown as a note's text: links, media, #hashtags and mentions in place (<str-note-text>)
   {
     id: 'textarea',
     type: 'string',
-    input: input({ value: { type: 'string' } }),
+    input: described(
+      input({ value: text }),
+      "Several lines of text, shown as a note's text: links, media, hashtags and mentions in place"
+    ),
     viewTagName: 'str-note-text',
   },
   {
     id: 'number',
     type: 'number',
-    input: input({ value: { type: 'number' }, step: { type: 'number', exclusiveMinimum: 0 } }),
+    input: described(
+      input({
+        value: { type: 'number' },
+        step: {
+          type: 'number',
+          exclusiveMinimum: 0,
+          description: 'The steps the value goes up and down in (`0.5`); limits are in `schema`',
+        },
+      }),
+      'A number'
+    ),
   },
   {
     id: 'select',
     type: ['enum', 'enum[]', 'string', 'string[]'],
-    input: input(
-      {
-        value: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
-        // `{ value, label }`: values stay language-neutral, translations change labels (#24)
-        options: { type: 'array', minItems: 1, items: option },
-      },
-      ['options']
+    input: described(
+      input(
+        {
+          value: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
+          // `{ value, label }`: values stay language-neutral, translations change labels (#24)
+          options: {
+            type: 'array',
+            minItems: 1,
+            items: option,
+            description: 'The options: `{ value, label?, description? }`',
+          },
+        },
+        ['options']
+      ),
+      'One option of a list, or several with an array `type`'
     ),
   },
-  { id: 'checkbox', type: 'boolean', input: input({ value: { type: 'boolean' } }) },
+  {
+    id: 'checkbox',
+    type: 'boolean',
+    input: described(input({ value: { type: 'boolean' } }), 'Yes or no'),
+  },
 ];
 
 for (const field of BUILT_IN_FIELDS) registerField(field);
