@@ -14,7 +14,7 @@ hero:
       link: /components/
     - theme: alt
       text: Manifest creator
-      link: https://stufftr-org.github.io/kit/manifest-creator/
+      link: https://stufftr.org/kit/manifest-creator/
     - theme: alt
       text: GitHub
       link: https://github.com/stufftr-org/kit
@@ -25,14 +25,14 @@ features:
     link: /guide/getting-started
   - title: For a site owner
     details: Make a post type or a page in the manifest creator, no code, and place it on your site.
-    link: https://stufftr-org.github.io/kit/manifest-creator/
+    link: https://stufftr.org/kit/manifest-creator/
   - title: Components with their contracts
     details: Every component a manifest can place has a page with a live example, its props, slots and events, made from the code.
     link: /components/
 ---
 
 ```html
-<script type="module" src="https://stufftr-org.github.io/kit/stufftr.js"></script>
+<script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
 
 <str-post></str-post>
 <str-post-feed kinds="[1]" limit="20"></str-post-feed>

@@ -11,7 +11,7 @@
  *   3. Re-exports core utilities for programmatic use
  *
  * Usage (like nostr-login — no npm, no bundler):
- *   <script type="module" src="https://stufftr-org.github.io/kit/stufftr.js"></script>
+ *   <script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
  *   <str-post mode="compose"></str-post>
  */
 

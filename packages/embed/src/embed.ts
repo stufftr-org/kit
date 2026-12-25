@@ -10,7 +10,7 @@ import { buildWebManifest } from '@stufftr/pwa';
 import { embedComponent } from './components';
 
 /** Where the snippets load stufftr from: always its newest build */
-export const DEFAULT_CDN = 'https://stufftr-org.github.io/kit';
+export const DEFAULT_CDN = 'https://stufftr.org/kit';
 const SIGN_IN_WIDGET = 'https://signer.shardsigner.com/nostr-bridge.js';
 
 export interface EmbedOptions {

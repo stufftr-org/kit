@@ -15,7 +15,7 @@ The example imports `@stufftr/web` from the repository.
 On any page, load the CDN bundle instead, with every component and field of the kit:
 
 ```html
-<script type="module" src="https://stufftr-org.github.io/kit/stufftr.js"></script>
+<script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
 ```
 
 Or the [split build](https://github.com/stufftr-org/kit/blob/main/packages/cdn/README.md#split-build-smaller-pages-esm) for smaller pages, as the [component pages](/components/) do.
@@ -35,5 +35,5 @@ React and Next.js: [`@stufftr/react`](https://github.com/stufftr-org/kit/blob/ma
 ## Next
 
 - [Components](/components/): every component a manifest can place, with a live example and its props
-- Post types and pages as data: [MANIFEST.md](https://github.com/stufftr-org/kit/blob/main/MANIFEST.md), and the [whole format as one JSON Schema](https://stufftr-org.github.io/kit/manifest.schema.json)
+- Post types and pages as data: [MANIFEST.md](https://github.com/stufftr-org/kit/blob/main/MANIFEST.md), and the [whole format as one JSON Schema](https://stufftr.org/kit/manifest.schema.json)
 - Plugins of your own: [PLUGINS.md](https://github.com/stufftr-org/kit/blob/main/PLUGINS.md)

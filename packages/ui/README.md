@@ -55,22 +55,22 @@ Other UI targets (a React entry, React Native, another UI library) can build on 
 
 ### Pinned stylesheets
 
-The Pages site serves the latest `ui.css` and `tokens.css` at its root (`https://stufftr-org.github.io/kit/ui.css`), and each release at `/ui/<version>/` with `SHA256SUMS` (for `sha256sum -c`) and `integrity.json` (the SRI hashes for `<link integrity>`).
+The Pages site serves the latest `ui.css` and `tokens.css` at its root (`https://stufftr.org/kit/ui.css`), and each release at `/ui/<version>/` with `SHA256SUMS` (for `sha256sum -c`) and `integrity.json` (the SRI hashes for `<link integrity>`).
 A release never changes, so a page or another repo can pin it:
 
 ```html
 <link
   rel="stylesheet"
-  href="https://stufftr-org.github.io/kit/ui/0.2.0/ui.css"
+  href="https://stufftr.org/kit/ui/0.2.0/ui.css"
   integrity="sha384-48FPSD76Qc5my6BaoDAoOOWdJQDnwyNehqfMUeO4CdiYCrxU5v7EmaB3ZG75T/X8"
   crossorigin="anonymous"
 />
 ```
 
 ```bash
-curl -fsSLO https://stufftr-org.github.io/kit/ui/0.2.0/ui.css
-curl -fsSLO https://stufftr-org.github.io/kit/ui/0.2.0/tokens.css
-curl -fsSL https://stufftr-org.github.io/kit/ui/0.2.0/SHA256SUMS | sha256sum -c
+curl -fsSLO https://stufftr.org/kit/ui/0.2.0/ui.css
+curl -fsSLO https://stufftr.org/kit/ui/0.2.0/tokens.css
+curl -fsSL https://stufftr.org/kit/ui/0.2.0/SHA256SUMS | sha256sum -c
 ```
 
 Releases: 0.2.0 and later use the `str-` classes, `--str-*` tokens and the `str` cascade layer (ADR-0017); 0.1.0 is the last with the old `np-` names.

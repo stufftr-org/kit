@@ -1,7 +1,7 @@
 # stufftr basic example
 
 The easiest page with the kit, in one file ([index.html](./index.html)): sign-in, a post form and a feed.
-The docs' [Getting started](https://stufftr-org.github.io/kit/docs/guide/getting-started) shows the same file.
+The docs' [Getting started](https://stufftr.org/kit/docs/guide/getting-started) shows the same file.
 
 ```bash
 # From the monorepo root, after `pnpm install` and `pnpm build`
@@ -28,6 +28,6 @@ If the sign-in button doesn't load, check the client ID's origin in the portal a
 
 ## More
 
-- The [components](https://stufftr-org.github.io/kit/docs/components/), each with a live example
+- The [components](https://stufftr.org/kit/docs/components/), each with a live example
 - Chats: [`@stufftr/chat`](../../packages/chat/README.md) and the [chat PWA](../chat-pwa/)
 - Post types (manifests): [MANIFEST.md](../../MANIFEST.md) and the [manifest creator](../../tools/manifest-creator/)

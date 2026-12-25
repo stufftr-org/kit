@@ -10,7 +10,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
 ```html
 <script
   type="module"
-  src="https://stufftr-org.github.io/kit/stufftr.js"
+  src="https://stufftr.org/kit/stufftr.js"
 ></script>
 
 <str-post mode="compose"></str-post>
@@ -19,7 +19,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
 ### Classic `<script>` (IIFE)
 
 ```html
-<script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
+<script src="https://stufftr.org/kit/stufftr.iife.js"></script>
 
 <str-post mode="compose"></str-post>
 ```
@@ -37,8 +37,8 @@ The parts share their code (loaded once), and a field plugin's code loads only w
 
 ```html
 <script type="module">
-  import { registerField } from 'https://stufftr-org.github.io/kit/split/base.js';
-  import 'https://stufftr-org.github.io/kit/split/calendar.js';
+  import { registerField } from 'https://stufftr.org/kit/split/base.js';
+  import 'https://stufftr.org/kit/split/calendar.js';
 </script>
 ```
 
@@ -79,8 +79,8 @@ They're files of their own in `split/chunks/` (`Db.worker.js`, `Shared.worker.js
 ```html
 <str-post-sync></str-post-sync>
 <script type="module">
-  import 'https://stufftr-org.github.io/kit/split/base.js';
-  import { startEvolustrSync } from 'https://stufftr-org.github.io/kit/split/sync.js';
+  import 'https://stufftr.org/kit/split/base.js';
+  import { startEvolustrSync } from 'https://stufftr.org/kit/split/sync.js';
   document.querySelector('str-post-sync').sync = startEvolustrSync();
 </script>
 ```
@@ -95,8 +95,8 @@ An app built with npm (Vite) serves the files from its own site and needs none o
 ### Chat
 
 ```html
-<link rel="stylesheet" href="https://stufftr-org.github.io/kit/ui.css" />
-<script type="module" src="https://stufftr-org.github.io/kit/stufftr-chat.js"></script>
+<link rel="stylesheet" href="https://stufftr.org/kit/ui.css" />
+<script type="module" src="https://stufftr.org/kit/stufftr-chat.js"></script>
 <str-chat-panel style="height: 600px"></str-chat-panel>
 ```
 
@@ -179,7 +179,7 @@ The bundle re-exports utilities for advanced usage:
     getUserRelays,
     validateManifest,
     encodeGeohash,
-  } from "https://stufftr-org.github.io/kit/stufftr.js";
+  } from "https://stufftr.org/kit/stufftr.js";
 
   const relays = await getUserRelays();
   console.log("User relays:", relays);
@@ -190,7 +190,7 @@ The bundle re-exports utilities for advanced usage:
 ### IIFE
 
 ```html
-<script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
+<script src="https://stufftr.org/kit/stufftr.iife.js"></script>
 <script>
   const { getField, signAndPublish, getUserRelays, decodeGeohash } =
     Stufftr;
@@ -390,7 +390,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 **Installable app** (`split/pwa.js`; [@stufftr/pwa](../pwa/README.md))
 
 - `registerServiceWorker(url?)`, `pwaUpdates()`, `onShare(listener)`, `takeSharedPayload()`, `shareIntoPage(payload)`, `SHARE_EVENT`, `sharedText`, `sharedLinks`, `isEmptyShare`, `installState()`, `promptInstall()`, `isStandalone()`, `buildWebManifest`, `shareTargetEntry`, `themeColorMeta`, `DEFAULT_INSTALL_MESSAGES`, `DEFAULT_UPDATE_MESSAGES`, `DEFAULT_OFFLINE_MESSAGES`
-- `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`: `importScripts('https://stufftr-org.github.io/kit/pwa-sw.js')`, then `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see `examples/pwa-share`).
+- `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`: `importScripts('https://stufftr.org/kit/pwa-sw.js')`, then `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see `examples/pwa-share`).
   For a worker of your own make, its parts: `appShellHandler(plan, sites?)`, `shareTargetHandler({ action?, page? })`, `handleFetch(event, handlers)`, `precache(plan)`, `deleteOldCaches(plan, app?)`, `onUpdateMessage(event)`, `putShare(payload)`, `builtPrecachePlan()` (see [@stufftr/pwa](../pwa/README.md))
 
 **Post text**
@@ -498,7 +498,7 @@ ESM example (recommended):
 
 ```html
 <script type="module">
-  import { fetchManifestByATag } from "https://stufftr-org.github.io/kit/stufftr.js";
+  import { fetchManifestByATag } from "https://stufftr.org/kit/stufftr.js";
 
   // Optional: preload the manifest into the in-memory cache so the feed
   // can resolve it synchronously from `manifest-ref` when created.
@@ -510,7 +510,7 @@ ESM example (recommended):
 IIFE/global example:
 
 ```html
-<script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
+<script src="https://stufftr.org/kit/stufftr.iife.js"></script>
 <script>
   const { fetchManifestByATag } = window.Stufftr;
   // Optional: preload into the cache first so the feed reads it from cache.
@@ -532,7 +532,7 @@ Avoid loading both the ESM and IIFE bundles simultaneously.
     <title>stufftr CDN Demo</title>
     <script
       type="module"
-      src="https://stufftr-org.github.io/kit/stufftr.js"
+      src="https://stufftr.org/kit/stufftr.js"
     ></script>
     <style>
       body {
