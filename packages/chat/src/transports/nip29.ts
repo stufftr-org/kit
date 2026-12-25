@@ -5,6 +5,7 @@
 
 import { fail, ok } from '@stufftr/core/helpers/result';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
+import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { publicFiles } from '../files';
 import { REACTION_KIND } from '../messages';
@@ -20,14 +21,15 @@ const METADATA = 39000;
 const ADMINS = 39001;
 const MEMBERS = 39002;
 
-/** A group's address: `relay'group` */
+/** A group's address: `relay'group`; its relay a public `wss://` one, as a link may name it (#758) */
 export function parseGroup(target: string): { relay: string; group: string } | undefined {
   const at = target.lastIndexOf("'");
   if (at <= 0) return undefined;
   const host = target.slice(0, at);
   const group = target.slice(at + 1);
   if (!/^[a-z0-9_-]+$/i.test(group)) return undefined;
-  return { relay: /^wss?:\/\//.test(host) ? host : `wss://${host}`, group };
+  const [relay] = publicRelayUrls([host.includes('://') ? host : `wss://${host}`]);
+  return relay ? { relay, group } : undefined;
 }
 
 const people = (event: SignedEvent | undefined): string[] =>

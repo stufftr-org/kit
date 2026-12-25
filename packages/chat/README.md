@@ -8,7 +8,7 @@ The main entry has no UI and no browser code; `/web` has the elements, `/react` 
 | `marmot` | Marmot (MLS groups), **experimental**; from [`@stufftr/chat-marmot`](../chat-marmot/README.md) | High: end-to-end encrypted, and old messages stay safe if a key leaks |
 | `nip17` | NIP-17 private messages | Basic: end-to-end encrypted |
 | `nip28` | NIP-28 public channels | Public: anyone can read |
-| `nip29` | NIP-29 relay groups | Public: the relay decides who reads |
+| `nip29` | NIP-29 relay groups, on a public `wss://` relay | Public: the relay decides who reads |
 
 ```ts
 import { createChat, nip17Transport, openConversation, textMessage } from '@stufftr/chat';

@@ -135,7 +135,10 @@ export async function checkRelayHealth(
 /** The user's write relays: from their cached relay list (NIP-65), else `getPublishRelays` */
 export async function ownWriteRelays(store: CacheStore, pubkey: string): Promise<string[]> {
   const lists = await store.backend.candidates({ kinds: [10002], authors: [pubkey] });
-  const fromList = writeRelaysOf(lists.map((r) => r.event)).get(pubkey);
+  const fromList = writeRelaysOf(
+    lists.map((r) => r.event),
+    { own: true }
+  ).get(pubkey);
   if (fromList?.length) return fromList;
   return getPublishRelays(pubkey).catch(() => []);
 }

@@ -97,7 +97,8 @@ export function createInbox(context: InboxContext): AccountInbox {
   const queue = wrapQueue(context, readers);
   const found = new Map<string, Promise<string[]>>();
   const published = (person: string): Promise<string[]> => {
-    const relays = found.get(person) ?? inboxRelays(person, base).catch(() => []);
+    const relays =
+      found.get(person) ?? inboxRelays(person, base, { own: person === pubkey }).catch(() => []);
     found.set(person, relays);
     return relays;
   };

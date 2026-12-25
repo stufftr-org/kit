@@ -48,6 +48,7 @@ type ParsedUrl = {
   hostname: string;
   port: string;
   pathname: string;
+  search: string;
 };
 const parseUrl = (url: string): ParsedUrl | undefined => {
   const Url = (globalThis as { URL?: new (url: string) => ParsedUrl }).URL;
@@ -63,15 +64,18 @@ const parseUrl = (url: string): ParsedUrl | undefined => {
  * `wss://127.1`, `wss://0x7f.1` and `wss://[0::1]` read as the loopback they are), the port only if
  * not 443, the path without a trailing slash, no query or fragment. Undefined for another scheme,
  * credentials, or a URL that doesn't parse. Answers and lists of relays are kept by it, so
- * `wss://relay.example/` and `WSS://RELAY.EXAMPLE:443` are one relay
+ * `wss://relay.example/` and `WSS://RELAY.EXAMPLE:443` are one relay. With `own`, for relays the user
+ * or the app chose: `ws://` too, and the query is kept (some relays take settings in it)
  */
-export function canonicalRelayUrl(url: string): string | undefined {
+export function canonicalRelayUrl(url: string, { own = false } = {}): string | undefined {
   const parsed = parseUrl(url);
-  if (parsed?.protocol !== 'wss:' || parsed.username || parsed.password) return undefined;
+  if (!parsed || parsed.username || parsed.password) return undefined;
+  if (parsed.protocol !== 'wss:' && !(own && parsed.protocol === 'ws:')) return undefined;
   const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
   if (!host) return undefined;
   const path = parsed.pathname.replace(/\/+$/, '');
-  return `wss://${host}${parsed.port ? `:${parsed.port}` : ''}${path}`;
+  const query = own ? parsed.search : '';
+  return `${parsed.protocol}//${host}${parsed.port ? `:${parsed.port}` : ''}${path}${query}`;
 }
 
 const hostOf = (canonical: string): string =>
@@ -112,5 +116,14 @@ export const publicRelayUrls = (urls: readonly unknown[]): string[] => [
       const canonical = typeof url === 'string' ? canonicalRelayUrl(url) : undefined;
       return canonical && isPublicRelayUrl(canonical) ? [canonical] : [];
     })
+  ),
+];
+
+/** The relays of the user's own list, on their device or network too, each once (`own` above) */
+export const ownRelayUrls = (urls: readonly unknown[]): string[] => [
+  ...new Set(
+    urls.flatMap((url) =>
+      typeof url === 'string' ? (canonicalRelayUrl(url, { own: true }) ?? []) : []
+    )
   ),
 ];
