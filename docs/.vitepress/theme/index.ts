@@ -1,5 +1,5 @@
 import type { Theme } from 'vitepress';
-import DefaultTheme from 'vitepress/theme';
+import DefaultTheme from 'vitepress/theme-without-fonts';
 import '@stufftr/ui/tokens.css';
 import './style.css';
 import ExampleStyling from './ExampleStyling.vue';

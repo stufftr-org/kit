@@ -3,6 +3,7 @@ import { buildEvoluWorkers, checkEvoluChunk, evoluWorkersPlugin } from './evoluW
 import { IGNITE_DIR, igniteExternalPlugin, ignitePieces, ignitePlugin } from './igniteChunks.mjs';
 import { buildManifestSchema } from './manifestSchema.mjs';
 import { mapTilesExternalPlugin, sharedLeafletPlugin, VECTOR_TILES } from './mapTiles.mjs';
+import { packSplit } from './packSplit.mjs';
 
 const isWatch = process.argv.includes('--watch');
 
@@ -115,13 +116,14 @@ if (isWatch) {
   });
   await checkEvoluChunk(split.metafile, 'dist/split/chunks');
 
-  // The chat alone: ESM (Marmot and posts' forms load on demand) and IIFE (all in one file)
+  // The chat alone: ESM (Marmot and posts' forms load on demand; all in one file on nsites,
+  // as relays refuse a site with too many, #845) and IIFE (all in one file)
   const chat = { ...shared, banner: { js: DEFINE_ONCE }, minify: true };
   await build({
     ...chat,
     entryPoints: { 'stufftr-chat': 'src/chat.ts' },
     format: 'esm',
-    splitting: true,
+    splitting: !process.env.NSITE_PACKED,
     outdir: 'dist',
     chunkNames: 'chat-chunks/[name]-[hash]',
   });
@@ -144,6 +146,7 @@ if (isWatch) {
     minify: true,
   });
   await buildEvoluWorkers('dist/split/chunks', shared);
+  if (process.env.NSITE_PACKED) await packSplit('dist/split');
   await buildManifestSchema(shared);
 
   console.log(

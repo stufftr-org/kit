@@ -381,8 +381,8 @@ pnpm typecheck
 - **CI** (`.github/workflows/ci.yml`): every pull request and every push to `main` runs `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm build`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e`.
   Run the same before pushing.
 - **GitHub Pages** (`.github/workflows/cdn.yml`): every push to `main` deploys `pnpm build:pages` (`scripts/build-pages-preview.mjs`: the CDN bundle, the docs at `/docs/`, every example and the manifest creator) to stufftr-org.github.io/kit/, with `PAGES_BASE_PATH=/kit` for the Next.js apps.
-  PR previews (`pr-preview.yml`) deploy the same build at an nsite's root, so a new example added to the script shows up in both.
-- **nsite** (`.github/workflows/nsite.yml`): every push to `main` also publishes that build as an named nsite (`kit`, under the `NSITE_SEC` key) and gigs as its own (`gigs`).
+  PR previews (`pr-preview.yml`) deploy the same build at an nsite's root, built into fewer, larger files (`NSITE_PACKED`), so a new example added to the script shows up in both; they leave the docs out (`DOCS_URL`: the index links the published ones), as the site's event would be too large for relays with them (#853).
+- **nsite** (`.github/workflows/nsite.yml`): every push to `main` also publishes that build, packed as in the previews, as a named nsite (`kit`, under the `NSITE_SEC` key), gigs as its own (`gigs`), not packed, and the docs as their own (`docs`): their live examples load the bundle from `kit`, whose index links them, as `kit`'s event can't also list their files (relays take up to 100 KB). `scripts/nsiteUrl.mjs` gives a site's URL before it's deployed.
   It and the previews deploy through the reusable `nsite-deploy.yml`, which other repositories can call (packages/cdn/README.md, "Deploying an nsite from another repository").
 - **Dependabot** (`.github/dependabot.yml`): weekly PRs for npm updates of the root and every workspace (minor and patch updates grouped into one PR, a PR per major update), monthly for the workflows' actions; labelled `dependencies`.
   CI checks each.

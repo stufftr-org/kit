@@ -169,7 +169,7 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
 
 ## Keep docs in sync
 
-- When a change adds or changes public API (exports, component properties/events, plugin hooks), update the package README in the same commit; for the CDN bundle also packages/cdn/README.md's export list.
+- When a change adds or changes public API (exports, component properties/events, plugin hooks), update the package README in the same commit; for the CDN bundle also packages/cdn/README.md's export list (a test of `@stufftr/cdn` fails for an export it doesn't name).
   Keep what the README already explains: correct or extend it, and shorten it only when the text moves to another doc that it links.
   Run an example you add or change.
   Plugin hooks are documented in PLUGINS.md.
