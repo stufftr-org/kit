@@ -6,7 +6,7 @@
 // component's element and parts (exampleStyling).
 
 import { onMounted, onUnmounted, ref } from 'vue';
-import { loadBundle, type Theme } from './bundle';
+import { type Base, loadBundle } from './bundle';
 import { componentId, exampleStyling, findDeep, reachableParts, THEMES } from './exampleStyling';
 
 const props = defineProps<{ type: string; manifest: Record<string, unknown>; postType: boolean }>();

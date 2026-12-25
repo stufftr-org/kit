@@ -78,6 +78,7 @@
   .app-menu-example {
     grid-template-columns: 1fr;
   }
+}
 
 /* The example's theme menu, at the end of its bar */
 .live-example-theme {
