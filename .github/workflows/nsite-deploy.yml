@@ -20,8 +20,8 @@ name: nsite deploy (reusable)
 # - A file that reached no Blossom server (servers time out, or refuse a file type) is uploaded
 #   again, three times; then it's listed as a warning, or fails the job with `fail-on-missing`:
 #   the gateway can't serve it (502).
-# - The servers are backups of each other: a file that only some of them lack is uploaded again once,
-#   then it's a notice, as the gateway gets it from another. A server that doesn't answer is left
+# - The servers are backups of each other: files that only some of them lack are a notice, as
+#   the gateway gets them from another, and uploaded again once if they are many. A server that doesn't answer is left
 #   out of the deploy: nsyte would retry every file.
 # - The site's event lists every file, and relays refuse a large one (#845): relay.nsite.lol takes
 #   100,000 bytes, about 800 files. When no relay takes it, it's published again, three times; the
@@ -194,7 +194,8 @@ jobs:
                 | awk -v n="$count" '$1 == n && NF > 1 { sub(/^ *[0-9]+ /, ""); print }')
               if [ -n "$missing" ]; then
                 why="$(wc -l <<< "$missing") of $files files are on no Blossom server"
-              elif [ -n "$lacking" ] && [ ${#sync[@]} = 0 ]; then
+              # More than 1 in 50, e.g. a server that is new: a few that it refuses stay refused
+              elif [ ${#sync[@]} = 0 ] && [ $(($(grep -c . <<< "$lacking") * 50)) -gt "$files" ]; then
                 why="$(wc -l <<< "$lacking") uploads are missing on some of the servers"
               else
                 break
