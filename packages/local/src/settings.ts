@@ -9,12 +9,7 @@ import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 
 /** A setting's value: anything JSON can hold */
 export type SettingValue =
-  | string
-  | number
-  | boolean
-  | null
-  | SettingValue[]
-  | { [key: string]: SettingValue };
+  string | number | boolean | null | SettingValue[] | { [key: string]: SettingValue };
 
 export interface SettingsStore {
   get: (name: string) => Promise<SettingValue | undefined>;

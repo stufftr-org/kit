@@ -78,15 +78,7 @@ export interface PublishFormat {
  * `check`.
  */
 export type BaseFieldType =
-  | 'string'
-  | 'number'
-  | 'boolean'
-  | 'enum'
-  | 'geo'
-  | 'ref'
-  | 'date'
-  | 'profile'
-  | 'object';
+  'string' | 'number' | 'boolean' | 'enum' | 'geo' | 'ref' | 'date' | 'profile' | 'object';
 
 /**
  * A field's type: one value (`string`), or a list of them (`string[]`, #651), whose length the

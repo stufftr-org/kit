@@ -160,7 +160,7 @@
   "devDependencies": {
     "@stufftr/list": "workspace:*",
     "@stufftr/test-fixtures": "workspace:*",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "publishConfig": {
     "access": "public"

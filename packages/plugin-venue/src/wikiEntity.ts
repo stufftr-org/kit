@@ -170,9 +170,7 @@ export function venueEntityTags(venue: VenueData, osm: OsmElement | null): Tag[]
 
 /** What publishing a review should do with the venue's entity */
 export type EntitySyncAction =
-  | { kind: 'create' }
-  | { kind: 'update'; base: WikiEvent }
-  | { kind: 'none'; base: WikiEvent };
+  { kind: 'create' } | { kind: 'update'; base: WikiEvent } | { kind: 'none'; base: WikiEvent };
 
 /**
  * Create the entity if missing; update it when OSM changed since the version

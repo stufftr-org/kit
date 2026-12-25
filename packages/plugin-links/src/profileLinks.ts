@@ -10,12 +10,7 @@
 
 /** A profile link's platform */
 export type ProfilePlatform =
-  | 'bandcamp'
-  | 'spotify'
-  | 'soundcloud'
-  | 'instagram'
-  | 'facebook'
-  | 'youtube';
+  'bandcamp' | 'spotify' | 'soundcloud' | 'instagram' | 'facebook' | 'youtube';
 
 /** A profile link in its canonical form */
 export interface ProfileLink {
