@@ -37,4 +37,5 @@ export { manifestMenuSearch } from '@stufftr/render/manifestSearch';
 // Keeping a page's state between visits (`persist`, #713)
 export { keepState, mergePersist, persistKey } from '@stufftr/render/persist';
 export { type AppNavMessages, type NavPage, type NavTarget, navKey } from '@stufftr/web/app-nav';
+export { DEFAULT_MANIFEST_MESSAGES, type ManifestMessages } from '@stufftr/web/manifest-messages';
 export { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from '@stufftr/web/render';

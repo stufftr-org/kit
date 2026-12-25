@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
 import { readEncryptedFileUrl } from '@stufftr/core/nostr/encryptedFile';
-import { deferredUploadsIn, memoryStore } from '@stufftr/local';
+import { deferredUploadsIn, memoryStore, type OutboxItem } from '@stufftr/local';
+import { browserOutbox, outboxConditions } from '@stufftr/local/browser';
 import { addSpace } from '@stufftr/local/private';
 import { prepareUploadLater } from '@stufftr/plugin-media/browser';
 import '@stufftr/plugin-media/web';
@@ -15,6 +16,24 @@ vi.mock('@stufftr/signer', async (original) => ({
   ...(await original<typeof import('@stufftr/signer')>()),
   fetchBlossomServers: async () => ['https://mine.example'],
 }));
+
+// The browser outbox in memory, with the jobs the packages register
+vi.mock('@stufftr/local/browser', async (original) => {
+  const real = await original<typeof import('@stufftr/local/browser')>();
+  const { createOutbox, memoryStorage } = await import('@stufftr/local');
+  const { spaceSender } = await import('@stufftr/local/private');
+  const jobs: Parameters<typeof real.registerOutboxJobs>[0] = { space: spaceSender };
+  const box = createOutbox(memoryStorage(), () => jobs);
+  return {
+    ...real,
+    browserOutbox: () => box,
+    ensureOutboxRunner: () => {},
+    registerOutboxJobs: (more: typeof jobs) => {
+      Object.assign(jobs, more);
+      return real.registerOutboxJobs(more);
+    },
+  };
+});
 
 /** The file server: what it holds, by hash */
 const server = new Map<string, Blob>();
@@ -91,7 +110,14 @@ afterEach(() => {
 async function waiting(content: string, atPublish = true) {
   const file = new File([content], 'pub.jpg', { type: 'image/jpeg' });
   const { url } = await prepareUploadLater(file, {}, { atPublish });
-  const request = { post: { id: 'p', version: '1', fields: [] }, values: { text: `Hi ${url}` } };
+  const post = {
+    id: 'p',
+    version: '1',
+    fields: [
+      { id: 'text', type: 'string', uiPlugin: 'textarea', mapTo: [{ kind: 1, target: 'content' }] },
+    ],
+  };
+  const request = { post, values: { text: `Hi ${url}` }, relays: ['wss://r.example'] };
   return { url, request: request as unknown as PublishRequest };
 }
 
@@ -118,12 +144,47 @@ describe("a private space's photos (#790)", () => {
     expect(deferredUploadsIn(request.values)).toEqual([]);
   });
 
-  it('that wait for Wi-Fi are uploaded now, encrypted too', async () => {
+  it('wait for Wi-Fi with their post: nothing leaves before, then only into the space', async () => {
     const { url, request } = await waiting('on wifi', false);
     expect(url).toMatch(/^https:\/\/mine\.example\//);
-    await postPublisher({ space: 'g1' }, fallback)(request);
-    expect(published[0]?.content).toMatch(/^Hi https:\/\/mine\.example\/.+#aes-gcm\./);
+    const { queued } = (await postPublisher({ space: 'g1' }, fallback)(request)) as {
+      queued?: OutboxItem;
+    };
+    if (!queued) throw new Error('not queued');
+    expect(queued.draft?.space).toBe('g1');
+    const box = browserOutbox();
+    const run = () => box.run(queued.id, { ...outboxConditions(), force: true });
+
+    // Its space isn't open, or test mode is on: it waits, whatever is asked
+    stop();
+    expect((await run())?.state).toBe('waiting');
+    stop = addSpace({ id: 'g1', name: 'Prague punks', store });
+    setDryRun(true);
+    expect((await run())?.state).toBe('waiting');
+    setDryRun(false);
+    expect((await box.run(queued.id, outboxConditions()))?.state).toBe('waiting');
+    expect(puts).toHaveLength(0);
+
+    const sockets = vi.fn();
+    vi.stubGlobal('WebSocket', sockets);
+    const sent = await run();
+    expect(sent?.error).toBeUndefined();
+    expect(sent?.state).toBe('published');
+    expect(await box.list()).toEqual([]);
+    const [event] = sent?.events ?? [];
+    expect(event?.event.content).toMatch(/^Hi https:\/\/mine\.example\/.+#aes-gcm\./);
+    expect(event?.event.tags).toContainEqual(['-']);
+    const kept = await store.query([{ kinds: [1] }]);
+    expect(kept.success && kept.data.map((e) => e.content)).toContain(event?.event.content);
     expect(await puts[0]?.body.text()).not.toContain('on wifi');
+    expect(sockets).not.toHaveBeenCalled();
+  });
+
+  it('don’t wait where the app publishes the post itself: an edit sent as a comment', async () => {
+    const { request } = await waiting('own publisher', false);
+    await postPublisher({ space: 'g1', publisher: fallback }, fallback)(request);
+    expect(published[0]?.content).toMatch(/#aes-gcm\./);
+    expect(await puts[0]?.body.text()).not.toContain('own publisher');
   });
 
   it('aren’t uploaded again when publishing is tried again', async () => {

@@ -38,11 +38,13 @@ export {
   destinationOf,
   makePublic,
   onSpacesChange,
+  openSpaceIds,
   publishBeside,
   publishToSpace,
   type Space,
   spaceById,
   spaceOf,
+  spaceSender,
   spaces,
 } from './private/spaces';
 export { unwrapEvent, WRAPPER_KIND, type WrapOptions, wrapEvent } from './private/wrap';
