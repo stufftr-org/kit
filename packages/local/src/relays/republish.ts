@@ -8,6 +8,7 @@
  * issues #146, #157), without the signer's own kinds (vaults, counter, link pointers).
  */
 
+import { relayListsOf } from '@stufftr/core/nostr/relayList';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { isNewerVersion, versionKey } from '../memoryStore';
@@ -43,20 +44,17 @@ export function newestPerAddress(events: readonly SignedEvent[]): SignedEvent[] 
   return [...best.values()];
 }
 
-/** The relays each author writes to, from their NIP-65 lists (kind 10002): wss only, at most 10 */
-export function writeRelaysOf(events: readonly SignedEvent[]): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  for (const event of newestPerAddress(events.filter((e) => e.kind === 10002))) {
-    const urls = event.tags
-      .filter(
-        (t) => t[0] === 'r' && typeof t[1] === 'string' && (t[2] === undefined || t[2] === 'write')
-      )
-      .map((t) => (t[1] as string).trim())
-      .filter((u) => /^wss:\/\/[^\s]+$/.test(u) && u.length <= 200);
-    out.set(event.pubkey, [...new Set(urls)].slice(0, 10));
-  }
-  return out;
-}
+/** Relays per author at most, so a long list doesn't mean a connection to each */
+const MAX_WRITE_RELAYS = 10;
+
+/**
+ * The relays each author writes to, from their NIP-65 lists (kind 10002; `relayListsOf` of core):
+ * public `wss://` ones, with `own` (the user's list) also ones on their network; at most 10
+ */
+export const writeRelaysOf = (
+  events: readonly SignedEvent[],
+  { own }: { own?: boolean } = {}
+): Map<string, string[]> => relayListsOf(events, { mode: 'write', own, limit: MAX_WRITE_RELAYS });
 
 /** The address an event replaces: kind and author, plus `d` for addressable kinds; else its id */
 export function addressFilter(event: SignedEvent): FetchFilter {

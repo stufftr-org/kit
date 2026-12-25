@@ -171,4 +171,12 @@ it("reads a group's address", () => {
     group: 'pizza',
   });
   expect(parseGroup('pizza')).toBeUndefined();
+  // A link in a message can't name a relay on the reader's network (#758)
+  for (const host of [
+    'ws://groups.example.com',
+    '192.168.1.1',
+    'localhost:7777',
+    'wss://u:p@x.example',
+  ])
+    expect(parseGroup(`${host}'pizza`)).toBeUndefined();
 });

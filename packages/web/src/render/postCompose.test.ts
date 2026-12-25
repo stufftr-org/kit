@@ -109,6 +109,46 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     unregister();
   });
 
+  it('keeps the kind of an edited event when no format is given (#751)', async () => {
+    const mapTo = [1, 30078].map((kind) => ({ kind, target: 'content' }));
+    const props = {
+      publishFormats: [
+        { id: 'note', label: 'Note', kinds: [1], default: true },
+        { id: 'both', label: 'Both', kinds: [1, 30078] },
+        { id: 'data', label: 'App data', kinds: [30078] },
+      ],
+    };
+    const elements = {
+      post: { type: 'StrPost', props, children: ['text'] },
+      text: { type: 'StrTextarea', props: { type: 'string', mapTo }, children: [] },
+    };
+    const unregister = registerManifestAt('kept-notes', {
+      $schema: 'stufftr:manifest@0.1.0',
+      id: 'kept-notes',
+      version: '1.0.0',
+      body: [{ format: 'json-render@0.24', spec: { root: 'post', elements } }],
+    });
+    requests.length = 0;
+    // As such a post is published: its d tag starts like a manifest's
+    const event: SignedEvent = {
+      ...review,
+      content: JSON.stringify({ text: 'Hello' }),
+      tags: [
+        ['d', 'stufftr:kept-notes:0b5e'],
+        ['l', 'kept-notes', 'stufftr'],
+      ],
+    };
+    const { el, inner } = await drawn({ mode: 'edit', event });
+    await publish(inner);
+    expect(requests[0]).toMatchObject({
+      dTag: 'stufftr:kept-notes:0b5e',
+      format: 'data',
+      values: { text: 'Hello' },
+    });
+    el.remove();
+    unregister();
+  });
+
   it('publishes an addressable post under its d-tag', async () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     requests.length = 0;

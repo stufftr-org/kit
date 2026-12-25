@@ -20,6 +20,7 @@ import type { SignedEvent } from '@stufftr/signer';
 import { publishOrQueue } from '../composerOutbox';
 import { composerSpace } from '../composerSpace';
 import type { Publisher, PublishSettings } from './postEvents';
+import { postFormat } from './postFormat';
 import { manifestAddressOf } from './postManifest';
 import { postsAround } from './postsAround';
 
@@ -73,7 +74,6 @@ export interface PostPublishing {
 const PUBLISHING_KEYS = [
   'mode',
   'event',
-  'format',
   'replyTo',
   'space',
   'sendAt',
@@ -98,6 +98,8 @@ export function postPublishing(element: Element | undefined): PostPublishing | u
         (found as Record<string, unknown>)[key] = post[key];
     }
   }
+  const format = postFormat(element);
+  if (format !== undefined) found.format = format;
   // A post type placed inline in a published dashboard: `<address>#<element id>` (#701, Q36)
   const src = postsAround<Element & { src?: string }>(element, 'str-dashboard')[0]?.src;
   const part = postsAround<Element & PostPublishing>(element)[0]?.specId;

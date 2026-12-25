@@ -1,3 +1,4 @@
+import { checkNow } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import {
@@ -6,8 +7,11 @@ import {
   isRetryableUpload,
   mediaActions,
   mediaFromText,
+  mediaPlugin,
+  mediaShownAs,
   scaledSize,
 } from './core';
+import { eventMedia } from './eventMedia';
 
 describe('extractMediaUrls', () => {
   it('extracts only image and video URLs', () => {
@@ -96,5 +100,44 @@ describe('acceptsType', () => {
     expect(acceptsType('text/plain')).toBe(false);
     expect(acceptsType('video/mp4', ['image/*'])).toBe(false);
     expect(acceptsType('image/PNG', ['image/png'])).toBe(true);
+  });
+});
+
+describe('values that are not files (#759)', () => {
+  const field = { id: 'media', type: 'string[]', uiPlugin: 'media', mapTo: [] } as PostField;
+  const photo = 'https://files.example/a.jpg';
+  const inline = 'data:image/png;base64,AAAA';
+  const bad = [
+    'javascript:alert(1)',
+    'javascript:alert(1)//a.jpg',
+    'JavaScript:alert(1)//nostr.build',
+    ' javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'data:text/html,a.mp4',
+    'vbscript:x',
+    'file:///etc/passwd',
+  ];
+
+  it("aren't shown, as a link, a photo or a video", () => {
+    expect(bad.map(mediaShownAs)).toEqual(bad.map(() => undefined));
+    expect(
+      [photo, inline, 'https://x.example/a.mp4', 'https://x.example/a'].map(mediaShownAs)
+    ).toEqual(['image', 'image', 'video', 'link']);
+  });
+
+  it("aren't read from a post's tags", () => {
+    for (const url of bad) expect(mediaPlugin.deserializeValue?.(url, field)).toEqual([]);
+    const list = JSON.stringify([bad[0], photo, inline, 5]);
+    expect(mediaPlugin.deserializeValue?.(list, field)).toEqual([photo, inline]);
+    const tags = [...bad, photo].map((url) => ['imeta', `url ${url}`, 'm image/jpeg']);
+    const imeta = { ...field, mapTo: [{ kind: 20, target: 'tag', tagName: 'imeta' }] } as PostField;
+    expect(mediaPlugin.resolveFromTags?.(tags, imeta)).toEqual([photo]);
+    const event = { id: 'a', pubkey: 'b', kind: 20, created_at: 1, content: '', tags };
+    expect(eventMedia(event).map((item) => item.url)).toEqual([photo]);
+  });
+
+  it("can't be published", () => {
+    for (const url of bad) expect(checkNow(mediaPlugin, [url], field)?.errors).toHaveLength(1);
+    expect(checkNow(mediaPlugin, [photo, inline, 'pending:1'], field)?.errors ?? []).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@
  * @stufftr/plugin-media - <str-media-view>
  *
  * Read-only media gallery. Renders images inline, videos with controls,
- * and falls back to a link for unrecognized URLs. One photo shows large (e.g. an event's
+ * and falls back to a link for other web URLs; values that aren't a file's address aren't shown. One photo shows large (e.g. an event's
  * image); a photo opens in <str-lightbox>, with the field's other photos and videos.
  *
  * Accepts .value (string | string[]), .field (PostField) and .author (the post's pubkey). An
@@ -14,7 +14,7 @@ import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
-import { isImageUrl, isVideoUrl, type MediaPluginConfig, toArray } from '../core';
+import { type MediaPluginConfig, mediaShownAs, toArray } from '../core';
 import { mediaFileOf } from '../mediaFiles';
 import '@stufftr/ui/web/lightbox';
 import type { LightboxSlide, StrLightbox } from '@stufftr/ui/web/lightbox';
@@ -44,15 +44,16 @@ export class StrMediaView extends StrElement {
   /** The photos and videos, for the lightbox */
   get _slides(): LightboxSlide[] {
     return toArray(this.value).flatMap((url): LightboxSlide[] => {
-      if (isVideoUrl(url)) return [{ url, media: 'video' }];
-      if (!isImageUrl(url)) return [];
+      const shownAs = mediaShownAs(url);
+      if (shownAs === 'video') return [{ url, media: 'video' }];
+      if (shownAs !== 'image') return [];
       return [{ url: this._shown.get(url) ?? url, media: 'image', alt: mediaFileOf(url).alt }];
     });
   }
 
   _openSlide(url: string): void {
     const index = toArray(this.value)
-      .filter((u) => isVideoUrl(u) || isImageUrl(u))
+      .filter((u) => ['video', 'image'].includes(mediaShownAs(u) ?? ''))
       .indexOf(url);
     void this._lightbox?.open(Math.max(index, 0));
   }
@@ -67,7 +68,8 @@ export class StrMediaView extends StrElement {
   }
 
   render() {
-    const urls = toArray(this.value);
+    // Anyone's post: only files' addresses are drawn, never a `javascript:` link (#759)
+    const urls = toArray(this.value).filter(mediaShownAs);
 
     if (urls.length === 0) {
       return html`<span class="empty">No media</span>`;
@@ -80,7 +82,8 @@ export class StrMediaView extends StrElement {
   }
 
   private renderItem(url: string) {
-    if (isVideoUrl(url)) {
+    const shownAs = mediaShownAs(url);
+    if (shownAs === 'video') {
       return html`
         <div class="media-view">
           <video part="media" src=${url} controls preload="metadata"></video>
@@ -88,7 +91,7 @@ export class StrMediaView extends StrElement {
       `;
     }
 
-    if (isImageUrl(url)) {
+    if (shownAs === 'image') {
       return html`
         <div class="media-view">
           <button type="button" class="open" part="button" @click=${() => this._openSlide(url)}>
@@ -104,7 +107,7 @@ export class StrMediaView extends StrElement {
     }
 
     return html`
-      <a class="media-link" href=${url} target="_blank" rel="noopener">
+      <a class="media-link" href=${url} target="_blank" rel="noopener noreferrer">
         <span class="media-icon">🔗</span>
         ${url}
       </a>

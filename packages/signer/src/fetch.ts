@@ -40,7 +40,7 @@ export const relaysSeenOn = (id: string): string[] => seenOn.get(id) ?? [];
 
 /**
  * Fetch events from a single relay, over its shared connection (`relayConnections`). Events that don't
- * match any of the filters are dropped (see matchesFilter); those that do are kept in the
+ * match any of the filters are dropped (see matchesFilter), like forged ones; those that do are kept in the
  * session cache (`eventCache`). In dry-run mode, logged events matching the filters are returned
  * too.
  */
@@ -98,7 +98,7 @@ export function fetchEventsFromRelay(
     }
 
     unsubscribe = subscribe(relayUrl, filters, {
-      onEvent: (ev) => acceptEvent(ev as SignedEvent, true),
+      onEvent: (ev) => acceptEvent(ev, true),
       onEose: () => finish(),
       // The relay refused or ended the subscription (e.g. an unsupported filter)
       onClosed: () => finish(),

@@ -18,6 +18,7 @@ import { checked, checkNow } from '@stufftr/plugins/checks';
 import { venueInput } from './input';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
 import { isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { entityFromAddress } from '@stufftr/manifest/refValues';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 import { googleCidIdentifier } from './googleLink';
 import { venueJsonSchema } from './venueJson';
@@ -328,10 +329,16 @@ export const venuePlugin: FieldPlugin = {
    * Reads "g", "i" (osm/gplace), and "location" tags.
    */
   resolveFromTags: (tags: string[][], field: PostField): unknown => {
-    const venue = venueFromTags(tags, field);
+    const venue = isLinkOnly(field) ? linkedPage(tags, field) : venueFromTags(tags, field);
     if (!venue) return null;
     return isListField(field) ? [venue] : venue;
   },
+};
+
+/** A link-only field's venue: its wiki page, the only tag it writes (#752) */
+const linkedPage = (tags: string[][], field: PostField) => {
+  const page = venuePageOf(tags, field);
+  return page ? entityFromAddress(`30818:${page.pubkey}:${page.dTag}`) : null;
 };
 
 /** One venue's tags besides its `g` (the coordinator writes that one) */

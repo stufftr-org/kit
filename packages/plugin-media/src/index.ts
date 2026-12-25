@@ -12,6 +12,8 @@ export {
   maxFiles,
   toArray,
   isImageUrl,
+  isMediaUrl,
+  mediaShownAs,
   isVideoUrl,
   extractMediaUrls,
   type MediaQuality,

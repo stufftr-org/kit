@@ -11,10 +11,12 @@ import type { RelayAuthContext, RelayAuthOptions } from 'applesauce-relay/types'
 import type { SignedEvent } from './index';
 import { type RelayLogin, signRelayLogin } from './relayLogin';
 import { RelaySocket } from './socket';
+import { verifiedRelayEvent } from './verifyRelayEvent';
 
 /** What a subscription hears from its relay */
 export interface SubscriptionHandlers {
-  onEvent: (event: unknown) => void;
+  /** An event whose id and signature are right; others are dropped (#757) */
+  onEvent: (event: SignedEvent) => void;
   /** The stored events were sent (NIP-01 EOSE) */
   onEose: () => void;
   /** The relay ended the subscription (NIP-01 CLOSED), with its reason */
@@ -111,7 +113,11 @@ export function subscribe(
       resubscribe: false,
     })
     .subscribe({
-      next: (message) => (message === 'EOSE' ? handlers.onEose() : handlers.onEvent(message)),
+      next: (message) => {
+        if (message === 'EOSE') return handlers.onEose();
+        const event = verifiedRelayEvent(message);
+        if (event) handlers.onEvent(event);
+      },
       error: (error: unknown) => {
         const reason = relayReason(error);
         dropFailed(relay, error);

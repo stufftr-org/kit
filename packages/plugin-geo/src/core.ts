@@ -61,6 +61,14 @@ export const geoPlugin: FieldPlugin = {
     return typeof value === 'string' ? value : '';
   },
 
+  /** The place's own `g`: the shorter ones are its areas, for searching (#752) */
+  resolveFromTags: (tags: string[][]): unknown => {
+    const hashes = tags.flatMap(([name, value]) => (name === 'g' && value ? [value] : []));
+    return hashes.length > 0
+      ? hashes.reduce((longest, next) => (next.length > longest.length ? next : longest))
+      : undefined;
+  },
+
   /** Geohash string comes back as-is */
   deserializeValue: (raw: string): unknown => {
     return raw;
