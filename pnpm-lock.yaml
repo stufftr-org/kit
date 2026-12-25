@@ -71,12 +71,6 @@ importers:
 
   examples/basic:
     dependencies:
-      '@stufftr/chat':
-        specifier: workspace:*
-        version: link:../../packages/chat
-      '@stufftr/chat-marmot':
-        specifier: workspace:*
-        version: link:../../packages/chat-marmot
       '@stufftr/core':
         specifier: workspace:*
         version: link:../../packages/core
