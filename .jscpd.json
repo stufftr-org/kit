@@ -1,0 +1,16 @@
+{
+  "minTokens": 60,
+  "minLines": 6,
+  "format": ["typescript", "javascript", "tsx", "markup", "css"],
+  "reporters": ["console"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/CHANGELOG.md",
+    "**/.vitepress/cache/**",
+    "packages/ui/releases/**",
+    "packages/ui/src/web/ignite/**"
+  ]
+}
