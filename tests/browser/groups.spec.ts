@@ -2,7 +2,13 @@
  * #729 "Groups" (chat: /examples/chat-pwa/), account A and B in two browsers, on the local relay
  */
 import type { Page } from '@playwright/test';
-import { marmotChat, openChat, openPrivatePosts, writePrivatePost } from './support/chat';
+import {
+  marmotChat,
+  openChat,
+  openPrivatePosts,
+  privatePostsRow,
+  writePrivatePost,
+} from './support/chat';
 import { menuItem, openMenu } from './support/demo';
 import { expect, notTestable, test } from './support/fixtures';
 import { useTestSigner } from './support/testSigner';
@@ -224,12 +230,11 @@ test('Marmot one-to-one: messages and private posts both ways', async ({
   await shot('messages');
 
   // Private posts, if a one-to-one chat offers them
-  await chat.a.panel.getByRole('button', { name: 'Chat options' }).click();
-  const posts = page.getByRole('menuitem', { name: 'Private posts' });
+  const posts = await privatePostsRow(page, chat.a.panel);
   await expect.soft(posts, 'a one-to-one Marmot chat offers Private posts').toBeVisible();
   if (!(await posts.isVisible())) return;
-  await page.keyboard.press('Escape');
-  const postsA = await openPrivatePosts(page, chat.a.panel);
+  await posts.click();
+  const postsA = page.locator('str-chat-posts').filter({ visible: true }).first();
   await writePrivatePost(page, 'Just us, from A');
   const postsB = await openPrivatePosts(pageB, chat.b.panel);
   await expect(postsB.getByText('Just us, from A').first()).toBeVisible({ timeout: 20_000 });

@@ -48,24 +48,34 @@ export async function marmotChat(
     .getByRole('combobox', { name: 'New private chats use' })
     .selectOption({ label: 'Marmot (experimental)' });
   await pageA.getByRole('button', { name: 'Start' }).click();
-  await expect(panelA.getByRole('button', { name: 'Chat options' })).toBeVisible();
+  await expect(
+    panelA.locator('str-chat').getByRole('button', { name: 'Chat options' })
+  ).toBeVisible();
   const name = title ?? '';
   // B gets the invitation
   const rowB = panelB.getByRole('button', { name: /Marmot/ }).first();
   await expect(rowB).toBeVisible({ timeout: 20_000 });
   await rowB.click();
-  await expect(panelB.getByRole('button', { name: 'Chat options' })).toBeVisible();
+  await expect(
+    panelB.locator('str-chat').getByRole('button', { name: 'Chat options' })
+  ).toBeVisible();
   return { a: { page: pageA, panel: panelA }, b: { page: pageB, panel: panelB }, name };
 }
 
-/** The open chat's ⋯ → "Private posts": the dialog */
+/** The open chat's ⋯ → Details: its "Private posts" row (#737 moved it there from the menu) */
+export async function privatePostsRow(page: Page, panel: Locator): Promise<Locator> {
+  // The chat list has its own "Chat options": the open chat's
+  await panel.locator('str-chat').getByRole('button', { name: 'Chat options' }).click();
+  await page.getByRole('menuitem', { name: 'Details' }).click();
+  return page.getByRole('button', { name: 'Private posts' }).filter({ visible: true }).first();
+}
+
+/** The open chat's Details → "Private posts": the posts element */
 export async function openPrivatePosts(page: Page, panel: Locator): Promise<Locator> {
-  await panel.getByRole('button', { name: 'Chat options' }).click();
-  await page.getByRole('menuitem', { name: 'Private posts' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Private posts' });
-  await expect(dialog).toBeVisible();
-  // Its content is slotted: the posts element itself
-  return page.locator('str-chat-posts').filter({ visible: true }).first();
+  await (await privatePostsRow(page, panel)).click();
+  const posts = page.locator('str-chat-posts').filter({ visible: true }).first();
+  await expect(posts).toBeVisible();
+  return posts;
 }
 
 /** Writes a private post in the open "Private posts" */

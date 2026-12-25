@@ -65,28 +65,6 @@ export const KEEPING_PAGE = {
   ],
 };
 
-/**
- * KEEPING_PAGE with a feed that reads no private state: since #705's review the spec's relays of
- * an element that reads the reader's own state are neither read nor asked about
- */
-export const RELAYS_PAGE = {
-  ...KEEPING_PAGE,
-  id: 'test-relays',
-  body: KEEPING_PAGE.body.map((part) => ({
-    ...part,
-    spec: {
-      ...part.spec,
-      elements: {
-        ...part.spec.elements,
-        feed: {
-          ...part.spec.elements.feed,
-          props: { ...part.spec.elements.feed.props, tags: { t: ['bitcoin'] } },
-        },
-      },
-    },
-  })),
-};
-
 /** A menu item of an open ⋯ menu */
 export const menuItem = (scope: Locator | Page, name: string | RegExp): Locator =>
   scope
