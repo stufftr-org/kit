@@ -13,8 +13,6 @@ import {
 } from '@stufftr/local/browser';
 import { publishToSpace, spaceById } from '@stufftr/local/private';
 import {
-  draftForComposer,
-  type OpenedDraft,
   type QueuePostResult,
   queuePost,
   type SaveDraftOptions,
@@ -22,6 +20,7 @@ import {
   signedInPubkey,
   signQueuedPost,
 } from '@stufftr/posts';
+import { openDraft } from '@stufftr/posts/browser';
 import { html, nothing } from 'lit';
 import { composerSpace, type SpaceComposer } from './composerSpace';
 import { ensurePluginsForManifest } from './pluginAutoLoad';
@@ -80,10 +79,6 @@ export async function saveComposerDraft(
     ...(space !== undefined ? { space } : {}),
   });
 }
-
-/** A draft of the browser outbox for a composer (`manifest`/`manifestRef`, `prefill`, `draftId`) */
-export const openDraft = (item: OutboxItem): Promise<OpenedDraft> =>
-  draftForComposer(browserOutbox(), item);
 
 /** Opens a draft in the composer whose menu it was chosen in */
 const editHere = async (composer: MenuComposer, item: OutboxItem): Promise<void> => {

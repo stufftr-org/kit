@@ -1,13 +1,16 @@
 /**
  * @stufftr/react - NostrPostFeed component
  *
- * React wrapper around the <str-post-feed> web component
+ * React wrapper around the <str-post-feed> web component, which loads when a feed is first used:
+ * properties set before are kept, `refresh` is there once it has loaded
  */
 
-import '@stufftr/web'; // Register web components
 import type { FetchFilter, PeopleSource } from '@stufftr/signer';
 import type { SignedEvent } from '@stufftr/web';
 import { forwardRef, useEffect, useRef } from 'react';
+import { withRegistry } from './registry';
+
+const loadFeed = withRegistry(() => import('@stufftr/web/feed'));
 
 // Extend HTMLElement for the web component
 interface NostrPostFeedElement extends HTMLElement {
@@ -179,6 +182,10 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       className = '',
       dark,
     } = props;
+
+    useEffect(() => {
+      void loadFeed();
+    }, []);
 
     // Build wrapper class for dark mode
     const wrapperClassName = dark ? 'dark' : '';

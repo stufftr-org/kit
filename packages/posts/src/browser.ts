@@ -1,6 +1,6 @@
 /**
- * @stufftr/posts/browser - Publishing settings kept in the browser, without a UI: the device's
- * advanced mode (`advancedMode`)
+ * @stufftr/posts/browser - What posts keep in the browser, without a UI: the device's advanced mode
+ * (`advancedMode`) and drafts (`openDraft`)
  */
 
 export {
@@ -9,3 +9,4 @@ export {
   onAdvancedModeChange,
   setAdvancedMode,
 } from './advancedMode';
+export { openDraft } from './openDraft';

@@ -8,7 +8,6 @@
 
 import type { Outbox, OutboxItem } from '@stufftr/local';
 import type { OutboxMessages } from '@stufftr/local/web';
-import '@stufftr/local/web'; // Register <str-post-outbox>
 import { useEffect, useRef } from 'react';
 
 interface NostrPostOutboxElement extends HTMLElement {
@@ -51,6 +50,10 @@ export function NostrPostOutbox({
   dark,
 }: NostrPostOutboxProps) {
   const elementRef = useRef<NostrPostOutboxElement>(null);
+
+  useEffect(() => {
+    void import('@stufftr/local/web'); // Registers <str-post-outbox>
+  }, []);
 
   useEffect(() => {
     const element = elementRef.current;

@@ -18,11 +18,100 @@
     "./components": {
       "types": "./dist/components/index.d.ts",
       "import": "./dist/components/index.js"
+    },
+    "./aggregate": {
+      "types": "./dist/components/StrAggregate.d.ts",
+      "import": "./dist/components/StrAggregate.js"
+    },
+    "./button": {
+      "types": "./dist/components/StrButton.d.ts",
+      "import": "./dist/components/StrButton.js"
+    },
+    "./combo": {
+      "types": "./dist/components/StrCombo.d.ts",
+      "import": "./dist/components/StrCombo.js"
+    },
+    "./compose-linked": {
+      "types": "./dist/components/StrComposeLinked.d.ts",
+      "import": "./dist/components/StrComposeLinked.js"
+    },
+    "./dashboard": {
+      "types": "./dist/components/StrDashboard.d.ts",
+      "import": "./dist/components/StrDashboard.js"
+    },
+    "./date-picker": {
+      "types": "./dist/components/StrDatePicker.d.ts",
+      "import": "./dist/components/StrDatePicker.js"
+    },
+    "./drawer": {
+      "types": "./dist/components/StrDrawer.d.ts",
+      "import": "./dist/components/StrDrawer.js"
+    },
+    "./feed": {
+      "types": "./dist/components/NostrPostFeed.d.ts",
+      "import": "./dist/components/NostrPostFeed.js"
+    },
+    "./grid": {
+      "types": "./dist/components/StrGrid.d.ts",
+      "import": "./dist/components/StrGrid.js"
+    },
+    "./kept-data": {
+      "types": "./dist/components/StrKeptData.d.ts",
+      "import": "./dist/components/StrKeptData.js"
+    },
+    "./kept-place": {
+      "types": "./dist/components/StrKeptPlace.d.ts",
+      "import": "./dist/components/StrKeptPlace.js"
+    },
+    "./kept-settings": {
+      "types": "./dist/components/StrKeptSettings.d.ts",
+      "import": "./dist/components/StrKeptSettings.js"
+    },
+    "./menu": {
+      "types": "./dist/components/StrMenu.d.ts",
+      "import": "./dist/components/StrMenu.js"
+    },
+    "./outbox": {
+      "types": "./dist/components/NostrPostOutbox.d.ts",
+      "import": "./dist/components/NostrPostOutbox.js"
+    },
+    "./post": {
+      "types": "./dist/components/StrPost.d.ts",
+      "import": "./dist/components/StrPost.js"
+    },
+    "./render": {
+      "types": "./dist/components/StrRender.d.ts",
+      "import": "./dist/components/StrRender.js"
+    },
+    "./section": {
+      "types": "./dist/components/StrSection.d.ts",
+      "import": "./dist/components/StrSection.js"
+    },
+    "./spec-editor": {
+      "types": "./dist/components/StrSpecEditor.d.ts",
+      "import": "./dist/components/StrSpecEditor.js"
+    },
+    "./split": {
+      "types": "./dist/components/StrSplit.d.ts",
+      "import": "./dist/components/StrSplit.js"
+    },
+    "./str-component": {
+      "types": "./dist/components/strComponent.d.ts",
+      "import": "./dist/components/strComponent.js"
+    },
+    "./tabs": {
+      "types": "./dist/components/StrTabs.d.ts",
+      "import": "./dist/components/StrTabs.js"
+    },
+    "./theme-editor": {
+      "types": "./dist/components/StrThemeEditor.d.ts",
+      "import": "./dist/components/StrThemeEditor.js"
     }
   },
   "files": [
     "dist"
   ],
+  "sideEffects": false,
   "scripts": {
     "build": "tsc && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
@@ -48,6 +137,7 @@
   "devDependencies": {
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2"

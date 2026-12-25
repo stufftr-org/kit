@@ -18,6 +18,16 @@ document.body.insertAdjacentHTML(
 );
 ```
 
+The main entry has all elements of posts. For less, import only what a page shows:
+
+| Entry | Has |
+| --- | --- |
+| `@stufftr/web/post` | `<str-post>` |
+| `@stufftr/web/feed` | `<str-post-feed>` (and `<str-post>`, which draws its posts) |
+| `@stufftr/web/gallery` | `<str-post-gallery>` |
+| `@stufftr/web/standard-fields` | the fields of a normal note (hashtags, media, people, references), loaded when used. `/post` and `/feed` don't register them: import it too, or a note's media field can't be shown |
+| `@stufftr/web/composer-defaults` | `setComposerDefaults`: what every form offers from the outbox; no elements |
+
 ## Rendering a spec: `@stufftr/web/render`
 
 `<str-render>` draws a json-render spec (`@stufftr/render`'s runtime, catalog and checks) with the registered components; `@stufftr/web/components` registers `StrPost`, `StrDashboard` and `StrAggregate` with their elements, and `@stufftr/ui`'s layout and controls (`StrSplit`, `StrTabs`, `StrMenu`, `StrSection`, `StrGrid`, `StrDrawer`, `StrButton`, `StrCombo`, `StrDatePicker`) and theme editor (`StrThemeEditor`), each loaded where a spec places one.
