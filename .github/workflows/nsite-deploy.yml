@@ -194,8 +194,8 @@ jobs:
                 | awk -v n="$count" '$1 == n && NF > 1 { sub(/^ *[0-9]+ /, ""); print }')
               if [ -n "$missing" ]; then
                 why="$(wc -l <<< "$missing") of $files files are on no Blossom server"
-              # More than 1 in 50, e.g. a server that is new: a few that it refuses stay refused
-              elif [ ${#sync[@]} = 0 ] && [ $(($(grep -c . <<< "$lacking") * 50)) -gt "$files" ]; then
+              # More than 1 in 10, e.g. a server that is new: those that it refuses stay refused
+              elif [ ${#sync[@]} = 0 ] && [ $(($(grep -c . <<< "$lacking") * 10)) -gt "$files" ]; then
                 why="$(wc -l <<< "$lacking") uploads are missing on some of the servers"
               else
                 break
@@ -250,29 +250,14 @@ jobs:
             || echo "::warning::Could not delete the nsite ${SITE_NAME:-(root)} (none deployed, or relays unreachable)."
 
       # The URL: a named site's host is the pubkey in base36 (50 chars) and the d tag; the root
-      # site's is the npub. The pubkey may be an npub or hex.
+      # site's is the npub (scripts/nsiteUrl.mjs, which nsite.yml uses too)
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/nsiteUrl.mjs
+          sparse-checkout-cone-mode: false
+          path: repo
       - id: url
         env:
           PUBKEY: ${{ inputs.pubkey }}
-          GATEWAY: ${{ inputs.gateway || 'nsite.lol' }}
-        run: |
-          host=$(node -e '
-            const [key, name] = process.argv.slice(1);
-            const CHARS = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-            const hex = key.startsWith("npub1")
-              ? BigInt("0b" + [...key.slice(5, -6)].map((c) => CHARS.indexOf(c).toString(2).padStart(5, "0")).join("").slice(0, 256)).toString(16).padStart(64, "0")
-              : key.toLowerCase();
-            if (name) { console.log(BigInt("0x" + hex).toString(36).padStart(50, "0") + name); process.exit(0); }
-            if (key.startsWith("npub1")) { console.log(key); process.exit(0); }
-            // bech32 (BIP-173) of the 32 bytes, prefix npub
-            const bytes = hex.match(/../g).map((b) => parseInt(b, 16));
-            const words = []; let acc = 0, bits = 0;
-            for (const b of bytes) { acc = (acc << 8) | b; bits += 8; while (bits >= 5) { bits -= 5; words.push((acc >> bits) & 31); } }
-            if (bits) words.push((acc << (5 - bits)) & 31);
-            const polymod = (v) => { const G = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3]; let c = 1;
-              for (const x of v) { const top = c >> 25; c = ((c & 0x1ffffff) << 5) ^ x; for (let i = 0; i < 5; i++) if ((top >> i) & 1) c ^= G[i]; } return c; };
-            const hrp = [..."npub"].map((ch) => ch.charCodeAt(0));
-            const mod = polymod([...hrp.map((x) => x >> 5), 0, ...hrp.map((x) => x & 31), ...words, 0, 0, 0, 0, 0, 0]) ^ 1;
-            const sum = [0, 1, 2, 3, 4, 5].map((i) => (mod >> (5 * (5 - i))) & 31);
-            console.log("npub1" + [...words, ...sum].map((w) => CHARS[w]).join(""));' "$PUBKEY" "$SITE_NAME")
-          echo "url=https://${host}.${GATEWAY}/" >> "$GITHUB_OUTPUT"
+          GATEWAY: ${{ inputs.gateway }}
+        run: echo "url=$(node repo/scripts/nsiteUrl.mjs "$PUBKEY" "$SITE_NAME" "$GATEWAY")" >> "$GITHUB_OUTPUT"

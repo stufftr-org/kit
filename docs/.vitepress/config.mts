@@ -1,10 +1,18 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { GROUPS } from './componentGroups.mjs';
+import { GUIDE } from './guidePages.mjs';
+import { llmsFull, llmsIndex } from './llms.mjs';
 
-// The site's path: '/kit/docs/' on GitHub Pages (PAGES_BASE_PATH '/kit'), '/docs/' in PR previews
+// The site's path: '/kit/docs/' on GitHub Pages (PAGES_BASE_PATH '/kit'), '/docs/' in PR previews.
+// As a site of its own (the `docs` nsite) DOCS_BASE is '/', and DOCS_BUNDLE_URL says where the
+// live examples load the CDN bundle from (the `kit` nsite); beside it, they load it from '../'
 const pagesBase = (process.env.PAGES_BASE_PATH ?? '').replace(/\/$/, '');
+const base = process.env.DOCS_BASE ?? `${pagesBase}/docs/`;
+const bundleUrl = process.env.DOCS_BUNDLE_URL ?? '';
+/** The site with the examples and the manifest creator: the one the docs are in, or the bundle's */
+const siteRoot = bundleUrl || `${pagesBase}/`;
 const cdnDist = fileURLToPath(new URL('../../packages/cdn/dist/', import.meta.url));
 const schema = JSON.parse(readFileSync(`${cdnDist}manifest.schema.json`, 'utf8'));
 const known = new Set(Object.keys(schema.$defs));
@@ -12,34 +20,39 @@ const known = new Set(Object.keys(schema.$defs));
 export default defineConfig({
   title: 'stufftr',
   description: 'Nostr components for any page: posts, feeds, wikis, calendars, maps and chats',
-  base: `${pagesBase}/docs/`,
+  base,
   cleanUrls: true,
+  // The package's README is for contributors, not a page of the site
+  srcExclude: ['README.md'],
   lastUpdated: true,
-  head: [['link', { rel: 'icon', href: `${pagesBase}/docs/favicon.svg` }]],
+  head: [['link', { rel: 'icon', href: `${base}favicon.svg` }]],
   vue: {
     template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('str-') } },
   },
   vite: {
     define: {
       // The CDN bundle in dev: the package's dist, served by Vite under the site's base
-      __STUFFTR_DEV_CDN__: JSON.stringify(`${pagesBase}/docs/@fs${cdnDist}`),
+      __STUFFTR_DEV_CDN__: JSON.stringify(`${base}@fs${cdnDist}`),
+      __STUFFTR_BUNDLE_URL__: JSON.stringify(bundleUrl),
     },
+  },
+  // llms.txt and llms-full.txt beside the pages, from the same sources (#228)
+  buildEnd({ outDir }) {
+    writeFileSync(`${outDir}/llms.txt`, llmsIndex(schema));
+    writeFileSync(`${outDir}/llms-full.txt`, llmsFull(schema));
   },
   themeConfig: {
     nav: [
-      { text: 'Guide', link: '/guide/getting-started' },
+      { text: 'Guide', link: `/${GUIDE[0].path}` },
       { text: 'Components', link: '/components/' },
-      { text: 'Manifest creator', link: `${pagesBase}/manifest-creator/`, target: '_self' },
-      { text: 'Examples', link: `${pagesBase}/examples/`, target: '_self' },
+      { text: 'Manifest creator', link: `${siteRoot}manifest-creator/`, target: '_self' },
+      { text: 'Examples', link: `${siteRoot}examples/`, target: '_self' },
     ],
     sidebar: {
       '/guide/': [
         {
           text: 'Guide',
-          items: [
-            { text: 'Getting started', link: '/guide/getting-started' },
-            { text: "An app's menu", link: '/guide/app-menu' },
-          ],
+          items: GUIDE.map((page) => ({ text: page.title, link: `/${page.path}` })),
         },
       ],
       '/components/': [

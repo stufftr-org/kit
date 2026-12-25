@@ -36,7 +36,7 @@ jobs:
           cache: 'pnpm'
 
       - run: pnpm install --frozen-lockfile
-      # The same site as the PR previews (scripts/build-pages-preview.mjs: packages, CDN bundle,
+      # The same site as the PR previews (scripts/build-pages-preview.mjs: packages, CDN bundle, docs,
       # every example and the manifest creator), under GitHub Pages' /kit/ path
       - run: pnpm build:pages
         env:

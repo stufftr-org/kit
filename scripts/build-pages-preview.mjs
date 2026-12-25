@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkReleases, RELEASES_DIR, releasedVersions } from '../packages/ui/scripts/releases.mjs';
 import { escapeNulls } from './escapeNulls.mjs';
@@ -10,6 +10,9 @@ const deployDir = join(root, '.pages-local');
 // '/kit' for GitHub Pages (stufftr-org.github.io/kit/). Only the Next.js apps need it;
 // the other apps and pages use relative paths.
 const basePath = (process.env.PAGES_BASE_PATH ?? '').replace(/\/$/, '');
+// Where the docs are when they're a site of their own (the `docs` nsite, nsite.yml): then they
+// aren't built here and the index links them there; else they're at /docs/ (GitHub Pages)
+const docsUrl = process.env.DOCS_URL;
 
 const run = (command, args, options = {}) => {
   const result = spawnSync(command, args, {
@@ -38,6 +41,13 @@ run('pnpm', ['build']);
 
 console.log('Building CDN bundle...');
 run('pnpm', ['--filter', '@stufftr/cdn', 'build']);
+
+// The docs (VitePress) read the bundle's manifest JSON Schema, so they come after it; their base
+// is `${PAGES_BASE_PATH}/docs/`, and their live examples load the bundle from the folder above
+if (!docsUrl) {
+  console.log('Building the docs...');
+  run('pnpm', ['--filter', '@stufftr/docs', 'build']);
+}
 
 console.log('Building example apps for static hosting...');
 run('pnpm', ['--filter', '@stufftr/example', 'build']);
@@ -69,7 +79,11 @@ rmSync(deployDir, { recursive: true, force: true });
 mkdirSync(join(deployDir, 'examples'), { recursive: true });
 
 copyDir(join(root, 'packages/cdn/dist'), deployDir);
-cpSync(join(root, 'packages/cdn/index.html'), join(deployDir, 'index.html'));
+const index = readFileSync(join(root, 'packages/cdn/index.html'), 'utf8');
+writeFileSync(
+  join(deployDir, 'index.html'),
+  docsUrl ? index.replace('href="./docs/"', `href="${docsUrl}"`) : index
+);
 // The design system's stylesheets (str-button, str-input…; the tokens alone), the latest, for the
 // plain HTML examples and other pages
 cpSync(join(root, 'packages/ui/dist/ui.css'), join(deployDir, 'ui.css'));
@@ -108,6 +122,7 @@ cpSync(join(root, 'examples/dashboard-demo'), join(deployDir, 'examples/dashboar
 cpSync(join(root, 'examples/support'), join(deployDir, 'examples/support'), { recursive: true });
 copyDir(join(root, 'examples/gigs/dist'), join(deployDir, 'examples/gigs'));
 copyDir(join(root, 'tools/manifest-creator/out'), join(deployDir, 'manifest-creator'));
+if (!docsUrl) copyDir(join(root, 'docs/.vitepress/dist'), join(deployDir, 'docs'));
 
 console.log('Done. Local artifact at .pages-local');
 console.log('Preview with: npx serve .pages-local');
