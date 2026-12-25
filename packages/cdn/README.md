@@ -587,6 +587,9 @@ Then open:
 
 `.github/workflows/pr-preview.yml` deploys (through `nsite-deploy.yml`, below) the same `.pages-local/` tree for every pull request as a named [nsite](https://github.com/nostr-protocol/nips/blob/master/5A.md) (d tag `pr-<number>`) and comments its URL on the PR.
 Pushes that change only Markdown files keep the current preview.
+Previews are built with `PREVIEW_BUNDLED=1`, as relays refuse a site with too many files: the examples, the manifest creator, `split/` and `stufftr-chat.js` become about 670 files instead of 1,740.
+So a bug in loading parts on demand may not show in a preview; GitHub Pages and the nsite of `main` keep the parts.
+When no relay takes the preview, the comment says so and the check stays green: it says nothing about the code.
 Closing the PR replaces the preview with a "preview removed" page (relay.nsite.lol, which the nsite.lol gateway reads, ignores deletion requests) and deletes it on relays that accept deletions; the gateway may cache pages for up to an hour.
 It needs a key used only for previews: its signing secret (nsec or nbunksec) as the `NSITE_PREVIEW_SEC` secret, and its public key (npub or hex) as the `NSITE_PREVIEW_PUBKEY` variable; the workflow file lists the optional settings.
 PRs from forks get no preview.
@@ -612,8 +615,11 @@ deploy:
   secrets: { sec: ${{ secrets.NSITE_SEC }} }
 ```
 
-Inputs: `artifact`, `name`, `pubkey`, `mode` (`deploy`, or `remove`: a "removed" page, `removed-html`, then a deletion where relays accept them), `relays`, `servers`, `gateway`, `nsyte-version` and `nsyte-sha256` (empty: the defaults in the file; another version needs its SHA-256), `fail-on-missing` (fail when a file reached no Blossom server; otherwise each such file is a warning, as the gateway can't serve it).
-Output: `url`.
+Inputs: `artifact`, `name`, `pubkey`, `mode` (`deploy`, or `remove`: a "removed" page, `removed-html`, then a deletion where relays accept them), `relays`, `servers`, `gateway`, `nsyte-version` and `nsyte-sha256` (empty: the defaults in the file; another version needs its SHA-256), `fail-on-missing` (fail when a file reached no Blossom server; otherwise each such file is a warning, as the gateway can't serve it; one that only some servers lack is a notice), `refused-ok` (only warn when no relay takes the site).
+Outputs: `url`, `published` (`false` when no relay took the site, with `refused-ok`), `files` (how many the site has).
+
+A site is one event that lists every file, about 120 bytes each, and relays refuse large ones: relay.nsite.lol takes 100,000 bytes, about 800 files (measured 2026-12-25); relay.primal.net takes more, but not always.
+The workflow publishes again up to three times, and uploads files again that reached no server; against a refused size only fewer files help.
 
 ## Development
 

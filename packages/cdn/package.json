@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "CDN bundle \u2014 a single JS file that includes all stufftr packages and registers custom elements",
+  "description": "CDN bundle — a single JS file that includes all stufftr packages and registers custom elements",
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
@@ -55,6 +55,7 @@
   "devDependencies": {
     "@stufftr/test-fixtures": "workspace:*",
     "@types/node": "^26.6.12",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "rolldown": "1.5.1"
   }
 }
