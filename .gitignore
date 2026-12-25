@@ -33,3 +33,6 @@ coverage/
 *.log
 npm-debug.log*
 pnpm-debug.log*
+
+# Browser tests (tests/browser): screenshots page and traces
+tests/browser/results/

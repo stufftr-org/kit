@@ -47,8 +47,8 @@ export const keepLocationConsent: ConsentSetting = {
   values: (input) => input.keepMetadata,
   messages: {
     label:
-      "Keep the photo's location and details (EXIF). Anyone who sees the photo can read where it was taken.",
-    withheld: "The photo's location and details are removed before upload.",
+      'Keep the location and details of photos and videos (EXIF). Anyone who sees them can read where they were taken.',
+    withheld: 'The location and details of photos and videos are removed before upload.',
   },
 };
 

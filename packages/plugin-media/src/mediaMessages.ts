@@ -85,7 +85,7 @@ export const DEFAULT_MEDIA_MESSAGES: MediaMessages = {
       full: 'The file as it is: the largest and slowest upload.',
     })[quality],
   qualityHint:
-    'Low and Medium shrink photos on your device before uploading. Details like where a photo was taken are removed from JPEG photos at any quality. Videos and GIFs are never changed.',
+    'Low and Medium shrink photos on your device before uploading. Details like where a photo was taken or a video was recorded are removed at any quality. Videos and GIFs are never shrunk.',
   qualityHintKeepsMetadata:
     'Low and Medium shrink photos on your device before uploading, which removes details like where a photo was taken; Full keeps them. Videos and GIFs are never changed.',
   preparing: (name) => `Preparing ${name}…`,

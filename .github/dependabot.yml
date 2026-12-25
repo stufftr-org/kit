@@ -2,13 +2,11 @@
 # settings (Code security); this file adds regular version updates.
 version: 2
 updates:
-  # npm packages of the root and every pnpm workspace (pnpm-workspace.yaml)
+  # npm packages of the root and every pnpm workspace: "/" finds them through pnpm-workspace.yaml.
+  # Don't list the folders: each one checks the whole workspace again, and with 44 of them the
+  # run hit Dependabot's limit of 55 minutes and opened no PR (#828)
   - package-ecosystem: npm
-    directories:
-      - "/"
-      - "/packages/*"
-      - "/examples/*"
-      - "/tools/*"
+    directory: "/"
     schedule:
       interval: weekly
       day: monday
@@ -17,14 +15,11 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
-      # Minor and patch updates together, in one PR a week
+      # Minor and patch updates together, in one PR a week. A major update gets a PR of its own
       minor-and-patch:
         update-types: [minor, patch]
-      # A major update gets one PR per dependency for all directories (one PR per directory
-      # left pnpm-lock.yaml out of sync when merged one after another, #423)
-      majors:
-        update-types: [major]
-        group-by: dependency-name
+        # Pinned, and 0.x or read by our formats: a minor version can break, so each gets its own PR
+        exclude-patterns: ["@json-render/*", "zod", "applesauce-*", "@internet-privacy/marmot-ts"]
     ignore:
       # Workspace packages depend on each other with workspace:*
       - dependency-name: "@stufftr/*"

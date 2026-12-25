@@ -46,6 +46,34 @@ pnpm test:e2e
 pnpm test:e2e:watch
 ```
 
+### Browser Tests
+
+The hand tests of #729 as Playwright tests (tests/browser), against the built pages served
+locally, in Chromium, Firefox and WebKit, at desktop and 390 px, light and dark (12 projects).
+
+```bash
+pnpm build:pages                 # once, and after changing code
+pnpm test:browser                # all projects
+pnpm test:browser --project=webkit-phone-dark -g "Relays set to Ask"
+```
+
+- Nothing leaves the machine: every WebSocket is answered by the tests' local relay
+  (`support/localRelay.ts`, one store per relay URL), and every request to another host is
+  blocked. Signing uses a test `window.nostr` with throwaway keys made per run
+  (`support/testSigner.ts`).
+- Each item of #729 is one test, named after it. An item that can't be tested in a browser is
+  skipped with its reason.
+- `tests/browser/results/index.html` shows every item per project, passed, failed or not
+  testable, with its screenshots; failed tests keep a trace
+  (`pnpm exec playwright show-trace <path>`).
+- The browsers come with Playwright: `pnpm exec playwright install` if they are missing.
+- Real Safari, a short check over WebDriver: `node tests/browser/safari.mjs` (once:
+  `safaridriver --enable`, and Safari → Settings → Developer → Allow remote automation). It
+  loads each page light and dark and tries the demo's header links; screenshots go to
+  `tests/browser/results/safari/`. Safari can't be routed, so the pages are served with a
+  Content-Security-Policy that allows no host but the local one (`serve.mjs --isolate`), and
+  nothing is signed.
+
 ### Individual Package Tests
 
 ```bash
