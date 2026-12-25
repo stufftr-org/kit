@@ -30,4 +30,4 @@ If the sign-in button doesn't load, check the client ID's origin in the portal a
 
 - The [components](https://stufftr-org.github.io/kit/docs/components/), each with a live example
 - Chats: [`@stufftr/chat`](../../packages/chat/README.md) and the [chat PWA](../chat-pwa/)
-- Post types (manifests): [MANIFEST.md](../../MANIFEST.md) and the [manifest creator](../../tools/manifest-creator/)
+- Post types (manifests): [Manifest reference](https://stufftr.org/kit/docs/reference/manifest) and the [manifest creator](../../tools/manifest-creator/)

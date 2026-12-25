@@ -15,7 +15,7 @@ This document provides comprehensive examples for using stufftr across different
 
 The `@stufftr/manifest` package provides headless logic for manifest-driven event coordination.
 
-A manifest is an envelope around a json-render spec ([MANIFEST.md](./MANIFEST.md#the-envelope)): a `StrPost` at its root, with its fields as children, each an element whose type is its component (`StrText`, `StrStars`, …).
+A manifest is an envelope around a json-render spec ([Manifest reference](/reference/manifest.md#the-envelope)): a `StrPost` at its root, with its fields as children, each an element whose type is its component (`StrText`, `StrStars`, …).
 `builtInPost(envelope)` (`@stufftr/manifest/envelopeLoader`) gives the post headless code and the elements read; it throws when the envelope doesn't load.
 
 ### Example 1: Simple Post (Kind 1)
@@ -1260,13 +1260,13 @@ async function publishWithValidation(manifest, formData, pubkey) {
 
 ## Next Steps
 
-- 📖 See [QUICKSTART.md](./QUICKSTART.md) for installation guides
-- 🏗️ Read [ARCHITECTURE.md](./ARCHITECTURE.md) to understand the design
-- 🔌 Learn about [PLUGINS.md](./PLUGINS.md) for creating custom plugins
-- 💻 Explore the [examples/](./examples) folder for complete working code
+- 📖 See [Quick start](/guide/quick-start.md) for installation guides
+- 🏗️ Read [Architecture](/reference/architecture.md) to understand the design
+- 🔌 Learn about [Plugins](/guide/plugins.md) for creating custom plugins
+- 💻 Explore the [examples/](https://github.com/stufftr-org/kit/blob/main/examples) folder for complete working code
 
 ## Need Help?
 
 - 🐛 [Report bugs](https://github.com/stufftr-org/kit/issues)
 - 💬 [Discussions](https://github.com/stufftr-org/kit/discussions)
-- 📚 [Full documentation](./README.md)
+- 📚 [Full documentation](https://github.com/stufftr-org/kit/blob/main/README.md)

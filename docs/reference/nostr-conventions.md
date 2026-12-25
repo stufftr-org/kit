@@ -1,7 +1,7 @@
 # Nostr Conventions
 
 What stufftr writes to Nostr beyond the NIPs, and what other clients see of it.
-Standard usage (NIP-01, 09, 10, 23, 27, 32, 51, 52, 54, 73, 78, 98) is described where it's used: [MANIFEST.md](./MANIFEST.md), the package READMEs.
+Standard usage (NIP-01, 09, 10, 23, 27, 32, 51, 52, 54, 73, 78, 98) is described where it's used: [Manifest reference](/reference/manifest.md), the package READMEs.
 This file lists only our own tags, values and formats, so that other apps can read our events and so we know what can surprise other clients.
 
 Relays store unknown tags as they are, and only single-letter tags are indexed (`#x` filters), so multi-letter tags below (`rating`, `source`, `name`) can be read but not queried by relays.
@@ -24,7 +24,7 @@ Manifests are NIP-78 app data (kind 30078):
 
 ## Which manifest an event was made with
 
-Posts and wiki pages carry (see [MANIFEST.md](./MANIFEST.md#which-manifest-an-event-was-made-with)):
+Posts and wiki pages carry (see [Manifest reference](/reference/manifest.md#which-manifest-an-event-was-made-with)):
 
 - `["L", "stufftr"]`, `["l", "<manifest id>", "stufftr"]`: NIP-32 labels in our own namespace (`nostr-post` on events from before the rename, still read).
 - `["a", "30078:<pubkey>:stufftr:<id>"]`: the published manifest.
@@ -94,7 +94,7 @@ We write no settings events of our own: a value an app keeps for the user on Nos
 - **Any app the user lets decrypt reads it** ("harmless preferences only", by design): never anything private.
   The user is told so before the first write, and may keep the value on this device instead.
 
-Proposed in [ADR-0025](adr/0025-keeping-values.md).
+Proposed in [ADR-0025](https://github.com/stufftr-org/kit/blob/main/adr/0025-keeping-values.md).
 
 ## Roles in plain text
 
@@ -140,7 +140,7 @@ No convention of our own and no extra label: the tag itself says the event is im
 
 - Written by the calendar manifest's **Source** field (`tagExtra: ['web']`), filled by `icsToDrafts` (an entry's `URL`) and the gigs AI (the page the post came from).
   The field also writes the page as an `r` link: relays index only single-letter tags (NIP-01), so a `#proxy` filter finds nothing on most relays, while `#r` does.
-- Shown under any post that has one as "Imported from <site>", linking the source; this also covers notes bridged from Mastodon (Mostr).
+- Shown under any post that has one as "Imported from `<site>`", linking the source; this also covers notes bridged from Mastodon (Mostr).
 - Before importing, `importedFilter(urls)` asks relays by `#r` and `fromSource(events, url)` keeps the events whose proxy tag or links name the page (`@stufftr/calendar`), so the user can RSVP to the one already there.
 
 ## Calendar (NIP-52)

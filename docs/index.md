@@ -13,6 +13,9 @@ hero:
       text: Components
       link: /components/
     - theme: alt
+      text: Manifest reference
+      link: /reference/manifest
+    - theme: alt
       text: Manifest creator
       link: https://stufftr-org.github.io/kit/manifest-creator/
     - theme: alt
@@ -29,6 +32,15 @@ features:
   - title: Components with their contracts
     details: Every component a manifest can place has a page with a live example, its props, slots and events, made from the code.
     link: /components/
+  - title: Post types and pages as data
+    details: A manifest is JSON that describes a post type or a page. The reference lists every key; one JSON Schema checks them.
+    link: /reference/manifest
+  - title: Fields of your own
+    details: Add a field type, a view, an action or a component with a plugin, beside the ones the kit has.
+    link: /guide/plugins
+  - title: For AI agents
+    details: The whole docs as plain text, llms.txt (an index) and llms-full.txt (every page), made by each build.
+    link: /llms.txt
 ---
 
 ```html

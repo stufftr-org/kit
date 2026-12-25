@@ -35,5 +35,5 @@ React and Next.js: [`@stufftr/react`](https://github.com/stufftr-org/kit/blob/ma
 ## Next
 
 - [Components](/components/): every component a manifest can place, with a live example and its props
-- Post types and pages as data: [MANIFEST.md](https://github.com/stufftr-org/kit/blob/main/MANIFEST.md), and the [whole format as one JSON Schema](https://stufftr-org.github.io/kit/manifest.schema.json)
-- Plugins of your own: [PLUGINS.md](https://github.com/stufftr-org/kit/blob/main/PLUGINS.md)
+- Post types and pages as data: [Manifest reference](https://stufftr.org/kit/docs/reference/manifest), and the [whole format as one JSON Schema](https://stufftr-org.github.io/kit/manifest.schema.json)
+- Plugins of your own: [Plugins](https://stufftr.org/kit/docs/guide/plugins)

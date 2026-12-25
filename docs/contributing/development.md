@@ -162,8 +162,8 @@ Each plugin package includes: core logic + web component input + web component v
 **Creates:** Rating selection (1-N stars)
 
 **Core:** Converts number to "3/5" format  
-**Input:** <str-stars-input> interactive stars  
-**View:** <str-stars-view> static star display  
+**Input:** `<str-stars-input>` interactive stars  
+**View:** `<str-stars-view>` static star display  
 **Tags:** Single ["rating", "3/5"] per field
 
 #### 2. **plugin-geo** ✅
@@ -171,8 +171,8 @@ Each plugin package includes: core logic + web component input + web component v
 **Creates:** Geohash location selection with map
 
 **Core:** Geohash encode/decode (pure JS)  
-**Input:** <str-geo-input> `@stufftr/map`'s map + geohash input  
-**View:** <str-geo-view> location display + links  
+**Input:** `<str-geo-input>` `@stufftr/map`'s map + geohash input  
+**View:** `<str-geo-view>` location display + links  
 **Tags:** ["g", "u09tvw"] + NIP-52 prefixes (["g", "u09tv"], etc.)
 
 **Special:** Auto-generates geohash prefix tags for relay filtering
@@ -182,8 +182,8 @@ Each plugin package includes: core logic + web component input + web component v
 **Creates:** Business/POI selection with OSM search
 
 **Core:** Nominatim search + NIP-73 identity tag support  
-**Input:** <str-venue-input> wraps geo, adds search overlay  
-**View:** <str-venue-view> wraps geo view, adds venue UI  
+**Input:** `<str-venue-input>` wraps geo, adds search overlay  
+**View:** `<str-venue-view>` wraps geo view, adds venue UI  
 **Tags:** ["g", geohash] + ["i", "osm:node:123"] (our `osm:` namespace) + ["location", address]
 
 **Special Pattern:** Composition - venue wraps geo, doesn't duplicate map logic
@@ -193,8 +193,8 @@ Each plugin package includes: core logic + web component input + web component v
 **Creates:** Photo/video upload with array support
 
 **Core:** Array field support, isImageUrl/isVideoUrl helpers  
-**Input:** <str-media-input> drag-drop, multi-file, URL paste, NIP-98 signed upload; on phones "Take photo" / "Record video" open the camera  
-**View:** <str-media-view> responsive gallery (one photo large; photos open in <str-lightbox> with previous/next, full screen; videos + controls)  
+**Input:** `<str-media-input>` drag-drop, multi-file, URL paste, NIP-98 signed upload; on phones "Take photo" / "Record video" open the camera  
+**View:** `<str-media-view>` responsive gallery (one photo large; photos open in `<str-lightbox>` with previous/next, full screen; videos + controls)  
 **Tags:** Multiple ["r", "https://..."] per field
 
 **Special:** Blossom upload to the user's servers (kind 24242 auth, kind 10063 list), then NIP-98 auth for nostr.build; `imeta` tags (NIP-92)
@@ -204,8 +204,8 @@ Each plugin package includes: core logic + web component input + web component v
 **Creates:** Markdown editor with live preview
 
 **Core:** Markdown validation (plain string passthrough)  
-**Input:** <str-markdown-input>: toolbar, visual editor with a switch to Markdown  
-**View:** <str-markdown-view> HTML rendering  
+**Input:** `<str-markdown-input>`: toolbar, visual editor with a switch to Markdown  
+**View:** `<str-markdown-view>` HTML rendering  
 **Tags:** Single content field (usually Kind 30023 target: 'content')
 
 #### 6. **plugin-hashtag** ✅
@@ -213,8 +213,8 @@ Each plugin package includes: core logic + web component input + web component v
 **Creates:** Tag arrays from simple text input
 
 **Core:** Array support, normalizeTag, extractHashtags from content  
-**Input:** <str-hashtag-input> chip editor, Enter/comma adds  
-**View:** <str-hashtag-view> purple pill display  
+**Input:** `<str-hashtag-input>` chip editor, Enter/comma adds  
+**View:** `<str-hashtag-view>` purple pill display  
 **Tags:** Multiple ["t", "tag"] per field
 
 **Special:** Auto-extracted from Kind 1 content in coordinator
@@ -409,7 +409,7 @@ PRs bring their changesets (AGENTS.md, "Versions"). A release:
 
 ## Manifest Examples
 
-Manifests are envelopes around a json-render spec ([MANIFEST.md](./MANIFEST.md#the-envelope)); these show the spec's elements, with `field` a helper for a field element:
+Manifests are envelopes around a json-render spec ([Manifest reference](/reference/manifest.md#the-envelope)); these show the spec's elements, with `field` a helper for a field element:
 
 ```typescript
 const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
@@ -576,7 +576,7 @@ Open work is tracked in [GitHub Issues](https://github.com/stufftr-org/kit/issue
 
 ## Key Design Decisions
 
-Each decision, with its reason, is an ADR in [`adr/`](adr/README.md) (ADR-0001 to ADR-0006 below; later ones there).
+Each decision, with its reason, is an ADR in [`adr/`](https://github.com/stufftr-org/kit/blob/main/adr/README.md) (ADR-0001 to ADR-0006 below; later ones there).
 
 1. **No Barrel Files:** Use explicit subpath exports for better tree-shaking
 2. **Functional Core:** All logic is pure functions, no classes

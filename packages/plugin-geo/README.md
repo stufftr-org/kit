@@ -41,4 +41,4 @@ document.body.append(input);
 The map and its search ask OpenStreetMap services; the map is [`@stufftr/map`](../map/README.md)'s.
 
 The composer and view load it for post types with a `StrGeo` field once its stub is registered: `import '@stufftr/plugin-geo/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
-The props of `StrGeo` (`precision`, `defaultZoom`, `allowSearch`) are in [MANIFEST.md](../../MANIFEST.md#component-props).
+The props of `StrGeo` (`precision`, `defaultZoom`, `allowSearch`) are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).

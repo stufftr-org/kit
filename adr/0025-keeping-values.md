@@ -93,5 +93,5 @@ They go to the shared settings event of [evolustr](https://github.com/saintego/e
 - Someone removed from a group stops seeing its new values; what they already saw stays with them.
 - A `community` value doesn't say which member wrote it, and any member can change it.
 - What the evolustr settings event holds is shared with other apps: our keys there, once a reader shares them, can't be renamed without reading both.
-- How it is built (functions, storage keys, event formats) is in `@stufftr/local`'s README and NOSTR_CONVENTIONS.md.
+- How it is built (functions, storage keys, event formats) is in `@stufftr/local`'s README and the Nostr conventions (`docs/reference/nostr-conventions.md`).
 - No limits of our own on how much a page may remember (Jan, 2026-12-22): the places have theirs (this device's storage quota, 65,535 bytes per event in a group space). A value that couldn't be kept is said on the page until it is kept again, since it is gone when the page closes.

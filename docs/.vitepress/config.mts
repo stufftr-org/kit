@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { GROUPS } from './componentGroups.mjs';
-import { GUIDE } from './guidePages.mjs';
+import { SECTIONS } from './docPages.mjs';
 import { llmsFull, llmsIndex } from './llms.mjs';
 
 // The site's path: '/kit/docs/' on GitHub Pages (PAGES_BASE_PATH '/kit'), '/docs/' in PR previews.
@@ -17,6 +17,20 @@ const cdnDist = fileURLToPath(new URL('../../packages/cdn/dist/', import.meta.ur
 const schema = JSON.parse(readFileSync(`${cdnDist}manifest.schema.json`, 'utf8'));
 const known = new Set(Object.keys(schema.$defs));
 
+const docsSidebar = [
+  ...SECTIONS.map((section) => ({
+    text: section.title,
+    items: section.pages.map((page) => ({ text: page.title, link: `/${page.path}` })),
+  })),
+  {
+    text: 'More',
+    items: [
+      { text: 'Components', link: '/components/' },
+      { text: 'llms.txt (for AI agents)', link: '/llms.txt', target: '_blank' },
+    ],
+  },
+];
+
 export default defineConfig({
   title: 'stufftr',
   description: 'Nostr components for any page: posts, feeds, wikis, calendars, maps and chats',
@@ -28,6 +42,19 @@ export default defineConfig({
   srcExclude: ['README.md'],
   lastUpdated: true,
   head: [['link', { rel: 'icon', href: `${base}favicon.svg` }]],
+  markdown: {
+    // Inline code is shown as written: Vue doesn't read `{{ … }}` in it (the guides quote Lit and
+    // JSX code like `${{ lockFilters: true }}`); code blocks already are
+    config(md) {
+      const codeInline = md.renderer.rules.code_inline;
+      md.renderer.rules.code_inline = (tokens, idx, options, env, self) => {
+        tokens[idx]?.attrSet('v-pre', '');
+        return codeInline
+          ? codeInline(tokens, idx, options, env, self)
+          : self.renderToken(tokens, idx, options);
+      };
+    },
+  },
   vue: {
     template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('str-') } },
   },
@@ -45,18 +72,18 @@ export default defineConfig({
   },
   themeConfig: {
     nav: [
-      { text: 'Guide', link: `/${GUIDE[0].path}` },
+      ...SECTIONS.filter((section) => section.dir !== 'contributing').map((section) => ({
+        text: section.title,
+        link: `/${section.pages[0]?.path}`,
+        activeMatch: `^/${section.dir}/`,
+      })),
       { text: 'Components', link: '/components/' },
       { text: 'Manifest creator', link: `${siteRoot}manifest-creator/`, target: '_self' },
       { text: 'Examples', link: `${siteRoot}examples/`, target: '_self' },
     ],
     sidebar: {
-      '/guide/': [
-        {
-          text: 'Guide',
-          items: GUIDE.map((page) => ({ text: page.title, link: `/${page.path}` })),
-        },
-      ],
+      // The same sidebar on every page of the guide, the reference and contributing
+      ...Object.fromEntries(SECTIONS.map((section) => [`/${section.dir}/`, docsSidebar])),
       '/components/': [
         { text: 'Components', link: '/components/' },
         ...GROUPS.map(([text, types]) => ({

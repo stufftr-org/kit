@@ -66,4 +66,4 @@ document.body.append(view);
 - `<str-media-gallery>`: the photos and videos of posts: `.events`, or `.targets` (addresses or ids, loaded with the posts about them), `.relays`, `.config`, `.messages`.
 
 The composer and view load it for post types with a `StrMedia` field once its stub is registered: `import '@stufftr/plugin-media/stub'` (small: it loads `/web` when needed). The CDN bundle registers it. So does `@stufftr/web`.
-The props of `StrMedia` (servers, sizes, quality, …) are in [MANIFEST.md](../../MANIFEST.md#component-props).
+The props of `StrMedia` (servers, sizes, quality, …) are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).

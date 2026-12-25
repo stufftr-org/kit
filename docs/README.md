@@ -1,6 +1,6 @@
 # stufftr docs
 
-The documentation site of the kit, made with [VitePress](https://vitepress.dev): the guide, and a page per component made from the components' contracts (the manifest JSON Schema of `@stufftr/cdn`'s build), with a live example.
+The documentation site of the kit, made with [VitePress](https://vitepress.dev): the guide (`guide/`), the references (`reference/`: the manifest format, Nostr conventions, architecture), the contributors' guide (`contributing/`), and a page per component made from the components' contracts (the manifest JSON Schema of `@stufftr/cdn`'s build), with a live example.
 
 ```bash
 pnpm build                          # from the repo root: the packages and the CDN bundle the pages need
@@ -13,6 +13,6 @@ Where it's published: at `/docs/` of the GitHub Pages site (`build:pages`), and 
 - `components/examples/<Type>.json`: each component's example, a spec (`root`, `elements`, `state`), written by hand. The page draws it live (in test mode, with a switch to turn it off) and shows it as HTML and as a manifest. Components whose example can't be live (it points at an event of a made-up author, or needs a published post around it) are listed with the reason in `.vitepress/componentGroups.mjs` (`CODE_ONLY`) and show code only. A test of `@stufftr/cdn` (`componentExamples.test.ts`) fails when a component has none or one isn't a valid manifest.
 - Descriptions of components and props belong in their contracts (`strictInput`, the plugins' `input.ts`), not here: the pages, the manifest JSON Schema, editors and AI agents all read them.
 - `.vitepress/componentGroups.mjs`: the groups of the overview and the sidebar.
-- `.vitepress/guidePages.mjs`: the guide's pages, in order; a new page goes there, and the sidebar and `llms.txt` list it.
-- `llms.txt` and `llms-full.txt` ([llmstxt.org](https://llmstxt.org), #228) are written at the end of the build (`.vitepress/llms.mjs`) from the guide, the component pages and the reference docs it names (the CDN README, MANIFEST.md, PLUGINS.md), so they're never edited by hand; they're served at `/docs/llms.txt`.
+- `.vitepress/docPages.mjs`: the pages of the guide, reference and contributing, in order; a new page goes there, and the nav, the sidebar and `llms.txt` list it. Links between pages are written `/reference/manifest.md#anchor` (the build checks them); links to the repo are full GitHub URLs.
+- `llms.txt` and `llms-full.txt` ([llmstxt.org](https://llmstxt.org), #228) are written at the end of the build (`.vitepress/llms.mjs`) from the pages of `docPages.mjs`, the component pages and the package READMEs it names (`REFERENCE`: the CDN README), so they're never edited by hand; they're served at `/docs/llms.txt`.
 - Each page's **Styling** section lists the component's element and parts as its live example draws them (`.vitepress/theme/exampleStyling.ts`, following `exportparts` as CSS does), so the list needs no upkeep; the example's Theme menu tries it in a few themes (`THEMES`). Pages whose example is code only show the shared part names.

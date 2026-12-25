@@ -6,7 +6,7 @@ Nested AGENTS.md files (e.g. tools/manifest-creator/AGENTS.md, written by `next 
 
 ## Technical Standards
 
-From DEVELOPMENT_GUIDE.md ("Technical Standards (CRITICAL)" and "Key Design Decisions").
+From the development guide (`docs/contributing/development.md`, "Technical Standards (CRITICAL)" and "Key Design Decisions").
 Apply them to new and changed code; existing exceptions are listed so you don't copy them.
 
 ### Files
@@ -172,14 +172,17 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
 - When a change adds or changes public API (exports, component properties/events, plugin hooks), update the package README in the same commit; for the CDN bundle also packages/cdn/README.md's export list (a test of `@stufftr/cdn` fails for an export it doesn't name).
   Keep what the README already explains: correct or extend it, and shorten it only when the text moves to another doc that it links.
   Run an example you add or change.
-  Plugin hooks are documented in PLUGINS.md.
+  Plugin hooks are documented in the plugins guide (`docs/guide/plugins.md`).
 - A component's contract is its reference: the manifest JSON Schema, editors, AI agents and the docs show its texts.
-  Give the component and every prop a `description` (`strictInput`, PLUGINS.md "Components"), one line for someone writing a page; a test of `@stufftr/cdn` fails without one.
+  Give the component and every prop a `description` (`strictInput`, the plugins guide's "Components"), one line for someone writing a page; a test of `@stufftr/cdn` fails without one.
   A new component also gets an example, `docs/components/examples/<Type>.json` (a spec whose root is the component, or a `StrPost` around a field); its page on the docs site shows it live, and a test fails for a component without one.
 - `llms.txt` and `llms-full.txt` (for AI agents) are made by the docs build from the guide, the components' contracts and the docs `docs/.vitepress/llms.mjs` names: don't write them by hand.
-  A new guide page goes into `docs/.vitepress/guidePages.mjs` (the sidebar and both files list it); a root doc agents should read goes into `REFERENCE` in `llms.mjs`.
-- Manifest keys (manifest, field, plugin `input`, `wikiConfig`) are documented in MANIFEST.md.
+  A new page of the guide, reference or contributing goes into `docs/.vitepress/docPages.mjs` (the sidebar and both files list it); another doc agents should read (a package README) goes into `REFERENCE` in `llms.mjs`.
+- Manifest keys (manifest, field, plugin `input`, `wikiConfig`) are documented in the manifest reference (`docs/reference/manifest.md`).
   What a specific manifest's fields mean belongs in the manifest itself: `metadata.description` of the manifest and of each field, not in a README.
+- Guides and references are pages of the docs site: `docs/guide/` (building with the kit), `docs/reference/` (formats, conventions, design), `docs/contributing/` (working on the repo), listed in `docs/.vitepress/docPages.mjs` (sidebar, `llms.txt`).
+  The repo root keeps README.md, CONTRIBUTING.md, AGENTS.md and CLAUDE.md; a new guide is a page there, not a Markdown file at the root.
+  Package READMEs stay in their packages (npm shows them) and link the docs' pages by full URL (`https://stufftr.org/kit/docs/…`).
 - When a change alters behaviour a doc describes, fix that doc.
   Don't add new docs for it; extend the existing one.
 - The landing page (https://stufftr.org, repo `stufftr-org/stufftr-org.github.io`) says what the kit is
@@ -199,7 +202,7 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
   A PR that changes what a published package does adds a changeset: a file `.changeset/<name>.md` as `pnpm changeset` writes it, naming the changed packages and, in a sentence for people who use them, what changed.
   Docs, tests and tooling need none.
 - While the version is 0.x: `minor` for a change an app must adapt to (say how), `patch` for everything else.
-- Never set a version by hand; `pnpm version:packages` does, in a release PR (DEVELOPMENT_GUIDE.md, "Releasing to npm").
+- Never set a version by hand; `pnpm version:packages` does, in a release PR (the development guide, "Releasing to npm").
 
 ## Look ahead with GitHub Issues
 
@@ -213,8 +216,8 @@ Open work is tracked in the repository's [GitHub Issues](https://github.com/stuf
 ## Keep the issues in sync
 
 GitHub Issues are the single list of open work.
-Docs (DEVELOPMENT_GUIDE.md, INTEGRATION.md, READMEs) link to issues instead of keeping their own TODO lists.
-ROADMAP.md is obsolete: kept for a while as the record from before issues (its items are the issues labelled `roadmap`), not updated anymore.
+Docs (the docs site in `docs/`, READMEs) link to issues instead of keeping their own TODO lists.
+The old ROADMAP.md is gone; its items are the issues labelled `roadmap`.
 
 - A bug or request reported in chat gets an issue before the fix: the report in the user's words, what you found, the area's label (`bug` for bugs).
   Open it yourself (one call, not an agent), one per report (related small ones: one issue with a checklist), and say its number.

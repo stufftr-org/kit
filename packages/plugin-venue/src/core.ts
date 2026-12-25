@@ -107,11 +107,11 @@ export interface VenueAddress {
 
 // ── Helpers ─────────────────────────────────────────────────────────
 
-/** Build the `i` tag value for an OSM entity (our `osm:` namespace, see NOSTR_CONVENTIONS.md). */
+/** Build the `i` tag value for an OSM entity (our `osm:` namespace, see docs/reference/nostr-conventions.md). */
 export const osmIdentifier = (osmType: string, osmId: string | number): string =>
   `osm:${osmType}:${osmId}`;
 
-/** Build the `i` tag value for a Google Place (our `gplace:` namespace, see NOSTR_CONVENTIONS.md). */
+/** Build the `i` tag value for a Google Place (our `gplace:` namespace, see docs/reference/nostr-conventions.md). */
 export const googlePlaceIdentifier = (placeId: string): string => `gplace:${placeId}`;
 
 /** Build an OSM URL from type + id. */

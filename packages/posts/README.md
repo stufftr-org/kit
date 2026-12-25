@@ -113,7 +113,7 @@ With `@stufftr/local`; the outbox is passed in (in a browser `browserOutbox()` o
 
 ## Advanced mode (`/browser`)
 
-In normal mode a manifest may only publish the allowed kinds, and no `d` tag of its own on kind 30078 (`kindPolicy` of `@stufftr/manifest`, MANIFEST.md).
+In normal mode a manifest may only publish the allowed kinds, and no `d` tag of its own on kind 30078 (`kindPolicy` of `@stufftr/manifest`, [the manifest reference](https://stufftr.org/kit/docs/reference/manifest)).
 Advanced mode lifts both.
 It is a setting of the device, so every post on the site follows it (`StrPost` reads it when it publishes):
 
@@ -145,7 +145,7 @@ Kept in a `SettingsStore` of `@stufftr/local`, one setting per preset (`PRESET_P
 | `validatePreset(value)` | A preset as kept or from another device, or why not (`Result`) |
 | `presetHiddenRequired(postType, composer)` | The required fields a preset hides with no value, by label: the setup's mistake, said where it is made (the rule is `hiddenRequiredFields` of `@stufftr/manifest/hiddenRequired`, which `StrPost` refuses to publish with; Q22 on #698) |
 | `presetFromForm(name, formData, { manifest?, composer?, skip? })` | "Save as preset": the form's values as `prefill`, without the empty ones and those in `skip` (what was shared), with the other attributes in `composer` |
-| `sharedFormData(manifest, { text?, url? })` | Shared content as form values: in the fields whose `sources` say `share: 'text'` / `'url'` ([MANIFEST.md](../../MANIFEST.md#fields)); without one, the text (and the link) in `content` |
+| `sharedFormData(manifest, { text?, url? })` | Shared content as form values: in the fields whose `sources` say `share: 'text'` / `'url'` ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest#fields)); without one, the text (and the link) in `content` |
 | `presetFormData(preset, shared?, edits?)` | A form's start: the preset's `prefill`, then the shared content, then the user's edits (empty ones don't override) |
 | `settingsPresetStore(settings)` | A `PresetStore`: `list`, `get`, `put`, `remove`, `last`/`setLast` (the one used last), `subscribe`. On `localStorageSettings()` they stay on the device; on `startEvolustrSync().settings` with `presetSyncPart(label?)` in its `parts` they sync |
 

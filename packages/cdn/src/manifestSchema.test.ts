@@ -45,7 +45,7 @@ describe('the whole manifest schema', () => {
     ['review', reviewManifest],
     ['gig', gigManifest],
     ['page', sceneManifest],
-  ])('takes the %s example of MANIFEST.md', (_name, manifest) => {
+  ])('takes the %s example of docs/reference/manifest.md', (_name, manifest) => {
     expect(problems(manifest)).toEqual([]);
   });
 

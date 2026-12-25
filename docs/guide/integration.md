@@ -606,7 +606,7 @@ await publishEvent(signed, ["wss://relay.damus.io"]);
 
 Example public manifest event:
 
-```nostr
+```text
 kind: 30078
 d: stufftr:venue-review-osm-v1
 author: your-npub
@@ -691,9 +691,9 @@ Open items are tracked in [GitHub Issues](https://github.com/stufftr-org/kit/iss
 
 ## 📚 Related Documentation
 
-- [QUICKSTART.md](./QUICKSTART.md) - Setup guides
-- [USAGE_GUIDE.md](./USAGE_GUIDE.md) - API reference
-- [ARCHITECTURE.md](./ARCHITECTURE.md) - Design patterns
-- [PLUGINS.md](./PLUGINS.md) - Plugin system
+- [Quick start](/guide/quick-start.md) - Setup guides
+- [Usage guide](/guide/usage.md) - API reference
+- [Architecture](/reference/architecture.md) - Design patterns
+- [Plugins](/guide/plugins.md) - Plugin system
 
 For help: Open an issue on GitHub or join Nostr community relays.

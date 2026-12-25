@@ -204,7 +204,7 @@ View component uses this to reconstruct objects from tags.
 
 ### Showing and hiding in a manifest
 
-A field's element takes json-render's `visible` condition, over the post's values at `/post/<id>` and the host's context at `/host` ([MANIFEST.md](./MANIFEST.md#showing-and-hiding)):
+A field's element takes json-render's `visible` condition, over the post's values at `/post/<id>` and the host's context at `/host` ([Manifest reference](/reference/manifest.md#showing-and-hiding)):
 
 **Use Cases:**
 
@@ -303,7 +303,7 @@ This avoids the awkward chain `coffee-review extends cafe-visit` (which would im
 
 ### Merge rules (applied by `loadEnvelope` and `resolveEnvelope`)
 
-One way for the whole envelope ([MANIFEST.md](./MANIFEST.md#merging-extends)):
+One way for the whole envelope ([Manifest reference](/reference/manifest.md#merging-extends)):
 
 | Property         | Rule |
 | ---------------- | ---- |
@@ -346,7 +346,7 @@ A parent that isn't found is an `event` issue (`parent-missing`).
 | **NIP-22** | Comments (kind 1111)         | Comments on anything but notes (`@stufftr/core/nostr/comments`) |
 | **NIP-23** | Kind 30023 (articles)        | `StrPost`'s `publishFormats`: `[{ kinds: [30023] }]` |
 | **NIP-52** | Geohash prefix tags          | plugin-geo emits ["g", "u09"], ["g", "u09t"], etc. |
-| **NIP-73** | External identity (`i` tags) | `iso3166:` countries, profile URLs; plus our own `osm:`, `gplace:`, `gcid:`, `wikidata:` ([NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#external-ids-i-tags)) |
+| **NIP-73** | External identity (`i` tags) | `iso3166:` countries, profile URLs; plus our own `osm:`, `gplace:`, `gcid:`, `wikidata:` ([Nostr conventions](/reference/nostr-conventions.md#external-ids-i-tags)) |
 | **NIP-78** | Kind 30078 (app data)        | manifestRef links composer to manifest event       |
 | **NIP-98** | HTTP auth (kind 27235)       | plugin-media signs upload to nostr.build           |
 | **Blossom** | Media by hash (kind 24242, 10063) | plugin-media uploads to the user's servers first |

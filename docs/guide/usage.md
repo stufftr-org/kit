@@ -17,7 +17,7 @@ This guide covers installation, setup, and usage for each package.
 | **@stufftr/core**    | Nostr helpers        | Events and NIP helpers, no dependencies |
 | **@stufftr/signer**  | Signing & publishing | Browser-based signing with NIP-07   |
 | **@stufftr/plugins** | Plugin system        | Creating custom UI plugins          |
-| **@stufftr/posts**   | Posts without a UI   | Your own UI: publish, threads, feeds ([README](./packages/posts/README.md)) |
+| **@stufftr/posts**   | Posts without a UI   | Your own UI: publish, threads, feeds ([README](https://github.com/stufftr-org/kit/blob/main/packages/posts/README.md)) |
 | **@stufftr/web**     | Web Components       | Any web project, framework-agnostic |
 | **@stufftr/react**   | React components     | React, Next.js applications         |
 
@@ -41,7 +41,7 @@ import { coordinateEvents } from "@stufftr/manifest/coordinator";
 import type { Envelope } from "@stufftr/manifest/envelope";
 import { loadEnvelope } from "@stufftr/manifest/envelopeLoader";
 
-// 1. Define your manifest: an envelope around a json-render spec (MANIFEST.md)
+// 1. Define your manifest: an envelope around a json-render spec (the manifest reference)
 const envelope: Envelope = {
   $schema: "stufftr:manifest@0.1.0",
   id: "my-app-v1",
@@ -283,7 +283,7 @@ npm install @stufftr/web
 #### `<str-post>` (`StrPost`)
 
 Composes, edits and shows posts, from `@stufftr/web/render` (also loaded by `@stufftr/web` and the CDN bundle).
-Every property and part is listed in [its docs](./packages/web/README.md#str-post).
+Every property and part is listed in [its docs](https://github.com/stufftr-org/kit/blob/main/packages/web/README.md#str-post).
 
 **Attributes and properties:**
 
@@ -307,7 +307,7 @@ Every property and part is listed in [its docs](./packages/web/README.md#str-pos
 - `messages` (property) - Override the text (`DEFAULT_POST_MESSAGES`)
 - `publisher` (property) - Publishes the post instead of `publishPost`: a function receiving `{ post, values, ... }` and returning `{ events, afterPublishErrors }`, for an app that wants the unsigned event or publishes itself
 
-Publishing follows the device's advanced mode (`advancedMode()`): the post type may publish any kind and a custom `d` tag on kind 30078 (normal mode allows only the kinds in MANIFEST.md, Kinds in normal mode); the signer stays the last check.
+Publishing follows the device's advanced mode (`advancedMode()`): the post type may publish any kind and a custom `d` tag on kind 30078 (normal mode allows only the kinds in [Manifest reference](/reference/manifest.md), Kinds in normal mode); the signer stays the last check.
 
 **Events:**
 
@@ -316,7 +316,7 @@ Publishing follows the device's advanced mode (`advancedMode()`): the post type 
 - `str-post-status` - How publishing goes (`{ state, message?, sendAt? }`)
 - `str-state-change` - The values as they're typed
 
-**Publishing:** its button publishes with `publishPost` of `@stufftr/posts`, which runs plugins' publish hooks: actions can publish related events before the post and link them (e.g. the manifest's `create-venue-page` creates the venue's wiki page and adds its `a` tag), and show what they'll do next to the publish button, with the consent tickboxes (MANIFEST.md, Actions).
+**Publishing:** its button publishes with `publishPost` of `@stufftr/posts`, which runs plugins' publish hooks: actions can publish related events before the post and link them (e.g. the manifest's `create-venue-page` creates the venue's wiki page and adds its `a` tag), and show what they'll do next to the publish button, with the consent tickboxes ([Manifest reference](/reference/manifest.md), Actions).
 While publishing it shows the running step (uploads, linked pages, signing), waits for running uploads, says when it waits for the signer, and "Published, but: …" for after-publish steps that failed.
 An app with its own `publisher` that publishes itself runs the actions with `runBeforePublish` and adds their tags with `withTags` (both from `@stufftr/web`).
 
@@ -362,7 +362,7 @@ The post type is `postType`, else the one the event names (its manifest's `a` ta
 
 **Field Visibility**
 
-A field's element is shown unless its `visible` condition says otherwise ([MANIFEST.md](./MANIFEST.md#showing-and-hiding)):
+A field's element is shown unless its `visible` condition says otherwise ([Manifest reference](/reference/manifest.md#showing-and-hiding)):
 
 - no `visible` (default) — Field is shown to viewers
 - `"visible": { "$state": "/host/mode", "neq": "view" }` — Field is shown while composing, not to viewers (e.g., author draft notes)
@@ -381,7 +381,7 @@ The button's behaviour depends on the event kind:
 Update comments apply when the event's editors wrote them (`eventEditors`): its author, the people it names in `p` tags with an editor role (`host`, `co-host`, `organizer`, `editor`, as NIP-52 events list organizers), and the view's `trustedEditors` (e.g. the maintainer of the calendar an agenda shows).
 Others' update comments are suggested changes (`suggestedUpdates`): the view lists them with who suggested what, and each viewer can show the event with one applied ("Show with this change", only for them, nothing is published; `applyUpdateCommentsToEvent`'s `accepted`).
 Comments on a note are kind-1 replies (NIP-10); on any other event NIP-22 comments (kind 1111), which on an addressable event name its address (`A`; `replyTo`'s `rootAddress`), so they stay with the event when it's republished.
-See [NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#comments).
+See [Nostr conventions](/reference/nostr-conventions.md#comments).
 
 When the user clicks "Edit", a cancelable `str-post-edit-request` CustomEvent is dispatched:
 
@@ -436,7 +436,7 @@ If the event names a published manifest (NIP-78 `a` tag, e.g. `["a", "30078:auth
 #### `<str-post-feed>`
 
 Display a feed of Nostr events.
-Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](./packages/cdn/README.md#filtering-str-post-feed)).
+Filters go straight into the relay `REQ` (see [Filtering in the CDN docs](https://github.com/stufftr-org/kit/blob/main/packages/cdn/README.md#filtering-str-post-feed)).
 
 **Attributes:**
 
@@ -505,8 +505,8 @@ Show it with `<str-post-address address="30078:<pubkey>:<d-tag>" .manifest>`, an
 
 #### `<str-dashboard>`
 
-A page of components ([MANIFEST.md](./MANIFEST.md#dashboards)), from `@stufftr/web/render`.
-Import the components it may place (`@stufftr/web/components`, `@stufftr/calendar/components`, …: [PLUGINS.md](./PLUGINS.md#components)); `@stufftr/web/components` also registers `StrPost`, `StrDashboard` and `StrAggregate`.
+A page of components ([Manifest reference](/reference/manifest.md#dashboards)), from `@stufftr/web/render`.
+Import the components it may place (`@stufftr/web/components`, `@stufftr/calendar/components`, …: [Plugins](/guide/plugins.md#components)); `@stufftr/web/components` also registers `StrPost`, `StrDashboard` and `StrAggregate`.
 
 - `src` (a published page, `30078:…` or `naddr1…`) or `.manifest` (the object; JSON in the attribute), `relays`, `.host` (adds to the host's context: the user, `signedIn` and the screen are kept current), `.messages` (`DashboardMessages`)
 - `.state`: the page's state now; `str-state-change` (detail `{ changes, state, scope }`) comes from it when it changed
@@ -519,7 +519,7 @@ The post's ⋯ menu switches between the form and the manifest as JSON, and show
 Components changed since the manifest was opened are warned about at the body, with "Migrate" where a migration is registered, and Publish asks first while their elements are unchanged (Q32, Q33 on #698).
 A `<str-post mode="edit">` given a manifest's own event opens it by itself.
 Preview a page beside it with `<str-dashboard .manifest>`.
-See the [web README](packages/web/README.md#writing-a-manifest-stufftrwebmanifest-editor).
+See the [web README](https://github.com/stufftr-org/kit/blob/main/packages/web/README.md#writing-a-manifest-stufftrwebmanifest-editor).
 
 ### Advanced Composer Features
 
@@ -532,7 +532,7 @@ Control field visibility at two levels:
 
 ##### Approach 1: Manifest-Level Visibility (Recommended)
 
-Show and hide fields in your manifest with `visible` ([MANIFEST.md](./MANIFEST.md#showing-and-hiding)); an element without it is always shown:
+Show and hide fields in your manifest with `visible` ([Manifest reference](/reference/manifest.md#showing-and-hiding)); an element without it is always shown:
 
 ```typescript
 const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
@@ -1172,7 +1172,7 @@ const starsPlugin = getField("stars");
 
 ### Available Plugins
 
-Each plugin is a field component: a manifest uses it as an element type (`StrStars` for `stars`), with the plugin's options as props ([MANIFEST.md](./MANIFEST.md#component-props)).
+Each plugin is a field component: a manifest uses it as an element type (`StrStars` for `stars`), with the plugin's options as props ([Manifest reference](/reference/manifest.md#component-props)).
 
 #### **stars** - Star Rating Input
 
@@ -1419,7 +1419,7 @@ topics: {
 
 ### Creating Custom Plugins
 
-See [PLUGINS.md](./PLUGINS.md) for detailed guide on creating custom plugins.
+See [Plugins](/guide/plugins.md) for detailed guide on creating custom plugins.
 
 ### Plugin Hooks
 
@@ -2017,13 +2017,13 @@ console.log(getField("geo")); // Should not be undefined
 
 ## Next Steps
 
-- 📖 [Quick Start Guide](./QUICKSTART.md) - Get started quickly
-- 💡 [Examples](./EXAMPLES.md) - See complete code examples
-- 🏗️ [Architecture](./ARCHITECTURE.md) - Understand the design
-- 🔌 [Plugins Guide](./PLUGINS.md) - Create custom plugins
+- 📖 [Quick Start Guide](/guide/quick-start.md) - Get started quickly
+- 💡 [Examples](/guide/examples.md) - See complete code examples
+- 🏗️ [Architecture](/reference/architecture.md) - Understand the design
+- 🔌 [Plugins Guide](/guide/plugins.md) - Create custom plugins
 
 ## Support
 
 - 🐛 [Report Issues](https://github.com/stufftr-org/kit/issues)
 - 💬 [Discussions](https://github.com/stufftr-org/kit/discussions)
-- 📚 [Main README](./README.md)
+- 📚 [Main README](https://github.com/stufftr-org/kit/blob/main/README.md)

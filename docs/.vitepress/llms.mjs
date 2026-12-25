@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { strPart } from '@stufftr/ui';
 import { CDN, componentGroups, contractOf, loadSchema } from './componentData.mjs';
 import { componentPage } from './componentPage.mjs';
-import { GUIDE } from './guidePages.mjs';
+import { SECTIONS } from './docPages.mjs';
 
 /** Where the published docs are; the files link pages there */
 export const DOCS_URL = `${CDN}/docs/`;
@@ -17,22 +17,12 @@ const ROOT = new URL('../../', import.meta.url);
 
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
 
-/** Docs still in the repository's Markdown files (until they move into the site, #666) */
+/** Docs that live in the repository, not in the site: package READMEs */
 const REFERENCE = [
   {
     title: 'CDN bundle',
     path: 'packages/cdn/README.md',
     about: 'the script file and its parts, every export',
-  },
-  {
-    title: 'Manifest format',
-    path: 'MANIFEST.md',
-    about: 'post types and pages as JSON, every key',
-  },
-  {
-    title: 'Plugins',
-    path: 'PLUGINS.md',
-    about: 'fields, views, actions and components of your own',
   },
 ];
 
@@ -49,8 +39,13 @@ const intro = [
 
 /** llms.txt: what the kit is, and links to every page and reference */
 export function llmsIndex(schema = loadSchema()) {
-  const lines = [...intro, '', '## Guide', ''];
-  for (const page of GUIDE) lines.push(`- [${page.title}](${DOCS_URL}${page.path})`);
+  const lines = [...intro];
+  for (const section of SECTIONS) {
+    lines.push('', `## ${section.title}`, '');
+    for (const page of section.pages) {
+      lines.push(`- [${page.title}](${DOCS_URL}${page.path}): ${page.about}`);
+    }
+  }
   lines.push('', '## Components', '');
   lines.push(
     'Each page has a live example, its code as HTML and as a manifest, and the props, slots and events.',
@@ -122,10 +117,15 @@ const nested = (markdown) => {
 /** llms-full.txt: the guide, every component's page and the reference docs as one text */
 export function llmsFull(schema = loadSchema()) {
   const parts = [intro.join('\n')];
-  for (const page of GUIDE) parts.push(nested(plain(read(`docs/${page.path}.md`))));
+  const pages = (dirs) =>
+    SECTIONS.filter((section) => dirs.includes(section.dir)).flatMap((section) => section.pages);
+  for (const page of pages(['guide'])) parts.push(nested(plain(read(`docs/${page.path}.md`))));
   parts.push('# Components');
   for (const [, types] of componentGroups(schema)) {
     for (const type of types) parts.push(nested(plain(componentPage(schema, type).content)));
+  }
+  for (const page of pages(['reference', 'contributing'])) {
+    parts.push(nested(plain(read(`docs/${page.path}.md`))));
   }
   for (const doc of REFERENCE) {
     parts.push(`# ${doc.title} (${GITHUB}${doc.path})\n\n${nested(read(doc.path))}`);

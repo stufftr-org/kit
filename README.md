@@ -71,7 +71,7 @@ Start with simple post creation and viewing, then scale up to manifest-driven st
 - Manifest resolution and relay fetch logic lives in `@stufftr/signer`.
 - There is a single centralized, cached helper `fetchManifestByATag` that consumer components (`feed`, post lookups) use to resolve an `a` tag (NIP-01 format for NIP-78 manifests).
   The helper deduplicates in-flight requests; for a bare id, or when asked (`fallbackToD: true`), it falls back to querying by `d` tag across authors. A full address gives that author's manifest or none.
-- `fetchManifestForEvent` finds the manifest a post or wiki page was made with: its `a` address, else by its manifest label (see [MANIFEST.md](./MANIFEST.md#which-manifest-an-event-was-made-with)).
+- `fetchManifestForEvent` finds the manifest a post or wiki page was made with: its `a` address, else by its manifest label (see [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#which-manifest-an-event-was-made-with)).
 
 This keeps relay I/O in one place and avoids duplicate network requests.
 
@@ -115,7 +115,7 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 
 ### 1. **Manifest-Driven Architecture**
 
-Define content structure once, deploy everywhere (all keys: [MANIFEST.md](./MANIFEST.md)):
+Define content structure once, deploy everywhere (all keys: [Manifest reference](https://stufftr.org/kit/docs/reference/manifest)):
 
 ```typescript
 import type { Envelope } from "@stufftr/manifest/envelope";
@@ -272,7 +272,7 @@ Built on standardized Nostr Improvement Proposals:
 | **NIP-22** | Comments (kind 1111)      | Comments on events other than notes |
 | **NIP-23** | Kind 30023 (articles)     | Long-form content             |
 | **NIP-52** | Geohash prefix tags       | Relay-side location filtering |
-| **NIP-73** | External identity tags    | Countries, profile URLs; OSM IDs in our own `osm:` namespace ([conventions](./NOSTR_CONVENTIONS.md)) |
+| **NIP-73** | External identity tags    | Countries, profile URLs; OSM IDs in our own `osm:` namespace ([conventions](https://stufftr.org/kit/docs/reference/nostr-conventions)) |
 | **NIP-78** | Manifest storage          | Kind 30078 structured data    |
 | **NIP-98** | HTTP file server auth     | nostr.build upload            |
 | **NIP-92** | Media metadata (`imeta`)  | Media plugin                  |
@@ -343,7 +343,7 @@ export default function App() {
 }
 ```
 
-Detailed setup: [QUICKSTART.md](./QUICKSTART.md)
+Detailed setup: [Quick start](https://stufftr.org/kit/docs/guide/quick-start)
 
 ```typescript
 import { coordinateEvents } from "@stufftr/manifest/coordinator";
@@ -368,7 +368,7 @@ await signer.signEvent(event);
 
 **Status:** Complete
 
-The plugin interface: fields, views, actions and components, registered by id (see [PLUGINS.md](./PLUGINS.md)).
+The plugin interface: fields, views, actions and components, registered by id (see [Plugins](https://stufftr.org/kit/docs/guide/plugins)).
 The field plugins themselves (stars, media, Markdown, geo, hashtags, venues, …) are packages of their own (`@stufftr/plugin-*`); their `/stub` entries register them so they load when a manifest uses them.
 
 ```typescript
@@ -582,60 +582,27 @@ kit/
 │       │   ├── manifest.ts     # Manifest validation
 │       │   └── coordinator.ts  # Event coordination
 │       └── package.json
-├── DEVELOPMENT_GUIDE.md   # Comprehensive dev guide
-├── EXAMPLES.md            # Usage examples
+├── docs/                  # The docs site: guides, references, component pages
 └── package.json           # Monorepo root
 ```
 
 ## 📚 Documentation
 
-- **[Quick Start Guide](./QUICKSTART.md)** - Get started from installation to working examples
-- **[Usage Guide](./USAGE_GUIDE.md)** - Complete API reference for all packages
-- **[Manifest Reference](./MANIFEST.md)** - The envelope, the post, fields and component props
-- **[Examples](./EXAMPLES.md)** - Real-world usage examples and code samples
-- **[Development Guide](./DEVELOPMENT_GUIDE.md)** - Comprehensive guide for contributors
-- **[Architecture](./ARCHITECTURE.md)** - System design and technical architecture
-- **[Plugins](./PLUGINS.md)** - Creating and using custom plugins
-- **[Nostr Conventions](./NOSTR_CONVENTIONS.md)** - Our tags and formats beyond the NIPs
-
-## 🎯 Roadmap
-
-Planned and finished work is tracked in [GitHub Issues](https://github.com/stufftr-org/kit/issues).
-
-## 🚀 Getting Started
-
-```bash
-# Install dependencies
-pnpm install
-
-# Build all 15 packages (11 libraries + 3 examples + manifest creator)
-pnpm -r build
-
-# Watch mode for development
-pnpm -r dev
-
-# Type checking
-pnpm typecheck
-
-# Linting + formatting with Biome
-pnpm lint
-pnpm format
-```
-
-## 📚 Documentation
+The docs site, https://stufftr.org/kit/docs/, has the guides, the references and a page with a live example for every component.
+For AI agents: [llms.txt](https://stufftr.org/kit/docs/llms.txt) and [llms-full.txt](https://stufftr.org/kit/docs/llms-full.txt).
 
 | Guide                                              | Purpose                                                              |
 | -------------------------------------------------- | -------------------------------------------------------------------- |
-| **[QUICKSTART.md](./QUICKSTART.md)**               | Setup for Web Components, React, Next.js                             |
-| **[USAGE_GUIDE.md](./USAGE_GUIDE.md)**             | Complete API reference for all packages                              |
-| **[MANIFEST.md](./MANIFEST.md)**                   | Manifest reference: the envelope, fields, component props, wiki entity manifests |
-| **[ARCHITECTURE.md](./ARCHITECTURE.md)**           | Design decisions, NIP support, patterns                              |
-| **[DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md)** | Contributing, technical standards                                    |
-| **[EXAMPLES.md](./EXAMPLES.md)**                   | Real-world code examples                                             |
-| **[PLUGINS.md](./PLUGINS.md)**                     | Creating custom UI plugins                                           |
-| **[INTEGRATION.md](./INTEGRATION.md)**             | Using in other projects, Vercel deployment, venue review app example |
-| **[PROJECT_SUMMARY.md](./PROJECT_SUMMARY.md)**     | Technical implementation summary                                     |
-| **[NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md)** | Our tags and formats beyond the NIPs, and what other clients see     |
+| **[Quick start](https://stufftr.org/kit/docs/guide/quick-start)**               | Setup for Web Components, React, Next.js                             |
+| **[Usage guide](https://stufftr.org/kit/docs/guide/usage)**             | Complete API reference for all packages                              |
+| **[Manifest reference](https://stufftr.org/kit/docs/reference/manifest)**                   | Manifest reference: the envelope, fields, component props, wiki entity manifests |
+| **[Architecture](https://stufftr.org/kit/docs/reference/architecture)**           | Design decisions, NIP support, patterns                              |
+| **[Development guide](https://stufftr.org/kit/docs/contributing/development)** | Contributing, technical standards                                    |
+| **[Examples](https://stufftr.org/kit/docs/guide/examples)**                   | Real-world code examples                                             |
+| **[Plugins](https://stufftr.org/kit/docs/guide/plugins)**                     | Creating custom UI plugins                                           |
+| **[Integration guide](https://stufftr.org/kit/docs/guide/integration)**             | Using in other projects, Vercel deployment, venue review app example |
+| **[Nostr conventions](https://stufftr.org/kit/docs/reference/nostr-conventions)** | Our tags and formats beyond the NIPs, and what other clients see     |
+| **[Components](https://stufftr.org/kit/docs/components/)** | Every component: a live example, its code, props, events and styling |
 
 ## 🤝 Contributing
 
@@ -649,7 +616,7 @@ Our coding standards:
 4. **TypeScript strict mode** - Full type safety
 5. **Biome for linting** - Unified formatting and linting
 
-See [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) for complete standards.
+See [Development guide](https://stufftr.org/kit/docs/contributing/development) for complete standards.
 
 ## 📄 License
 

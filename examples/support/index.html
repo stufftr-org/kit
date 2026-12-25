@@ -135,7 +135,7 @@
     } from '../../stufftr.js';
 
     // The support page's manifest: plain data, here inline (it can also be published and used
-    // by its address). An envelope around a json-render spec, see MANIFEST.md
+    // by its address). An envelope around a json-render spec, see docs/reference/manifest.md
     const content = (path) => [{ kind: 30078, target: 'content', path }];
     const field = (type, props) => ({ type, props, children: [] });
     const SUPPORT_ENVELOPE = {

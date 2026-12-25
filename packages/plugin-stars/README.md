@@ -41,4 +41,4 @@ document.body.append(input);
 - `<str-stars-view>`: `.value`, `.field`.
 
 The composer and view load it for post types with a `StrStars` field once its stub is registered: `import '@stufftr/plugin-stars/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
-The props of `StrStars` (`step`, `showNumber`) are in [MANIFEST.md](../../MANIFEST.md#component-props).
+The props of `StrStars` (`step`, `showNumber`) are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).

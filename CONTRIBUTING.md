@@ -10,7 +10,7 @@ You don't need to ask for a typo or a broken link: just open the PR.
 
 ## In the PR
 
-- **Say what you ran and what you saw,** e.g. "ran the first example of QUICKSTART.md, the geo field shows". If you couldn't run it, say that too.
+- **Say what you ran and what you saw,** e.g. "ran the first example of the quick start, the geo field shows". If you couldn't run it, say that too.
 - **Fix the whole issue,** or say which part is left. `Closes #123` closes it on merge.
 - **Keep it to one thing.** Small PRs are read sooner.
 - **A bug fix comes with a test** that fails without it, where one is possible.
@@ -29,4 +29,4 @@ pnpm test
 pnpm lint
 ```
 
-The coding rules are in [AGENTS.md](./AGENTS.md); they are for people as much as for agents. [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) explains the packages.
+The coding rules are in [AGENTS.md](./AGENTS.md); they are for people as much as for agents. [Development guide](https://stufftr.org/kit/docs/contributing/development) explains the packages.

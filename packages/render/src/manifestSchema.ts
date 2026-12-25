@@ -176,7 +176,7 @@ export function manifestJsonSchema(built: BuiltCatalog): JsonSchema {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     title: 'stufftr manifest',
-    description: `A post type or a page (${ENVELOPE_SCHEMA_ID}). Generated from the kit's components; the guide is MANIFEST.md`,
+    description: `A post type or a page (${ENVELOPE_SCHEMA_ID}). Generated from the kit's components; the guide is https://stufftr.org/kit/docs/reference/manifest`,
     if: { required: ['extends'] },
     // biome-ignore lint/suspicious/noThenProperty: a JSON Schema keyword
     then: PARTIAL_ENVELOPE_JSON_SCHEMA,

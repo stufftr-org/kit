@@ -49,4 +49,4 @@ document.body.append(input);
 
 The composer and view load it for post types with a `StrVenue` field once its stub is registered: `import '@stufftr/plugin-venue/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
 `/components` registers `<str-place-detail>` for use in post types and pages.
-The props of `StrVenue` are in [MANIFEST.md](../../MANIFEST.md#component-props), and so are its [location levels](../../MANIFEST.md#location-levels), [venue pages](../../MANIFEST.md#venue-hub) and [Google Maps links](../../MANIFEST.md#google-maps-links).
+The props of `StrVenue` are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props), and so are its [location levels](https://stufftr.org/kit/docs/reference/manifest#location-levels), [venue pages](https://stufftr.org/kit/docs/reference/manifest#venue-hub) and [Google Maps links](https://stufftr.org/kit/docs/reference/manifest#google-maps-links).

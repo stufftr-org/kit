@@ -8,7 +8,7 @@ Composers show field descriptions as help text, and views show them as a tooltip
 Write them for the people filling in and reading posts.
 This file documents the keys; a manifest's own descriptions document its fields.
 
-A manifest is an **envelope** around one or more **bodies**, each a [json-render](https://github.com/vercel-labs/json-render) spec (#691; the decisions are in [ADR-0023](./adr/0023-manifest-format-json-render.md), accepted).
+A manifest is an **envelope** around one or more **bodies**, each a [json-render](https://github.com/vercel-labs/json-render) spec (#691; the decisions are in [ADR-0023](https://github.com/stufftr-org/kit/blob/main/adr/0023-manifest-format-json-render.md), accepted).
 A post type is a body whose root is a `StrPost` with its fields as children; any other root is a [page of components](#dashboards).
 What changed from format 2 is [at the end](#changes-from-format-2).
 
@@ -112,7 +112,7 @@ A post type can also be placed inline in a dashboard: a `StrPost` element with i
 Elsewhere it is named `<dashboard address>#<element id>` (`postType` of a `StrPost` or a feed, e.g. `30078:<pubkey>:stufftr:prague-gigs#addGig`): the dashboard is loaded with its parents, and the element's subtree, with the `fields` it takes and the `rules`, is the post type.
 The element's `title` prop names it (its `metadata.name`, else the element id).
 An id that isn't there or isn't a `StrPost` is an issue (`part-not-found`, `part-not-a-post`).
-Posts made with it, there or in the published dashboard itself, carry the dashboard's plain `a` tag and the label `["l", "<element id>", "stufftr.part"]` ([NOSTR_CONVENTIONS.md](./NOSTR_CONVENTIONS.md#which-manifest-an-event-was-made-with)); their manifest label is `<dashboard id>#<element id>`.
+Posts made with it, there or in the published dashboard itself, carry the dashboard's plain `a` tag and the label `["l", "<element id>", "stufftr.part"]` ([Nostr conventions](/reference/nostr-conventions.md#which-manifest-an-event-was-made-with)); their manifest label is `<dashboard id>#<element id>`.
 
 `StrPost` in view mode (`<str-post>`, also in `<str-wiki-page>`) draws an event with the post type it names (`postTypeRefOf` of `@stufftr/render`): the address (with the part its label names); else the label's id: one the app registered, then any author's published one.
 `fetchManifestForEvent` of `@stufftr/manifest/lookup` finds it the same way for code without the renderer (the wiki page's parts use it).
@@ -129,7 +129,7 @@ Publishing, updates, roles, AI fill, chat forms, the wiki and drafts read only t
 `resolveEnvelope(raw, resolve)` first looks the parents up with `resolve` (an id or address → envelope); `builtInPost(envelope)` is the post of one written in code, and throws if it doesn't load.
 `loadForRender` of `@stufftr/render` then loads the components' stubs to draw it; it doesn't check the spec against the catalog (Q24 on #698).
 Where a manifest is written and published (the manifest creator, the spec field, an app before publishing), `checkManifest` also checks the spec against the catalog (the registered components' contracts); those are `presentation` issues, and when such a spec is drawn anyway, an element whose props its component can't take is left out.
-The whole format is also one JSON Schema, made by each build: <https://stufftr.org/kit/manifest.schema.json> ([what it covers](packages/cdn/README.md#the-manifest-format-as-one-json-schema)), for editors, other languages and AI.
+The whole format is also one JSON Schema, made by each build: <https://stufftr.org/kit/manifest.schema.json> ([what it covers](https://github.com/stufftr-org/kit/blob/main/packages/cdn/README.md#the-manifest-format-as-one-json-schema)), for editors, other languages and AI.
 
 What it finds is a list of issues, each with a JSON pointer into the envelope (`/body/0/spec/elements/rating/props/schema`) and a severity:
 
@@ -380,7 +380,7 @@ The envelope records the version each type was written for:
 
 ## Component props
 
-Each field component declares what it takes as a JSON Schema (its contract, see [PLUGINS.md](./PLUGINS.md)); `@stufftr/render` builds the catalog from those contracts, so a prop the component doesn't take is a `presentation` issue (`plugin-input`).
+Each field component declares what it takes as a JSON Schema (its contract, see [Plugins](/guide/plugins.md)); `@stufftr/render` builds the catalog from those contracts, so a prop the component doesn't take is a `presentation` issue (`plugin-input`).
 Limits are in the value's schema:
 
 | Component            | `type`   | Value schema limits      | Props                                                                                                                                                                                                                  |
@@ -390,10 +390,10 @@ Limits are in the value's schema:
 | `StrHashtag`         | `string[]` | `maxItems` (20)        | `suggestions`, `autoExtract` (from the `attachTo` field, default `true`)                                                                                                                                                     |
 | `StrMedia`           | `string[]` | `maxItems` (10)        | `accept` (MIME types, a list), `maxSize` (bytes, after shrinking), `blossomServers` (Blossom servers to upload to, after the user's own kind 10063 list), `userServers` (`false`: not the user's own servers), `uploadUrl` (NIP-96 endpoint tried last, default nostr.build), `imeta` (`true`: an `imeta` tag per file next to the mapped tag; a field mapped to the `imeta` tag, e.g. NIP-68 pictures, always writes them), `keepMetadata` (`true`: keep the files' metadata, such as where a photo was taken or a video recorded; removed by default from JPEG, PNG, WebP, HEIC and AVIF photos and MP4 and MOV videos, without re-encoding them, and shrinking drops it anyway), `alt` (`true`: a description input under each photo, written to its `imeta` tag), `allowUrl`, `allowUpload`, `urlAutoExtract`, `quality` (`low`, `mid`: default, `full`: how much photos are shrunk on the device before upload, until the user picks; their pick is remembered), `qualityChoice` (`false`: no choice, always `quality`), `uploadLater` (`false`: never offer "Upload later, on wifi" here, even in a composer with `upload-later`) |
 | `StrReference`       | `string[]` |                        | `urlDedupeMode` (`'normalized'` \| `'exact'` \| `'origin-path'`)                                                                                                                                                             |
-| `StrIdentifier`      | `string` |                          | `prefix` (`i` tag namespace, e.g. NIP-73 `isbn`; others are [our own](./NOSTR_CONVENTIONS.md#external-ids-i-tags))                                                                                                          |
+| `StrIdentifier`      | `string` |                          | `prefix` (`i` tag namespace, e.g. NIP-73 `isbn`; others are [our own](/reference/nostr-conventions.md#external-ids-i-tags))                                                                                                          |
 | `StrGeo`             | `geo`    |                          | `precision` (geohash length 4-9, default 6), `defaultZoom`, `allowSearch`                                                                                                                                                    |
 | `StrDate`            | `date`   |                          | `precision` (`'day'` default \| `'time'`), on kinds other than NIP-52 calendar events; `defaultNow: true`: left empty, the value is the time of publishing (an article's `published_at`; an edit keeps the value it opened with), see [dates](#dates) |
-| `StrLinks`           | `string[]` / `object[]` | `maxItems` (`1`: one link) | `rules` (the field's own link rules: buttons, QR codes, links, and players from the app's allowed hosts, see [plugin-links](./packages/plugin-links/README.md#rules)); `layout: 'cards'` (each link a card); `showUrl: false` (players without their link under them; default: the app's `configureLinks`, else shown). A link shows as its rule says: a player (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp), a site's button, a QR code or a link. The type decides the items: links (`string[]`, e.g. mapped to `r` tags), or entries `{ url, label?, icon?, description? }` (`object[]`, in a NIP-78 post's content; the input then offers "Label and description") |
+| `StrLinks`           | `string[]` / `object[]` | `maxItems` (`1`: one link) | `rules` (the field's own link rules: buttons, QR codes, links, and players from the app's allowed hosts, see [plugin-links](https://github.com/stufftr-org/kit/blob/main/packages/plugin-links/README.md#rules)); `layout: 'cards'` (each link a card); `showUrl: false` (players without their link under them; default: the app's `configureLinks`, else shown). A link shows as its rule says: a player (YouTube, Spotify, SoundCloud, Vimeo, Bandcamp), a site's button, a QR code or a link. The type decides the items: links (`string[]`, e.g. mapped to `r` tags), or entries `{ url, label?, icon?, description? }` (`object[]`, in a NIP-78 post's content; the input then offers "Label and description") |
 | `StrQr`              | `string[]` | `maxItems` (`1`: one code) | Each value (a `lightning:`, `bitcoin:` or `nostr:` URI, or an `https:` link) shows as a QR code made locally, with Copy and an Open link                                                         |
 | `StrPayment`         | `string[]` | `maxItems` (`1`: one way to pay) | `amounts` (preset amounts in sats, default `[21, 100, 1000, 5000]`). A value is what a payment method recognises: a Lightning address, an LNURL or an npub (zaps or invoices), an on-chain Bitcoin address (a QR code, with an amount when set), or an app's method. The view zaps the event's author |
 | `StrProfile`         | `profile[]` | `maxItems` (most people) | `roles` (role suggestions, e.g. `['host', 'speaker']`), `searchRelays` (NIP-50 relays to search profiles; default `DEFAULT_SEARCH_RELAYS`). The value: `{ pubkey, role?, relay? }[]`, written as `["p", pubkey, relay, role]`. With `attachTo` a text field: `@` mentions in it (`nostr:npub…`), the people mentioned get `p` tags |
@@ -563,7 +563,7 @@ Kinds aren't part of consent.
 
 ## Saving to lists
 
-`StrPost`'s `lists` names the lists people save events made with it to (see [`@stufftr/list`](./packages/list/README.md)): any events, posts as well as wiki pages.
+`StrPost`'s `lists` names the lists people save events made with it to (see [`@stufftr/list`](https://github.com/stufftr-org/kit/blob/main/packages/list/README.md)): any events, posts as well as wiki pages.
 They are offered first, before the user's other lists and a new one, by the Save button on those events (`StrPost` in view mode, `<str-wiki-page>`, `<str-venue-view>`) and by `StrList` fields.
 Without `lists` the events have no Save button.
 
@@ -788,7 +788,7 @@ A calendar event maps the date to `start` on both kinds and offers them as two p
 
 Wiki entities (NIP-54, kind 30818) are pages many people edit, such as a beer, a brewery or a venue.
 Their post types map fields to `tag`, `table` (infobox rows) and `content` (the article), set `StrPost`'s `titleTemplate` and `dTagTemplate`, and add `wikiConfig` to it (type `WikiManifest`).
-See [packages/wiki](./packages/wiki/README.md) for the components and API.
+See [packages/wiki](https://github.com/stufftr-org/kit/blob/main/packages/wiki/README.md) for the components and API.
 
 ```json
 "titleTemplate": { "pattern": "${name} (Beer)", "mode": "raw" },
@@ -800,7 +800,7 @@ See [packages/wiki](./packages/wiki/README.md) for the components and API.
 ```
 
 `titleTemplate` makes "Bitcoin (Beer)", `dTagTemplate` `bitcoin-beer`, and `lead` writes "Styles: #ipa" before the infobox.
-Publishing builds the page like any post (`publishPost`: the templates' `title` and `d`, the hooks' tags), then the wiki's kind publisher writes its content: the lead, the infobox of its `table` fields, its groups and its article, in Djot (`@stufftr/plugins/kindPublishers`, [PLUGINS.md](./PLUGINS.md#kind-publishers)).
+Publishing builds the page like any post (`publishPost`: the templates' `title` and `d`, the hooks' tags), then the wiki's kind publisher writes its content: the lead, the infobox of its `table` fields, its groups and its article, in Djot (`@stufftr/plugins/kindPublishers`, [Plugins](/guide/plugins.md#kind-publishers)).
 An entity's page lists what its post type's [lists](#lists-on-an-entity-page) say, e.g. a brewery's beers (`StrEntities` with `dTagSuffix: "-beer"` in the role `breweries`) or a beer's reviews.
 An extending manifest can add fields and lists, and create pages: they stay pages of the same type as long as it keeps the parent's title and d-tag templates, and a viewer using the parent shows the added fields among "all data".
 An app can also define an extension in its code, unpublished, just to view pages its way.
@@ -943,7 +943,7 @@ The link is read from its text alone (no request to Google, whose terms don't al
 The same place is then looked for on OpenStreetMap around that point: among the named places there (Overpass), by its name compared without case, accents, spaces or punctuation, also when one name contains the other ("Speakerbox" is OSM's "Speaker Box"); else with Nominatim's search by that name around the point.
 When OSM doesn't have it, the author clicks the place on the map (it zooms to the link's point, without setting it), and the venue gets the author's point, OSM's address there and the link's name; its venue page is created from that.
 
-The CID is kept as `["i", "gcid:<cid>"]` ([our namespace](./NOSTR_CONVENTIONS.md#external-ids-i-tags), not NIP-73); the Google Maps link (`https://maps.google.com/?cid=…`) is worked out from it when shown.
+The CID is kept as `["i", "gcid:<cid>"]` ([our namespace](/reference/nostr-conventions.md#external-ids-i-tags), not NIP-73); the Google Maps link (`https://maps.google.com/?cid=…`) is worked out from it when shown.
 Venue pages are also found by it, so a page created without OSM is filled from OSM once a post picks the OSM place with the same link.
 Short share links (`maps.app.goo.gl`) only Google can open: with the app's Places key (`configureVenuePlugin({ getGooglePlacesKey })`) the place is searched by the share text's name and address, else the author pastes the full link.
 An AI draft's venue (`{ name, address }`) whose name isn't found is looked for the same way around its address's spot.
@@ -979,7 +979,7 @@ The action's `required: true` removes the opt-out; `linkOnly` fields always requ
 The checkbox starts ticked; `default: false` starts it unticked, and an app overrides both with `configureVenuePlugin({ createPages })`, e.g. `false` for automatic imports.
 Unticked, no page is created or updated, but an existing page of the venue is still linked.
 A place OpenStreetMap doesn't have (placed by its address or the author's pin) gets a page too, with NIP-73's `i geo:<geohash>` as its id.
-This runs when `StrPost` publishes (`publishPost` of `@stufftr/posts`); an app that publishes itself (`StrPost`'s `publisher`) calls `runBeforePublish` (see [`StrPost`](./packages/web/README.md#str-post)).
+This runs when `StrPost` publishes (`publishPost` of `@stufftr/posts`); an app that publishes itself (`StrPost`'s `publisher`) calls `runBeforePublish` (see [`StrPost`](https://github.com/stufftr-org/kit/blob/main/packages/web/README.md#str-post)).
 
 The venue type's fields declare their OSM source with `sources: { "osm": … }`:
 
@@ -1056,7 +1056,7 @@ Relays the site showing the page lists itself (`relays` on its `<str-dashboard>`
   Sections with no navigation around them form a long page, each with its label as a heading.
   A section can have `visible` (hidden, it has no tab or menu entry) and be changed by `extends`; `selected` is the shown section's element id, bindable (`$bindState`).
   The host picks what to show: `<str-dashboard>`'s `section` (one or a list), its `str-sections` event for an app's own navigation, and anchors (on unless `anchors="false"`).
-- **A theme editor** is a `StrThemeEditor` (`<str-theme-editor>` of `@stufftr/ui`), e.g. on a settings page: `theme` (a [theme](packages/ui/README.md#themes): `design`, `scheme`, `seeds`, `darkSeeds`, `font`, `fontSize`, `roundness`, `elevation`, `size`, `spacing`, `parts`), `presets` (`{ label, theme }`), `fonts`, `mode` (`full`, the default: everything; `compact`: a switch of auto, light, dark and the presets, with Customize opening the full editor), `apply` (`preview` or `true`: the theme on the page while the editor is, as a live preview; `page`: it stays when the editor leaves) and `hideCode` (no JSON and CSS to copy).
+- **A theme editor** is a `StrThemeEditor` (`<str-theme-editor>` of `@stufftr/ui`), e.g. on a settings page: `theme` (a [theme](https://github.com/stufftr-org/kit/blob/main/packages/ui/README.md#themes): `design`, `scheme`, `seeds`, `darkSeeds`, `font`, `fontSize`, `roundness`, `elevation`, `size`, `spacing`, `parts`), `presets` (`{ label, theme }`), `fonts`, `mode` (`full`, the default: everything; `compact`: a switch of auto, light, dark and the presets, with Customize opening the full editor), `apply` (`preview` or `true`: the theme on the page while the editor is, as a live preview; `page`: it stays when the editor leaves) and `hideCode` (no JSON and CSS to copy).
   Its output `theme` changes on `str-theme-change`: bind it to the page's state (`$bindState`), and keep it with [`persist`](#keeping-state-persist) (e.g. `"/theme": "private"`); the element's own `keep` is the app's, set on the element.
 - **`StrDashboard`** places another page by its address (`src`); `StrPost` places a post type (`postType`), or one post by its `address` ([the page](#lists-on-an-entity-page)).
 
@@ -1082,7 +1082,7 @@ A reader's state (a filter, a selection, a theme) lives in the page, unless the 
   A `community` value is one value per page and pointer: the newest write wins, as Evolu merges rows, so when two members change it at once, one change is lost.
   Keep there what a group shares as a setting (a filter, a selection, a theme), not text several people edit together.
 - **Leaving a group:** someone removed from it (e.g. from a Marmot group) doesn't get the group's next key, so they stop seeing new values; the values they already had stay with them.
-- The first `community` write asks the user, naming the group ("Members of <group> will see this"), with "Only on this device" as the alternative.
+- The first `community` write asks the user, naming the group ("Members of `<group>` will see this"), with "Only on this device" as the alternative.
 
 - It is in the envelope, not the spec: the spec is json-render's, and a key of ours there could clash with a later one of theirs; pointers also fit other body formats.
 - A pointer must be a JSON Pointer to a value in the body's state, not into `/host` (read-only, the host's) nor a post's field values (`/post…`: a post keeps them by publishing, its drafts in the outbox).

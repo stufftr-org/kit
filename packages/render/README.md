@@ -28,7 +28,7 @@ json-render is a dependency of this package and `json-render-lit` only, Zod of t
 
   Only the app sets it.
   A spec's `setState`, `pushState`, `removeState` and `$bindState` can't write there, and a spec's own `state.host` is ignored.
-- **Kept between visits (`persist`, #713).** The state at each pointer of the manifest's `persist` (MANIFEST.md) is read back when the page starts and written half a second (`PERSIST_DELAY_MS`) after it last changed, and when the page goes: `keepState(runtime, { persist, page, keeping, label?, delayMs?, onUnsaved? })` returns that stop.
+- **Kept between visits (`persist`, #713).** The state at each pointer of the manifest's `persist` ([manifest reference](https://stufftr.org/kit/docs/reference/manifest)) is read back when the page starts and written half a second (`PERSIST_DELAY_MS`) after it last changed, and when the page goes: `keepState(runtime, { persist, page, keeping, label?, delayMs?, onUnsaved? })` returns that stop.
   `keeping` is the app's `{ read(target, key), write(target, key, value, label), agree?, watch? }` (`PersistKeeping`; `@stufftr/web` keeps it with `@stufftr/local`'s keepers, through the user's choices); `agree(values, all)`, when given, comes before writing changed values, with every value of the page (`KeptEntry`: target, key, label), so the user is asked once per page; a value the user changed before the kept one came isn't replaced, and what was read back isn't written again.
   Each value is written as it stands when its write runs (after the user's answer), one write at a time per value, so the newest is written last; when the page goes, `write` gets `{ quiet: true }` and nothing is asked (a value the user hasn't placed yet stays on this device).
   A write that resolves to `{ success: false, error }` or rejects wasn't kept: `onUnsaved(entry, error)` is told once, until a write of that value works again (`onUnsaved(entry)`), since the value is gone when the page closes (#705).
@@ -172,7 +172,7 @@ The post's `rules` name the envelope's rules, or are rules written whole.
 
 ## Pages and numbers
 
-A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([MANIFEST.md](../../MANIFEST.md#dashboards)).
+A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest#dashboards)).
 `@stufftr/render/renderComponents` registers, besides `str-post`, `str-dashboard` (`StrDashboard`: another page by its address, `src`) and `str-aggregate` (`StrAggregate`).
 
 `StrAggregate`'s numbers, without a UI:
@@ -182,7 +182,7 @@ A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([
   Without `authors` it counts anyone's posts; the community's authors or the reader's web of trust as the default comes with #571.
 - `aggregateFilter(source, authors)`, `aggregateRows(events, source, post)` (values read with the post type's `mapTo`, the newest version of each post; a value its field doesn't accept, out of its range or not one of its options, doesn't count), `aggregateOutcome(aggregations, rows, post, capped)` are its parts.
 
-"Add" beside a list on an entity page is the action `composeLinked` (`params: { manifest, links: [{ from, to?, checked? }] }`, #698): a post of another type linking the viewed post (`/host/event`, `from: "page"`) and the pages a field of it links ([MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)).
+"Add" beside a list on an entity page is the action `composeLinked` (`params: { manifest, links: [{ from, to?, checked? }] }`, #698): a post of another type linking the viewed post (`/host/event`, `from: "page"`) and the pages a field of it links ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest#lists-on-an-entity-page)).
 Without a UI: `composeLinkedRequest(params, host, values)` (the `ComposeLinkedRequest`: `manifest`, `link`, the viewed post's address, else its id, and `pages`, each `LinkedPage` with its `link`, `from`, `to` and `checked`, from the viewed post's `values`; a reason as a string when it can't run), `composeLinkedPrefill(post, pages, ticked?)` (each ticked page in its field, a list for a field taking several) and `composeLinkedTags(pages, ticked)` (the composer's `extraTags`: an `a` tag for each ticked page without a field).
 
 ## Editing a manifest (#697)

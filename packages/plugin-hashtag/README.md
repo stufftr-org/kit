@@ -39,4 +39,4 @@ document.body.append(input);
 - `<str-hashtag-view>`: `.value`, `.field`.
 
 The composer and view load it for post types with a `StrHashtag` field once its stub is registered: `import '@stufftr/plugin-hashtag/stub'` (small: it loads `/web` when needed). The CDN bundle registers it. So does `@stufftr/web`.
-The props of `StrHashtag` (`suggestions`, `autoExtract`) are in [MANIFEST.md](../../MANIFEST.md#component-props).
+The props of `StrHashtag` (`suggestions`, `autoExtract`) are in [Manifest reference](https://stufftr.org/kit/docs/reference/manifest#component-props).

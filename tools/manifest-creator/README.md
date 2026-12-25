@@ -77,7 +77,7 @@ All tests use mocked Nostr functionality to avoid requiring a real Nostr extensi
 
 ## Creating a Manifest
 
-A manifest is an envelope around a json-render spec ([MANIFEST.md](../../MANIFEST.md)); a post type's spec has a `StrPost` at its root, with its fields as children.
+A manifest is an envelope around a json-render spec ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest)); a post type's spec has a `StrPost` at its root, with its fields as children.
 
 1. **Start** from an example, or a new post type.
 2. **Add fields**: add a child to `StrPost` and pick its component (`StrText`, `StrStars`, `StrVenue`, …).

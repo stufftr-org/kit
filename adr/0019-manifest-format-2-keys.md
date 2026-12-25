@@ -47,4 +47,4 @@ moving a key means another format. The open questions of #651 were answered on t
   are republished under `stufftr:<id>` (#652, ADR-0018). The lookup takes the newest event that
   loads, so a format 1 event left for old sites doesn't hide the format 2 one.
 - The generated default `alt` is still open (#476).
-- MANIFEST.md documents the keys and the changes from format 1.
+- The manifest reference (`docs/reference/manifest.md`) documents the keys and the changes from format 1.

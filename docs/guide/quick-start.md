@@ -70,7 +70,7 @@ Add them at the top of your script:
 </html>
 ```
 
-**See the full example:** [examples/basic](./examples/basic)
+**See the full example:** [examples/basic](https://github.com/stufftr-org/kit/blob/main/examples/basic)
 
 ---
 
@@ -236,7 +236,7 @@ export default ArticlePublisher;
 />
 ```
 
-**See the full example:** [examples/react-demo](./examples/react-demo)
+**See the full example:** [examples/react-demo](https://github.com/stufftr-org/kit/blob/main/examples/react-demo)
 
 ---
 
@@ -316,7 +316,7 @@ export default function Home() {
 }
 ```
 
-**See the full example:** [examples/nextjs-demo](./examples/nextjs-demo)
+**See the full example:** [examples/nextjs-demo](https://github.com/stufftr-org/kit/blob/main/examples/nextjs-demo)
 
 ---
 
@@ -519,10 +519,10 @@ To show a field but not let the author change it, give the composer `readonlyFie
 
 ## 📚 Next Steps
 
-- **[USAGE_GUIDE.md](./USAGE_GUIDE.md)** - Complete API reference
-- **[EXAMPLES.md](./EXAMPLES.md)** - More code examples
-- **[ARCHITECTURE.md](./ARCHITECTURE.md)** - Design decisions
-- **[PLUGINS.md](./PLUGINS.md)** - Create custom plugins
+- **[Usage guide](/guide/usage.md)** - Complete API reference
+- **[Examples](/guide/examples.md)** - More code examples
+- **[Architecture](/reference/architecture.md)** - Design decisions
+- **[Plugins](/guide/plugins.md)** - Create custom plugins
 
 ## 💡 Tips
 
@@ -535,4 +535,4 @@ To show a field but not let the author change it, give the composer `readonlyFie
 
 ---
 
-**Need help?** Check out the [examples](./examples) or open an issue on GitHub.
+**Need help?** Check out the [examples](https://github.com/stufftr-org/kit/blob/main/examples) or open an issue on GitHub.
