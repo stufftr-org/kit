@@ -329,11 +329,11 @@ An `OutboxItem` holds signed events (`events`, the post first, then the events i
 Its `state`:
 
 `draft` → `waiting` → `uploading` → `publishing` → `published` (it leaves the outbox), or `failed` with the reason in `error` (`attempts` counts them).
-An item still `uploading` or `publishing` after `INTERRUPTED_AFTER_SECONDS` (10 minutes) was interrupted (the page closed or was suspended while it ran, or the signer never answered): `isInterrupted(item)`; it runs again from where it stopped, files already uploaded stay uploaded.
-Also in the same page: a run hanging that long is taken over by the next one, and stops without saving or sending if it ever goes on.
+An item still `uploading` or `publishing` after `INTERRUPTED_AFTER_SECONDS` (10 minutes) without progress (each uploaded file counts) was interrupted (the page closed or was suspended while it ran, or the signer never answered): `isInterrupted(item)`; it runs again from where it stopped, files already uploaded stay uploaded.
+Also in the same page: a run hanging that long is taken over by the next one (its upload aborts), and stops without saving or sending if it ever goes on.
 
 - `signedItem({ pubkey, events, uploads?, title?, sendAt?, wifiOnly? })`, `draftItem({ pubkey, draft, title? })`
-- `nextStep(item, { now?, wifi?, force? })`: `'upload'`, `'publish'`, `'wait'` (a timed post's time hasn't come, or its files wait for wifi) or `'none'` (a draft, running, failed).
+- `nextStep(item, { now?, wifi?, force?, device? })`: `'upload'`, `'publish'`, `'wait'` (a timed post's time hasn't come, or its files wait for wifi) or `'none'` (a draft, running, failed, or its files on another device than `device`: `filesElsewhere(item, device)`).
   `force` is the user asking: upload now, retry, send now.
 - `withState(item, state, { error? })`, `isLate(item)` (a timed post past its time), `waitingFor(item)` (seconds), `titleOf(event)`
 
@@ -356,15 +356,19 @@ await outbox.runAll(pubkey);
 
 ## The outbox
 
-`createOutbox(storage, jobs?)` returns:
+`createOutbox(storage, jobs?, { lock? })` returns:
 
-- `list(pubkey?)`, `add(item, files?)` (files by `fileKey`), `update(item)`, `remove(id)` (with its files)
+- `list(pubkey?)`, `add(item, files?)` (files by `fileKey`), `update(item)`, `remove(id)` (with its files; a run of it stops, as `cancel`)
 - `run(id, conditions?)`: uploads the item's files (`jobs.upload(upload, file, { signal })`, with the authorization signed at capture), then sends its events (`jobs.publish`, default the signer's `publishSignedEvents`; in test mode only logged).
   A published item is removed.
   A failed one keeps the reason and only the events not sent yet, for a retry (`force: true`).
 - `cancel(id)`: stops an item uploading or publishing (a hanging upload or signer): the upload's `signal` aborts, and the item fails with `CANCELLED` as its error, to retry (files uploaded so far stay) or remove
 - `runAll(pubkey, conditions?)`: every item with a step to take now
 - `subscribe(listener)`: `{ type: 'added' | 'updated' | 'removed', item }` on every change
+
+`lock` (an `OutboxLock`) keeps outboxes over the same storage, e.g. a browser's tabs, from running one item at once: `lock(id, { takeOver, onLost }, run)` runs `run` holding the item's lock, or nothing when another holds it.
+`takeOver` (the item is interrupted) takes the lock from its holder, whose `onLost` stops its run.
+The browser outbox uses `webLock()` of `/browser`.
 
 ## Storage
 
@@ -388,7 +392,8 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   `requestPersistentStorage()` asks the browser to keep the site's data.
 - `browserOutbox()`: the page's one outbox, in IndexedDB, with the jobs packages register (`registerOutboxJobs({ upload })`, e.g. plugin-media's upload; a later job of the same name wins, and it returns the function that removes them).
   `setBrowserOutboxItems(store)`, before it's first used, keeps its items in another store (e.g. synced); files stay in IndexedDB.
-- `startOutboxRunner(outbox?, { pubkey?, intervalMs? })`: runs due items now, every 30 s (timed posts), when the browser comes online and when the connection changes; returns `stop()`.
+  Its tabs run an item one at a time (`webLock()`: a Web Lock per item, undefined where the browser has none).
+- `startOutboxRunner(outbox?, { pubkey?, intervalMs? })`: runs due items now (not uploading those whose files are on another device), every 30 s (timed posts), when the browser comes online and when the connection changes; returns `stop()`.
   `ensureOutboxRunner()` starts it once for the browser outbox: the queue element and the composer call it; call it at app start so timed posts and waiting uploads go before either is shown.
 - `mayDownload()`: whether work that costs a download may run now (not on mobile data or with data saving on; yes where the browser can't tell).
   `connectionConditions()`: `{ wifi }` from the Network Information API: true on wifi or ethernet, false on mobile data or with data saving on, unknown elsewhere (Safari, Firefox, desktop Chrome).
