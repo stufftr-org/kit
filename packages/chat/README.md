@@ -58,6 +58,10 @@ An invite link never joins by itself. `openConversation` returns `{ type: 'notJo
 [examples/communities](../../examples/communities) has a transport with all of this in one file.
 
 A transport may change a message on the way (its time, so its id). `send` then returns it as it went out; the chat shows that one, and a reaction, edit or reply the user made meanwhile waits for the final id.
+**The chats as entries of a menu.** `chatEntries(list, { messages, self, … })` turns the chat's list into plain data for a menu of your own (`MenuEntry` of `@stufftr/plugins/menu`): a row per chat, a community with its channels and threads as `children`, each with what its "⋯" menu offers (`chatActions`).
+An entry's id is a chat's, or a thread's: `chatEntryTarget(id)` gives `{ conversation, thread? }`, `chatEntryId` makes one.
+`chatMenuSource()` of `@stufftr/chat/browser` keeps them up to date and does what the user picks; it's what `<str-app-nav>` uses.
+
 `pubkeysFromText(text)` reads the people a typed text names (hex keys, `npub`s, `nprofile`s, separated by spaces, commas or `+`; each person once), or undefined when something in it isn't a person; one person's pubkey is `toPubkey` of `@stufftr/signer`.
 
 **Public channels.** The user can hide a message or a person for themselves (`hide`, `mute`; NIP-28), in the message's menu.
@@ -245,7 +249,7 @@ Without sync they stay on the device, for the next sign-in.
   Pinned chats are on top; a pinned channel is there too, and stays in its community.
   Fires `chat-select`, then `chat-thread` (the id of the thread's first message) when it was a thread, or `chat-message` (its id) for a message found in "Details"; `chat-left` when the user left one there.
   Each chat, channel and community has a "⋯" menu that acts on it without opening it: pin, mute, mark as unread, archive and Details.
-  Chats that belong together, today a community's channels, are a `<str-tree>`, each with the threads the user is in and what is unread; folding is kept with the user's settings (`chatListEntries` groups the rows).
+  A community is a tree of its channels, each with the threads the user is in and what is unread; folding is kept with the user's settings.
   Its New chat picks people with `<str-people-search>` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
   "Note to self" starts a chat only the user reads.
 - `<str-chat>`: one chat.
@@ -258,9 +262,9 @@ Without sync they stay on the device, for the next sign-in.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.
 - The list's parts, for an app that puts its own together; each takes `.chat` and `.messages`, else the page's chat:
-  - `<str-chat-rows>`: the entries (`selected`, `selected-thread`, `filter`, `query`, `min-security`, `allow-downgrade`, and `pins`: pinned chats `first`, `only` them, or `none` apart), with the list's events, `chat-unread` (how many messages are unread, muted chats aside) and `chat-pinned` (how many chats are pinned).
   - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show()` opens it). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
   - `<str-chat-notices>`: messages to unlock, sync, another device to add; nothing when there is nothing to do. `starting` says that a chat is being started.
+  - `<str-chat-list-details>`: "Details" of the chat or community whose entry's id is in `.action` (`{ id, action }`).
 - `@stufftr/chat/menu` (import it for its effect) shows the chats in an app's menu, `<str-app-nav>` of `@stufftr/web`, in the section that places the chat list.
 - `<str-chat-details>`: [Details](#details) of a community, chat, message or person, a panel at the side and on a phone a page; the list and the chat show it.
 

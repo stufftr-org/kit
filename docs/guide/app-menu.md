@@ -34,9 +34,7 @@ The user's chats show there, with "New chat" beside the section's name:
 nav.entryProps = { 'str-chat-list': { chat } }; // your chat; without it, the signed-in user's
 ```
 
-A chat that is picked is `item` in `str-menu-open`: its id, for `<str-chat conversation="…">`.
-
-The parts are elements of their own, for a list you put together yourself: `<str-chat-rows>` (the entries), `<str-chat-new>` and `<str-chat-notices>`; see the [chat's README](https://github.com/stufftr-org/kit/blob/main/packages/chat/README.md).
+A chat that is picked is `item` in `str-menu-open`. `chatEntryTarget(item)` gives its `conversation` and, for a thread, `thread`, for `<str-chat>`.
 
 ## Only chats
 
@@ -50,16 +48,30 @@ nav.pages = [{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }];
 
 ## Entries of your own components
 
-A component can show its own entries where a section places it:
+A component can show its own entries where a section places it.
+It gives plain data, and the menu draws it, folds it, searches it and counts it:
 
 ```js
 registerMenuEntries({
-  id: 'my-list', // `StrMyList` in a manifest
-  tagName: 'my-list-rows', // gets `selected` and `query`
-  event: 'my-pick',
-  picked: (detail) => detail.id,
+  id: 'my-tasks', // `StrMyTasks` in a manifest
+  source: () => ({
+    entries: () => [
+      // A row: with a second line, a time and something to count
+      { id: 'a', label: 'Swap', detail: 'Waits for you', time: 1766600000, count: 1,
+        actions: [{ id: 'stop', label: 'Stop' }] },
+      // With children, a tree
+      { id: 'done', label: 'Done', group: true, folded: true,
+        children: [{ id: 'b', label: 'Import' }] },
+    ],
+    subscribe: (listener) => tasks.onChange(listener), // returns the function that stops it
+    set: () => {}, // what the app sets for it in `entryProps`
+    act: (id, action) => tasks.run(id, action), // its "⋯" menu; true when done
+  }),
 });
 ```
+
+Each entry has its own "⋯" items, so a group can offer something else than what is in it.
+An entry with `pinned: true` also shows at the menu's top.
 
 ## Search
 

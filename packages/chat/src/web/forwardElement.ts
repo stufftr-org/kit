@@ -3,7 +3,7 @@
  * message's own asks first. Fires `close` once it's sent. Parts: `card`, `error`, `input`.
  */
 
-import { StrElement, strStyles } from '@stufftr/ui/web';
+import { avatar, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -16,7 +16,6 @@ import { isAtLeast } from '../security';
 import type { ConversationSummary } from '../summary';
 import type { TimelineEntry } from '../timeline';
 import type { SecurityLevel } from '../types';
-import { avatar } from './parts';
 
 @customElement('str-chat-forward')
 export class StrChatForward extends StrElement {

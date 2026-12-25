@@ -1,7 +1,7 @@
 /**
  * @stufftr/chat/web - The chat's elements: <str-chat> (one conversation),
- * <str-chat-list> and <str-chat-panel> (both together); <str-chat-rows>, <str-chat-new> and
- * <str-chat-notices>: the list's parts, for an app's own menu
+ * <str-chat-list> and <str-chat-panel> (both together); <str-chat-new>, <str-chat-notices> and
+ * <str-chat-list-details>: the list's parts, for an app's own menu
  */
 
 export type { ChatConfig } from './web/chatConfig';
@@ -11,5 +11,5 @@ export { NostrChatList } from './web/listElement';
 export { StrChatNew } from './web/newElement';
 export { StrChatNotices } from './web/noticesElement';
 export { NostrChatPanel } from './web/panelElement';
-export { StrChatRows } from './web/rowsElement';
+export { StrChatListDetails } from './web/listDetailsElement';
 export { StrCommunityPreview } from './web/communityPreview';

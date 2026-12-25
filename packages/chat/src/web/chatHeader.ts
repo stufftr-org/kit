@@ -1,5 +1,7 @@
 /** The conversation's header, and the choices about its security */
 
+import { avatar } from '@stufftr/ui/web';
+import { transportName } from '../security';
 import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
 import { html, nothing } from 'lit';
@@ -8,11 +10,6 @@ import type { OpenedConversation } from '../openConversation';
 import { conversationName, conversationPicture, nameOf } from '../people';
 import { type ChatSettings, isMuted } from '../settings';
 import type { Conversation, SecurityLevel, TransportId } from '../types';
-import { avatar } from './parts';
-
-/** "Marmot (experimental)": the transport's name, and that it's new where it is */
-export const transportName = (id: TransportId, m: ChatMessages): string =>
-  `${m.transports[id] ?? id}${id === 'marmot' ? ` (${m.experimental})` : ''}`;
 
 export const LEVEL_TONE: Record<SecurityLevel, string> = {
   high: 'str-success',

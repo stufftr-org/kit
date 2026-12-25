@@ -27,6 +27,7 @@ import {
   type PanelView,
   sectionsOf,
 } from '../panels';
+import { transportName } from '../security';
 import type { ChatSettings } from '../settings';
 import type { Result, SecurityLevel, TransportId } from '../types';
 import {
@@ -36,7 +37,6 @@ import {
   questionDialog,
   renameDialog,
 } from './chatDialogs';
-import { transportName } from './chatHeader';
 import type { DetailsTarget } from './details';
 import { ownDetails, type Subject } from './detailsPanels';
 import { detailsRow } from './detailsParts';

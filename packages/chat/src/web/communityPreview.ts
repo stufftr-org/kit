@@ -4,12 +4,11 @@
  * `str-cancel`. Plain data: it knows neither the link nor the transport. See the README.
  */
 
-import { StrElement, strStyles } from '@stufftr/ui/web';
+import { avatar, StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import type { CommunityPreview } from '../types';
-import { avatar } from './parts';
 
 @customElement('str-community-preview')
 export class StrCommunityPreview extends StrElement {

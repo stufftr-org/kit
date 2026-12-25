@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { StrTree } from '@stufftr/ui/web/tree';
+import type { StrTree, TreeItem } from '@stufftr/ui/web/tree';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/plugin-profile/web/people-search', () => ({}));
@@ -9,7 +9,6 @@ import type { NostrChat } from './chatElement';
 import type { NostrChatList } from './listElement';
 import type { StrChatNew } from './newElement';
 import type { NostrChatPanel } from './panelElement';
-import type { StrChatRows } from './rowsElement';
 import './panelElement';
 
 const LINK = 'https://chat.example.com/invite/abc#secret';
@@ -29,12 +28,14 @@ const inside = <T extends HTMLElement>(element: HTMLElement, selector: string): 
 /** The list is an `<str-app-nav>`: its parts are in there */
 const partOf = <T extends HTMLElement>(list: HTMLElement, selector: string) =>
   list.shadowRoot?.querySelector('str-app-nav')?.shadowRoot?.querySelector<T>(selector);
-const rowsOf = (list: HTMLElement) => partOf<StrChatRows>(list, 'str-chat-rows') as StrChatRows;
+const rowsOf = (list: HTMLElement) => [
+  ...(list.shadowRoot
+    ?.querySelector('str-app-nav')
+    ?.shadowRoot?.querySelectorAll<HTMLElement>('.entry') ?? []),
+];
 const treeOf = async (list: HTMLElement): Promise<StrTree> => {
-  await expect
-    .poll(() => partOf(list, 'str-chat-rows')?.shadowRoot?.querySelector('str-tree'))
-    .toBeTruthy();
-  return inside<StrTree>(rowsOf(list), 'str-tree');
+  await expect.poll(() => partOf(list, 'str-tree')).toBeTruthy();
+  return partOf<StrTree>(list, 'str-tree') as StrTree;
 };
 const pick = (tree: StrTree, selected: string) =>
   tree.dispatchEvent(new CustomEvent('str-select', { detail: { selected } }));
@@ -60,7 +61,7 @@ describe('communities in <str-chat-list>', () => {
       },
     ]);
     // Channels are not rows of their own
-    expect(rowsOf(list).shadowRoot?.querySelectorAll('.chat')).toHaveLength(0);
+    expect(rowsOf(list)).toHaveLength(0);
   });
 
   it('show a pinned channel on top, and leave it and its community in place', async () => {
@@ -68,26 +69,25 @@ describe('communities in <str-chat-list>', () => {
     await t.chat.configure(t.channels.music.id, { pinned: true });
     const list = show<NostrChatList>('str-chat-list', t);
     const tree = await treeOf(list);
-    const rows = () => [...(rowsOf(list).shadowRoot?.querySelectorAll('.chat') ?? [])];
-    await expect.poll(() => rows().length).toBe(1);
-    expect(rows()[0]?.textContent).toMatch(/music[\s\S]*Town/);
+    await expect.poll(() => rowsOf(list).length).toBe(1);
+    expect(rowsOf(list)[0]?.textContent).toMatch(/music[\s\S]*Town/);
     expect(tree.items[0]?.children).toHaveLength(2);
-    const only = show<StrChatRows>('str-chat-rows', t, { pins: 'only' });
-    await expect.poll(() => only.shadowRoot?.querySelectorAll('.chat').length).toBe(1);
-    expect(only.shadowRoot?.querySelector('str-tree')).toBeNull();
   });
 
-  it('tell how many messages are unread, without muted communities', async () => {
+  it('have menus of their own: a community, its channels, and none for a thread', async () => {
     const t = await town();
     const root = t.says(me, 'Lunch?');
     t.replies(ann, root, 'Yes');
-    t.says(ann, 'Song?', t.channels.music);
-    const unread: number[] = [];
-    const rows = show<StrChatRows>('str-chat-rows', t);
-    rows.addEventListener('chat-unread', (e) => unread.push((e as CustomEvent).detail));
-    await expect.poll(() => unread.at(-1)).toBe(2);
-    await t.chat.configure('community:town:town', { muted: true });
-    await expect.poll(() => unread.at(-1)).toBe(0);
+    const tree = await treeOf(show<NostrChatList>('str-chat-list', t));
+    const [community] = tree.items;
+    const labels = (item?: TreeItem) => item?.actions?.map((a) => a.label);
+    expect(labels(community)).toEqual(['Mute', 'Details']);
+    expect(labels(community?.children?.[0])).toContain('Archive');
+    expect(labels(community?.children?.[0]?.children?.[0])).toBeUndefined();
+    tree.dispatchEvent(
+      new CustomEvent('str-tree-action', { detail: { id: community?.id, action: 'mute' } })
+    );
+    await expect.poll(() => labels(tree.items[0])).toEqual(['Unmute', 'Details']);
   });
 
   it('stay folded, on every device of the user', async () => {
@@ -99,52 +99,6 @@ describe('communities in <str-chat-list>', () => {
     expect((await t.chat.settings(id)).folded).toBe(true);
     const again = await treeOf(show<NostrChatList>('str-chat-list', t));
     expect(again.items[0]?.folded).toBe(true);
-  });
-
-  it('go at once, also when an older load of the list ends last', async () => {
-    const t = await town();
-    const list = show<NostrChatList>('str-chat-list', t);
-    await treeOf(list);
-    const { settings } = t.chat;
-    const waiting: Array<() => void> = [];
-    // The next load is held up while it reads the settings
-    t.chat.settings = async (id) => {
-      const kept = await settings(id);
-      await new Promise<void>((resolve) => waiting.push(resolve));
-      return kept;
-    };
-    void rowsOf(list)._load();
-    await expect.poll(() => waiting.length).toBeGreaterThan(0);
-    t.chat.settings = settings;
-    for (const { id } of Object.values(t.channels)) t.tell().onLeft(id);
-    await expect.poll(() => rowsOf(list)._list).toEqual([]);
-    for (const go of waiting) go();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(rowsOf(list)._list).toEqual([]);
-  });
-
-  it('show what is new while more keeps arriving', async () => {
-    const t = await town();
-    const list = show<NostrChatList>('str-chat-list', t);
-    await treeOf(list);
-    const { settings } = t.chat;
-    // Reading the settings takes longer than the next message
-    t.chat.settings = async (id) => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      return settings(id);
-    };
-    let count = 0;
-    const burst = setInterval(() => {
-      count += 1;
-      t.says(ann, `${count}`);
-    }, 2);
-    const isNew = () => rowsOf(list)._list.some((s) => s.unread > 0);
-    await expect
-      .poll(isNew, { timeout: 500, interval: 5 })
-      .toBe(true)
-      .finally(() => {
-        clearInterval(burst);
-      });
   });
 
   it('open channels and threads in the panel', async () => {

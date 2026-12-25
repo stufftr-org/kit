@@ -187,7 +187,7 @@ nav.addEventListener('str-menu-open', (e) => {
 
 - `pages` (`NavPage`): `id` (the app's own), `manifest` or `src`, and optionally `label` (instead of the manifest's name), `icon`, `actions` (the app's items in its "⋯" menu) and `sections` (those of the open page, from `str-sections`: a page may show some only at times).
   A page with one section is one line.
-- A section that places a component registered with `registerMenuEntries` (`@stufftr/plugins/menu`) shows that component's own entries, drawn by its package, and what they count (unread messages) while it is folded; `entryProps` are their properties, by component id.
+- A section that places a component registered with `registerMenuEntries` (`@stufftr/plugins/menu`) shows that component's own entries. They are plain data and the menu draws them: an entry with `children` as a tree, another as a row (picture, `detail`, `time`, `count`), each with its own "⋯" items. While the section is folded, its line shows what they count. `entryProps` are the component's properties, by its id.
 - The search box filters pages, sections and components' entries. Searches registered with `registerMenuSearch` (`peopleMenuSearch` of `@stufftr/plugin-profile`, `manifestMenuSearch` of `@stufftr/render/manifestSearch`, an app's own) are buttons below: each runs only when pressed, as what is typed then goes to relays.
 
 - A page can do without a manifest: `{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }` names the components whose entries it shows. The code that reads manifests loads only when a page has one.

@@ -12,49 +12,6 @@ export const listStyles = css`
   }
 `;
 
-export const rowsStyles = css`
-  :host {
-    display: block;
-    min-width: 0;
-  }
-  /* A chat and its "⋯" */
-  .chat {
-    display: flex;
-    align-items: center;
-    padding-inline-end: var(--str-space-1);
-  }
-  .chat > .str-list-item {
-    flex: 1;
-    min-width: 0;
-    padding-inline-end: var(--str-space-1);
-  }
-  .text {
-    flex: 1;
-    min-width: 0;
-  }
-  .text > div {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .last {
-    color: var(--str-color-on-surface-variant);
-    font-size: var(--str-text-sm);
-  }
-  .side {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: var(--str-space-1);
-    color: var(--str-color-on-surface-variant);
-    font-size: var(--str-text-xs);
-  }
-  .unread .name,
-  .unread .last {
-    font-weight: 600;
-  }
-`;
-
 export const noticesStyles = css`
   :host {
     display: block;

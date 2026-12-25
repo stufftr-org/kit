@@ -1,0 +1,164 @@
+/**
+ * The user's chats as the entries of an app's menu (`MenuSource` of `@stufftr/plugins/menu`):
+ * follows the chat the app gives, else the one of whoever is signed in on the page
+ */
+
+import type { MenuEntry, MenuSource } from '@stufftr/plugins/menu';
+import { fetchProfiles, onKnownPublicKeyChange } from '@stufftr/signer';
+import type { Chat } from '../chat';
+import { QUICK_ACTIONS, type QuickAction, quickChange } from '../chatDetails';
+import { chatEntries, chatEntryTarget } from '../chatEntries';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
+import { communityKey } from '../communities';
+import { type ChatFilter, matchesFilter, parseChatFilter } from '../listFilter';
+import type { ChatSettings } from '../settings';
+import type { ConversationSummary } from '../summary';
+import { signedInChat } from './signedInChat';
+
+/** What an app sets for the chats in its menu */
+export interface ChatMenuProps {
+  chat?: Chat;
+  messages?: Partial<ChatMessages>;
+  /** `nip17,unread`, or an object (`ChatFilter`) */
+  filter?: string | ChatFilter;
+  /** What "New chat" can start; `none` leaves out the hint that there is one */
+  create?: string;
+}
+
+interface Loaded {
+  summaries: readonly ConversationSummary[];
+  /** By `communityKey` */
+  communities: ReadonlyMap<string, ChatSettings>;
+}
+
+const NOTHING: Loaded = { summaries: [], communities: new Map() };
+
+async function load(chat: Chat): Promise<Loaded> {
+  const summaries = await chat.list();
+  const keys = new Set(summaries.flatMap((s) => communityKey(s.conversation) ?? []));
+  const kept = await Promise.all(
+    [...keys].map(async (key) => [key, await chat.settings(key)] as const)
+  );
+  return { summaries, communities: new Map(kept) };
+}
+
+const isQuick = (action: string): action is QuickAction =>
+  (QUICK_ACTIONS as readonly string[]).includes(action);
+
+const holds = (entries: readonly MenuEntry[], id: string): boolean =>
+  entries.some((entry) => entry.id === id || holds(entry.children ?? [], id));
+
+export function chatMenuSource(): MenuSource {
+  const listeners = new Set<() => void>();
+  let props: ChatMenuProps = {};
+  let chat: Chat | undefined;
+  let isReady = false;
+  let isSignedOut = false;
+  let isStopped = false;
+  let loaded = NOTHING;
+  let entries: readonly MenuEntry[] = [];
+  let loads = 0;
+  /** The load the entries are of */
+  let shown = 0;
+  let unfollow: (() => void) | undefined;
+
+  const messages = (): ChatMessages => ({ ...DEFAULT_CHAT_MESSAGES, ...props.messages });
+
+  const changed = () => {
+    const { filter = '' } = props;
+    const wanted = typeof filter === 'string' ? parseChatFilter(filter) : filter;
+    entries = chat
+      ? chatEntries(
+          loaded.summaries.filter((s) => matchesFilter(s, wanted)),
+          {
+            messages: messages(),
+            self: chat.pubkey,
+            nicknames: chat.nicknames(),
+            communities: loaded.communities,
+            isFile: ({ last, lastText }) =>
+              !!last && !lastText && (chat?.attachments(last).length ?? 0) > 0,
+          }
+        )
+      : [];
+    for (const listener of [...listeners]) listener();
+  };
+
+  const reload = async () => {
+    const of = chat;
+    if (!of) return;
+    loads += 1;
+    const own = loads;
+    const next = await load(of);
+    // A later load is done already. One that still runs is no reason to wait: more may follow it
+    if (own < shown || of !== chat) return;
+    shown = own;
+    loaded = next;
+    changed();
+    const people = next.summaries.flatMap((s) => s.conversation.members.slice(0, 8));
+    if ((await fetchProfiles(people)).size > 0 && of === chat) changed();
+  };
+
+  const connect = async () => {
+    const next = props.chat ?? (await signedInChat(() => isSignedOut));
+    if (isStopped || (props.chat && props.chat !== next)) return;
+    const isFirst = !isReady;
+    isReady = true;
+    if (next === chat) {
+      if (isFirst) changed();
+      return;
+    }
+    unfollow?.();
+    chat = next;
+    loaded = NOTHING;
+    unfollow = chat?.subscribe(() => void reload());
+    changed();
+    void reload();
+  };
+
+  const stopFollowing = onKnownPublicKeyChange((pubkey) => {
+    isSignedOut = !pubkey;
+    void connect();
+  });
+
+  return {
+    set: (next) => {
+      const before = props;
+      props = next as ChatMenuProps;
+      if (!isReady || before.chat !== props.chat) void connect();
+      const isSame = (['messages', 'filter', 'create'] as const).every(
+        (key) => before[key] === props[key]
+      );
+      if (!isSame) queueMicrotask(changed);
+    },
+    entries: () => entries,
+    empty: () => {
+      const m = messages();
+      if (!isReady) return [m.loading];
+      if (!chat) return [m.signInHint];
+      return props.create === 'none' ? [m.noChats] : [m.noChats, m.noChatsHint];
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    open: (id) => {
+      const { conversation, thread } = chatEntryTarget(id);
+      void chat?.markRead(conversation, thread);
+    },
+    act: (id, action) => {
+      const of = chat;
+      if (!of || !isQuick(action)) return false;
+      void of.settings(id).then((settings) => of.configure(id, quickChange(action, settings)));
+      return true;
+    },
+    fold: (id, folded) => void chat?.configure(id, { folded }),
+    // A thread the user isn't in has no entry: its chat is marked
+    markedFor: (item) => (holds(entries, item) ? item : chatEntryTarget(item).conversation),
+    stop: () => {
+      isStopped = true;
+      stopFollowing();
+      unfollow?.();
+      listeners.clear();
+    },
+  };
+}

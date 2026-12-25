@@ -1,20 +1,4 @@
-/** Template parts the chat elements share */
-
-import { html, type TemplateResult } from 'lit';
-
-export const avatar = (name: string, picture?: string): TemplateResult =>
-  picture
-    ? html`<img
-        class="str-avatar"
-        part="avatar"
-        src=${picture}
-        alt=""
-        loading="lazy"
-        referrerpolicy="no-referrer"
-      />`
-    : html`<span class="str-avatar" part="avatar" aria-hidden="true"
-        >${[...name.replace(/^npub1/, '')][0]?.toUpperCase() ?? ''}</span
-      >`;
+/** Times (Unix seconds) as lists show them: the clock, "Today", "Yesterday" or the date */
 
 export const clock = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -31,3 +15,9 @@ export const dayName = (seconds: number, names: { today: string; yesterday: stri
   if (days === 0) return names.today;
   return days === 1 ? names.yesterday : date.toLocaleDateString([], { dateStyle: 'medium' });
 };
+
+/** The clock for today, else the day */
+export const shortTime = (seconds: number, names: { today: string; yesterday: string }): string =>
+  startOfDay(new Date(seconds * 1000)) === startOfDay(new Date())
+    ? clock(seconds)
+    : dayName(seconds, names);

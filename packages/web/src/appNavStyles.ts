@@ -59,6 +59,42 @@ export const appNavStyles = css`
     color: var(--str-color-on-surface-variant);
     font-size: var(--str-text-sm);
   }
+  /* A component's entry as a row, and its "⋯" */
+  .entry {
+    display: flex;
+    align-items: center;
+    padding-inline-end: var(--str-space-1);
+  }
+  .entry > .str-list-item {
+    flex: 1;
+    min-width: 0;
+    padding-inline-end: var(--str-space-1);
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+  }
+  .text > div {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .detail {
+    color: var(--str-color-on-surface-variant);
+    font-size: var(--str-text-sm);
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--str-space-1);
+    color: var(--str-color-on-surface-variant);
+    font-size: var(--str-text-xs);
+  }
+  .new .title,
+  .new .detail {
+    font-weight: 600;
+  }
   .found {
     display: flex;
     flex-direction: column;

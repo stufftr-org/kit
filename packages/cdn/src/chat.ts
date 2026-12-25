@@ -13,6 +13,8 @@ import '@stufftr/ui/web/account-switcher';
 export {
   type Chat,
   type ChatTransport,
+  chatEntryId,
+  chatEntryTarget,
   chatHistoryPart,
   chatSyncPart,
   createChat,

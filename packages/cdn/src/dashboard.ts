@@ -24,6 +24,7 @@ export { type Component, listComponents } from '@stufftr/plugins/components';
 // An app's menu made from its pages (<str-app-nav>, #718): components' own entries, searches
 export {
   type MenuEntries,
+  type MenuEntry,
   type MenuSearch,
   registerMenuEntries,
   registerMenuSearch,

@@ -8,39 +8,84 @@
 
 import { createRegistry } from '@stufftr/core/helpers/registry';
 
-/** A component's own entries in a menu, drawn by an element of its package */
+/** Something in an entry's "⋯" menu; each entry says what it offers */
+export interface MenuEntryAction {
+  id: string;
+  label: string;
+}
+
+/**
+ * An entry of a component in the menu, as plain data: with `children` (also none) a tree, else a
+ * row. The menu draws, folds, searches and counts them all the same way
+ */
+export interface MenuEntry {
+  id: string;
+  label: string;
+  /** Quieter beside it, e.g. to tell it apart */
+  note?: string;
+  /** An icon's name or an emoji */
+  icon?: string;
+  /** A picture; with `''` the label's first letter stands for it */
+  picture?: string;
+  /** A row's second line, e.g. the last message */
+  detail?: string;
+  /** When something last happened (Unix seconds) */
+  time?: number;
+  /** Said on hover over a row's time and badges */
+  about?: string;
+  /** Something to count, e.g. unread messages */
+  count?: number;
+  /** It asks for attention without a count: said to screen readers, shown as a dot */
+  marked?: string;
+  badges?: readonly { text: string; title?: string }[];
+  /** The user pinned it: also shown at the top, and its place stays */
+  pinned?: boolean;
+  /** Not counted in a folded entry around it, e.g. a muted chat */
+  quiet?: boolean;
+  /** Only holds others: a click folds or opens it */
+  group?: boolean;
+  folded?: boolean;
+  /** Its "⋯" menu */
+  actions?: readonly MenuEntryAction[];
+  /** More text the search finds it by, e.g. a person's own name beside a nickname */
+  search?: string;
+  children?: readonly MenuEntry[];
+}
+
+/** Where a menu gets a component's entries from, for one place in it */
+export interface MenuSource {
+  /** What the app sets for the component (`entryProps` of the menu), also when it changes */
+  set: (props: Readonly<Record<string, unknown>>) => void;
+  entries: () => readonly MenuEntry[];
+  /** Said while there are none, a line each */
+  empty?: () => readonly string[];
+  /** Calls `listener` after every change; returns the stop */
+  subscribe: (listener: () => void) => () => void;
+  /** The user opened an entry */
+  open?: (id: string) => void;
+  /** Does an entry's action; `false`: the registered `panel` shows it (e.g. details) */
+  act?: (id: string, action: string) => boolean;
+  fold?: (id: string, folded: boolean) => void;
+  /** The entry marked while `item` is open, when it has none of its own */
+  markedFor?: (item: string) => string;
+  /** The menu is gone */
+  stop?: () => void;
+}
+
+/** A component's own entries in a menu */
 export interface MenuEntries {
   /** The component's registry id, e.g. `str-chat-list` (`StrChatList` in a manifest) */
   id: string;
-  /**
-   * The element that draws the entries. The menu sets `selected` (the open entry's id) and `query`
-   * (what is searched for: only the entries that match are shown)
-   */
-  tagName: string;
-  /** The event it fires when the user picks an entry */
-  event: string;
-  /** The picked entry's id, from the event's `detail` */
-  picked: (detail: unknown) => string | undefined;
-  /**
-   * Something to count, e.g. unread messages, shown on the section's line while it is folded: the
-   * event the element fires when it changes, and the number in its `detail`
-   */
-  count?: { event: string; read: (detail: unknown) => number };
-  /**
-   * Entries the user pinned (the component keeps which): the menu also shows them at its top, in
-   * a second `tagName` element with the properties `only`, and the one in its place gets `rest`.
-   * `event` is what the first fires when they change, with how many there are in its `detail`
-   */
-  pins?: {
-    only: Readonly<Record<string, unknown>>;
-    rest: Readonly<Record<string, unknown>>;
-    event: string;
-    read: (detail: unknown) => number;
-  };
+  source: () => MenuSource;
   /** An element in the section's own line, e.g. a button that starts a new one */
   header?: string;
   /** An element above the entries, e.g. for notices */
   above?: string;
+  /** An element for actions the source doesn't do itself: gets `action` (`{ id, action }`) */
+  panel?: string;
+  /** The event these elements fire to open an entry, and the entry's id from its `detail` */
+  opens?: { event: string; id: (detail: unknown) => string | undefined };
+  /** Loads these elements */
   load?: () => Promise<unknown>;
 }
 
@@ -71,7 +116,7 @@ export const registerMenuEntries = (item: MenuEntries): (() => void) => entries.
 /** The entries registered for the component `id` */
 export const getMenuEntries = (id: string): MenuEntries | undefined => entries.get(id);
 
-/** Loads the code that draws them, then answers `getMenuEntries(id)` */
+/** Loads the elements beside them, then answers `getMenuEntries(id)` */
 export const loadMenuEntries = (id: string): Promise<MenuEntries | undefined> => entries.load(id);
 
 /** Every component with entries */
