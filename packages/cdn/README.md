@@ -615,7 +615,7 @@ deploy:
   secrets: { sec: ${{ secrets.NSITE_SEC }} }
 ```
 
-Inputs: `artifact`, `name`, `pubkey`, `mode` (`deploy`, or `remove`: a "removed" page, `removed-html`, then a deletion where relays accept them), `relays`, `servers`, `gateway`, `nsyte-version` and `nsyte-sha256` (empty: the defaults in the file; another version needs its SHA-256), `fail-on-missing` (fail when a file reached no Blossom server; otherwise each such file is a warning, as the gateway can't serve it), `refused-ok` (only warn when no relay takes the site).
+Inputs: `artifact`, `name`, `pubkey`, `mode` (`deploy`, or `remove`: a "removed" page, `removed-html`, then a deletion where relays accept them), `relays`, `servers`, `gateway`, `nsyte-version` and `nsyte-sha256` (empty: the defaults in the file; another version needs its SHA-256), `fail-on-missing` (fail when a file reached no Blossom server; otherwise each such file is a warning, as the gateway can't serve it; one that only some servers lack is a notice), `refused-ok` (only warn when no relay takes the site).
 Outputs: `url`, `published` (`false` when no relay took the site, with `refused-ok`), `files` (how many the site has).
 
 A site is one event that lists every file, about 120 bytes each, and relays refuse large ones: relay.nsite.lol takes 100,000 bytes, about 800 files (measured 2026-12-25); relay.primal.net takes more, but not always.

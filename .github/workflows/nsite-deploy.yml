@@ -20,7 +20,9 @@ name: nsite deploy (reusable)
 # - A file that reached no Blossom server (servers time out, or refuse a file type) is uploaded
 #   again, three times; then it's listed as a warning, or fails the job with `fail-on-missing`:
 #   the gateway can't serve it (502).
-# - An unreachable server slows the deploy a lot: nsyte retries every file.
+# - The servers are backups of each other: a file that only some of them lack is uploaded again once,
+#   then it's a notice, as the gateway gets it from another. A server that doesn't answer is left
+#   out of the deploy: nsyte would retry every file.
 # - The site's event lists every file, and relays refuse a large one (#845): relay.nsite.lol takes
 #   100,000 bytes, about 800 files. When no relay takes it, it's published again, three times; the
 #   files are there by then. After that the job fails, or only warns with `refused-ok`.
@@ -58,7 +60,7 @@ on:
         type: string
         default: ''
       servers:
-        description: Comma separated Blossom servers; default https://blossom.primal.net
+        description: Comma separated Blossom servers; default https://blossom.primal.net,https://nostr.download
         type: string
         default: ''
       gateway:
@@ -110,7 +112,7 @@ jobs:
       NSITE_SEC: ${{ secrets.sec }}
       SITE_NAME: ${{ inputs.name }}
       RELAYS: ${{ inputs.relays || 'wss://relay.nsite.lol,wss://relay.primal.net' }}
-      SERVERS: ${{ inputs.servers || 'https://blossom.primal.net' }}
+      SERVERS: ${{ inputs.servers || 'https://blossom.primal.net,https://nostr.download' }}
     steps:
       # nsyte runs with the key's secret: its download is checked before it runs (#510).
       - env:
@@ -147,16 +149,27 @@ jobs:
           set -o pipefail
           files=$(find site -type f -not -path '*/.*' | wc -l)
           echo "files=$files" >> "$GITHUB_OUTPUT"
-          # The files no server has: asked of the servers, as nsyte takes a file as uploaded that
-          # is in the last deploy's list, also when it failed then
-          missing() {
+          # Leaves out servers that don't answer, unless none does
+          up=''
+          for server in ${SERVERS//,/ }; do
+            if curl -sS --retry 2 --max-time 15 -o /dev/null "$server"; then
+              up="${up:+$up,}${server%/}"
+            else
+              echo "::warning::$server doesn't answer: deployed without it"
+            fi
+          done
+          export SERVERS="${up:-$SERVERS}"
+          # Which server lacks which file, as "<server> <file>": asked of the servers, as nsyte
+          # takes a file as uploaded that is in the last deploy's list, also when it failed then
+          lacking() {
             (cd site && find . -type f -not -path '*/.*' -exec sha256sum {} +) \
               | xargs -d '\n' -n 1 -P 16 bash -c '
                   for server in ${SERVERS//,/ }; do
-                    curl -fsI --retry 2 --max-time 15 -o /dev/null "${server%/}/${1:0:64}" && exit 0
-                  done
-                  echo "${1:67}"' _ | sort
+                    curl -fsI --retry 2 --max-time 15 -o /dev/null "${server%/}/${1:0:64}" \
+                      || echo "$server ${1:67}"
+                  done' _ | sort
           }
+          count=$(wc -w <<< "${SERVERS//,/ }")
           published=false
           sync=()
           for pause in 30 60 120 0; do
@@ -175,9 +188,17 @@ jobs:
               exit 1
             fi
             if [ "$published" = true ]; then
-              missing=$(missing)
-              if [ -z "$missing" ]; then break; fi
-              why="$(wc -l <<< "$missing") of $files files are on no Blossom server"
+              lacking=$(lacking)
+              # The files that every server lacks
+              missing=$(cut -d ' ' -f 2- <<< "$lacking" | sort | uniq -c \
+                | awk -v n="$count" '$1 == n && NF > 1 { sub(/^ *[0-9]+ /, ""); print }')
+              if [ -n "$missing" ]; then
+                why="$(wc -l <<< "$missing") of $files files are on no Blossom server"
+              elif [ -n "$lacking" ] && [ ${#sync[@]} = 0 ]; then
+                why="$(wc -l <<< "$lacking") uploads are missing on some of the servers"
+              else
+                break
+              fi
               # Uploads the files the servers don't have, whatever the last deploy's list says
               sync=(--sync)
             fi
@@ -193,6 +214,12 @@ jobs:
               exit 1
             fi
             echo "::warning::$message"
+          fi
+          if [ -n "${lacking:-}" ]; then
+            echo "$lacking"
+            cut -d ' ' -f 1 <<< "$lacking" | uniq -c | while read -r n server; do
+              echo "::notice::$server lacks $n of $files files"
+            done
           fi
           if [ -n "${missing:-}" ]; then
             while read -r file; do
