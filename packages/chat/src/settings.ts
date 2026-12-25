@@ -15,6 +15,8 @@ export interface ThreadSettings {
   /** Joined or left with the menu, and when (s) */
   joined?: boolean;
   at?: number;
+  /** Its replies don't notify; the user stays in it */
+  muted?: boolean;
   /** Replies up to this time are read (s) */
   readAt?: number;
   draft?: string;

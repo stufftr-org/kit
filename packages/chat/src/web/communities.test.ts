@@ -74,7 +74,7 @@ describe('communities in <str-chat-list>', () => {
     expect(tree.items[0]?.children).toHaveLength(2);
   });
 
-  it('have menus of their own: a community, its channels, and none for a thread', async () => {
+  it('have menus of their own: a community, its channels, and threads', async () => {
     const t = await town();
     const root = t.says(me, 'Lunch?');
     t.replies(ann, root, 'Yes');
@@ -83,7 +83,8 @@ describe('communities in <str-chat-list>', () => {
     const labels = (item?: TreeItem) => item?.actions?.map((a) => a.label);
     expect(labels(community)).toEqual(['Mute', 'Details']);
     expect(labels(community?.children?.[0])).toContain('Archive');
-    expect(labels(community?.children?.[0]?.children?.[0])).toBeUndefined();
+    const thread = community?.children?.[0]?.children?.[0];
+    expect(labels(thread)).toEqual(['Mute', 'Leave thread', 'Details']);
     tree.dispatchEvent(
       new CustomEvent('str-tree-action', { detail: { id: community?.id, action: 'mute' } })
     );
