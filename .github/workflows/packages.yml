@@ -1,7 +1,8 @@
 name: Packages
 
 # Packs every package as npm would get it and checks the packed files (scripts/checkPackages.mjs),
-# then installs them in three small apps (scripts/installTest.mjs), so a pull request can't break
+# then installs them in three small apps and opens plain HTML pages with the CDN bundle
+# (scripts/installTest.mjs), so a pull request can't break
 # what an app would install (#770). Publishes nothing.
 
 on:
