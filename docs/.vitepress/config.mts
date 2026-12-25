@@ -2,8 +2,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { GROUPS } from './componentGroups.mjs';
-import { GUIDE } from './guidePages.mjs';
+import { GUIDE, REFERENCE_PAGES } from './guidePages.mjs';
 import { llmsFull, llmsIndex } from './llms.mjs';
+import { repoLinksPlugin } from './repoLinks.mjs';
 
 // The site's path: '/kit/docs/' on GitHub Pages (PAGES_BASE_PATH '/kit'), '/docs/' in PR previews.
 // As a site of its own (the `docs` nsite) DOCS_BASE is '/', and DOCS_BUNDLE_URL says where the
@@ -31,6 +32,11 @@ export default defineConfig({
   // The package's README is for contributors, not a page of the site
   srcExclude: ['README.md'],
   lastUpdated: true,
+  markdown: {
+    config(md) {
+      md.use(repoLinksPlugin);
+    },
+  },
   head: [['link', { rel: 'icon', href: `${base}favicon.svg` }]],
   vue: {
     template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('str-') } },
@@ -51,6 +57,7 @@ export default defineConfig({
     nav: [
       { text: 'Guide', link: `/${GUIDE[0].path}` },
       { text: 'Components', link: '/components/' },
+      { text: 'Reference', link: `/${REFERENCE_PAGES[0].path}` },
       { text: 'Manifest creator', link: `${siteRoot}manifest-creator/`, target: '_self' },
       { text: 'Examples', link: `${siteRoot}examples/`, target: '_self' },
     ],
@@ -59,6 +66,12 @@ export default defineConfig({
         {
           text: 'Guide',
           items: GUIDE.map((page) => ({ text: page.title, link: `/${page.path}` })),
+        },
+      ],
+      '/reference/': [
+        {
+          text: 'Reference',
+          items: REFERENCE_PAGES.map((page) => ({ text: page.title, link: `/${page.path}` })),
         },
       ],
       '/components/': [

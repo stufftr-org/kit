@@ -2,6 +2,8 @@
 
 This guide covers how to use stufftr in your own React/Next.js projects and deploy to Vercel.
 
+<!-- #region local -->
+
 ## 🚀 Quick Start: Two Paths
 
 ### Path 1: Local Development (Before npm Publishing)
@@ -35,6 +37,8 @@ Use local workspace references while developing:
 
 - Requires local copy of stufftr
 - Path references break in CI/CD
+
+<!-- #endregion local -->
 
 ### Path 2: Published on npm (Recommended for Production)
 
@@ -85,6 +89,8 @@ Then in your project:
 - Manual version updates
 
 ---
+
+<!-- #region app -->
 
 ## 📱 Example: Venue Reviews App (OSM-Based)
 
@@ -697,3 +703,5 @@ Open items are tracked in [GitHub Issues](https://github.com/stufftr-org/kit/iss
 - [PLUGINS.md](./PLUGINS.md) - Plugin system
 
 For help: Open an issue on GitHub or join Nostr community relays.
+
+<!-- #endregion app -->

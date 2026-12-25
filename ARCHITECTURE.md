@@ -1,5 +1,7 @@
 # Architecture & Design Decisions
 
+<!-- #region body -->
+
 ## Why These Choices?
 
 ### 1. Core: Zero Dependencies
@@ -350,3 +352,5 @@ A parent that isn't found is an `event` issue (`parent-missing`).
 | **NIP-78** | Kind 30078 (app data)        | manifestRef links composer to manifest event       |
 | **NIP-98** | HTTP auth (kind 27235)       | plugin-media signs upload to nostr.build           |
 | **Blossom** | Media by hash (kind 24242, 10063) | plugin-media uploads to the user's servers first |
+
+<!-- #endregion body -->

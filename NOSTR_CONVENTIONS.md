@@ -1,5 +1,7 @@
 # Nostr Conventions
 
+<!-- #region body -->
+
 What stufftr writes to Nostr beyond the NIPs, and what other clients see of it.
 Standard usage (NIP-01, 09, 10, 23, 27, 32, 51, 52, 54, 73, 78, 98) is described where it's used: [MANIFEST.md](./MANIFEST.md), the package READMEs.
 This file lists only our own tags, values and formats, so that other apps can read our events and so we know what can surprise other clients.
@@ -184,3 +186,5 @@ Version 1:
   The keys' data is `{ secrets, members, history?, space? }`: the ring, who was in the group, since when history is shared, and the space's lasting id.
   In a group with admins (Marmot) only admins' keys are written with; in a NIP-17 group (no admins), any member's.
   NIP-17 groups send them gift-wrapped like any message (#720); a group with fewer members is a new conversation, and the keys sent there keep `space`.
+
+<!-- #endregion body -->

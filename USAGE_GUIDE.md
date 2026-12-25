@@ -23,6 +23,8 @@ This guide covers installation, setup, and usage for each package.
 
 ---
 
+<!-- #region core -->
+
 ## @stufftr/core
 
 Pure TypeScript logic for manifest validation and event coordination.
@@ -158,6 +160,8 @@ Returns all required fields from a manifest.
 PostField[]
 ```
 
+<!-- #endregion core -->
+
 ### Advanced: Working with NIP-78
 
 ```typescript
@@ -244,6 +248,8 @@ Publish a signed event to relays.
 **Returns:** `Promise<void>`
 
 ---
+
+<!-- #region packages -->
 
 ## @stufftr/web
 
@@ -2027,3 +2033,5 @@ console.log(getField("geo")); // Should not be undefined
 - 🐛 [Report Issues](https://github.com/stufftr-org/kit/issues)
 - 💬 [Discussions](https://github.com/stufftr-org/kit/discussions)
 - 📚 [Main README](./README.md)
+
+<!-- #endregion packages -->
