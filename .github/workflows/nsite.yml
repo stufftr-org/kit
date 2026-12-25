@@ -7,6 +7,8 @@ name: nsite (main)
 #   manifest creator), built into fewer, larger files (NSITE_PACKED), as relays refuse a site with
 #   too many (#853);
 # - `gigs` (#102): gigs on its own, in its normal files: it has few enough, and starts faster.
+# - `docs` (#666): the docs site on its own, as `kit`'s event can't list its files too (relays take
+#   up to 100 KB); its live examples load the CDN bundle from `kit`, whose index links it.
 #
 # Setup (repository settings → Secrets and variables → Actions):
 # - secret NSITE_SEC: an nbunksec for the key the sites are published under, not the previews'
@@ -65,10 +67,20 @@ jobs:
           node-version: 22
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
-      # Served from the site root (no base path, unlike GitHub Pages' /kit)
+      # The sites' URLs, known before they're deployed: the docs load the bundle from kit, and
+      # kit's index links the docs
+      - id: urls
+        env:
+          PUBKEY: ${{ vars.NSITE_PUBKEY }}
+          GATEWAY: ${{ vars.NSITE_GATEWAY }}
+        run: |
+          echo "kit=$(node scripts/nsiteUrl.mjs "$PUBKEY" kit "$GATEWAY")" >> "$GITHUB_OUTPUT"
+          echo "docs=$(node scripts/nsiteUrl.mjs "$PUBKEY" docs "$GATEWAY")" >> "$GITHUB_OUTPUT"
+      # Served from the site root (no base path, unlike GitHub Pages' /kit); without the docs
       - run: pnpm build:pages
         env:
           NSITE_PACKED: '1'
+          DOCS_URL: ${{ steps.urls.outputs.docs }}
       # A site's event lists every file, and relays refuse large events: source maps are left out
       # SQLite's wasm (sync) too: Blossom servers refuse the type; its loader takes the main CDN's copy
       # when it's the same build (#504)
@@ -92,6 +104,18 @@ jobs:
         with:
           name: gigs
           path: examples/gigs/dist
+          if-no-files-found: error
+          retention-days: 1
+      # The docs on their own, at their site's root, their examples using kit's bundle
+      - run: pnpm docs:build
+        env:
+          DOCS_BASE: /
+          DOCS_BUNDLE_URL: ${{ steps.urls.outputs.kit }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs
+          path: docs/.vitepress/dist
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
 
@@ -121,16 +145,31 @@ jobs:
     secrets:
       sec: ${{ secrets.NSITE_SEC }}
 
+  docs:
+    needs: build
+    uses: ./.github/workflows/nsite-deploy.yml
+    with:
+      artifact: docs
+      name: docs
+      pubkey: ${{ vars.NSITE_PUBKEY }}
+      relays: ${{ vars.NSITE_RELAYS }}
+      servers: ${{ vars.NSITE_SERVERS }}
+      gateway: ${{ vars.NSITE_GATEWAY }}
+    secrets:
+      sec: ${{ secrets.NSITE_SEC }}
+
   summary:
-    needs: [site, gigs]
+    needs: [site, gigs, docs]
     runs-on: ubuntu-latest
     steps:
       - env:
           SITE: ${{ needs.site.outputs.url }}
           GIGS: ${{ needs.gigs.outputs.url }}
+          DOCS: ${{ needs.docs.outputs.url }}
         run: |
           {
             echo "### nsite"
             echo "- Site: $SITE (examples: ${SITE}examples/, manifest creator: ${SITE}manifest-creator/)"
             echo "- Gigs: $GIGS"
+            echo "- Docs: $DOCS"
           } >> "$GITHUB_STEP_SUMMARY"

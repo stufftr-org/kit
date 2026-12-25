@@ -7,6 +7,8 @@
   "scripts": {
     "build": "pnpm -r build",
     "build:pages": "node scripts/build-pages-preview.mjs",
+    "docs:dev": "pnpm --filter @stufftr/docs dev",
+    "docs:build": "pnpm --filter @stufftr/docs build",
     "ui:release": "pnpm --filter @stufftr/ui release",
     "preview:pages": "pnpm build:pages && npx serve .pages-local",
     "dev": "pnpm -r dev",
