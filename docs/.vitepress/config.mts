@@ -11,8 +11,12 @@ import { llmsFull, llmsIndex } from './llms.mjs';
 const pagesBase = (process.env.PAGES_BASE_PATH ?? '').replace(/\/$/, '');
 const base = process.env.DOCS_BASE ?? `${pagesBase}/docs/`;
 const bundleUrl = process.env.DOCS_BUNDLE_URL ?? '';
-/** The site with the examples and the manifest creator: the one the docs are in, or the bundle's */
-const siteRoot = bundleUrl || `${pagesBase}/`;
+/**
+ * The site with the examples and the manifest creator, as a full URL: VitePress puts the docs' base
+ * in front of any link starting with `/` (#873). The bundle's site when the docs are on their own,
+ * else the GitHub Pages site (DOCS_SITE_URL for another)
+ */
+const siteRoot = bundleUrl || process.env.DOCS_SITE_URL || 'https://stufftr.org/kit/';
 const cdnDist = fileURLToPath(new URL('../../packages/cdn/dist/', import.meta.url));
 const schema = JSON.parse(readFileSync(`${cdnDist}manifest.schema.json`, 'utf8'));
 const known = new Set(Object.keys(schema.$defs));
