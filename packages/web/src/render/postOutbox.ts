@@ -44,14 +44,18 @@ export async function saveDraftOf(post: OutboxPost): Promise<string> {
   const manifest = around.map(lastingPostType).find(Boolean) ?? drawn?.post;
   if (!drawn?.runtime || !manifest) return post._m.typeNotLoaded;
   const draftId = around.find((p) => p.draftId)?.draftId;
-  // An edit of an addressable post stays one: the draft keeps its d-tag (review on #705)
-  const { dTag } = postSettings(postPublishing(post));
+  // An edit of an addressable post stays one: the draft keeps its d-tag (review on #705), and
+  // where it goes: its private space, or everyone on a page with a group (#785)
+  const publishing = postPublishing(post);
+  const { dTag } = postSettings(publishing);
+  const space = publishing?.space;
   // Who is signed in, found as publishing finds it: the signer is asked (#691)
   const item = await saveComposerDraft({
     manifest,
     formData: postValuesOf(drawn),
     draftId,
     ...(dTag !== undefined ? { dTag } : {}),
+    ...(space !== undefined ? { space } : {}),
     autoPublish: true,
   });
   if (!item) return post._m.signInToSave;
@@ -119,6 +123,10 @@ function menuComposer(post: OutboxPost) {
     set dTag(value: string | undefined) {
       // A draft of an addressable post: published under its d-tag again
       if (outer) outer.dTag = value;
+    },
+    set space(value: string | undefined) {
+      // A draft goes where it was saved to go (#785); not open here: publishing refuses it
+      post.space = value;
     },
     restart: (values?: Record<string, unknown>) => restartPost(post, values),
     // An open draft: "Delete draft…" removes it from the outbox and starts the post anew (Q40.4)

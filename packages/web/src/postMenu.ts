@@ -49,6 +49,8 @@ export interface MenuComposer {
   unsigned?: () =>
     | { events: readonly { kind: number; tags: string[][]; content: string }[] }
     | { problems: readonly string[] };
+  /** The private space an opened draft goes to ('' for everyone; undefined: the composer's) */
+  space?: string;
   /** Set while a draft is open: removes it from the outbox and starts the post anew (Q40.4) */
   deleteDraft?: () => Promise<void>;
 }

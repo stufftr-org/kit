@@ -56,6 +56,11 @@ export interface OutboxDraft {
   kinds?: number[];
   /** Editing an existing addressable event */
   dTag?: string;
+  /**
+   * The private space it goes to, by id ('' for everyone, chosen on a page whose group it would
+   * otherwise go to); none: where the composer it's opened in sends it
+   */
+  space?: string;
   /** How to publish it (a sign-later item): the composer's options, e.g. format and reply target */
   publish?: Record<string, unknown>;
   /** Where to publish it */
