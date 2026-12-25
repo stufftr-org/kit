@@ -21,7 +21,6 @@ These rules come before all others here, and hold for apps, sites, examples and 
    Start only after the user has chosen; also when something seems to need its own code (e.g. a poster creator).
 5. **A component works in a manifest.**
    An element that people use by itself is registered with `registerComponent` in the PR that adds it; then it also works on a page made for nsite.
-   The elements still missing are in `packages/cdn/src/everyElement.test.ts` (#885); that list only gets shorter.
 6. **The PR says** what you searched, what you reused, and for each new file why nothing existing fits.
 
 Checked on every PR: no new copies of code or text (`pnpm check:copies`), and at most 300 more lines than before (tests, JSON and changesets don't count).
