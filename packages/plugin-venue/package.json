@@ -15,6 +15,14 @@
     "./stub": {
       "types": "./dist/stub.d.ts",
       "import": "./dist/stub.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
+    "./web/place-detail": {
+      "types": "./dist/web/placeDetail.d.ts",
+      "import": "./dist/web/placeDetail.js"
     }
   },
   "scripts": {
@@ -40,6 +48,7 @@
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
+    "@stufftr/map": "workspace:*",
     "@stufftr/plugin-geo": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*",

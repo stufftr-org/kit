@@ -2,6 +2,7 @@
 import '@stufftr/article/components';
 import '@stufftr/calendar/components';
 import '@stufftr/list/components';
+import '@stufftr/map/components';
 import '@stufftr/web/components';
 import '@stufftr/wiki/components';
 import { getComponent, listComponents, loadComponent } from '@stufftr/plugins/components';
@@ -32,6 +33,7 @@ describe('components for dashboards', () => {
         "str-gallery",
         "str-grid",
         "str-list-view",
+        "str-map",
         "str-menu",
         "str-post",
         "str-section",

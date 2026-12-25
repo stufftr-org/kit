@@ -639,6 +639,7 @@ A venue entity's photos, reviews with their numbers, and events, each with "Add"
 ```
 
 `/host/event` is the viewed event: its `address`, `id` and `links`, everything posts linking it may link: its addresses (every version's author on a wiki page), its ids and its `i` values (`hostEventOf` of `@stufftr/posts`).
+For a page that isn't published yet (a place without a wiki page), the app gives its `value` too (`linkValue` of `<str-post-form>`): "Add" fills the field in with it instead of linking.
 
 **Which posts.** Each list takes, bindable:
 
@@ -807,7 +808,8 @@ An app can also define an extension in its code, unpublished, just to view pages
 - `StrWikiArticle`: the field mapped to the page's `content`, drawn as its article (formatted, without a label; the lead already stripped), where the spec places it, normally after the infobox fields and before the lists.
   Nothing else draws the text, so it never shows twice.
 - `StrWikiHeader`: the title, how many people wrote the versions, plugins' controls and the "⋯" menu.
-- `StrWikiInfobox`: a box beside the article (above it on a phone) around the fields placed in it.
+- `StrWikiInfobox`: a box beside the article (above it on a phone) around the fields placed in it, each a row: its label beside its value.
+  While composing it draws only the fields.
 - `StrWikiLinks`: links to the entity's external pages and who its data comes from.
 - `StrWikiVersions`: every author's version, and everything the shown one contains, collapsed.
   While editing, each version has "Edit from this version", which edits that one instead of the shown one.

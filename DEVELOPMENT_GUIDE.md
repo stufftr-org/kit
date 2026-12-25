@@ -171,7 +171,7 @@ Each plugin package includes: core logic + web component input + web component v
 **Creates:** Geohash location selection with map
 
 **Core:** Geohash encode/decode (pure JS)  
-**Input:** <str-geo-input> Leaflet map + geohash input  
+**Input:** <str-geo-input> `@stufftr/map`'s map + geohash input  
 **View:** <str-geo-view> location display + links  
 **Tags:** ["g", "u09tvw"] + NIP-52 prefixes (["g", "u09tv"], etc.)
 

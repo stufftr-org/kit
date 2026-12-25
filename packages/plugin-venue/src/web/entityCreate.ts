@@ -6,6 +6,7 @@
  * Dispatches `wiki-entity-created` with `{ dTag, pubkey, displayName }`.
  */
 
+import type { ManifestReference } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { contractPublish } from '@stufftr/plugins/publish';
 import type { PostField } from '@stufftr/plugins/types';
@@ -26,7 +27,7 @@ import {
 import './wikiPublish';
 
 /** A venue field whose wiki page is the given manifest's type */
-const venueField = (manifest: NostrPostManifest): PostField => ({
+const venueField = (manifest: ManifestReference): PostField => ({
   id: 'venue',
   type: 'geo[]',
   uiPlugin: 'venue',
@@ -52,6 +53,10 @@ export class StrVenueEntityCreate extends StrElement {
   static override styles = [...strStyles, venueInputStyles];
 
   @property({ attribute: false }) manifest?: NostrPostManifest;
+  /** Where the manifest is published: the page links it */
+  @property({ attribute: false }) reference?: string;
+  /** The place, when it's known: nothing to search */
+  @property({ attribute: false }) place?: VenueData;
   /** What the user typed in the picker */
   @property({ attribute: false }) query = '';
   @property({ attribute: false }) relays?: string[];
@@ -66,6 +71,14 @@ export class StrVenueEntityCreate extends StrElement {
 
   private get _m(): VenueCreateMessages {
     return { ...DEFAULT_VENUE_CREATE_MESSAGES, ...this.messages };
+  }
+
+  private get _field(): PostField {
+    return venueField(this.reference ?? (this.manifest as NostrPostManifest));
+  }
+
+  override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has('place') && this.place) this._venue = this.place;
   }
 
   private async _search(): Promise<void> {
@@ -93,7 +106,7 @@ export class StrVenueEntityCreate extends StrElement {
         createVenuePageAction.label ?? CREATE_VENUE_PAGE,
         publishEvent
       );
-      const tags = await syncVenueEntity(this._venue, venueField(this.manifest), {
+      const tags = await syncVenueEntity(this._venue, this._field, {
         sync: true,
         publish,
         relays: this.relays,
@@ -121,7 +134,7 @@ export class StrVenueEntityCreate extends StrElement {
         <div class="venue-name">📍 ${this._venue.name}</div>
         <str-venue-wiki-publish
           .value=${this._venue}
-          .field=${venueField(this.manifest)}
+          .field=${this._field}
           @str-value-changed=${(e: CustomEvent) => {
             this._venue = e.detail.value;
           }}

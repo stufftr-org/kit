@@ -45,6 +45,7 @@ async function loadParts(): Promise<void> {
     import('@stufftr/plugin-spec/web'),
     import('@stufftr/web/components'),
     import('@stufftr/calendar/components'),
+    import('@stufftr/map/components'),
     import('@stufftr/wiki/components'),
   ]);
   // The parents an example's `extends` names, by id and by address: the preview's list

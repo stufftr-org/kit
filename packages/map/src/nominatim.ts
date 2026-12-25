@@ -1,0 +1,99 @@
+/**
+ * @stufftr/map - Places and addresses from Nominatim (OpenStreetMap's search), on the configured
+ * server (`mapConfig().nominatimUrl`). The public one allows one request per second and no search
+ * while typing.
+ */
+
+import { getLocale } from '@stufftr/ui';
+import { mapConfig } from './mapConfig';
+import type { MapItem, OsmType } from './mapItem';
+
+/** A place as Nominatim gives it */
+export interface NominatimResult {
+  lat: string;
+  lon: string;
+  /** The place's own name, when it has one */
+  name?: string;
+  display_name: string;
+  osm_type: OsmType;
+  osm_id: number;
+  place_id: number;
+  licence: string;
+  class: string;
+  type: string;
+  /** Present with `addressdetails=1` */
+  address?: Record<string, string>;
+  /** What the result is: `country`, `city`, `town`, `amenity`, … */
+  addresstype?: string;
+  /** Present with `extratags=1`, e.g. `wikidata` */
+  extratags?: Record<string, string> | null;
+  /** South, north, west, east */
+  boundingbox?: [string, string, string, string];
+}
+
+export interface NominatimOptions {
+  /** Default: the app's locale, else the browser's */
+  language?: string;
+  signal?: AbortSignal;
+  fetchFn?: typeof fetch;
+}
+
+async function ask<T>(
+  path: string,
+  params: Record<string, string>,
+  { language = getLocale(), signal, fetchFn = fetch }: NominatimOptions
+): Promise<T> {
+  const url = new URL(`${mapConfig().nominatimUrl.replace(/\/+$/, '')}/${path}`);
+  const all = { format: 'json', addressdetails: '1', ...params };
+  for (const [name, value] of Object.entries(all)) url.searchParams.set(name, value);
+  if (language) url.searchParams.set('accept-language', language);
+  const response = await fetchFn(url.toString(), signal ? { signal } : undefined);
+  if (!response.ok) throw new Error(`Nominatim ${path} failed: ${response.status}`);
+  return (await response.json()) as T;
+}
+
+/** Places matching a text; `params` are Nominatim's (`featureType`, `viewbox`, `bounded`, …) */
+export const nominatimSearch = (
+  query: string,
+  params: Record<string, string> = {},
+  options: NominatimOptions = {}
+): Promise<NominatimResult[]> =>
+  ask('search', { extratags: '1', limit: '8', ...params, q: query }, options);
+
+/** An OpenStreetMap element with its address; null when there's none */
+export const nominatimLookup = async (
+  type: OsmType,
+  id: string | number,
+  options: NominatimOptions = {}
+): Promise<NominatimResult | null> => {
+  const params = { extratags: '1', osm_ids: `${type.charAt(0).toUpperCase()}${id}` };
+  return (await ask<NominatimResult[]>('lookup', params, options))[0] ?? null;
+};
+
+/** The address at a point */
+export const nominatimReverse = (
+  lat: number,
+  lon: number,
+  options: NominatimOptions = {}
+): Promise<NominatimResult | null> =>
+  ask('reverse', { lat: String(lat), lon: String(lon), zoom: '18' }, options);
+
+/** A Nominatim result as a place on the map */
+export function nominatimToItem(result: NominatimResult): MapItem {
+  const id = `osm:${result.osm_type}:${result.osm_id}`;
+  const all = result.display_name;
+  const name = result.name || all.split(',')[0]?.trim() || all;
+  return {
+    id,
+    lat: Number(result.lat),
+    lon: Number(result.lon),
+    name,
+    // The name comes first in it
+    address: (all.startsWith(`${name}, `) ? all.slice(name.length + 2) : all) || undefined,
+    category: result.type?.replace(/_/g, ' '),
+    website: result.extratags?.website,
+    phone: result.extratags?.phone,
+    hours: result.extratags?.opening_hours,
+    ids: [id],
+  };
+}

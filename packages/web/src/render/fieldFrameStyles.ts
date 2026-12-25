@@ -25,6 +25,16 @@ export const fieldFrameStyles = [
   .str-checkbox {
     align-self: flex-start;
   }
+  /* A parent can lay fields out as rows, the label beside the value (the wiki's infobox) */
+  .str-field.view {
+    display: var(--str-field-view-display, flex);
+    grid-template-columns: var(--str-field-view-columns, none);
+    align-items: baseline;
+  }
+  .str-field.view > :only-child,
+  .str-field.view > [part='error'] {
+    grid-column: 1 / -1;
+  }
   .choices {
     display: flex;
     flex-wrap: wrap;

@@ -14,6 +14,7 @@
  */
 
 import { allowsSeveral, isListField, listValue } from '@stufftr/manifest/valueSchema';
+import { type GooglePlace, mapConfig } from '@stufftr/map';
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
@@ -31,12 +32,12 @@ import {
 // Ensure the geo input web component is registered
 import '@stufftr/plugin-geo/web';
 import { type GoogleMapsLink, parseGoogleMapsUrl } from '../googleLink';
-import { type GooglePlace, lookUpShortLink, placeLink } from '../googlePlaces';
+import { lookUpShortLink, placeLink } from '../googlePlaces';
 import { googleLinkFocus, searchGoogleLink, venueAtPoint } from '../googleSearch';
 import { type VenueLevel, venueLevels } from '../levels';
-import { loadVenueFromPage, needsPage } from '../venuePage';
+import { loadVenueFromPage, needsPage, venueFromAddress } from '../venuePage';
 import { renderGooglePlaces, renderShortLinkName } from './googleShortParts';
-import { renderOsmResults, renderVenueCard, VENUE_SEARCH_ID } from './inputParts';
+import { pickedPoint, renderOsmResults, renderVenueCard, VENUE_SEARCH_ID } from './inputParts';
 import { venueInputStyles } from './inputStyles';
 import { DEFAULT_VENUE_INPUT_MESSAGES, type VenueInputMessages } from './venueMessages';
 
@@ -158,12 +159,12 @@ export class StrVenueInput extends StrElement {
       this._shortLink = undefined;
       this._googlePlaces = [];
     }
-    if (this.searchQuery.length < 3) {
-      this.searchResults = [];
-      this.showResults = false;
-      return;
-    }
-
+    // The public Nominatim forbids searching while typing: names wait for Enter or Search. A pasted
+    // Google Maps link is looked up at once
+    this.searchResults = [];
+    this.showResults = false;
+    if (this.searchQuery.length < 3) return;
+    if (!mapConfig().nominatimAsYouType && !parseGoogleMapsUrl(this.searchQuery)) return;
     this.searchTimeout = setTimeout(() => this.doSearch(), 400);
   }
 
@@ -339,16 +340,13 @@ export class StrVenueInput extends StrElement {
     }
 
     const { osmType, osmId, geohash } = this.value;
-    if (osmType && osmId && !geohash) {
-      // Try to resolve one more time before submit
-      const resolved = await this.resolveVenueFromOsm(osmType, osmId);
-      if (!resolved) {
-        throw new Error(this.resolutionError || `Cannot resolve OSM ${osmType}:${osmId}`);
-      }
-      this.value = { ...this.value, ...resolved };
-      return true;
+    if (!osmType || !osmId || geohash) return true;
+    // Try to resolve one more time before submit
+    const resolved = await this.resolveVenueFromOsm(osmType, osmId);
+    if (!resolved) {
+      throw new Error(this.resolutionError || `Cannot resolve OSM ${osmType}:${osmId}`);
     }
-
+    this.value = { ...this.value, ...resolved };
     return true;
   }
 
@@ -374,10 +372,12 @@ export class StrVenueInput extends StrElement {
   /** A list field's value of one venue: this input edits the venue */
   override willUpdate(changed: Map<string, unknown>): void {
     super.willUpdate(changed);
-    const given = this.value as unknown;
-    if (changed.has('value') && Array.isArray(given) && !this._several) {
-      this.value = (given[0] as VenueData | undefined) ?? null;
-    }
+    if (!changed.has('value') || !this.value) return;
+    const several = Array.isArray(this.value);
+    const venues = listValue(this.value).map(venueFromAddress);
+    if (several && this._several) {
+      if (listValue(this.value).some((v) => typeof v === 'string')) this.value = venues as never;
+    } else this.value = (venues[0] as VenueData | undefined) ?? null;
   }
 
   private clearVenue() {
@@ -409,7 +409,6 @@ export class StrVenueInput extends StrElement {
     return html`
       <div class="container">
         ${this.renderVenueSearch()}
-        
         ${
           this.isResolving
             ? html`<div class="str-message str-info">🔄 Resolving OSM venue data…</div>`
@@ -433,6 +432,7 @@ export class StrVenueInput extends StrElement {
   private _renderMap() {
     return html`<str-geo-input
       .value=${this.value?.geohash ?? null}
+      .point=${pickedPoint(this.value)}
       .focusPoint=${googleLinkFocus(this._googleLink)}
       .field=${this.field}
       .hideSearch=${true}

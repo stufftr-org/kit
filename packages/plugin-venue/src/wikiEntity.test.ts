@@ -1,3 +1,4 @@
+import { placeNameKey } from '@stufftr/map';
 import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import { osm, venue, venueManifest } from './fixtures.testHelpers';
@@ -13,7 +14,6 @@ import {
   syncsVenuePage,
   venueDTag,
   venueEntityTags,
-  venueNameKey,
   venuePageKey,
   venueQualifierSuggestions,
   venueToEntityData,
@@ -140,7 +140,7 @@ describe('isSameVenueByName', () => {
     ]);
 
   it('ignores case, accents, spaces and the qualifier', () => {
-    expect(venueNameKey('Speaker box')).toBe(venueNameKey('Speakerbox'));
+    expect(placeNameKey('Speaker box')).toBe(placeNameKey('Speakerbox'));
     expect(isSameVenueByName(page('cafe louvre (Prague)'), venue)).toBe(true);
   });
 

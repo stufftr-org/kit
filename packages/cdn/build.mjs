@@ -1,6 +1,7 @@
 import { build, context } from 'esbuild';
 import { buildEvoluWorkers, checkEvoluChunk, evoluWorkersPlugin } from './evoluWorkers.mjs';
 import { IGNITE_DIR, igniteExternalPlugin, ignitePieces, ignitePlugin } from './igniteChunks.mjs';
+import { mapTilesExternalPlugin, sharedLeafletPlugin, VECTOR_TILES } from './mapTiles.mjs';
 
 const isWatch = process.argv.includes('--watch');
 
@@ -12,6 +13,7 @@ const SPLIT_ENTRIES = [
   'calendar',
   'article',
   'list',
+  'map',
   'dashboard',
   'pwa',
   'sync',
@@ -48,15 +50,26 @@ const buildIgnite = async () =>
     plugins: [ignitePlugin],
   });
 
+/** dist/map/: the vector tiles stufftr.js, stufftr.iife.js and stufftr-chat.iife.js load for a map */
+const buildMapTiles = () =>
+  build({
+    ...shared,
+    entryPoints: [VECTOR_TILES],
+    format: 'esm',
+    outdir: 'dist/map',
+    minify: true,
+    plugins: [sharedLeafletPlugin],
+  });
+
 if (isWatch) {
   const ctx = await context({
     ...shared,
     format: 'esm',
     outfile: 'dist/stufftr.js',
     minify: false,
-    plugins: [igniteExternalPlugin],
+    plugins: [igniteExternalPlugin, mapTilesExternalPlugin],
   });
-  await buildIgnite();
+  await Promise.all([buildIgnite(), buildMapTiles()]);
   await ctx.watch();
   console.log('Watching for changes…');
 } else {
@@ -66,7 +79,7 @@ if (isWatch) {
     format: 'esm',
     outfile: 'dist/stufftr.js',
     minify: true,
-    plugins: [igniteExternalPlugin],
+    plugins: [igniteExternalPlugin, mapTilesExternalPlugin],
   });
 
   // IIFE — classic <script> tag (non-module)
@@ -76,9 +89,9 @@ if (isWatch) {
     globalName: 'Stufftr',
     outfile: 'dist/stufftr.iife.js',
     minify: true,
-    plugins: [igniteExternalPlugin],
+    plugins: [igniteExternalPlugin, mapTilesExternalPlugin],
   });
-  await buildIgnite();
+  await Promise.all([buildIgnite(), buildMapTiles()]);
 
   // Split ESM: one module per part, sharing their code (chunks); field plugins load on demand
   // (plugin autoload's dynamic imports become their own chunks). Sync (Evolu) is split only:
@@ -117,6 +130,7 @@ if (isWatch) {
     format: 'iife',
     globalName: 'StufftrChat',
     outfile: 'dist/stufftr-chat.iife.js',
+    plugins: [mapTilesExternalPlugin],
   });
 
   // The service worker's parts as a classic script (a plain-HTML app's sw.js importScripts it)

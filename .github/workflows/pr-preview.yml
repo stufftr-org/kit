@@ -81,7 +81,9 @@ jobs:
       - run: pnpm install
       - run: pnpm build:pages
       # A site's event lists every file, and relays refuse large events: source maps are left out
-      - run: find .pages-local -name '*.map' -delete
+      # SQLite's wasm (sync) too: Blossom servers refuse the type; its loader takes the main CDN's copy
+      # when it's the same build (#504)
+      - run: find .pages-local \( -name '*.map' -o -name '*.wasm' \) -delete
       - uses: actions/upload-artifact@v7
         with:
           name: preview-site

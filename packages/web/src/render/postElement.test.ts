@@ -384,8 +384,13 @@ describe('<str-post> with an address: an entity page (#698)', () => {
     unregister();
   });
 
-  it('says so when the post is not found', async () => {
+  it('says so when the post is not found, and tells the page around it', async () => {
+    const found: boolean[] = [];
+    const heard = (e: Event) => found.push((e as CustomEvent<{ found: boolean }>).detail.found);
+    document.addEventListener('str-post-loaded', heard, true);
     const el = await page({ events: [] });
+    document.removeEventListener('str-post-loaded', heard, true);
+    expect(found).toEqual([false]);
     expect(el.shadowRoot?.querySelector('[part="error"]')?.textContent).toContain(
       'This post couldn’t be loaded.'
     );

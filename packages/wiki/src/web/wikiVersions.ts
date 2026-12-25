@@ -35,7 +35,8 @@ export class StrWikiVersions extends WikiPagePart {
 
   override render() {
     const page = this._page;
-    if (!page?.shown) return nothing;
+    // Not a draft (`registerWikiDraft`): it has none
+    if (!page?.shown || page.events.length === 0) return nothing;
     const { shown, events } = page;
     const m = this._m;
     const unmapped = unmappedTableRows(shown, this._found?.manifest ?? STANDARD_WIKI_MANIFEST);

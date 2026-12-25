@@ -45,7 +45,7 @@ import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { composeLinkedHandler } from './composeLinked';
 import type { Publisher, PublishSettings } from './postEvents';
-import { askedPublish } from './publishGuard';
+import { askedPublish, isOwnPublish } from './publishGuard';
 import { placeNodes } from './renderDom';
 import { type Failures, withFailure, withoutFailure } from './renderFailures';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
@@ -165,7 +165,9 @@ export class StrRender extends StrElement {
       this._start();
       return;
     }
-    if (changed.has('host')) {
+    // An equal one is no change: an element that draws again on this one's changes gives a new
+    // object each time, and would never stop
+    if (changed.has('host') && !sameValue(changed.get('host'), this.host)) {
       for (const runtime of [this._runtime, ...this._scopes.values()])
         runtime.setHost(this.host ?? {});
     }
@@ -469,13 +471,11 @@ export class StrRender extends StrElement {
       const path = drawn.bindings[name];
       if (path !== undefined) this._write(runtime, path, outputValue(drawn.component, name, event));
       for (const binding of eventBindings(drawn.component, drawn.on, name)) {
-        // A post's own Publish is its `submit`; any other control the spec draws is asked about
-        const own = name === 'submit' && drawn.component.scope === 'post';
+        const own = isOwnPublish(name, drawn.component);
         const key = `${name} ${binding.action} ${drawn.scope?.basePath ?? ''}`;
-        const say = (message: string) => this._m.actionFailed(binding.action, message);
         this._failures = withoutFailure(this._failures, key);
         void runtime.execute(binding, drawn.scope, name, own).catch((error: unknown) => {
-          this._failures = withFailure(this._failures, key, error, say);
+          this._failures = withFailure(this._failures, key, error, binding.action, this._m);
           this.requestUpdate();
         });
       }
