@@ -1,0 +1,16 @@
+{
+  "root": "agenda",
+  "elements": {
+    "agenda": {
+      "type": "StrAgenda",
+      "props": {
+        "label": "Gigs",
+        "days": 30,
+        "tags": {
+          "t": "punk"
+        }
+      },
+      "children": []
+    }
+  }
+}

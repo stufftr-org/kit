@@ -11,6 +11,8 @@ export interface AppNavMessages {
   /** The arrow beside a page's name */
   show: (name: string) => string;
   hide: (name: string) => string;
+  /** What a folded entry counts, for screen readers */
+  count: (count: number) => string;
   /** A search beyond the menu, e.g. "People" */
   searchIn: (name: string) => string;
   searching: string;
@@ -26,6 +28,7 @@ export const DEFAULT_APP_NAV_MESSAGES: AppNavMessages = {
   unpin: 'Unpin',
   show: (name) => `Show ${name}`,
   hide: (name) => `Hide ${name}`,
+  count: (count) => `${count} new`,
   searchIn: (name) => `Search: ${name}`,
   searching: 'Searching…',
   nothingFound: (name) => `${name}: nothing found`,

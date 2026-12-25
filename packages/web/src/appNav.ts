@@ -7,7 +7,8 @@
  * app opens it and sets `selected`), `str-menu-found` (`{ search, result }`), `str-menu-pin`
  * (`{ pinned }`), `str-menu-fold` (`{ folded }`) and `str-menu-action` (`{ page, action }`): the
  * app keeps the pins and folds where it keeps its settings. Slots: `start` and `end` beside the
- * search box. Parts: `header`, `input`, `content`, `button`, `item`, `message`.
+ * search box. Parts: `header`, `input`, `content`, `button`, `item`, `badge`,
+ * `message`.
  */
 
 import { fetchManifestAt } from '@stufftr/manifest/lookup';
@@ -82,6 +83,8 @@ export class StrAppNav extends StrElement {
   @state() _query = '';
   /** What the searches found, by their id, for the query as it is */
   @state() _found: ReadonlyMap<string, Found> = new Map();
+  /** What components' own entries count, by their place (`navKey`) */
+  @state() _counts: ReadonlyMap<string, number> = new Map();
   /** Components' elements, by where they are: kept, so they don't load again with each drawing */
   _elements = new Map<string, HTMLElement>();
   /** What each page's menu was read from */
@@ -229,8 +232,26 @@ export class StrAppNav extends StrElement {
         const item = getMenuEntries(own.id)?.picked((e as CustomEvent).detail);
         if (item) this._open({ page, ...(section ? { section } : {}), item });
       });
+      const { count } = own;
+      if (count && tagName === own.tagName) {
+        element.addEventListener(count.event, (e) => {
+          const counted = count.read((e as CustomEvent).detail);
+          this._counts = new Map(this._counts).set(place, counted);
+        });
+      }
     }
     return Object.assign(element, this.entryProps[own.id], set);
+  }
+
+  /** What is counted in a folded line: a page's own entries and those of its sections */
+  _count({ page, section }: NavTarget): number {
+    return [...this._counts].reduce((all, [place, count]) => {
+      // `place` starts with its `navKey`
+      const isIn = section
+        ? place.startsWith(`${navKey(page, section)} `)
+        : place.startsWith(navKey(page).slice(0, -1));
+      return isIn ? all + count : all;
+    }, 0);
   }
 
   _rows(at: NavTarget, own: MenuEntries): TemplateResult {
@@ -252,6 +273,7 @@ export class StrAppNav extends StrElement {
     const folded = !this._query.trim() && this._isFolded(key, false);
     const owns = at.entries.flatMap((id) => getMenuEntries(id) ?? []);
     for (const own of owns) void loadMenuEntries(own.id).catch(() => undefined);
+    const count = folded ? this._count(target) : 0;
     const isPlain = (s: PageMenuSection) =>
       !hasEntries({ entries: s.entries, sections: s.children });
     const pin = { id: PIN_ACTION, label: this.pinned.includes(key) ? m.unpin : m.pin };
@@ -274,7 +296,12 @@ export class StrAppNav extends StrElement {
           @click=${() => this._open(target)}
         >
           ${at.icon ? html`<span aria-hidden="true">${iconOrText(at.icon)}</span>` : nothing}
-          <span>${at.label}</span>
+          <span class="label">${at.label}</span>
+          ${
+            count > 0
+              ? html`<span class="str-badge str-primary" part="badge" role="img" aria-label=${m.count(count)}>${count}</span>`
+              : nothing
+          }
         </button>
         ${owns.map((own) => (own.header ? this._element(target, own, own.header) : nothing))}
         <str-menu-button
@@ -286,16 +313,15 @@ export class StrAppNav extends StrElement {
           }}
         ></str-menu-button>
       </div>
-      ${
-        folded
-          ? nothing
-          : html`${owns.map((own) => this._rows(target, own))}
-            ${this._tree(
-              at.children.filter(isPlain).map((s) => sectionItem(page.id, s, this._context)),
-              at.label
-            )}
-            ${at.children.filter((s) => !isPlain(s)).map((s) => this._group(page, s))}`
-      }
+      <!-- Folded, its elements stay: they go on counting -->
+      <div ?hidden=${folded}>
+        ${owns.map((own) => this._rows(target, own))}
+        ${this._tree(
+          at.children.filter(isPlain).map((s) => sectionItem(page.id, s, this._context)),
+          at.label
+        )}
+        ${at.children.filter((s) => !isPlain(s)).map((s) => this._group(page, s))}
+      </div>
     </section>`;
   }
 

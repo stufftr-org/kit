@@ -76,37 +76,46 @@ registerComponent({
   id: 'str-map',
   tagName: 'str-map',
   load: () => import('./web'),
-  input: strictInput({
-    posts: {
-      type: 'boolean',
-      description: 'Posts with a place, in the area in view; on when the inputs below name some',
+  input: strictInput(
+    {
+      posts: {
+        type: 'boolean',
+        description: 'Posts with a place, in the area in view; on when the inputs below name some',
+      },
+      postsLabel: { type: 'string', description: "The posts' name where sources are switched" },
+      postType,
+      authors: { ...texts, description: 'Pubkeys' },
+      kinds,
+      tags,
+      manifests,
+      links,
+      relays,
+      osm: {
+        ...texts,
+        description:
+          'OpenStreetMap places having any of these tags, as Overpass filters, e.g. ["[\\"amenity\\"=\\"cafe\\"]"]',
+      },
+      osmLabel: {
+        ...text,
+        description: "The OpenStreetMap places' name where sources are switched",
+      },
+      center: { ...point, description: 'Where it starts; default the world' },
+      zoom: { type: 'number', minimum: 2, maximum: 19, description: 'The zoom it starts at' },
+      reviews: { type: 'boolean', description: "An open place's card shows the posts about it" },
+      wiki: { type: 'boolean', description: "An open place's card links its wiki page" },
+      placeType: {
+        ...text,
+        description:
+          "The post type of a place's page (its manifest's id or address): an open place's card shows the whole page",
+      },
+      hideSearch: { ...flag, description: 'true: no search for places' },
+      hideSources: {
+        ...flag,
+        description: 'true: no switch of what it shows (posts, OpenStreetMap)',
+      },
     },
-    postsLabel: { type: 'string', description: "The posts' name where sources are switched" },
-    postType,
-    authors: { ...texts, description: 'Pubkeys' },
-    kinds,
-    tags,
-    manifests,
-    links,
-    relays,
-    osm: {
-      ...texts,
-      description:
-        'OpenStreetMap places having any of these tags, as Overpass filters, e.g. ["[\\"amenity\\"=\\"cafe\\"]"]',
-    },
-    osmLabel: text,
-    center: { ...point, description: 'Where it starts; default the world' },
-    zoom: { type: 'number', minimum: 2, maximum: 19 },
-    reviews: { type: 'boolean', description: "An open place's card shows the posts about it" },
-    wiki: { type: 'boolean', description: "An open place's card links its wiki page" },
-    placeType: {
-      ...text,
-      description:
-        "The post type of a place's page (its manifest's id or address): an open place's card shows the whole page",
-    },
-    hideSearch: flag,
-    hideSources: flag,
-  }),
+    { description: 'A map of posts with a place and of OpenStreetMap places, in the area in view' }
+  ),
   output: {
     type: 'object',
     properties: {

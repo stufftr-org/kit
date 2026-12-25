@@ -5,6 +5,7 @@ import type { JsonSchema } from '@stufftr/plugins/types';
 /** Hashtags (`t` tags) */
 export const hashtagInput: JsonSchema = {
   type: 'object',
+  description: 'Hashtags (`t` tags)',
   additionalProperties: false,
   properties: {
     value: {
@@ -14,12 +15,14 @@ export const hashtagInput: JsonSchema = {
       },
     },
     suggestions: {
+      description: 'Hashtags offered to pick',
       type: 'array',
       items: {
         type: 'string',
       },
     },
     autoExtract: {
+      description: 'Default true: #hashtags in the `attachTo` text field are added',
       type: 'boolean',
     },
   },

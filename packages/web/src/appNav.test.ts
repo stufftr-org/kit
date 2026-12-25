@@ -81,6 +81,7 @@ describe('<str-app-nav>', () => {
         tagName: 'test-machines',
         header: 'test-new',
         event: 'machine-pick',
+        count: { event: 'machine-waits', read: (detail) => detail as number },
         picked: (detail) => (detail as { id: string }).id,
       })
     );
@@ -98,6 +99,14 @@ describe('<str-app-nav>', () => {
     const opened = heard('str-menu-open');
     own.dispatchEvent(new CustomEvent('machine-pick', { detail: { id: 'm2' } }));
     expect(opened).toHaveBeenCalledWith({ page: 'machines', item: 'm2' });
+    own.dispatchEvent(new CustomEvent('machine-waits', { detail: 3 }));
+    const badge = () => nav.shadowRoot?.querySelector('.str-badge')?.textContent;
+    await nav.updateComplete;
+    expect(badge()).toBeUndefined();
+    nav._fold(navKey('machines'), true);
+    await nav.updateComplete;
+    expect(badge()).toBe('3');
+    expect(own.isConnected).toBe(true);
     nav._type('m2');
     await nav.updateComplete;
     expect(nav.shadowRoot?.querySelector('test-machines')).toBe(own);

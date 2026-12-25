@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { checkReleases, RELEASES_DIR, releasedVersions } from '../packages/ui/scripts/releases.mjs';
 
@@ -32,6 +40,18 @@ const copyDir = (from, to) => {
   cpSync(from, to, { recursive: true });
 };
 
+/**
+ * Writes the NUL characters in a build's scripts as `\x00`, which means the same in a string:
+ * Vite's minifier writes them as they are, and Blossom servers refuse such a file as binary (#845)
+ */
+const escapeNulls = (dir) => {
+  for (const file of readdirSync(dir, { recursive: true })) {
+    if (!file.endsWith('.js')) continue;
+    const code = readFileSync(join(dir, file), 'utf8');
+    if (code.includes('\0')) writeFileSync(join(dir, file), code.replaceAll('\0', '\\x00'));
+  }
+};
+
 console.log('Building workspace packages...');
 run('pnpm', ['build']);
 
@@ -52,6 +72,16 @@ run('pnpm', ['--filter', 'manifest-creator', 'build'], {
     NOSTR_POST_BASE_PATH: `${basePath}/manifest-creator`,
   },
 });
+
+for (const dir of [
+  'packages/cdn/dist',
+  'examples/basic/dist',
+  'examples/react-demo/dist',
+  'examples/gigs/dist',
+  'examples/nextjs-demo/out',
+  'tools/manifest-creator/out',
+])
+  escapeNulls(join(root, dir));
 
 console.log('Assembling local Pages artifact...');
 rmSync(deployDir, { recursive: true, force: true });

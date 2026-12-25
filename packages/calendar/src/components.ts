@@ -18,16 +18,34 @@ registerComponent({
   id: 'str-agenda',
   tagName: 'str-calendar-agenda',
   load,
-  input: strictInput({
-    from: { type: 'string', description: 'First day, YYYY-MM-DD; default today' },
-    days: { type: 'integer', minimum: 1, maximum: 366 },
-    view: { enum: ['list', 'month'] },
-    timeZone: { type: 'string' },
-    eventZones: { type: 'boolean' },
-    ...listSourceInput,
-    calendar: { type: 'string', description: "One calendar's events: 31924:<pubkey>:<d-tag>" },
-    manifestRelays,
-  }),
+  input: strictInput(
+    {
+      from: { type: 'string', description: 'First day, YYYY-MM-DD; default today' },
+      days: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 366,
+        description: "How many days (default 30); in month view the month's",
+      },
+      view: {
+        enum: ['list', 'month'],
+        description: '`list` (default) or `month`: a grid of the month',
+      },
+      timeZone: {
+        type: 'string',
+        description: "IANA time zone of the days; default: the reader's",
+      },
+      eventZones: {
+        type: 'boolean',
+        description:
+          "true: events on the days and at the times of their own zone, e.g. a city's gigs",
+      },
+      ...listSourceInput,
+      calendar: { type: 'string', description: "One calendar's events: 31924:<pubkey>:<d-tag>" },
+      manifestRelays,
+    },
+    { description: 'Calendar events (NIP-52) by day, as a list or a month, filtered like a feed' }
+  ),
   output: {
     type: 'object',
     properties: { from: { type: 'string' }, view: { enum: ['list', 'month'] } },
@@ -49,9 +67,9 @@ registerComponent({
     {
       address: { type: 'string', description: '31922:… or 31923:<pubkey>:<d-tag>' },
       thread: { type: 'boolean', description: 'With its comments' },
-      relays: texts,
+      relays: { ...texts, description: 'Relay URLs it reads the event from' },
       manifestRelays,
     },
-    { required: ['address'] }
+    { required: ['address'], description: 'One calendar event (NIP-52) by its address' }
   ),
 });

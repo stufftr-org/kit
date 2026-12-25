@@ -56,15 +56,21 @@ export interface Component {
 
 /**
  * A strict contract (`additionalProperties: false`) of `properties`; `bindable` lists the inputs a
- * spec may bind to state (default: all of them), marked `x-bindable`
+ * spec may bind to state (default: all of them), marked `x-bindable`; `description` says what the
+ * component is (the catalog's, the manifest JSON Schema's and the docs' description of it)
  */
 export function strictInput(
   properties: Readonly<Record<string, JsonSchema>>,
-  options: { required?: readonly string[]; bindable?: readonly string[] } = {}
+  options: {
+    required?: readonly string[];
+    bindable?: readonly string[];
+    description?: string;
+  } = {}
 ): JsonSchema {
   const bindable = new Set(options.bindable ?? Object.keys(properties));
   return {
     type: 'object',
+    ...(options.description ? { description: options.description } : {}),
     additionalProperties: false,
     ...(options.required && options.required.length > 0 ? { required: [...options.required] } : {}),
     properties: Object.fromEntries(

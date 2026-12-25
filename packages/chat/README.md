@@ -257,7 +257,7 @@ Without sync they stay on the device, for the next sign-in.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.
 - The list's parts, for an app that puts its own together; each takes `.chat` and `.messages`, else the page's chat:
-  - `<str-chat-rows>`: the entries (`selected`, `selected-thread`, `filter`, `query`, `min-security`, `allow-downgrade`), with the list's events.
+  - `<str-chat-rows>`: the entries (`selected`, `selected-thread`, `filter`, `query`, `min-security`, `allow-downgrade`), with the list's events, and `chat-unread` (how many messages are unread, muted chats aside).
   - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show()` opens it). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
   - `<str-chat-notices>`: messages to unlock, sync, another device to add; nothing when there is nothing to do.
 - `@stufftr/chat/menu` (import it for its effect) shows the chats in an app's menu, `<str-app-nav>` of `@stufftr/web`, in the section that places the chat list.

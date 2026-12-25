@@ -1,0 +1,44 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["content", "more"]
+    },
+    "content": {
+      "type": "StrTextarea",
+      "props": {
+        "label": "Text",
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "content"
+          }
+        ]
+      },
+      "children": []
+    },
+    "more": {
+      "type": "StrDisclosure",
+      "props": {
+        "label": "More details"
+      },
+      "children": ["subject"]
+    },
+    "subject": {
+      "type": "StrText",
+      "props": {
+        "label": "Subject",
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "subject"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

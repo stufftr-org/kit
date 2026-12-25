@@ -62,6 +62,19 @@ describe('communities in <str-chat-list>', () => {
     expect(rowsOf(list).shadowRoot?.querySelectorAll('.chat')).toHaveLength(0);
   });
 
+  it('tell how many messages are unread, without muted communities', async () => {
+    const t = await town();
+    const root = t.says(me, 'Lunch?');
+    t.replies(ann, root, 'Yes');
+    t.says(ann, 'Song?', t.channels.music);
+    const unread: number[] = [];
+    const rows = show<StrChatRows>('str-chat-rows', t);
+    rows.addEventListener('chat-unread', (e) => unread.push((e as CustomEvent).detail));
+    await expect.poll(() => unread.at(-1)).toBe(2);
+    await t.chat.configure('community:town:town', { muted: true });
+    await expect.poll(() => unread.at(-1)).toBe(0);
+  });
+
   it('stay folded, on every device of the user', async () => {
     const t = await town();
     const tree = await treeOf(show<NostrChatList>('str-chat-list', t));

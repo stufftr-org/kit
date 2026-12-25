@@ -1,0 +1,13 @@
+{
+  "root": "event",
+  "elements": {
+    "event": {
+      "type": "StrEvent",
+      "props": {
+        "address": "31923:0000000000000000000000000000000000000000000000000000000000000001:new-year-gig",
+        "thread": true
+      },
+      "children": []
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "root": "page",
+  "elements": {
+    "page": {
+      "type": "StrDashboard",
+      "props": {
+        "src": "30078:0000000000000000000000000000000000000000000000000000000000000001:stufftr:example-page"
+      },
+      "children": []
+    }
+  }
+}

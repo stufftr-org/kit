@@ -61,20 +61,62 @@ export const CONTRACT_PROPS = [
 /** The props every field takes, by name */
 export const FIELD_PROPS: Readonly<Record<string, JsonSchema>> = {
   // One value, or a list of them (`string[]`); without it, from `schema`
-  type: { enum: [...BASE_FIELD_TYPES, ...BASE_FIELD_TYPES.map((t) => `${t}[]`)] },
+  type: {
+    enum: [...BASE_FIELD_TYPES, ...BASE_FIELD_TYPES.map((t) => `${t}[]`)],
+    description:
+      "The short form of the value's schema: one value, or a list of them (`string[]`); may be left out when `schema` says what the value is",
+  },
   // The value's JSON Schema, one object (its keywords would clash with props, #690)
-  schema: { type: ['object', 'boolean'] },
-  required: { type: 'boolean' },
-  mapTo: { type: 'array', minItems: 1, items: NOSTR_TARGET_SCHEMA },
-  mapBehavior: { enum: ['first-active', 'all-active'] },
+  schema: {
+    type: ['object', 'boolean'],
+    description: "The value's contract, one plain JSON Schema object (limits such as `maxItems`)",
+  },
+  required: {
+    type: 'boolean',
+    description: "true: the post can't be published without a value",
+  },
+  mapTo: {
+    type: 'array',
+    minItems: 1,
+    items: NOSTR_TARGET_SCHEMA,
+    description:
+      'Where the value is stored in the published events: a list of places (kind, and content, a tag or a table row)',
+  },
+  mapBehavior: {
+    enum: ['first-active', 'all-active'],
+    description:
+      'With several `mapTo` entries: `first-active` (default) or `all-active` (write to every published kind)',
+  },
   // Another field's id: this field works on that one (hashtags from a text)
-  attachTo: { type: 'string', minLength: 1 },
-  checks: { type: 'array', items: CHECK_SCHEMA },
-  label: { ...text, [BINDABLE]: true },
-  placeholder: { ...text, [BINDABLE]: true },
-  description: { ...text, [BINDABLE]: true },
+  attachTo: {
+    type: 'string',
+    minLength: 1,
+    description:
+      'Id of another field this one works on instead of showing its own input, e.g. hashtags taken from the text field',
+  },
+  checks: {
+    type: 'array',
+    items: CHECK_SCHEMA,
+    description:
+      'The rules whose error shows at this field: `[{ "type": "rule", "args": { "name": "…" } }]`',
+  },
+  label: {
+    ...text,
+    [BINDABLE]: true,
+    description: 'Shown in composers and views; default: the field id',
+  },
+  placeholder: { ...text, [BINDABLE]: true, description: 'Example input shown in an empty input' },
+  description: {
+    ...text,
+    [BINDABLE]: true,
+    description: 'What the field means and where its value comes from: help text and label tooltip',
+  },
   /** Short code text after the label in composers (Q39 on #691) */
-  hint: { ...text, [BINDABLE]: true },
+  hint: {
+    ...text,
+    [BINDABLE]: true,
+    description: 'Short code text shown after the label in composers, not in views',
+  },
   sources: {
     type: 'object',
     properties: { share: { enum: ['text', 'url'] } },
@@ -83,7 +125,11 @@ export const FIELD_PROPS: Readonly<Record<string, JsonSchema>> = {
       'Where the value comes from, by provider: { "osm": "opening_hours" }, { "share": "text" }',
   },
   // Bound by id inside a post; outside one (a dashboard's filter), bound with `$bindState`
-  value: { [BINDABLE]: true },
+  value: {
+    [BINDABLE]: true,
+    description:
+      "The field's value; inside a post bound by the element's id, outside one (a page's filter) with `$bindState`",
+  },
 };
 
 /** Whether a prop's schema lets a spec bind it to state */

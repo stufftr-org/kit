@@ -187,13 +187,13 @@ nav.addEventListener('str-menu-open', (e) => {
 
 - `pages` (`NavPage`): `id` (the app's own), `manifest` or `src`, and optionally `label` (instead of the manifest's name), `icon`, `actions` (the app's items in its "⋯" menu) and `sections` (those of the open page, from `str-sections`: a page may show some only at times).
   A page with one section is one line.
-- A section that places a component registered with `registerMenuEntries` (`@stufftr/plugins/menu`) shows that component's own entries, drawn by its package; `entryProps` are their properties, by component id.
+- A section that places a component registered with `registerMenuEntries` (`@stufftr/plugins/menu`) shows that component's own entries, drawn by its package, and what they count (unread messages) while it is folded; `entryProps` are their properties, by component id.
 - The search box filters pages, sections and components' entries. Searches registered with `registerMenuSearch` (`peopleMenuSearch` of `@stufftr/plugin-profile`, `manifestMenuSearch` of `@stufftr/render/manifestSearch`, an app's own) are buttons below: each runs only when pressed, as what is typed then goes to relays.
 
 Properties: `pages`, `selected`, `pinned` (keys, `navKey(page, section?)`), `folded` (by key), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
 Events: `str-menu-open`, `str-menu-found` (`{ search, result }`), `str-menu-pin` (`{ pinned }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
 Slots: `start`, `end`, beside the search box.
-Parts: `header`, `input`, `content`, `button`, `item`, `message`.
+Parts: `header`, `input`, `content`, `button`, `item`, `badge`, `message`.
 
 ### Writing a manifest (`@stufftr/web/manifest-editor`)
 

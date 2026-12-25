@@ -21,6 +21,11 @@ export interface MenuEntries {
   event: string;
   /** The picked entry's id, from the event's `detail` */
   picked: (detail: unknown) => string | undefined;
+  /**
+   * Something to count, e.g. unread messages, shown on the section's line while it is folded: the
+   * event the element fires when it changes, and the number in its `detail`
+   */
+  count?: { event: string; read: (detail: unknown) => number };
   /** An element in the section's own line, e.g. a button that starts a new one */
   header?: string;
   /** An element above the entries, e.g. for notices */

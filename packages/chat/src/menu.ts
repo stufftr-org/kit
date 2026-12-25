@@ -13,5 +13,6 @@ registerMenuEntries({
   above: 'str-chat-notices',
   event: 'chat-select',
   picked: (detail) => (detail as { id?: string } | undefined)?.id,
+  count: { event: 'chat-unread', read: (detail) => (typeof detail === 'number' ? detail : 0) },
   load: () => import('./web'),
 });

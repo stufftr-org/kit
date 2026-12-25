@@ -2,7 +2,8 @@
  * <str-chat-rows>: the user's chats as rows, communities as trees of their channels: the entries of
  * `<str-chat-list>`, also in an app's own menu (`<str-app-nav>`). `query` shows those that match.
  * Each has a "⋯" menu and its details. Fires `chat-select`, `chat-thread`, `chat-message` and
- * `chat-left`, as the list does. See the README.
+ * `chat-left`, as the list does, and `chat-unread` (detail: how many messages are unread in all of
+ * them, muted chats aside) when the chats were read again. See the README.
  */
 
 import { fetchProfiles } from '@stufftr/signer';
@@ -101,8 +102,18 @@ export class StrChatRows extends ChatElement {
     this._folded = new Set(kept.filter((k) => k.settings.folded).map((k) => k.id));
     this._muted = new Set(kept.filter((k) => isMuted(k.settings)).map((k) => k.id));
     this._list = summaries;
+    this.dispatchEvent(new CustomEvent('chat-unread', { detail: this._unread(summaries) }));
     const people = summaries.flatMap((s) => s.conversation.members.slice(0, 8));
     if ((await fetchProfiles(people)).size > 0) this.requestUpdate();
+  }
+
+  /** Of the chats the filter shows; those muted, or in a muted community, don't call for attention */
+  _unread(summaries: readonly ConversationSummary[]): number {
+    const filter = typeof this.filter === 'string' ? parseChatFilter(this.filter) : this.filter;
+    return summaries
+      .filter((s) => matchesFilter(s, filter) && !isMuted(s.settings))
+      .filter((s) => !this._muted.has(communityKey(s.conversation) ?? ''))
+      .reduce((all, s) => all + s.unread + s.threads.reduce((sum, t) => sum + t.unread, 0), 0);
   }
 
   _select(conversation: Conversation, thread?: string): void {

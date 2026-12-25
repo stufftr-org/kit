@@ -1,0 +1,13 @@
+{
+  "root": "article",
+  "elements": {
+    "article": {
+      "type": "StrArticle",
+      "props": {
+        "address": "30023:0000000000000000000000000000000000000000000000000000000000000001:hello-world",
+        "thread": true
+      },
+      "children": []
+    }
+  }
+}

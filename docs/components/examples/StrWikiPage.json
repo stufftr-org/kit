@@ -1,0 +1,12 @@
+{
+  "root": "part",
+  "elements": {
+    "part": {
+      "type": "StrWikiPage",
+      "props": {
+        "entityId": "bitcoin"
+      },
+      "children": []
+    }
+  }
+}

@@ -39,7 +39,7 @@ export const appNavStyles = css`
     color: inherit;
     font-weight: 600;
   }
-  .name > span:last-child {
+  .label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

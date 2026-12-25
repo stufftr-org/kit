@@ -1,0 +1,12 @@
+{
+  "root": "list",
+  "elements": {
+    "list": {
+      "type": "StrListView",
+      "props": {
+        "address": "30003:0000000000000000000000000000000000000000000000000000000000000001:favourites"
+      },
+      "children": []
+    }
+  }
+}

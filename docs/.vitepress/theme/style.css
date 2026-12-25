@@ -1,0 +1,81 @@
+/* The site's look from @stufftr/ui's tokens: they swap with the `dark` class VitePress sets */
+:root,
+.dark {
+  --vp-c-brand-1: var(--str-color-primary);
+  --vp-c-brand-2: var(--str-color-primary);
+  --vp-c-brand-3: var(--str-color-primary);
+  --vp-c-brand-soft: var(--str-color-primary-container);
+  --vp-c-bg: var(--str-color-surface);
+  --vp-c-bg-alt: var(--str-color-surface-container-low);
+  --vp-c-bg-elv: var(--str-color-surface-container-high);
+  --vp-c-bg-soft: var(--str-color-surface-container);
+  --vp-c-text-1: var(--str-color-on-surface);
+  --vp-c-text-2: var(--str-color-on-surface-variant);
+  --vp-c-text-3: var(--str-color-on-surface-variant);
+  --vp-c-divider: var(--str-color-outline-variant);
+  --vp-c-border: var(--str-color-outline);
+  --vp-c-gutter: var(--str-color-outline-variant);
+  --vp-c-default-soft: var(--str-color-surface-container-high);
+  --vp-button-brand-bg: var(--str-color-primary);
+  --vp-button-brand-text: var(--str-color-on-primary);
+  --vp-button-brand-hover-bg: var(--str-color-primary);
+  --vp-button-brand-hover-text: var(--str-color-on-primary);
+  --vp-button-brand-active-bg: var(--str-color-primary);
+  --vp-font-family-base: var(--str-font-family);
+  --vp-font-family-mono: var(--str-font-family-mono);
+}
+
+.live-example {
+  margin: var(--str-space-4) 0;
+  padding: var(--str-space-4);
+  border: 1px solid var(--str-color-outline-variant);
+  border-radius: var(--str-radius-md);
+  background: var(--str-color-surface);
+}
+
+.live-example-note {
+  color: var(--str-color-on-surface-variant);
+  font-size: var(--str-text-sm);
+}
+
+.live-example-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--str-space-2) var(--str-space-4);
+  margin-bottom: var(--str-space-4);
+  padding-bottom: var(--str-space-3);
+  border-bottom: 1px solid var(--str-color-outline-variant);
+}
+
+.live-example-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--str-space-2);
+  font-weight: 500;
+}
+
+.live-example-switch input {
+  accent-color: var(--str-color-primary);
+}
+
+.props-table code {
+  white-space: nowrap;
+}
+
+/* Feeds and galleries read as much as relays have: the example scrolls inside, not the page */
+.live-example-frame {
+  max-height: 40rem;
+  overflow: auto;
+}
+
+.app-menu-example {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) 2fr;
+  gap: var(--str-space-4);
+}
+@media (max-width: 40rem) {
+  .app-menu-example {
+    grid-template-columns: 1fr;
+  }
+}

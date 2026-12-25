@@ -21,7 +21,7 @@
     </style>
     <!-- nostr-shard-signer sign-in. Without a client ID: Nostr-only sign-in (extension, NIP-46 bunker).
          Set VITE_WEB3AUTH_CLIENT_ID to add Google/Apple/X: https://saintego.github.io/nostr-shard-signer/portal/ -->
-    <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="posting,uploads,chats,marmot" data-client-id="%VITE_WEB3AUTH_CLIENT_ID%"></script>
+    <script src="https://signer.shardsigner.com/nostr-bridge.js" data-permissions="posting,uploads" data-client-id="%VITE_WEB3AUTH_CLIENT_ID%"></script>
 </head>
 <body>
     <h1>🚀 stufftr</h1>
@@ -33,17 +33,9 @@
     <!-- Feed - automatically fetches and displays events -->
     <str-post-feed id="feed" kinds="[1]" limit="20"></str-post-feed>
 
-    <!-- Chat - private chats of the signed-in user -->
-    <h2>Chats</h2>
-    <str-chat-panel layout="stacked" style="height: 500px"></str-chat-panel>
-
     <script type="module">
         import '../../packages/web/dist/index.js';
-        import '@stufftr/chat/web';
-        // Marmot (MLS) groups: loads when the chat opens
-        import '@stufftr/chat-marmot/register';
 
-        
         const composer = document.getElementById('composer');
         const feed = document.getElementById('feed');
 
