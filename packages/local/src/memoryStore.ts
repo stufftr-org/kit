@@ -5,29 +5,19 @@
 
 import { newestFirst } from '@stufftr/core/helpers/compare';
 import { ok } from '@stufftr/core/helpers/result';
-import { dTagOf } from '@stufftr/core/nostr/tags';
+import { addressOfEvent, isEphemeralKind, isReplaceableKind } from '@stufftr/core/nostr/address';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { type EventStore, selectEvents } from './store';
-
-/** Replaceable kinds (NIP-01): one event per author and kind */
-const isReplaceable = (kind: number): boolean =>
-  kind === 0 || kind === 3 || (kind >= 10000 && kind < 20000);
-
-/** Addressable kinds (NIP-01): one event per author, kind and `d` tag */
-const isAddressable = (kind: number): boolean => kind >= 30000 && kind < 40000;
 
 /**
  * The key two versions of one event share: `kind:pubkey` (replaceable), `kind:pubkey:d`
  * (addressable), else the event id
  */
-export function versionKey(event: SignedEvent): string {
-  if (isReplaceable(event.kind)) return `${event.kind}:${event.pubkey}`;
-  if (isAddressable(event.kind)) {
-    const d = dTagOf(event) ?? '';
-    return `${event.kind}:${event.pubkey}:${d}`;
-  }
-  return event.id;
-}
+export const versionKey = (event: SignedEvent): string =>
+  // Not the address `<kind>:<pubkey>:` of a replaceable event: databases hold rows under this key
+  isReplaceableKind(event.kind)
+    ? `${event.kind}:${event.pubkey}`
+    : (addressOfEvent(event) ?? event.id);
 
 /**
  * Whether `next` should replace `current` (same version key): newer wins; at the same second
@@ -37,7 +27,7 @@ export const isNewerVersion = (next: SignedEvent, current: SignedEvent): boolean
   newestFirst(next, current) < 0;
 
 /** Ephemeral kinds (NIP-01) aren't meant to be kept */
-export const isEphemeral = (kind: number): boolean => kind >= 20000 && kind < 30000;
+export const isEphemeral: (kind: number) => boolean = isEphemeralKind;
 
 export interface MemoryStore extends EventStore {
   /** Removes events by id */

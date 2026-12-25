@@ -49,7 +49,7 @@ describe('helpers', () => {
   it('picks the comment kind and reads an address kind', () => {
     expect(commentKindFor(1)).toBe(1);
     expect(commentKindFor(31922)).toBe(1111);
-    expect(kindOfAddress('31922:x:y')).toBe(31922);
+    expect(kindOfAddress(`31922:${'a'.repeat(64)}:y`)).toBe(31922);
     expect(kindOfAddress('nope')).toBeUndefined();
   });
 });

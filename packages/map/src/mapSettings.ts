@@ -6,10 +6,9 @@
  * page's.
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import type { SettingsStore } from '@stufftr/local';
 import type { MapConfig } from './mapConfig';
-
-const isWebUrl = (url: string): boolean => /^https?:\/\//i.test(url) && URL.canParse(url);
 
 export interface UserMapSettings {
   /** A MapLibre style, or image tiles with `{z}`, `{x}` and `{y}` */

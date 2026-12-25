@@ -6,10 +6,10 @@
  * the event was found on, the event as JSON and its signature. Framework-free.
  */
 
+import { linkAddressOf } from '@stufftr/core/nostr/address';
 import { encodeNaddr, encodeNevent, encodeNpub } from '@stufftr/core/nostr/nip19';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { relaysSeenOn, type SignedEvent } from '@stufftr/signer';
-import { isAddressableKind } from './publish';
 
 export interface RawEventData {
   id: string;
@@ -38,10 +38,7 @@ export const rawEventData = (
   relays: string[] = relaysSeenOn(event.id)
 ): RawEventData => {
   const dTag = dTagOf(event);
-  const address =
-    isAddressableKind(event.kind) && dTag !== undefined
-      ? `${event.kind}:${event.pubkey}:${dTag}`
-      : undefined;
+  const address = linkAddressOf(event);
   const pointer =
     (address ? encodeNaddr(address, relays) : undefined) ??
     encodeNevent(event.id, { relays, author: event.pubkey, kind: event.kind }) ??

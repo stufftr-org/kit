@@ -7,6 +7,7 @@
  * request and a verify link (LUD-21). Requests go through a `fetch` the caller can replace.
  */
 
+import { isPubkey } from '@stufftr/core/helpers/hex';
 import { decodeLnurl, decodeProfile, encodeLnurl } from '@stufftr/core/nostr/nip19';
 import { isPublicHttpsUrl, publicRelayUrls } from '@stufftr/core/nostr/relays';
 import type { Result } from '@stufftr/plugins/types';
@@ -107,9 +108,6 @@ export interface PayParams {
   nostrPubkey?: string;
 }
 
-const isHexKey = (value: unknown): value is string =>
-  typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
-
 /** LNURL-pay parameters from a service's answer; errors for `status: ERROR` and bad answers */
 export const parsePayParams = (json: unknown): Result<PayParams, LightningError> => {
   if (!json || typeof json !== 'object')
@@ -132,7 +130,7 @@ export const parsePayParams = (json: unknown): Result<PayParams, LightningError>
   ) {
     return lightningFail('bad-response', 'Not an LNURL-pay answer');
   }
-  const allowsNostr = data.allowsNostr === true && isHexKey(data.nostrPubkey);
+  const allowsNostr = data.allowsNostr === true && isPubkey(data.nostrPubkey);
   return {
     success: true,
     data: {

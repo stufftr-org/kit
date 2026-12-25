@@ -1,5 +1,5 @@
+import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sha256Hex } from '../hash';
 import { mediaFileOf } from '../mediaFiles';
 import { uploadMedia } from './uploadMedia';
 

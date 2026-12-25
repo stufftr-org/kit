@@ -113,6 +113,7 @@
     "./dist/postMenuPanel.js",
     "./dist/standardFields.js",
     "./dist/viewEdit.js",
+    "./dist/viewRawData.js",
     "./dist/render/*.js"
   ],
   "scripts": {

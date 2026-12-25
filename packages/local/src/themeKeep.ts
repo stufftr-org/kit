@@ -11,7 +11,8 @@
 
 import { isObject } from '@stufftr/core/helpers/json';
 import { DEVICE_KEEPER, type KeepResult, keeperOf, readKept, removeKept } from './keep';
-import { knownKeepPlace, readKeptValue, shareKept } from './keepConsent';
+import { knownKeepPlace } from './keepChoices';
+import { readKeptValue, shareKept } from './keptValues';
 import { registerSharedSetting } from './sharedSettings';
 import { DEFAULT_THEME_KEEP_MESSAGES, type ThemeKeepMessages } from './themeKeepMessages';
 

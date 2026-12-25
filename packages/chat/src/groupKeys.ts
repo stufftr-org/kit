@@ -6,6 +6,7 @@
  * may change it; removing someone is a new conversation, which `moveTo` carries the space into.
  */
 
+import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import {
   deriveKey,
@@ -33,9 +34,6 @@ interface SharedKeys {
   /** The space's lasting id, kept when it moves to another conversation (#720) */
   space?: string;
 }
-
-const toHex = (bytes: Uint8Array): string =>
-  [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 const sharedIn = (message: ChatMessage): SharedKeys | undefined => {
   const content = typedContent(message);
@@ -186,10 +184,10 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
    * members share none (NIP-17: not from their npubs, which anyone could read)
    */
   const newSecret = async (id: string): Promise<Result<string>> => {
-    if (noAdmins()) return ok(toHex(crypto.getRandomValues(new Uint8Array(32))));
+    if (noAdmins()) return ok(bytesToHex(crypto.getRandomValues(new Uint8Array(32))));
     const exported = await chat.exportSecret(conversation, EXPORT_LABEL);
     if (!exported.success) return exported;
-    return ok(toHex(await deriveKey(Uint8Array.from(exported.data), `space/${id}`)));
+    return ok(bytesToHex(await deriveKey(Uint8Array.from(exported.data), `space/${id}`)));
   };
 
   /**
@@ -202,7 +200,7 @@ function startKeys(chat: Chat, conversation: string): GroupKeys {
     const numbers = allShares()
       .flatMap((s) => s.secrets)
       .filter((s) => s.generation <= top + MAX_AHEAD);
-    const id = toHex(crypto.getRandomValues(new Uint8Array(16)));
+    const id = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
     const secret = await newSecret(id);
     if (!secret.success) return secret;
     const made: GenerationSecret = {

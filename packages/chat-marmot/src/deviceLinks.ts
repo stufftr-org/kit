@@ -22,6 +22,8 @@ import {
   sendTo,
   type TransportContext,
 } from '@stufftr/chat';
+import { newestOf } from '@stufftr/core/helpers/compare';
+import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { fail, ok } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { KEY_PACKAGE_KIND } from './keyPackages';
@@ -55,9 +57,6 @@ export const deviceCode = (id: string): string =>
     .join('')
     .replace(/(.{4})(?=.)/g, '$1-');
 
-const toHex = (bytes: Uint8Array): string =>
-  [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-
 export function parseDeviceMessage(rumor: Rumor): Join | Leave | undefined {
   try {
     const message = JSON.parse(rumor.content) as {
@@ -80,7 +79,7 @@ type Leaf = { leaf?: { signaturePublicKey: Uint8Array } } | undefined;
 
 const leafKey = ({ state }: MarmotGroup, index: number): string => {
   const node = state.ratchetTree[index * 2] as Leaf;
-  return node?.leaf ? toHex(node.leaf.signaturePublicKey) : '';
+  return node?.leaf ? bytesToHex(node.leaf.signaturePublicKey) : '';
 };
 
 export const isAdmin = (group: MarmotGroup, pubkey: string): boolean =>
@@ -177,7 +176,7 @@ export function deviceLinks({ context, storage, client }: DeviceLinksOptions) {
     if (mine.some((event) => event.id === keyPackage.id)) return true;
     let key: string;
     try {
-      key = toHex(getKeyPackage(keyPackage as never).leafNode.signaturePublicKey);
+      key = bytesToHex(getKeyPackage(keyPackage as never).leafNode.signaturePublicKey);
     } catch {
       return false;
     }
@@ -216,10 +215,10 @@ export function deviceLinks({ context, storage, client }: DeviceLinksOptions) {
       const c = client();
       if (!c) return fail(OTHER_TAB);
       const packages = await c.keyPackages.list();
-      const keyPackage = packages
+      const published = packages
         .filter((p) => !p.used && !p.nonCurrent && p.identifier === c.keyPackages.clientId)
-        .flatMap((p) => p.published ?? [])
-        .sort((a, b) => b.created_at - a.created_at)[0] as SignedEvent | undefined;
+        .flatMap((p) => p.published ?? []);
+      const keyPackage = newestOf(published) as SignedEvent | undefined;
       if (!keyPackage) return fail('Your signer has to allow Marmot chats on this device first');
       const code = deviceCode(keyPackage.id);
       const groups = c.groups.loaded.map((g) => g.idStr);

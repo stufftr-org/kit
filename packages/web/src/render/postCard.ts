@@ -11,6 +11,7 @@
  * `StrPost` shows the post with them. Parts: `card`, `header`, `avatar`, `badge`, `content`.
  */
 
+import { pictureUrl } from '@stufftr/core/helpers/url';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { eventEditors, suggestedUpdates } from '@stufftr/manifest/eventUpdates';
@@ -175,7 +176,7 @@ export class StrPostCard extends NostrPostElement {
   _author(event: DisplayableEvent) {
     const { created_at, pubkey } = event;
     const technical = this.showKind || this.showTags;
-    const picture = this._profile?.picture;
+    const picture = pictureUrl(this._profile?.picture);
     return html`${
       picture
         ? html`<img class="view-avatar str-avatar" part="avatar" src=${picture} alt="" loading="lazy" referrerpolicy="no-referrer" />`

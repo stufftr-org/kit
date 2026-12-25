@@ -6,12 +6,15 @@
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./osm', () => ({ fetchOsmElement: vi.fn() }));
+vi.mock('@stufftr/map', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@stufftr/map')>()),
+  fetchOsmElement: vi.fn(),
+}));
 
 import { registerManifest } from '@stufftr/manifest/registered';
+import { fetchOsmElement } from '@stufftr/map';
 import { clearDryRunEntries, getDryRunEntries, publishEvent, setDryRun } from '@stufftr/signer';
 import { osm, venue, venueManifest } from './fixtures.testHelpers';
-import { fetchOsmElement } from './osm';
 import { syncVenueEntity } from './wikiSync';
 
 /** A relay that answers every REQ with EOSE */

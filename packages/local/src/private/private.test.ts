@@ -1,3 +1,4 @@
+import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { fail, ok } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
@@ -10,7 +11,6 @@ import {
   type KeyRing,
   mergeRings,
   type SpaceKeyProvider,
-  toHex,
 } from './keys';
 import { unwrapEvent, wrapEvent } from './wrap';
 
@@ -64,9 +64,9 @@ describe('keys', () => {
   it('are derived the same on every device (test vectors)', async () => {
     const keys = await generationKeys(secret(1, 'a'));
     expect({
-      content: toHex(keys.contentKey),
-      wrapper: toHex(keys.wrapperKey),
-      owner: toHex(keys.ownerSecret),
+      content: bytesToHex(keys.contentKey),
+      wrapper: bytesToHex(keys.wrapperKey),
+      owner: bytesToHex(keys.ownerSecret),
     }).toMatchInlineSnapshot(`
       {
         "content": "b674bf913c636bde6d1e22213dade1b9d6471718827932550be28c1c94a7b15a",

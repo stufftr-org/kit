@@ -5,6 +5,7 @@
  */
 
 import { compareText } from '@stufftr/core/helpers/compare';
+import { hexToBytes, isHex } from '@stufftr/core/helpers/hex';
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 
 /** One generation's secret, as a group's key messages carry it */
@@ -50,12 +51,6 @@ export interface SpaceKeyProvider {
 
 const LABEL = 'stufftr/private/v1';
 
-const toBytes = (hex: string): Uint8Array<ArrayBuffer> =>
-  Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
-
-export const toHex = (bytes: Uint8Array): string =>
-  [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-
 /** 32 bytes derived from `secret` for one purpose */
 export async function deriveKey(
   secret: Uint8Array<ArrayBuffer>,
@@ -72,18 +67,25 @@ export const isGenerationSecret = (value: unknown): value is GenerationSecret =>
   return (
     Number.isSafeInteger(v?.generation) &&
     (v?.generation ?? 0) > 0 &&
-    typeof v?.secret === 'string' &&
-    /^[0-9a-f]{64}$/.test(v.secret) &&
+    isHex(v?.secret, 32) &&
+    v.secret === v.secret.toLowerCase() &&
     typeof v.createdAt === 'number' &&
     typeof v.id === 'string'
   );
 };
 
-/** One of a generation's keys, for `purpose`; another generation's is never the same */
-export const generationKey = (
+/**
+ * One of a generation's keys, for `purpose`; another generation's is never the same. Rejects when
+ * the secret isn't hex
+ */
+export async function generationKey(
   { generation, secret }: Pick<GenerationSecret, 'generation' | 'secret'>,
   purpose: string
-): Promise<Uint8Array<ArrayBuffer>> => deriveKey(toBytes(secret), `${generation}/${purpose}`);
+): Promise<Uint8Array<ArrayBuffer>> {
+  const bytes = hexToBytes(secret);
+  if (!bytes) throw new Error(`The secret of generation ${generation} is damaged`);
+  return deriveKey(bytes, `${generation}/${purpose}`);
+}
 
 /** A generation's keys. Another generation never has the same ones, even with the same secret. */
 export async function generationKeys(

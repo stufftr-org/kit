@@ -5,6 +5,7 @@
  * calendar manifests, next to RSVP. Accepts .target (the event's address) and .relays.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -37,7 +38,7 @@ export class StrIcsDownload extends StrElement {
       const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${this.target.split(':').slice(2).join(':') || 'event'}.ics`;
+      link.download = `${parseAddress(this.target)?.d || 'event'}.ics`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {

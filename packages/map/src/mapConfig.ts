@@ -24,6 +24,8 @@ export interface MapConfig {
    * forbids it); turn it on for a server of your own
    */
   nominatimAsYouType: boolean;
+  /** OpenStreetMap's API (or a server like it), for what an element says now */
+  osmApiUrl: string;
   /** Overpass servers, tried in order */
   overpassUrls: readonly string[];
   /** Google Maps Embed API key (restrict it to the app's domain): Google's card of a place */
@@ -51,6 +53,7 @@ export const DEFAULT_MAP_CONFIG: MapConfig = {
   },
   nominatimUrl: PUBLIC_NOMINATIM_URL,
   nominatimAsYouType: false,
+  osmApiUrl: 'https://api.openstreetmap.org',
   overpassUrls: [
     'https://overpass-api.de/api/interpreter',
     'https://overpass.openstreetmap.fr/api/interpreter',

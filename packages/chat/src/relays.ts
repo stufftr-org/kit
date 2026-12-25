@@ -1,6 +1,6 @@
 /** Relays of chats: live subscriptions that reconnect, and people's inbox relays (kind 10050) */
 
-import { newestFirst } from '@stufftr/core/helpers/compare';
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { ownRelayUrls, publicRelayUrls } from '@stufftr/core/nostr/relays';
 import {
   DEFAULT_RELAYS,
@@ -100,7 +100,7 @@ export async function inboxRelays(
   const events = await fetchEvents({ kinds: [INBOX_RELAYS_KIND], authors: [pubkey] }, from, {
     waitForAll: true,
   });
-  const urls = relayTags(events.sort(newestFirst)[0]);
+  const urls = relayTags(newestOf(events));
   return own ? ownRelayUrls(urls) : publicRelayUrls(urls);
 }
 

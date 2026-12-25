@@ -3,6 +3,7 @@
  * and entities without a page by name and links
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { parseAddress } from '@stufftr/core/nostr/address';
 
 type RefLike = {
@@ -62,7 +63,8 @@ export function refAddresses(value: unknown): string[] {
 export type NamedRef = { name: string; links: string[] };
 
 export const isWebLink = (id: unknown): id is string =>
-  typeof id === 'string' && /^https?:\/\/[^\s(),]+$/.test(id);
+  // A role line lists links in brackets, so one with these can't be written there
+  isWebUrl(id) && !/[\s(),]/.test(id);
 
 /** The name and web links of an entity without a page; undefined for a page or a nameless value */
 export const namedRef = (v: unknown): NamedRef | undefined => {

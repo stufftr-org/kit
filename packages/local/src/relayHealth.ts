@@ -7,6 +7,7 @@
  * The package never picks or pays for a relay.
  */
 
+import { newestPerAddress } from '@stufftr/core/helpers/compare';
 import { type FetchFilter, getPublishRelays, type SignedEvent } from '@stufftr/signer';
 import type { CachedRecord } from './cacheBackend';
 import type { CacheStore } from './cacheStore';
@@ -14,7 +15,7 @@ import { withoutDeleted } from './deletions';
 import { isEphemeral } from './memoryStore';
 import { isProtected } from './private/protected';
 import { queryOne } from './relays/quorum';
-import { addressFilter, newestPerAddress, writeRelaysOf } from './relays/republish';
+import { addressFilter, writeRelaysOf } from './relays/republish';
 
 /** What one relay holds of the user's events */
 export interface RelayReport {

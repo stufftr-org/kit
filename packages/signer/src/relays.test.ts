@@ -1,13 +1,7 @@
 import type { NostrTag } from '@stufftr/core/nostr/event';
 import type { Mock } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  clearRelayListCache,
-  fetchUserRelays,
-  getPublishRelays,
-  publishRelayListUrls,
-  relayListUrls,
-} from './relays';
+import { fetchUserRelays, getPublishRelays, publishRelayListUrls, relayListUrls } from './relays';
 
 vi.mock('./fetch', () => ({
   DEFAULT_RELAYS: ['wss://default.example'],
@@ -17,6 +11,7 @@ vi.mock('./fetch', () => ({
 import { fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
 import { setKnownPublicKey } from './knownPubkey';
+import { clearListCache } from './newestList';
 
 const relayList = (created_at: number, tags: NostrTag[], pubkey = 'pk'): SignedEvent => ({
   id: `${pubkey}${created_at}`,
@@ -57,7 +52,7 @@ describe('relayListUrls', () => {
 
 describe('fetchUserRelays', () => {
   beforeEach(() => {
-    clearRelayListCache();
+    clearListCache();
     (fetchEvents as Mock).mockReset();
   });
 
@@ -74,6 +69,17 @@ describe('fetchUserRelays', () => {
     await fetchUserRelays('pk');
     await fetchUserRelays(['pk']);
     expect(fetchEvents).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for every relay, so an old list from the first one doesn’t stand (#767)', async () => {
+    const old = relayList(1, [['r', 'wss://old.example']]);
+    const current = relayList(2, [['r', 'wss://current.example']]);
+    // As fetchEvents answers: the first relay's events, or with waitForAll everyone's
+    (fetchEvents as Mock).mockImplementation(async (_filter, _relays, options) =>
+      options?.waitForAll ? [old, current] : [old]
+    );
+    expect(await fetchUserRelays('pk', [])).toEqual(['wss://current.example']);
+    expect(await getPublishRelays('pk', [])).toEqual(['wss://current.example']);
   });
 
   it('looks up again after a lookup that found no list (relays down or slow)', async () => {
@@ -143,7 +149,7 @@ describe('publishRelayListUrls', () => {
 
 describe('getPublishRelays', () => {
   beforeEach(() => {
-    clearRelayListCache();
+    clearListCache();
     (fetchEvents as Mock).mockReset();
   });
 

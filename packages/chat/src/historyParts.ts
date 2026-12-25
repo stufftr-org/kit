@@ -4,9 +4,6 @@ import type { ChatMessage } from './types';
 
 const MAX_BYTES = 40_000;
 
-export const bytes = (hex: string): Uint8Array<ArrayBuffer> =>
-  Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
-
 /** Its size inside an event: JSON in JSON */
 const sizeOf = (message: ChatMessage): number =>
   new TextEncoder().encode(JSON.stringify(JSON.stringify(message))).length;

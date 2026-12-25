@@ -10,6 +10,7 @@
  *   4. On selection: runs resolver → creates WikiEntityData → dispatches 'str-value-changed'
  */
 
+import { debounced } from '@stufftr/core/helpers/debounced';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { drawnAs, getManifest, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
@@ -81,7 +82,7 @@ export class StrEntity extends StrElement {
   @state() private _dismissed = false;
   /** Entity being created in the dialog */
   @state() private _creating?: Creating;
-  private _debounceTimer?: ReturnType<typeof setTimeout>;
+  private _searchSoon = debounced(() => void this._search(), 300);
 
   private _searchId = 0;
 
@@ -122,7 +123,7 @@ export class StrEntity extends StrElement {
   private _onInput(e: InputEvent): void {
     this._query = (e.target as HTMLInputElement).value;
     this._dismissed = false;
-    clearTimeout(this._debounceTimer);
+    this._searchSoon.cancel();
 
     if (this._query.length < this._minLen) {
       this._searchId++;
@@ -134,9 +135,7 @@ export class StrEntity extends StrElement {
     // Show "Searching…" during the debounce so "No entities found" doesn't
     // flash before the query has even been sent.
     this._searching = true;
-    this._debounceTimer = setTimeout(() => {
-      void this._search();
-    }, 300);
+    this._searchSoon();
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
@@ -165,7 +164,7 @@ export class StrEntity extends StrElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    clearTimeout(this._debounceTimer);
+    this._searchSoon.cancel();
     this._searchId++;
   }
 

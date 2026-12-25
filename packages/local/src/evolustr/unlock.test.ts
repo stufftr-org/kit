@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
-import type { SyncState } from './evolustrSync';
+import type { SyncState } from './syncTypes';
 
 /** The client's answer to unlock, set per test */
 const client = vi.hoisted(() => ({

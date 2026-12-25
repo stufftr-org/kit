@@ -4,7 +4,7 @@
  */
 
 import type { ConnectStep } from '../evolustr/connectSteps';
-import type { SyncState, VaultChoice } from '../evolustr/evolustrSync';
+import type { SyncState, VaultChoice } from '../evolustr/syncTypes';
 
 type NeedsAction = Extract<SyncState, { state: 'needsUserAction' }>['action'];
 type ChangeReason = Extract<SyncState, { state: 'vaultChanged' }>['reason'];

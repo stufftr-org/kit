@@ -6,7 +6,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import { isWebUrl } from '@stufftr/core/helpers/webUrl';
+import { isWebUrl, urlsInText } from '@stufftr/core/helpers/url';
 import { checked } from '@stufftr/plugins/checks';
 import type { ExtractAction } from '@stufftr/plugins/actions';
 import { schemaNumber, type ValueField } from '@stufftr/manifest/valueSchema';
@@ -174,12 +174,10 @@ export { isMediaUrl, toArray } from './values';
 /** Extract image/video URLs from a text string. */
 export const extractMediaUrls = (text: string): string[] => {
   if (!text) return [];
-  const matches = text.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
   const urls: string[] = [];
   const seen = new Set<string>();
-  for (const raw of matches) {
+  for (const raw of urlsInText(text)) {
     if (seen.has(raw) || (!isImageUrl(raw) && !isVideoUrl(raw))) continue;
-    if (!isUrl(raw)) continue;
     seen.add(raw);
     urls.push(raw);
   }

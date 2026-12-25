@@ -5,6 +5,8 @@
  * each of theirs. The accounts are listed on the device only, nothing about them is published.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
+import { listOf, parseStored } from '@stufftr/core/helpers/storedJson';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { SignedEvent } from './index';
 import { knownPublicKey, onKnownPublicKeyChange } from './knownPubkey';
@@ -71,15 +73,16 @@ const isAccount = (value: unknown): value is Account =>
   typeof (value as Account | null)?.pubkey === 'string' &&
   typeof (value as Account | null)?.via === 'string';
 
-export const parseAccounts = (json: string | null): Kept => {
-  try {
-    const kept = JSON.parse(json ?? '') as Kept;
-    const accounts = Array.isArray(kept.accounts) ? kept.accounts.filter(isAccount) : [];
-    return { accounts, ...(kept.active ? { active: kept.active } : {}) };
-  } catch {
-    return { accounts: [] };
-  }
-};
+const asKept = (value: unknown): Kept | undefined =>
+  isObject(value)
+    ? {
+        accounts: listOf(isAccount)(value.accounts) ?? [],
+        ...(typeof value.active === 'string' && value.active ? { active: value.active } : {}),
+      }
+    : undefined;
+
+export const parseAccounts = (json: string | null): Kept =>
+  parseStored(json, asKept, { accounts: [] });
 
 const memory = (): AccountStorage => {
   const values = new Map<string, string>();

@@ -62,6 +62,7 @@
     "url": "https://github.com/stufftr-org/kit/issues"
   },
   "dependencies": {
+    "@stufftr/core": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",

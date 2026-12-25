@@ -4,7 +4,7 @@
  * without the app passing them on (#485).
  */
 
-import type { EvolustrSync } from '../evolustr/evolustrSync';
+import type { EvolustrSync } from '../evolustr/syncTypes';
 import type { OfflineCache } from '../idb/offlineCache';
 
 export interface RunningParts {

@@ -8,7 +8,10 @@
  * several entries, or a list of lists, are the union. Only the lists' public items are read.
  */
 
-import { decodeNaddr, decodeProfile } from '@stufftr/core/nostr/nip19';
+import { newestOf } from '@stufftr/core/helpers/compare';
+import { isHex, isPubkey } from '@stufftr/core/helpers/hex';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
+import { decodeProfile } from '@stufftr/core/nostr/nip19';
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { DEFAULT_RELAYS, fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
@@ -23,9 +26,8 @@ const MAX_LISTS = 50;
 /** Relays refuse filters with many more authors */
 export const MAX_PEOPLE = 1000;
 
-const HEX = /^[0-9a-f]{64}$/;
 /** Kinds whose `p` tags are people: follows, follow sets and other people sets, starter packs */
-const LIST_ADDRESS = /^(3|30000|39089|39092):([0-9a-f]{64}):(.*)$/;
+const LIST_KINDS: ReadonlySet<number> = new Set([3, 30000, 39089, 39092]);
 
 const entriesOf = (source: PeopleSource | undefined): string[] =>
   (typeof source === 'string' ? [source] : [...(source ?? [])])
@@ -34,7 +36,7 @@ const entriesOf = (source: PeopleSource | undefined): string[] =>
 
 /** Whether a source names lists (or npubs), so it must be resolved; plain pubkeys needn't be */
 export const needsResolving = (source: PeopleSource | undefined): boolean =>
-  typeof source === 'string' || entriesOf(source).some((entry) => !HEX.test(entry));
+  typeof source === 'string' || entriesOf(source).some((entry) => !isPubkey(entry));
 
 /**
  * A person's hex pubkey from a hex key (any case), an `npub` or `nprofile`, also as a `nostr:`
@@ -42,14 +44,14 @@ export const needsResolving = (source: PeopleSource | undefined): boolean =>
  */
 export const toPubkey = (person: string): string | undefined => {
   const value = person.trim().replace(/^(nostr:|@)/, '');
-  if (/^[0-9a-f]{64}$/i.test(value)) return value.toLowerCase();
+  if (isHex(value, 32)) return value.toLowerCase();
   return /^(npub|nprofile)1/.test(value) ? decodeProfile(value)?.pubkey : undefined;
 };
 
 /** The entry's list address, if it is a list of people's */
 const listOf = (entry: string): string | undefined => {
-  const address = entry.startsWith('naddr1') ? decodeNaddr(entry) : entry;
-  return address && LIST_ADDRESS.test(address) ? address : undefined;
+  const parts = parseAddress(entry);
+  return parts && LIST_KINDS.has(parts.kind) ? formatAddress(parts) : undefined;
 };
 
 const tagValues = (event: SignedEvent, name: string): string[] =>
@@ -71,24 +73,22 @@ async function readList(
   onNewer: () => void,
   versions: Versions
 ): Promise<SignedEvent | undefined> {
-  const [, kind, pubkey = '', dTag = ''] = address.match(LIST_ADDRESS) ?? [];
+  const { kind, pubkey, d } = parseAddress(address) ?? { kind: 0, pubkey: '', d: '' };
   // The author's relays are theirs to name: only public ones, so a list can't make the reader's
   // browser reach their own device or network (review on #705)
   const theirs = relays ? [] : publicRelayUrls(await fetchUserRelays(pubkey).catch(() => []));
   const from = relays ?? (theirs.length > 0 ? theirs : DEFAULT_RELAYS);
   const keep = (events: readonly SignedEvent[]): boolean => {
-    const newest = events.reduce<SignedEvent | undefined>(
-      (best, event) => (!best || event.created_at > best.created_at ? event : best),
-      versions.get(address)
-    );
-    if (!newest || newest === versions.get(address)) return false;
+    const known = versions.get(address);
+    const newest = newestOf(known ? [known, ...events] : events);
+    if (!newest || newest === known) return false;
     versions.set(address, newest);
     return true;
   };
   const filter = {
-    kinds: [Number(kind)],
+    kinds: [kind],
     authors: [pubkey],
-    ...(Number(kind) === 3 ? {} : { '#d': [dTag] }),
+    ...(kind === 3 ? {} : { '#d': [d] }),
   };
   // What the relays send before the answer is part of it, not newer than it (#705)
   let answered = false;
@@ -119,7 +119,7 @@ async function collect(
     lists.map(async (address) => {
       const list = await read(address);
       if (!list) return [];
-      const items = [...tagValues(list, 'p').filter((p) => HEX.test(p)), ...tagValues(list, 'a')];
+      const items = [...tagValues(list, 'p').filter((p) => isPubkey(p)), ...tagValues(list, 'a')];
       return collect(items, read, seen, depth - 1);
     })
   );

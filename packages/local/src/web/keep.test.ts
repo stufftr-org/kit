@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@stufftr/ui/web/theme-editor';
 import { THEME_KEEP_DELAY_MS } from '@stufftr/ui/web/theme-editor';
 import { type Keeper, readKept, registerKeeper } from '../keep';
-import { clearKeepChoices, hasKeepPrompt, keepChoiceOf, writeKeptValue } from '../keepConsent';
+import { clearKeepChoices, keepChoiceOf } from '../keepChoices';
+import { hasKeepPrompt } from '../keepQuestion';
+import { writeKeptValue } from '../keptValues';
 import { ensureKeepPrompt } from './keep';
 
 const stops: (() => void)[] = [];

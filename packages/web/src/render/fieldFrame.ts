@@ -26,6 +26,7 @@
  * (the photos added) or it sits in a disclosure (`StrDisclosure`). Part `toolbar` too.
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { isEmptyValue } from '@stufftr/core/helpers/values';
 import { fieldOptions, optionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
@@ -91,7 +92,8 @@ const labelHint = (field: PostField) => {
 };
 
 /** A text that is a web address and nothing else: shown as a link */
-const WEB_ADDRESS = /^https?:\/\/[^\s<>"]+$/i;
+const isAddressOnly = (value: unknown): value is string =>
+  isWebUrl(value) && !/[\s<>"]/.test(value);
 
 /** Whether an input's value is the one the frame has: both empty, or equal as JSON */
 const sameValue = (a: unknown, b: unknown): boolean =>
@@ -341,7 +343,7 @@ export class StrFieldFrame extends StrElement {
       const name = unsafeStatic(tag);
       return staticHtml`<${name} .value=${this.value} .field=${field} .isPublic=${inPublicPost(this)}></${name}>`;
     }
-    if (typeof this.value === 'string' && WEB_ADDRESS.test(this.value))
+    if (isAddressOnly(this.value))
       return html`<a class="value" href=${this.value} target="_blank" rel="noopener noreferrer nofollow">${this.value}</a>`;
     return html`<span class="value">${Array.isArray(this.value) ? this.value.join(', ') : shown(this.value)}</span>`;
   }

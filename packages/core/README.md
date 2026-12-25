@@ -18,7 +18,7 @@ Every module is its own subpath (there is no root entry):
 | `event` | `NostrTag`, `UnsignedNostrEvent`, `DisplayableEvent` (NIP-01); `NOBODY_PUBKEY`, the author of events only looked at, never signed; `DELETION_KIND` (NIP-09) |
 | `nip19` | `encodeNaddr`, `decodeNaddr`, `naddrRelays` (an `naddr`'s relay hints), `encodeNevent`, `encodeNpub`, `decodeProfile`, LNURL |
 | `nip33` | The newest addressable event per address |
-| `address` | `parseAddress(address)`: an address's (`<kind>:<pubkey>:<d-tag>`, or an `naddr1…`) kind, pubkey and d-tag, strictly (a 64-hex pubkey; the d-tag may hold `:` or be empty); `formatAddress`; the one parser (#705) |
+| `address` | `parseAddress(address)`: an address's (`<kind>:<pubkey>:<d-tag>`, or an `naddr1…`) kind, pubkey and d-tag, strictly (a 64-hex pubkey; the d-tag may hold `:` or be empty); `addressParts`, the same without reading an `naddr1…`; `formatAddress`; the one parser (#705). `isReplaceableKind`, `isAddressableKind`, `isEphemeralKind` (NIP-01); `addressOfEvent(event)`, the address whose newest version stands, and `linkAddressOf(event)`, the one to link an event by (undefined: link it by id) (#763) |
 | `tags` | `tagValue(tags, name)`: the first such tag's value; `dTagOf(event)`: its `d` tag (the one helper for both, #705); `tagFiltersOf`; `dedupeTags`: a tag list without duplicates and without tags another one covers (`["a", addr]` beside `["a", addr, "", "stufftr:venue"]`); `isCoveredBy` |
 | `nip50` | Search (NIP-50) over any fetch function |
 | `nip54` | `WIKI_KIND` (30818), the kind of wiki pages |
@@ -34,17 +34,20 @@ Every module is its own subpath (there is no root entry):
 
 | Module | What |
 |---|---|
-| `compare` | `compareText` (a tie-break, 0 only for equal text) and `newestFirst` (events newest first, then the lower id, NIP-01), for `sort` |
+| `compare` | `compareText` (a tie-break, 0 only for equal text) and `newestFirst` (events newest first, then the lower id, NIP-01), for `sort`; by the same rule `newestOf(events)`, `newestPerAddress(events)` (the newest version of each event) and `newestBy(events, key)` (the newest per group), so every place shows the same version (#762) |
+| `debounced` | `debounced(run, ms)`: runs once its calls pause, e.g. a search while typing; `.cancel()` drops the waiting call (#768) |
+| `hex` | `bytesToHex`; `hexToBytes`, undefined for what isn't hex (not zero bytes); `isHex(value, bytes?)`, `isPubkey`, `isEventId` (64 characters, lower case); `sha256Hex` of bytes or a `Blob` (#764) |
 | `result` | `Result<T, E>`, for expected failures without throwing; `ok(data)`, `fail(error)` (an `Error`, a message or anything thrown); `asError`, what was thrown as an `Error` |
 | `textNormalize` | Slugs, NIP-54 d-tags, comparable words; `decodeUriPart` (percent-decoding that takes invalid input as written) |
 | `textCompletion` | Completions while typing (`@name` mentions) |
 | `proxy` | Where an event comes from (NIP-48 `proxy` tags) |
-| `geohash` | Geohash values and prefix tags |
+| `geohash` | Geohash values and prefix tags; `geohashOfTags(tags)`, where an event is (the longest valid `g`); `metresBetween`, the distance of two points (#766) |
 | `registry` | `createRegistry<T>()`: items by id, later registration wins (a stub registered after the full item stays below it), `register` returns its unregister, lazy items with `load`, `onChange`; the base of `@stufftr/plugins` and packages' own sorts |
-| `webUrl` | `isWebUrl`: an `http(s)://` address; only these may become links, as content is anyone's (`javascript:`) |
+| `url` | Web addresses in content, which is anyone's: `isWebUrl` (`http(s)://` only, not `javascript:`), `webUrl(value)` for an `href` or `src` from relay data (undefined for anything else), `pictureUrl` (also `data:image/`); `urlKey` (as compared), `shortUrl` (as shown), `siteOf` (the site's name), `urlsInText` (#765) |
 | `jsonSchema` | `JsonSchema`, the type of contracts |
 | `values` | `isEmptyValue`: a field's value not given (`undefined`, `null`, `''`, an empty list; `0`, `false` and `{}` are values), the one rule for "required", "hide when empty" and publishing |
 | `json` | JSON values: `isObject` (a plain object), `sameValue` (the same value, objects in any key order), JSON Pointers (`escapePointer`, `unescapePointer`, `pointer(...keys)`), `nestedDeeperThan(value, limit)` (iterative, for values from anyone) |
+| `storedJson` | Reading JSON an app stored: `readStoredJson(key, as, fallback)` from `localStorage`, `parseStored(text, as, fallback)`; `as` checks the shape and gives the value or undefined (`listOf(isString)`, `recordOf(isBoolean)` keep what fits) (#768) |
 
 ```ts
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';

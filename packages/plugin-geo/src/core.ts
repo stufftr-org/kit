@@ -15,7 +15,7 @@
 
 import { checked } from '@stufftr/plugins/checks';
 import { geoInput } from './input';
-import { decodeGeohash, isValidGeohash } from '@stufftr/core/helpers/geohash';
+import { decodeGeohash, geohashOfTags, isValidGeohash } from '@stufftr/core/helpers/geohash';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
 export interface GeoPluginConfig {
@@ -62,12 +62,7 @@ export const geoPlugin: FieldPlugin = {
   },
 
   /** The place's own `g`: the shorter ones are its areas, for searching (#752) */
-  resolveFromTags: (tags: string[][]): unknown => {
-    const hashes = tags.flatMap(([name, value]) => (name === 'g' && value ? [value] : []));
-    return hashes.length > 0
-      ? hashes.reduce((longest, next) => (next.length > longest.length ? next : longest))
-      : undefined;
-  },
+  resolveFromTags: (tags: string[][]): unknown => geohashOfTags(tags),
 
   /** Geohash string comes back as-is */
   deserializeValue: (raw: string): unknown => {

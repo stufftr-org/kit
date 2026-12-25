@@ -5,13 +5,14 @@
  */
 
 import { areaFilter, isInBounds } from '@stufftr/core/helpers/geoArea';
-import { decodeGeohash, isValidGeohash } from '@stufftr/core/helpers/geohash';
+import { decodeGeohash, geohashOfTags } from '@stufftr/core/helpers/geohash';
 import { fail } from '@stufftr/core/helpers/result';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
 import { destinationOf } from '@stufftr/local/private';
 import { type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
-import { type MapItem, normalizePlaceId, placeIds } from './mapItem';
+import { type MapItem, placeIds } from './mapItem';
 import type { MapSource } from './mapSource';
+import { normalizePlaceId } from './placeLinks';
 
 const PREVIEW_LENGTH = 280;
 const NAME_LENGTH = 80;
@@ -23,9 +24,7 @@ const tagValue = (event: SignedEvent, name: string): string | undefined =>
 
 /** The place an event is about: its longest geohash, its ids and address; none without a geohash */
 export function eventToItem(event: SignedEvent): MapItem | undefined {
-  const [geohash] = event.tags
-    .flatMap((t) => (t[0] === 'g' && isValidGeohash(t[1]) ? [t[1]] : []))
-    .sort((a, b) => b.length - a.length);
+  const geohash = geohashOfTags(event.tags);
   if (!geohash) return undefined;
   const ids = event.tags.flatMap((t) =>
     t[0] === 'i' && t[1] && PLACE_ID.test(t[1]) ? [normalizePlaceId(t[1])] : []

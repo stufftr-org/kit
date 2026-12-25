@@ -15,6 +15,7 @@
  */
 
 import { escapePointer, nestedDeeperThan } from '@stufftr/core/helpers/json';
+import { addressParts } from '@stufftr/core/nostr/address';
 import { isPublicRelayUrl } from '@stufftr/core/nostr/relays';
 import type { ActionOutput } from './actionTypes';
 import {
@@ -398,8 +399,11 @@ export const parentRefs = (raw: unknown): string[] => {
 };
 
 /** The author a full manifest address names (`30078:<pubkey>:…`), for that parent's own parents */
-const authorOfRef = (ref: string): string | undefined =>
-  /^30078:([0-9a-f]{64}):/i.exec(ref)?.[1]?.toLowerCase();
+const authorOfRef = (ref: string): string | undefined => {
+  // The pubkey may be written in upper case
+  const parts = addressParts(ref.toLowerCase());
+  return parts?.kind === 30078 ? parts.pubkey : undefined;
+};
 
 /**
  * Loads a manifest with its parents: `resolve` finds each (a registered one, or fetched from

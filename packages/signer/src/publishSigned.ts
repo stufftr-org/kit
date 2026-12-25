@@ -8,6 +8,7 @@
  * plugins' publish hooks) and send it later.
  */
 
+import { isEphemeralKind } from '@stufftr/core/nostr/address';
 import { ownRelayUrls } from '@stufftr/core/nostr/relays';
 import { publishToRelays, type SignedEvent } from './index';
 
@@ -86,7 +87,7 @@ export function publishCapture(): PublishCapture | undefined {
 }
 
 /** Signed only to ask a server for something, never published: ephemeral kinds (Blossom's too) */
-const isAuthorization = (kind: number): boolean => kind >= 20000 && kind < 30000;
+const isAuthorization: (kind: number) => boolean = isEphemeralKind;
 
 /** An event to sign, with the tags the capture now on adds */
 export const withCaptureTags = <T extends { kind: number; tags: string[][] }>(event: T): T => {
