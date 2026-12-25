@@ -63,6 +63,12 @@ pnpm test:browser --project=webkit-phone-dark -g "Relays set to Ask"
   (`support/testSigner.ts`).
 - Each item of #729 is one test, named after it. An item that can't be tested in a browser is
   skipped with its reason.
+- `postTypes.spec.ts` (#755) takes every example post type of the manifest creator through
+  compose, each publish format, publish, read, edit and someone else's edit, with sample values
+  from the type's fields (`support/postTypes.ts`). It reads the examples from
+  `tools/manifest-creator/lib/examples.ts`, so a new one is covered by itself, and runs in
+  `chromium-desktop-light` only. A type that fails for a known bug is listed in its `KNOWN`, with
+  the issue: expected to fail until that is fixed.
 - `tests/browser/results/index.html` shows every item per project, passed, failed or not
   testable, with its screenshots; failed tests keep a trace
   (`pnpm exec playwright show-trace <path>`).
