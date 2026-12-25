@@ -4,7 +4,7 @@
     "page": {
       "type": "StrDashboard",
       "props": {
-        "src": "30078:0000000000000000000000000000000000000000000000000000000000000001:stufftr:example-page"
+        "src": "30078:13b3ae033cc78d35015cd2d1ad6ae4644dd535afb908bd84815782dadec9e6af:stufftr:example-page"
       },
       "children": []
     }

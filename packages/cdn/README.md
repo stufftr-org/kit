@@ -311,7 +311,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - Loading: one shared connection per relay, for reading and publishing (on applesauce-relay); a relay that asks for a login gets one on a connection of its own per account.
   Every event fetched is kept for the session (`cachedEvents(filters)`, `clearEventCache()`).
   `fetchEvents` answers from that cache first and still asks the relays (newer and more events follow through `onUpdate`); `waitForAll` ends when every relay answered or `settleMs` (2.5 s) after the first did, `complete: true` waits for every relay (for reads a write builds on, e.g. a list or a page's newest version)
-- Read sources: `addReadSource({ name, query, keep? })` adds a store every `fetchEvents` also asks beside the relays (offline: alone) and that keeps what relays return and the user publishes; `sourcesFoundIn(id)` names the sources an event came from.
+- Read sources: `addReadSource({ name, query, keep? })` adds a store every `fetchEvents` also asks beside the relays (offline: alone) and that keeps what relays return and the user publishes; `matchesFilter(event, filter)` tells whether an event matches a relay filter (for a source's `query`); `sourcesFoundIn(id)` names the sources an event came from.
   `@stufftr/local`'s `readThrough(store)` adds an event store this way
 - Offline cache: `startOfflineCache({ plan?, precache?, budget?, name? })` keeps in IndexedDB what the user reads (their own events, what they answered, the people they follow; `plan.kinds` narrows it to the app's kinds), and every read goes through it, offline too.
   Loading the user's own events ahead is off unless `precache` asks (on wifi by default).

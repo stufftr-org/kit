@@ -358,6 +358,7 @@ export {
   isSignerTimeout,
   KNOWN_PUBKEY_EVENT,
   knownPublicKey,
+  matchesFilter,
   type NostrProfile,
   newerOnRelays,
   onKnownPublicKeyChange,

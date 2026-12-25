@@ -3,13 +3,19 @@
 // a page as a dashboard. Test mode (`setDryRun`) is on when the bundle loads: signed events are
 // shown, never sent. The switch turns it off for every example until the page is reloaded.
 // The theme menu tries the example in a theme; what was drawn tells the Styling section the
-// component's element and parts (exampleStyling).
+// component's element and parts (exampleStyling). Examples that read events by address get the
+// docs' sample events (`samples`, signed when the site is built) through a read source, not relays.
 
 import { onMounted, onUnmounted, ref } from 'vue';
-import { type Base, loadBundle } from './bundle';
+import { addSamples, type Base, loadBundle, type SampleEvent } from './bundle';
 import { componentId, exampleStyling, findDeep, reachableParts, THEMES } from './exampleStyling';
 
-const props = defineProps<{ type: string; manifest: Record<string, unknown>; postType: boolean }>();
+const props = defineProps<{
+  type: string;
+  manifest: Record<string, unknown>;
+  postType: boolean;
+  samples?: SampleEvent[] | null;
+}>();
 const frame = ref<HTMLElement>();
 const failed = ref('');
 const testMode = ref(true);
@@ -67,6 +73,7 @@ onMounted(async () => {
   try {
     const base = await loadBundle();
     testMode.value = base.isDryRun();
+    if (props.samples) addSamples(base, props.samples);
     const element = document.createElement(props.postType ? 'str-post' : 'str-dashboard');
     Object.assign(
       element,

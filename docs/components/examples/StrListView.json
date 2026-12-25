@@ -4,7 +4,7 @@
     "list": {
       "type": "StrListView",
       "props": {
-        "address": "30003:0000000000000000000000000000000000000000000000000000000000000001:favourites"
+        "address": "30003:13b3ae033cc78d35015cd2d1ad6ae4644dd535afb908bd84815782dadec9e6af:favourites"
       },
       "children": []
     }
