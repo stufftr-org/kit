@@ -136,7 +136,7 @@ jobs:
           path: ${{ runner.temp }}/site
 
       # Relative paths: nsyte resolves the folder against the working directory even when it's
-      # absolute. Its output (errors go to stderr) is kept to list files that reached no server.
+      # absolute. Its output (errors go to stderr) is kept to see why it failed.
       - id: deploy
         if: inputs.mode == 'deploy'
         working-directory: ${{ runner.temp }}
@@ -145,12 +145,17 @@ jobs:
           REFUSED_OK: ${{ inputs.refused-ok }}
         run: |
           set -o pipefail
-          files=$(find site -type f | wc -l)
+          files=$(find site -type f -not -path '*/.*' | wc -l)
           echo "files=$files" >> "$GITHUB_OUTPUT"
+          # The files no server has: asked of the servers, as nsyte takes a file as uploaded that
+          # is in the last deploy's list, also when it failed then
           missing() {
-            sed 's/\x1b\[[0-9;]*[a-zA-Z]//g' deploy.log \
-              | grep -oE 'Failed to upload (/[^:]+): Failed to upload to any server' \
-              | sed -E 's/^Failed to upload ([^:]+):.*/\1/' | sort -u || true
+            (cd site && find . -type f -not -path '*/.*' -exec sha256sum {} +) \
+              | xargs -d '\n' -n 1 -P 16 bash -c '
+                  for server in ${SERVERS//,/ }; do
+                    curl -fsI --retry 2 --max-time 15 -o /dev/null "${server%/}/${1:0:64}" && exit 0
+                  done
+                  echo "${1:67}"' _ | sort
           }
           published=false
           sync=()
@@ -159,20 +164,22 @@ jobs:
               --relays "$RELAYS" --servers "$SERVERS" "${sync[@]}" \
               --no-config --non-interactive --skip-secrets-scan 2>&1 | tee deploy.log; then
               published=true
-              if [ -z "$(missing)" ]; then break; fi
-              why="$(missing | wc -l) of $files files reached no Blossom server"
-              # Asks the servers for every file, and uploads those they don't have
-              sync=(--sync)
             # nsyte fails when nothing changed since the last deploy (#656), also when a relay
             # took the event after nsyte stopped waiting for it
             elif grep -q 'No new files to upload' deploy.log; then
               echo "The site is already published as it is."
               published=true
-              break
             elif grep -q 'manifest was not accepted by any relay' deploy.log; then
               why="No relay took the site's event ($files files)"
             elif [ "$published" = false ]; then
               exit 1
+            fi
+            if [ "$published" = true ]; then
+              missing=$(missing)
+              if [ -z "$missing" ]; then break; fi
+              why="$(wc -l <<< "$missing") of $files files are on no Blossom server"
+              # Uploads the files the servers don't have, whatever the last deploy's list says
+              sync=(--sync)
             fi
             if [ "$pause" = 0 ]; then break; fi
             echo "::notice::$why. Again in $pause s."
@@ -187,10 +194,10 @@ jobs:
             fi
             echo "::warning::$message"
           fi
-          if [ -n "$(missing)" ]; then
+          if [ -n "${missing:-}" ]; then
             while read -r file; do
-              echo "::warning::$file reached no Blossom server: the gateway can't serve it"
-            done <<< "$(missing)"
+              echo "::warning::$file is on no Blossom server: the gateway can't serve it"
+            done <<< "$missing"
             if [ "$FAIL_ON_MISSING" = "true" ]; then exit 1; fi
           fi
 
