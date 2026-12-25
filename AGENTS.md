@@ -171,6 +171,11 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
   What a specific manifest's fields mean belongs in the manifest itself: `metadata.description` of the manifest and of each field, not in a README.
 - When a change alters behaviour a doc describes, fix that doc.
   Don't add new docs for it; extend the existing one.
+- The landing page (https://stufftr.org, repo `stufftr-org/stufftr-org.github.io`) says what the kit is
+  made of, which examples and tools there are and where the docs live. When a change makes that wrong
+  or incomplete (a new or removed example, the app opens manifests, machines join the framework, the
+  docs move), open a PR there too and link it from yours. Without access to that repo, say in your PR
+  what has to change.
 - Docs describe what exists.
   Planned work goes to GitHub Issues.
 - Decisions that are costly to reverse go to `adr/` (one file each, see `adr/README.md`), with the reason, even before their code exists; the ADR says so.
