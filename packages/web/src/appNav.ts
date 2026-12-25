@@ -58,8 +58,7 @@ const NO_MENU: PageMenu = { entries: [], sections: [] };
 const MIN_QUERY = 2;
 
 type Found =
-  | { status: 'searching' | 'failed' }
-  | { status: 'done'; results: readonly MenuResult[] };
+  { status: 'searching' | 'failed' } | { status: 'done'; results: readonly MenuResult[] };
 
 @customElement('str-app-nav')
 export class StrAppNav extends StrElement {
