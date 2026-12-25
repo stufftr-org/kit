@@ -35,6 +35,7 @@ Every module is its own subpath (there is no root entry):
 | Module | What |
 |---|---|
 | `compare` | `compareText` (a tie-break, 0 only for equal text) and `newestFirst` (events newest first, then the lower id, NIP-01), for `sort`; by the same rule `newestOf(events)`, `newestPerAddress(events)` (the newest version of each event) and `newestBy(events, key)` (the newest per group), so every place shows the same version (#762) |
+| `debounced` | `debounced(run, ms)`: runs once its calls pause, e.g. a search while typing; `.cancel()` drops the waiting call (#768) |
 | `hex` | `bytesToHex`; `hexToBytes`, undefined for what isn't hex (not zero bytes); `isHex(value, bytes?)`, `isPubkey`, `isEventId` (64 characters, lower case); `sha256Hex` of bytes or a `Blob` (#764) |
 | `result` | `Result<T, E>`, for expected failures without throwing; `ok(data)`, `fail(error)` (an `Error`, a message or anything thrown); `asError`, what was thrown as an `Error` |
 | `textNormalize` | Slugs, NIP-54 d-tags, comparable words; `decodeUriPart` (percent-decoding that takes invalid input as written) |
@@ -46,6 +47,7 @@ Every module is its own subpath (there is no root entry):
 | `jsonSchema` | `JsonSchema`, the type of contracts |
 | `values` | `isEmptyValue`: a field's value not given (`undefined`, `null`, `''`, an empty list; `0`, `false` and `{}` are values), the one rule for "required", "hide when empty" and publishing |
 | `json` | JSON values: `isObject` (a plain object), `sameValue` (the same value, objects in any key order), JSON Pointers (`escapePointer`, `unescapePointer`, `pointer(...keys)`), `nestedDeeperThan(value, limit)` (iterative, for values from anyone) |
+| `storedJson` | Reading JSON an app stored: `readStoredJson(key, as, fallback)` from `localStorage`, `parseStored(text, as, fallback)`; `as` checks the shape and gives the value or undefined (`listOf(isString)`, `recordOf(isBoolean)` keep what fits) (#768) |
 
 ```ts
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';

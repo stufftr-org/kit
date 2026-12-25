@@ -9,6 +9,8 @@
  * Parts: `chip`, `input`, `button`.
  */
 
+import { debounced } from '@stufftr/core/helpers/debounced';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { getField } from '@stufftr/plugins/fields';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { type DrawingRender, drawingRender, postValuesOf } from '@stufftr/web/posts-around';
@@ -47,7 +49,10 @@ export class StrWikiSlug extends StrElement {
   /** The name the qualifier was found for */
   _named?: string;
   _render?: DrawingRender;
-  _timer?: ReturnType<typeof setTimeout>;
+  _checkSoon = debounced(
+    (post: NostrPostManifest, check: number) => void this._check(post, check),
+    CHECK_DELAY_MS
+  );
   _checks = 0;
   /** The values last checked, to check again only when they change */
   _checked?: string;
@@ -68,7 +73,7 @@ export class StrWikiSlug extends StrElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._render?.removeEventListener('str-state-change', this._onState);
-    clearTimeout(this._timer);
+    this._checkSoon.cancel();
   }
 
   get _composing(): boolean {
@@ -115,7 +120,7 @@ export class StrWikiSlug extends StrElement {
     const key = JSON.stringify([this._values, this._qualifier]);
     if (!force && key === this._checked) return;
     this._checked = key;
-    clearTimeout(this._timer);
+    this._checkSoon.cancel();
     // A qualifier found for another name goes with it; one the user chose stays (#705 review)
     const type = this._render?.post;
     const nameId = type ? nameFieldId(type) : undefined;
@@ -131,22 +136,24 @@ export class StrWikiSlug extends StrElement {
       return;
     }
     this._status = 'checking';
-    this._timer = setTimeout(async () => {
-      const chosen = this._chosen;
-      const result = await checkEntitySlug(post, this._values, {
-        // Until the user picks one: the name alone first, then the suggestions
-        qualifier: chosen ? this._qualifier.trim() : '',
-        candidates: chosen ? [] : this._suggestions(),
-        relays: this.relays ?? DEFAULT_WIKI_RELAYS,
-      }).catch(() => ({
-        status: 'unknown' as const,
-        qualifier: chosen ? this._qualifier : '',
-      }));
-      if (check !== this._checks) return;
-      this._qualifier = result.qualifier;
-      this._status = result.status;
-      this._setPostDTag();
-    }, CHECK_DELAY_MS);
+    this._checkSoon(post, check);
+  }
+
+  async _check(post: NostrPostManifest, check: number): Promise<void> {
+    const chosen = this._chosen;
+    const result = await checkEntitySlug(post, this._values, {
+      // Until the user picks one: the name alone first, then the suggestions
+      qualifier: chosen ? this._qualifier.trim() : '',
+      candidates: chosen ? [] : this._suggestions(),
+      relays: this.relays ?? DEFAULT_WIKI_RELAYS,
+    }).catch(() => ({
+      status: 'unknown' as const,
+      qualifier: chosen ? this._qualifier : '',
+    }));
+    if (check !== this._checks) return;
+    this._qualifier = result.qualifier;
+    this._status = result.status;
+    this._setPostDTag();
   }
 
   _pick(qualifier: string): void {

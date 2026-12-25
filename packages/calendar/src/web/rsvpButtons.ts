@@ -98,6 +98,10 @@ export class StrRsvp extends StrElement {
     this._summary = withAnswer(this._summary, result.data.pubkey, status);
   }
 
+  _closeWho = (): void => {
+    this._whoOpen = false;
+  };
+
   override render() {
     if (!isCalendarEventAddress(this.target)) return nothing;
     const m = this._m;
@@ -126,9 +130,9 @@ export class StrRsvp extends StrElement {
                 type="button"
                 class="who-button str-chip"
                 part="chip"
-                aria-expanded=${this._whoOpen ? 'true' : 'false'}
+                aria-haspopup="dialog"
                 @click=${() => {
-                  this._whoOpen = !this._whoOpen;
+                  this._whoOpen = true;
                 }}
               >
                 ${m.who(answers)}
@@ -142,7 +146,7 @@ export class StrRsvp extends StrElement {
             : ''
         }
       </div>
-      ${this._whoOpen ? renderRsvpWho(this._summary, m) : ''}
+      ${this._whoOpen ? renderRsvpWho(this._summary, m, this._closeWho) : ''}
       ${this._error ? html`<p class="error str-field-error" part="error" role="alert">${this._error}</p>` : ''}
     `;
   }

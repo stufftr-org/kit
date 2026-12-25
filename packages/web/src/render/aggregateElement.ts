@@ -9,6 +9,7 @@
  * Parts: `container`, `message`, `error`.
  */
 
+import { debounced } from '@stufftr/core/helpers/debounced';
 import type { AggregateValue } from '@stufftr/manifest/aggregate';
 import type { Aggregation, NostrPostManifest } from '@stufftr/manifest/types';
 import {
@@ -63,7 +64,7 @@ export class StrAggregate extends StrElement {
 
   @state() _outcome?: AggregateOutcome;
   @state() _failed = false;
-  _timer?: ReturnType<typeof setTimeout>;
+  _loadSoon = debounced(() => void this._load(), AGGREGATE_DELAY);
   /** Loads begun (with an `aggregate`), and loads asked for: only the latest asked is shown */
   _loads = 0;
   _asked = 0;
@@ -73,16 +74,16 @@ export class StrAggregate extends StrElement {
   }
 
   override disconnectedCallback(): void {
-    clearTimeout(this._timer);
+    this._loadSoon.cancel();
     super.disconnectedCallback();
   }
 
   override willUpdate(changed: PropertyValues): void {
     if (!SOURCE_KEYS.some((key) => changed.has(key))) return;
-    clearTimeout(this._timer);
+    this._loadSoon.cancel();
     // The first load at once; later ones when the source stops changing
     if (this._loads === 0) void this._load();
-    else this._timer = setTimeout(() => void this._load(), AGGREGATE_DELAY);
+    else this._loadSoon();
   }
 
   get _source(): AggregateSource {

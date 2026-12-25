@@ -6,6 +6,8 @@
  * load fills from there without gaps. The budget follows the browser's quota unless the user set one.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
+import { readStoredJson, recordOf } from '@stufftr/core/helpers/storedJson';
 import { knownPublicKey, onKnownPublicKeyChange } from '@stufftr/signer';
 import { mayDownload } from '../browser/connection';
 import { runningParts, setRunningParts } from '../browser/running';
@@ -52,14 +54,13 @@ export interface OfflineCache {
 
 const budgetKey = (name: string) => `${name}:budget`;
 
+const isSize = (value: unknown): value is number => typeof value === 'number' && value >= 0;
+
+const asBudget = (value: unknown): StorageBudget | undefined => recordOf(isSize)(value);
+
 /** The budget the user saved in this browser, if any */
 export function savedBudget(name = 'stufftr-cache'): StorageBudget | undefined {
-  try {
-    const saved = localStorage.getItem(budgetKey(name));
-    return saved ? (JSON.parse(saved) as StorageBudget) : undefined;
-  } catch {
-    return undefined;
-  }
+  return readStoredJson(budgetKey(name), asBudget, undefined);
 }
 
 const saveBudget = (name: string, budget: StorageBudget): void => {
@@ -73,13 +74,13 @@ const saveBudget = (name: string, budget: StorageBudget): void => {
 const coverageKey = (name: string, pubkey: string, kinds?: readonly number[]) =>
   `${name}:coverage:${pubkey}:${kinds ? [...kinds].sort((a, b) => a - b).join(',') : 'all'}`;
 
+const asCoverage = (value: unknown): PrecacheCoverage | undefined =>
+  isObject(value) && typeof value.from === 'number' && typeof value.to === 'number'
+    ? { from: value.from, to: value.to }
+    : undefined;
+
 const readCoverage = (key: string): PrecacheCoverage | undefined => {
-  try {
-    const saved = localStorage.getItem(key);
-    return saved ? (JSON.parse(saved) as PrecacheCoverage) : undefined;
-  } catch {
-    return undefined;
-  }
+  return readStoredJson(key, asCoverage, undefined);
 };
 
 const writeCoverage = (key: string, coverage: PrecacheCoverage | undefined): void => {

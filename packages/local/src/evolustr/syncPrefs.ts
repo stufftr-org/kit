@@ -1,5 +1,12 @@
 /** Device-local sync preferences (`localStorage`): on/off, enabled parts, and local-only settings */
 
+import {
+  isBoolean,
+  isString,
+  listOf,
+  readStoredJson,
+  recordOf,
+} from '@stufftr/core/helpers/storedJson';
 import { moveLegacyKeys } from '@stufftr/signer';
 import type { PartChoices } from '../syncParts';
 
@@ -27,12 +34,8 @@ export const remember = (on: boolean): void => {
 };
 
 export const readChoices = (): PartChoices => {
-  try {
-    moveLegacyKeys();
-    return JSON.parse(localStorage.getItem(PARTS_KEY) ?? '{}') as PartChoices;
-  } catch {
-    return {};
-  }
+  moveLegacyKeys();
+  return readStoredJson(PARTS_KEY, recordOf(isBoolean), {});
 };
 
 export const saveChoices = (choices: PartChoices): void => {
@@ -45,13 +48,8 @@ export const saveChoices = (choices: PartChoices): void => {
 
 /** Settings the user keeps on this device */
 export const readLocalOnly = (): Set<string> => {
-  try {
-    moveLegacyKeys();
-    const names: unknown = JSON.parse(localStorage.getItem(LOCAL_ONLY_KEY) ?? '[]');
-    return new Set(Array.isArray(names) ? names.filter((n) => typeof n === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  moveLegacyKeys();
+  return new Set(readStoredJson(LOCAL_ONLY_KEY, listOf(isString), []));
 };
 
 export const saveLocalOnly = (names: ReadonlySet<string>): void => {

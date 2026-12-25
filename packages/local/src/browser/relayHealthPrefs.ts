@@ -4,6 +4,8 @@
  * checking. Missing storage (private mode) just means it asks again.
  */
 
+import { isObject } from '@stufftr/core/helpers/json';
+import { isString, listOf, readStoredJson, recordOf } from '@stufftr/core/helpers/storedJson';
 import { moveLegacyKeys } from '@stufftr/signer';
 import type { RelayReport } from '../relayHealth';
 
@@ -17,14 +19,18 @@ interface Prefs {
 
 const key = (pubkey: string) => `stufftr:relay-health:${pubkey}`;
 
+const asPrefs = (value: unknown): Prefs | undefined =>
+  isObject(value)
+    ? {
+        ...(typeof value.lastCheck === 'number' ? { lastCheck: value.lastCheck } : {}),
+        dismissed: recordOf(isString)(value.dismissed) ?? {},
+        muted: listOf(isString)(value.muted) ?? [],
+      }
+    : undefined;
+
 export function readPrefs(pubkey: string): Prefs {
-  try {
-    moveLegacyKeys();
-    const saved = JSON.parse(localStorage.getItem(key(pubkey)) ?? '{}') as Partial<Prefs>;
-    return { dismissed: {}, muted: [], ...saved };
-  } catch {
-    return { dismissed: {}, muted: [] };
-  }
+  moveLegacyKeys();
+  return readStoredJson(key(pubkey), asPrefs, { dismissed: {}, muted: [] });
 }
 
 export function savePrefs(pubkey: string, prefs: Prefs): void {

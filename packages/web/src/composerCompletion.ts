@@ -13,6 +13,7 @@
  * is core's `completionAt` / `applyCompletion`.
  */
 
+import { debounced } from '@stufftr/core/helpers/debounced';
 import {
   applyCompletion,
   type CompletionMatch,
@@ -64,7 +65,10 @@ export class StrCompletingTextarea extends StrElement {
   /** The mentions picked here, shown by name */
   _mentions: ShownMention[] = [];
   _match?: CompletionMatch;
-  _timer?: ReturnType<typeof setTimeout>;
+  _searchSoon = debounced(
+    (completer: Completer, query: string) => void this._search(completer, query),
+    SEARCH_DELAY_MS
+  );
   /** Counts searches, so an older, slower one doesn't replace a newer one's results */
   _searches = 0;
   /** The text field's id, e.g. the one a `<label for>` names; else one of its own */
@@ -86,8 +90,13 @@ export class StrCompletingTextarea extends StrElement {
     return this.querySelector('textarea');
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._close();
+  }
+
   _close(): void {
-    clearTimeout(this._timer);
+    this._searchSoon.cancel();
     this._searches++;
     this._match = undefined;
     this._items = [];
@@ -128,8 +137,7 @@ export class StrCompletingTextarea extends StrElement {
       this._query = match.query;
       this._status = 'searching';
       this._items = [];
-      clearTimeout(this._timer);
-      this._timer = setTimeout(() => void this._search(completer, match.query), SEARCH_DELAY_MS);
+      this._searchSoon(completer, match.query);
       return;
     }
     this._close();
