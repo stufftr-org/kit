@@ -1,5 +1,6 @@
 /** A message in the conversation: its bubble, reactions and menu */
 
+import { tagValue } from '@stufftr/core/nostr/tags';
 import { copyText } from '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
 import { html, nothing } from 'lit';
@@ -21,6 +22,8 @@ const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 export interface RowContext extends BodyContext {
   canWrite: boolean;
+  /** Also where only others write */
+  canReact: boolean;
   /** The conversation's entries by message id, for quotes */
   entries: ReadonlyMap<string, TimelineEntry>;
   pinnedIds?: ReadonlySet<string>;
@@ -64,31 +67,36 @@ const item = (label: string, run: () => void, danger = false) =>
     ${label}
   </button>`;
 
+const quickReactions = (message: ChatMessage, { messages: m, on }: RowContext) =>
+  html`<div class="quick">
+    ${QUICK_REACTIONS.map(
+      (emoji) =>
+        html`<button
+          type="button"
+          class="str-icon-button"
+          aria-label=${m.react(emoji)}
+          @click=${() => on.react(message, emoji)}
+        >
+          ${emoji}
+        </button>`
+    )}
+  </div>`;
+
+const replyItems = (entry: TimelineEntry, { messages: m, on, canWrite }: RowContext) => {
+  if (!canWrite) return nothing;
+  const { id } = entry.message;
+  return html`${item(m.reply, () => on.reply(entry))}
+  ${on.thread ? item(m.replyInThread, () => on.thread?.(id)) : nothing}`;
+};
+
 const menu = (entry: TimelineEntry, context: RowContext) => {
-  const { messages: m, on, chat, canWrite, level } = context;
+  const { messages: m, on, chat, canWrite, canReact, level } = context;
   const { message, text } = entry;
   const own = message.pubkey === chat.pubkey;
   const isText = !typedContent(message) && chat.attachments(message).length === 0;
   return html`<str-menu-button label=${m.messageMenu}>
-    ${
-      canWrite
-        ? html`<div class="quick">
-              ${QUICK_REACTIONS.map(
-                (emoji) =>
-                  html`<button
-                    type="button"
-                    class="str-icon-button"
-                    aria-label=${m.react(emoji)}
-                    @click=${() => on.react(message, emoji)}
-                  >
-                    ${emoji}
-                  </button>`
-              )}
-            </div>
-            ${item(m.reply, () => on.reply(entry))}
-            ${on.thread ? item(m.replyInThread, () => on.thread?.(message.id)) : nothing}`
-        : nothing
-    }
+    ${canReact ? quickReactions(message, context) : nothing}
+    ${replyItems(entry, context)}
     ${text ? item(m.copy, () => void copyText(text)) : nothing}
     ${on.select ? item(m.select, () => on.select?.(message.id)) : nothing}
     ${item(context.pinnedIds?.has(message.id) ? m.unpinMessage : m.pinMessage, () => on.togglePin(message))}
@@ -169,7 +177,7 @@ const reactions = (entry: TimelineEntry, context: RowContext) => {
               part="chip"
               title=${pubkeys.map((p) => nameOf(p, context.chat.nicknames())).join(', ')}
               aria-pressed=${pubkeys.includes(context.chat.pubkey)}
-              ?disabled=${!context.canWrite || pubkeys.includes(context.chat.pubkey)}
+              ?disabled=${!context.canReact || pubkeys.includes(context.chat.pubkey)}
               @click=${() => context.on.react(message, emoji, image)}
             >
               ${
@@ -211,6 +219,12 @@ const authorHeading = (pubkey: string, name: string, onPerson?: (pubkey: string)
       </button>`
     : html`<div class="author">${name}</div>`;
 
+/** The title of a forum post: a chat message (kind 9) with a `subject` */
+const heading = ({ message, hidden, deleted }: TimelineEntry) => {
+  const title = message.kind === 9 && !hidden && !deleted && tagValue(message.tags, 'subject');
+  return title ? html`<div class="heading" part="heading">${title.slice(0, 200)}</div>` : nothing;
+};
+
 /** `first`: the author's first message in a row, which shows who they are */
 export const messageRow = (entry: TimelineEntry, first: boolean, context: RowContext) => {
   const { message } = entry;
@@ -240,7 +254,7 @@ export const messageRow = (entry: TimelineEntry, first: boolean, context: RowCon
     <div class="column">
       <div class="bubble" part="card">
         ${showAuthor && first ? authorHeading(message.pubkey, name, context.on.person) : nothing}
-        ${quote(message, context)} ${messageBody(entry, context)} ${status(entry, context)}
+        ${quote(message, context)} ${heading(entry)} ${messageBody(entry, context)} ${status(entry, context)}
       </div>
       ${reactions(entry, context)}
     </div>

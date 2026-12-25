@@ -102,17 +102,17 @@ describe('a message its author deleted', () => {
     const store = memoryChatStore();
     const { chat, channels, says, arrives, tell } = await town({ store });
     const conversation = channels.general.id;
-    const root = says(ann, 'The door code is 1234');
-    arrives(ann, edit(root, 'The door code is 5678'));
+    const root = says(ann, 'The password is swordfish');
+    arrives(ann, edit(root, 'The password is marmalade'));
     says(ben, 'Thanks');
     // Only its author can
     arrives(ben, deletion(root));
-    expect(JSON.stringify(await store.messages())).toContain('1234');
+    expect(JSON.stringify(await store.messages())).toContain('swordfish');
     arrives(ann, deletion(root));
     tell().onMessage({ ...root, conversation });
     const kept = JSON.stringify([await store.messages(), chat.messages(conversation)]);
-    expect(kept).not.toContain('1234');
-    expect(kept).not.toContain('5678');
+    expect(kept).not.toContain('swordfish');
+    expect(kept).not.toContain('marmalade');
     expect(timeline(chat.messages(conversation), me)).toMatchObject([
       { deleted: true, text: '' },
       { deleted: false, text: 'Thanks' },

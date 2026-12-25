@@ -400,8 +400,8 @@ export class NostrChat extends ChatElement {
         on: selectionActions(this, chat, level, rowContext.entries),
       });
     if (this.mode === 'read') return nothing;
-    return conversation.closed
-      ? closedNote(conversation.closed, m)
+    return conversation.closed || conversation.readOnly
+      ? closedNote(conversation.closed ?? 'readOnly', m)
       : chatInputView(this, conversation, level);
   }
 

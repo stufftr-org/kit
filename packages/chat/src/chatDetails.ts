@@ -27,8 +27,9 @@ export const endOf = (
   panel: 'chat:community' | 'chat:conversation'
 ): 'leave' | 'delete' | undefined => {
   const ofCommunity = panel === 'chat:community';
-  // A deleted channel goes alone; the others only once the user is out of the community
-  if (conversation.closed === 'deleted') return ofCommunity ? 'leave' : 'delete';
+  // A channel that is gone for the user goes alone; the others once they are out of the community
+  if (conversation.closed === 'deleted' || conversation.closed === 'noAccess')
+    return ofCommunity ? 'leave' : 'delete';
   if (conversation.closed) return 'delete';
   return ofCommunity || !conversation.community ? 'leave' : undefined;
 };
@@ -79,4 +80,7 @@ export const quickChange = (action: QuickAction, settings: ChatSettings): ChatSe
 export const endsWith = (gone: Conversation, open: Conversation | undefined): boolean =>
   !!open &&
   (open.id === gone.id ||
-    (gone.closed !== 'deleted' && !!gone.community && communityKey(open) === communityKey(gone)));
+    (gone.closed !== 'deleted' &&
+      gone.closed !== 'noAccess' &&
+      !!gone.community &&
+      communityKey(open) === communityKey(gone)));

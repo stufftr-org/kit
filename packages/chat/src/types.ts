@@ -65,10 +65,12 @@ export interface Conversation {
    */
   community?: { id: string; title?: string; picture?: string };
   /**
-   * The user was removed, or the channel was deleted: nothing can be written, what is on the
-   * device stays readable. `undefined` (set, not left out: what is known stays) once it's open again.
+   * The user was removed from the chat or its community, lost access to this channel alone
+   * (`noAccess`), or the channel was deleted: nothing can be written, what is on the device stays readable. `undefined` (set, not left out: what is known stays) once it's open again.
    */
-  closed?: 'removed' | 'deleted' | undefined;
+  closed?: 'removed' | 'noAccess' | 'deleted' | undefined;
+  /** The user may read and react, but only others write, e.g. in a channel for news */
+  readOnly?: boolean | undefined;
 }
 
 /** All a transport may still know of a conversation nobody can write in anymore */

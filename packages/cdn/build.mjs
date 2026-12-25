@@ -114,11 +114,12 @@ if (isWatch) {
   });
   await checkEvoluChunk(split.metafile, 'dist/split/chunks');
 
-  // The chat alone: ESM (Marmot and posts' forms load on demand) and IIFE (all in one file)
+  // The chat alone: ESM (Marmot, Concord and posts' forms load on demand) and IIFE (all in
+  // one file, without Concord)
   const chat = { ...shared, banner: { js: DEFINE_ONCE }, minify: true };
   await build({
     ...chat,
-    entryPoints: { 'stufftr-chat': 'src/chat.ts' },
+    entryPoints: { 'stufftr-chat': 'src/chatEsm.ts' },
     format: 'esm',
     splitting: true,
     outdir: 'dist',

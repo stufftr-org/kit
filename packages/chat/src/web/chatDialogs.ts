@@ -104,6 +104,6 @@ export const leaveQuestion = (
   how: 'leave' | 'delete',
   m: ChatMessages
 ): string => {
-  if (how === 'delete') return closed === 'deleted' ? m.deleteChannelConfirm : m.deleteHereConfirm;
+  if (how === 'delete') return closed === 'removed' ? m.deleteHereConfirm : m.deleteChannelConfirm;
   return community ? m.leaveCommunityConfirm(community.title || m.community) : m.leaveConfirm;
 };

@@ -35,6 +35,6 @@ export {
   type ShowNotificationsOptions,
   showNotifications,
 } from './browser/notify';
-export { fileUrl, loadFile, sendFile, sendWithFiles } from './browser/sendFile';
+export { ANY_FILE_SERVERS, fileUrl, loadFile, sendFile, sendWithFiles } from './browser/sendFile';
 export { browserChatSigner, canEncrypt } from './browser/signer';
 export { sendFileLater, sendWaitingFiles, waitingFiles } from './browser/waitingFiles';

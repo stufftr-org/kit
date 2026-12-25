@@ -194,6 +194,7 @@ export async function createChat(options: ChatOptions): Promise<Chat> {
   const NOT_FOUND = 'This chat is not open';
   const CLOSED = {
     removed: "You're no longer in this chat",
+    noAccess: 'You no longer have access to this channel',
     deleted: 'This channel was deleted',
   };
 

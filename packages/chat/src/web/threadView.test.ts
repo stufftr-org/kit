@@ -156,4 +156,13 @@ describe('in <str-chat>', () => {
     details.click('Delete from this device');
     expect(details.element._asking?.message).toContain('this channel');
   });
+
+  it("shows a forum post's title above its text", async () => {
+    const { element, root, arrives } = await open();
+    const post = { kind: 9, content: 'Rye or wheat?', tags: [['subject', 'Which <b>flour</b>']] };
+    arrives(ann, post);
+    await element.updateComplete;
+    expect(root.querySelector('.bubble .heading')?.textContent).toBe('Which <b>flour</b>');
+    expect(root.querySelector('.bubble')?.textContent).toContain('Rye or wheat?');
+  });
 });
