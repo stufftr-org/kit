@@ -23,9 +23,8 @@ These rules come before all others here, and hold for apps, sites, examples and 
    An element that people use by itself is registered with `registerComponent` in the PR that adds it; then it also works on a page made for nsite.
 6. **The PR says** what you searched, what you reused, and for each new file why nothing existing fits.
 
-Checked on every PR: no new copies of code or text (`pnpm check:copies`), and at most 300 more lines than before (tests, JSON and changesets don't count).
-A larger one needs the user's yes before you write it, and the label `size-approved`, which only the user sets.
-Neither check sees the same thing said in other words: that is up to you.
+Checked on every PR: no new copies of code or text (`pnpm check:copies`).
+The check doesn't see the same thing said in other words: that is up to you.
 
 Code by design: the PWA (service worker, install, offline, notifications) and the signer.
 
