@@ -70,7 +70,7 @@ Start with simple post creation and viewing, then scale up to manifest-driven st
 
 - Manifest resolution and relay fetch logic lives in `@stufftr/signer`.
 - There is a single centralized, cached helper `fetchManifestByATag` that consumer components (`feed`, post lookups) use to resolve an `a` tag (NIP-01 format for NIP-78 manifests).
-  The helper deduplicates in-flight requests and optionally falls back to querying by `d` tag across authors (configurable via `fallbackToD`).
+  The helper deduplicates in-flight requests; for a bare id, or when asked (`fallbackToD: true`), it falls back to querying by `d` tag across authors. A full address gives that author's manifest or none.
 - `fetchManifestForEvent` finds the manifest a post or wiki page was made with: its `a` address, else by its manifest label (see [MANIFEST.md](./MANIFEST.md#which-manifest-an-event-was-made-with)).
 
 This keeps relay I/O in one place and avoids duplicate network requests.
