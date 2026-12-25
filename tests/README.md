@@ -71,6 +71,9 @@ pnpm test:browser --project=webkit-phone-dark -g "Relays set to Ask"
   on failure the results page and traces are the run's `browser-test-results` artifact); the
   other browser tests run by hand. A type that fails for a known bug is listed in its `KNOWN`, with
   the issue: expected to fail until that is fixed.
+- `docsExamples.spec.ts` (#872) opens every live example of the docs' component pages
+  (`docs/components/examples`, not the code-only ones) and checks that it draws its own spec and
+  has each of its labels. CI runs it beside `postTypes.spec.ts`, in `chromium-desktop-light`.
 - `tests/browser/results/index.html` shows every item per project, passed, failed or not
   testable, with its screenshots; failed tests keep a trace
   (`pnpm exec playwright show-trace <path>`).
