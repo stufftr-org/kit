@@ -6,7 +6,7 @@
  * for the post's editors and shows as a suggestion otherwise.
  */
 
-import { isAddressableKind } from '@stufftr/core/nostr/comments';
+import { isAddressableKind } from '@stufftr/core/nostr/address';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { destinationOf } from '@stufftr/local/private';
 import type { NostrPostManifest } from '@stufftr/manifest/types';

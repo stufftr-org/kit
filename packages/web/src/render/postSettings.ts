@@ -6,8 +6,7 @@
  * when it is timed (`sendAt`) or its files upload later, else the relays.
  */
 
-import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
-import { isAddressableKind } from '@stufftr/core/nostr/comments';
+import { formatAddress, isAddressableKind, parseAddress } from '@stufftr/core/nostr/address';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { deferredUploadsIn, type OutboxItem } from '@stufftr/local';
 import { publishToSpace, spaceById, spaces } from '@stufftr/local/private';

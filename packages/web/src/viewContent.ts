@@ -4,6 +4,7 @@
  */
 
 import { blossomFallbacks, blossomHash } from '@stufftr/core/nostr/blossom';
+import { kindOfAddress } from '@stufftr/core/nostr/comments';
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';
 import type { NoteToken } from '@stufftr/core/nostr/noteContent';
 import { viewForKind, viewForLink } from '@stufftr/plugins/views';
@@ -103,7 +104,7 @@ const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateRes
     case 'nostr': {
       // An event a domain package shows (calendar event, list, wiki page): its view, not a link
       const address = token.id.startsWith('naddr1') ? decodeNaddr(token.id) : undefined;
-      const view = address ? viewForKind(Number(address.split(':')[0])) : undefined;
+      const view = address ? viewForKind(kindOfAddress(address) ?? 0) : undefined;
       if (address && view?.tagName) {
         const tag = unsafeStatic(view.tagName);
         return staticHtml`<${tag} class="note-embed" .address=${address}></${tag}>`;

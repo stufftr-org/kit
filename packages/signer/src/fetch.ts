@@ -1,3 +1,4 @@
+import { isReplaceableKind } from '@stufftr/core/nostr/address';
 import { dryRunEventsForReads } from './dryRun';
 import { cachedEvents, cacheEvent } from './eventCache';
 import type { FetchFilter, SignedEvent } from './index';
@@ -106,10 +107,6 @@ export function fetchEventsFromRelay(
     });
   });
 }
-
-/** Replaceable kinds (NIP-01): one event per author and kind */
-const isReplaceableKind = (kind: number): boolean =>
-  kind === 0 || kind === 3 || (kind >= 10000 && kind < 20000);
 
 /**
  * Whether the filters ask for particular events: by id, or one author's addressable or

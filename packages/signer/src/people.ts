@@ -9,7 +9,8 @@
  */
 
 import { isHex, isPubkey } from '@stufftr/core/helpers/hex';
-import { decodeNaddr, decodeProfile } from '@stufftr/core/nostr/nip19';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
+import { decodeProfile } from '@stufftr/core/nostr/nip19';
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { DEFAULT_RELAYS, fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
@@ -25,7 +26,7 @@ const MAX_LISTS = 50;
 export const MAX_PEOPLE = 1000;
 
 /** Kinds whose `p` tags are people: follows, follow sets and other people sets, starter packs */
-const LIST_ADDRESS = /^(3|30000|39089|39092):([0-9a-f]{64}):(.*)$/;
+const LIST_KINDS: ReadonlySet<number> = new Set([3, 30000, 39089, 39092]);
 
 const entriesOf = (source: PeopleSource | undefined): string[] =>
   (typeof source === 'string' ? [source] : [...(source ?? [])])
@@ -48,8 +49,8 @@ export const toPubkey = (person: string): string | undefined => {
 
 /** The entry's list address, if it is a list of people's */
 const listOf = (entry: string): string | undefined => {
-  const address = entry.startsWith('naddr1') ? decodeNaddr(entry) : entry;
-  return address && LIST_ADDRESS.test(address) ? address : undefined;
+  const parts = parseAddress(entry);
+  return parts && LIST_KINDS.has(parts.kind) ? formatAddress(parts) : undefined;
 };
 
 const tagValues = (event: SignedEvent, name: string): string[] =>
@@ -71,7 +72,7 @@ async function readList(
   onNewer: () => void,
   versions: Versions
 ): Promise<SignedEvent | undefined> {
-  const [, kind, pubkey = '', dTag = ''] = address.match(LIST_ADDRESS) ?? [];
+  const { kind, pubkey, d } = parseAddress(address) ?? { kind: 0, pubkey: '', d: '' };
   // The author's relays are theirs to name: only public ones, so a list can't make the reader's
   // browser reach their own device or network (review on #705)
   const theirs = relays ? [] : publicRelayUrls(await fetchUserRelays(pubkey).catch(() => []));
@@ -86,9 +87,9 @@ async function readList(
     return true;
   };
   const filter = {
-    kinds: [Number(kind)],
+    kinds: [kind],
     authors: [pubkey],
-    ...(Number(kind) === 3 ? {} : { '#d': [dTag] }),
+    ...(kind === 3 ? {} : { '#d': [d] }),
   };
   // What the relays send before the answer is part of it, not newer than it (#705)
   let answered = false;

@@ -5,6 +5,7 @@
  * `d` tag is the event's address, so a new answer replaces the old one. No DOM dependencies.
  */
 
+import { addressParts } from '@stufftr/core/nostr/address';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 
 export const RSVP_KIND = 31925;
@@ -35,11 +36,9 @@ export interface RsvpSummary {
   byPubkey: Map<string, RsvpStatus>;
 }
 
-const ADDRESS_PATTERN = /^(\d+):([0-9a-f]{64}):(.*)$/;
-
 /** Whether an address (`kind:pubkey:d`) is a calendar event's */
 export const isCalendarEventAddress = (address: string): boolean => {
-  const kind = Number(ADDRESS_PATTERN.exec(address)?.[1]);
+  const kind = addressParts(address)?.kind;
   return kind === ALL_DAY_EVENT_KIND || kind === TIMED_EVENT_KIND;
 };
 
@@ -53,7 +52,7 @@ export const rsvpEvent = (
   pubkey: string,
   options: { note?: string; createdAt?: number } = {}
 ): UnsignedRsvp => {
-  const author = ADDRESS_PATTERN.exec(address)?.[2];
+  const author = addressParts(address)?.pubkey;
   const tags: [string, ...string[]][] = [
     ['d', address],
     ['a', address],

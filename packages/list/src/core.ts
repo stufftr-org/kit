@@ -6,8 +6,8 @@
  */
 
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
-import { parseAddress } from '@stufftr/core/nostr/address';
-import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
+import { formatAddress, linkAddressOf, parseAddress } from '@stufftr/core/nostr/address';
+import { tagValue } from '@stufftr/core/nostr/tags';
 import { LEGACY_NAMESPACE, NAMESPACE, NAMESPACES } from '@stufftr/manifest/nip78';
 import { slugify } from '@stufftr/core/helpers/textNormalize';
 import type { ManifestList, NostrPostManifest } from '@stufftr/manifest/types';
@@ -27,7 +27,7 @@ const STANDARD_KINDS = [BOOKMARKS_KIND];
 const SET_KINDS = [BOOKMARK_SET_KIND, CALENDAR_KIND];
 
 export const listAddress = (kind: number, pubkey: string, dTag: string): string =>
-  `${kind}:${pubkey}:${dTag}`;
+  formatAddress({ kind, pubkey, d: dTag });
 
 /**
  * The list in a kind 10003, 30003 or 31924 (calendar) event; null for other events or a set
@@ -187,7 +187,7 @@ function deletionTimes(events: ListEvent[]): Map<string, number> {
   for (const event of events) {
     if (event.kind !== DELETION_KIND) continue;
     const addresses = event.tags
-      .filter(([tag, value]) => tag === 'a' && value?.split(':')[1] === event.pubkey)
+      .filter(([tag, value]) => tag === 'a' && parseAddress(value ?? '')?.pubkey === event.pubkey)
       .map(([, value]) => value ?? '');
     for (const address of addresses) {
       deletedAt.set(address, Math.max(deletedAt.get(address) ?? 0, event.created_at));
@@ -289,10 +289,8 @@ export function itemForEvent(event: {
   pubkey: string;
   tags: string[][];
 }) {
-  const dTag = dTagOf(event);
-  if (event.kind >= 30000 && event.kind < 40000 && dTag !== undefined) {
-    return itemFor(listAddress(event.kind, event.pubkey, dTag));
-  }
+  const address = linkAddressOf(event);
+  if (address) return itemFor(address);
   return event.id ? itemFor(event.id) : undefined;
 }
 

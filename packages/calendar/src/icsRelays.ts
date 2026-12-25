@@ -5,6 +5,7 @@
  * No DOM dependencies.
  */
 
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { DEFAULT_RELAYS, fetchEvents } from '@stufftr/signer';
 import { latestByAddress } from './agenda';
 import { calendarEventFilters } from './calendars';
@@ -14,10 +15,8 @@ import { type IcsRef, pageName, roleAddresses } from './icsText';
 /** A filter per address (`kind:pubkey:d-tag`) */
 const addressFilters = (addresses: string[]) =>
   addresses.flatMap((address) => {
-    const [kind = '', pubkey = '', ...rest] = address.split(':');
-    return Number(kind)
-      ? [{ kinds: [Number(kind)], authors: [pubkey], '#d': [rest.join(':')] }]
-      : [];
+    const parts = parseAddress(address);
+    return parts ? [{ kinds: [parts.kind], authors: [parts.pubkey], '#d': [parts.d] }] : [];
   });
 
 /**
@@ -36,7 +35,7 @@ export async function fetchIcsRefs(
     latestByAddress(pages).flatMap((page): [string, IcsRef][] => {
       const tag = (name: string) => page.tags.filter((t) => t[0] === name).map((t) => t[1] ?? '');
       const name = pageName(tag('title')[0] ?? '');
-      const address = `${page.kind}:${page.pubkey}:${tag('d')[0] ?? ''}`;
+      const address = formatAddress({ ...page, d: tag('d')[0] ?? '' });
       return name ? [[address, { name, links: tag('r') }]] : [];
     })
   );

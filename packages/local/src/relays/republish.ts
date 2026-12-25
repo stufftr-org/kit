@@ -8,6 +8,7 @@
  * issues #146, #157), without the signer's own kinds (vaults, counter, link pointers).
  */
 
+import { isAddressableKind, isReplaceableKind } from '@stufftr/core/nostr/address';
 import { relayListsOf } from '@stufftr/core/nostr/relayList';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
@@ -58,10 +59,8 @@ export const writeRelaysOf = (
 
 /** The address an event replaces: kind and author, plus `d` for addressable kinds; else its id */
 export function addressFilter(event: SignedEvent): FetchFilter {
-  const replaceable =
-    event.kind === 0 || event.kind === 3 || (event.kind >= 10000 && event.kind < 20000);
-  const addressable = event.kind >= 30000 && event.kind < 40000;
-  if (!replaceable && !addressable) return { ids: [event.id] };
+  const addressable = isAddressableKind(event.kind);
+  if (!addressable && !isReplaceableKind(event.kind)) return { ids: [event.id] };
   const filter: FetchFilter = { kinds: [event.kind], authors: [event.pubkey] };
   if (!addressable) return filter;
   return { ...filter, '#d': [dTagOf(event) ?? ''] };

@@ -12,7 +12,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import { parseAddress } from '@stufftr/core/nostr/address';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { referenceInput } from './input';
 import type { ExtractAction } from '@stufftr/plugins/actions';
 import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
@@ -124,7 +124,7 @@ const nostrTag = (id: string): [string, string] | undefined => {
     if (decoded.type === 'note') return ['q', decoded.data];
     if (decoded.type === 'nevent') return ['q', decoded.data.id];
     if (decoded.type === 'naddr') {
-      return ['a', `${decoded.data.kind}:${decoded.data.pubkey}:${decoded.data.identifier}`];
+      return ['a', formatAddress({ ...decoded.data, d: decoded.data.identifier })];
     }
   } catch {
     // a malformed identifier

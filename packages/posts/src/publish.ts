@@ -5,6 +5,7 @@
  */
 
 import { isEmptyValue } from '@stufftr/core/helpers/values';
+import { isAddressableKind } from '@stufftr/core/nostr/address';
 import { dedupeTags } from '@stufftr/core/nostr/tags';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
@@ -44,7 +45,7 @@ import { applyReplyTargetToBundle } from './replies';
 // Addressable-event helpers
 // ---------------------------------------------------------------------------
 
-export const isAddressableKind = (kind: number): boolean => kind >= 30000 && kind < 40000;
+export { isAddressableKind };
 
 export const buildGeneratedDTag = (manifestId: string): string => {
   const uuid =

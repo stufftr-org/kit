@@ -3,6 +3,7 @@
  * dependencies.
  */
 
+import { addressParts, formatAddress } from '@stufftr/core/nostr/address';
 import { ARTICLE_KIND } from './articleManifest';
 
 /** An article event as far as these functions read it */
@@ -13,10 +14,9 @@ export interface ArticleLike {
   tags: string[][];
 }
 
-const ADDRESS_PATTERN = new RegExp(`^${ARTICLE_KIND}:[0-9a-f]{64}:`);
-
 /** Whether an address (`kind:pubkey:d`) is an article's */
-export const isArticleAddress = (address: string): boolean => ADDRESS_PATTERN.test(address);
+export const isArticleAddress = (address: string): boolean =>
+  addressParts(address)?.kind === ARTICLE_KIND;
 
 /** Relay filter for articles: by authors and/or topics (`t`), newest first */
 export const articleFilter = ({
@@ -56,7 +56,7 @@ export const articleCard = (event: ArticleLike): ArticleCard => {
   const summary = tagValue(event.tags, 'summary');
   const image = tagValue(event.tags, 'image');
   return {
-    address: `${event.kind}:${event.pubkey}:${d}`,
+    address: formatAddress({ ...event, d }),
     title: tagValue(event.tags, 'title') ?? d,
     ...(summary ? { summary } : {}),
     ...(image ? { image } : {}),

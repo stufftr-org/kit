@@ -7,6 +7,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { dTagOf, tagValue } from '@stufftr/core/nostr/tags';
 import { isObject } from '@stufftr/core/helpers/json';
 import { checked } from '@stufftr/plugins/checks';
@@ -206,16 +207,9 @@ export function entitySnippet(tags: string[][], content: string, maxLength = 120
 
 /** Parses a `30818:<pubkey>:<d-tag>` address into a minimal entity value. */
 function parseWikiAddress(raw: string): WikiEntityData | undefined {
-  const parts = raw.split(':');
-  if (parts.length < 3 || parts[0] !== '30818') {
-    return undefined;
-  }
-  const resolvedPubkey = parts[1];
-  const dTag = parts.slice(2).join(':');
-  if (!resolvedPubkey || !dTag) {
-    return undefined;
-  }
-  return { dTag, resolvedPubkey, externalIds: [] };
+  const parts = parseAddress(raw);
+  if (parts?.kind !== 30818 || !parts.d) return undefined;
+  return { dTag: parts.d, resolvedPubkey: parts.pubkey, externalIds: [] };
 }
 
 /** Why a picked entity is incomplete, as a validation failure */

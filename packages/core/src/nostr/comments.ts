@@ -7,6 +7,10 @@
  * addressable root the `A` tag keeps comments with it across its versions (each has a new id).
  */
 
+import { parseAddress } from './address';
+
+export { isAddressableKind } from './address';
+
 export const NOTE_KIND = 1;
 /** NIP-22 comment */
 export const COMMENT_KIND = 1111;
@@ -28,8 +32,6 @@ export interface CommentTarget {
   parentKind?: number;
 }
 
-export const isAddressableKind = (kind: number): boolean => kind >= 30000 && kind < 40000;
-
 /** The kind of a comment on an event of `rootKind`: 1 for a note, 1111 (NIP-22) for anything else */
 export const commentKindFor = (rootKind: number): number =>
   rootKind === NOTE_KIND ? NOTE_KIND : COMMENT_KIND;
@@ -38,10 +40,8 @@ export const commentKindFor = (rootKind: number): number =>
 export const isCommentKind = (kind: number): boolean => kind === NOTE_KIND || kind === COMMENT_KIND;
 
 /** The kind in an address (`kind:pubkey:d`), if it has one */
-export const kindOfAddress = (address: string): number | undefined => {
-  const kind = Number(address.split(':')[0]);
-  return Number.isInteger(kind) && kind > 0 ? kind : undefined;
-};
+export const kindOfAddress = (address: string): number | undefined =>
+  parseAddress(address)?.kind || undefined;
 
 const uniqueValues = (values: Array<string | undefined>): string[] => [
   ...new Set(values.filter((v): v is string => !!v)),

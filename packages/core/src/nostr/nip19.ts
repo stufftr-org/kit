@@ -6,6 +6,7 @@
  */
 
 import { bytesToHex, hexToBytes, isEventId, isPubkey } from '../helpers/hex';
+import { addressParts } from './addressParts';
 
 const CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
 const GENERATOR = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
@@ -96,14 +97,13 @@ const relayTlv = (relays: string[] = []) => relays.slice(0, 3).flatMap((r) => tl
  * it can be found
  */
 export function encodeNaddr(address: string, relays?: string[]): string | undefined {
-  const match = address.match(/^(\d+):([0-9a-f]{64}):(.*)$/);
-  if (!match) return undefined;
-  const [, kind, pubkey, identifier] = match as unknown as [string, string, string, string];
+  const parts = addressParts(address);
+  if (!parts) return undefined;
   const bytes = [
-    ...tlv(0, utf8(identifier)),
+    ...tlv(0, utf8(parts.d)),
     ...relayTlv(relays),
-    ...tlv(2, hexBytes(pubkey)),
-    ...tlv(3, kindBytes(Number(kind))),
+    ...tlv(2, hexBytes(parts.pubkey)),
+    ...tlv(3, kindBytes(parts.kind)),
   ];
   return encodeBech32('naddr', bytes);
 }

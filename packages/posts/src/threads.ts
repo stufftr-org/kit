@@ -1,14 +1,14 @@
+import { linkAddressOf } from '@stufftr/core/nostr/address';
 import { commentRootOf } from '@stufftr/core/nostr/comments';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
-import { eventAddress } from '@stufftr/local';
 import { STANDARD_KIND1_POST_MANIFEST } from '@stufftr/manifest/standardPost';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import type { SignedEvent } from '@stufftr/signer';
 import type { ReplyTarget } from './replies';
 
 /** An addressable event's address (`kind:pubkey:d`); undefined for other events */
-export const addressOf: (event: SignedEvent) => string | undefined = eventAddress;
+export const addressOf: (event: SignedEvent) => string | undefined = linkAddressOf;
 
 export interface FeedThread {
   root: SignedEvent;

@@ -9,6 +9,7 @@
 
 import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import type { Result } from '@stufftr/core/helpers/result';
+import { isAddressableKind } from '@stufftr/core/nostr/address';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { ActionOutput, ActionPlace, ActionTrigger, ManifestAction } from './actionTypes';
 import type { ManifestIssue } from './loader';
@@ -110,8 +111,6 @@ export function eventFitsAll(
 /** The action publishing is (#557 item 27): its input the fields' values, its output the events */
 export const PUBLISH_ACTION = 'publish';
 
-const isAddressable = (kind: number): boolean => kind >= 30000 && kind < 40000;
-
 /** A NIP-22 comment: what a reply to an addressable post (or a comment) becomes */
 const COMMENT_KIND = 1111;
 
@@ -127,7 +126,7 @@ export function publishOutput(manifest: NostrPostManifest): ActionOutput {
     ...manifest.fields.flatMap((field) => field.mapTo.map((target) => target.kind)),
   ]);
   const events = [...kinds].map((kind) =>
-    isAddressable(kind) ? { kind, requiredTags: ['d'] } : { kind }
+    isAddressableKind(kind) ? { kind, requiredTags: ['d'] } : { kind }
   );
   const reply = kinds.has(1) && !kinds.has(COMMENT_KIND);
   return {

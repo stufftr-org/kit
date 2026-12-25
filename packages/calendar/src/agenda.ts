@@ -6,6 +6,7 @@
  * agenda list and a month grid share it. No DOM dependencies.
  */
 
+import { formatAddress, isAddressableKind } from '@stufftr/core/nostr/address';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import {
   ALL_DAY_EVENT_KIND,
@@ -177,9 +178,8 @@ export const latestByAddress = <T extends CalendarEventLike>(events: T[]): T[] =
   const latest = new Map<string, T>();
   const order: string[] = [];
   events.forEach((event, index) => {
-    const dTag =
-      event.kind >= 30000 && event.kind < 40000 ? tagValue(event.tags, 'd')?.trim() : undefined;
-    const key = dTag === undefined ? `#${index}` : `${event.kind}:${event.pubkey}:${dTag}`;
+    const dTag = isAddressableKind(event.kind) ? tagValue(event.tags, 'd')?.trim() : undefined;
+    const key = dTag === undefined ? `#${index}` : formatAddress({ ...event, d: dTag });
     const existing = latest.get(key);
     if (!existing) order.push(key);
     if (!existing || event.created_at > existing.created_at) latest.set(key, event);

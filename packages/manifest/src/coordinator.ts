@@ -10,6 +10,7 @@
 
 import { extractGeohash, geohashPrefixTags } from '@stufftr/core/helpers/geohash';
 import type { Result } from '@stufftr/core/helpers/result';
+import { isAddressableKind } from '@stufftr/core/nostr/address';
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { dedupeTags } from '@stufftr/core/nostr/tags';
@@ -153,7 +154,7 @@ const addAddressableDTagIfNeeded = (
   tags: NostrTag[],
   dTag?: string
 ) => {
-  if (kind < 30000 || kind >= 40000) return;
+  if (!isAddressableKind(kind)) return;
 
   const hasDTag = tagFields.some((field) => field.target.tagName === 'd');
   if (hasDTag) return;

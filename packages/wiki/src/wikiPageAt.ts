@@ -5,6 +5,7 @@
  * address, so it is fetched once per address and relays while the page is open.
  */
 
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEntityVersions } from './fetch';
 import { DEFAULT_WIKI_RELAYS } from './nip54';
@@ -25,7 +26,7 @@ const drafts = new Map<string, WikiEvent>();
  * author, e.g. `NOBODY_PUBKEY`) gives it, with no versions. Returns the function that ends it
  */
 export function registerWikiDraft(event: WikiEvent): () => void {
-  const address = `${event.kind}:${event.pubkey}:${dTagOf(event) ?? ''}`;
+  const address = formatAddress({ ...event, d: dTagOf(event) ?? '' });
   drafts.set(address, event);
   return () => {
     if (drafts.get(address) === event) drafts.delete(address);
@@ -35,7 +36,7 @@ export function registerWikiDraft(event: WikiEvent): () => void {
 const pages = new Map<string, Promise<WikiPage>>();
 
 /** The d-tag an address (`30818:<pubkey>:<d-tag>`) names: the entity, by any author */
-export const wikiDTagOf = (address: string): string => address.split(':').slice(2).join(':');
+export const wikiDTagOf = (address: string): string => parseAddress(address)?.d ?? '';
 
 /** The page at an address: every version of its d-tag and the resolver's pick (cached) */
 export const wikiPageAt = (address: string, relays?: string[]): Promise<WikiPage> => {

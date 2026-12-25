@@ -10,6 +10,7 @@
  * from a post.
  */
 
+import { formatAddress } from '@stufftr/core/nostr/address';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { resolveManifestRef } from '@stufftr/manifest/registered';
 import type { FormJsonSuggestion } from '@stufftr/plugins/types';
@@ -35,7 +36,7 @@ const idsOfEvent = (event: WikiEvent): string[] =>
   event.tags.flatMap((t) => (t[0] === 'i' && t[1] ? [t[1]] : []));
 
 const addressOf = (event: WikiEvent): string =>
-  `${WIKI_KIND}:${event.pubkey}:${dTagOf(event) ?? ''}`;
+  formatAddress({ kind: WIKI_KIND, pubkey: event.pubkey, d: dTagOf(event) ?? '' });
 
 /** The resolved page among `events` (one entity's versions, possibly of several entities) */
 const pageOf = (events: WikiEvent[]): WikiEvent | undefined => {

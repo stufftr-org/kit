@@ -3,6 +3,7 @@
  * offers, e.g. a photo added to a gig can also show on its venue's page and an artist's page).
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { DEFAULT_RELAYS, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { newestItems } from './hostEvent';
 import { targetFilters } from './references';
@@ -14,7 +15,7 @@ const pageName = (event: SignedEvent | undefined, address: string): string => {
   return (
     title.replace(/\s*\([^)]*\)\s*$/, '').trim() ||
     // Until the page arrives: its d-tag as words ("1981-soul-&-sold-musician" → "1981 soul & sold musician")
-    address.split(':').slice(2).join(':').replace(/-/g, ' ')
+    (parseAddress(address)?.d ?? '').replace(/-/g, ' ')
   );
 };
 
