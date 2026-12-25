@@ -5,6 +5,10 @@ encryption over Nostr relays, built on [marmot-ts](https://github.com/marmot-pro
 
 **Experimental.** marmot-ts is alpha software: a new version may not read older groups.
 
+```bash
+npm install @stufftr/chat-marmot
+```
+
 ```ts
 import '@stufftr/chat-marmot/register'; // the page's chats use it; loads with the first chat
 ```

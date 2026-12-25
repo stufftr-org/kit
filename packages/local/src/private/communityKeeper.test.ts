@@ -121,7 +121,7 @@ describe('communityKeeper', () => {
     expect(found[0]?.tags).toContainEqual(['l', 'kept', 'stufftr.type']);
     const [wrapper] = [...(rows.values().next().value?.values() ?? [])];
     expect(wrapper?.content).not.toContain('bebop');
-    expect(unwrapEvent(wrapper as SignedEvent, []).success).toBe(false);
+    expect((await unwrapEvent(wrapper as SignedEvent, [])).success).toBe(false);
     alena.store.stop();
   });
 

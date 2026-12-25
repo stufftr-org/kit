@@ -3,6 +3,10 @@
 AI fill: a post's form filled from text (and an image) by an AI the user picks, with their own API key, called from their browser.
 The result is only ever a draft: the user checks it in the composer before anything is published (#598, ADR-0020).
 
+```bash
+npm install @stufftr/ai
+```
+
 ## Main entry (no UI)
 
 ```ts

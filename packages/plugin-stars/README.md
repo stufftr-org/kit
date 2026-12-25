@@ -1,0 +1,44 @@
+# @stufftr/plugin-stars
+
+Star rating field for stufftr: a number from 1 to 5, or another range, with half stars if you want.
+
+```bash
+npm install @stufftr/plugin-stars
+```
+
+## Main entry (no UI)
+
+```ts
+import { starsPlugin, starsRange } from '@stufftr/plugin-stars';
+import { checkNow } from '@stufftr/plugins/checks';
+import type { PostField } from '@stufftr/plugins/types';
+
+const rating: PostField = { id: 'rating', type: 'number', uiPlugin: 'stars', mapTo: [] };
+
+starsRange(rating); // { min: 1, max: 5 }
+checkNow(starsPlugin, 4, rating)?.errors; // []
+checkNow(starsPlugin, 9, rating)?.errors; // ['Rating must be between 1 and 5']
+```
+
+| Export | Does |
+| --- | --- |
+| `starsPlugin` | The field: checks a rating, writes it to a tag and reads it back |
+| `starsRange(field?)` | The rating's range: the value schema's `minimum` and `maximum`, default 1 to 5 |
+
+## `/web`
+
+```ts
+import '@stufftr/plugin-stars/web';
+
+const input = document.createElement('str-stars-input');
+input.addEventListener('str-value-changed', (event) => {
+  console.log((event as CustomEvent<{ value: number }>).detail.value);
+});
+document.body.append(input);
+```
+
+- `<str-stars-input>`: `.value`, `.field`; dispatches `str-value-changed`.
+- `<str-stars-view>`: `.value`, `.field`.
+
+The composer and view load it for post types with a `StrStars` field once its stub is registered: `import '@stufftr/plugin-stars/stub'` (small: it loads `/web` when needed). The CDN bundle registers it.
+The props of `StrStars` (`step`, `showNumber`) are in [MANIFEST.md](../../MANIFEST.md#component-props).

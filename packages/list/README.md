@@ -31,7 +31,7 @@ Private (encrypted) items aren't read or written yet.
 ## Installation
 
 ```bash
-pnpm add @stufftr/list
+npm install @stufftr/list
 ```
 
 ## `@stufftr/list`: the logic

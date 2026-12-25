@@ -5,6 +5,10 @@ over Nostr events and plain data. Manifests are in [`@stufftr/manifest`](../mani
 Where applesauce has a helper, packages import applesauce directly (ADR-0015); `core` doesn't wrap
 it.
 
+```bash
+npm install @stufftr/core
+```
+
 Every module is its own subpath (there is no root entry):
 
 ## `@stufftr/core/nostr/*`: Nostr events and standard NIPs

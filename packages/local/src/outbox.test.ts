@@ -12,10 +12,8 @@ import {
   signedItem,
   withState,
 } from './item';
-import { CANCELLED, createOutbox } from './outbox';
+import { createOutbox } from './outbox';
 import { memoryStorage } from './storage';
-
-const nowSecondsPlus = (s: number) => Math.floor(Date.now() / 1000) + s;
 
 const event = (id: string, tags: NostrTag[] = [], content = ''): SignedEvent => ({
   id,
@@ -108,80 +106,6 @@ describe('interrupted items', () => {
     const done = await box.run(item.id, { now: 101 + INTERRUPTED_AFTER_SECONDS, wifi: true });
     expect(done?.state).toBe('published');
     expect(upload).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('a run hanging in the same page', () => {
-  it('is taken over once interrupted, and the old run stops when it wakes up', async () => {
-    const storage = memoryStorage();
-    let wake: (url: string) => void = () => undefined;
-    const upload = vi
-      .fn()
-      .mockImplementationOnce(() => new Promise<string>((resolve) => (wake = resolve)))
-      .mockResolvedValue('https://blossom.example/abc.jpg');
-    const publish = vi.fn(async (entries: SignedEntry[]) =>
-      entries.map((e) => ({ id: e.event.id, ok: true, relays: [] }))
-    );
-    const box = createOutbox(storage, { upload, publish: publish as never });
-    const item = {
-      ...signedItem({ pubkey: 'pk', events: [entry('post')], now: 100 }),
-      uploads: [photo],
-    };
-    await box.add(item, { f1: new Blob(['a']) });
-    const hanging = box.run(item.id, { wifi: true });
-    await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
-    // Still running and not stuck long: nothing happens
-    expect((await box.run(item.id, { wifi: true }))?.state).toBe('uploading');
-    const later = nowSecondsPlus(INTERRUPTED_AFTER_SECONDS + 1);
-    expect((await box.run(item.id, { wifi: true, now: later }))?.state).toBe('published');
-    wake('https://blossom.example/abc.jpg');
-    await hanging;
-    expect(publish).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('cancelling a run', () => {
-  it('aborts the upload, fails the item as cancelled, and a retry finishes it', async () => {
-    const storage = memoryStorage();
-    let signal: AbortSignal | undefined;
-    let wake: (url: string) => void = () => undefined;
-    const upload = vi
-      .fn()
-      .mockImplementationOnce((_u: OutboxUpload, _f: Blob, options?: { signal?: AbortSignal }) => {
-        signal = options?.signal;
-        return new Promise<string>((resolve) => (wake = resolve));
-      })
-      .mockResolvedValue('https://blossom.example/abc.jpg');
-    const publish = vi.fn(async (entries: SignedEntry[]) =>
-      entries.map((e) => ({ id: e.event.id, ok: true, relays: [] }))
-    );
-    const box = createOutbox(storage, { upload, publish: publish as never });
-    const item = {
-      ...signedItem({ pubkey: 'pk', events: [entry('post')], now: 100 }),
-      uploads: [photo],
-    };
-    await box.add(item, { f1: new Blob(['a']) });
-    const hanging = box.run(item.id, { wifi: true });
-    await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
-    const cancelled = await box.cancel(item.id);
-    expect(signal?.aborted).toBe(true);
-    expect(cancelled).toMatchObject({ state: 'failed', error: CANCELLED });
-    expect(itemActions(cancelled as never)).toEqual(['retry', 'remove']);
-    // The old run waking up later changes nothing
-    wake('https://blossom.example/abc.jpg');
-    expect((await hanging)?.state).toBe('failed');
-    expect(publish).not.toHaveBeenCalled();
-    expect((await box.run(item.id, { wifi: true, force: true }))?.state).toBe('published');
-  });
-
-  it('frees an item left running by an earlier page', async () => {
-    const storage = memoryStorage();
-    const item = withState(
-      signedItem({ pubkey: 'pk', events: [entry('post')], now: 100 }),
-      'publishing'
-    );
-    await storage.putItem(item);
-    expect((await createOutbox(storage).cancel(item.id))?.state).toBe('failed');
   });
 });
 

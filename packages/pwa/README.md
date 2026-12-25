@@ -6,6 +6,10 @@ tokens), a service worker that keeps the app for offline and receives shares fro
 device is offline. For an app where stufftr is the whole app (the default service worker), and
 for one where it's a part (use the service worker's parts in your own).
 
+```bash
+npm install @stufftr/pwa
+```
+
 | Entry | What |
 | --- | --- |
 | `@stufftr/pwa` | The manifest, shares and the offline shell as data and pure functions. No DOM. |

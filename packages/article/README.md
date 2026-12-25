@@ -3,6 +3,10 @@
 NIP-23 long-form articles (kind 30023): interviews, reports, essays in Markdown, readable in other long-form clients (Habla, Yakihonne, …) as normal articles.
 Comments (NIP-22), reactions and lists (bookmark sets take `a` tags to 30023) work as on any addressable post.
 
+```bash
+npm install @stufftr/article
+```
+
 ## Main entry (no DOM)
 
 ```ts

@@ -3,6 +3,21 @@
 The Lit components of stufftr: posts (composed, edited and shown by `StrPost`), feeds, threads, the field frames, and the elements that draw a manifest's json-render spec.
 Their logic is in the framework-free packages below it (`@stufftr/posts`, `@stufftr/manifest`, `@stufftr/render`); see [USAGE_GUIDE.md](../../USAGE_GUIDE.md) and [PLUGINS.md](../../PLUGINS.md).
 
+```bash
+npm install @stufftr/web
+```
+
+A post form and a feed, in any page or framework:
+
+```ts
+import '@stufftr/web';
+
+document.body.insertAdjacentHTML(
+  'beforeend',
+  '<str-post mode="compose"></str-post><str-post-feed kinds="[1]" limit="20"></str-post-feed>'
+);
+```
+
 The main entry has all elements of posts. For less, import only what a page shows:
 
 | Entry | Has |

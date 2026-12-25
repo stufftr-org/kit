@@ -7,6 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir src",
     "dev": "node build.mjs --watch",
     "clean": "rm -rf dist"
   },
@@ -52,6 +53,8 @@
     "@stufftr/wiki": "workspace:*"
   },
   "devDependencies": {
+    "@stufftr/test-fixtures": "workspace:*",
+    "@types/node": "^26.6.6",
     "esbuild": "^0.28.2"
   }
 }

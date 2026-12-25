@@ -25,6 +25,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
 ```
 
 The IIFE build exposes a global `Stufftr` object for programmatic access.
+The page needs `<meta charset="utf-8">` before it (or a server that says UTF-8): read in another encoding, the script fails.
 
 **Before the rename** (#648) the bundle was `nostr-post.js` (global `NostrPost`) at `saintego.github.io/nostr-post/`, with elements and classes named `nostr-*` and `np-*`.
 A frozen copy stays there for pages that still load it; new pages use the addresses above, with `str-*` elements, `str-*` classes and `--str-*` tokens.
@@ -60,6 +61,15 @@ The all-in-one `stufftr.js` is about 545 KB gzipped.
 Each part exports its own names (the lists below, by part); `stufftr.js` exports all of them.
 Use either the all-in-one file or the split modules on a page, not both: the components would be defined twice.
 The IIFE build stays all-in-one (classic scripts can't share code).
+
+#### The manifest format as one JSON Schema
+
+`https://stufftr.org/kit/manifest.schema.json` describes everything a [manifest](../../MANIFEST.md) can hold: the envelope, every component and field with its props, slots and events, and the actions' params.
+Each build makes it from the contracts the packages register, so it matches the code of the same build, and the build fails when a component has no contract.
+
+Use it to check a manifest with any JSON Schema (draft 2020-12) validator, or give it to an AI that writes manifests.
+It checks the shape only: `checkManifest` (`split/dashboard-editor.js`) also checks what a schema can't, such as fields that clash or a parent that doesn't load.
+An app's own components aren't in it; `manifestJsonSchema(registeredCatalog())` of `@stufftr/render` makes the same for what an app registers.
 
 #### Sync from the CDN
 
@@ -343,7 +353,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `DEFAULT_ACTIVITY_MESSAGES`, `setActivityMessages(messages)`: its text; `DEFAULT_MEDIA_MESSAGES`, `setMediaMessages(messages)`: the media upload's text (Add media, photo quality, progress, retries)
 - Uploads go to the user's Blossom servers (their kind 10063 list), then a field's `blossomServers`, then nostr.build (NIP-98): the next server is tried when one refuses or fails.
   A Blossom upload is authorized once per file (a kind 24242 event for its hash), so its retries don't ask the signer again.
-  Location and other metadata are removed from JPEG photos first, unless the field keeps them (`keepMetadata: true`).
+  Location and other metadata are removed first (JPEG, PNG, WebP, HEIC and AVIF photos, MP4 and MOV videos; `withoutMetadata`), unless the field keeps them (`keepMetadata: true`).
   `uploadMedia(file, { config })` does the same from your own code and returns what's known about the file (url, type, sha256, size, dim); `fetchBlossomServers(pubkey)` reads a user's servers.
 - Uploads cope with a bad connection: one with no progress for 30 s is aborted, and failed uploads (no connection, stalled, server error) are tried twice more, after 3 s and 10 s or once the browser is back online; with nostr.build each try signs a new NIP-98 token, so a remote signer may ask again.
   Running uploads can be cancelled (✕), and publishing then goes on without them
@@ -460,7 +470,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 
 **Manifest helpers (preload & cache)**
 
-- `fetchManifestByATag(aTag, relays?, fallbackToD?)` — Resolve a NIP-78 `a:` tag and return a `StoredManifest` (cached).
+- `fetchManifestByATag(aTag, relays?, fallbackToD?)` — Resolve a NIP-78 `a:` tag and return a `StoredManifest` (cached); another author's at the same d tag only for a bare id or with `fallbackToD: true`.
 - `fetchManifestsByATags(aTags[], relays?, fallbackToD?)` — Batch fetch many aTags.
 - `fetchManifestForEvent(event, { relays?, registered? })` — The manifest a post or wiki page was made with: its `a` address, else by its manifest label (`registered(id)`, then any author's, only when it fits the event); `{ manifest, source, pubkey? }` or undefined.
 - `getCachedManifest(aTag)` — Synchronously read the in-memory manifest cache.
@@ -525,7 +535,7 @@ Avoid loading both the ESM and IIFE bundles simultaneously.
     <str-post mode="compose"></str-post>
 
     <h2>Recent Posts</h2>
-    <str-post-feed></str-post-feed>
+    <str-post-feed kinds="[1]"></str-post-feed>
   </body>
 </html>
 ```

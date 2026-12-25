@@ -3,6 +3,10 @@
 Any stufftr component as a snippet to paste into a website, or as a one-page site with a link
 preview (put online with [@stufftr/nsite](../nsite/README.md)).
 
+```bash
+npm install @stufftr/embed
+```
+
 ```ts
 import { buildEmbed, buildPage } from '@stufftr/embed';
 

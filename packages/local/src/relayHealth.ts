@@ -10,6 +10,7 @@
 import { type FetchFilter, getPublishRelays, type SignedEvent } from '@stufftr/signer';
 import type { CachedRecord } from './cacheBackend';
 import type { CacheStore } from './cacheStore';
+import { withoutDeleted } from './deletions';
 import { isEphemeral } from './memoryStore';
 import { isProtected } from './private/protected';
 import { queryOne } from './relays/quorum';
@@ -46,14 +47,18 @@ export const healthCheckDue = (
 
 const nowSeconds = (): number => Math.floor(Date.now() / 1000);
 
-/** Events worth checking: settled, newest version per address, no deletions, ephemeral or protected */
+/**
+ * Events worth checking: settled, newest version per address, no deletion requests, ephemeral or
+ * protected, and none their author asked to delete in `events` (a relay that honoured the request
+ * didn't drop them)
+ */
 export function checkable(
   events: readonly SignedEvent[],
   options: { now?: number; minAgeSeconds?: number } = {}
 ): SignedEvent[] {
   const settled = (options.now ?? nowSeconds()) - (options.minAgeSeconds ?? 600);
   return newestPerAddress(
-    events.filter(
+    withoutDeleted(events, events).filter(
       (e) => e.created_at <= settled && e.kind !== 5 && !isEphemeral(e.kind) && !isProtected(e)
     )
   ).sort((a, b) => b.created_at - a.created_at);

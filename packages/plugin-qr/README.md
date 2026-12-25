@@ -3,6 +3,10 @@
 QR codes for stufftr: a `lightning:` invoice, a `bitcoin:` address, a `nostr:` link or an `https:` link as a QR code, made locally (no requests, no image service).
 Used by `@stufftr/plugin-payment` (invoices, Bitcoin addresses) and `@stufftr/plugin-links` (links' QR codes), and as the `qr` field plugin.
 
+```bash
+npm install @stufftr/plugin-qr
+```
+
 ## Main entry (no UI)
 
 ```ts

@@ -54,8 +54,14 @@ const saved = (mutate: (done: Done) => void): Promise<void> =>
     }
   });
 
-/** Outbox items in Evolu; `onChange` hears changes from any device */
-export function evoluItemStore(evolu: SyncEvolu): OutboxItemStore & {
+/**
+ * Outbox items in Evolu; `onChange` hears changes from any device. With `owner` (the database's
+ * account), another account's item is refused: it stays on the device (`splitItemStore`, #789)
+ */
+export function evoluItemStore(
+  evolu: SyncEvolu,
+  owner?: string
+): OutboxItemStore & {
   onChange: (listener: () => void) => () => void;
 } {
   return {
@@ -67,8 +73,11 @@ export function evoluItemStore(evolu: SyncEvolu): OutboxItemStore & {
         .filter((item): item is OutboxItem => item !== undefined)
         .sort((a, b) => a.createdAt - b.createdAt);
     },
-    putItem: (item) =>
-      saved((done) =>
+    putItem: (item) => {
+      if (owner !== undefined && item.pubkey !== owner) {
+        return Promise.reject(new Error("Another account's item isn't synced here"));
+      }
+      return saved((done) =>
         evolu.upsert(
           'strOutboxItem',
           {
@@ -81,7 +90,8 @@ export function evoluItemStore(evolu: SyncEvolu): OutboxItemStore & {
           },
           done
         )
-      ),
+      );
+    },
     removeItem: (id) =>
       saved((done) =>
         evolu.update('strOutboxItem', { id: itemRowId(id) as never, isDeleted: 1 }, done)

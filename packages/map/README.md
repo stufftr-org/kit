@@ -3,6 +3,10 @@
 Places on a map, whatever they come from: reviews and venues on Nostr, OpenStreetMap by its tags, your own lists.
 Search, details, shareable links and the user's own servers are included; the look is in Lit, in React, or your own.
 
+```bash
+npm install @stufftr/map
+```
+
 | Entry | What it has |
 | --- | --- |
 | [`@stufftr/map`](#stufftrmap-the-logic) | sources, search, the map's state, links; no UI, no DOM (also for a server) |

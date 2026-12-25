@@ -87,7 +87,7 @@ export function historyLog(
   const entriesIn = async ({ keys: own, rows }: Opened): Promise<HistoryEntry[]> => {
     const wrappers = await rows.all();
     for (const wrapper of wrappers.filter(({ id }) => !read.has(id))) {
-      const inner = unwrapEvent(wrapper, [own]);
+      const inner = await unwrapEvent(wrapper, [own]);
       read.set(wrapper.id, inner.success ? parse(inner.data) : []);
       // Checking many signatures at once would hold up the page
       if (read.size % 50 === 0) await new Promise((resolve) => setTimeout(resolve));

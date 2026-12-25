@@ -3,6 +3,10 @@
 Private chats, groups and public channels on Nostr, for any app.
 The main entry has no UI and no browser code; `/web` has the elements, `/react` their components.
 
+```bash
+npm install @stufftr/chat
+```
+
 | Transport | Protocol | Protection |
 | --- | --- | --- |
 | `marmot` | Marmot (MLS groups), **experimental**; from [`@stufftr/chat-marmot`](../chat-marmot/README.md) | High: end-to-end encrypted, and old messages stay safe if a key leaks |
@@ -221,6 +225,7 @@ Without a browser, `chatHistory(chat, { open, settings })` does the same for one
   Turn on · Not now; Not now hides it for a week).
 
 **Several accounts.** `createAccounts` (`@stufftr/signer`) lists them and gives each a signer; `bunkerBackend` (`@stufftr/signer/bunker`) adds NIP-46 bunkers, which also answer for accounts that aren't active.
+A backend's `forget(account)` runs when an account is removed or added again with another connection: the bunker's connection closes (a reconnect is used at once), and signers handed out for it before stop signing. The bunker's approval page reaches `onAuth` only as an `https:` URL (`isApprovalUrl`).
 The page's own signer has one account at a time.
 `<str-account-switcher>` (`@stufftr/ui/web/account-switcher`) shows them.
 [examples/chat-pwa](../../examples/chat-pwa) puts it together.

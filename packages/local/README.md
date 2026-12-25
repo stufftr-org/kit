@@ -6,6 +6,10 @@ Events that live on the device beside the relays ([#460](https://github.com/stuf
 - **Timed posts:** signed now, sent at a set time.
 - **Upload later:** photos uploaded on wifi or on request, and the post published after.
 
+```bash
+npm install @stufftr/local
+```
+
 It depends only on `@stufftr/signer` (and nostr-tools, loaded only to check signatures of events it caches).
 The main entry has no browser dependencies: it works against a storage interface; `/web` keeps it in the browser and shows the queue.
 
@@ -110,9 +114,9 @@ It never picks or pays for a relay.
   `answered: false` means the relay refused or failed: nothing is known, so nothing counts as missing.
   A newer version on the relay isn't missing.
 - `healthCheckDue(lastCheckedAt, now, every?)`: once a day by default (`HEALTH_INTERVAL_SECONDS`).
-- `checkable(events)`: settled events (10 minutes), newest version per address, no deletions, ephemeral or NIP-70 protected events.
+- `checkable(events)`: settled events (10 minutes), newest version per address, no deletion requests, ephemeral or NIP-70 protected events, and none the user's own deletion requests among `events` name (relays honouring them dropped them).
   `checkRelayHealth(events, relays, { answerOf?, batch? })`: reads each relay by ids (100 per read, one read at a time per relay), then by address for those not found.
-- `planReupload(report, { relays? })`: the events to send again, back to the relays that dropped them or to `relays` the user chose.
+- `planReupload(report, { relays? })`: the events to send again, back to the relays that dropped them or to `relays` the user chose; not those the user's deletion request on any of the relays names.
   Every relay is read first (the republish rule): anything with a newer version anywhere is left out, and profiles, follow lists and relay lists aren't ticked unless the user ticks them (`ticked`).
   `reupload(plan)` sends the ticked ones, spaced out (`publishSpaced`).
 
@@ -253,8 +257,8 @@ They load only when the user turns sync on.
   `unlock` and `resolveVaultChange` show `connecting` (with its steps, and `slow`) while the signer or passkey answers, and `error` when they fail or throw.
   `items` is the outbox's item store (set as the browser outbox's, unless `outbox: false`); `settings` the app's settings, synced and local.
   `settings` is also the `private` [keeper](#keepers) (registered when sync starts, unless `keepSettings: false`), so components keep values there.
-  What was kept here while sync was off moves over when it's ready; turning it off keeps the synced items on the device, local only.
-- `evoluItemStore(evolu)`, `evoluSettingsStore(evolu)`: the stores over any Evolu database whose schema includes `localSyncSchema`.
+  What was kept here while sync was off moves over when it's ready: the signed-in account's items only (the database is that account's; another account's on a shared device stay here), and the synced settings that waited here, which then leave the device, so the next account to sign in doesn't get them too; turning it off keeps the synced items on the device, local only.
+- `evoluItemStore(evolu, owner?)`, `evoluSettingsStore(evolu)`: the stores over any Evolu database whose schema includes `localSyncSchema`; with `owner` (the database's account) the item store refuses another account's items.
   Settings follow the shard signer's model: a row per setting, its name and JSON value.
 
 ### `/build`: SQLite's wasm with a fallback
@@ -295,7 +299,8 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
   `size()` and `remove()` are for storage managers.
   Rows may have `synced()`: whether a relay has everything.
   `readonly` is a setting of this device: whoever has the keys could write.
-- `wrapEvent(event, keys)`, `unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](../../NOSTR_CONVENTIONS.md#private-spaces)).
+- `wrapEvent(event, keys)`, `await unwrapEvent(wrapper, keys)`: the format of the rows ([conventions](../../NOSTR_CONVENTIONS.md#private-spaces)); `unwrapEvent` refuses a wrapper whose `d` isn't the event's own, so a row holds only its own event.
+- Limits: every member holds the space's keys, so a member (or an app they run) can store junk the others ignore, and can empty another member's row or put back an older version of it they saw: what others wrote can be removed or rolled back, not replaced by another event ([#778](https://github.com/stufftr-org/kit/issues/778)).
 - `communityKeeper({ store, sign, group?, now? })`: a [keeper](#keepers) in a group space, for a page's `community` values ([#713](https://github.com/stufftr-org/kit/issues/713), [ADR-0025](../../adr/0025-keeping-values.md)).
   Each key (`<page>#<pointer>`) is one row of the space: a kind 30078 event (`KEPT_VALUE_KIND`) with the `-` tag, `["d", "stufftr:kept:<key>"]` (`keptValueTag`) and the type label `["l", "kept", "stufftr.type"]` (`keptValueLabels`), the value as JSON, wrapped like everything in the space.
   Reading takes the newest; a write is dated after it, also within one second, so the newest write wins, whoever wrote it, as Evolu merges rows.
@@ -329,11 +334,11 @@ An `OutboxItem` holds signed events (`events`, the post first, then the events i
 Its `state`:
 
 `draft` → `waiting` → `uploading` → `publishing` → `published` (it leaves the outbox), or `failed` with the reason in `error` (`attempts` counts them).
-An item still `uploading` or `publishing` after `INTERRUPTED_AFTER_SECONDS` (10 minutes) was interrupted (the page closed or was suspended while it ran, or the signer never answered): `isInterrupted(item)`; it runs again from where it stopped, files already uploaded stay uploaded.
-Also in the same page: a run hanging that long is taken over by the next one, and stops without saving or sending if it ever goes on.
+An item still `uploading` or `publishing` after `INTERRUPTED_AFTER_SECONDS` (10 minutes) without progress (each uploaded file counts) was interrupted (the page closed or was suspended while it ran, or the signer never answered): `isInterrupted(item)`; it runs again from where it stopped, files already uploaded stay uploaded.
+Also in the same page: a run hanging that long is taken over by the next one (its upload aborts), and stops without saving or sending if it ever goes on.
 
 - `signedItem({ pubkey, events, uploads?, title?, sendAt?, wifiOnly? })`, `draftItem({ pubkey, draft, title? })`
-- `nextStep(item, { now?, wifi?, force? })`: `'upload'`, `'publish'`, `'wait'` (a timed post's time hasn't come, or its files wait for wifi) or `'none'` (a draft, running, failed).
+- `nextStep(item, { now?, wifi?, force?, device? })`: `'upload'`, `'publish'`, `'wait'` (a timed post's time hasn't come, or its files wait for wifi) or `'none'` (a draft, running, failed, or its files on another device than `device`: `filesElsewhere(item, device)`).
   `force` is the user asking: upload now, retry, send now.
 - `withState(item, state, { error? })`, `isLate(item)` (a timed post past its time), `waitingFor(item)` (seconds), `titleOf(event)`
 
@@ -356,15 +361,19 @@ await outbox.runAll(pubkey);
 
 ## The outbox
 
-`createOutbox(storage, jobs?)` returns:
+`createOutbox(storage, jobs?, { lock? })` returns:
 
-- `list(pubkey?)`, `add(item, files?)` (files by `fileKey`), `update(item)`, `remove(id)` (with its files)
+- `list(pubkey?)`, `add(item, files?)` (files by `fileKey`), `update(item)`, `remove(id)` (with its files; a run of it stops, as `cancel`)
 - `run(id, conditions?)`: uploads the item's files (`jobs.upload(upload, file, { signal })`, with the authorization signed at capture), then sends its events (`jobs.publish`, default the signer's `publishSignedEvents`; in test mode only logged).
   A published item is removed.
   A failed one keeps the reason and only the events not sent yet, for a retry (`force: true`).
 - `cancel(id)`: stops an item uploading or publishing (a hanging upload or signer): the upload's `signal` aborts, and the item fails with `CANCELLED` as its error, to retry (files uploaded so far stay) or remove
 - `runAll(pubkey, conditions?)`: every item with a step to take now
 - `subscribe(listener)`: `{ type: 'added' | 'updated' | 'removed', item }` on every change
+
+`lock` (an `OutboxLock`) keeps outboxes over the same storage, e.g. a browser's tabs, from running one item at once: `lock(id, { takeOver, onLost }, run)` runs `run` holding the item's lock, or nothing when another holds it.
+`takeOver` (the item is interrupted) takes the lock from its holder, whose `onLost` stops its run.
+The browser outbox uses `webLock()` of `/browser`.
 
 ## Storage
 
@@ -388,7 +397,8 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
   `requestPersistentStorage()` asks the browser to keep the site's data.
 - `browserOutbox()`: the page's one outbox, in IndexedDB, with the jobs packages register (`registerOutboxJobs({ upload })`, e.g. plugin-media's upload; a later job of the same name wins, and it returns the function that removes them).
   `setBrowserOutboxItems(store)`, before it's first used, keeps its items in another store (e.g. synced); files stay in IndexedDB.
-- `startOutboxRunner(outbox?, { pubkey?, intervalMs? })`: runs due items now, every 30 s (timed posts), when the browser comes online and when the connection changes; returns `stop()`.
+  Its tabs run an item one at a time (`webLock()`: a Web Lock per item, undefined where the browser has none).
+- `startOutboxRunner(outbox?, { pubkey?, intervalMs? })`: runs due items now (not uploading those whose files are on another device), every 30 s (timed posts), when the browser comes online and when the connection changes; returns `stop()`.
   `ensureOutboxRunner()` starts it once for the browser outbox: the queue element and the composer call it; call it at app start so timed posts and waiting uploads go before either is shown.
 - `mayDownload()`: whether work that costs a download may run now (not on mobile data or with data saving on; yes where the browser can't tell).
   `connectionConditions()`: `{ wifi }` from the Network Information API: true on wifi or ethernet, false on mobile data or with data saving on, unknown elsewhere (Safari, Firefox, desktop Chrome).
@@ -486,8 +496,9 @@ The reader's choice is one setting on the device, wherever it is offered (a post
 
 ## Drafts
 
-The composer's `drafts` attribute adds "Save draft": `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, draftId? })` (`@stufftr/posts`; `@stufftr/web`'s `saveDraft` with the browser outbox) stores a `draft` item with the form data, unsigned, and the manifest (or a published manifest's address), with its photos to upload later (their files kept with it).
-`<str-post-outbox>` fires `outbox-edit` for a draft; `openDraft(item)` (`@stufftr/web`; `draftForComposer(outbox, item)` in posts) gives what a composer needs (`manifest` or `manifestRef`, `prefill`, `dTag`, `draftId`) and defers its photos again, so publishing it queues them:
+The composer's `drafts` attribute adds "Save draft": `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, space?, draftId? })` (`@stufftr/posts`; `@stufftr/web`'s `saveDraft` with the browser outbox) stores a `draft` item with the form data, unsigned, and the manifest (or a published manifest's address), with its photos to upload later (their files kept with it).
+`<str-post-outbox>` fires `outbox-edit` for a draft; `openDraft(item)` (`@stufftr/web`; `draftForComposer(outbox, item)` in posts) gives what a composer needs (`manifest` or `manifestRef`, `prefill`, `dTag`, `space`, `draftId`) and defers its photos again, so publishing it queues them.
+A draft keeps the private space it goes to (`draft.space`): reopened, it goes there again, and where that space isn't open (another device) publishing refuses it instead of sending it to everyone:
 
 ```js
 outboxElement.addEventListener('outbox-edit', async (e) => {

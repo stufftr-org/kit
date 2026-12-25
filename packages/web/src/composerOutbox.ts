@@ -69,14 +69,25 @@ export async function saveComposerDraft(
 ): Promise<OutboxItem | undefined> {
   const pubkey = await signedInPubkey(composer.pubkey, composer.autoPublish ?? false);
   if (!pubkey) return undefined;
-  const { manifest, formData, dTag, draftId } = composer;
-  return saveDraft({ pubkey, manifest, formData, dTag, draftId });
+  const { manifest, formData, dTag, space, draftId } = composer;
+  return saveDraft({
+    pubkey,
+    manifest,
+    formData,
+    dTag,
+    draftId,
+    ...(space !== undefined ? { space } : {}),
+  });
 }
 
 /** Opens a draft in the composer whose menu it was chosen in */
 const editHere = async (composer: MenuComposer, item: OutboxItem): Promise<void> => {
   const { missingFiles: _, ...draft } = await openDraft(item);
-  Object.assign(composer, { manifest: undefined, manifestRef: undefined, dTag: undefined }, draft);
+  Object.assign(
+    composer,
+    { manifest: undefined, manifestRef: undefined, dTag: undefined, space: undefined },
+    draft
+  );
 };
 
 /** The composer's "⋯" menu, as posts have: its queue and the rest on this device, Embed / Share */

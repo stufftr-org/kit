@@ -176,6 +176,8 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   let current: SyncState = { state: 'off' };
   let client: Evolustr | null = null;
   let synced: ReturnType<typeof evoluItemStore> | undefined;
+  /** The account of the synced database, once ready */
+  let owner: string | undefined;
 
   const set = (next: SyncState): SyncState => {
     current = next;
@@ -228,9 +230,12 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     const evolu = syncEvolu();
     if (!evolu) return put({ state: 'error', message: 'The database did not open' });
     const stores = await import('./open');
-    synced = stores.evoluItemStore(evolu);
+    // The database is one account's: only its items move over, another account's on this
+    // device stay here (#789)
+    owner = client?.status()?.pubkey;
+    synced = stores.evoluItemStore(evolu, owner);
     // Items kept here while sync was off move over, if the app syncs them
-    for (const item of await indexedDbStorage().items()) {
+    for (const item of owner ? await indexedDbStorage().items(owner) : []) {
       if (syncsItem(item)) await items.putItem(item);
     }
     synced.onChange(notifyOutboxChanged);
@@ -316,6 +321,7 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
   const pause = async () => {
     generation++;
     synced = undefined;
+    owner = undefined;
     settingsBridge.detach();
     await client?.logout().catch(() => {});
     notifyOutboxChanged();
@@ -373,15 +379,18 @@ export function startEvolustrSync(options: EvolustrSyncOptions = {}): EvolustrSy
     await resync();
   };
 
+  /** The account's items where the parts say now (once sync is ready; only its own, #789) */
+  const moveItems = async () => {
+    if (!synced || !owner) return;
+    const mine = [...(await indexedDbStorage().items(owner)), ...(await synced.items(owner))];
+    for (const item of mine) await items.putItem(item);
+    notifyOutboxChanged();
+  };
+
   /** After the parts changed: what syncs now moves over, what doesn't comes back */
   const resync = async () => {
     // Items move once sync is ready; settings also before (the bridge keeps them meanwhile)
-    if (synced) {
-      for (const item of [...(await indexedDbStorage().items()), ...(await synced.items())]) {
-        await items.putItem(item);
-      }
-      notifyOutboxChanged();
-    }
+    await moveItems();
     const bridge = settingsBridge.store;
     for (const [name, value] of Object.entries(await localSettings.all())) {
       if (syncsSetting(name)) {
