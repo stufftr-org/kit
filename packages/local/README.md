@@ -110,9 +110,9 @@ It never picks or pays for a relay.
   `answered: false` means the relay refused or failed: nothing is known, so nothing counts as missing.
   A newer version on the relay isn't missing.
 - `healthCheckDue(lastCheckedAt, now, every?)`: once a day by default (`HEALTH_INTERVAL_SECONDS`).
-- `checkable(events)`: settled events (10 minutes), newest version per address, no deletions, ephemeral or NIP-70 protected events.
+- `checkable(events)`: settled events (10 minutes), newest version per address, no deletion requests, ephemeral or NIP-70 protected events, and none the user's own deletion requests among `events` name (relays honouring them dropped them).
   `checkRelayHealth(events, relays, { answerOf?, batch? })`: reads each relay by ids (100 per read, one read at a time per relay), then by address for those not found.
-- `planReupload(report, { relays? })`: the events to send again, back to the relays that dropped them or to `relays` the user chose.
+- `planReupload(report, { relays? })`: the events to send again, back to the relays that dropped them or to `relays` the user chose; not those the user's deletion request on any of the relays names.
   Every relay is read first (the republish rule): anything with a newer version anywhere is left out, and profiles, follow lists and relay lists aren't ticked unless the user ticks them (`ticked`).
   `reupload(plan)` sends the ticked ones, spaced out (`publishSpaced`).
 
