@@ -6,6 +6,10 @@
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from '../replyTargetMessages';
 import { DEFAULT_LINK_RELAYS_MESSAGES, type LinkRelaysMessages } from './linkRelaysMessages';
+import {
+  DEFAULT_UNENCRYPTED_FILES_MESSAGES,
+  type UnencryptedFilesMessages,
+} from './unencryptedFilesMessages';
 
 export interface PostMessages extends LinkRelaysMessages {
   publish: string;
@@ -63,8 +67,8 @@ export interface PostMessages extends LinkRelaysMessages {
   notLaterInSpace: string;
   /** While the files that waited for publishing upload */
   uploading: string;
-  /** Publishing to a private space with `count` files anyone can open (#790) */
-  unencryptedFiles: (count: number) => string;
+  /** The warning about a private post's files anyone can open, and asking to delete one (#790) */
+  unencryptedFiles: UnencryptedFilesMessages;
   /** The reply context (the `reply` part) */
   replyTarget: ReplyTargetMessages;
 }
@@ -117,9 +121,6 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   notLaterInSpace:
     "Posts in a private space can't be published at a set time yet. Remove the time to publish now.",
   uploading: 'Uploading files…',
-  unencryptedFiles: (count) =>
-    count === 1
-      ? "A photo or file in this post isn't encrypted: it's on a public server, where anyone with its address can open it."
-      : `${count} photos or files in this post aren't encrypted: they're on public servers, where anyone with their address can open them.`,
   replyTarget: DEFAULT_REPLY_TARGET_MESSAGES,
+  unencryptedFiles: DEFAULT_UNENCRYPTED_FILES_MESSAGES,
 };

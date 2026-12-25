@@ -10,8 +10,9 @@
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import { getPublicKey } from '@stufftr/signer';
 import type { DeferredUpload } from '../deferred';
-import type { OutboxUpload } from '../item';
+import type { OutboxUpload, RunConditions } from '../item';
 import { createOutbox, type Outbox, type OutboxJobs, type OutboxLock } from '../outbox';
+import { onSpacesChange, openSpaceIds, spaceSender } from '../private/spaces';
 import { combineStorage, type OutboxItemStore } from '../storage';
 import { connectionConditions, networkInformation } from './connection';
 import { deviceId } from './device';
@@ -31,8 +32,20 @@ export function registerOutboxJobs(more: OutboxJobs): () => void {
   };
 }
 
-const registeredJobs = (): OutboxJobs =>
-  Object.fromEntries(jobs.list().map(({ id, job }) => [id, job])) as OutboxJobs;
+const registeredJobs = (): OutboxJobs => ({
+  space: spaceSender,
+  ...(Object.fromEntries(jobs.list().map(({ id, job }) => [id, job])) as OutboxJobs),
+});
+
+/**
+ * What this page knows for running items: the connection, this device, and the private spaces open
+ * here
+ */
+export const outboxConditions = (): RunConditions => ({
+  ...connectionConditions(),
+  device: deviceId(),
+  spaces: openSpaceIds(),
+});
 
 // Module state: files uploaded for a post that isn't published yet, so trying again sends none twice.
 // By the waiting file: the same photo in another post is encrypted with another key
@@ -127,8 +140,8 @@ export interface OutboxRunnerOptions {
 }
 
 /**
- * Runs the outbox's due items now, every `intervalMs`, when the browser comes online and when
- * the connection changes; returns the function that stops it
+ * Runs the outbox's due items now, every `intervalMs`, when the browser comes online, when the
+ * connection changes and when a private space opens; returns the function that stops it
  */
 export function startOutboxRunner(
   box: Outbox = browserOutbox(),
@@ -140,7 +153,7 @@ export function startOutboxRunner(
     running = true;
     try {
       const owner = pubkey ?? (await getPublicKey().catch(() => undefined));
-      if (owner) await box.runAll(owner, { ...connectionConditions(), device: deviceId() });
+      if (owner) await box.runAll(owner, outboxConditions());
     } finally {
       running = false;
     }
@@ -150,8 +163,11 @@ export function startOutboxRunner(
   const timer = setInterval(run, intervalMs);
   globalThis.addEventListener?.('online', run);
   networkInformation()?.addEventListener('change', run);
+  // Posts for a private space wait until it is open
+  const stopSpaces = onSpacesChange(run);
   return () => {
     clearInterval(timer);
+    stopSpaces();
     globalThis.removeEventListener?.('online', run);
     networkInformation()?.removeEventListener('change', run);
   };

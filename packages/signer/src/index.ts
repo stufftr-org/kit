@@ -342,6 +342,7 @@ export {
 export { clearListCache as clearRelayListCache } from './newestList';
 export { pageSigner, pageSignerEncrypts } from './pageSigner';
 export { fetchBlossomServers, newestBlossomServers } from './blossomServers';
+export { canAskToDelete, type DeleteFileResult, deleteFile } from './blossomDelete';
 export {
   type BlobFile,
   type SignTemplate,
