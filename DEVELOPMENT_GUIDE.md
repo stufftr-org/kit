@@ -381,7 +381,7 @@ pnpm typecheck
 - **CI** (`.github/workflows/ci.yml`): every pull request and every push to `main` runs `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm build`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e`.
   Run the same before pushing.
 - **GitHub Pages** (`.github/workflows/cdn.yml`): every push to `main` deploys `pnpm build:pages` (`scripts/build-pages-preview.mjs`: the CDN bundle, every example and the manifest creator) to stufftr-org.github.io/kit/, with `PAGES_BASE_PATH=/kit` for the Next.js apps.
-  PR previews (`pr-preview.yml`) deploy the same build at an nsite's root, so a new example added to the script shows up in both.
+  PR previews (`pr-preview.yml`) deploy the same build at an nsite's root, built into fewer, larger files (`PREVIEW_BUNDLED`), so a new example added to the script shows up in both.
 - **nsite** (`.github/workflows/nsite.yml`): every push to `main` also publishes that build as an named nsite (`kit`, under the `NSITE_SEC` key) and gigs as its own (`gigs`).
   It and the previews deploy through the reusable `nsite-deploy.yml`, which other repositories can call (packages/cdn/README.md, "Deploying an nsite from another repository").
 - **Dependabot** (`.github/dependabot.yml`): weekly PRs for npm updates of the root and every workspace (minor and patch updates grouped into one PR, a PR per major update), monthly for the workflows' actions; labelled `dependencies`.

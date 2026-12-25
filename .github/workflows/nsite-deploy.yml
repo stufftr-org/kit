@@ -20,6 +20,11 @@ name: nsite deploy (reusable)
 # - A file that reached no Blossom server (e.g. servers that refuse a file type) is listed as a
 #   warning, or fails the job with `fail-on-missing`: the gateway can't serve it (502).
 # - An unreachable server slows the deploy a lot: nsyte retries every file.
+# - The site's event lists every file, and relays refuse a large one (#845): relay.nsite.lol takes
+#   100,000 bytes, about 800 files. When no relay takes it, it's published again, three times; the
+#   files are there by then. After that the job fails, or only warns with `refused-ok`.
+# - Many Blossom servers take only media, or only keys they know (cdn.hzrd149.com: "Pubkey not
+#   authorized by any storage rule"): try one before you add it to `servers`.
 # - From another repository, pin this workflow to a commit (`@<sha>`), not `@main`: it runs with
 #   your secret. nsyte's download is checked against its SHA-256 before it runs (#510).
 
@@ -52,7 +57,7 @@ on:
         type: string
         default: ''
       servers:
-        description: Comma separated Blossom servers; default https://cdn.hzrd149.com,https://blossom.primal.net
+        description: Comma separated Blossom servers; default https://blossom.primal.net
         type: string
         default: ''
       gateway:
@@ -71,6 +76,10 @@ on:
         description: Fail when a file reached no Blossom server (else a warning)
         type: boolean
         default: false
+      refused-ok:
+        description: Only warn when no relay takes the site's event (see the `published` output)
+        type: boolean
+        default: false
     secrets:
       sec:
         description: The site key's signing secret (nsec or nbunksec)
@@ -79,6 +88,12 @@ on:
       url:
         description: The site's URL
         value: ${{ jobs.nsite.outputs.url }}
+      published:
+        description: "'false' when no relay took the site's event (`refused-ok`)"
+        value: ${{ jobs.nsite.outputs.published }}
+      files:
+        description: How many files the site has
+        value: ${{ jobs.nsite.outputs.files }}
 
 permissions:
   contents: read
@@ -88,11 +103,13 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       url: ${{ steps.url.outputs.url }}
+      published: ${{ steps.deploy.outputs.published }}
+      files: ${{ steps.deploy.outputs.files }}
     env:
       NSITE_SEC: ${{ secrets.sec }}
       SITE_NAME: ${{ inputs.name }}
       RELAYS: ${{ inputs.relays || 'wss://relay.nsite.lol,wss://relay.primal.net' }}
-      SERVERS: ${{ inputs.servers || 'https://cdn.hzrd149.com,https://blossom.primal.net' }}
+      SERVERS: ${{ inputs.servers || 'https://blossom.primal.net' }}
     steps:
       # nsyte runs with the key's secret: its download is checked before it runs (#510).
       - env:
@@ -119,15 +136,46 @@ jobs:
 
       # Relative paths: nsyte resolves the folder against the working directory even when it's
       # absolute. Its output (errors go to stderr) is kept to list files that reached no server.
-      - if: inputs.mode == 'deploy'
+      - id: deploy
+        if: inputs.mode == 'deploy'
         working-directory: ${{ runner.temp }}
         env:
           FAIL_ON_MISSING: ${{ inputs.fail-on-missing }}
+          REFUSED_OK: ${{ inputs.refused-ok }}
         run: |
           set -o pipefail
-          nsyte deploy site ${SITE_NAME:+--name "$SITE_NAME"} --sec "$NSITE_SEC" \
-            --relays "$RELAYS" --servers "$SERVERS" \
-            --no-config --non-interactive --skip-secrets-scan 2>&1 | tee deploy.log
+          files=$(find site -type f | wc -l)
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          published=true
+          for pause in 30 60 120 0; do
+            if nsyte deploy site ${SITE_NAME:+--name "$SITE_NAME"} --sec "$NSITE_SEC" \
+              --relays "$RELAYS" --servers "$SERVERS" \
+              --no-config --non-interactive --skip-secrets-scan 2>&1 | tee deploy.log; then
+              break
+            fi
+            # nsyte fails when nothing changed since the last deploy (#656), also when a relay
+            # took the event after nsyte stopped waiting for it
+            if grep -q 'No new files to upload' deploy.log; then
+              echo "The site is already published as it is."
+              break
+            fi
+            if ! grep -q 'manifest was not accepted by any relay' deploy.log; then exit 1; fi
+            if [ "$pause" = 0 ]; then
+              published=false
+              break
+            fi
+            echo "::notice::No relay took the site's event ($files files). Again in $pause s."
+            sleep "$pause"
+          done
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          if [ "$published" = false ]; then
+            message="No relay took the site's event, which lists $files files. The files are uploaded, but the site isn't updated."
+            if [ "$REFUSED_OK" != true ]; then
+              echo "::error::$message"
+              exit 1
+            fi
+            echo "::warning::$message"
+          fi
           missing=$(sed 's/\x1b\[[0-9;]*[a-zA-Z]//g' deploy.log \
             | grep -oE 'Failed to upload (/[^:]+): Failed to upload to any server' \
             | sed -E 's/^Failed to upload ([^:]+):.*/\1/' | sort -u || true)
