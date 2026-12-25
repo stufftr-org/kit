@@ -7,6 +7,7 @@ import { withBase } from 'vitepress';
 import { onMounted, onUnmounted, ref } from 'vue';
 
 declare const __STUFFTR_DEV_CDN__: string;
+declare const __STUFFTR_BUNDLE_URL__: string;
 
 const props = defineProps<{ manifest: Record<string, unknown>; postType: boolean }>();
 const frame = ref<HTMLElement>();
@@ -15,11 +16,15 @@ const testMode = ref(true);
 
 type Base = { setDryRun: (on: boolean) => void; isDryRun: () => boolean };
 
-/** The CDN bundle's folder: the Pages site's, beside the docs; the package's dist in dev */
-const bundleRoot = (): string =>
-  import.meta.env.DEV
-    ? __STUFFTR_DEV_CDN__
-    : new URL('../', new URL(withBase('/'), location.href)).href;
+/**
+ * The CDN bundle's folder: the package's dist in dev; where the build says (the docs as a site of
+ * their own), else the site's beside the docs
+ */
+const bundleRoot = (): string => {
+  if (import.meta.env.DEV) return __STUFFTR_DEV_CDN__;
+  if (__STUFFTR_BUNDLE_URL__) return __STUFFTR_BUNDLE_URL__;
+  return new URL('../', new URL(withBase('/'), location.href)).href;
+};
 
 let loading: Promise<Base> | undefined;
 const loadBundle = () => {
