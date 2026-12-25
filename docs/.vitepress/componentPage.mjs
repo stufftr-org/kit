@@ -1,4 +1,6 @@
-/** One component's page (Markdown): description, live example, its code, props, slots, events */
+/** One component's page (Markdown): description, live example, its code, props, slots, events, styling */
+
+import { strPart } from '@stufftr/ui';
 
 import {
   CDN,
@@ -64,6 +66,35 @@ const htmlExample = (manifest, postType) => {
   ].join('\n');
 };
 
+const UI_README = 'https://github.com/stufftr-org/kit/blob/main/packages/ui/README.md';
+
+/**
+ * How to style it: the theme's tokens for every component; its element and parts as the live
+ * example drew them (`<ExampleStyling>`), else the shared part names
+ */
+const stylingSection = (type, live) => [
+  '## Styling',
+  '',
+  `It takes its colors, font, roundness, shadows and spacing from the theme's tokens (\`--str-*\`), as every component does: see [Themes](${UI_README}#themes).`,
+  `${live ? "Try it in another theme with the example's **Theme** menu. " : ''}A page puts its theme on with \`applyTheme(theme)\` or \`<str-theme-editor apply>\`, and the \`dark\` class on an ancestor switches it to dark.`,
+  '',
+  ...(live
+    ? [`<ExampleStyling type="${type}" />`, '']
+    : [
+        `Its key elements are parts with the names every component shares ([Parts](${UI_README}#parts)): ${Object.values(strPart).map(code).join(', ')}.`,
+        'A theme styles them with its `parts`, a key per element or `"*"` for all, in every component, also inside others:',
+        '',
+        '```json',
+        JSON.stringify(
+          { parts: { '*': { card: { 'box-shadow': '0 0 0 2px var(--str-color-primary)' } } } },
+          null,
+          2
+        ),
+        '```',
+        '',
+      ]),
+];
+
 /** `{ params, content }` of the page of `type`, for VitePress's dynamic route */
 export function componentPage(schema, type) {
   const contract = contractOf(schema, type);
@@ -82,7 +113,10 @@ export function componentPage(schema, type) {
     '',
   ];
   if (live) {
-    lines.push('<LiveExample :manifest="$params.manifest" :post-type="$params.postType" />', '');
+    lines.push(
+      '<LiveExample :type="$params.type" :manifest="$params.manifest" :post-type="$params.postType" />',
+      ''
+    );
     lines.push(
       '::: tip Test mode',
       'Test mode is on when the page loads: what an example would publish is signed and shown, never sent to relays.',
@@ -133,5 +167,6 @@ export function componentPage(schema, type) {
       : 'No events for a spec to handle.',
     ''
   );
+  lines.push(...stylingSection(type, live));
   return { params: { type, manifest: manifest ?? null, postType }, content: lines.join('\n') };
 }
