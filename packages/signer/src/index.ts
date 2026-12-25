@@ -335,6 +335,8 @@ export {
   followPageSigner,
   pageBackend,
 } from './accounts';
+export { clearListCache as clearRelayListCache } from './newestList';
+export { pageSigner, pageSignerEncrypts } from './pageSigner';
 export { fetchBlossomServers, newestBlossomServers } from './blossomServers';
 export {
   type BlobFile,
@@ -434,7 +436,6 @@ export {
   getPublishRelays,
   relayListUrls,
   publishRelayListUrls,
-  clearRelayListCache,
 } from './relays';
 export {
   type NostrProfile,

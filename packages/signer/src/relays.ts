@@ -1,11 +1,11 @@
-import { relayListOf } from '@stufftr/core/nostr/relayList';
+import { RELAY_LIST_KIND, relayListOf } from '@stufftr/core/nostr/relayList';
 import { canonicalRelayUrl, ownRelayUrls } from '@stufftr/core/nostr/relays';
-import { DEFAULT_RELAYS, fetchEvents } from './fetch';
+import { DEFAULT_RELAYS } from './fetch';
 import type { SignedEvent } from './index';
 import { knownPublicKey } from './knownPubkey';
+import { cachedNewestList } from './newestList';
 
-/** Relays that index user metadata: profiles (kind 0) and NIP-65 relay lists (kind 10002) */
-export const INDEXER_RELAYS = ['wss://purplepag.es'];
+export { INDEXER_RELAYS } from './newestList';
 
 /** Whether the lists are the signed-in user's own (`own` of `relayListOf`) */
 export interface RelayListUrlsOptions {
@@ -39,25 +39,10 @@ const withGiven = (urls: string[], given: string[]): string[] => [
   ...new Set([...urls, ...given.map((url) => canonicalRelayUrl(url, { own: true }) ?? url)]),
 ];
 
-const listCache = new Map<string, Promise<SignedEvent[]>>();
-
-function fetchRelayList(pubkey: string, relays: string[]): Promise<SignedEvent[]> {
-  const key = `${pubkey}|${relays.join(',')}`;
-  let cached = listCache.get(key);
-  if (!cached) {
-    // fetchEvents resolves [] when relays fail or time out: only a found list is kept
-    const forget = (): SignedEvent[] => {
-      listCache.delete(key);
-      return [];
-    };
-    cached = fetchEvents({ authors: [pubkey], kinds: [10002] }, [
-      ...relays,
-      ...INDEXER_RELAYS,
-    ]).then((events) => (events.length > 0 ? events : forget()), forget);
-    listCache.set(key, cached);
-  }
-  return cached;
-}
+const fetchRelayList = async (pubkey: string, relays: string[]): Promise<SignedEvent[]> => {
+  const list = await cachedNewestList(pubkey, RELAY_LIST_KIND, relays);
+  return list ? [list] : [];
+};
 
 /**
  * The NIP-65 relays of `pubkeys` plus `relays`, so feeds find events published
@@ -106,9 +91,4 @@ export async function getPublishRelays(
     ),
   ]);
   return withGiven([...signer, ...list], relays);
-}
-
-/** @internal for tests */
-export function clearRelayListCache(): void {
-  listCache.clear();
 }

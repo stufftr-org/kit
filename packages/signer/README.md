@@ -46,6 +46,7 @@ Events from relays are checked: one with a wrong id or signature is left out.
 | `getPublicKey()` | The user's public key; asks the signer once |
 | `signEvent(event)` | Signs. `window` gets the event `stufftr:signing` while the signer is asked |
 | `knownPublicKey()`, `onKnownPublicKeyChange(listener)` | Who is signed in, without asking the signer |
+| `pageSigner({ cantEncrypt? })`, `pageSignerEncrypts()` | The page's signer with the shape accounts, chats and keepers take (`getPublicKey`, `signEvent`, `nip44`); whether it can encrypt |
 | `createAccounts({ backends, storage? })`, `pageBackend`, `followPageSigner` | Several accounts on one device |
 
 **Publishing**
@@ -64,7 +65,7 @@ Events from relays are checked: one with a wrong id or signature is left out.
 | `fetchEvents(filter, relays?, options?)` | Events from several relays, each once. `onUpdate` gets them as they arrive, `waitForAll` waits for every relay |
 | `subscribeToRelay(…)` | A relay's events as they come |
 | `fetchProfile(pubkey)`, `fetchProfiles(pubkeys)` | Profiles (kind 0), cached |
-| `fetchUserRelays(pubkeys, relays?)` | People's relays (NIP-65) |
+| `fetchUserRelays(pubkeys, relays?)` | People's relays (NIP-65), from the newest list the relays have; looked up once per session |
 | `resolvePeople(…)` | The people of lists and follow lists |
 | `addReadSource(source)` | Reads also from a store of yours, such as the offline cache of [`@stufftr/local`](../local/README.md) |
 

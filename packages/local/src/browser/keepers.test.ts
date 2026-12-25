@@ -1,4 +1,4 @@
-import type { SignedEvent } from '@stufftr/signer';
+import { clearPublicKeyCache, type SignedEvent } from '@stufftr/signer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readKept, writeKept, writeKeptAll } from '../keep';
 import { memorySettings } from '../settings';
@@ -9,9 +9,6 @@ const sent = vi.hoisted(() => ({ success: 1 }));
 
 vi.mock('@stufftr/signer', async (original) => ({
   ...(await original<typeof import('@stufftr/signer')>()),
-  getPublicKey: async () => 'me',
-  signEvent: async (event: Omit<SignedEvent, 'id' | 'sig'>) =>
-    ({ ...event, id: `id${relay.length}`, sig: 'sig' }) as SignedEvent,
   getPublishRelays: async () => ['wss://mine.example'],
   fetchEvents: async () => [...relay],
   publishToRelays: async (event: SignedEvent) => {
@@ -22,12 +19,24 @@ vi.mock('@stufftr/signer', async (original) => ({
 
 const { registerNostrKeeper, registerSettingsKeeper } = await import('./keepers');
 
+/** The page's signer (NIP-07 `window.nostr`), signed in as `me` */
+const installSigner = (more: object = {}): void => {
+  vi.stubGlobal('window', { nostr: signer(more) });
+  vi.stubGlobal('nostr', signer(more));
+};
+const signer = (more: object) => ({
+  getPublicKey: async () => 'me',
+  signEvent: async (event: object) => ({ ...event, id: `id${relay.length}`, sig: 'sig' }),
+  ...more,
+});
+
 const stops: (() => void)[] = [];
 afterEach(() => {
   for (const stop of stops.splice(0)) stop();
   relay.length = 0;
   sent.success = 1;
-  delete (globalThis as { nostr?: unknown }).nostr;
+  clearPublicKeyCache();
+  vi.unstubAllGlobals();
 });
 
 describe('registered keepers', () => {
@@ -50,12 +59,12 @@ describe('registered keepers', () => {
   });
 
   it("nostr keeps values in the shared settings event with the page's signer", async () => {
-    (globalThis as { nostr?: unknown }).nostr = {
+    installSigner({
       nip44: {
         encrypt: async (pubkey: string, text: string) => `${pubkey}:${btoa(text)}`,
         decrypt: async (pubkey: string, text: string) => atob(text.slice(pubkey.length + 1)),
       },
-    };
+    });
     stops.push(registerNostrKeeper());
     // Not registered by a component (Q31 on #713): refused, nothing published
     const unregistered = await writeKept('nostr', 'theme', 'dark');
@@ -75,7 +84,7 @@ describe('registered keepers', () => {
   });
 
   it("nostr fails as a result when the signer can't encrypt", async () => {
-    (globalThis as { nostr?: unknown }).nostr = {};
+    installSigner();
     stops.push(registerNostrKeeper(), registerSharedSetting('theme', 'Light, dark or system'));
     const written = await writeKept('nostr', 'theme', 'dark');
     expect(written.success ? '' : written.error.message).toContain('NIP-44');
