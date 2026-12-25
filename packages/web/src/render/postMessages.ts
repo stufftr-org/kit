@@ -6,7 +6,10 @@
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from '../replyTargetMessages';
 import { DEFAULT_LINK_RELAYS_MESSAGES, type LinkRelaysMessages } from './linkRelaysMessages';
-import { DEFAULT_OPEN_FILES_MESSAGES, type OpenFilesMessages } from './openFilesMessages';
+import {
+  DEFAULT_UNENCRYPTED_FILES_MESSAGES,
+  type UnencryptedFilesMessages,
+} from './unencryptedFilesMessages';
 
 export interface PostMessages extends LinkRelaysMessages {
   publish: string;
@@ -65,7 +68,7 @@ export interface PostMessages extends LinkRelaysMessages {
   /** While the files that waited for publishing upload */
   uploading: string;
   /** The warning about a private post's files anyone can open, and asking to delete one (#790) */
-  openFiles: OpenFilesMessages;
+  unencryptedFiles: UnencryptedFilesMessages;
   /** The reply context (the `reply` part) */
   replyTarget: ReplyTargetMessages;
 }
@@ -119,5 +122,5 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
     "Posts in a private space can't be published at a set time yet. Remove the time to publish now.",
   uploading: 'Uploading files…',
   replyTarget: DEFAULT_REPLY_TARGET_MESSAGES,
-  openFiles: DEFAULT_OPEN_FILES_MESSAGES,
+  unencryptedFiles: DEFAULT_UNENCRYPTED_FILES_MESSAGES,
 };

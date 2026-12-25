@@ -15,7 +15,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
 import { composerSpace } from '../composerSpace';
 import { renderSendAt } from '../composerSubmit';
-import './openFiles';
+import './unencryptedFiles';
 import { postHiddenParts } from './postHidden';
 import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
 import { lastingPostType } from './postManifest';
@@ -266,12 +266,12 @@ export function renderSendButton(
   const open = isPrivate ? unencryptedFilesIn(postValuesOf(drawingRender(post))) : [];
   // Kept while it is empty: it says what came of deleting the last file
   const warning = isPrivate
-    ? html`<str-open-files
+    ? html`<str-unencrypted-files
         exportparts="message, button, media"
         .files=${open}
-        .messages=${m.openFiles}
+        .messages=${m.unencryptedFiles}
         @str-file-deleted=${(e: CustomEvent<string>) => takeOutFile(post, e.detail)}
-      ></str-open-files>`
+      ></str-unencrypted-files>`
     : nothing;
   const sendAt = timed ? renderSendAt({ value: post.sendAt, onChange: setSendAt }, m) : nothing;
   const button =

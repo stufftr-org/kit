@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
-import './openFiles';
-import type { StrOpenFiles } from './openFiles';
+import './unencryptedFiles';
+import type { StrUnencryptedFiles } from './unencryptedFiles';
 
 const deleteFile = vi.hoisted(() => vi.fn());
 vi.mock('@stufftr/signer', async (original) => ({
@@ -14,7 +14,7 @@ afterEach(() => document.body.replaceChildren());
 const url = `https://files.example/${'a'.repeat(64)}.jpg`;
 
 it('asks a file’s server to delete it only after a question, and says what came of it (#790)', async () => {
-  const el = document.createElement('str-open-files') as StrOpenFiles;
+  const el = document.createElement('str-unencrypted-files') as StrUnencryptedFiles;
   el.files = [url, 'https://example.com/pic.jpg'];
   const deleted: string[] = [];
   el.addEventListener('str-file-deleted', (e) => deleted.push((e as CustomEvent<string>).detail));

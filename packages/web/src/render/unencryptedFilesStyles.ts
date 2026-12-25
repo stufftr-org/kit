@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-export const openFilesStyles = css`
+export const unencryptedFilesStyles = css`
   :host {
     display: block;
   }

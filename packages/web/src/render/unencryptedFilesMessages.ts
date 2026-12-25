@@ -1,8 +1,8 @@
 /** Text of the warning about a private post's files that anyone can open (#790), English defaults */
 
-export interface OpenFilesMessages {
+export interface UnencryptedFilesMessages {
   /** The post goes to a private space with `count` files anyone can open */
-  unencryptedFiles: (count: number) => string;
+  warning: (count: number) => string;
   /** The button at a file, and the question's */
   deleteFile: string;
   /** Asked before the server is */
@@ -15,8 +15,8 @@ export interface OpenFilesMessages {
   fileNotDeleted: (server: string, reason: string) => string;
 }
 
-export const DEFAULT_OPEN_FILES_MESSAGES: OpenFilesMessages = {
-  unencryptedFiles: (count) =>
+export const DEFAULT_UNENCRYPTED_FILES_MESSAGES: UnencryptedFilesMessages = {
+  warning: (count) =>
     count === 1
       ? "A photo or file in this post isn't encrypted: it's on a public server, where anyone with its address can open it."
       : `${count} photos or files in this post aren't encrypted: they're on public servers, where anyone with their address can open them.`,

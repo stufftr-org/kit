@@ -1,5 +1,5 @@
 /**
- * <str-open-files>: above Publish, the files of a post for a private space that anyone can open
+ * <str-unencrypted-files>: above Publish, the files of a post for a private space that anyone can open
  * (#790). It only warns; at a file on a Blossom server a button asks that server to delete it, after
  * a question. Fires `str-file-deleted` (detail: the file's URL) for the post to take it out.
  * Internal: `StrPost` draws it.
@@ -12,16 +12,19 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/confirm-dialog';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { DEFAULT_OPEN_FILES_MESSAGES, type OpenFilesMessages } from './openFilesMessages';
-import { openFilesStyles } from './openFilesStyles';
+import {
+  DEFAULT_UNENCRYPTED_FILES_MESSAGES,
+  type UnencryptedFilesMessages,
+} from './unencryptedFilesMessages';
+import { unencryptedFilesStyles } from './unencryptedFilesStyles';
 
-@customElement('str-open-files')
-export class StrOpenFiles extends StrElement {
-  static override styles = [...strStyles, openFilesStyles];
+@customElement('str-unencrypted-files')
+export class StrUnencryptedFiles extends StrElement {
+  static override styles = [...strStyles, unencryptedFilesStyles];
 
   /** Their addresses (`unencryptedFilesIn` of `@stufftr/posts`) */
   @property({ attribute: false }) files: readonly string[] = [];
-  @property({ attribute: false }) messages: Partial<OpenFilesMessages> = {};
+  @property({ attribute: false }) messages: Partial<UnencryptedFilesMessages> = {};
 
   /** The file the question is about */
   @state() _asking?: string;
@@ -29,8 +32,8 @@ export class StrOpenFiles extends StrElement {
   /** What came of the last request */
   @state() _said?: string;
 
-  get _m(): OpenFilesMessages {
-    return { ...DEFAULT_OPEN_FILES_MESSAGES, ...this.messages };
+  get _m(): UnencryptedFilesMessages {
+    return { ...DEFAULT_UNENCRYPTED_FILES_MESSAGES, ...this.messages };
   }
 
   async _delete(url: string): Promise<void> {
@@ -76,7 +79,7 @@ export class StrOpenFiles extends StrElement {
     return html`${
       this.files.length > 0
         ? html`<div class="str-message str-warning" part="message">
-            <p class="message" role="status">${m.unencryptedFiles(this.files.length)}</p>
+            <p class="message" role="status">${m.warning(this.files.length)}</p>
             ${deletable.length > 0 ? html`<ul>${deletable.map((url) => this._file(url))}</ul>` : nothing}
           </div>`
         : nothing
@@ -100,6 +103,6 @@ export class StrOpenFiles extends StrElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'str-open-files': StrOpenFiles;
+    'str-unencrypted-files': StrUnencryptedFiles;
   }
 }
