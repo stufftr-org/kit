@@ -1,7 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { GROUPS } from './componentGroups.mjs';
+import { GUIDE } from './guidePages.mjs';
+import { llmsFull, llmsIndex } from './llms.mjs';
 
 // The site's path: '/kit/docs/' on GitHub Pages (PAGES_BASE_PATH '/kit'), '/docs/' in PR previews.
 // As a site of its own (the `docs` nsite) DOCS_BASE is '/', and DOCS_BUNDLE_URL says where the
@@ -34,16 +36,24 @@ export default defineConfig({
       __STUFFTR_BUNDLE_URL__: JSON.stringify(bundleUrl),
     },
   },
+  // llms.txt and llms-full.txt beside the pages, from the same sources (#228)
+  buildEnd({ outDir }) {
+    writeFileSync(`${outDir}/llms.txt`, llmsIndex(schema));
+    writeFileSync(`${outDir}/llms-full.txt`, llmsFull(schema));
+  },
   themeConfig: {
     nav: [
-      { text: 'Guide', link: '/guide/getting-started' },
+      { text: 'Guide', link: `/${GUIDE[0].path}` },
       { text: 'Components', link: '/components/' },
       { text: 'Manifest creator', link: `${siteRoot}manifest-creator/`, target: '_self' },
       { text: 'Examples', link: `${siteRoot}examples/`, target: '_self' },
     ],
     sidebar: {
       '/guide/': [
-        { text: 'Guide', items: [{ text: 'Getting started', link: '/guide/getting-started' }] },
+        {
+          text: 'Guide',
+          items: GUIDE.map((page) => ({ text: page.title, link: `/${page.path}` })),
+        },
       ],
       '/components/': [
         { text: 'Components', link: '/components/' },
