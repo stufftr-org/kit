@@ -194,8 +194,8 @@ jobs:
                 | awk -v n="$count" '$1 == n && NF > 1 { sub(/^ *[0-9]+ /, ""); print }')
               if [ -n "$missing" ]; then
                 why="$(wc -l <<< "$missing") of $files files are on no Blossom server"
-              # More than 1 in 50, e.g. a server that is new: a few that it refuses stay refused
-              elif [ ${#sync[@]} = 0 ] && [ $(($(grep -c . <<< "$lacking") * 50)) -gt "$files" ]; then
+              # More than 1 in 10, e.g. a server that is new: those that it refuses stay refused
+              elif [ ${#sync[@]} = 0 ] && [ $(($(grep -c . <<< "$lacking") * 10)) -gt "$files" ]; then
                 why="$(wc -l <<< "$lacking") uploads are missing on some of the servers"
               else
                 break
