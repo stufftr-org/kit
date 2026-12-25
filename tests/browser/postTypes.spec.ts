@@ -36,7 +36,10 @@ const KNOWN: Record<string, string> = {
   'wiki-beer-review': '#831: saving an edit is refused, the venues get the beer’s `a` tag',
 };
 
-/** One browser is enough for what's checked here; #742's other projects see the same code */
+/**
+ * One browser is enough for what's checked here (#742's other projects see the same code); CI runs
+ * this project on every pull request (`ci.yml`, job `browser`)
+ */
 const PROJECT = 'chromium-desktop-light';
 
 test.beforeEach(() => {
