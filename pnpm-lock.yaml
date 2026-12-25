@@ -55,7 +55,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   examples/basic:
     dependencies:
@@ -303,7 +303,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/article:
     dependencies:
@@ -669,7 +669,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/json-render-lit:
     dependencies:
@@ -713,7 +713,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/local:
     dependencies:
@@ -756,7 +756,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/manifest:
     dependencies:
@@ -849,7 +849,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/plugin-date:
     dependencies:
@@ -918,7 +918,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/plugin-hashtag:
     dependencies:
@@ -1034,7 +1034,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/plugin-payment:
     dependencies:
@@ -1168,7 +1168,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/plugin-stars:
     dependencies:
@@ -1258,7 +1258,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/plugins:
     dependencies:
@@ -1302,7 +1302,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/pwa:
     dependencies:
@@ -1333,7 +1333,7 @@ importers:
         version: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/react:
     dependencies:
@@ -1430,8 +1430,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       applesauce-relay:
-        specifier: 7.2.0
-        version: 7.2.0(nostr-wasm@0.1.0)(typescript@7.1.2)
+        specifier: 7.3.0
+        version: 7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2)
       nostr-tools:
         specifier: ^2.26.1
         version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
@@ -1558,7 +1558,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   tools/manifest-creator:
     dependencies:
@@ -1715,10 +1715,10 @@ importers:
         version: 21.0.4
       jsdom:
         specifier: ^31.3.0
-        version: 31.3.0(@noble/hashes@2.4.0)
+        version: 31.3.0(@noble/hashes@2.5.1)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   tools/test-fixtures:
     devDependencies:
@@ -2540,6 +2540,10 @@ packages:
     resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
     engines: {node: '>= 20.19.0'}
 
+  '@noble/hashes@2.5.1':
+    resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
+    engines: {node: '>= 20.19.0'}
+
   '@opentelemetry/api@1.10.0':
     resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
     engines: {node: '>=8.0.0'}
@@ -3018,8 +3022,8 @@ packages:
   applesauce-core@7.2.0:
     resolution: {integrity: sha512-s5KSYAHdOZPbgsup/3Bz6WDaZMSL2N924M5ct7Bg/q7MFB29xmWDK/6sE9d1bhMDGxByw7Ckc6/6Mg7WfOwOCw==}
 
-  applesauce-relay@7.2.0:
-    resolution: {integrity: sha512-NYDVxrKoqzyqEdRPOdFkwRAKolvsh8W2IKcvnjpX5WDDu3bQ3kC91CQ8ETWAhiV272hAtPlj466YqAbe3ZM/rQ==}
+  applesauce-relay@7.3.0:
+    resolution: {integrity: sha512-KIOvs4WasPC9Ep7Yx2FKZCu6i01785lmE+k4Hp9fQLA9repwDPLMSGeaAWspvBBbVLL0Qnz4enyNq+JSbI+mwA==}
 
   argparse@3.0.5:
     resolution: {integrity: sha512-U1dXhyJkpza1NJXMyVfCTWtELao3TFxb8BW060AdsHFNCOtfRxPCCB9vQTthvAJJv7WdSX1wFBc6r4/y/zeiyw==}
@@ -4507,9 +4511,9 @@ snapshots:
       - nostr-wasm
       - typescript
 
-  '@exodus/bytes@1.16.0(@noble/hashes@2.4.0)':
+  '@exodus/bytes@1.16.0(@noble/hashes@2.5.1)':
     optionalDependencies:
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.1
 
   '@floating-ui/core@1.8.0':
     dependencies:
@@ -4840,6 +4844,8 @@ snapshots:
 
   '@noble/hashes@2.4.0': {}
 
+  '@noble/hashes@2.5.1': {}
+
   '@opentelemetry/api@1.10.0': {}
 
   '@oxc-project/types@0.163.0': {}
@@ -4976,7 +4982,7 @@ snapshots:
       picocolors: 1.1.1
       redent: 3.0.0
     optionalDependencies:
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   '@testing-library/react@16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -5118,7 +5124,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -5149,7 +5155,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
 
   '@vitest/utils@5.1.2':
     dependencies:
@@ -5210,9 +5216,9 @@ snapshots:
       - nostr-wasm
       - typescript
 
-  applesauce-relay@7.2.0(nostr-wasm@0.1.0)(typescript@7.1.2):
+  applesauce-relay@7.3.0(nostr-wasm@0.1.0)(typescript@7.1.2):
     dependencies:
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.1
       applesauce-core: 7.2.0(nostr-wasm@0.1.0)(typescript@7.1.2)
       nanoid: 6.0.2
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
@@ -5315,10 +5321,10 @@ snapshots:
 
   data-uri-to-buffer@4.0.1: {}
 
-  data-urls@8.0.0(@noble/hashes@2.4.0):
+  data-urls@8.0.0(@noble/hashes@2.5.1):
     dependencies:
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2(@noble/hashes@2.4.0)
+      whatwg-url: 17.3.2(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -5485,9 +5491,9 @@ snapshots:
 
   highlight.js@10.7.3: {}
 
-  html-encoding-sniffer@7.0.0(@noble/hashes@2.4.0):
+  html-encoding-sniffer@7.0.0(@noble/hashes@2.5.1):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -5535,15 +5541,15 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  jsdom@31.3.0(@noble/hashes@2.4.0):
+  jsdom@31.3.0(@noble/hashes@2.5.1):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
       bcp-47: 3.0.1
       bcp-47-match: 3.0.0
       character-entities: 2.0.2
-      data-urls: 8.0.0(@noble/hashes@2.4.0)
+      data-urls: 8.0.0(@noble/hashes@2.5.1)
       decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0(@noble/hashes@2.4.0)
+      html-encoding-sniffer: 7.0.0(@noble/hashes@2.5.1)
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.6.6
       parse5: 8.1.1
@@ -5554,7 +5560,7 @@ snapshots:
       w3c-xmlserializer: 6.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2(@noble/hashes@2.4.0)
+      whatwg-url: 17.3.2(@noble/hashes@2.5.1)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
@@ -6205,7 +6211,7 @@ snapshots:
       napi-windows-process-start-time: 0.1.0
       yaml: 2.9.1
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1)):
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
@@ -6227,7 +6233,7 @@ snapshots:
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       happy-dom: 21.0.4
-      jsdom: 31.3.0(@noble/hashes@2.4.0)
+      jsdom: 31.3.0(@noble/hashes@2.5.1)
     transitivePeerDependencies:
       - msw
 
@@ -6243,9 +6249,9 @@ snapshots:
 
   whatwg-mimetype@5.0.0: {}
 
-  whatwg-url@17.3.2(@noble/hashes@2.4.0):
+  whatwg-url@17.3.2(@noble/hashes@2.5.1):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.4.0)
+      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
       tr46: 7.0.0
       webidl-conversions: 8.0.1
     transitivePeerDependencies:
