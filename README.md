@@ -456,7 +456,7 @@ function App() {
 - `NostrPostFeed`: `commentsEnabled`, `reactionsEnabled`, `commentManifest`, `reactionOptions`
 - `StrPost`: the element's properties as props (`mode`, `postType`, `event`, `replyTo`, `showKind`, `showTags`, …), its events as `onPublished`, `onQueued`, `onStatus`, `onStateChange`
 
-`useNostrPublish()` defaults to `STANDARD_KIND1_POST_MANIFEST` when `manifest` is omitted.
+`useNostrPublish()` publishes like `<str-post>` (`publishPost` of `@stufftr/posts`) and defaults to `STANDARD_KIND1_POST_MANIFEST` when `manifest` is omitted.
 
 `NostrPostFeed` supports the same advanced filtering options as the web component:
 
