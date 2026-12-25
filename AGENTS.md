@@ -177,6 +177,14 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
   Issues link the ADR instead of repeating the decision, and a changed decision gets a new ADR that supersedes the old one.
   Don't record a proposal as accepted: until the user agrees, it is `Proposed`.
 
+## Versions
+
+- All packages have one version (Changesets, `fixed`).
+  A PR that changes what a published package does adds a changeset: a file `.changeset/<name>.md` as `pnpm changeset` writes it, naming the changed packages and, in a sentence for people who use them, what changed.
+  Docs, tests and tooling need none.
+- While the version is 0.x: `minor` for a change an app must adapt to (say how), `patch` for everything else.
+- Never set a version by hand; `pnpm version:packages` does, in a release PR (DEVELOPMENT_GUIDE.md, "Releasing to npm").
+
 ## Look ahead with GitHub Issues
 
 Open work is tracked in the repository's [GitHub Issues](https://github.com/stufftr-org/kit/issues): one issue per piece of work, labels for the area (`core`, `domains`, `wiki`, `venue-reviews`, `tooling`), sub-issues for the parts of a larger item.
