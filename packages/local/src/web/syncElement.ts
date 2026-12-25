@@ -13,7 +13,7 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/segmented';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { EvolustrSync, SyncState, VaultChoice } from '../evolustr/evolustrSync';
+import type { EvolustrSync, SyncState, VaultChoice } from '../evolustr/syncTypes';
 import { ensureKeepPrompt } from './keep';
 import { DEFAULT_SYNC_MESSAGES, type SyncMessages } from './syncMessages';
 import { syncStyles } from './syncStyles';

@@ -6,7 +6,8 @@
 
 import { getLocale } from '@stufftr/ui';
 import { mapConfig } from './mapConfig';
-import type { MapItem, OsmType } from './mapItem';
+import type { MapItem } from './mapItem';
+import { type OsmType, osmIdentifier } from './placeLinks';
 
 /** A place as Nominatim gives it */
 export interface NominatimResult {
@@ -80,7 +81,7 @@ export const nominatimReverse = (
 
 /** A Nominatim result as a place on the map */
 export function nominatimToItem(result: NominatimResult): MapItem {
-  const id = `osm:${result.osm_type}:${result.osm_id}`;
+  const id = osmIdentifier(result.osm_type, result.osm_id);
   const all = result.display_name;
   const name = result.name || all.split(',')[0]?.trim() || all;
   return {

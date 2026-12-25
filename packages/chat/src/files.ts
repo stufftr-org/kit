@@ -1,5 +1,6 @@
 /** Files in messages: encrypted in NIP-17 chats (kind 15), plain in public ones (`imeta`) */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { decryptFile, encryptFile, fileSecretOf, fileSecretTags } from '@stufftr/plugin-media';
 import { FILE_KIND } from './messages';
 import type { Attachment, ChatFile, FileProtection, Rumor } from './types';
@@ -61,7 +62,7 @@ export const imetaAttachments = (message: Pick<Rumor, 'tags'>): Attachment[] =>
     );
     const url = fields.get('url');
     const dim = fields.get('dim');
-    if (!url || !/^https?:\/\//.test(url)) return [];
+    if (!isWebUrl(url)) return [];
     return [{ url, type: fields.get('m') ?? '', ...(dim ? { dim } : {}) }];
   });
 

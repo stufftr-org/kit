@@ -11,6 +11,7 @@
  * Used by <str-profile-input> and chats' "New chat".
  */
 
+import { debounced } from '@stufftr/core/helpers/debounced';
 import type { NostrProfile } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/search-list';
@@ -61,7 +62,10 @@ export class StrPeopleSearch extends StrElement {
   @state() _searching = false;
   @state() _error = '';
 
-  _timer?: ReturnType<typeof setTimeout>;
+  _searchSoon = debounced(
+    (text: string, lookup: number) => void this._search(text, lookup),
+    SEARCH_DELAY_MS
+  );
   /** Counts lookups, so an older, slower one doesn't replace a newer one's results */
   _lookups = 0;
 
@@ -86,7 +90,7 @@ export class StrPeopleSearch extends StrElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    clearTimeout(this._timer);
+    this._searchSoon.cancel();
   }
 
   _pick(person: PickedPerson): void {
@@ -104,15 +108,13 @@ export class StrPeopleSearch extends StrElement {
 
   async _lookUp(text: string): Promise<void> {
     const lookup = ++this._lookups;
-    clearTimeout(this._timer);
+    this._searchSoon.cancel();
     this._error = '';
     this._found = [];
     // The search by name doesn't wait for the people the user knows
     const searching = text.trim().length >= 2;
     this._searching = searching;
-    if (searching) {
-      this._timer = setTimeout(() => void this._search(text, lookup), SEARCH_DELAY_MS);
-    }
+    if (searching) this._searchSoon(text, lookup);
     const sources = { known: this.known, ...(this.self ? { self: this.self } : {}) };
     const near = await nearPeople(text, { ...sources, limit: SHOWN + this.exclude.length });
     if (lookup === this._lookups) this._near = near;

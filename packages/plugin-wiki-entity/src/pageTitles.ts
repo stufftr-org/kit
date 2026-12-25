@@ -5,6 +5,7 @@
  * after the post, with one of their links (`i` tag), shows them as linked.
  */
 
+import { newestFirst, newestOf } from '@stufftr/core/helpers/compare';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { isWebLink } from '@stufftr/manifest/refValues';
 import { fetchEvents } from '@stufftr/signer';
@@ -44,7 +45,7 @@ export async function entityPages(value: unknown, relays: string[]): Promise<Wik
 /** The pages' titles by d-tag, the newest version's; d-tags without one are left out */
 export const titlesOf = (pages: WikiEvent[]): Map<string, string> => {
   const titles = new Map<string, string>();
-  for (const event of [...pages].sort((a, b) => a.created_at - b.created_at)) {
+  for (const event of [...pages].sort(newestFirst).reverse()) {
     const dTag = dTagOf(event);
     const title = event.tags.find((t) => t[0] === 'title')?.[1];
     if (dTag && title) titles.set(dTag, title);
@@ -62,9 +63,7 @@ export async function pageTitles(
 
 /** The newest page of the type with one of `ids` (an `i` tag) */
 const pageByLinks = (ids: string[], pages: WikiEvent[]): WikiEvent | undefined =>
-  pages
-    .filter((p) => p.tags.some((t) => t[0] === 'i' && ids.includes(t[1] ?? '')))
-    .sort((a, b) => b.created_at - a.created_at)[0];
+  newestOf(pages.filter((p) => p.tags.some((t) => t[0] === 'i' && ids.includes(t[1] ?? ''))));
 
 const asLinked = (page: WikiEvent, entity: WikiEntityData): WikiEntityData => ({
   dTag: dTagOf(page) ?? '',

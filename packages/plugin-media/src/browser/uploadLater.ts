@@ -16,11 +16,11 @@
  * upload (`uploadMedia`, signing then). Resolves with the file's URL.
  */
 
+import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { blobUrl, blossomUploadAuth, extensionOf } from '@stufftr/core/nostr/blossom';
 import type { MediaFileInfo } from '@stufftr/core/nostr/imeta';
 import { deferredUpload, deferUpload, type OutboxUpload } from '@stufftr/local';
 import type { MediaPluginConfig } from '../core';
-import { sha256Hex } from '../hash';
 import { rememberMediaFile } from '../mediaFiles';
 import { uploadFailure, uploadTargets } from '../uploadServers';
 import { mediaDim, uploadMedia, userServers, withoutMetadata } from './uploadMedia';

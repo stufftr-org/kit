@@ -1,3 +1,4 @@
+import { listOf, parseStored } from '@stufftr/core/helpers/storedJson';
 import type { SignedEvent } from './index';
 import { moveLegacyKeys } from './legacyStorage';
 
@@ -58,8 +59,7 @@ const isEntry = (e: unknown): e is DryRunEntry => {
 /** The log kept in the browser; [] without one */
 const loadEntries = (): DryRunEntry[] => {
   try {
-    const stored = JSON.parse(storage()?.getItem(DRY_RUN_STORAGE_KEY) ?? '[]') as unknown;
-    return Array.isArray(stored) ? stored.filter(isEntry) : [];
+    return parseStored(storage()?.getItem(DRY_RUN_STORAGE_KEY), listOf(isEntry), []);
   } catch {
     return [];
   }

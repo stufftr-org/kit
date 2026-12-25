@@ -5,8 +5,8 @@
  * using manifest field definitions and plugin view components.
  */
 
+import { addressOfEvent, isAddressableKind } from '@stufftr/core/nostr/address';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import {
@@ -208,11 +208,8 @@ const renderStructuredContentFields = (
  * Render fields from a single linked event.
  */
 /** The address of an addressable event (kinds 30000–39999), from its d tag */
-const addressOfEvent = (event: DisplayableEvent): string | undefined => {
-  if (event.kind < 30000 || event.kind >= 40000 || !event.pubkey) return undefined;
-  const d = dTagOf(event) ?? '';
-  return `${event.kind}:${event.pubkey}:${d}`;
-};
+const addressOf = (event: DisplayableEvent): string | undefined =>
+  event.pubkey && isAddressableKind(event.kind) ? addressOfEvent(event) : undefined;
 
 const renderSingleLinkedEvent = (linkedEvent: DisplayableEvent, m: NostrPostManifest) => {
   const results: RenderedField[] = [];
@@ -222,7 +219,7 @@ const renderSingleLinkedEvent = (linkedEvent: DisplayableEvent, m: NostrPostMani
   if (fieldsForKind.length === 0) return [];
   const ctx: FieldViewContext = {
     author: linkedEvent.pubkey || undefined,
-    address: addressOfEvent(linkedEvent),
+    address: addressOf(linkedEvent),
     cards: m.view?.layout === 'cards',
   };
 

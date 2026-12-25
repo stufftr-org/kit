@@ -7,13 +7,14 @@
  * chat". No DOM dependencies.
  */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
+import { isPubkey } from '@stufftr/core/helpers/hex';
 import {
   fetchEvents,
   fetchProfiles,
   getCachedProfile,
   knownPublicKey,
   type NostrProfile,
-  type SignedEvent,
 } from '@stufftr/signer';
 import { type FoundProfile, profileName, searchProfiles } from './search';
 
@@ -48,14 +49,10 @@ const within = <T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
 /** The pubkeys a follow list (kind 3) names, in its order, without repeats */
 export function followsOf(list: { tags: readonly (readonly string[])[] } | undefined): string[] {
   const pubkeys = (list?.tags ?? []).flatMap(([name, value]) =>
-    name === 'p' && typeof value === 'string' && /^[0-9a-f]{64}$/.test(value) ? [value] : []
+    name === 'p' && isPubkey(value) ? [value] : []
   );
   return [...new Set(pubkeys)];
 }
-
-/** The newest of a user's follow lists */
-const newest = (events: readonly SignedEvent[]): SignedEvent | undefined =>
-  [...events].sort((a, b) => b.created_at - a.created_at)[0];
 
 const follows = new Map<string, Promise<string[]>>();
 
@@ -64,7 +61,7 @@ export function fetchFollows(pubkey: string, relays?: string[]): Promise<string[
   const cached = follows.get(pubkey);
   if (cached) return cached;
   const read = fetchEvents({ kinds: [3], authors: [pubkey], limit: 1 }, relays)
-    .then((events) => followsOf(newest(events)).slice(0, MAX_FOLLOWS))
+    .then((events) => followsOf(newestOf(events)).slice(0, MAX_FOLLOWS))
     .catch(() => {
       follows.delete(pubkey);
       return [];

@@ -7,6 +7,8 @@
  * No DOM dependencies.
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
+import { formatAddress } from '@stufftr/core/nostr/address';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import {
   ALL_DAY_EVENT_KIND,
@@ -79,7 +81,7 @@ const utcStamp = (unix: number): string =>
   `${new Date(unix * 1000).toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`;
 
 const eventAddress = (event: CalendarEventLike): string =>
-  `${event.kind}:${event.pubkey}:${tagValue(event.tags, 'd') ?? ''}`;
+  formatAddress({ ...event, d: tagValue(event.tags, 'd') ?? '' });
 
 /** The VEVENT lines of a calendar event; none without a valid start */
 const veventLines = (event: IcsEventSource, refs: ReadonlyMap<string, IcsRef>): string[] => {
@@ -106,7 +108,7 @@ const veventLines = (event: IcsEventSource, refs: ReadonlyMap<string, IcsRef>): 
   const locations = event.tags.filter((t) => t[0] === 'location' && t[1]).map((t) => t[1] ?? '');
   if (locations.length > 0) lines.push(`LOCATION:${escapeText(locations.join(', '))}`);
   const link = tagValue(event.tags, 'r');
-  if (link && /^https?:\/\//.test(link)) lines.push(`URL:${link}`);
+  if (isWebUrl(link)) lines.push(`URL:${link}`);
   lines.push('END:VEVENT');
   return lines;
 };
@@ -219,7 +221,7 @@ const textFields = (get: (name: string) => IcsProperty | undefined): Record<stri
   add('place', 'LOCATION');
   const url = get('URL')?.value.trim();
   // The entry's page: its link, and where it comes from (NIP-48 `proxy`)
-  if (url && /^https?:\/\//.test(url)) Object.assign(fields, { link: url, source: url });
+  if (isWebUrl(url)) Object.assign(fields, { link: url, source: url });
   return fields;
 };
 

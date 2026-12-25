@@ -3,35 +3,92 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Communities in the chat</title>
+  <title>An app with a menu: chats and pages</title>
   <link rel="stylesheet" href="../../ui.css" />
   <style>
     html, body { height: 100%; margin: 0; }
     body { display: flex; flex-direction: column; height: 100dvh; }
     header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--str-space-3); padding: var(--str-space-2) var(--str-space-3); }
     header p { flex: 1 1 16rem; margin: 0; }
-    str-chat-panel { flex: 1; min-height: 0; }
+    main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; }
+    main > * { min-width: 0; min-height: 0; }
+    str-app-nav { border-inline-end: 1px solid var(--str-color-outline-variant); }
+    #page { overflow-y: auto; padding: var(--str-space-3); }
+    [hidden] { display: none; }
+    .back { display: none; }
+    /* On a phone the menu or what is open, one at a time */
+    @media (max-width: 44rem) {
+      header p { display: none; }
+      main { grid-template-columns: 1fr; }
+      main.open > str-app-nav, main:not(.open) > :not(str-app-nav) { display: none; }
+      .back { display: inline-grid; }
+    }
   </style>
 </head>
 <body class="str-app">
   <header>
-    <p class="str-hint">A pretend community: its messages stay on this page. Channels, threads, an invite link, and what moderators decide, as a chat transport brings them.</p>
+    <p class="str-hint">One menu for chats and pages. The town is pretend, its messages stay here; the paper's sections come from its manifest and show public events from relays.</p>
     <button id="invite" type="button" class="str-button str-tonal str-small">Open an invite link</button>
     <button id="removed" type="button" class="str-button str-text str-small">Remove me from the town</button>
     <button id="admin" type="button" class="str-button str-text str-small">Make me an admin</button>
     <button id="dark" type="button" class="str-button str-text str-small">Light / dark</button>
   </header>
-  <str-chat-panel create="community"></str-chat-panel>
+  <main>
+    <str-app-nav></str-app-nav>
+    <str-chat id="chat"><button slot="back" type="button" class="str-icon-button back" aria-label="Back">←</button></str-chat>
+    <div id="page" hidden>
+      <button type="button" class="str-icon-button back" aria-label="Back">←</button>
+      <str-dashboard anchors="false"></str-dashboard>
+    </div>
+  </main>
   <str-dialog id="invited" heading="An invite link in a page">
     <str-chat style="height: 24rem"></str-chat>
   </str-dialog>
   <script type="module">
+    import { chatEntryId, chatEntryTarget } from '../../split/chat.js';
+    import '../../split/dashboard.js';
+    import { TOWN_PAGE } from './pages.js';
     import { INVITE, registerAdminSections, setAdmin, townChat } from './town.js';
 
     // What an admin sees more in "Details", as a package such as Concord's would add it
     registerAdminSections();
     const { chat, setRemoved } = await townChat();
-    document.querySelector('str-chat-panel').chat = chat;
+    const main = document.querySelector('main');
+    const nav = document.querySelector('str-app-nav');
+    const open = document.getElementById('chat');
+    const page = document.getElementById('page');
+    const dashboard = page.querySelector('str-dashboard');
+    open.chat = chat;
+
+    // The menu: the chats, and a page whose sections it reads from the manifest
+    nav.pages = [
+      { id: 'chats', label: 'Chats', icon: '💬', entries: ['str-chat-list'] },
+      { id: 'paper', icon: '🗞️', manifest: TOWN_PAGE },
+    ];
+    nav.entryProps = { 'str-chat-list': { chat, create: 'community' } };
+    const show = (target) => {
+      nav.selected = target;
+      main.classList.toggle('open', !!target);
+      const isPage = target?.page === 'paper';
+      page.hidden = !isPage;
+      open.hidden = isPage;
+      if (isPage) Object.assign(dashboard, { manifest: TOWN_PAGE, section: target.section ?? [] });
+      else if (target?.item) Object.assign(open, chatEntryTarget(target.item));
+    };
+    nav.addEventListener('str-menu-open', ({ detail }) => show(detail));
+    // A thread opened or left in the chat itself
+    open.addEventListener('chat-thread', ({ detail: thread }) => {
+      open.thread = thread || undefined;
+      const item = chatEntryId({ conversation: open.conversation, thread: open.thread });
+      nav.selected = { page: 'chats', item };
+    });
+    for (const from of [nav, open]) {
+      from.addEventListener('chat-left', () => {
+        open.conversation = undefined;
+        show(undefined);
+      });
+    }
+    for (const back of document.querySelectorAll('.back')) back.onclick = () => show(undefined);
     const dialog = document.getElementById('invited');
     const invited = dialog.querySelector('str-chat');
     document.getElementById('invite').onclick = () => {

@@ -5,6 +5,9 @@
  * `npub` / `nprofile`.
  */
 
+import { bytesToHex, hexToBytes, isEventId, isPubkey } from '../helpers/hex';
+import { addressParts } from './addressParts';
+
 const CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
 const GENERATOR = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
 
@@ -43,10 +46,7 @@ const convertBits = (data: number[], from: number, to: number, pad: boolean): nu
   return out;
 };
 
-const hexBytes = (hex: string): number[] =>
-  Array.from({ length: hex.length / 2 }, (_, i) =>
-    Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16)
-  );
+const hexBytes = (hex: string): number[] => [...(hexToBytes(hex) ?? [])];
 
 /** UTF-8 bytes of a string (core has no DOM or Node types for TextEncoder) */
 const utf8 = (text: string): number[] =>
@@ -97,14 +97,13 @@ const relayTlv = (relays: string[] = []) => relays.slice(0, 3).flatMap((r) => tl
  * it can be found
  */
 export function encodeNaddr(address: string, relays?: string[]): string | undefined {
-  const match = address.match(/^(\d+):([0-9a-f]{64}):(.*)$/);
-  if (!match) return undefined;
-  const [, kind, pubkey, identifier] = match as unknown as [string, string, string, string];
+  const parts = addressParts(address);
+  if (!parts) return undefined;
   const bytes = [
-    ...tlv(0, utf8(identifier)),
+    ...tlv(0, utf8(parts.d)),
     ...relayTlv(relays),
-    ...tlv(2, hexBytes(pubkey)),
-    ...tlv(3, kindBytes(Number(kind))),
+    ...tlv(2, hexBytes(parts.pubkey)),
+    ...tlv(3, kindBytes(parts.kind)),
   ];
   return encodeBech32('naddr', bytes);
 }
@@ -117,11 +116,11 @@ export function encodeNevent(
   id: string,
   { relays, author, kind }: { relays?: string[]; author?: string; kind?: number } = {}
 ): string | undefined {
-  if (!/^[0-9a-f]{64}$/.test(id)) return undefined;
+  if (!isEventId(id)) return undefined;
   const bytes = [
     ...tlv(0, hexBytes(id)),
     ...relayTlv(relays),
-    ...(author && /^[0-9a-f]{64}$/.test(author) ? tlv(2, hexBytes(author)) : []),
+    ...(isPubkey(author) ? tlv(2, hexBytes(author)) : []),
     ...(kind === undefined ? [] : tlv(3, kindBytes(kind))),
   ];
   return encodeBech32('nevent', bytes);
@@ -137,7 +136,7 @@ const encodeBech32 = (prefix: string, bytes: number[]): string => {
 
 /** A hex pubkey as a NIP-19 `npub`; undefined for anything but 64 hex characters */
 export function encodeNpub(pubkey: string): string | undefined {
-  return /^[0-9a-f]{64}$/.test(pubkey) ? encodeBech32('npub', hexBytes(pubkey)) : undefined;
+  return isPubkey(pubkey) ? encodeBech32('npub', hexBytes(pubkey)) : undefined;
 }
 
 /** Bech32 data of a NIP-19 entity: its prefix (`npub`, `naddr`, …) and bytes; undefined if invalid */
@@ -165,9 +164,6 @@ const readTlv = (bytes: number[]): Record<number, number[][]> => {
   return fields;
 };
 
-const toHex = (bytes: number[]): string =>
-  bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
-
 /** A NIP-19 `naddr` as an address (`<kind>:<pubkey>:<d-tag>`); undefined if invalid */
 export function decodeNaddr(naddr: string): string | undefined {
   const decoded = decodeBech32(naddr);
@@ -176,7 +172,7 @@ export function decodeNaddr(naddr: string): string | undefined {
   const [identifier, pubkey, kind] = [fields[0]?.[0], fields[2]?.[0], fields[3]?.[0]];
   if (!identifier || pubkey?.length !== 32 || kind?.length !== 4) return undefined;
   const kindNumber = kind.reduce((acc, b) => acc * 256 + b, 0);
-  return `${kindNumber}:${toHex(pubkey)}:${fromUtf8(identifier)}`;
+  return `${kindNumber}:${bytesToHex(pubkey)}:${fromUtf8(identifier)}`;
 }
 
 /** The relays a NIP-19 `naddr` suggests (its TLV hints, as written); empty for anything else */
@@ -197,13 +193,15 @@ export type ProfilePointer = {
 export function decodeProfile(entity: string): ProfilePointer | undefined {
   const decoded = decodeBech32(entity);
   if (decoded?.prefix === 'npub') {
-    return decoded.bytes.length === 32 ? { pubkey: toHex(decoded.bytes), relays: [] } : undefined;
+    return decoded.bytes.length === 32
+      ? { pubkey: bytesToHex(decoded.bytes), relays: [] }
+      : undefined;
   }
   if (decoded?.prefix === 'nprofile') {
     const fields = readTlv(decoded.bytes);
     const pubkey = fields[0]?.[0];
     if (pubkey?.length !== 32) return undefined;
-    return { pubkey: toHex(pubkey), relays: (fields[1] ?? []).map(fromUtf8) };
+    return { pubkey: bytesToHex(pubkey), relays: (fields[1] ?? []).map(fromUtf8) };
   }
   return undefined;
 }

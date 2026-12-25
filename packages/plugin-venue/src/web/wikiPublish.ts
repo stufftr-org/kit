@@ -8,6 +8,7 @@
  * an optional Google Maps link for a venue from OpenStreetMap.
  */
 
+import { debounced } from '@stufftr/core/helpers/debounced';
 import {
   getManifest,
   type ManifestReference,
@@ -63,7 +64,10 @@ export class StrVenueWikiPublish extends StrElement {
   private _checkedDTag = '';
   private _planId = 0;
   private _slugId = 0;
-  private _slugTimer?: ReturnType<typeof setTimeout>;
+  private _askSlugSoon = debounced(
+    (dTag: string, slugId: number) => void this._askSlug(dTag, slugId),
+    400
+  );
 
   private get _m(): VenueWikiMessages {
     return { ...DEFAULT_VENUE_WIKI_MESSAGES, ...this.messages };
@@ -105,7 +109,7 @@ export class StrVenueWikiPublish extends StrElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    clearTimeout(this._slugTimer);
+    this._askSlugSoon.cancel();
   }
 
   override updated(): void {
@@ -144,17 +148,17 @@ export class StrVenueWikiPublish extends StrElement {
 
   /** Debounced: the user may be typing a detail */
   private _checkSlug(dTag: string): void {
-    clearTimeout(this._slugTimer);
-    const slugId = ++this._slugId;
     this._slug = 'checking';
-    this._slugTimer = setTimeout(async () => {
-      const { slugAvailability } = await import('../wikiSync');
-      const { DEFAULT_WIKI_RELAYS } = await import('@stufftr/wiki');
-      const status = await slugAvailability(dTag, DEFAULT_WIKI_RELAYS).catch(
-        () => 'unknown' as const
-      );
-      if (slugId === this._slugId) this._slug = status;
-    }, 400);
+    this._askSlugSoon(dTag, ++this._slugId);
+  }
+
+  private async _askSlug(dTag: string, slugId: number): Promise<void> {
+    const { slugAvailability } = await import('../wikiSync');
+    const { DEFAULT_WIKI_RELAYS } = await import('@stufftr/wiki');
+    const status = await slugAvailability(dTag, DEFAULT_WIKI_RELAYS).catch(
+      () => 'unknown' as const
+    );
+    if (slugId === this._slugId) this._slug = status;
   }
 
   private _emit(change: Partial<VenueData>): void {

@@ -7,10 +7,12 @@
  * `@city` and `@name` are derived from the picked venue's address.
  */
 
+import { geohashOfTags, metresBetween } from '@stufftr/core/helpers/geohash';
 import { parseAddress } from '@stufftr/core/nostr/address';
 import { getManifest, type ManifestReference } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
-import { metresBetween, placeNameKey } from '@stufftr/map';
+import type { OsmElement } from '@stufftr/map';
+import { placeNameKey } from '@stufftr/map';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import {
   type EntityTypeAffixes,
@@ -22,7 +24,6 @@ import {
 import type { VenueData } from './core';
 import { venueSettings } from './googleEmbed';
 import { geohashTags } from './levels';
-import type { OsmElement } from './osm';
 
 export const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 const OSM_SOURCE = 'OpenStreetMap';
@@ -202,9 +203,7 @@ export function isSameVenueByName(event: WikiEvent, venue: VenueData): boolean {
   const key = placeNameKey(venue.name?.split(',')[0] ?? '');
   const title = event.tags.find((t) => t[0] === 'title')?.[1] ?? '';
   const isHub = event.tags.some((t) => t[0] === 'i' && /^(osm|gplace|gcid|geo):/.test(t[1] ?? ''));
-  const geohash = event.tags
-    .filter((t) => t[0] === 'g' && t[1])
-    .reduce((longest, t) => ((t[1] ?? '').length > longest.length ? (t[1] ?? '') : longest), '');
+  const geohash = geohashOfTags(event.tags);
   if (!key || !isHub || !geohash || !venue.geohash) return false;
   if (placeNameKey(title.replace(/\s*\([^)]*\)\s*$/, '')) !== key) return false;
   const at = decodeGeohash(geohash);

@@ -5,6 +5,7 @@
  * that a key of this browser is its own.
  */
 
+import { bytesToHex, hexToBytes, isHex } from '@stufftr/core/helpers/hex';
 import type { Result } from '@stufftr/core/helpers/result';
 import type { SettingsStore } from '@stufftr/local';
 import type { SignedEvent } from '@stufftr/signer';
@@ -13,7 +14,7 @@ import type { Chat } from './chat';
 import { isExpired } from './disappearing';
 import { type GroupKeys, isKeyMessage } from './groupKeys';
 import { type HistoryEntry, type HistoryLog, historyLog, type OpenRows } from './historyLog';
-import { bytes, inParts } from './historyParts';
+import { inParts } from './historyParts';
 import { parseRumor } from './rumor';
 import type { ChatMessage } from './types';
 
@@ -53,11 +54,10 @@ export function messagesOf(
 async function historyKey(chat: Chat, settings: SettingsStore) {
   const name = `chat:${chat.pubkey}:history-key`;
   const kept = (await settings.get(name)) as { key?: string; proof?: unknown } | undefined;
-  if (kept?.key && kept.proof) {
-    return { secretKey: bytes(kept.key), proof: kept.proof as SignedEvent };
-  }
+  const keptKey = isHex(kept?.key, 32) ? hexToBytes(kept.key) : undefined;
+  if (keptKey && kept?.proof) return { secretKey: keptKey, proof: kept.proof as SignedEvent };
   const secretKey = generateSecretKey();
-  const key = [...secretKey].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const key = bytesToHex(secretKey);
   const proof = await chat.signer.signEvent({
     kind: 30078,
     created_at: Math.floor(Date.now() / 1000),

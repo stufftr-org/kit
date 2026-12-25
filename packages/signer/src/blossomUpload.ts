@@ -4,6 +4,7 @@
  * through `@stufftr/plugin-media`; both send files with `uploadBlossom` (`upload.ts`).
  */
 
+import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { asError, type Result } from '@stufftr/core/helpers/result';
 import { blossomUploadAuth, normalizeServer } from '@stufftr/core/nostr/blossom';
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
@@ -26,11 +27,6 @@ export interface UploadedBlob {
 }
 
 const AUTH_SECONDS = 10 * 60;
-
-export const sha256Hex = async (data: Uint8Array): Promise<string> => {
-  const hash = await crypto.subtle.digest('SHA-256', data as Uint8Array<ArrayBuffer>);
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
-};
 
 /** Whether the server has the file (BUD-01 `HEAD /<sha256>`) */
 export const serverHasBlob = (server: string, sha256: string): Promise<boolean> =>

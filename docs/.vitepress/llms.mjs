@@ -79,6 +79,7 @@ const plain = (markdown) =>
       return `\`\`\`${lang}\n${read(path).trimEnd()}\n\`\`\``;
     })
     .replace(/^<LiveExample[^>]*\/>\n\n/gm, '')
+    .replace(/^<AppMenuExample[^>]*\/>\n\n/gm, '')
     .replace("Try it in another theme with the example's **Theme** menu. ", '')
     .replace(
       /^<ExampleStyling[^>]*\/>$/gm,

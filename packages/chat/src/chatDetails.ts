@@ -62,6 +62,9 @@ export type QuickAction = 'pin' | 'mute' | 'unread' | 'archive';
 
 export const QUICK_ACTIONS: readonly QuickAction[] = ['pin', 'mute', 'unread', 'archive'];
 
+export const isQuickAction = (action: string): action is QuickAction =>
+  (QUICK_ACTIONS as readonly string[]).includes(action);
+
 export const quickChange = (action: QuickAction, settings: ChatSettings): ChatSettings => {
   switch (action) {
     case 'pin':

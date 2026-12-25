@@ -27,6 +27,7 @@ import {
   type PanelView,
   sectionsOf,
 } from '../panels';
+import { transportName } from '../security';
 import type { ChatSettings } from '../settings';
 import type { Result, SecurityLevel, TransportId } from '../types';
 import {
@@ -36,7 +37,7 @@ import {
   questionDialog,
   renameDialog,
 } from './chatDialogs';
-import { transportName } from './chatHeader';
+import { menuItems, menuItemView } from './chatMenu';
 import type { DetailsTarget } from './details';
 import { ownDetails, type Subject } from './detailsPanels';
 import { detailsRow } from './detailsParts';
@@ -85,13 +86,30 @@ export class StrChatDetails extends StrElement {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    if (changed.has('target')) this._to(this.target ? [this.target] : []);
+    if (changed.has('target')) {
+      this._to(this.target ? [this.target] : []);
+      void this._openItem();
+    }
     if (changed.has('chat')) this._follow();
   }
 
   override updated(changed: Map<string, unknown>): void {
     // Left or deleted, maybe on another device
     if (changed.size > 0 && this.chat && this.target && !this._subject()) this._close();
+  }
+
+  /** Goes on to the item the details were opened at */
+  async _openItem(): Promise<void> {
+    const { target } = this;
+    const subject = this._subject();
+    if (!target?.item || !subject) return;
+    const { chat, conversation } = subject;
+    const item = menuItems(this, chat, conversation, this.messages).find(
+      (i) => i.id === target.item
+    );
+    if (!item) return;
+    const view = await menuItemView(item, chat, conversation, this.messages);
+    if (target === this.target) this._pushView(item.label ?? item.id, view);
   }
 
   _follow(): void {

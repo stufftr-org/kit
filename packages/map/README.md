@@ -79,6 +79,9 @@ Give `search` your own list of `SearchProvider`s to change that.
 
 `linkFromParams(searchParams)` reads `lat`, `lng` (or `lon`), `zoom` (or `radius_km`), `venue` (a name) and `osm`; `paramsForView(view, item, searchParams)` writes them, keeping your other parameters.
 
+`osmIdentifier`, `googlePlaceIdentifier` and `googleCidIdentifier` write the ids posts keep in `i` tags, `osmElementOf(id)` reads OpenStreetMap's; `osmUrl`, `osmPointUrl`, `googleMapsPlaceUrl`, `googleMapsCidUrl` and `googleMapsUrl` link to the maps.
+`fetchOsmElement(type, id)` is what OpenStreetMap says of an element now (tags, version).
+
 `venueOf(item)` is the place as a venue field's value, to fill in a review or its wiki page.
 
 ### Servers and keys
@@ -89,6 +92,7 @@ import { configureMap } from '@stufftr/map';
 configureMap({
   tiles: { style: { light: '…/light.json', dark: '…/dark.json' } }, // or { url: 'https://…/{z}/{x}/{y}.png' }
   nominatimUrl: 'https://nominatim.example.com',
+  osmApiUrl: 'https://osm.example.com', // what an OpenStreetMap element says now
   overpassUrls: ['https://overpass.example.com/api/interpreter'],
   googleMapsEmbedKey: '…', // Google's card of a place; restrict the key to your domain
 });

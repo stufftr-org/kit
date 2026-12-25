@@ -1,3 +1,4 @@
+import { newestFirst } from '@stufftr/core/helpers/compare';
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEvents } from '@stufftr/signer';
@@ -163,7 +164,7 @@ interface ManifestEvent {
  * sites, ADR-0018) doesn't hide a readable one
  */
 function newestEnvelope(events: ManifestEvent[]): FoundEnvelope | undefined {
-  for (const event of [...events].sort((left, right) => right.created_at - left.created_at)) {
+  for (const event of [...events].sort(newestFirst)) {
     const dTag = dTagOf(event);
     const envelope = event.kind === NIP78_KIND && dTag ? eventToEnvelope(event) : undefined;
     if (envelope && dTag) {

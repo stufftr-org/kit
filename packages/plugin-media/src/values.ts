@@ -1,4 +1,4 @@
-import { isWebUrl } from '@stufftr/core/helpers/webUrl';
+import { isWebUrl } from '@stufftr/core/helpers/url';
 
 /**
  * Whether a value is a file's address: a web URL, or a picture, video or sound in a `data:` URL. A

@@ -8,6 +8,7 @@
  * on: a chip the reader can turn off. Parts: `container`, `button`, `input`.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import {
   activeFilters,
   addFilter,
@@ -34,8 +35,8 @@ export interface ScopeChangeDetail {
 /** A filter value in short: a list's or a calendar's name (its `d` tag), a key's start, a topic */
 export function filterText(name: ScopeFilter, value: string): string {
   if (name === 'topic') return `#${value}`;
-  const parts = value.split(':');
-  if (parts.length >= 3) return parts.slice(2).join(':');
+  const d = parseAddress(value)?.d;
+  if (d) return d;
   return value.length > 16 ? `${value.slice(0, 12)}…` : value;
 }
 

@@ -1,5 +1,7 @@
 /** A message in the conversation: its bubble, reactions and menu */
 
+import { clock } from '@stufftr/core/helpers/dayTime';
+import { avatar } from '@stufftr/ui/web';
 import { copyText } from '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
 import { html, nothing } from 'lit';
@@ -14,7 +16,6 @@ import type { TimelineEntry } from '../timeline';
 import type { ChatMessage, MessageDraft, Result } from '../types';
 import { type BodyContext, hiddenText, messageBody } from './messageBody';
 import { messageItems } from './messageItems';
-import { avatar, clock } from './parts';
 import { repliesBadge } from './threadView';
 
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];

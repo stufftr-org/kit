@@ -4,6 +4,7 @@
  */
 
 import type { Chat } from './chat';
+import type { ChatMessages } from './chatMessages';
 import type { ChatTransport, Conversation, SecurityLevel, TransportId } from './types';
 
 const RANK: Record<SecurityLevel, number> = { public: 0, basic: 1, high: 2 };
@@ -113,3 +114,7 @@ export const upgradeFor = (
     : options
         .filter((o) => o.missing.length === 0 && RANK[o.level] > RANK[current])
         .sort((a, b) => RANK[b.level] - RANK[a.level])[0];
+
+/** A transport's name as the user sees it */
+export const transportName = (id: TransportId, m: ChatMessages): string =>
+  `${m.transports[id] ?? id}${id === 'marmot' ? ` (${m.experimental})` : ''}`;

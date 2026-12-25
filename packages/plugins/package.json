@@ -72,6 +72,10 @@
       "types": "./dist/contractSchemas.d.ts",
       "import": "./dist/contractSchemas.js"
     },
+    "./menu": {
+      "types": "./dist/menu.d.ts",
+      "import": "./dist/menu.js"
+    },
     "./propsMigrations": {
       "types": "./dist/propsMigrations.d.ts",
       "import": "./dist/propsMigrations.js"

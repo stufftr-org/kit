@@ -19,6 +19,7 @@ export {
   withoutPerson,
   withPerson,
 } from './core';
+export { peopleMenuSearch } from './menuSearch';
 export {
   fetchFollows,
   findPeople,

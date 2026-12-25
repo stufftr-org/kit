@@ -6,6 +6,7 @@ import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import { isWithin } from '@stufftr/ui/web';
 import { groupRows, historyOf } from '../browser/history';
 import type { Chat } from '../chat';
+import { isQuickAction, quickChange } from '../chatDetails';
 import type { ChatMessages } from '../chatMessages';
 import { hasPrivateSpace } from '../security';
 import type { ChatTransport, Conversation, SecurityLevel } from '../types';
@@ -113,8 +114,10 @@ export const headerOf = (
   chat: Chat,
   conversation: Conversation,
   { level }: ChatTransport
-) =>
-  chatHeader({
+) => {
+  const details = () =>
+    showDetails(element, { panel: 'chat:conversation', conversation: conversation.id });
+  return chatHeader({
     conversation,
     level,
     settings: element._settings,
@@ -123,9 +126,15 @@ export const headerOf = (
     heading: element.heading,
     messages: element._m,
     on: {
-      search: () => void element._showItem(searchItem(element._m), chat, conversation),
-      markUnread: () => void element._configure({ unread: true }),
-      details: () =>
-        showDetails(element, { panel: 'chat:conversation', conversation: conversation.id }),
+      details,
+      act: (action) => {
+        if (action === 'details') details();
+        else if (action === 'search') {
+          void element._showItem(searchItem(element._m), chat, conversation);
+        } else if (isQuickAction(action)) {
+          void element._configure(quickChange(action, element._settings));
+        }
+      },
     },
   });
+};

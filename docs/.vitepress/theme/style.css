@@ -69,6 +69,17 @@
   overflow: auto;
 }
 
+.app-menu-example {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) 2fr;
+  gap: var(--str-space-4);
+}
+@media (max-width: 40rem) {
+  .app-menu-example {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* The example's theme menu, at the end of its bar */
 .live-example-theme {
   display: inline-flex;

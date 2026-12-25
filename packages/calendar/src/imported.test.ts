@@ -20,7 +20,7 @@ describe('events imported from a page', () => {
   });
 
   it('compares URLs without www., trailing slash or fragment', () => {
-    expect(sameUrl('HTTPS://www.Facebook.com/events/1/#x')).toBe('https://facebook.com/events/1');
+    expect(sameUrl('HTTPS://www.Facebook.com/events/1/#x')).toBe('facebook.com/events/1');
   });
 
   it('finds the newest version of events naming the page in their proxy tag or links', () => {

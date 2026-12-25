@@ -4,6 +4,7 @@
  * post. Framework-free.
  */
 
+import { newestBy, newestFirst, newestOf } from '@stufftr/core/helpers/compare';
 import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
@@ -47,7 +48,7 @@ export function hostEventOf(events: readonly SignedEvent[]): {
   id?: string;
   links: string[];
 } {
-  const newest = [...events].sort((a, b) => b.created_at - a.created_at)[0];
+  const newest = newestOf(events);
   const target = hostLinks(events);
   const address = newest ? addressOf(newest) : undefined;
   return {
@@ -61,12 +62,7 @@ export function hostEventOf(events: readonly SignedEvent[]): {
  * The newest version of each item: per address, and per d-tag for wiki pages (every author's
  * version of a page is the same entity); newest first
  */
-export const newestItems = (events: readonly SignedEvent[]): SignedEvent[] => {
-  const byKey = new Map<string, SignedEvent>();
-  for (const event of events) {
-    const key = event.kind === WIKI_KIND ? `wiki:${dTagOf(event)}` : (addressOf(event) ?? event.id);
-    const known = byKey.get(key);
-    if (!known || event.created_at > known.created_at) byKey.set(key, event);
-  }
-  return [...byKey.values()].sort((a, b) => b.created_at - a.created_at);
-};
+export const newestItems = (events: readonly SignedEvent[]): SignedEvent[] =>
+  newestBy(events, (event) =>
+    event.kind === WIKI_KIND ? `wiki:${dTagOf(event)}` : addressOf(event)
+  ).sort(newestFirst);

@@ -10,10 +10,10 @@ export {
   type GooglePlace,
   googleCardUrl,
   itemCardUrl,
-  metresBetween,
   nearestGooglePlace,
   searchGooglePlaces,
 } from './google';
+export { metresBetween } from '@stufftr/core/helpers/geohash';
 export { type ListSourceOptions, listSource, recordsOf, recordToItem } from './listSource';
 export {
   configureMap,
@@ -33,7 +33,6 @@ export {
   type MapItem,
   mergeItems,
   openPlaceIds,
-  type OsmType,
   osmLink,
   osmOf,
   placeIds,
@@ -71,6 +70,19 @@ export {
   WORLD_VIEW,
   zoomForRadius,
 } from './mapView';
+export { fetchOsmElement, type OsmElement, type OsmElementOptions } from './osmElement';
+export {
+  googleCidIdentifier,
+  googleMapsCidUrl,
+  googleMapsPlaceUrl,
+  googleMapsUrl,
+  googlePlaceIdentifier,
+  type OsmType,
+  osmElementOf,
+  osmIdentifier,
+  osmPointUrl,
+  osmUrl,
+} from './placeLinks';
 export {
   type NominatimOptions,
   type NominatimResult,

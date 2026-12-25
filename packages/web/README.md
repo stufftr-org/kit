@@ -166,6 +166,39 @@ Properties: `src`, `manifest`, `relays` (other relays load the page again), `hos
 `.state` is the page's state now; `str-state-change` comes from it when it changed.
 Parts: `container`, `message`, `error`.
 
+### `<str-app-nav>` (`@stufftr/web/app-nav`)
+
+An app's menu, made from the manifests of its pages (#718): each page is an entry, its sections the entries in it.
+There is nothing to list by hand: a page that gets a section gets a line in the menu.
+
+```ts
+import '@stufftr/web/app-nav';
+import '@stufftr/chat/menu'; // a section with the chat list shows the chats
+
+nav.pages = [
+  { id: 'chats', icon: '💬', manifest: chatsPage },
+  { id: 'gigs', src: '30078:<pubkey>:stufftr:gigs', actions: [{ id: 'remove', label: 'Remove' }] },
+];
+nav.entryProps = { 'str-chat-list': { chat } };
+nav.addEventListener('str-menu-open', (e) => {
+  nav.selected = e.detail; // { page, section?, item? }: the app shows it
+});
+```
+
+- `pages` (`NavPage`): `id` (the app's own), `manifest` or `src`, and optionally `label` (instead of the manifest's name), `icon`, `actions` (the app's items in its "⋯" menu) and `sections` (those of the open page, from `str-sections`: a page may show some only at times).
+  A page with one section is one line.
+- A section that places a component registered with `registerMenuEntries` (`@stufftr/plugins/menu`) shows that component's own entries. They are plain data and the menu draws them: an entry with `children` as a tree, another as a row (picture, `detail`, `time`, `count`), each with its own "⋯" items. While the section is folded, its line shows what they count. `entryProps` are the component's properties, by its id.
+- The search box filters pages, sections and components' entries. Searches registered with `registerMenuSearch` (`peopleMenuSearch` of `@stufftr/plugin-profile`, `manifestMenuSearch` of `@stufftr/render/manifestSearch`, an app's own) are buttons below: each runs only when pressed, as what is typed then goes to relays.
+
+- A page can do without a manifest: `{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }` names the components whose entries it shows. The code that reads manifests loads only when a page has one.
+- `flat` shows one page as a plain list: its name, the header and the slots in one line, nothing to fold or pin. `<str-chat-list>` is this menu, flat, with the chats.
+- Pins: pages and sections are pinned in the menu (`pinned`). What a component's own entries have pinned (a chat, a channel) it keeps itself; the menu shows both at the top, and each stays in its place too.
+
+Properties: `pages`, `flat`, `selected`, `pinned` (keys, `navKey(page, section?)`), `folded` (by key), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
+Events: `str-menu-open`, `str-menu-found` (`{ search, result }`), `str-menu-pin` (`{ pinned }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
+Slots: `start`, `end`, beside the search box.
+Parts: `header`, `input`, `content`, `button`, `item`, `badge`, `message`.
+
 ### Writing a manifest (`@stufftr/web/manifest-editor`)
 
 Writing a manifest, a post type or a page, is composing a post of the manifest form (#560, Q40.2): its keys are fields (`manifestForm` of `@stufftr/render`), its body the `spec` field of `@stufftr/plugin-spec` (load `@stufftr/plugin-spec/web` with the built-in fields).

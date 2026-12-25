@@ -34,6 +34,7 @@ A field's value is a list of `Person`: `{ pubkey, role?, relay? }` (hex pubkey).
 | `withPerson(people, person)`, `withoutPerson(people, pubkey)` | Adding (or updating a role) and removing            |
 | `fieldRoles(field)`                        | The roles a field suggests (`input.roles`)                            |
 | `searchProfiles(query, { relays?, limit?, settleMs?, onFound? })` | Profiles (kind 0) matching a name, through NIP-50 search relays; names starting with the query first; 2 characters at least. Resolves `settleMs` (1 s) after the first relay answered; `onFound` gets the results as each relay answers |
+| `peopleMenuSearch({ label?, relays?, limit? })` | The same as a search in an app's menu (`registerMenuSearch`, `@stufftr/plugins/menu`); a result's id is the pubkey |
 | `personDetail(pubkey, profile?)`, `shortNpub(pubkey)` | What tells people of the same name apart: their NIP-05 or zap address (not checked) and the start of their npub |
 | `DEFAULT_SEARCH_RELAYS`, `profileName(pubkey, profile?)` | The relays searched by default; what a profile is called |
 

@@ -4,7 +4,7 @@
  * server.
  */
 
-import { sha256Hex } from './hash';
+import { bytesToHex, hexToBytes, isHex, sha256Hex } from '@stufftr/core/helpers/hex';
 
 /** What a message needs to say so the recipient can open the file */
 export interface FileSecret {
@@ -18,12 +18,6 @@ export interface FileSecret {
   /** SHA-256 of the file itself */
   ox: string;
 }
-
-const toHex = (bytes: Uint8Array): string =>
-  [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-
-const fromHex = (hex: string): Uint8Array<ArrayBuffer> =>
-  Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
 
 const importKey = (key: Uint8Array<ArrayBuffer>, use: 'encrypt' | 'decrypt') =>
   crypto.subtle.importKey('raw', key, 'AES-GCM', false, [use]);
@@ -44,18 +38,20 @@ export async function encryptFile(
   const [x, ox] = await Promise.all([sha256Hex(encrypted), sha256Hex(data)]);
   return {
     encrypted,
-    secret: { algorithm: 'aes-gcm', key: toHex(key), nonce: toHex(nonce), x, ox },
+    secret: { algorithm: 'aes-gcm', key: bytesToHex(key), nonce: bytesToHex(nonce), x, ox },
   };
 }
 
-/** The file again; throws when it was changed or the key is wrong */
+/** The file again; throws when it was changed, or the key is wrong or isn't hex */
 export async function decryptFile(encrypted: Uint8Array, secret: FileSecret): Promise<Uint8Array> {
   if (secret.x && (await sha256Hex(encrypted)) !== secret.x)
     throw new Error('The file was changed');
+  const [key, nonce] = [hexToBytes(secret.key), hexToBytes(secret.nonce)];
+  if (!key || !nonce) throw new Error('The key of the file is damaged');
   return new Uint8Array(
     await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: fromHex(secret.nonce) },
-      await importKey(fromHex(secret.key), 'decrypt'),
+      { name: 'AES-GCM', iv: nonce },
+      await importKey(key, 'decrypt'),
       encrypted as Uint8Array<ArrayBuffer>
     )
   );
@@ -73,7 +69,6 @@ export const fileSecretTags = (secret: FileSecret): string[][] => [
 /** The secret from a file message's tags; undefined when it isn't one we can open */
 export function fileSecretOf(tags: readonly string[][]): FileSecret | undefined {
   const tag = (name: string) => tags.find((t) => t[0] === name)?.[1] ?? '';
-  const isHex = (text: string) => /^([0-9a-f]{2})+$/i.test(text);
   const [key, nonce] = [tag('decryption-key'), tag('decryption-nonce')];
   if (tag('encryption-algorithm') !== 'aes-gcm' || !isHex(key) || !isHex(nonce)) return undefined;
   return { algorithm: 'aes-gcm', key, nonce, x: tag('x'), ox: tag('ox') };

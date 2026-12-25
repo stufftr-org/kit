@@ -68,6 +68,10 @@
       "types": "./dist/renderElements.d.ts",
       "import": "./dist/renderElements.js"
     },
+    "./app-nav": {
+      "types": "./dist/appNav.d.ts",
+      "import": "./dist/appNav.js"
+    },
     "./post": {
       "types": "./dist/render/postElement.d.ts",
       "import": "./dist/render/postElement.js"
@@ -93,6 +97,8 @@
   "sideEffects": [
     "./dist/activityPanel.js",
     "./dist/addressView.js",
+    "./dist/appNav.js",
+    "./dist/appNavRows.js",
     "./dist/builtInFields.js",
     "./dist/components.js",
     "./dist/composerCompletion.js",
@@ -113,6 +119,7 @@
     "./dist/postMenuPanel.js",
     "./dist/standardFields.js",
     "./dist/viewEdit.js",
+    "./dist/viewRawData.js",
     "./dist/render/*.js"
   ],
   "scripts": {

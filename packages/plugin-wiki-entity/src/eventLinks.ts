@@ -8,6 +8,7 @@
  * stay on the nameless value.
  */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { fetchEvents } from '@stufftr/signer';
 import { DEFAULT_WIKI_RELAYS, WIKI_KIND, type WikiEvent } from '@stufftr/wiki';
 import { entityDataOf, type WikiEntityData } from './core';
@@ -22,13 +23,13 @@ export const needsPageLinks = (values: WikiEntityData[]): boolean =>
 
 /** The newest version of an entity's page by its author */
 const pageOf = (entity: WikiEntityData, pages: WikiEvent[]): WikiEvent | undefined =>
-  pages
-    .filter(
+  newestOf(
+    pages.filter(
       (p) =>
         p.pubkey === entity.resolvedPubkey &&
         p.tags.some((t) => t[0] === 'd' && t[1] === entity.dTag)
     )
-    .sort((a, b) => b.created_at - a.created_at)[0];
+  );
 
 /**
  * Gives each picked entity the event's links its page has, and its name; the links left stay

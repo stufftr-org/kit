@@ -1,28 +1,23 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEVICE_KEEPER, type Keeper, readKept, registerKeeper, writeKept } from './keep';
+import { clearKeepChoices, KEEP_CHOICES_KEY, keepChoiceOf, keepChoices } from './keepChoices';
+import { type KeepRequest, keepPlace, keepPlaces } from './keepConsent';
 import {
-  availableKeepTarget,
-  clearKeepChoices,
-  communityTarget,
-  KEEP_CHOICES_KEY,
   type KeepMoveQuestion,
   type KeepQuestion,
   type KeepReply,
-  type KeepRequest,
   type KeepValueQuestion,
-  keepChoiceOf,
-  keepChoices,
-  keepPlace,
-  keepPlaces,
-  keepReach,
+  setKeepPrompt,
+} from './keepQuestion';
+import { availableKeepTarget, communityTarget, keepReach } from './keepTargets';
+import {
   readKeptValue,
   setKeepChoice,
-  setKeepPrompt,
   shareKept,
   watchKeptValue,
   writeKeptValue,
-} from './keepConsent';
+} from './keptValues';
 import { registerSharedSetting, sharedSettingOf, sharedSettings } from './sharedSettings';
 import {
   readKeptTheme,

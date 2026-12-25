@@ -7,7 +7,7 @@
  * (`zoneTable.ts`). A guess is a guess: show it as one. No DOM dependencies.
  */
 
-import { decodeGeohash, isValidGeohash } from '@stufftr/core/helpers/geohash';
+import { decodeGeohash, geohashOfTags, metresBetween } from '@stufftr/core/helpers/geohash';
 import { isValidTimeZone, unixToWall } from './dateValue';
 import { ZONE_TABLE } from './zoneTable';
 
@@ -29,7 +29,6 @@ export interface ZonePlace {
 const MAX_KM_WITHOUT_COUNTRY = 1500;
 /** Shortest geohash precise enough to guess from (3 chars ≈ ±78 km) */
 const MIN_GEOHASH = 3;
-const EARTH_KM = 6371;
 
 let cities: ZoneCity[] | undefined;
 
@@ -56,16 +55,6 @@ const sameClock = (zones: ZoneCity[]): boolean => {
   return first !== undefined && zones.every((z) => clock(z.zone) === clock(first.zone));
 };
 
-/** Great-circle distance in km */
-const distanceKm = (aLat: number, aLon: number, bLat: number, bLon: number): number => {
-  const rad = Math.PI / 180;
-  const dLat = (bLat - aLat) * rad;
-  const dLon = (bLon - aLon) * rad;
-  const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)));
-};
-
 /** The zone of a place; undefined when it can't be told (no data, a country of several zones without a point, a point far from any zone's city) */
 export const guessTimeZone = ({ country, lat, lon }: ZonePlace): string | undefined => {
   const code = country?.trim().toUpperCase();
@@ -77,7 +66,7 @@ export const guessTimeZone = ({ country, lat, lon }: ZonePlace): string | undefi
   const candidates = ofCountry.length > 0 ? ofCountry : zoneCities();
   let best: { zone: string; km: number } | undefined;
   for (const city of candidates) {
-    const km = distanceKm(lat, lon, city.lat, city.lon);
+    const km = metresBetween(lat, lon, city.lat, city.lon) / 1000;
     if (!best || km < best.km) best = { zone: city.zone, km };
   }
   if (!best || (ofCountry.length === 0 && best.km > MAX_KM_WITHOUT_COUNTRY)) return undefined;
@@ -89,11 +78,7 @@ export const zonePlaceOfTags = (tags: string[][]): ZonePlace => {
   const country = tags
     .flatMap((t) => (t[0] === 'i' && t[1]?.startsWith('iso3166:') ? [t[1].slice(8, 10)] : []))
     .find((c) => /^[a-z]{2}$/i.test(c));
-  const geohash = tags
-    .flatMap((t) =>
-      t[0] === 'g' && isValidGeohash(t[1]?.trim().toLowerCase()) ? [t[1].trim().toLowerCase()] : []
-    )
-    .sort((a, b) => b.length - a.length)[0];
+  const geohash = geohashOfTags(tags);
   const point = geohash && geohash.length >= MIN_GEOHASH ? decodeGeohash(geohash) : undefined;
   return { ...(country ? { country } : {}), ...(point ? { lat: point.lat, lon: point.lon } : {}) };
 };

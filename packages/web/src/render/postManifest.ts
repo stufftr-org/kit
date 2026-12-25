@@ -8,6 +8,7 @@
  * `extends` still find the published one there, #705): its posts link it (`manifestAddressOf`).
  */
 
+import { addressParts } from '@stufftr/core/nostr/address';
 import { isEnvelope } from '@stufftr/manifest/envelope';
 
 let bound = 0;
@@ -18,7 +19,10 @@ const latest = new WeakMap<object, unknown>();
 /** The published address each post's manifest stands for, when its `postType` was one */
 const addresses = new WeakMap<object, string>();
 
-const PUBLISHED = /^30078:[0-9a-f]{64}:.+/;
+const isPublished = (ref: string): boolean => {
+  const parts = addressParts(ref);
+  return parts?.kind === 30078 && parts.d !== '';
+};
 const OWN_REF = 'str-post-manifest-';
 /** Where a preset's own JSON is registered (`applyPreset`): gone after a reload, like OWN_REF */
 export const PRESET_REF = 'stufftr-preset-';
@@ -53,7 +57,7 @@ export async function bindManifest(
   latest.set(post, manifest);
   unbindManifest(post);
   const given = post.postType;
-  if (given && PUBLISHED.test(given)) addresses.set(post, given);
+  if (given && isPublished(given)) addresses.set(post, given);
   else if (!given?.startsWith(OWN_REF)) addresses.delete(post);
   // A flat manifest (fields, no body) can't be drawn: the post keeps the type it names (#691)
   if (!isEnvelope(manifest)) return;

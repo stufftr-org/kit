@@ -4,7 +4,8 @@
  * a venue's page, a note bridged from Mastodon).
  */
 
-import { proxyOf, siteOf, sourceUrl } from '@stufftr/core/helpers/proxy';
+import { proxyOf, sourceUrl } from '@stufftr/core/helpers/proxy';
+import { siteOf } from '@stufftr/core/helpers/url';
 import { html, nothing } from 'lit';
 
 /**

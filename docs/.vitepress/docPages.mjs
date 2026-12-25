@@ -35,6 +35,11 @@ export const SECTIONS = [
         about: 'the React components and hooks',
       },
       {
+        title: "An app's menu",
+        path: 'guide/app-menu',
+        about: "`<str-app-nav>`: an app's menu made from its pages' sections",
+      },
+      {
         title: 'Styling',
         path: 'guide/styling',
         about: 'tokens, themes, parts and style overrides; light and dark',

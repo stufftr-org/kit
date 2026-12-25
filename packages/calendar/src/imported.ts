@@ -9,22 +9,16 @@
  */
 
 import { proxyOf } from '@stufftr/core/helpers/proxy';
+import { urlKey, webUrl } from '@stufftr/core/helpers/url';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 import { type CalendarEventLike, latestByAddress } from './agenda';
 
-/** A page's URL as compared: no `www.`, trailing slash or fragment, lowercase scheme and host */
-export const sameUrl = (url: string): string => {
-  const match = /^([a-z][a-z0-9+.-]*:\/\/)(?:www\.)?([^/?#]+)([^#]*)/i.exec(url.trim());
-  if (!match) return url.trim();
-  const [, scheme = '', host = '', rest = ''] = match;
-  return `${scheme.toLowerCase()}${host.toLowerCase()}${rest.replace(/\/+$/, '')}`;
-};
+/** A page's URL as compared (`urlKey` of core), without its fragment */
+export const sameUrl = (url: string): string => urlKey(url.replace(/#.*$/s, ''));
 
 /** The web pages among values (sources, links): http(s) URLs, once each */
 const pages = (urls: readonly unknown[]): string[] => [
-  ...new Set(
-    urls.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim()))
-  ),
+  ...new Set(urls.flatMap((url) => webUrl(url) ?? [])),
 ];
 
 /** Relay filter for calendar events linking any of the pages (`r` tags) */
@@ -32,9 +26,7 @@ export const importedFilter = (
   urls: readonly unknown[]
 ): { kinds: number[]; '#r': string[] } | undefined => {
   const found = pages(urls);
-  return found.length
-    ? { kinds: [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND], '#r': found.map((u) => u.trim()) }
-    : undefined;
+  return found.length ? { kinds: [ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND], '#r': found } : undefined;
 };
 
 /** The events (newest version of each) that come from a page: their proxy tag or a link names it */

@@ -4,6 +4,7 @@
  * (ADR-0024), then `envelopeToEvent` (`d`, labels, `alt`), signed and sent.
  */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { sameValue } from '@stufftr/core/helpers/json';
 import { asError, type Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
@@ -151,10 +152,7 @@ export async function manifestPublishTarget(
     { all: true }
   );
   if (found === null) return { status: 'unknown' };
-  const newest = found.reduce<SignedEvent | undefined>(
-    (best, event) => (!best || event.created_at > best.created_at ? event : best),
-    undefined
-  );
+  const newest = newestOf(found);
   // An empty replacement (an old way of deleting) is no post type to replace
   return newest && newest.content.trim() !== ''
     ? { status: 'replaces', event: newest }

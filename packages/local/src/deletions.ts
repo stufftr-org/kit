@@ -4,24 +4,13 @@
  * counts; by address, it removes the versions published up to the request. Pure functions.
  */
 
-import { parseAddress } from '@stufftr/core/nostr/address';
-import { isAddressableKind } from '@stufftr/core/nostr/comments';
+import { type AddressedEvent, linkAddressOf, parseAddress } from '@stufftr/core/nostr/address';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
-import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
 import { getDeleteAddressStrings, getDeleteIds } from 'applesauce-core/helpers/delete';
 
 /** An addressable event's address (`kind:pubkey:d`); undefined for other events */
-export const eventAddress = (event: {
-  kind: number;
-  pubkey: string;
-  tags: readonly string[][];
-}): string | undefined => {
-  const d = dTagOf(event);
-  return isAddressableKind(event.kind) && d !== undefined
-    ? `${event.kind}:${event.pubkey}:${d}`
-    : undefined;
-};
+export const eventAddress: (event: AddressedEvent) => string | undefined = linkAddressOf;
 
 /** The filters that find the deletion requests of `events` */
 export const deletionFilters = (events: readonly SignedEvent[]) => {

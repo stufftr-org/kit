@@ -10,7 +10,9 @@ import { ann, me, town } from '../fixtures/town';
 import type { PanelContext, PanelRow, PanelView } from '../panels';
 import type { NostrChat } from './chatElement';
 import { showDetails } from './details';
+import type { StrChatListDetails } from './listDetailsElement';
 import type { NostrChatList } from './listElement';
+import type { StrChatNew } from './newElement';
 import type { NostrChatPanel } from './panelElement';
 import './panelElement';
 import { detailsOf } from '../fixtures/details';
@@ -38,8 +40,10 @@ async function open() {
   const list = inside<NostrChatList>('str-chat-list');
   const chat = inside<NostrChat>('str-chat');
   await expect.poll(() => chat._open?.id).toBe(t.channels.general.id);
-  await expect.poll(() => list.shadowRoot?.querySelector('str-tree')).toBeTruthy();
-  const tree = list.shadowRoot?.querySelector('str-tree') as StrTree;
+  const menuRoot = () => list.shadowRoot?.querySelector('str-app-nav')?.shadowRoot;
+  await expect.poll(() => menuRoot()?.querySelector('str-tree')).toBeTruthy();
+  const tree = menuRoot()?.querySelector('str-tree') as StrTree;
+  const fromList = menuRoot()?.querySelector('str-chat-list-details') as StrChatListDetails;
   const act = (id: string, action: string) =>
     tree.dispatchEvent(new CustomEvent('str-tree-action', { detail: { id, action } }));
   const menu = (selector: string, label: string) => {
@@ -50,8 +54,20 @@ async function open() {
     found.click();
   };
   const ofChat = () => detailsOf(chat, () => menu('.header .str-menu-item', 'Details'));
-  const ofCommunity = () => detailsOf(list, () => act('community:town:town', 'details'));
-  return { ...t, message, panel, list, element: chat, tree, act, menu, ofChat, ofCommunity };
+  const ofCommunity = () => detailsOf(fromList, () => act('community:town:town', 'details'));
+  return {
+    ...t,
+    message,
+    panel,
+    list,
+    fromList,
+    element: chat,
+    tree,
+    act,
+    menu,
+    ofChat,
+    ofCommunity,
+  };
 }
 
 const row = (set: Partial<PanelRow>): PanelRow => ({
@@ -69,7 +85,7 @@ describe('details', () => {
       [...(element.shadowRoot?.querySelectorAll('.header .str-menu-item') ?? [])].map((e) =>
         e.textContent?.trim()
       )
-    ).toEqual(['Search messages', 'Mark as unread', 'Details']);
+    ).toEqual(['Pin', 'Mute', 'Mark as unread', 'Archive', 'Search messages', 'Details']);
     const details = await ofChat();
     expect(details.heading()).toBe('Channel');
     expect(details.root.textContent).toContain('Encrypted');
@@ -126,11 +142,11 @@ describe('details', () => {
   });
 
   it("a deleted channel's community: asks about leaving it all, and closes its other channels", async () => {
-    const { list, panel, tell, channels, chat } = await open();
+    const { fromList, panel, tell, channels, chat } = await open();
     tell().onConversation({ ...channels.music, closed: 'deleted' });
     const leave = vi.spyOn(chat, 'leave').mockResolvedValue({ success: true, data: undefined });
-    const details = await detailsOf(list, () =>
-      showDetails(list, { panel: 'chat:community', conversation: channels.music.id })
+    const details = await detailsOf(fromList, () =>
+      showDetails(fromList, { panel: 'chat:community', conversation: channels.music.id })
     );
     details.click('Leave community');
     expect(details.element._asking?.message).toBe(
@@ -142,9 +158,9 @@ describe('details', () => {
   });
 
   it('a message found from the list shows in its chat', async () => {
-    const { list, act, channels, panel, element, says } = await open();
+    const { list, fromList, act, channels, panel, element, says } = await open();
     const song = says(ann, 'A song', channels.music);
-    const details = await detailsOf(list, () => act(channels.music.id, 'details'));
+    const details = await detailsOf(fromList, () => act(channels.music.id, 'details'));
     details.click('Search messages');
     await expect.poll(details.heading).toBe('Search messages');
     const jumped = vi.fn();
@@ -158,7 +174,7 @@ describe('details', () => {
     await expect
       .poll(() => element.shadowRoot?.querySelector('.found')?.getAttribute('data-id'))
       .toBe(song.id);
-    expect(list.shadowRoot?.querySelector('str-chat-details')).toBeNull();
+    expect(fromList.shadowRoot?.querySelector('str-chat-details')).toBeNull();
   });
 });
 
@@ -250,16 +266,28 @@ describe('the list', () => {
       'Unmute',
       'Mark as unread',
       'Archive',
+      'Search messages',
       'Details',
     ]);
     expect(panel.conversation).toBe(channels.general.id);
   });
 
+  it('opens the search of a chat from its menu', async () => {
+    const { act, channels, fromList, panel } = await open();
+    const details = await detailsOf(fromList, () => act(channels.music.id, 'search'));
+    await expect.poll(details.heading).toBe('Search messages');
+    expect(details.root.querySelector('str-chat-search')).toBeTruthy();
+    expect(panel.conversation).toBe(channels.general.id);
+  });
+
   it('New chat founds a community where a transport can', async () => {
     const { list, founded, panel, village } = await open();
-    list._new = true;
-    await list.updateComplete;
-    const form = [...(list.shadowRoot?.querySelectorAll('form') ?? [])].find((f) =>
+    const starts = list.shadowRoot
+      ?.querySelector('str-app-nav')
+      ?.shadowRoot?.querySelector('str-chat-new') as StrChatNew;
+    starts.show();
+    await starts.updateComplete;
+    const form = [...(starts.shadowRoot?.querySelectorAll('form') ?? [])].find((f) =>
       f.textContent?.includes('New community')
     ) as HTMLFormElement;
     (form.elements.namedItem('title') as HTMLInputElement).value = 'Village';
