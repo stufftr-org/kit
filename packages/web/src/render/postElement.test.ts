@@ -319,12 +319,11 @@ describe('<str-post> with an address: an entity page (#698)', () => {
     Object.assign(el, { mode: 'view', ...props });
     document.body.append(el);
     // Until the page has loaded (the renderer and the page load on first use) and is drawn
-    const loaded = () => (el as unknown as { _page?: unknown })._page !== undefined;
-    for (let i = 0; i < 50 && !loaded(); i++) await settle();
-    for (let i = 0; i < 3; i++) {
-      await settle();
-      await el.updateComplete;
-    }
+    await vi.waitFor(
+      () => expect((el as unknown as { _page?: unknown })._page).not.toBeUndefined(),
+      { timeout: 5000 }
+    );
+    await el.updateComplete;
     return el;
   };
 
@@ -364,7 +363,7 @@ describe('<str-post> with an address: an entity page (#698)', () => {
     Object.assign(el, { mode: 'edit', postType: 'venue-review-page', event: version(2, 5) });
     document.body.append(el);
     const drawn = () => el.shadowRoot?.querySelector('str-render') as StrRender | null;
-    for (let i = 0; i < 50 && !drawn(); i++) await settle();
+    await vi.waitFor(() => expect(drawn()).toBeTruthy(), { timeout: 5000 });
     await el.updateComplete;
     expect(drawn()?.host).toMatchObject({
       mode: 'edit',
@@ -391,8 +390,10 @@ describe('<str-post> with an address: an entity page (#698)', () => {
     const el = await page({ events: [] });
     document.removeEventListener('str-post-loaded', heard, true);
     expect(found).toEqual([false]);
-    expect(el.shadowRoot?.querySelector('[part="error"]')?.textContent).toContain(
-      'This post couldn’t be loaded.'
+    await vi.waitFor(() =>
+      expect(el.shadowRoot?.querySelector('[part="error"]')?.textContent).toContain(
+        'This post couldn’t be loaded.'
+      )
     );
   });
 });

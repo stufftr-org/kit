@@ -1,6 +1,6 @@
 import { fail, ok } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { communityKeeper, KEPT_VALUE_KIND, keptValueTag, spaceKeySigner } from './communityKeeper';
 import { groupStore, memoryRows } from './groupStore';
 import { type GenerationSecret, type KeyRing, mergeRings, type SpaceKeyProvider } from './keys';
@@ -94,8 +94,7 @@ describe('communityKeeper', () => {
     alena.keeper.watch?.('page#/other', () => told.push('other'));
     await new Promise((resolve) => setTimeout(resolve, 0));
     data(await sebastian.keeper.write('page#/genre', 'bebop'));
-    for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(told).toContain('genre');
+    await vi.waitFor(() => expect(told).toContain('genre'));
     expect(told).not.toContain('other');
     expect(data(await alena.keeper.read('page#/genre'))).toBe('bebop');
     stop?.();
