@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import '@stufftr/article/components';
 import '@stufftr/calendar/components';
+import '@stufftr/chat/components';
 import '@stufftr/list/components';
 import '@stufftr/map/components';
 import '@stufftr/plugin-venue/components';
@@ -15,27 +16,24 @@ import { describe, expect, it } from 'vitest';
  */
 
 /** Used by themselves, but no manifest can place them yet (#885). Only take entries out. */
-const NOT_YET = [
-  'str-account-switcher',
-  'str-activity',
-  'str-app-nav',
-  'str-chat',
-  'str-chat-list',
-  'str-chat-panel',
-  'str-community-preview',
-  'str-kept-settings',
-  'str-map-settings',
-  'str-post-address',
-  'str-post-local',
-  'str-post-outbox',
-  'str-post-private',
-  'str-post-relay-health',
-  'str-post-storage',
-  'str-post-sync',
-];
+const NOT_YET = ['str-app-nav', 'str-chat-list'];
 
 /** Parts: other elements draw them, nobody places them */
 const PARTS = [
+  // In `StrPostLocal`
+  'str-kept-settings',
+  'str-post-outbox',
+  'str-post-relay-health',
+  'str-post-storage',
+  'str-post-sync',
+  // `StrPost` with an `address` shows the same
+  'str-post-address',
+  // Adds itself to the page
+  'str-activity',
+  // In a chat, for an invite link
+  'str-community-preview',
+  // On a private post
+  'str-post-private',
   'str-ai-fill',
   'str-calendar-days',
   'str-calendar-save',
@@ -124,7 +122,8 @@ describe('every element', () => {
   });
 
   it('is not named here once it is a component, or gone', () => {
-    const known = (tag: string) => elements.has(tag) || tag === 'str-account-switcher';
-    expect([...NOT_YET, ...PARTS].filter((tag) => components.has(tag) || !known(tag))).toEqual([]);
+    expect(
+      [...NOT_YET, ...PARTS].filter((tag) => components.has(tag) || !elements.has(tag))
+    ).toEqual([]);
   });
 });

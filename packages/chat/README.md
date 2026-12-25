@@ -245,6 +245,8 @@ Without sync they stay on the device, for the next sign-in.
 <str-chat transport="nip28" target="<channel id>" mode="read"></str-chat>
 ```
 
+- In a manifest: `StrChatPanel` and `StrChat` (`@stufftr/chat/components`; the CDN's `dashboard` part has them).
+  A manifest names a chat by its id, never by people or a link, and never learns which chat is open.
 - `<str-chat-panel>`: the list and the open chat, beside each other or one at a time.
 - `<str-chat-list>`: the list: an app's menu (`<str-app-nav>` of `@stufftr/web`) in its flat form, with the chats as its only page.
   Pinned chats are on top; a pinned channel is there too, and stays in its community.

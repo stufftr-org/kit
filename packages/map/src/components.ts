@@ -138,3 +138,16 @@ registerComponent({
     sources: sameSources(input),
   }),
 });
+
+registerComponent({
+  id: 'str-map-settings',
+  tagName: 'str-map-settings',
+  load: () => import('./web'),
+  input: strictInput(
+    {},
+    {
+      description: "The reader's own map servers and Google key, for every map; kept on the device",
+    }
+  ),
+  viewOnly: true,
+});

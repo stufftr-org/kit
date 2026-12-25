@@ -712,10 +712,12 @@ registerComponent({
 
 | Registered by | Ids |
 | --- | --- |
-| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-menu`, `str-section`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. Posts: `str-feed`, `str-gallery` (composing is `StrPost`'s, `str-post` with `postType`) |
+| `@stufftr/web/components` | Layout: `str-split`, `str-tabs`, `str-menu`, `str-section`, `str-drawer`. Controls: `str-button`, `str-combo`, `str-date-picker`. The reader's device: `str-post-local`. Posts: `str-feed`, `str-gallery` (composing is `StrPost`'s, `str-post` with `postType`) |
 | `@stufftr/render/renderComponents` (contracts) and `@stufftr/web/components` (their elements) | `str-post` (`StrPost`, element `<str-post>`), `str-dashboard`, `str-aggregate` |
 | `@stufftr/web/built-in-fields` | The built-in inputs as fields: `text`, `number`, `select` (`options` `[{ value, label }]`), `checkbox` (`StrText`, `StrNumber`, `StrSelect`, `StrCheckbox`); `BUILT_IN_FIELDS` |
 | `@stufftr/calendar/components` | `str-agenda`, `str-event` |
+| `@stufftr/chat/components` | `str-chat`, `str-chat-panel` |
+| `@stufftr/map/components` | `str-map`, `str-map-settings` |
 | `@stufftr/article/components` | `str-article` |
 | `@stufftr/list/components` | `str-list-view` |
 | `@stufftr/wiki/components` | `str-wiki-page` |
@@ -738,6 +740,9 @@ registerComponent({
 | `str-agenda` | `postType`, `manifests`, `links` (as `str-feed`), `from`, `days`, `view`, `timeZone`, `eventZones`, `authors`, `tags`, `kinds`, `calendar`, `relays`, `lockFilters`; view only; removable filters as `str-feed` | `from`, `view` |
 | `str-event`, `str-article` | `address`, `thread`, `relays` | |
 | `str-list-view` | `address`, `relays` | |
+| `str-chat` | `conversation` (its id), `heading`, `mode`; nothing out: which chat is open is the reader's own | |
+| `str-chat-panel` | `layout`, `create`, `mode`; nothing out | |
+| `str-post-local`, `str-map-settings` | none | |
 | `str-wiki-page` | `address` or `entityId`, `hideSections`, `relays` | |
 
 `authors` takes pubkeys and addresses of lists of people (`30000:…`); `tags` takes values by tag name (`{ "t": "punk" }`).

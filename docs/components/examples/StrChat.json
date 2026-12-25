@@ -1,0 +1,13 @@
+{
+  "root": "it",
+  "elements": {
+    "it": {
+      "type": "StrChat",
+      "props": {
+        "conversation": "nip28:0000000000000000000000000000000000000000000000000000000000000001",
+        "mode": "read"
+      },
+      "children": []
+    }
+  }
+}
