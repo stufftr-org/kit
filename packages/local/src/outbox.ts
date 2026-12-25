@@ -23,12 +23,13 @@ export interface OutboxJobs {
   /**
    * Uploads a file (with its authorization signed at capture, or signing now); resolves with its
    * URL once the server has it (with the same hash), throws with the reason otherwise. `signal`
-   * aborts when the user cancels the run
+   * aborts when the user cancels the run; with `encrypt` the server gets the file encrypted, and the
+   * URL carries its key (a private space's post)
    */
   upload?: (
     upload: OutboxUpload,
     file: Blob,
-    options?: { signal?: AbortSignal }
+    options?: { signal?: AbortSignal; encrypt?: boolean }
   ) => Promise<string | undefined>;
   /**
    * Builds and signs a sign-later item's events from its form (`draft`, with the uploaded URLs

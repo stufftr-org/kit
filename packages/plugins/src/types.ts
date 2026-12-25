@@ -54,6 +54,8 @@ export interface FieldActionContext {
   onUpdateField: (fieldId: string, value: unknown) => void;
   /** The post offers "On Wi-Fi only" (upload later): files may wait if the user chose it */
   uploadLater?: boolean;
+  /** The post can go to a private space: files may wait to be encrypted if the user chose it */
+  encryptFiles?: boolean;
 }
 
 /** A choice in a FieldAction's panel, e.g. the media plugin's photo quality */
@@ -97,6 +99,8 @@ export interface FieldAction {
    * (`prefersUploadLater` of `@stufftr/local/browser`)
    */
   uploadLater?: { label: string; hint?: string };
+  /** The same for encrypting files of a post for a private space (`prefersEncryptedFiles`, #790) */
+  encryptFiles?: { label: string; hint?: string };
 }
 
 /** What a `paste` or `drop` field action gets */
@@ -110,6 +114,8 @@ export interface TextareaEventContext {
   attachedField?: PostField;
   /** The post offers "On Wi-Fi only" (upload later): files may wait if the user chose it */
   uploadLater?: boolean;
+  /** The post can go to a private space: files may wait to be encrypted if the user chose it */
+  encryptFiles?: boolean;
 }
 
 export interface ValidationError {

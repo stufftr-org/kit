@@ -59,7 +59,7 @@ export {
   type FileSecret,
   fileSecretOf,
   fileSecretTags,
-} from './encryptedFile';
+} from '@stufftr/core/nostr/encryptedFile';
 export { sha256Hex } from '@stufftr/core/helpers/hex';
 export {
   applyEdits,

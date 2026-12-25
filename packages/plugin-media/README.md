@@ -31,6 +31,7 @@ eventMedia(event)[0]?.url; // 'https://example.com/cat.jpg'
 | `eventMedia(event)`, `mediaOfEvents(events)` | The photos and videos of posts, from `imeta` tags, other tags and the text |
 | `isMediaUrl(url)`, `mediaShownAs(url)` | Whether a value may be shown at all (never `javascript:`), and as what: `image`, `video` or `link` |
 | `encryptFile`, `decryptFile` | Files only the receiver can open, as chats send them |
+| `ANY_FILE_SERVERS` | Blossom servers that take any file, for who has none |
 | `stripJpegMetadata(bytes)` | A JPEG without its metadata, such as where it was taken |
 | `mediaPlugin`, `mediaActions`, `MEDIA_POST_ENVELOPE` | The field, its actions, and the photos and videos post type |
 
@@ -52,6 +53,9 @@ picker?.addEventListener('change', async () => {
 Shrinking (`compressImage`), pasting and dropping into a text box (`handleMediaPaste`, `handleMediaDrop`) and uploading later (`prepareUploadLater`) are here too.
 
 In test mode (`setDryRun` of `@stufftr/signer`) nothing is uploaded or signed: the file stays on the device under the URL it will have on the user's first Blossom server (without one, the first of `ANY_FILE_SERVERS`), shows there, and is uploaded when the test post is published for real.
+
+Photos of a post for a private space can be encrypted ([#790](https://github.com/stufftr-org/kit/issues/790)): `prepareUploadLater(file, config, { atPublish: true })` keeps the file on the device until its post is published, and `uploadPrepared(upload, file, { encrypt: true })` (`uploadEncrypted`) uploads it encrypted, its URL carrying the key.
+`waitsFor(offers, config)` says what a new file waits for: Wi-Fi, its post, or nothing.
 
 ## `/web`
 

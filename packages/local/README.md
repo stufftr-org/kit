@@ -288,6 +288,10 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
 - `publishToSpace(space, publish)` runs any publish.
   Everything it signs, plugins' events included, gets the `-` tag (NIP-70) and goes to the space, nothing to relays.
   Not in test mode.
+- A space keeps events, not files: a photo goes to the user's file server, which anyone with its address can ask for it ([#790](https://github.com/stufftr-org/kit/issues/790)).
+  With "Encrypt, for a private space" on (`prefersEncryptedFiles()`, `rememberEncryptedFiles(on)` of `@stufftr/local/browser`), files wait until the post is published and are uploaded encrypted (`uploadWaitingNow(files, { encrypt: true })`), as are files waiting for Wi-Fi; the key is in the post only.
+  `<str-post>` warns when a private post links files that aren't encrypted.
+  Whoever has the post has the key, also after leaving the group, and removing the post doesn't remove the file from its server.
 - `publishBeside(event, publish)` publishes a reaction or comment where the event is.
   If that space isn't open, it refuses.
 - `makePublic(event, relays?)`: the author signs it again without the `-` tag and publishes it.

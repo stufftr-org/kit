@@ -1,10 +1,35 @@
 /**
- * Files for private messages: encrypted on the device, so servers keep only bytes they can't
- * read. The key, nonce and hashes go into the encrypted message (NIP-17 kind 15), never to the
- * server.
+ * Files for private messages and posts: encrypted on the device, so servers keep only bytes they
+ * can't read. The key and nonce go where only the readers see them, never to the server: into tags of
+ * an encrypted message (NIP-17 kind 15), or, in a private space's post, behind the file's URL
+ * (`encryptedFileUrl`, #790). A browser doesn't send what follows the `#`, and the key is wherever
+ * the post has the URL: a tag, its text or its JSON.
  */
 
-import { bytesToHex, hexToBytes, isHex, sha256Hex } from '@stufftr/core/helpers/hex';
+import { bytesToHex, hexToBytes, isHex, sha256Hex } from '../helpers/hex';
+import { blossomHash } from './blossom';
+
+/** What this uses of Web Crypto (browsers and Node 20+); core has no DOM types */
+interface Aes {
+  getRandomValues: (bytes: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>;
+  subtle: {
+    importKey: (
+      format: 'raw',
+      key: Uint8Array<ArrayBuffer>,
+      algorithm: 'AES-GCM',
+      extractable: false,
+      uses: ('encrypt' | 'decrypt')[]
+    ) => Promise<object>;
+    encrypt: AesRun;
+    decrypt: AesRun;
+  };
+}
+type AesRun = (
+  algorithm: { name: 'AES-GCM'; iv: Uint8Array<ArrayBuffer> },
+  key: object,
+  data: Uint8Array<ArrayBuffer>
+) => Promise<ArrayBuffer>;
+declare const crypto: Aes;
 
 /** What a message needs to say so the recipient can open the file */
 export interface FileSecret {
@@ -72,4 +97,30 @@ export function fileSecretOf(tags: readonly string[][]): FileSecret | undefined 
   const [key, nonce] = [tag('decryption-key'), tag('decryption-nonce')];
   if (tag('encryption-algorithm') !== 'aes-gcm' || !isHex(key) || !isHex(nonce)) return undefined;
   return { algorithm: 'aes-gcm', key, nonce, x: tag('x'), ox: tag('ox') };
+}
+
+/** A file's URL with its key, `<url>#aes-gcm.<key>.<nonce>.<extension>`: for a post only readers get */
+export const encryptedFileUrl = (
+  url: string,
+  { algorithm, key, nonce }: Pick<FileSecret, 'algorithm' | 'key' | 'nonce'>,
+  extension = 'bin'
+): string => `${url.split('#')[0]}#${algorithm}.${key}.${nonce}.${extension}`;
+
+const ENCRYPTED_URL =
+  /^(https?:\/\/[^\s#]+)#aes-gcm\.([0-9a-f]{64})\.([0-9a-f]{24})\.([a-z0-9]{1,8})$/i;
+
+/** An encrypted file's address, what opens it and its extension; undefined for other URLs */
+export function readEncryptedFileUrl(
+  value: string
+): { url: string; secret: FileSecret; extension: string } | undefined {
+  const [, url, key, nonce, extension] = ENCRYPTED_URL.exec(value) ?? [];
+  if (!url || !key || !nonce || !extension) return undefined;
+  const secret: FileSecret = {
+    algorithm: 'aes-gcm',
+    key,
+    nonce,
+    x: blossomHash(url) ?? '',
+    ox: '',
+  };
+  return { url, secret, extension: extension.toLowerCase() };
 }

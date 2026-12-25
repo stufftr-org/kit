@@ -109,6 +109,7 @@ With `@stufftr/local`; the outbox is passed in (in a browser `browserOutbox()` o
 | `signQueuedPost(item, { ensurePlugins?, messages? })` | The outbox's `sign` job: builds a sign-later post with its uploaded URLs as `publishPost` would (`buildPostEvents`, `checkPostEvents`: its templates and its `output` included), publish hooks included, and signs it; throws when a check refuses it (the signer must be the item's author) |
 | `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, space?, draftId? })` | Saves a form as a draft, unsigned, with its photos to upload later, and where it goes (`space`: a private space's id, `''` for everyone) |
 | `draftForComposer(outbox, item)` | A draft's `manifest` or `manifestRef`, `prefill`, `dTag`, `space` (when saved with one) and `draftId` for a composer; its photos deferred again. `missingFiles`: photos that are on another device (a draft synced from there); they're noted (`missingUploadsIn`), so the composer refuses to publish while the form still uses them |
+| `unencryptedFilesIn(values)` | The photos and files a post links that anyone with their address can open, for a warning before it goes to a private space |
 | `draftTitle(formData)` | A draft's name: the form's first text |
 
 ## Advanced mode (`/browser`)
@@ -130,7 +131,7 @@ Without `localStorage` it is off.
 A switch for it warns before turning it on: a manifest could then replace the profile, follow or relay list, or delete posts.
 `DEFAULT_ADVANCED_MODE_MESSAGES` (main entry, `AdvancedModeMessages`) has the switch's label, that warning, its buttons and the line shown while it is on.
 
-`shownUrl(url)`, also in `/browser`, gives the address to draw a photo or video from: its own, or undefined for a file that has to be loaded first (kept on the device in test mode), which `loadShownUrl(url, author?)` does.
+`shownUrl(url)`, also in `/browser`, gives the address to draw a photo or video from: its own, or undefined for a file that has to be loaded first (kept on the device in test mode, or encrypted with the key its URL carries), which `loadShownUrl(url, author?)` does.
 
 `openDraft(item)`, also in `/browser`, gives what a composer needs to edit a draft of the browser's outbox.
 
