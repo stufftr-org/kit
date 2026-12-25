@@ -80,7 +80,6 @@ export function renderInlineComposer(
   // Who edits decides how: wait for the signer's answer
   if (editPubkey === undefined) return nothing;
   const prefill = manifest ? extractPrefillFromEvent(event, manifest) : undefined;
-  const matchingFormat = manifest?.publishFormats?.find((f) => f.kinds.includes(event.kind));
 
   // Only the author's key can replace an addressable event
   if (isAddressableKind(event.kind) && editPubkey === event.pubkey) {
@@ -89,7 +88,6 @@ export function renderInlineComposer(
         <str-post
           .mode=${'edit'}
           .event=${event}
-          .format=${matchingFormat?.id}
           .space=${destinationOf(event)}
           .messages=${{ saveChanges: m.save, publishing: m.saving }}
           @str-post-published=${() => onComposerClose()}
@@ -108,7 +106,6 @@ export function renderInlineComposer(
       <str-post
         .mode=${'edit'}
         .event=${event}
-        .format=${matchingFormat?.id}
         .publisher=${updatePublisher(event, prefill ?? {})}
         .schedule=${false}
         .drafts=${false}

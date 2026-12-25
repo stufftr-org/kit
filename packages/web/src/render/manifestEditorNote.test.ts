@@ -207,7 +207,12 @@ describe('which manifest the editor edits (review 6482859972)', () => {
       kind: 30078,
       pubkey: author,
       tags: [['d', 'stufftr:gigs']],
-      content: JSON.stringify({ id: 'gigs', version: '1.0.0', metadata: { name: 'Gigs' } }),
+      content: JSON.stringify({
+        id: 'gigs',
+        version: '1.0.0',
+        metadata: { name: 'Gigs' },
+        body: [],
+      }),
     };
     const opened = async (pubkey: string) => {
       const post = document.createElement('div') as HTMLElement & ManifestEditing;

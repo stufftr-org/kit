@@ -13,7 +13,7 @@
  */
 
 import { dTagOf } from '@stufftr/core/nostr/tags';
-import type { Envelope } from '@stufftr/manifest/envelope';
+import { type Envelope, isEnvelope } from '@stufftr/manifest/envelope';
 import { NIP78_KIND, parseManifestDTag } from '@stufftr/manifest/nip78';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
 import type { PublishTarget } from '@stufftr/render/publishManifest';
@@ -42,7 +42,10 @@ export interface EditManifestOptions {
   extending?: string;
 }
 
-/** The manifest an event carries: a manifest's own event (kind 30078, its d tag), parsed */
+/**
+ * The manifest an event carries: a manifest's own event (kind 30078, its d tag), parsed. A post
+ * kept as app data has such a d tag too, but its content isn't a manifest (#751)
+ */
 export function manifestOfEvent(event: {
   kind: number;
   tags: readonly string[][];
@@ -53,7 +56,7 @@ export function manifestOfEvent(event: {
   if (!d || !parseManifestDTag(d)) return undefined;
   try {
     const parsed: unknown = JSON.parse(event.content);
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Envelope) : undefined;
+    return isEnvelope(parsed) ? parsed : undefined;
   } catch {
     return undefined;
   }
