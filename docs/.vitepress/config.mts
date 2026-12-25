@@ -16,6 +16,8 @@ export default defineConfig({
   cleanUrls: true,
   // The package's README is for contributors, not a page of the site
   srcExclude: ['README.md'],
+  // Fewer files: the nsites list every file in one event, and relays refuse large ones (#853)
+  metaChunk: true,
   lastUpdated: true,
   head: [['link', { rel: 'icon', href: `${pagesBase}/docs/favicon.svg` }]],
   vue: {

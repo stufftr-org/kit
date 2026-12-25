@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkReleases, RELEASES_DIR, releasedVersions } from '../packages/ui/scripts/releases.mjs';
+import { escapeNulls } from './escapeNulls.mjs';
 
 const root = process.cwd();
 const deployDir = join(root, '.pages-local');
@@ -57,6 +58,16 @@ run('pnpm', ['--filter', 'manifest-creator', 'build'], {
     NOSTR_POST_BASE_PATH: `${basePath}/manifest-creator`,
   },
 });
+
+for (const dir of [
+  'packages/cdn/dist',
+  'examples/basic/dist',
+  'examples/react-demo/dist',
+  'examples/gigs/dist',
+  'examples/nextjs-demo/out',
+  'tools/manifest-creator/out',
+])
+  escapeNulls(join(root, dir));
 
 console.log('Assembling local Pages artifact...');
 rmSync(deployDir, { recursive: true, force: true });
