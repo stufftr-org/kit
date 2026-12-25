@@ -11,6 +11,8 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import type { Chat, ChatListener } from '../chat';
+import { quickChange } from '../chatDetails';
+import type { ChatMessages } from '../chatMessages';
 import { chatListEntries, communityKey } from '../communities';
 import {
   type ChatFilter,
@@ -19,19 +21,21 @@ import {
   parseChatFilter,
   withSamePeople,
 } from '../listFilter';
-import { type OpenedConversation, openConversation } from '../openConversation';
+import { NOT_SECURE, type OpenedConversation, openConversation } from '../openConversation';
 import { chatPeople, conversationName, conversationPicture, previewText } from '../people';
+import { isAtLeast } from '../security';
 import { isMuted } from '../settings';
 import type { ConversationSummary } from '../summary';
-import type { Conversation, DeviceState, Result, TransportId } from '../types';
+import type { Conversation, DeviceState, Result, SecurityLevel, TransportId } from '../types';
 import { ChatElement } from './chatBase';
 import { securityChoice, transportName } from './chatHeader';
-import type { ChatMessages } from './chatMessages';
 import { listStyles } from './chatStyles';
+import { type DetailsTarget, detailsView, showDetails } from './details';
 import { deviceNotices } from './deviceNotices';
 import { type Invite, inviteView, isInvite, joinInvite, lookUpInvite } from './invites';
+import { type ListAction, listMenu } from './listMenu';
 import { menuTree } from './menuTree';
-import { newChatDialog } from './newChat';
+import { communityTransport, newChatDialog } from './newChat';
 import { avatar, clock, dayName } from './parts';
 import './offers';
 import './syncNotice';
@@ -54,8 +58,13 @@ export class NostrChatList extends ChatElement {
   @property({ attribute: 'selected-thread' }) selectedThread?: string;
   /** `nip17,unread`, or an object (`ChatFilter`) */
   @property() filter: string | ChatFilter = '';
-  /** What can be started: `none`, or some of `dm,group,channel` */
-  @property() create = 'dm,group';
+  /** What can be started: `none`, or some of `dm,group,channel,community` */
+  @property() create = 'dm,group,community';
+  /** A link, channel or group less secure than this isn't opened, nor offered in a chat's details */
+  @property({ attribute: 'min-security' }) minSecurity: SecurityLevel = 'public';
+  /** Whether a chat may be continued over a less secure transport in its details */
+  @property({ attribute: 'allow-downgrade', converter: (value) => value !== 'false' })
+  allowDowngrade = true;
 
   @state() _list: readonly ConversationSummary[] = [];
   @state() _query = '';
@@ -72,6 +81,10 @@ export class NostrChatList extends ChatElement {
   @state() _invite?: Invite;
   /** Communities, and channels with their threads, that are folded (`folded` in their settings) */
   @state() _folded: ReadonlySet<string> = new Set();
+  /** Communities the user muted as a whole */
+  @state() _muted: ReadonlySet<string> = new Set();
+  /** Of what the details show */
+  @state() _details?: DetailsTarget;
   @state() _devices?: DeviceState;
   @state() _deviceError = '';
   _title = '';
@@ -98,13 +111,14 @@ export class NostrChatList extends ChatElement {
       const community = communityKey(c);
       return community ? [community, c.id] : [];
     });
-    const folded = await Promise.all(
-      [...new Set(foldable)].map(async (id) => ((await chat.settings(id)).folded ? [id] : []))
+    const kept = await Promise.all(
+      [...new Set(foldable)].map(async (id) => ({ id, settings: await chat.settings(id) }))
     );
     // A later load is done already. One that still runs is no reason to wait: more may follow it
     if (load < this._shown || chat !== this._chat) return;
     this._shown = load;
-    this._folded = new Set(folded.flat());
+    this._folded = new Set(kept.filter((k) => k.settings.folded).map((k) => k.id));
+    this._muted = new Set(kept.filter((k) => isMuted(k.settings)).map((k) => k.id));
     this._list = summaries;
     this._default = (await chat?.defaultTransport()) ?? 'auto';
     this._devices = await chat?.devices?.state();
@@ -122,6 +136,12 @@ export class NostrChatList extends ChatElement {
     this.dispatchEvent(
       new CustomEvent('chat-thread', { detail: thread, bubbles: true, composed: true })
     );
+  }
+
+  _act(action: ListAction, { conversation, settings }: ConversationSummary): void {
+    const { id } = conversation;
+    if (action === 'details') showDetails(this, { panel: 'chat:conversation', conversation: id });
+    else void this._chat?.configure(id, quickChange(action, settings));
   }
 
   /** The user closed the dialog, or it's hidden while a chat starts */
@@ -160,6 +180,11 @@ export class NostrChatList extends ChatElement {
   /** What was typed to open: an invite link shows where it leads first */
   async _openTarget(chat: Chat, target: string): Promise<void> {
     const invites = chat.transports.find((t) => t.opens?.(target));
+    // Channels and groups are public
+    if (!isAtLeast(invites?.level ?? 'public', this.minSecurity)) {
+      this._take({ success: false, error: new Error(NOT_SECURE) });
+      return;
+    }
     if (!invites) {
       this._take(await chat.open(target.includes("'") ? 'nip29' : 'nip28', target));
       return;
@@ -168,6 +193,11 @@ export class NostrChatList extends ChatElement {
     const found = await lookUpInvite(chat, link, this._m);
     if (isInvite(found)) this._invite = found;
     else this._select(found);
+  }
+
+  async _found(chat: Chat, title: string, about: string): Promise<void> {
+    const transport = communityTransport(chat.transports);
+    if (transport) this._take(await chat.create(transport.id, { title, about }));
   }
 
   async _join(chat: Chat, invite: Invite): Promise<void> {
@@ -236,7 +266,7 @@ export class NostrChatList extends ChatElement {
         ? clock(last.created_at)
         : dayName(last.created_at, m)
       : '';
-    return html`<button
+    return html`<div class="chat"><button
       type="button"
       class="str-list-item ${isOpen ? 'str-active' : ''} ${isUnread ? 'unread' : ''}"
       part="card"
@@ -257,7 +287,7 @@ export class NostrChatList extends ChatElement {
         >
         ${isUnread ? unreadBadge(unread, m) : nothing}
       </div>
-    </button>`;
+    </button>${listMenu(settings, m, (action) => this._act(action, summary))}</div>`;
   }
 
   _dialogs() {
@@ -308,6 +338,7 @@ export class NostrChatList extends ChatElement {
           void this._startWith(async () =>
             this._take(await chat.create('nip28', { title, about }))
           ),
+        community: (title, about) => void this._startWith(() => this._found(chat, title, about)),
         open: (target) => void this._startWith(() => this._openTarget(chat, target)),
         prefer: (transport) => {
           this._default = transport;
@@ -410,10 +441,14 @@ export class NostrChatList extends ChatElement {
                   self: chat.pubkey,
                   // What is searched for must show
                   folded: this._query.trim() ? new Set() : this._folded,
+                  muted: this._muted,
                   selected: this.selected,
                   thread: this.selectedThread,
                   select: ({ conversation }, thread) => this._select(conversation, thread),
                   fold: (id, folded) => void chat.configure(id, { folded }),
+                  act: (action, summary) => this._act(action, summary),
+                  details: ({ conversation: { id: conversation } }) =>
+                    showDetails(this, { panel: 'chat:community', conversation }),
                 })
         )}
         ${
@@ -424,7 +459,20 @@ export class NostrChatList extends ChatElement {
             : nothing
         }
       </div>
-      ${this._dialogs()}`;
+      ${this._dialogs()}
+      ${detailsView(this, chat, {
+        open: (conversation) => this._select(conversation),
+        left: (gone) =>
+          void this.dispatchEvent(
+            new CustomEvent('chat-left', { detail: gone, bubbles: true, composed: true })
+          ),
+        jump: (conversation, message) => {
+          this._select(conversation);
+          this.dispatchEvent(
+            new CustomEvent('chat-message', { detail: message, bubbles: true, composed: true })
+          );
+        },
+      })}`;
   }
 }
 

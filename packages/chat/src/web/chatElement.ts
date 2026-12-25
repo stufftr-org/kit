@@ -4,7 +4,6 @@
  * the most secure one everyone can use). See the README for its attributes, events and parts.
  */
 
-import { ok } from '@stufftr/core/helpers/result';
 import { fetchProfiles } from '@stufftr/signer';
 import { strStyles } from '@stufftr/ui/web';
 import { html, nothing, type PropertyValues } from 'lit';
@@ -16,7 +15,7 @@ import type { Chat, ChatListener } from '../chat';
 import { type ChatForm, chatFormOf, DEFAULT_CHAT_PLUGINS, viewPluginsOf } from '../chatForm';
 import { createDraftSync, refreshOpenSettings } from '../draftSync';
 import type { NavCommand } from '../keyboardNav';
-import { type OpenedConversation, openConversation, pubkeysFromText } from '../openConversation';
+import { type OpenedConversation, openConversation } from '../openConversation';
 import { createPendingDelete } from '../pendingDelete';
 import { startsWithPeople } from '../security';
 import type { ChatSettings } from '../settings';
@@ -32,26 +31,19 @@ import type {
 } from '../types';
 import { ChatElement } from './chatBase';
 import { type ChatConfig, configProperties } from './chatConfig';
-import {
-  type ChatQuestion,
-  leaveQuestion,
-  questionDialog,
-  type RenameTarget,
-  upgradeOffer,
-} from './chatDialogs';
-import { transportName } from './chatHeader';
+import { actionDialog, upgradeOffer } from './chatDialogs';
 import { headerOf, menuItemView } from './chatMenu';
 import {
   buildRowContext,
   commitPendingDelete,
   deleteUndoSnackbar,
   handleNavCommand,
-  renderChatDialogs,
   renderPinnedBar,
   selectionActions,
 } from './chatRowContext';
 import { chatInputView, closedNote, loadForm } from './chatSend';
 import { chatStyles } from './chatStyles';
+import { type DetailsTarget, detailsView } from './details';
 import type { RowContext } from './messageRow';
 import './inputElement';
 import { followInvite, withoutOpen } from './invites';
@@ -103,10 +95,8 @@ export class NostrChat extends ChatElement {
   @state() _uploading = false;
   @state() _notice = '';
   @state() _upgrade?: TransportId;
-  @state() _inviting = false;
-  @state() _renaming?: RenameTarget;
-  /** What the chat asks before an action */
-  @state() _asking?: ChatQuestion;
+  /** Of what the details show */
+  @state() _details?: DetailsTarget;
   @state() _pinIndex = 0;
   @state() _navId?: string;
   @state() _selected?: Set<string>;
@@ -220,6 +210,7 @@ export class NostrChat extends ChatElement {
     this._unwatch?.();
     this._unwatch = undefined;
     this._upgrade = undefined;
+    this._details = undefined;
     this._reset();
     this._pinIndex = 0;
     this._revealed = new Set();
@@ -327,34 +318,15 @@ export class NostrChat extends ChatElement {
     handleNavCommand(this, command);
   }
 
-  /**
-   * Continues with the same people over another transport; `lower`: the user chose a less secure
-   * one, so a better one isn't offered later
-   */
-  async _switchTo(
-    transport: TransportId,
-    members: readonly string[],
-    lower = false
-  ): Promise<void> {
+  /** Continues with the same people over a more secure transport */
+  async _switchTo(transport: TransportId, members: readonly string[]): Promise<void> {
     const chat = this._chat;
     if (!chat) return;
-    const others = members.filter((m) => m !== chat.pubkey);
-    const created = await chat.create(transport, { members: others });
+    const created = await chat.create(transport, {
+      members: members.filter((m) => m !== chat.pubkey),
+    });
     this._report(created);
-    if (!created.success) return;
-    if (lower) await chat.configure(created.data.id, { acceptedDowngrade: true });
-    await this._show({ type: 'open', conversation: created.data });
-  }
-
-  /** Asks, then continues over a less secure transport */
-  _switchDown(transport: TransportId): void {
-    const m = this._m;
-    const continueWith = m.continueWith(transportName(transport, m));
-    this._asking = {
-      message: `${continueWith}? ${m.lessWarning}`,
-      confirm: continueWith,
-      run: () => void this._switchTo(transport, this._open?.members ?? [], true),
-    };
+    if (created.success) await this._show({ type: 'open', conversation: created.data });
   }
 
   async _configure(change: ChatSettings): Promise<void> {
@@ -362,39 +334,6 @@ export class NostrChat extends ChatElement {
     if (!chat || !open) return;
     await chat.configure(open.id, change);
     this._settings = await chat.settings(open.id);
-  }
-
-  _answered(): void {
-    this._asking = undefined;
-  }
-
-  /** Asks, then leaves the open chat */
-  _leave(): void {
-    const { _chat: chat, _open: open, _m: m } = this;
-    if (!chat || !open) return;
-    this._asking = {
-      message: leaveQuestion(open, m),
-      confirm: open.closed ? m.deleteHere : m.leave,
-      danger: true,
-      run: () => void this._leaveNow(chat, open),
-    };
-  }
-
-  async _leaveNow(chat: Chat, open: Conversation): Promise<void> {
-    const left = open.closed ? ok(await chat.deleteClosed(open.id)) : await chat.leave(open.id);
-    this._report(left);
-    if (!left.success) return;
-    this._opened = { type: 'none' };
-    this.dispatchEvent(new CustomEvent('chat-left', { detail: open }));
-  }
-
-  async _invite(text: string): Promise<void> {
-    const { _chat: chat, _open: open } = this;
-    const people = pubkeysFromText(text);
-    if (!chat || !open) return;
-    this._inviting = false;
-    if (!people) this._notice = this._m.notPeople;
-    for (const person of people ?? []) this._report(await chat.invite(open.id, person));
   }
 
   _act(action: MessageAction, message: ChatMessage): void {
@@ -483,8 +422,21 @@ export class NostrChat extends ChatElement {
       ${rowContext ? renderPinnedBar(this, rowContext.entries) : nothing}
       <div class="scroll">${rowContext ? messageList(rowContext) : nothing}</div>
       ${notice}${this._bottom(rowContext, chat, conversation, level)}
-      ${renderChatDialogs(this)}${deleteUndoSnackbar(this)}
-      ${this._asking ? questionDialog(this._asking, m, () => this._answered()) : nothing}`;
+      ${
+        this._panel
+          ? actionDialog(this._panel, () => {
+              this._panel = undefined;
+            })
+          : nothing
+      }
+      ${detailsView(this, chat, {
+        open: (next) => void this._show({ type: 'open', conversation: next }),
+        left: (gone) => {
+          this._opened = { type: 'none' };
+          this.dispatchEvent(new CustomEvent('chat-left', { detail: gone }));
+        },
+        jump: (_conversation, id) => void jumpTo(this, id),
+      })}${deleteUndoSnackbar(this)}`;
   }
 }
 

@@ -3,11 +3,12 @@
 import '@stufftr/ui/web/tree';
 import type { TreeItem } from '@stufftr/ui/web/tree';
 import { html } from 'lit';
+import type { ChatMessages } from '../chatMessages';
 import type { ChatListEntry } from '../communities';
 import { conversationName, previewText } from '../people';
 import { isMuted } from '../settings';
 import type { ConversationSummary } from '../summary';
-import type { ChatMessages } from './chatMessages';
+import { type ListAction, listActions } from './listMenu';
 
 type Tree = Extract<ChatListEntry, { type: 'tree' }>;
 
@@ -20,7 +21,12 @@ export interface MenuTreeContext {
   selected: string | undefined;
   thread: string | undefined;
   select: (summary: ConversationSummary, thread?: string) => void;
+  /** Ids of the trees muted as a whole */
+  muted: ReadonlySet<string>;
   fold: (id: string, folded: boolean) => void;
+  act: (action: ListAction, summary: ConversationSummary) => void;
+  /** Shows the tree's details; the chat is one of its */
+  details: (summary: ConversationSummary) => void;
 }
 
 /** A thread's item: message ids are hex, so the last space ends the conversation's id */
@@ -36,8 +42,10 @@ const chatItem = (
   folded: folded.has(conversation.id),
   badges: [
     ...(settings.unread && unread === 0 ? [{ text: '•', title: m.markedUnread }] : []),
+    ...(settings.pinned ? [{ text: '📌' }] : []),
     ...(isMuted(settings) ? [{ text: '🔕' }] : []),
   ],
+  actions: listActions(settings, m),
   children: threads.map((t) => ({
     id: threadItem(conversation.id, t.root.message.id),
     label: previewText(t.root.text) || m.thread,
@@ -47,7 +55,15 @@ const chatItem = (
 });
 
 export const menuTree = (tree: Tree, context: MenuTreeContext) => {
-  const { messages: m, folded, selected, thread, select, fold } = context;
+  const { messages: m, folded, muted, selected, thread, select, fold, act, details } = context;
+  const acted = (id: string, action: ListAction): void => {
+    const { chats } = tree;
+    const chat = chats.find((c) => c.conversation.id === id);
+    // The tree goes on without a deleted chat
+    const any = chats.find((c) => c.conversation.closed !== 'deleted') ?? chats[0];
+    if (chat) act(action, chat);
+    else if (any) details(any);
+  };
   const picked = (id: string): void => {
     for (const summary of tree.chats) {
       const { conversation, threads } = summary;
@@ -64,15 +80,21 @@ export const menuTree = (tree: Tree, context: MenuTreeContext) => {
     picture: tree.picture ?? '',
     group: true,
     folded: folded.has(tree.id),
+    badges: muted.has(tree.id) ? [{ text: '🔕' }] : [],
+    actions: [{ id: 'details', label: m.showDetails }],
     children: tree.chats.map((c) => chatItem(c, context)),
   };
   return html`<str-tree
-    exportparts="container: content, item: card, avatar, badge"
+    exportparts="container: content, item: card, avatar, badge, button"
     required
     .label=${tree.title}
     .items=${[item]}
     .selected=${open && selected ? (thread && inList ? threadItem(selected, thread) : selected) : ''}
-    .messages=${{ count: m.unread }}
+    .messages=${{ count: m.unread, actionsOf: m.optionsFor }}
+    @str-tree-action=${(e: CustomEvent<{ id: string; action: ListAction }>) => {
+      e.stopPropagation();
+      acted(e.detail.id, e.detail.action);
+    }}
     @str-select=${(e: CustomEvent<{ selected: string }>) => {
       e.stopPropagation();
       picked(e.detail.selected);

@@ -8,11 +8,11 @@ import type { EventFact } from '@stufftr/ui/web/event-data';
 import '@stufftr/ui/web/event-data';
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { nameOf } from '../people';
 import type { TimelineEntry } from '../timeline';
 import type { Conversation, SecurityLevel } from '../types';
 import { transportName } from './chatHeader';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 
 @customElement('str-chat-info')
 export class StrChatInfo extends StrElement {

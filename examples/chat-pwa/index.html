@@ -56,7 +56,7 @@
 </head>
 <body class="str-app">
   <str-post-offline></str-post-offline>
-  <str-chat-panel id="panel" layout="auto" create="dm,group,channel">
+  <str-chat-panel id="panel" layout="auto" create="dm,group,channel,community">
     <span id="signer-place" slot="start"></span>
     <str-account-switcher id="accounts" slot="start" hidden></str-account-switcher>
     <button id="open-settings" slot="end" type="button" class="str-icon-button" aria-label="Settings" title="Settings">⚙</button>
@@ -124,7 +124,7 @@
       </label>
       <label class="str-field">
         <span class="str-label">create</span>
-        <input class="str-input" name="create" value="dm,group,channel" />
+        <input class="str-input" name="create" value="dm,group,channel,community" />
       </label>
       <code id="html"></code>
     </form>

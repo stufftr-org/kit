@@ -34,9 +34,9 @@ import {
   formParts,
   writesMarkdown,
 } from '../chatForm';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { fieldMessage } from '../fieldMessages';
 import { nameOf } from '../people';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 import { inputStyles } from './chatStyles';
 import { formatBar } from './formatBar';
 import { attachMenu, fieldDialog, filesDialog, filesPanel, stagedFiles } from './inputParts';

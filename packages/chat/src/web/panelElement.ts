@@ -7,15 +7,18 @@ import { onKnownPublicKeyChange } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, query } from 'lit/decorators.js';
 import type { Chat } from '../chat';
+import { endsWith } from '../chatDetails';
 import type { ChatForm } from '../chatForm';
 import type { ChatFilter } from '../listFilter';
 import type { Conversation, SecurityLevel } from '../types';
 import './chatElement';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
+import type { NostrChat } from './chatElement';
 import { panelStyles } from './chatStyles';
 import './listElement';
+import { jumpTo } from './threadView';
 
 @customElement('str-chat-panel')
 export class NostrChatPanel extends StrElement {
@@ -29,7 +32,7 @@ export class NostrChatPanel extends StrElement {
   @property({ reflect: true }) thread?: string;
   @property() layout: 'split' | 'stacked' | 'auto' = 'auto';
   @property() filter: string | ChatFilter = '';
-  @property() create = 'dm,group';
+  @property() create = 'dm,group,community';
   @property() plugins?: string;
   @property() input?: string | ChatForm;
   @property({ attribute: 'view-plugins' }) viewPlugins?: string;
@@ -40,6 +43,8 @@ export class NostrChatPanel extends StrElement {
   /** Photos and files get a button of their own next to the + menu, not an item in it */
   @property({ type: Boolean, attribute: 'files-button' }) filesButton = false;
   @property({ reflect: true }) theme?: string;
+
+  @query('str-chat') _chatElement?: NostrChat;
 
   _unfollow?: () => void;
 
@@ -66,6 +71,25 @@ export class NostrChatPanel extends StrElement {
     this.conversation = conversation;
   }
 
+  /** Goes to a message, once its chat is open */
+  _showMessage(chat: NostrChat, id: string): void {
+    const { conversation } = this;
+    if (chat._open?.id === conversation) {
+      void jumpTo(chat, id);
+      return;
+    }
+    const opened = (e: Event) => {
+      if ((e as CustomEvent<Conversation>).detail.id !== conversation) return;
+      void jumpTo(chat, id);
+    };
+    chat.addEventListener('chat-open', opened, { once: true });
+  }
+
+  /** Left from the list: the open chat may be it, or another channel of the community */
+  _left(gone: Conversation, open: Conversation | undefined): void {
+    if (endsWith(gone, open)) this._open(undefined);
+  }
+
   _openThread(thread: string): void {
     this.thread = thread || undefined;
   }
@@ -82,6 +106,15 @@ export class NostrChatPanel extends StrElement {
         .selectedThread=${this.thread}
         .filter=${this.filter}
         .create=${this.create}
+        .minSecurity=${this.minSecurity}
+        .allowDowngrade=${this.allowDowngrade}
+        @chat-message=${(e: CustomEvent<string>) => {
+          if (this._chatElement) this._showMessage(this._chatElement, e.detail);
+        }}
+        @chat-left=${(e: CustomEvent<Conversation>) => {
+          const opened = this._chatElement?._opened;
+          this._left(e.detail, opened?.type === 'open' ? opened.conversation : undefined);
+        }}
         @chat-select=${(e: CustomEvent<Conversation>) => {
           this.thread = undefined;
           this._open(e.detail.id);

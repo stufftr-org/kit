@@ -11,7 +11,7 @@ export const treeStyles = css`
     background: var(--str-color-secondary-container);
     color: var(--str-color-on-secondary-container);
   }
-  /* An item's label and its "+" */
+  /* An item's label, its "+" and its "⋯" */
   .row {
     display: inline-flex;
     align-items: center;
@@ -19,7 +19,8 @@ export const treeStyles = css`
     min-width: 0;
     max-width: 100%;
   }
-  .add {
+  .add,
+  .menu {
     flex: none;
   }
   /* One line: a long label is cut, its badges stay beside it */

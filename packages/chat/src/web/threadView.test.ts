@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@stufftr/plugin-profile/web/people-search', () => ({}));
 
+import { detailsOf } from '../fixtures/details';
 import { ann, ben, me, town } from '../fixtures/town';
 import { timeline } from '../timeline';
 import type { NostrChat } from './chatElement';
@@ -138,9 +139,10 @@ describe('in <str-chat>', () => {
     expect(root.textContent).toContain("You're no longer in this community");
     expect(root.querySelector('str-chat-input')).toBeNull();
     expect(root.textContent).not.toContain('Reply in thread');
-    await click('.header .str-menu-item', 'Delete from this device');
+    const details = await detailsOf(element, () => click('.header .str-menu-item', 'Details'));
+    details.click('Delete from this device');
     expect(await chat.list()).toHaveLength(2);
-    element._asking?.run();
+    details.answer();
     await expect.poll(async () => (await chat.list()).length).toBe(0);
   });
 
@@ -150,7 +152,8 @@ describe('in <str-chat>', () => {
     await element.updateComplete;
     expect(root.textContent).toContain('This channel was deleted');
     expect(root.querySelector('str-chat-input')).toBeNull();
-    await click('.header .str-menu-item', 'Delete from this device');
-    expect(element._asking?.message).toContain('this channel');
+    const details = await detailsOf(element, () => click('.header .str-menu-item', 'Details'));
+    details.click('Delete from this device');
+    expect(details.element._asking?.message).toContain('this channel');
   });
 });

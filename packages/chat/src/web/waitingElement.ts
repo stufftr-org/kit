@@ -5,7 +5,7 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { sendWaitingFiles, WAITING_FILES_EVENT, waitingFiles } from '../browser/waitingFiles';
 import type { Chat } from '../chat';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 
 @customElement('str-chat-waiting')
 export class StrChatWaiting extends StrElement {

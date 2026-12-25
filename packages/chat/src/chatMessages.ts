@@ -1,9 +1,10 @@
 /** User-facing text of the chat elements, with English defaults apps override (`messages`) */
 
 import type { MarkdownFormat } from '@stufftr/plugin-markdown';
-import type { SecurityLevel } from '../types';
+import { DEFAULT_DETAILS_MESSAGES, type DetailsMessages } from './detailsMessages';
+import type { SecurityLevel } from './types';
 
-export interface ChatMessages {
+export interface ChatMessages extends DetailsMessages {
   signIn: string;
   signInHint: string;
   loading: string;
@@ -90,7 +91,6 @@ export interface ChatMessages {
   selectMessage: string;
   selectedCount: (count: number) => string;
   copySelected: string;
-  info: string;
   forward: string;
   forwardTo: (name: string) => string;
   /** Before forwarding to a chat that protects less */
@@ -98,7 +98,7 @@ export interface ChatMessages {
   /** Some of several messages went: choosing the chat again sends the rest */
   forwardedSome: (sent: number, total: number, reason: string) => string;
   save: string;
-  // Info
+  // A message's details
   from: string;
   sentAt: string;
   sentWith: string;
@@ -132,6 +132,8 @@ export interface ChatMessages {
   switchDown: string;
   // Chat menu
   chatMenu: string;
+  /** The "⋯" menu of a community or channel in the list */
+  optionsFor: (name: string) => string;
   mute: string;
   muteFor: (duration: string) => string;
   muteForever: string;
@@ -144,7 +146,6 @@ export interface ChatMessages {
   renameChat: string;
   chatName: string;
   chatNameHint: string;
-  setNickname: string;
   nickname: string;
   saveName: string;
   addPerson: string;
@@ -191,6 +192,7 @@ export interface ChatMessages {
   offerLater: string;
   leave: string;
   leaveConfirm: string;
+  leaveCommunity: string;
   leaveCommunityConfirm: (title: string) => string;
   back: string;
   // Chat list
@@ -200,6 +202,7 @@ export interface ChatMessages {
   search: string;
   newChat: string;
   newChannel: string;
+  newCommunity: string;
   people: string;
   peopleHint: string;
   notPeople: string;
@@ -238,6 +241,7 @@ export interface ChatMessages {
 }
 
 export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
+  ...DEFAULT_DETAILS_MESSAGES,
   signIn: 'Sign in',
   signInHint: 'Sign in to read and write messages.',
   loading: 'Loading…',
@@ -334,7 +338,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   selectMessage: 'Select message',
   selectedCount: (count) => `${count} selected`,
   copySelected: 'Copy',
-  info: 'Info',
   forward: 'Forward',
   forwardTo: (name) => `Forward to ${name}`,
   forwardLess: 'This chat protects messages less than the one it comes from. Forward it anyway?',
@@ -350,7 +353,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   copyNpub: 'Copy npub',
   copied: 'Copied',
   copyFailed: "Couldn't copy",
-  personDetails: 'Person details',
+  personDetails: 'Person',
   openProfile: 'Open profile',
   chatsWithPerson: 'Chats',
   kind: 'Kind',
@@ -372,6 +375,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   upgrade: 'Switch',
   switchDown: 'Use a less secure chat…',
   chatMenu: 'Chat options',
+  optionsFor: (name) => `Options for ${name}`,
   mute: 'Mute',
   muteFor: (duration) => `Mute for ${duration}`,
   muteForever: 'Mute until I turn it back on',
@@ -384,7 +388,6 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   renameChat: 'Rename chat',
   chatName: 'Chat name (only for you)',
   chatNameHint: 'Leave empty to use the default name',
-  setNickname: 'Set nickname',
   nickname: 'Nickname (only for you)',
   saveName: 'Save',
   addPerson: 'Add a person',
@@ -444,6 +447,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   offerLater: 'Not now',
   leave: 'Leave chat',
   leaveConfirm: 'Leave this chat? Its messages are removed from this device.',
+  leaveCommunity: 'Leave community',
   leaveCommunityConfirm: (title) =>
     `Leave ${title}? All its channels and their messages are removed from this device.`,
   back: 'Back to the chats',
@@ -453,6 +457,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   search: 'Search chats',
   newChat: 'New chat',
   newChannel: 'New public channel',
+  newCommunity: 'New community',
   people: 'People',
   peopleHint: 'Search by name, or paste an npub',
   notPeople: 'This is not a Nostr account',

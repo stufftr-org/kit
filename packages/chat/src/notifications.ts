@@ -5,6 +5,7 @@
  */
 
 import type { Chat } from './chat';
+import { communityKey } from './communities';
 import { isShownMessage } from './messages';
 import { now } from './rumor';
 import { isMuted } from './settings';
@@ -27,6 +28,12 @@ export interface PushDriver {
   disable: (chat: Chat) => Promise<void>;
 }
 
+/** The whole community, also channels that came later */
+const isCommunityMuted = async (chat: Chat, conversation: Conversation): Promise<boolean> => {
+  const community = communityKey(conversation);
+  return !!community && isMuted(await chat.settings(community));
+};
+
 /** Older messages arrive while the chat loads: they aren't news */
 const FRESH_SECONDS = 120;
 
@@ -37,13 +44,17 @@ const isNews = ({ pubkey }: Chat, message: ChatMessage): boolean =>
   !message.hidden &&
   message.created_at >= now() - FRESH_SECONDS;
 
-/** Not in a muted chat, nor in a thread the user isn't in */
-const isWanted = async (chat: Chat, message: ChatMessage): Promise<boolean> => {
-  const settings = await chat.settings(message.conversation);
-  if (isMuted(settings)) return false;
+/** Not in a muted chat or community, nor in a thread the user isn't in */
+const isWanted = async (
+  chat: Chat,
+  conversation: Conversation,
+  message: ChatMessage
+): Promise<boolean> => {
+  const settings = await chat.settings(conversation.id);
+  if (isMuted(settings) || (await isCommunityMuted(chat, conversation))) return false;
   const thread = threadOf(message);
   if (!thread) return true;
-  const joined = joinedThreads(chat.messages(message.conversation), chat.pubkey, settings.threads);
+  const joined = joinedThreads(chat.messages(conversation.id), chat.pubkey, settings.threads);
   return joined.some(({ root }) => root.message.id === thread);
 };
 
@@ -60,7 +71,7 @@ export function notifyMessages(
     chat.subscribe(async ({ message }) => {
       if (!message || !isNews(chat, message)) return;
       const conversation = chat.conversation(message.conversation);
-      if (!conversation || !(await isWanted(chat, message))) return;
+      if (!conversation || !(await isWanted(chat, conversation, message))) return;
       const notification = { pubkey: chat.pubkey, conversation, message };
       if (!isShown(notification)) notify(notification);
     })

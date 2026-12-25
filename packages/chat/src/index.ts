@@ -102,6 +102,14 @@ export {
   type PendingDelete,
   type PendingDeleteBatch,
 } from './pendingDelete';
+export {
+  type ChatPanel,
+  type PanelContext,
+  type PanelRow,
+  type PanelSection,
+  type PanelView,
+  sectionsOf,
+} from './panels';
 export { conversationName, conversationPicture, nameOf, pictureOf, profileNameOf } from './people';
 export { followRelays, INBOX_RELAYS_KIND, inboxRelays, sendTo } from './relays';
 export { draftToRumor, makeRumor, parseRumor } from './rumor';

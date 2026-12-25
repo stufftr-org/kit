@@ -18,15 +18,18 @@
     <p class="str-hint">A pretend community: its messages stay on this page. Channels, threads, an invite link, and what moderators decide, as a chat transport brings them.</p>
     <button id="invite" type="button" class="str-button str-tonal str-small">Open an invite link</button>
     <button id="removed" type="button" class="str-button str-text str-small">Remove me from the town</button>
+    <button id="admin" type="button" class="str-button str-text str-small">Make me an admin</button>
     <button id="dark" type="button" class="str-button str-text str-small">Light / dark</button>
   </header>
-  <str-chat-panel create="none"></str-chat-panel>
+  <str-chat-panel create="community"></str-chat-panel>
   <str-dialog id="invited" heading="An invite link in a page">
     <str-chat style="height: 24rem"></str-chat>
   </str-dialog>
   <script type="module">
-    import { INVITE, townChat } from './town.js';
+    import { INVITE, registerAdminSections, setAdmin, townChat } from './town.js';
 
+    // What an admin sees more in "Details", as a package such as Concord's would add it
+    registerAdminSections();
     const { chat, setRemoved } = await townChat();
     document.querySelector('str-chat-panel').chat = chat;
     const dialog = document.getElementById('invited');
@@ -43,6 +46,13 @@
       removed = !removed;
       setRemoved(removed);
       removing.textContent = removed ? 'Let me back into the town' : 'Remove me from the town';
+    };
+    const admin = document.getElementById('admin');
+    let isAdmin = false;
+    admin.onclick = () => {
+      isAdmin = !isAdmin;
+      setAdmin(isAdmin);
+      admin.textContent = isAdmin ? 'Take my admin role' : 'Make me an admin';
     };
     document.getElementById('dark').onclick = () => document.documentElement.classList.toggle('dark');
   </script>

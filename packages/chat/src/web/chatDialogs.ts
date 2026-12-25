@@ -7,10 +7,10 @@ import '@stufftr/ui/web/confirm-dialog';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/prompt-dialog';
 import { html, type TemplateResult } from 'lit';
+import type { ChatMessages } from '../chatMessages';
 import type { OpenedConversation } from '../openConversation';
 import type { Conversation, TransportId } from '../types';
 import { securityChoice } from './chatHeader';
-import type { ChatMessages } from './chatMessages';
 
 export const actionDialog = (panel: { label: string; view: HTMLElement }, close: () => void) =>
   html`<str-dialog open heading=${panel.label} @close=${close}>${panel.view}</str-dialog>`;
@@ -56,48 +56,22 @@ export const inviteDialog = (
   @str-cancel=${on.close}
 ></str-prompt-dialog>`;
 
+/** The chat's name for the user alone */
 export const renameDialog = (
-  options: {
-    heading: string;
-    label: string;
-    hint: string;
-    value: string;
-    save: string;
-    cancel: string;
-  },
+  value: string,
+  m: ChatMessages,
   on: { save: (value: string) => void; close: () => void }
 ) => html`<str-prompt-dialog
   open
-  heading=${options.heading}
-  label=${options.label}
-  hint=${options.hint}
-  .value=${options.value}
-  confirm-label=${options.save}
-  cancel-label=${options.cancel}
+  heading=${m.renameChat}
+  label=${m.chatName}
+  hint=${m.chatNameHint}
+  .value=${value}
+  confirm-label=${m.saveName}
+  cancel-label=${m.cancel}
   @str-submit=${(e: CustomEvent<{ value: string }>) => on.save(e.detail.value)}
   @str-cancel=${on.close}
 ></str-prompt-dialog>`;
-
-export type RenameTarget = { kind: 'chat' } | { kind: 'nickname'; pubkey: string };
-
-/** Builds the rename-chat or set-nickname dialog for `<str-chat>` */
-export const chatRenameDialog = (
-  target: RenameTarget,
-  currentValue: string,
-  m: ChatMessages,
-  on: { save: (value: string) => void; close: () => void }
-) =>
-  renameDialog(
-    {
-      heading: target.kind === 'chat' ? m.renameChat : m.setNickname,
-      label: target.kind === 'chat' ? m.chatName : m.nickname,
-      hint: m.chatNameHint,
-      value: currentValue,
-      save: m.saveName,
-      cancel: m.cancel,
-    },
-    on
-  );
 
 export const upgradeOffer = (m: ChatMessages, use: () => void) => html`<div
   class="notice str-message str-success"
@@ -124,8 +98,12 @@ export const withoutConversation = (
   </div>`;
 };
 
-/** Leaving a channel leaves its community: say so */
-export const leaveQuestion = ({ closed, community }: Conversation, m: ChatMessages): string => {
-  if (closed) return closed === 'deleted' ? m.deleteChannelConfirm : m.deleteHereConfirm;
+/** Leaving a channel leaves its community, also from the details of one that is closed: say so */
+export const leaveQuestion = (
+  { closed, community }: Conversation,
+  how: 'leave' | 'delete',
+  m: ChatMessages
+): string => {
+  if (how === 'delete') return closed === 'deleted' ? m.deleteChannelConfirm : m.deleteHereConfirm;
   return community ? m.leaveCommunityConfirm(community.title || m.community) : m.leaveConfirm;
 };

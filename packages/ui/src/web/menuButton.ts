@@ -2,11 +2,13 @@
  * <str-menu-button>: a "⋯" button that opens a menu of its children (`str-menu-item` buttons or
  * links, styled by the page or component they belong to). The menu opens under the button
  * (above it when there's more room there; `placePanel` of the main entry), placed against the
- * window (fixed), so a card or a scrolling box around it doesn't cut it off;
+ * window (in the top layer), so nothing around it cuts it off;
  * it closes on a choice, a click elsewhere, Escape, scrolling and resizing. An item whose click
  * calls `preventDefault()` keeps it open (e.g. to say "Copied" in it). `label` names the button
  * (default "More"), `icon` is what it shows (or an `icon` slot, e.g. an SVG). Fires `str-open`
- * when it opens (e.g. to load what its items show). Parts: `button`, `menu`.
+ * when it opens (e.g. to load what its items show). Items that only have a name can be plain data:
+ * `items` (`{ id, label }`), before the children; choosing one fires `str-select` (detail
+ * `{ selected }`). Parts: `button`, `menu`.
  */
 
 import { css, html, nothing } from 'lit';
@@ -17,6 +19,11 @@ import { StrElement } from './strElement';
 import { strStyles } from './styles';
 
 export { DEFAULT_MENU_BUTTON_MESSAGES, type MenuButtonMessages } from './menuButtonMessages';
+
+export interface MenuItem {
+  id: string;
+  label: string;
+}
 
 @customElement('str-menu-button')
 export class StrMenuButton extends StrElement {
@@ -30,6 +37,10 @@ export class StrMenuButton extends StrElement {
       .str-menu {
         position: fixed;
         z-index: 1000;
+        /* Not the browser's own place for a popover: _place says where */
+        inset: auto;
+        margin: 0;
+        border: 0;
         overflow-y: auto;
       }
     `,
@@ -39,6 +50,7 @@ export class StrMenuButton extends StrElement {
   @property() label?: string;
   /** What the button shows */
   @property() icon = '⋯';
+  @property({ attribute: false }) items: readonly MenuItem[] = [];
   @property({ attribute: false }) messages?: Partial<MenuButtonMessages>;
 
   @state() _open = false;
@@ -67,8 +79,11 @@ export class StrMenuButton extends StrElement {
 
   override updated(changed: Map<string, unknown>): void {
     if (!changed.has('_open')) return;
-    if (this._open) this._listen();
-    else this._unlisten();
+    if (this._open) {
+      // In the top layer: a transform or `contain` around the button would move and cut it
+      this.renderRoot.querySelector<HTMLElement>('.str-menu')?.showPopover?.();
+      this._listen();
+    } else this._unlisten();
   }
 
   _listen(): void {
@@ -108,6 +123,7 @@ export class StrMenuButton extends StrElement {
         this._open
           ? html`<div
               class="str-menu"
+              popover="manual"
               part="menu"
               role="menu"
               style=${this._place}
@@ -115,6 +131,17 @@ export class StrMenuButton extends StrElement {
                 if (!e.defaultPrevented) this._open = false;
               }}
             >
+              ${this.items.map(
+                ({ id, label: name }) => html`<button
+                  type="button"
+                  class="str-menu-item"
+                  role="menuitem"
+                  @click=${() =>
+                    this.dispatchEvent(new CustomEvent('str-select', { detail: { selected: id } }))}
+                >
+                  ${name}
+                </button>`
+              )}
               <slot></slot>
             </div>`
           : nothing

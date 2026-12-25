@@ -5,14 +5,17 @@
  * when the user picks another item, and with `selected: ''` when they deselect (Esc, or a second
  * click on the picked item; not with `required`), and `str-fold` (detail `{ id, folded }`) when
  * they fold an item or open it: the page sets the item's `folded`. An item with `addable` has a "+" that fires `str-tree-add` (detail
- * `{ id }`; UI finding 7 on #691). Drawn by Ignite UI's tree (ADR-0021), with its keyboard
+ * `{ id }`; UI finding 7 on #691), one with `actions` a "⋯" menu that fires `str-tree-action`
+ * (detail `{ id, action }`). Drawn by Ignite UI's tree (ADR-0021), with its keyboard
  * navigation; until that has loaded, as a list of buttons. Parts: `container`, `item`, `button`.
  */
 
 import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import './menuButton';
 import { icon } from './icon';
 import { igniteScope } from './ignite/scope';
+import type { MenuItem } from './menuButton';
 import { StrElement } from './strElement';
 import { strStyles } from './styles';
 import { DEFAULT_TREE_MESSAGES, type TreeMessages } from './treeMessages';
@@ -43,6 +46,8 @@ export interface TreeItem {
   group?: boolean;
   /** Holds other items: a "+" beside it adds one */
   addable?: boolean;
+  /** What its "⋯" menu offers */
+  actions?: readonly MenuItem[];
   children?: readonly TreeItem[];
 }
 
@@ -161,6 +166,31 @@ export class StrTree extends StrElement {
     >${icon('add')}</button>`;
   }
 
+  /** The "⋯" of an item with actions; its keys and clicks aren't the tree's */
+  _menu(item: TreeItem): TemplateResult | typeof nothing {
+    if (!item.actions?.length) return nothing;
+    const stop = (e: Event) => e.stopPropagation();
+    return html`<str-menu-button
+      class="menu"
+      exportparts="button, menu"
+      label=${this._m.actionsOf(item.label)}
+      .items=${item.actions}
+      @pointerdown=${stop}
+      @click=${stop}
+      @keydown=${(e: KeyboardEvent) => {
+        if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation();
+      }}
+      @str-select=${(e: CustomEvent<{ selected: string }>) =>
+        this.dispatchEvent(
+          new CustomEvent('str-tree-action', {
+            detail: { id: item.id, action: e.detail.selected },
+            bubbles: true,
+            composed: true,
+          })
+        )}
+    ></str-menu-button>`;
+  }
+
   _isGroup(id: string, items: readonly TreeItem[] = this.items): boolean {
     return items.some((i) => (i.id === id ? !!i.group : this._isGroup(id, i.children ?? [])));
   }
@@ -187,7 +217,7 @@ export class StrTree extends StrElement {
           if (item.group) e.stopPropagation();
         }}
         @click=${(e: Event) => this._clicked(e, item)}
-        >${content(item, this._m)}${this._add(item)}</span
+        >${content(item, this._m)}${this._add(item)}${this._menu(item)}</span
       >
       ${(item.children ?? []).map((child) => this._item(child))}
     </igc-tree-item>`;
@@ -209,7 +239,7 @@ export class StrTree extends StrElement {
               this._clicked(e, item);
             }}
           >${content(item, this._m)}</button>
-          ${this._add(item)}
+          ${this._add(item)}${this._menu(item)}
           ${item.children?.length && !item.folded ? this._fallback(item.children) : nothing}
         </li>`
       )}
