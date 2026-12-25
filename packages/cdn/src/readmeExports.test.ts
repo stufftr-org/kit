@@ -37,8 +37,8 @@ const exportsOf = async (): Promise<Record<string, string[]>> => {
   );
 };
 
-const escape = (name: string) => name.replace(/[$]/g, '\\$');
-const named = (name: string) => new RegExp(`(^|[^\\w$])${escape(name)}($|[^\\w$])`).test(README);
+const escaped = (name: string) => name.replace(/[$]/g, '\\$');
+const named = (name: string) => new RegExp(`(^|[^\\w$])${escaped(name)}($|[^\\w$])`).test(README);
 
 describe('packages/cdn/README.md', () => {
   it('names every export of the bundle', async () => {
