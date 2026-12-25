@@ -4,6 +4,7 @@
 - **Date:** 2026-12-18
 - **Issues:** #690, #691, #692–#700
 - **Supersedes:** the syntax of [ADR-0022](0022-dashboard-syntax.md) (`root`, node keys, `slot`, `$bind`, `output`, `visible` over `state.*`), and the parts of [ADR-0019](0019-manifest-format-2-keys.md) listed under "Replaced" below
+- **Proposed change:** [ADR-0027](0027-json-render-lit.md): the generic part of the renderer in a package of its own
 - **Builds on:** ADR-0008 (JSON Schema for contracts), ADR-0010 (components by registry id), ADR-0018 (namespace), ADR-0020 (declared actions)
 
 ## Context

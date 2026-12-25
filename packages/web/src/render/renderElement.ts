@@ -1,10 +1,8 @@
 /**
  * @stufftr/web/render - <str-render>: draws a json-render spec with stufftr's components (#692).
- * Each element becomes the custom element its type's component names, with its resolved props
- * set as properties (or attributes, where the component says so); `children` and named `slots`
- * are placed inside it (`slot` attribute); a bound prop is written back when the component's
- * event for it comes; `on` runs actions. State, visibility, repeat and actions are json-render's
- * (`@json-render/core`), through `createRuntime`.
+ * The drawing (elements, properties, slots, events, actions) is json-render-lit's, with
+ * stufftr's part in `renderDrawing.ts` (#732); state, visibility, repeat and actions are
+ * json-render's (`@json-render/core`), through `createRuntime`.
  *
  * Every `StrPost` and `StrDashboard` (a component with `scope`) has its own state; inside a
  * post, a field is bound by its id to `/post/<id>`. The host's context is read-only at `/host`
@@ -18,22 +16,19 @@ import { onManifestRelaysChange } from '@stufftr/local/browser';
 import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { publishPost } from '@stufftr/posts';
-import {
-  type ComponentLookup,
-  type ManifestRelaysContext,
-  outputValue,
-  type RenderComponent,
-  type RenderMode,
+import type {
+  ComponentLookup,
+  ManifestRelaysContext,
+  RenderMode,
 } from '@stufftr/render/components';
 import { ruleCheck } from '@stufftr/render/post';
-import { type Placed, resolveElement } from '@stufftr/render/resolve';
 import {
   type Confirmation,
   createRuntime,
   type HostState,
   type RenderRuntime,
 } from '@stufftr/render/runtime';
-import { MAX_SPEC_DEPTH, postValues } from '@stufftr/render/scopes';
+import { postValues } from '@stufftr/render/scopes';
 import type {
   ActionHandler,
   ComputedFunction,
@@ -45,27 +40,17 @@ import { html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { composeLinkedHandler } from './composeLinked';
 import type { Publisher, PublishSettings } from './postEvents';
-import { askedPublish, isOwnPublish } from './publishGuard';
-import { placeNodes } from './renderDom';
-import { type Failures, withFailure, withoutFailure } from './renderFailures';
+import { askedPublish } from './publishGuard';
+import { renderDrawing } from './renderDrawing';
 import { DEFAULT_RENDER_MESSAGES, type RenderMessages } from './renderMessages';
 import { confirmPart, issuesPart, unsavedPart } from './renderParts';
-import { groupKept, keepRenderState } from './renderPersist';
-import {
-  eventBindings,
-  loadedField,
-  type PublishRun,
-  runPublish,
-  warnStandards,
-} from './renderPost';
-import { type PropertiesContext, setElementProperties } from './renderProperties';
+import { keepRenderState } from './renderPersist';
+import { type PublishRun, runPublish, warnStandards } from './renderPost';
 import { namedRelays, relaysAskPart } from './renderRelays';
 import { renderStyles } from './renderStyles';
-import { markPlaced } from './siteRelays';
 import './fieldFrame';
 import { defaultLookup } from './lookup';
-import type { Drawn, StateChangeDetail, Walk } from './renderTypes';
-import { childNodes, innerWalk, readyTag } from './renderWalk';
+import type { StateChangeDetail } from './renderTypes';
 
 @customElement('str-render')
 export class StrRender extends StrElement {
@@ -110,16 +95,8 @@ export class StrRender extends StrElement {
   @query('.body') _body?: HTMLElement;
 
   _runtime?: RenderRuntime;
-  /** State scopes of posts and dashboards inside the spec, by tree key */
-  _scopes = new Map<string, RenderRuntime>();
+  _drawing = renderDrawing(this);
   _unsubscribes: Array<() => void> = [];
-  /** Drawn elements by their place in the tree */
-  _elements = new Map<string, Element>();
-  _drawn = new WeakMap<Element, Drawn>();
-  _loading = new Set<string>();
-  _loopReported = false;
-  /** Actions that failed since the spec was set */
-  _failures: Failures = new Map();
   /** The kept values that couldn't be saved, by key: what the reader is told (#705) */
   @state() _unsaved = new Map<string, string>();
   /** Relays the spec names that the reader hasn't answered (device set to ask, #705) */
@@ -133,6 +110,11 @@ export class StrRender extends StrElement {
     return { ...DEFAULT_RENDER_MESSAGES, ...this.messages };
   }
 
+  /** Drawn elements by their place in the tree */
+  get _elements(): ReadonlyMap<string, Element> {
+    return this._drawing.elements;
+  }
+
   /** The root scope's runtime: its state store, actions and validation (created with the spec) */
   get runtime(): RenderRuntime | undefined {
     return this._runtime;
@@ -140,7 +122,7 @@ export class StrRender extends StrElement {
 
   /** The runtime of the post or dashboard drawn at a tree key (as in `str-state-change`) */
   scopeRuntime(key: string): RenderRuntime | undefined {
-    return key === '' ? this._runtime : this._scopes.get(key);
+    return key === '' ? this._runtime : this._drawing.scopes.get(key);
   }
 
   override disconnectedCallback(): void {
@@ -168,7 +150,7 @@ export class StrRender extends StrElement {
     // An equal one is no change: an element that draws again on this one's changes gives a new
     // object each time, and would never stop
     if (changed.has('host') && !sameValue(changed.get('host'), this.host)) {
-      for (const runtime of [this._runtime, ...this._scopes.values()])
+      for (const runtime of [this._runtime, ...this._drawing.scopes.values()])
         runtime.setHost(this.host ?? {});
     }
     if (changed.has('state') && this.state) {
@@ -179,14 +161,12 @@ export class StrRender extends StrElement {
   _stop(): void {
     for (const unsubscribe of this._unsubscribes) unsubscribe();
     this._unsubscribes = [];
-    this._scopes.clear();
+    this._drawing.dropScopes();
   }
 
   _start(): void {
     this._stop();
-    this._elements.clear();
-    this._failures = new Map();
-    this._loopReported = false;
+    this._drawing.reset();
     this._runtime = this._createRuntime(this.state, () => `/${this.spec?.root ?? ''}`, this.post);
     this._listen(this._runtime, '');
     this._unsaved = new Map();
@@ -325,170 +305,15 @@ export class StrRender extends StrElement {
     const spec = this.spec;
     if (!body || !spec || !this._runtime) return;
     this._asking = new Set();
-    const walk: Walk = {
-      spec,
-      issues: [],
-      seen: new Set(),
-      runtime: this._runtime,
-      post: false,
-      ancestors: [],
-    };
-    const root = this._node(walk, { id: spec.root, key: spec.root }, '');
-    this._place(body, root ? [root] : []);
-    for (const key of [...this._elements.keys()])
-      if (!walk.seen.has(key)) this._elements.delete(key);
-    for (const key of [...this._scopes.keys()]) if (!walk.seen.has(key)) this._scopes.delete(key);
-    const issues = [
-      ...walk.issues,
-      ...this._failures.values(),
-      ...(this._loopReported ? [this._m.loopStopped] : []),
-    ];
+    const issues = this._drawing.draw(body, spec, this._runtime);
     if (issues.join('\n') !== this._issues.join('\n')) this._issues = issues;
     const asked = [...this._asking];
     if (asked.join('\n') !== this._askedRelays.join('\n')) this._askedRelays = asked;
   }
 
-  /**
-   * The element drawn for `placed` under `parent` (a tree path), or none. Drawing is tolerant
-   * (Q24 on #698): specs aren't checked here, so an element whose props its component can't take
-   * is left out with an issue, and the others are drawn
-   */
-  _node(walk: Walk, placed: Placed, parent: string): Element | undefined {
-    if (walk.ancestors.includes(placed.id) || walk.ancestors.length >= MAX_SPEC_DEPTH) {
-      walk.issues.push(this._m.tooDeep(placed.id));
-      return undefined;
-    }
-    try {
-      return this._drawNode(walk, placed, parent);
-    } catch (error) {
-      walk.issues.push(
-        this._m.elementFailed(placed.id, error instanceof Error ? error.message : String(error))
-      );
-      return undefined;
-    }
-  }
-
-  _drawNode(walk: Walk, placed: Placed, parent: string): Element | undefined {
-    const component = this._componentOf(walk, placed.id);
-    if (!component) return undefined;
-    const { runtime } = walk;
-    const field = walk.post && component.field === true;
-    const resolved = resolveElement(
-      walk.spec,
-      placed.id,
-      runtime.context(placed.scope),
-      placed.scope,
-      {
-        field,
-      }
-    );
-    const tag = resolved && readyTag(this, component);
-    if (!resolved || !tag) return undefined;
-    const key = `${parent}/${placed.key}`;
-    walk.seen.add(key);
-    const element = this._elementAt(key, tag);
-    const before = this._drawn.get(element);
-    const drawn: Drawn = {
-      component,
-      runtime,
-      on: (resolved.element.on ?? {}) as Record<string, unknown>,
-      bindings: resolved.bindings,
-      ...(placed.scope ? { scope: placed.scope } : {}),
-      listening: before?.listening ?? new Set(),
-      given: before?.given ?? new Map(),
-    };
-    this._drawn.set(element, drawn);
-    this._listenTo(element, drawn);
-    // The root post's fields are the loader's (a group's with its rows)
-    const root = field && runtime === this._runtime;
-    setElementProperties(element, drawn, resolved, this._context(runtime, root, placed.id));
-    // A field's children are its own (a group draws its rows)
-    const inner = component.field ? undefined : innerWalk(this, walk, component, placed, key);
-    this._place(element, inner ? childNodes(this, inner, resolved, key) : []);
-    return element;
-  }
-
-  /** What setting an element's properties needs: the mode, the post, its refusals, the field */
-  _context(runtime: RenderRuntime, root: boolean | undefined, id: string): PropertiesContext {
-    const loaded = root ? loadedField(this.post, id) : undefined;
-    const refused = this._postErrors.get(runtime);
-    return {
-      mode: this._mode,
-      ...(this.post ? { post: this.post } : {}),
-      ...(refused ? { refused } : {}),
-      ...(loaded ? { field: loaded } : {}),
-      manifestRelays: this._namedRelays,
-      kept: groupKept(this.persist),
-    };
-  }
-
   /** The relays the spec names: used or not, by the reader's device, and those to ask about */
   get _namedRelays(): ManifestRelaysContext {
     return namedRelays(this);
-  }
-
-  /** The component of an element's type, unless it isn't drawn in this mode; an unknown type is an issue */
-  _componentOf(walk: Walk, id: string): RenderComponent | undefined {
-    const type = walk.spec.elements[id]?.type;
-    if (type === undefined) return undefined;
-    const component = this._lookup(type);
-    if (!component) walk.issues.push(this._m.unknownType(type));
-    // A feed or an agenda has no part in composing a post
-    return component?.viewOnly && this._mode === 'compose' ? undefined : component;
-  }
-
-  /** The element drawn at `key` before, or a new one when there was none or another tag */
-  _elementAt(key: string, tag: string): Element {
-    const element = this._elements.get(key);
-    if (element && element.localName === tag) return element;
-    const created = document.createElement(tag);
-    markPlaced(created);
-    this._elements.set(key, created);
-    return created;
-  }
-
-  /** Puts `nodes` in `parent` in order, removing the elements drawn there before and not now */
-  _place(parent: Element, nodes: Element[]): void {
-    placeNodes(parent, nodes, (child) => this._drawn.has(child));
-  }
-
-  /** Listens once for each DOM event the component's events and outputs come with */
-  _listenTo(element: Element, drawn: Drawn): void {
-    for (const type of new Set(Object.values(drawn.component.events))) {
-      if (drawn.listening.has(type)) continue;
-      drawn.listening.add(type);
-      element.addEventListener(type, (event) => this._handle(element, type, event));
-    }
-  }
-
-  _handle(element: Element, type: string, event: Event): void {
-    const drawn = this._drawn.get(element);
-    // Not one that bubbled up from an element inside it
-    if (!drawn || event.target !== element) return;
-    const { runtime } = drawn;
-    for (const [name, eventType] of Object.entries(drawn.component.events)) {
-      if (eventType !== type) continue;
-      const path = drawn.bindings[name];
-      if (path !== undefined) this._write(runtime, path, outputValue(drawn.component, name, event));
-      for (const binding of eventBindings(drawn.component, drawn.on, name)) {
-        const own = isOwnPublish(name, drawn.component);
-        const key = `${name} ${binding.action} ${drawn.scope?.basePath ?? ''}`;
-        this._failures = withoutFailure(this._failures, key);
-        void runtime.execute(binding, drawn.scope, name, own).catch((error: unknown) => {
-          this._failures = withFailure(this._failures, key, error, binding.action, this._m);
-          this.requestUpdate();
-        });
-      }
-    }
-  }
-
-  /** Writes a bound value back and checks it; a refused write (a loop) is reported once */
-  _write(runtime: RenderRuntime, path: string, value: unknown): void {
-    if (!runtime.set(path, value) && !this._loopReported) {
-      this._loopReported = !path.startsWith('/host');
-      this.requestUpdate();
-    }
-    runtime.validate(path);
   }
 }
 

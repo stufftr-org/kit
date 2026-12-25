@@ -89,6 +89,7 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 | **@stufftr/ai**      | 🚧 **In progress** | AI fill: a post's form filled from text with Claude or Gemini and the user's own key — [README](./packages/ai/README.md) |
 | **@stufftr/embed**   | 🚧 **In progress** | Any component as a copy-paste snippet or a page to share — [README](./packages/embed/README.md) |
 | **@stufftr/nsite**   | 🚧 **In progress** | Static sites on Nostr (NIP-5A), deployed from the browser — [README](./packages/nsite/README.md) |
+| **@stufftr/json-render-lit** | 🚧 **In progress** | [json-render](https://github.com/vercel-labs/json-render) specs drawn with custom elements, without Nostr — [README](./packages/json-render-lit/README.md) |
 | **@stufftr/pwa**     | 🚧 **In progress** | Installable apps: manifest from the tokens, service worker (offline, shares from other apps), install, update and offline elements, Vite plugin — [README](./packages/pwa/README.md) |
 | **@stufftr/web**     | ✅ **Complete** | Lit web components (`StrPost`, feed)                             |
 | **@stufftr/react**   | ✅ **Complete** | React hooks + wrapper components                                      |

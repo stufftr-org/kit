@@ -1,0 +1,74 @@
+{
+  "name": "@stufftr/json-render-lit",
+  "version": "0.1.0",
+  "description": "Draws json-render specs with custom elements: state, bindings, visibility, repeat, slots, actions and checks. Not tied to Nostr",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "import": "./dist/runtime.js"
+    },
+    "./resolve": {
+      "types": "./dist/resolve.d.ts",
+      "import": "./dist/resolve.js"
+    },
+    "./web": {
+      "types": "./dist/web/index.d.ts",
+      "import": "./dist/web/index.js"
+    },
+    "./web/drawing": {
+      "types": "./dist/web/drawing.d.ts",
+      "import": "./dist/web/drawing.js"
+    },
+    "./web/element-props": {
+      "types": "./dist/web/elementProps.d.ts",
+      "import": "./dist/web/elementProps.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "sideEffects": [
+    "./dist/web/index.js",
+    "./dist/web/jsonRenderElement.js"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir src",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "json-render",
+    "lit",
+    "web-components",
+    "custom-elements"
+  ],
+  "author": "",
+  "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/json-render-lit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/json-render-lit"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
+  "dependencies": {
+    "@json-render/core": "0.24.0",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

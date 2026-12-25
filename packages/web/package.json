@@ -52,10 +52,6 @@
       "types": "./dist/components.d.ts",
       "import": "./dist/components.js"
     },
-    "./element-props": {
-      "types": "./dist/elementProps.d.ts",
-      "import": "./dist/elementProps.js"
-    },
     "./address-view": {
       "types": "./dist/addressView.d.ts",
       "import": "./dist/addressView.js"
@@ -147,6 +143,7 @@
   },
   "dependencies": {
     "@stufftr/core": "workspace:*",
+    "@stufftr/json-render-lit": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-hashtag": "workspace:*",

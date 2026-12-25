@@ -5,7 +5,7 @@
  * its DOM events as `on…` props. `className`, `slot`, `id`, `style` and `children` stay React's.
  */
 
-import { setGivenProperties } from '@stufftr/web/element-props';
+import { setGivenProperties } from '@stufftr/json-render-lit/web/element-props';
 import {
   type CSSProperties,
   createElement,
