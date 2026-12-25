@@ -14,15 +14,25 @@ import '@stufftr/plugin-venue/components';
 import '@stufftr/wiki/components';
 import '@stufftr/web/components';
 import '@stufftr/web/render';
+import '@stufftr/web/app-nav';
 
 // Publishing and reading pages (kind 30078, labelled `dashboard`)
 export { envelopeToEvent, eventToEnvelope, isPostType } from '@stufftr/manifest/envelopeNostr';
 export { fetchManifestAt, registerManifestAt } from '@stufftr/manifest/lookup';
 // What a page can place: the page's own elements too
 export { type Component, listComponents } from '@stufftr/plugins/components';
+// An app's menu made from its pages (<str-app-nav>, #718): components' own entries, searches
+export {
+  type MenuEntries,
+  type MenuSearch,
+  registerMenuEntries,
+  registerMenuSearch,
+} from '@stufftr/plugins/menu';
 export { loadEventPostType, loadManifestAt } from '@stufftr/render/byAddress';
 // By subpath, not the main entry: drawing loads none of the checking (Q24 on #698)
 export { loadForRender } from '@stufftr/render/load';
+export { manifestMenuSearch } from '@stufftr/render/manifestSearch';
 // Keeping a page's state between visits (`persist`, #713)
 export { keepState, mergePersist, persistKey } from '@stufftr/render/persist';
+export { type AppNavMessages, type NavPage, type NavTarget, navKey } from '@stufftr/web/app-nav';
 export { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from '@stufftr/web/render';

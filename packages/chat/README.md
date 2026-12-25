@@ -256,6 +256,11 @@ Without sync they stay on the device, for the next sign-in.
 - `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them and mute.
   Fires `chat-open-id` with a chat's id.
   A message's author and the people in "Details" open it.
+- The list's parts, for an app that puts its own together; each takes `.chat` and `.messages`, else the page's chat:
+  - `<str-chat-rows>`: the entries (`selected`, `selected-thread`, `filter`, `query`, `min-security`, `allow-downgrade`), with the list's events.
+  - `<str-chat-new>`: "New chat" with its dialogs (`create`, `min-security`; `show()` opens it). Fires `chat-select`, and `chat-starting` (true, then false) while a chat is started.
+  - `<str-chat-notices>`: messages to unlock, sync, another device to add; nothing when there is nothing to do.
+- `@stufftr/chat/menu` (import it for its effect) shows the chats in an app's menu, `<str-app-nav>` of `@stufftr/web`, in the section that places the chat list.
 - `<str-chat-details>`: [Details](#details) of a community, chat, message or person, a panel at the side and on a phone a page; the list and the chat show it.
 
 | Attribute | On | Values |

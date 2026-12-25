@@ -7,7 +7,9 @@ vi.mock('@stufftr/plugin-profile/web/people-search', () => ({}));
 import { ann, me, town } from '../fixtures/town';
 import type { NostrChat } from './chatElement';
 import type { NostrChatList } from './listElement';
+import type { StrChatNew } from './newElement';
 import type { NostrChatPanel } from './panelElement';
+import type { StrChatRows } from './rowsElement';
 import './panelElement';
 
 const LINK = 'https://chat.example.com/invite/abc#secret';
@@ -24,9 +26,14 @@ const inside = <T extends HTMLElement>(element: HTMLElement, selector: string): 
   if (!found) throw new Error(`No ${selector}`);
   return found;
 };
+const rowsOf = (list: HTMLElement) => inside<StrChatRows>(list, 'str-chat-rows');
 const treeOf = async (list: HTMLElement): Promise<StrTree> => {
-  await expect.poll(() => list.shadowRoot?.querySelector('str-tree')).toBeTruthy();
-  return inside<StrTree>(list, 'str-tree');
+  await expect
+    .poll(() =>
+      list.shadowRoot?.querySelector('str-chat-rows')?.shadowRoot?.querySelector('str-tree')
+    )
+    .toBeTruthy();
+  return inside<StrTree>(rowsOf(list), 'str-tree');
 };
 const pick = (tree: StrTree, selected: string) =>
   tree.dispatchEvent(new CustomEvent('str-select', { detail: { selected } }));
@@ -52,7 +59,7 @@ describe('communities in <str-chat-list>', () => {
       },
     ]);
     // Channels are not rows of their own
-    expect(list.shadowRoot?.querySelectorAll('.rows > button')).toHaveLength(0);
+    expect(rowsOf(list).shadowRoot?.querySelectorAll('.chat')).toHaveLength(0);
   });
 
   it('stay folded, on every device of the user', async () => {
@@ -78,14 +85,14 @@ describe('communities in <str-chat-list>', () => {
       await new Promise<void>((resolve) => waiting.push(resolve));
       return kept;
     };
-    void list._load();
+    void rowsOf(list)._load();
     await expect.poll(() => waiting.length).toBeGreaterThan(0);
     t.chat.settings = settings;
     for (const { id } of Object.values(t.channels)) t.tell().onLeft(id);
-    await expect.poll(() => list._list).toEqual([]);
+    await expect.poll(() => rowsOf(list)._list).toEqual([]);
     for (const go of waiting) go();
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(list._list).toEqual([]);
+    expect(rowsOf(list)._list).toEqual([]);
   });
 
   it('show what is new while more keeps arriving', async () => {
@@ -103,7 +110,7 @@ describe('communities in <str-chat-list>', () => {
       count += 1;
       t.says(ann, `${count}`);
     }, 2);
-    const isNew = () => list._list.some((s) => s.unread > 0);
+    const isNew = () => rowsOf(list)._list.some((s) => s.unread > 0);
     await expect
       .poll(isNew, { timeout: 500, interval: 5 })
       .toBe(true)
@@ -189,12 +196,13 @@ describe('an invite link', () => {
     const t = await town();
     const list = show<NostrChatList>('str-chat-list', t);
     await treeOf(list);
-    await list._openTarget(t.chat, LINK);
-    await expect.poll(() => preview(list)?.community?.title).toBe('Village');
+    const starts = inside<StrChatNew>(list, 'str-chat-new');
+    await starts._openTarget(t.chat, LINK);
+    await expect.poll(() => preview(starts)?.community?.title).toBe('Village');
     expect(t.joined).toEqual([]);
     const selected = vi.fn();
     list.addEventListener('chat-select', (e) => selected((e as CustomEvent).detail.id));
-    preview(list)?.dispatchEvent(new CustomEvent('str-join'));
+    preview(starts)?.dispatchEvent(new CustomEvent('str-join'));
     await expect.poll(() => selected.mock.calls).toEqual([[t.village.id]]);
     expect(t.joined).toEqual([LINK]);
   });
@@ -210,9 +218,11 @@ describe('an invite link', () => {
       await panel.updateComplete;
       const list = inside<NostrChatList>(panel, 'str-chat-list');
       const open = vi.spyOn(t.chat, 'open');
-      await list._openTarget(t.chat, target);
-      expect(list._error).toContain('not secure enough');
-      expect(preview(list)).toBeNull();
+      await expect.poll(() => list.shadowRoot?.querySelector('str-chat-new')).toBeTruthy();
+      const starts = inside<StrChatNew>(list, 'str-chat-new');
+      await starts._openTarget(t.chat, target);
+      expect(starts._error).toContain('not secure enough');
+      expect(preview(starts)).toBeNull();
       expect(open).not.toHaveBeenCalled();
     }
   );
