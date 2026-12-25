@@ -75,11 +75,22 @@ cpSync(join(root, 'examples/pwa-share'), join(deployDir, 'examples/pwa-share'), 
   recursive: true,
 });
 cpSync(join(root, 'examples/chat-pwa'), join(deployDir, 'examples/chat-pwa'), { recursive: true });
+cpSync(join(root, 'examples/communities'), join(deployDir, 'examples/communities'), {
+  recursive: true,
+});
 copyDir(join(root, 'examples/react-demo/dist'), join(deployDir, 'examples/react-demo'));
 copyDir(join(root, 'examples/nextjs-demo/out'), join(deployDir, 'examples/nextjs-demo'));
 cpSync(join(root, 'examples/wiki-demo'), join(deployDir, 'examples/wiki-demo'), {
   recursive: true,
 });
+cpSync(join(root, 'examples/map-demo'), join(deployDir, 'examples/map-demo'), { recursive: true });
+// The post types it draws places' pages with: the manifest creator's examples
+for (const name of ['venueEntityV1', 'venueReviewV1', 'venueMediaV1', 'calendarEventVenueV1']) {
+  cpSync(
+    join(root, `tools/manifest-creator/lib/manifests/${name}.json`),
+    join(deployDir, `examples/map-demo/manifests/${name}.json`)
+  );
+}
 cpSync(join(root, 'examples/dashboard-demo'), join(deployDir, 'examples/dashboard-demo'), {
   recursive: true,
 });

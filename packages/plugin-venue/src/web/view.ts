@@ -15,11 +15,13 @@ import {
   type ManifestReference,
   resolveManifestRef,
 } from '@stufftr/manifest/registered';
+import { fitGoogleCard } from '@stufftr/map/browser';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import type { PostField } from '@stufftr/plugins/types';
 import { icon, StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { ref } from 'lit/directives/ref.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { googleMapsPlaceUrl, osmUrl, pageAddress, type VenueData } from '../core';
 import { googleEmbedUrl } from '../googleEmbed';
@@ -27,6 +29,7 @@ import { googleMapsCidUrl } from '../googleLink';
 import { loadVenueFromPage, needsPage } from '../venuePage';
 import { canHaveVenuePage } from '../wikiEntity';
 import { findVenuePage } from '../wikiSync';
+import { whenOnScreen } from './onScreen';
 import { DEFAULT_VENUE_VIEW_MESSAGES, type VenueViewMessages } from './venueMessages';
 import { venueViewStyles } from './viewStyles';
 
@@ -46,16 +49,25 @@ export class StrVenueView extends StrElement {
   @property({ type: Object })
   field: PostField | null = null;
 
+  /**
+   * The venue is of a public post (the field's frame says so): its page is looked up by itself.
+   * Else, e.g. in a private space, only when the reader opens the row: relays would learn the place
+   */
+  @property({ attribute: false })
+  isPublic = false;
+
   /** Overrides for the user-facing text */
   @property({ attribute: false })
   messages?: Partial<VenueViewMessages>;
 
   @state() private wikiOpen = false;
   /**
-   * The page of a venue the post doesn't link, looked up by its ids when the row is opened:
-   * 'looking', then the page or null (none)
+   * The page of a venue the post doesn't link, looked up by its ids; null: none. Of a public
+   * post once the view is on screen (feeds show many): the row shows only when there is one (#705)
    */
-  @state() private _foundPage?: { pubkey: string; dTag: string } | null | 'looking';
+  @state() private _foundPage?: { pubkey: string; dTag: string } | null;
+  private _lookedFor?: unknown;
+  private _stopWaiting?: () => void;
 
   private get m(): VenueViewMessages {
     return { ...DEFAULT_VENUE_VIEW_MESSAGES, ...this.messages };
@@ -88,7 +100,7 @@ export class StrVenueView extends StrElement {
       const one: PostField | null = this.field && { ...this.field, type: 'geo' };
       return this.value.map(
         (venue) =>
-          html`<str-venue-view .value=${venue} .field=${one} .messages=${this.messages}></str-venue-view>`
+          html`<str-venue-view .value=${venue} .field=${one} .messages=${this.messages} .isPublic=${this.isPublic}></str-venue-view>`
       );
     }
 
@@ -132,8 +144,8 @@ export class StrVenueView extends StrElement {
         <summary>${this.m.googleCard}</summary>
         ${
           this._googleOpen
-            ? html`<iframe class="google-card" src=${url} title=${this.m.googleCard} loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`
+            ? html`<div class="google-card" ${ref(fitGoogleCard)}><iframe src=${url} title=${this.m.googleCard} loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>`
             : nothing
         }
       </details>
@@ -172,33 +184,52 @@ export class StrVenueView extends StrElement {
     return !!this.field?.input?.wikiEntity && canHaveVenuePage(v);
   }
 
-  /** Opened: the linked page, else the venue's page looked up by its ids (once) */
+  /** Looks a venue's page up once it is on screen, unless the post links it */
+  override updated(): void {
+    const v = this._fromPage ?? this.value;
+    if (!this.isPublic || !v || typeof v !== 'object' || Array.isArray(v)) return;
+    if (v === this._lookedFor) return;
+    this._stopWaiting?.();
+    this._lookedFor = v;
+    if (v.wikiEntity || !this._mayHavePage(v)) return;
+    this._stopWaiting = whenOnScreen(this, () => this._lookUp(v));
+  }
+
+  private _lookUp(v: VenueData): void {
+    this._lookedFor = v;
+    void findVenuePage(v).then((page) => {
+      if (this._lookedFor === v) this._foundPage = page ?? null;
+    });
+  }
+
   private _onWikiToggle(open: boolean, v: VenueData): void {
     this.wikiOpen = open;
-    if (!open || v.wikiEntity || this._foundPage !== undefined) return;
-    this._foundPage = 'looking';
-    void findVenuePage(v).then((page) => {
-      if (this.value === v || this._fromPage === v) this._foundPage = page ?? null;
-    });
+    if (open && !v.wikiEntity && !this._foundPage && v !== this._lookedFor) this._lookUp(v);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._stopWaiting?.();
+    // Moved to another place in the page: waited for again
+    if (!this._foundPage) this._lookedFor = undefined;
   }
 
   /** The venue's wiki page, loaded only when opened (feeds show many posts) */
   private renderWikiPage(v: VenueData) {
-    if (!this._mayHavePage(v)) return nothing;
+    const page = v.wikiEntity ?? this._foundPage;
+    if (!page && (this.isPublic || !this._mayHavePage(v))) return nothing;
     const ref = this.field?.input?.wikiEntity as ManifestReference | undefined;
     const known = getManifest(ref);
     // A published manifest's address: fetch it once; unknown manifests show the article text
     if (!known && ref && this.wikiOpen) {
       void resolveManifestRef(ref).then((manifest) => manifest && this.requestUpdate());
     }
-    const found = this._foundPage;
-    const page = v.wikiEntity ?? (found && found !== 'looking' ? found : undefined);
     const body = page
       ? html`<str-wiki-page
           .postType=${typeof ref === 'string' ? ref : undefined}
           .entityId=${page.dTag}
         ></str-wiki-page>`
-      : html`<p class="str-hint">${found === 'looking' ? this.m.wikiPageLooking : this.m.wikiPageNone}</p>`;
+      : html`<p class="str-hint">${this._foundPage === null ? this.m.wikiPageNone : this.m.wikiPageLooking}</p>`;
     return html`
       <details
         class="venue-wiki"

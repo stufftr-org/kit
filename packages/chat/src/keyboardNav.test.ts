@@ -24,6 +24,7 @@ const entry = (
   edited: false,
   deleted,
   reactions: [],
+  replies: 0,
 });
 
 describe('keyboard message navigation (#637)', () => {

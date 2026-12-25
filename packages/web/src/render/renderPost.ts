@@ -38,6 +38,7 @@ import {
 import { postPublisher, postPublishing, postSettings, type QueuedOutcome } from './postSettings';
 import { postsAround, showsStandards } from './postsAround';
 import type { AskedPublish } from './publishGuard';
+import { toldByPost } from './renderFailures';
 import type { RenderMessages } from './renderMessages';
 
 /**
@@ -265,7 +266,8 @@ export async function runPublish(run: PublishRun): Promise<void> {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     tell(element, { state: 'refused', message });
-    throw error;
+    // Said at the post: not again as the page's failure (#705)
+    throw element?.localName === 'str-post' ? toldByPost(error) : error;
   } finally {
     signing.stop();
   }

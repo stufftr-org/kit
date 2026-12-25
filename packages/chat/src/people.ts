@@ -38,6 +38,14 @@ export const pictureOf = (pubkey: string): string | undefined => {
   return picture?.startsWith('https://') ? picture : undefined;
 };
 
+/** Its community's: https, or one the transport decrypted (`data:`) */
+export const communityPicture = ({
+  community,
+}: Pick<Conversation, 'community'>): string | undefined =>
+  community?.picture && /^(https:\/\/|data:image\/)/.test(community.picture)
+    ? community.picture
+    : undefined;
+
 const others = (conversation: Conversation, self: string): readonly string[] =>
   conversation.members.filter((m) => m !== self);
 

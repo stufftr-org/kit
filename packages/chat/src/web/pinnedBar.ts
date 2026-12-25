@@ -1,9 +1,9 @@
 /** Banner at the top of a conversation showing the user's pinned message(s) (#552) */
 
 import { html, nothing } from 'lit';
+import type { ChatMessages } from '../chatMessages';
 import { previewText } from '../people';
 import type { TimelineEntry } from '../timeline';
-import type { ChatMessages } from './chatMessages';
 
 export interface PinnedBarContext {
   pinnedIds: readonly string[];

@@ -175,6 +175,47 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     unregister();
   });
 
+  it('a chosen time can be removed, and “Publish now” publishes now (#705)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      schedule: true,
+      values: { rating: 3 },
+    });
+    const root = () => inner?.shadowRoot;
+    const settled = async () => {
+      for (let i = 0; i < 5; i++) await settle();
+      await inner?.updateComplete;
+    };
+    const option = (label: string) =>
+      [...(root()?.querySelectorAll<HTMLButtonElement>('[slot="menu"]') ?? [])].find((b) =>
+        b.textContent?.includes(label)
+      );
+    const label = () => root()?.querySelector('str-split-button')?.getAttribute('label');
+    await settled();
+    expect(label()).toBe('Publish');
+    option('Publish at')?.click();
+    await settled();
+    // The button says that it doesn't publish now
+    expect(label()).toBe('Schedule');
+    root()?.querySelector<HTMLButtonElement>('.send-at button')?.click();
+    await settled();
+    expect(inner?.sendAt).toBeUndefined();
+    expect(root()?.querySelector('.send-at')).toBeNull();
+    expect(label()).toBe('Publish');
+
+    option('Publish at')?.click();
+    await settled();
+    queuedWith.length = 0;
+    option('Publish now')?.click();
+    await settled();
+    expect(inner?.sendAt).toBeUndefined();
+    expect(queuedWith.filter((q) => (q as { sendAt?: number }).sendAt !== undefined)).toEqual([]);
+    el.remove();
+    unregister();
+  });
+
   it('saves a draft with drafts, replacing the one it was opened from', async () => {
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     drafts.length = 0;

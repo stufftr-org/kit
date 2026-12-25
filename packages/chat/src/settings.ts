@@ -10,6 +10,16 @@ import type { TransportId } from './types';
 
 export const CHAT_PREFIX = 'chat:';
 
+/** What the user chose for a thread, by the id of its first message */
+export interface ThreadSettings {
+  /** Joined or left with the menu, and when (s) */
+  joined?: boolean;
+  at?: number;
+  /** Replies up to this time are read (s) */
+  readAt?: number;
+  draft?: string;
+}
+
 export interface ChatSettings {
   /** Messages up to this time are read (s) */
   readAt?: number;
@@ -31,8 +41,12 @@ export interface ChatSettings {
   pinnedMessages?: string[];
   /** Messages the user sends here disappear this long after (s), where each message says it */
   disappearAfter?: number;
+  /** In the list: a community's channels, or a channel's threads, are hidden */
+  folded?: boolean;
   /** The user chose a less secure transport here, knowing it */
   acceptedDowngrade?: boolean;
+  /** A change of it names only what is new: the other threads, and their other settings, stay */
+  threads?: Record<string, ThreadSettings>;
 }
 
 const settingName = (pubkey: string, conversation: string): string =>
@@ -74,6 +88,18 @@ export async function chatSettings(
   return isSettings(value) ? (value as ChatSettings) : {};
 }
 
+const withThreads = (
+  before: Record<string, ThreadSettings> = {},
+  change: Record<string, ThreadSettings> = {}
+): Record<string, ThreadSettings> => {
+  const next = { ...before };
+  for (const [id, thread] of Object.entries(change)) {
+    const readAt = Math.max(before[id]?.readAt ?? 0, thread.readAt ?? 0);
+    next[id] = { ...before[id], ...thread, ...(readAt ? { readAt } : {}) };
+  }
+  return next;
+};
+
 export async function updateChatSettings(
   store: SettingsStore,
   pubkey: string,
@@ -84,6 +110,7 @@ export async function updateChatSettings(
   // A read marker never goes back, whichever device wrote last
   const readAt = Math.max(before.readAt ?? 0, change.readAt ?? 0);
   const kept: ChatSettings = { ...before, ...change, readAt };
+  if (change.threads) kept.threads = withThreads(before.threads, change.threads);
   if (change.muted === false && !('mutedUntil' in change)) kept.mutedUntil = undefined;
   if (change.muted === true && !('mutedUntil' in change)) kept.mutedUntil = undefined;
   if (change.mutedUntil !== undefined && !('muted' in change)) kept.muted = undefined;

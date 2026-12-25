@@ -1,5 +1,6 @@
 /** Template parts of <str-venue-input>: OpenStreetMap's search results and the picked venue's card */
 
+import { decodeGeohash } from '@stufftr/plugin-geo';
 import '@stufftr/ui/web/search-list';
 import type { SearchListItem, SearchListPick } from '@stufftr/ui/web/search-list';
 import { html, nothing } from 'lit';
@@ -68,3 +69,11 @@ export const renderVenueCard = (v: VenueData, m: VenueInputMessages, onClear: ()
     </button>
   </div>
 `;
+
+/** The exact point of a venue picked from OSM; one set on the map or read from tags has only its geohash */
+export function pickedPoint(venue: VenueData | null): { lat: number; lon: number } | null {
+  if (!venue?.osmId || !venue.geohash) return null;
+  const { lat, lon } = venue;
+  const cell = decodeGeohash(venue.geohash);
+  return lat === cell.lat && lon === cell.lon ? null : { lat, lon };
+}

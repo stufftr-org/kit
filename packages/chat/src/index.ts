@@ -11,9 +11,7 @@ export {
   type Chat,
   type ChatListener,
   type ChatOptions,
-  type ConversationSummary,
   createChat,
-  sortSummaries,
 } from './chat';
 export {
   type ChatField,
@@ -104,6 +102,14 @@ export {
   type PendingDelete,
   type PendingDeleteBatch,
 } from './pendingDelete';
+export {
+  type ChatPanel,
+  type PanelContext,
+  type PanelRow,
+  type PanelSection,
+  type PanelView,
+  sectionsOf,
+} from './panels';
 export { conversationName, conversationPicture, nameOf, pictureOf, profileNameOf } from './people';
 export { followRelays, INBOX_RELAYS_KIND, inboxRelays, sendTo } from './relays';
 export { draftToRumor, makeRumor, parseRumor } from './rumor';
@@ -111,6 +117,8 @@ export {
   chooseTransport,
   hasPrivateSpace,
   isAtLeast,
+  isOneToOne,
+  isWithPeople,
   type SecurityPolicy,
   type TransportChoice,
   type TransportOption,
@@ -129,14 +137,20 @@ export {
   nicknames,
   setDefaultTransport,
   setNickname,
+  type ThreadSettings,
   togglePinnedMessage,
   updateChatSettings,
 } from './settings';
 export { type ChatStore, memoryChatStore } from './store';
+export { type ChatListEntry, chatListEntries } from './communities';
+export { type ConversationSummary, sortSummaries } from './summary';
+export { type JoinedThread, joinedThreads, threadReply } from './threads';
+export { THREAD_KIND, threadOf } from './threadTags';
 export {
   byDay,
   type ReactionCount,
   type TimelineEntry,
+  type TimelineOptions,
   searchTimeline,
   timeline,
 } from './timeline';
@@ -149,6 +163,9 @@ export type {
   ChatMessage,
   ChatSigner,
   ChatTransport,
+  CommunityPreview,
+  HiddenReason,
+  ClosedConversation,
   Conversation,
   DeviceLinks,
   DeviceRequest,

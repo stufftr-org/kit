@@ -7,7 +7,8 @@
 import { compareText } from '@stufftr/core/helpers/compare';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { EDIT_KIND, HIDE_KIND, isShownMessage, MUTE_KIND, REACTION_KIND } from './messages';
-import type { ChatMessage } from './types';
+import { repliesByThread, threadOf } from './threadTags';
+import type { ChatMessage, HiddenReason } from './types';
 
 export interface ReactionCount {
   emoji: string;
@@ -21,8 +22,22 @@ export interface TimelineEntry {
   /** The text to show: the latest edit's, else the message's */
   text: string;
   edited: boolean;
+  /** Nothing of it is shown: its author deleted it, or it's `hidden` */
   deleted: boolean;
+  /** Someone else took it away; the user may still see it (`revealed`) */
+  hidden?: HiddenReason;
   reactions: readonly ReactionCount[];
+  /** How many replies its thread has */
+  replies: number;
+}
+
+export interface TimelineOptions {
+  /** Only this thread: its first message and the replies */
+  thread?: string;
+  /** With the replies in threads, e.g. for a search; else they show in their thread only */
+  all?: boolean;
+  /** Hidden messages the user wants to see, by id */
+  revealed?: ReadonlySet<string>;
 }
 
 const target = (message: ChatMessage): string | undefined =>
@@ -75,7 +90,11 @@ function withoutHidden(messages: readonly ChatMessage[], reader: string): readon
 }
 
 /** The conversation's entries, oldest first, as `reader` sees them */
-export function timeline(messages: readonly ChatMessage[], reader = ''): TimelineEntry[] {
+export function timeline(
+  messages: readonly ChatMessage[],
+  reader = '',
+  { thread, all = false, revealed }: TimelineOptions = {}
+): TimelineEntry[] {
   const sorted = [...withoutHidden(messages, reader)].sort(byTime);
   const ofKind = (kind: number) => groupByTarget(sorted.filter((m) => m.kind === kind));
   const reactions = ofKind(REACTION_KIND);
@@ -83,17 +102,24 @@ export function timeline(messages: readonly ChatMessage[], reader = ''): Timelin
   const deletions = ofKind(DELETION_KIND);
   const isDeleted = (m: ChatMessage) =>
     (deletions.get(m.id) ?? []).some((d) => d.pubkey === m.pubkey);
+  const threads = repliesByThread(sorted);
+  const isHere = (m: ChatMessage) =>
+    thread ? m.id === thread || threadOf(m) === thread : all || !threadOf(m);
   return sorted
-    .filter((m) => isShownMessage(m.kind))
+    .filter((m) => isShownMessage(m.kind) && isHere(m))
     .map((message) => {
       const edit = (edits.get(message.id) ?? []).filter((e) => e.pubkey === message.pubkey).at(-1);
-      const deleted = isDeleted(message);
+      const gone = isDeleted(message);
+      const hidden = !gone && !revealed?.has(message.id) ? message.hidden : undefined;
+      const deleted = gone || !!hidden;
       return {
         message,
         text: deleted ? '' : (edit?.content ?? message.content),
         edited: !!edit && !deleted,
         deleted,
+        ...(hidden ? { hidden } : {}),
         reactions: deleted ? [] : countReactions(reactions.get(message.id) ?? [], isDeleted),
+        replies: (threads.get(message.id) ?? []).filter((m) => !isDeleted(m) && !m.hidden).length,
       };
     });
 }

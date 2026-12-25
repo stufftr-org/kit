@@ -49,6 +49,7 @@ The parts share their code (loaded once), and a field plugin's code loads only w
 | `split/calendar.js` | calendars (NIP-52): agenda, event, RSVP, iCalendar | +57 KB |
 | `split/article.js` | long-form articles (NIP-23) | +3 KB |
 | `split/list.js` | bookmark lists (NIP-51) | +7 KB |
+| `split/map.js` | maps: `<str-map>` with places from Nostr, OpenStreetMap and lists; Leaflet and the vector tiles load with the first map | +25 KB (+about 60 KB with the first map, +280 KB for vector tiles) |
 | `split/dashboard.js` | pages as data: `<str-dashboard>`, `<str-render>`; each component they place loads on demand. Load `split/base.js` too when posts made with manifests show | +9 KB |
 | `split/dashboard-editor.js` | writing pages and post types: `editManifest` (a `<str-post>` of the manifest form), the spec field and `<str-spec-editor>`, `checkManifest`; loads `split/dashboard.js`'s elements (import its names from there). A page that only shows pages leaves it out | +14 KB on top of `split/dashboard.js` |
 | `split/pwa.js` | an installable app: install, update and offline elements, the service worker's registration, shares from other apps | +4 KB |
@@ -96,7 +97,7 @@ An app built with npm (Vite) serves the files from its own site and needs none o
   Private posts need it.
 
 They register `<str-chat>`, `<str-chat-list>`, `<str-chat-panel>` and `<str-account-switcher>`.
-Exports: `accountChat`, `addChatTransport`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`, `canSaveChat`, `chatHistoryPart`, `chatSyncPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`, `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `messageActionsFor`, `nameOf`, `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `pictureOf`, `pubkeysFromText`, `saveChat`, `showNotifications`, `startChatHistory`, `startOfflineCache`, `textMessage`, `typedContent`, `typedMessage`.
+Exports: `accountChat`, `addChatTransport`, `allowNotifications`, `browserChatSigner`, `bunkerBackend`, `canSaveChat`, `chatHistoryPart`, `chatSyncPart`, `closeChat`, `connectBunker`, `createAccounts`, `createChat`, `DEFAULT_CHAT_MESSAGES`, `fetchProfiles`, `followColorScheme`, `followPageSigner`, `forgetChat`, `keepChatInAddress`, `groupSpace`, `makeRumor`, `messageActionsFor`, `nameOf`, `notificationsAllowed`, `notifyMessages`, `openConversation`, `pageBackend`, `pageChat`, `pictureOf`, `pubkeysFromText`, `registerAction`, `saveChat`, `showNotifications`, `startChatHistory`, `startOfflineCache`, `textMessage`, `threadReply`, `typedContent`, `typedMessage`.
 See [@stufftr/chat](../chat/README.md).
 
 ## What's Included
@@ -139,6 +140,7 @@ The plugins and their UI elements are also registered:
 - **Spec** — `@stufftr/plugin-spec`: a manifest's body, as a stub (its editor loads when a manifest uses it)
 - **Geo** — `@stufftr/plugin-geo`
 - **Date** — `@stufftr/plugin-date`: dates and times, NIP-52 date tags
+- **Map** — `@stufftr/map`: `<str-map>` and its search, place card and settings
 - **Calendar** — `@stufftr/calendar`: `<str-calendar-agenda>`, `<str-calendar-event>`, RSVP, Add to calendar and `.ics` on calendar events
 - **Profile** — `@stufftr/plugin-profile`: people picker (`p` tags with roles)
 - **Venue** — `@stufftr/plugin-venue`
@@ -253,6 +255,16 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `<str-article address>`: one article by address, formatted (also how a post linking one shows it); `thread` for its comments and reactions
 - `articleFilter({ authors?, topics?, limit? })`, `articleCard(event)`, `isArticleAddress`, `ARTICLE_KIND`
 - `<str-post-address address post-type .envelope>` (web): any addressable event by address (or another event by its id), drawn with `post-type`, or `.envelope` when the event names it (a feed's rule), else the type it names or its kind's; in both modes, with and without `thread`; `thread`, `editable`, `exclude-fields`, `show-tags`, `show-kind`, `.trustedEditors`, `.manifestRelays`, `.menuMessages`
+
+**Maps** (see [map](../map/README.md))
+
+- `<str-map>`, `<str-map-search>`, `<str-map-place>`, `<str-map-settings>`; `<str-place-detail>`, a place's whole page (`place-type` on the map; in the split build load `split/base.js` too)
+- Sources: `nostrSource`, `overpassSource`, `listSource`; `eventToItem`, `osmToItem`, `overpassQuery`, `queryOverpass`, `venueOf`
+- Search: `defaultProviders`, `ownProvider`, `osmProvider`, `googleProvider`
+- State and links: `createMapStore`, `linkFromParams`, `paramsForView`; `mountMap`, `locateUser`
+- Servers and keys: `configureMap`, `mapConfig`, `setUserMapConfig`, `keepMapSettingsIn`; `DEFAULT_MAP_MESSAGES`
+
+The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them: host that folder too when you host the bundle.
 
 **Calendars** (NIP-52, see [calendar](../calendar/README.md))
 

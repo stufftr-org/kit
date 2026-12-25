@@ -26,19 +26,22 @@ export { geohashTags, resultLevel, type VenueLevel, venueLevels } from './levels
 export {
   configureVenuePlugin,
   googleEmbedUrl,
-  googlePlacesKey,
   type VenuePluginSettings,
 } from './googleEmbed';
 export { type GoogleMapsLink, parseGoogleMapsUrl } from './googleLink';
 export {
-  type GooglePlace,
   googlePlaceIdForVenue,
   lookUpShortLink,
-  nearestGooglePlace,
   placeLink,
   type ShortLinkLookup,
-  searchGooglePlaces,
 } from './googlePlaces';
+// The map's, kept here for apps that imported them from this package
+export {
+  type GooglePlace,
+  googlePlacesKey,
+  nearestGooglePlace,
+  searchGooglePlaces,
+} from '@stufftr/map';
 export { fetchOsmElement, type OsmElement } from './osm';
 export {
   CREATE_VENUE_PAGE,
@@ -58,6 +61,13 @@ export {
   venueIdentifiers,
   venueToEntityData,
 } from './wikiEntity';
+export {
+  type PlaceFacts,
+  type PlacePage,
+  type PlacePageOptions,
+  placePage,
+  venueFromIds,
+} from './placeDetail';
 export {
   findVenueEntity,
   findVenueEntityByName,

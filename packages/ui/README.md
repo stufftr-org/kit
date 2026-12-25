@@ -19,7 +19,7 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/button` | `<str-button>`: the button primitive as an element, for components drawn from data (a manifest's `StrButton`). |
 | `@stufftr/ui/web/copy` | `<str-copy>`: a button that copies text and says so (`variant`: `outlined`, `filled`, `tonal`, `text`; `size`); `copyText(text)`. |
 | `@stufftr/ui/web/dialog-button` | `<str-dialog-button>`: a button that opens its children in a dialog. |
-| `@stufftr/ui/web/menu-button` | `<str-menu-button>`: a ⋯ button that opens a menu of its children; fires `str-open` when it opens; an item whose click calls `preventDefault()` keeps it open. |
+| `@stufftr/ui/web/menu-button` | `<str-menu-button>`: a ⋯ button that opens a menu of its children or `.items` (`{ id, label }`, fires `str-select`); fires `str-open` when it opens; an item whose click calls `preventDefault()` keeps it open. |
 | `@stufftr/ui/web/split-button` | `<str-split-button>`: one action with its options in ▾ (a `<str-menu-button>` of its `menu` slot); fires `str-press`. |
 | `@stufftr/ui/web/width-layout` | `followLayout(element, change, steps?)` and `layoutOf(rems, steps?)`: `wide`, `notebook` or `phone` by an element's own width (by default below 40rem a phone, below 64rem a notebook; `steps` `{ phone, wide }` in rems for a panel narrower than the page), for editors that rearrange their panels. |
 | `@stufftr/ui/web/reorder` | `<str-reorder>`: ↑ ↓ ✕ for one item of a list; fires `str-move` (`{ by }`) and `str-remove`. |
@@ -34,7 +34,7 @@ Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers
 | `@stufftr/ui/web/tabs` | `<str-tabs>`: one of several panels, its `<str-section>` children as tabs. |
 | `@stufftr/ui/web/section` | `<str-section>`: a part of a page with its own anchor (`label`, `icon`, its `id`); sections nest. |
 | `@stufftr/ui/web/section-menu` | `<str-section-menu>`: its `<str-section>` children as a menu beside them, one shown at a time. |
-| `@stufftr/ui/web/tree` | `<str-tree>`: items in a tree, one picked (Ignite UI's tree): `.items` (`{ id, label, note?, badges?, addable?, children? }`), `selected`, `label`; fires `str-select` (`{ selected }`, `''` when deselected) and `str-tree-add` (`{ id }`, its "+"). |
+| `@stufftr/ui/web/tree` | `<str-tree>`: items in a tree, one picked (Ignite UI's tree): `.items` (`{ id, label, note?, badges?, picture?, count?, folded?, group?, addable?, actions?, children? }`), `selected`, `label`, `required`; fires `str-select` (`{ selected }`, `''` when deselected), `str-fold` (`{ id, folded }`) `str-tree-add` (`{ id }`, its "+") and `str-tree-action` (`{ id, action }`, its "⋯" menu). |
 | `@stufftr/ui/web/disclosure` | `<str-disclosure>`: content behind a header that opens and closes it (Ignite UI's expansion panel): `label`, `open`; its children are the content; fires `str-toggle` (`{ open }`). |
 | `@stufftr/ui/web/grid` | `<str-grid>`: its children side by side in responsive columns (about 16rem wide at least, one on a phone), each drawn as a card (it gives each the `str-card` class). |
 | `@stufftr/ui/web/date-picker` | `<str-date-picker>`: a calendar date. |
@@ -306,6 +306,8 @@ html`<str-dialog heading="Raw data" .messages=${{ close: 'Zavřít' }} @close=${
 - `heading`: the title; the children are its content.
 - Opens with the `open` property or attribute (render it with `open` to show it while it's in the template) or `showModal()`; closes on Close, Escape and `close()`.
   `backdrop-close` also closes it on a click outside (a press that began inside, e.g. selecting text, doesn't count).
+- With `side` it is a panel at the window's end over its whole height (details, settings), and on a phone a page.
+  The `start` slot is before the title, e.g. for a button to go back.
 - Fires `close` when it closes.
 - Parts: `dialog`, `header`, `button`.
   Size it with `str-dialog::part(dialog) { width: … }`.
@@ -369,13 +371,16 @@ import '@stufftr/ui/web/tree';
 html`<str-tree label="Elements" .items=${items} selected=${id} @str-select=${pick}></str-tree>`;
 ```
 
-- `items`: `{ id, label, note?, badges?, addable?, children? }`; a `note` shows before the label in a quieter style (e.g. a slot's name), each badge (`{ text, tone?, title? }`, tone `warning`, `error` or `tertiary`) after it.
+- `items`: `{ id, label, note?, badges?, picture?, count?, folded?, group?, addable?, actions?, children? }`; a `note` shows before the label in a quieter style (e.g. a slot's name), each badge (`{ text, tone?, title? }`, tone `warning`, `error` or `tertiary`) after it.
 - `selected`: the picked item's id; `label`: the tree's name for screen readers.
-- Every item is expanded; fires `str-select` with `{ selected }` when the user picks another item, and with `selected: ''` when they deselect: Esc, or a second click on the picked item.
+- `picture` shows before the label (`''`: its first letter). `count` is a number after it, e.g. what is unread; a folded item adds those of the items in it.
+- `folded` hides an item's children. Fires `str-fold` with `{ id, folded }` when the user folds an item or opens it, and the page sets `folded`. A `group` item only holds others: a click folds it instead of picking it.
+- Fires `str-select` with `{ selected }` when the user picks another item, and with `selected: ''` when they deselect: Esc, or a second click on the picked item. With `required`, neither deselects.
 - An `addable` item (one that holds others) has a "+" (named by `messages.addTo(label)`, "Add to …") that fires `str-tree-add` with `{ id }`.
+- An item with `actions` (`{ id, label }`) has a "⋯" menu of them (named by `messages.actionsOf(label)`) that fires `str-tree-action` with `{ id, action }`.
 - Drawn by Ignite UI's tree, with its keyboard navigation; until that has loaded, as a list of buttons.
   It has no drag-and-drop: callers offer moving an item with buttons.
-- Parts: `container`, `item`, `button` (the "+").
+- Parts: `container`, `item`, `button` (the "+" and "⋯"), `menu`.
 
 ### `<str-disclosure>` (`@stufftr/ui/web/disclosure`)
 
@@ -481,7 +486,8 @@ html`<str-menu-button>
 ```
 
 - A ⋯ button; its children (`str-menu-item` buttons or links, styled where they are written) are the menu.
-- It opens under the button (above it when there's more room there, `placePanel`), placed against the window, so a card or scrolling box around it doesn't cut it off.
+- It opens under the button (above it when there's more room there, `placePanel`), placed against the window in the top layer, so nothing around it cuts it off.
+- Items that only have a name can be plain data: `items` (`{ id, label }`), before the children; choosing one fires `str-select` with `{ selected }`.
 - It closes on a choice, a click elsewhere, Escape, scrolling and resizing.
   An item whose click handler calls `preventDefault()` keeps it open (e.g. to say "Copied" in the item).
 - Fires `str-open` when it opens (e.g. to load numbers its items show).

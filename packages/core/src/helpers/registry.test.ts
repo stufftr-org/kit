@@ -52,6 +52,23 @@ describe('createRegistry', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
+  it('tries a load that failed again', async () => {
+    const { register, load } = createRegistry<Item>();
+    let isOnline = false;
+    register({
+      id: 'a',
+      name: 'stub',
+      load: async () => {
+        if (!isOnline) throw new Error('Offline');
+        register({ id: 'a', name: 'full' });
+      },
+    });
+    await expect(load('a')).rejects.toThrow('Offline');
+    await expect(load('a')).rejects.toThrow('Offline');
+    isOnline = true;
+    expect((await load('a'))?.name).toBe('full');
+  });
+
   it('loads a stub registered under an item without one (a main entry, then the stub)', async () => {
     const registry = createRegistry<Item>();
     registry.register({

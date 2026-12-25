@@ -1,14 +1,15 @@
-/** Starting a chat: with people, or a public channel */
+/** Starting a chat: with people, a public channel, or a community */
 
 import '@stufftr/plugin-profile/web/people-search';
 import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';
 import '@stufftr/ui/web/dialog';
 import '@stufftr/ui/web/removable-chip';
 import { html, nothing } from 'lit';
+import type { ChatMessages } from '../chatMessages';
 import { nameOf, pictureOf } from '../people';
+import { startsWithPeople } from '../security';
 import type { ChatTransport, TransportId } from '../types';
 import { transportName } from './chatHeader';
-import type { ChatMessages } from './chatMessages';
 import { avatar } from './parts';
 
 export interface NewChatContext {
@@ -29,6 +30,7 @@ export interface NewChatContext {
     pick: (person: PickedPerson) => void;
     unpick: (pubkey: string) => void;
     channel: (title: string, about: string) => void;
+    community: (title: string, about: string) => void;
     open: (target: string) => void;
     prefer: (transport: TransportId | 'auto') => void;
     close: () => void;
@@ -105,19 +107,27 @@ const people = (context: NewChatContext) => {
         @change=${(e: Event) => on.prefer((e.target as HTMLSelectElement).value)}
       >
         <option value="auto" ?selected=${defaultTransport === 'auto'}>${m.automatic}</option>
-        ${transports
-          .filter((t) => t.level !== 'public')
-          .map(
-            (t) =>
-              html`<option value=${t.id} ?selected=${defaultTransport === t.id}>
+        ${transports.filter(startsWithPeople).map(
+          (t) =>
+            html`<option value=${t.id} ?selected=${defaultTransport === t.id}>
                 ${transportName(t.id, m)}
               </option>`
-          )}
+        )}
       </select>
     </label>
     ${button(m.create)}
   </form>`;
 };
+
+/** Where a new community is made */
+export const communityTransport = (
+  transports: readonly ChatTransport[]
+): ChatTransport | undefined => transports.find((t) => t.capabilities.create.includes('community'));
+
+const communities = ({ messages: m, on }: NewChatContext) =>
+  html`<form class="form" @submit=${submit((v) => on.community(v('title'), v('about')))}>
+    ${field('title', m.newCommunity, '', true)} ${field('about', m.about)} ${button(m.newCommunity)}
+  </form>`;
 
 const channels = ({ messages: m, on }: NewChatContext) =>
   html`<form class="form" @submit=${submit((v) => on.open(v('target')))}>
@@ -128,13 +138,24 @@ const channels = ({ messages: m, on }: NewChatContext) =>
       ${field('title', m.newChannel, '', true)} ${field('about', m.about)} ${button(m.newChannel)}
     </form>`;
 
+const invites = ({ messages: m, on }: NewChatContext) =>
+  html`<form class="form" @submit=${submit((v) => on.open(v('target')))}>
+    ${field('target', m.openInvite, m.openInviteHint, true)} ${button(m.openInvite)}
+  </form>`;
+
 export const newChatDialog = (context: NewChatContext) => {
   const { messages: m, create, error, hidden, on } = context;
+  const hasInvites = context.transports.some((t) => t.opens);
   const isPrivate = create.includes('dm') || create.includes('group');
+  const canFound = create.includes('community') && !!communityTransport(context.transports);
+  const parts = [
+    ...(isPrivate ? [people(context)] : []),
+    ...(hasInvites ? [invites(context)] : []),
+    ...(canFound ? [communities(context)] : []),
+    ...(create.includes('channel') ? [channels(context)] : []),
+  ];
   return html`<str-dialog .open=${!hidden} heading=${m.newChat} @close=${on.close}>
     ${error ? html`<div class="str-message str-error" role="alert">${error}</div>` : nothing}
-    ${isPrivate ? people(context) : nothing}
-    ${isPrivate && create.includes('channel') ? html`<hr class="str-divider" />` : nothing}
-    ${create.includes('channel') ? channels(context) : nothing}
+    ${parts.map((part, i) => html`${i > 0 ? html`<hr class="str-divider" />` : nothing}${part}`)}
   </str-dialog>`;
 };

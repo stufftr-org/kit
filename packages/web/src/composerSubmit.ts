@@ -1,8 +1,9 @@
 /**
  * "Publish at" of `StrPost`'s publish area (`schedule`, render/postOutbox): a date and time,
- * empty for now. Publishing itself is `@stufftr/posts`' (`publishPost`).
+ * and its button that removes it. Publishing itself is `@stufftr/posts`' (`publishPost`).
  */
 
+import { icon } from '@stufftr/ui/web';
 import { html } from 'lit';
 import type { PostMessages } from './render/postMessages';
 
@@ -18,11 +19,15 @@ const localInput = (seconds: number): string => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-/** "Publish at": a date and time, empty for now */
-export const renderSendAt = (sendAt: SendAt, m: Pick<PostMessages, 'sendAt' | 'sendAtHint'>) =>
-  html`<label class="send-at">
-    ${m.sendAt}
+/** "Publish at": a date and time, with a button that removes it (publish now again) */
+export const renderSendAt = (
+  sendAt: SendAt,
+  m: Pick<PostMessages, 'sendAt' | 'sendAtHint' | 'clearSendAt'>
+) =>
+  html`<div class="send-at">
+    <label for="send-at">${m.sendAt}</label>
     <input
+      id="send-at"
       class="str-input"
       part="input"
       type="datetime-local"
@@ -32,5 +37,15 @@ export const renderSendAt = (sendAt: SendAt, m: Pick<PostMessages, 'sendAt' | 's
         sendAt.onChange(value ? Math.floor(new Date(value).getTime() / 1000) : undefined);
       }}
     />
+    <button
+      type="button"
+      class="str-icon-button"
+      part="button"
+      aria-label=${m.clearSendAt}
+      title=${m.clearSendAt}
+      @click=${() => sendAt.onChange(undefined)}
+    >
+      ${icon('close')}
+    </button>
     <span class="str-hint">${m.sendAtHint}</span>
-  </label>`;
+  </div>`;

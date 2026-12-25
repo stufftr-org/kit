@@ -199,6 +199,14 @@ export const chatStyles = css`
   .own .reactions {
     justify-content: flex-end;
   }
+  /* At the other side of the bubble than the reactions */
+  .replies {
+    margin-inline-start: auto;
+  }
+  .own .replies {
+    order: -1;
+    margin-inline: 0 auto;
+  }
   .reactions img {
     height: 1.2em;
   }
@@ -371,8 +379,16 @@ export const listStyles = css`
     flex: 1;
     overflow-y: auto;
   }
-  .rows .str-list-item + .str-list-item {
-    border-top: 0;
+  /* A chat and its "⋯" */
+  .chat {
+    display: flex;
+    align-items: center;
+    padding-inline-end: var(--str-space-1);
+  }
+  .chat > .str-list-item {
+    flex: 1;
+    min-width: 0;
+    padding-inline-end: var(--str-space-1);
   }
   .text {
     flex: 1;

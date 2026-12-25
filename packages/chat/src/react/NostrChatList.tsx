@@ -1,9 +1,9 @@
 import { createElement } from 'react';
 import '../web/listElement'; // Register <str-chat-list>
 import type { Chat } from '../chat';
+import type { ChatMessages } from '../chatMessages';
 import type { ChatFilter } from '../listFilter';
 import type { Conversation } from '../types';
-import type { ChatMessages } from '../web/chatMessages';
 import type { NostrChatList as NostrChatListElement } from '../web/listElement';
 import { useElement } from './useElement';
 

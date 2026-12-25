@@ -2,15 +2,17 @@ import { createElement } from 'react';
 import '../web/panelElement'; // Register <str-chat-panel>
 import type { Chat } from '../chat';
 import type { ChatForm } from '../chatForm';
+import type { ChatMessages } from '../chatMessages';
 import type { ChatFilter } from '../listFilter';
 import type { SecurityLevel } from '../types';
-import type { ChatMessages } from '../web/chatMessages';
 import type { NostrChatPanel as NostrChatPanelElement } from '../web/panelElement';
 import { useElement } from './useElement';
 
 export interface NostrChatPanelProps {
   chat?: Chat;
   conversation?: string;
+  /** The open thread: its first message's id */
+  thread?: string;
   layout?: 'split' | 'stacked' | 'auto';
   filter?: string | ChatFilter;
   create?: string;

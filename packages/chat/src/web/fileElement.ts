@@ -12,8 +12,8 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { fileUrl } from '../browser/sendFile';
 import type { Chat } from '../chat';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import type { Attachment, ChatMessage } from '../types';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 
 @customElement('str-chat-file')
 export class StrChatFile extends StrElement {

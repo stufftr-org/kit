@@ -5,7 +5,8 @@ import { readerForKind } from '@stufftr/plugins/kindReaders';
 import { describe, expect, it } from 'vitest';
 import './components';
 import { STANDARD_WIKI_ENVELOPE, WIKI_KIND } from './nip54';
-import { wikiDTagOf } from './wikiPageAt';
+import type { WikiEvent } from './resolver';
+import { registerWikiDraft, wikiDTagOf, wikiPageAt } from './wikiPageAt';
 
 describe("the wiki page's parts (#698, Q12)", () => {
   it('are components loaded on demand', () => {
@@ -17,6 +18,18 @@ describe("the wiki page's parts (#698, Q12)", () => {
     ]) {
       expect(getComponent(id)?.load).toBeTypeOf('function');
     }
+  });
+
+  it('reads a page that is not published while it is registered, without versions', async () => {
+    const event = { kind: WIKI_KIND, pubkey: '0', tags: [['d', 'bar-venue']] } as WikiEvent;
+    const stop = registerWikiDraft(event);
+    expect(await wikiPageAt('30818:0:bar-venue')).toEqual({ events: [], shown: event });
+    stop();
+    // Another draft of the same address stays
+    const second = registerWikiDraft({ ...event });
+    stop();
+    expect((await wikiPageAt('30818:0:bar-venue')).shown).toEqual(event);
+    second();
   });
 
   it('has the article as a field, its view without a label', () => {

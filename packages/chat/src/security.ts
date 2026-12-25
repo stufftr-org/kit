@@ -4,21 +4,39 @@
  */
 
 import type { Chat } from './chat';
-import type { Conversation, SecurityLevel, TransportId } from './types';
+import type { ChatTransport, Conversation, SecurityLevel, TransportId } from './types';
 
 const RANK: Record<SecurityLevel, number> = { public: 0, basic: 1, high: 2 };
 
 export const isAtLeast = (level: SecurityLevel, min: SecurityLevel): boolean =>
   RANK[level] >= RANK[min];
 
+/** Whether it is a chat with its members, and not a community's channel, which anyone may join */
+export const isWithPeople = (conversation: Pick<Conversation, 'community'>): boolean =>
+  !conversation.community;
+
+/** Whether it is the chat of two people */
+export const isOneToOne = (conversation: Pick<Conversation, 'community' | 'members'>): boolean =>
+  isWithPeople(conversation) && conversation.members.length === 2;
+
+/** Whether new private chats with people can go over it; communities are made in another way */
+export const startsWithPeople = ({ level, capabilities }: ChatTransport): boolean =>
+  level !== 'public' &&
+  (capabilities.create.includes('dm') || capabilities.create.includes('group'));
+
 /**
  * Whether a conversation can have a private space (`groupSpace`, #691): end-to-end encrypted,
  * with members (Marmot, NIP-17 groups and one-to-one chats); not channels or relay groups, whose
- * messages others can read
+ * messages others can read, nor a community's, which has no key for it yet (#543)
  */
 export function hasPrivateSpace(chat: Chat, conversation: Conversation): boolean {
   const transport = chat.transports.find((t) => t.id === conversation.transport);
-  return !!transport && isAtLeast(transport.level, 'basic') && conversation.members.length > 1;
+  return (
+    !!transport &&
+    isAtLeast(transport.level, 'basic') &&
+    isWithPeople(conversation) &&
+    conversation.members.length > 1
+  );
 }
 
 /** A private transport and whom it reaches */

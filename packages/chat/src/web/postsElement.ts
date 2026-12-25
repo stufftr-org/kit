@@ -13,9 +13,10 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { groupRows } from '../browser/history';
 import type { Chat } from '../chat';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { type GroupSpace, groupSpace } from '../groupSpace';
 import { conversationName } from '../people';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
+import { isOneToOne } from '../security';
 
 // Module state: a group's space stays open once opened, for its composers and views
 const spaces = new Map<string, GroupSpace>();
@@ -130,7 +131,8 @@ export class StrChatPosts extends StrElement {
 
   /** A chat between two people: its own texts (#691) */
   get _two(): boolean {
-    return this.chat?.conversation(this.conversation)?.members.length === 2;
+    const conversation = this.chat?.conversation(this.conversation);
+    return !!conversation && isOneToOne(conversation);
   }
 
   override render() {

@@ -11,9 +11,10 @@ export const fieldFrameStyles = [
     display: block;
     padding-block-end: var(--str-space-2);
   }
-  /* In view mode: empty while its post hides empty fields, or named in its post's hideFields */
+  /* In view mode: empty while its post hides empty fields, or named in its post's hideFields.
+     Important: the styles of what it is placed in (a disclosure's panel) win over :host (#705) */
   :host([omitted]) {
-    display: none;
+    display: none !important;
   }
   /* The first field of a post leaves its label room for the post's ⋯ menu (#691) */
   .str-label,
@@ -24,10 +25,25 @@ export const fieldFrameStyles = [
   .str-checkbox {
     align-self: flex-start;
   }
+  /* A parent can lay fields out as rows, the label beside the value (the wiki's infobox) */
+  .str-field.view {
+    display: var(--str-field-view-display, flex);
+    grid-template-columns: var(--str-field-view-columns, none);
+    align-items: baseline;
+  }
+  .str-field.view > :only-child,
+  .str-field.view > [part='error'] {
+    grid-column: 1 / -1;
+  }
   .choices {
     display: flex;
     flex-wrap: wrap;
     gap: var(--str-space-2);
+  }
+  /* A value that is a web address */
+  a.value {
+    color: var(--str-color-primary);
+    overflow-wrap: anywhere;
   }
   .label-hint {
     font-family: var(--str-font-family-mono);

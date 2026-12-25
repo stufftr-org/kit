@@ -9,6 +9,7 @@ import { html } from 'lit';
 import { sendWithFiles } from '../browser/sendFile';
 import { sendFileLater, shouldWait } from '../browser/waitingFiles';
 import { type ChatForm, chatFormOf, parseChatForm, showsPlugin } from '../chatForm';
+import type { ChatMessages } from '../chatMessages';
 import type { NavCommand } from '../keyboardNav';
 import { edit, textMessage } from '../messages';
 import { nameOf } from '../people';
@@ -42,7 +43,7 @@ export async function sendFromInput(
   if (!chat || !id) return;
   if (shouldWait()) {
     // Offline or waiting for wifi: the files go later, each on its own, the text now
-    for (const file of files) await sendFileLater(chat, id, file);
+    for (const file of files) await sendFileLater(chat, id, file, element._threadRoot?.id);
     if (draft) await element._send(draft);
     return;
   }
@@ -62,6 +63,12 @@ export async function loadForm(
   const manifest = (await fetchManifestByATag(input).catch(() => undefined))?.manifest;
   return manifest ?? chatFormOf(plugins);
 }
+
+/** In the input's place where nothing can be written anymore */
+export const closedNote = (closed: 'removed' | 'deleted', m: ChatMessages) =>
+  html`<div class="notice str-message" role="status">
+    ${closed === 'deleted' ? m.channelDeleted : m.noLongerIn}
+  </div>`;
 
 /** Renders the waiting-files banner and <str-chat-input> for an open conversation */
 export function chatInputView(

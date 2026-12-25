@@ -1,0 +1,43 @@
+header,
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--str-space-4);
+}
+
+section {
+  margin-bottom: var(--str-space-8);
+}
+
+#places,
+#list {
+  height: 32rem;
+}
+
+.beside {
+  display: grid;
+  grid-template-columns: 1fr 16rem;
+  gap: var(--str-space-4);
+}
+
+#list {
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+#list button {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+@media (max-width: 48rem) {
+  .beside {
+    grid-template-columns: 1fr;
+  }
+
+  #list {
+    height: 12rem;
+  }
+}

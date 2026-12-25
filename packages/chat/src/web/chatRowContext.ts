@@ -2,19 +2,32 @@
 
 import '@stufftr/ui/web/snackbar';
 import { copyText } from '@stufftr/ui/web/copy';
-import { html, nothing } from 'lit';
+import { html } from 'lit';
 import type { Chat } from '../chat';
 import { actionForMessage, type NavCommand, stepMessage } from '../keyboardNav';
 import { deletion, reaction, reshare } from '../messages';
 import { joinSelectedText, toggleSelected } from '../selection';
 import { hideMessages, togglePinnedMessage } from '../settings';
-import { timeline } from '../timeline';
+import { type TimelineEntry, timeline } from '../timeline';
 import type { Conversation, SecurityLevel } from '../types';
-import { actionDialog, chatRenameDialog, inviteDialog } from './chatDialogs';
 import type { NostrChat } from './chatElement';
-import { showMessage } from './messageList';
+import { showDetails } from './details';
 import type { RowContext } from './messageRow';
 import { pinnedBar } from './pinnedBar';
+import { jumpTo, openThread } from './threadView';
+
+/** The messages in view: the channel's, or the open thread's, without those the user deleted */
+function shownEntries(element: NostrChat, chat: Chat, id: string): TimelineEntry[] {
+  const hidden = new Set([
+    ...(element._settings.hiddenMessages ?? []),
+    ...element._pendingDelete.pendingIds(id),
+  ]);
+  const thread = element._threadRoot?.id;
+  return timeline(chat.messages(id), chat.pubkey, {
+    ...(thread ? { thread } : {}),
+    revealed: element._revealed,
+  }).filter((e) => !hidden.has(e.message.id));
+}
 
 export function buildRowContext(
   element: NostrChat,
@@ -22,13 +35,9 @@ export function buildRowContext(
   conversation: Conversation,
   level: SecurityLevel
 ): RowContext {
-  const hidden = new Set([
-    ...(element._settings.hiddenMessages ?? []),
-    ...element._pendingDelete.pendingIds(conversation.id),
-  ]);
-  const entries = timeline(chat.messages(conversation.id), chat.pubkey).filter(
-    (e) => !hidden.has(e.message.id)
-  );
+  const entries = shownEntries(element, chat, conversation.id);
+  const thread = element._threadRoot?.id;
+  const { threads } = element._transport?.capabilities ?? {};
   return {
     chat,
     conversation,
@@ -36,10 +45,14 @@ export function buildRowContext(
     plugins: element._viewPlugins,
     messages: element._m,
     trusted: entries.some((e) => e.message.pubkey === chat.pubkey),
-    canWrite: element.mode !== 'read',
+    canWrite: element.mode !== 'read' && !conversation.closed,
+    reveal: (id) => {
+      element._revealed = new Set([...element._revealed, id]);
+    },
     entries: new Map(entries.map((e) => [e.message.id, e])),
     pinnedIds: new Set(element._settings.pinnedMessages ?? []),
     ...(element._navId ? { focusedId: element._navId } : {}),
+    ...(thread ? { thread } : {}),
     selecting: element._selected !== undefined,
     ...(element._selected ? { selectedIds: element._selected } : {}),
     on: {
@@ -63,7 +76,10 @@ export function buildRowContext(
       select: (id) => {
         element._selected = toggleSelected(element._selected ?? new Set(), id);
       },
-      person: (pubkey) => showPersonDetails(element, chat, pubkey),
+      person: (person) =>
+        showDetails(element, { panel: 'chat:person', conversation: conversation.id, person }),
+      details: (entry) =>
+        showDetails(element, { panel: 'chat:message', conversation: conversation.id, entry }),
       shareAgain: (message) => {
         const again = reshare(message);
         if (again) void element._send(again);
@@ -72,7 +88,8 @@ export function buildRowContext(
       act: (action, message) => element._act(action, message),
       show: (label, view) => element._showPanel(label, view),
       report: (result) => element._report(result),
-      jump: (id) => showMessage(element, id),
+      jump: (id) => void jumpTo(element, id),
+      ...(threads && !thread ? { thread: (id: string) => openThread(element, id) } : {}),
     },
   };
 }
@@ -84,10 +101,7 @@ export function handleNavCommand(element: NostrChat, command: NavCommand): void 
     element._navId = undefined;
     return;
   }
-  const hidden = new Set(element._settings.hiddenMessages ?? []);
-  const entries = timeline(chat.messages(open.id), chat.pubkey).filter(
-    (e) => !hidden.has(e.message.id)
-  );
+  const entries = shownEntries(element, chat, open.id);
   if (command === 'up' || command === 'down') {
     element._navId = stepMessage(entries, element._navId, command);
     const id = element._navId;
@@ -182,40 +196,6 @@ export const deleteUndoSnackbar = (element: NostrChat) => html`<str-snackbar
   @dismiss=${() => element._flushPendingDelete()}
 ></str-snackbar>`;
 
-/** Renders the active dialog (action panel, rename/nickname, or invite) for `<str-chat>` */
-export const renderChatDialogs = (element: NostrChat) => {
-  if (element._panel) {
-    return actionDialog(element._panel, () => {
-      element._panel = undefined;
-    });
-  }
-  if (element._renaming) {
-    const target = element._renaming;
-    const value =
-      target.kind === 'chat'
-        ? (element._settings.title ?? '')
-        : (element._chat?.nicknames()[target.pubkey] ?? '');
-    return chatRenameDialog(target, value, element._m, {
-      save: (next) => {
-        element._renaming = undefined;
-        if (target.kind === 'chat') void element._configure({ title: next.trim() });
-        else void element._chat?.setNickname(target.pubkey, next);
-      },
-      close: () => {
-        element._renaming = undefined;
-      },
-    });
-  }
-  return element._inviting
-    ? inviteDialog(element._m, {
-        add: (people) => void element._invite(people),
-        close: () => {
-          element._inviting = false;
-        },
-      })
-    : nothing;
-};
-
 /** Renders the pinned messages banner for `<str-chat>` */
 export const renderPinnedBar = (
   element: NostrChat,
@@ -227,7 +207,7 @@ export const renderPinnedBar = (
     index: element._pinIndex,
     messages: element._m,
     on: {
-      jump: (id) => showMessage(element, id),
+      jump: (id) => void jumpTo(element, id),
       next: () => {
         element._pinIndex += 1;
       },
@@ -237,19 +217,3 @@ export const renderPinnedBar = (
         }),
     },
   });
-
-/** Opens the person details dialog for `pubkey` (#576) */
-export function showPersonDetails(element: NostrChat, chat: Chat, pubkey: string): void {
-  void import('./personDetails').then(() => {
-    const view = document.createElement('str-chat-person');
-    view.addEventListener('chat-open-id', (e) => {
-      const id = (e as CustomEvent<string>).detail;
-      const target = chat.conversation(id);
-      if (target) void element._show({ type: 'open', conversation: target });
-    });
-    element._showPanel(
-      element._m.personDetails,
-      Object.assign(view, { chat, pubkey, messages: element._m })
-    );
-  });
-}

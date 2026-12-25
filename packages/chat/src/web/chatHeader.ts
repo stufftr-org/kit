@@ -2,13 +2,12 @@
 
 import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
-import type { Action } from '@stufftr/plugins/actions';
 import { html, nothing } from 'lit';
+import type { ChatMessages } from '../chatMessages';
 import type { OpenedConversation } from '../openConversation';
 import { conversationName, conversationPicture, nameOf } from '../people';
-import { type ChatSettings, isMuted, MUTE_CHOICES } from '../settings';
+import { type ChatSettings, isMuted } from '../settings';
 import type { Conversation, SecurityLevel, TransportId } from '../types';
-import type { ChatMessages } from './chatMessages';
 import { avatar } from './parts';
 
 /** "Marmot (experimental)": the transport's name, and that it's new where it is */
@@ -29,45 +28,22 @@ export interface HeaderContext {
   pubkey: string;
   heading: string;
   messages: ChatMessages;
-  canInvite: boolean;
-  /** Less secure transports the user may switch to */
-  lower: readonly TransportId[];
-  /** Packages' items, e.g. Embed / Share */
-  items: readonly Action[];
   on: {
-    configure: (change: ChatSettings) => void;
-    rename: () => void;
-    nickname?: (pubkey: string) => void;
-    person?: (pubkey: string) => void;
-    invite: () => void;
-    switchTo: (transport: TransportId) => void;
-    show: (item: Action) => void;
-    leave: () => void;
+    search: () => void;
+    markUnread: () => void;
+    details: () => void;
   };
 }
 
-const menuItem = (label: string, run: () => void, danger = false) =>
+const menuItem = (label: string, run: () => void) =>
   html`<button
     type="button"
-    class="str-menu-item ${danger ? 'str-danger' : ''}"
+    class="str-menu-item"
     role="menuitem"
     @click=${run}
   >
     ${label}
   </button>`;
-
-const muteMenuItems = (
-  muted: boolean,
-  m: ChatMessages,
-  configure: (change: ChatSettings) => void
-) =>
-  muted
-    ? menuItem(m.unmute, () => configure({ muted: false }))
-    : html`${MUTE_CHOICES.map((seconds) =>
-        menuItem(m.muteFor(m.duration(seconds)), () =>
-          configure({ mutedUntil: Math.floor(Date.now() / 1000) + seconds })
-        )
-      )}${menuItem(m.muteForever, () => configure({ muted: true }))}`;
 
 const headerAbout = (
   conversation: Conversation,
@@ -85,6 +61,7 @@ const headerAbout = (
   const disappear = conversation.disappearAfter ?? settings.disappearAfter;
   return [
     muteLabel,
+    conversation.community?.title ?? '',
     disappear ? `⏱ ${m.duration(disappear)}` : '',
     conversation.about ??
       (conversation.members.length > 2 ? m.members(conversation.members.length) : ''),
@@ -98,50 +75,32 @@ export const chatHeader = (context: HeaderContext) => {
   const name =
     context.heading ||
     conversationName(conversation, pubkey, m.you, { title: settings.title, nicknames });
-  const { pinned, archived } = settings;
   const nowSec = Math.floor(Date.now() / 1000);
   const muted = isMuted(settings, nowSec);
   const about = headerAbout(conversation, settings, muted, nowSec, m);
-  const others = conversation.members.filter((member) => member !== pubkey);
-  const peer = others.length === 1 ? others[0] : undefined;
   return html`<div class="header" part="header">
     <slot name="back"></slot>
-    ${
-      peer && on.person
-        ? html`<button
-            type="button"
-            class="person-trigger"
-            aria-label=${m.personDetails}
-            @click=${() => on.person?.(peer)}
-          >
-            ${avatar(name, conversationPicture(conversation, pubkey))}
-            <div class="names">
-              <div class="name" part="title">${name}</div>
-              ${about ? html`<div class="about">${about}</div>` : nothing}
-            </div>
-          </button>`
-        : html`${avatar(name, conversationPicture(conversation, pubkey))}
-            <div class="names">
-              <div class="name" part="title">${name}</div>
-              ${about ? html`<div class="about">${about}</div>` : nothing}
-            </div>`
-    }
+    <button
+      type="button"
+      class="details-trigger"
+      title=${m.showDetails}
+      aria-label=${`${name}: ${m.showDetails}`}
+      @click=${on.details}
+    >
+      ${avatar(name, conversationPicture(conversation, pubkey))}
+      <div class="names">
+        <div class="name" part="title">${name}</div>
+        ${about ? html`<div class="about">${about}</div>` : nothing}
+      </div>
+    </button>
     <span class="str-badge ${LEVEL_TONE[level]}" part="badge" title=${m.levelHints[level]}
       >${level === 'public' ? nothing : html`<span aria-hidden="true">🔒 </span>`}<span class="level-text"
         >${m.levels[level]}</span
       ></span
     >
     <str-menu-button label=${m.chatMenu}>
-      ${menuItem(m.markUnread, () => on.configure({ unread: true }))}
-      ${muteMenuItems(muted, m, on.configure)}
-      ${menuItem(pinned ? m.unpin : m.pin, () => on.configure({ pinned: !pinned }))}
-      ${menuItem(archived ? m.unarchive : m.archive, () => on.configure({ archived: !archived }))}
-      ${menuItem(m.renameChat, on.rename)}
-      ${peer && on.nickname ? menuItem(m.setNickname, () => on.nickname?.(peer)) : nothing}
-      ${context.canInvite ? menuItem(m.addPerson, on.invite) : nothing}
-      ${context.lower.length > 0 ? menuItem(m.switchDown, () => on.switchTo(context.lower[0] ?? '')) : nothing}
-      ${context.items.map((i) => menuItem(i.label ?? i.id, () => on.show(i)))}
-      ${menuItem(m.leave, on.leave, true)}
+      ${menuItem(m.searchChat, on.search)} ${menuItem(m.markUnread, on.markUnread)}
+      ${menuItem(m.showDetails, on.details)}
     </str-menu-button>
   </div>`;
 };

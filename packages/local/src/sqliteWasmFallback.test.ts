@@ -36,4 +36,25 @@ describe('sqliteWasmFallback', () => {
       'SQLite wasm: not at https://preview.nsite.lol/split/chunks/sqlite3.wasm (502), nor at the fallback (Failed to fetch)'
     );
   });
+
+  it('asks the fallback where the site answers a page, and takes only the same build', async () => {
+    const sqliteJs = decodeURIComponent(
+      new URL('./Sqlite.js', import.meta.resolve('@evolu/web')).pathname
+    );
+    const rewritten = withSqliteWasmFallback(
+      'const load = () => run.deps.nativeFetch(sqliteWasmUrl);',
+      sqliteJs,
+      'https://fallback.example/sqlite3.wasm'
+    );
+    const loader = new Function(`${rewritten?.split('const load =')[0]}\nreturn __npSqliteWasm;`)();
+    await expect(
+      loader(
+        async (url: string) =>
+          url.includes('fallback.example')
+            ? new Response('another build')
+            : new Response('<p>Not found', { headers: { 'content-type': 'text/html' } }),
+        'https://preview.nsite.lol/sqlite3.wasm'
+      )
+    ).rejects.toThrow('the fallback is another build');
+  });
 });

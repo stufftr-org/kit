@@ -1,4 +1,4 @@
-/** Packages' items in the conversation's "⋯" menu, the same as posts have (Embed / Share…) */
+/** What a chat's details lead to: its own elements, and packages' items as posts have (Embed / Share…) */
 
 import '@stufftr/web/local-menu-item';
 import { encodeNpub } from '@stufftr/core/nostr/nip19';
@@ -6,19 +6,12 @@ import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import { isWithin } from '@stufftr/ui/web';
 import { groupRows, historyOf } from '../browser/history';
 import type { Chat } from '../chat';
-import { hasPrivateSpace, isAtLeast } from '../security';
-import type { Conversation, SecurityLevel, TransportId } from '../types';
-import type { ChatMessages } from './chatMessages';
-
-/** Less secure private transports the user may switch a chat of the highest level to */
-export const lowerTransports = (
-  { transports }: Chat,
-  level: SecurityLevel,
-  minSecurity: SecurityLevel
-): TransportId[] =>
-  level === 'high' && isAtLeast('basic', minSecurity)
-    ? transports.filter((t) => t.level === 'basic').map((t) => t.id)
-    : [];
+import type { ChatMessages } from '../chatMessages';
+import { hasPrivateSpace } from '../security';
+import type { ChatTransport, Conversation, SecurityLevel } from '../types';
+import type { NostrChat } from './chatElement';
+import { chatHeader } from './chatHeader';
+import { showDetails } from './details';
 
 /** What others can open: the public channel, or a chat with the user (never whom they write to) */
 const chatAttributes = (
@@ -40,6 +33,13 @@ const OWN = [
   'str-chat-posts',
 ];
 
+const searchItem = (m: ChatMessages): Action => ({
+  id: 'search',
+  label: m.searchChat,
+  tagName: 'str-chat-search',
+  load: () => import('./searchElement'),
+});
+
 /** The items for a conversation shown in `element`; its history where it can have one */
 export const menuItems = (
   element: Element,
@@ -57,12 +57,7 @@ export const menuItems = (
         },
       ]
     : []),
-  {
-    id: 'search',
-    label: m.searchChat,
-    tagName: 'str-chat-search',
-    load: () => import('./searchElement'),
-  },
+  searchItem(m),
   {
     id: 'media',
     label: m.allMedia,
@@ -111,3 +106,26 @@ export async function menuItemView(
   const initial = chatAttributes(conversation, level, chat.pubkey);
   return Object.assign(view, { component: 'chat', initial });
 }
+
+/** The open chat's header, with what its menu does */
+export const headerOf = (
+  element: NostrChat,
+  chat: Chat,
+  conversation: Conversation,
+  { level }: ChatTransport
+) =>
+  chatHeader({
+    conversation,
+    level,
+    settings: element._settings,
+    nicknames: chat.nicknames(),
+    pubkey: chat.pubkey,
+    heading: element.heading,
+    messages: element._m,
+    on: {
+      search: () => void element._showItem(searchItem(element._m), chat, conversation),
+      markUnread: () => void element._configure({ unread: true }),
+      details: () =>
+        showDetails(element, { panel: 'chat:conversation', conversation: conversation.id }),
+    },
+  });

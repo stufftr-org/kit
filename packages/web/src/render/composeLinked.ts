@@ -103,8 +103,16 @@ export class StrComposeLinked extends StrElement {
     void loadPageNames(offered, { relays: this.relays, onNames: named })
       .then(named)
       .catch(() => undefined);
-    const post = await resolveManifestRef(request.manifest, this.relays).catch(() => undefined);
+    const post = await this._postType(request.manifest).catch(() => undefined);
     if (this._request === request) this._post = post ?? null;
+  }
+
+  /** By address, or by its id: the app's, else any author's, as the StrPost composing it finds it */
+  async _postType(ref: string): Promise<NostrPostManifest | undefined> {
+    const registered = await resolveManifestRef(ref, this.relays);
+    if (registered) return registered;
+    const { loadManifestAt } = await import('@stufftr/render/byAddress');
+    return (await loadManifestAt(ref, this.relays)).post;
   }
 
   _tick(link: string, on: boolean): void {

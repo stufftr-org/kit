@@ -12,13 +12,13 @@ import { guard } from 'lit/directives/guard.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type { Chat } from '../chat';
 import { showsPlugin } from '../chatForm';
+import type { ChatMessages } from '../chatMessages';
 import { fieldValueOf, loadsNothing } from '../fieldMessages';
 import { typedContent } from '../messages';
 import { messageViewFor } from '../messageViews';
 import { nameOf } from '../people';
 import type { TimelineEntry } from '../timeline';
-import type { Conversation, SecurityLevel } from '../types';
-import type { ChatMessages } from './chatMessages';
+import type { ChatMessage, Conversation, HiddenReason, SecurityLevel } from '../types';
 import './fileElement';
 import './lazyElement';
 import { fieldView, manifestView } from './plugins';
@@ -31,6 +31,8 @@ export interface BodyContext {
   /** The user writes here too, so files may load by themselves */
   trusted: boolean;
   messages: ChatMessages;
+  /** Shows a message someone else took away */
+  reveal?: (id: string) => void;
 }
 
 const MENTION = /(?:nostr:|@)*(n(?:pub|profile)1[02-9ac-hj-np-z]+)/g;
@@ -93,9 +95,31 @@ const richView = ({ message }: TimelineEntry, { plugins, messages: m }: BodyCont
     : undefined;
 };
 
+/** Why someone else took a message away */
+export const hiddenText = (reason: HiddenReason, m: ChatMessages): string =>
+  reason === 'banned' ? m.authorBanned : m.removedByModerator;
+
+const hiddenBody = (message: ChatMessage, reason: HiddenReason, context: BodyContext) =>
+  html`<div class="gone">
+    ${hiddenText(reason, context.messages)}
+    ${
+      context.reveal
+        ? html`<button
+            type="button"
+            class="str-button str-text str-small"
+            part="button"
+            @click=${() => context.reveal?.(message.id)}
+          >
+            ${context.messages.show}
+          </button>`
+        : nothing
+    }
+  </div>`;
+
 export const messageBody = (entry: TimelineEntry, context: BodyContext): unknown => {
   const { chat, conversation, level, messages: m } = context;
   const { message, text } = entry;
+  if (entry.hidden) return hiddenBody(message, entry.hidden, context);
   if (entry.deleted) return html`<div class="gone">${m.deleted}</div>`;
   const isPublic = level === 'public';
   const own = message.pubkey === chat.pubkey;

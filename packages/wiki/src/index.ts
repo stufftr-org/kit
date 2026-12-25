@@ -69,6 +69,7 @@ export {
 export { publishWikiPage, type WikiPublishInput, type WikiPublishResult } from './publishPage';
 export {
   forgetWikiPages,
+  registerWikiDraft,
   type WikiPage,
   wikiDTagOf,
   wikiPageAt,

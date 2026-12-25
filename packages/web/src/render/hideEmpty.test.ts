@@ -32,6 +32,24 @@ describe('empty fields in view mode, at the field frames (hideEmpty, Q13 on #698
     expect(frame.hasAttribute('omitted')).toBe(false);
   });
 
+  it('shows a web address on its own as a link (#705)', async () => {
+    const frame = document.createElement('str-field-frame') as StrFieldFrame;
+    frame.mode = 'view';
+    frame.field = { id: 'link', type: 'string', uiPlugin: 'text', mapTo: [] };
+    frame.value = 'https://tickets.example/gig';
+    document.body.append(frame);
+    await frame.updateComplete;
+    const link = () => frame.shadowRoot?.querySelector('a');
+    expect(link()?.getAttribute('href')).toBe('https://tickets.example/gig');
+    expect(link()?.rel).toContain('noopener');
+    for (const value of ['javascript:alert(1)', 'see https://tickets.example']) {
+      frame.value = value;
+      await frame.updateComplete;
+      expect(link()).toBeNull();
+    }
+    frame.remove();
+  });
+
   it('leaves out the fields a post around them names in hideFields, in every mode', async () => {
     expect(hidesField('view', 'geo', [undefined, ['geo']])).toBe(true);
     // In every mode (Q22 on #698): its input isn't drawn either

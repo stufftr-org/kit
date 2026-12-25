@@ -131,6 +131,7 @@ describe('chat settings and draft sync (#641)', () => {
           settings: { title: 'Project X' },
           lastText: '',
           unread: 0,
+          threads: [],
         },
         'project',
         self,
@@ -139,7 +140,7 @@ describe('chat settings and draft sync (#641)', () => {
     ).toBe(true);
     expect(
       matchesSearch(
-        { conversation: conv, level: 'basic', settings: {}, lastText: '', unread: 0 },
+        { conversation: conv, level: 'basic', settings: {}, lastText: '', unread: 0, threads: [] },
         'work bob',
         self,
         map

@@ -8,11 +8,11 @@ import type { EventFact } from '@stufftr/ui/web/event-data';
 import '@stufftr/ui/web/event-data';
 import { html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { nameOf } from '../people';
 import type { TimelineEntry } from '../timeline';
 import type { Conversation, SecurityLevel } from '../types';
 import { transportName } from './chatHeader';
-import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from './chatMessages';
 
 @customElement('str-chat-info')
 export class StrChatInfo extends StrElement {
@@ -26,7 +26,7 @@ export class StrChatInfo extends StrElement {
   override render() {
     const { entry, conversation, level, messages: m } = this;
     if (!entry || !conversation) return nothing;
-    const { conversation: _c, state: _s, ...event } = entry.message;
+    const { conversation: _c, state: _s, hidden: _h, ...event } = entry.message;
     const { id, pubkey, kind } = event;
     const sent = new Date(event.created_at * 1000);
     const facts: EventFact[] = [

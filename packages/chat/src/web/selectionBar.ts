@@ -1,7 +1,7 @@
 /** Multi-message selection toolbar template for `<str-chat>` (#549) */
 
 import { html } from 'lit';
-import type { ChatMessages } from './chatMessages';
+import type { ChatMessages } from '../chatMessages';
 
 export interface SelectionBarContext {
   count: number;

@@ -5,14 +5,17 @@ import '@stufftr/ui/web/menu-button';
 import { html, nothing } from 'lit';
 import { classMap } from 'lit/directives/class-map.js';
 import { type MessageAction, messageActionsFor } from '../actions';
+import type { ChatMessages } from '../chatMessages';
 import { expiresAt } from '../disappearing';
 import { hide, mute, repliedTo, typedContent } from '../messages';
 import { nameOf, pictureOf } from '../people';
+import { isOneToOne } from '../security';
 import type { TimelineEntry } from '../timeline';
 import type { ChatMessage, MessageDraft, Result } from '../types';
-import { type BodyContext, messageBody } from './messageBody';
+import { type BodyContext, hiddenText, messageBody } from './messageBody';
 import { messageItems } from './messageItems';
 import { avatar, clock } from './parts';
+import { repliesBadge } from './threadView';
 
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
@@ -24,6 +27,8 @@ export interface RowContext extends BodyContext {
   focusedId?: string;
   selecting?: boolean;
   selectedIds?: ReadonlySet<string>;
+  /** The open thread's first message */
+  thread?: string;
   on: {
     react: (message: ChatMessage, emoji: string, image?: string) => void;
     reply: (entry: TimelineEntry) => void;
@@ -33,6 +38,7 @@ export interface RowContext extends BodyContext {
     togglePin: (message: ChatMessage) => void;
     select?: (id: string) => void;
     person?: (pubkey: string) => void;
+    details: (entry: TimelineEntry) => void;
     /** Sends the user's choice not to see the message, or its author */
     send: (draft: MessageDraft) => void;
     shareAgain: (message: ChatMessage) => void;
@@ -43,6 +49,8 @@ export interface RowContext extends BodyContext {
     report: (result: Result<unknown>) => void;
     /** Goes to a message of the conversation */
     jump: (id: string) => void;
+    /** Opens the thread of a message; undefined where there are none, or in one */
+    thread?: (id: string) => void;
   };
 }
 
@@ -77,7 +85,8 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
                   </button>`
               )}
             </div>
-            ${item(m.reply, () => on.reply(entry))}`
+            ${item(m.reply, () => on.reply(entry))}
+            ${on.thread ? item(m.replyInThread, () => on.thread?.(message.id)) : nothing}`
         : nothing
     }
     ${text ? item(m.copy, () => void copyText(text)) : nothing}
@@ -88,16 +97,24 @@ const menu = (entry: TimelineEntry, context: RowContext) => {
     ${messageActionsFor(message, level).map((a) => item(a.label, () => on.act(a, message)))}
     ${canWrite && own && isText && level !== 'public' ? item(m.edit, () => on.edit(entry)) : nothing}
     ${canWrite && !own && context.conversation.transport === 'nip28' ? [item(m.hide, () => on.send(hide(message))), item(m.hidePerson(nameOf(message.pubkey, chat.nicknames())), () => on.send(mute(message.pubkey)))] : nothing}
+    ${item(m.showDetails, () => on.details(entry))}
     ${item(m.deleteForMe, () => on.hideForMe(message), true)}
     ${canWrite && own ? item(m.delete, () => on.remove(message), true) : nothing}
   </str-menu-button>`;
 };
 
+const quoted = ({ hidden, deleted, text }: TimelineEntry, m: ChatMessages): string => {
+  if (hidden) return hiddenText(hidden, m);
+  return deleted ? m.deleted : text.slice(0, 120);
+};
+
 const quote = (message: ChatMessage, context: RowContext) => {
-  const to = context.entries.get(repliedTo(message) ?? '');
+  const id = repliedTo(message) ?? '';
+  // In a thread, a reply to its first message says nothing new
+  const to = id === context.thread ? undefined : context.entries.get(id);
   return to
     ? html`<button type="button" class="quote" @click=${() => context.on.jump(to.message.id)}>
-        ${nameOf(to.message.pubkey, context.chat.nicknames())}: ${to.deleted ? context.messages.deleted : to.text.slice(0, 120)}
+        ${nameOf(to.message.pubkey, context.chat.nicknames())}: ${quoted(to, context.messages)}
       </button>`
     : nothing;
 };
@@ -110,10 +127,11 @@ const timer = (message: ChatMessage, { conversation, messages: m }: RowContext) 
     : nothing;
 };
 
-const status = ({ message, edited }: TimelineEntry, context: RowContext) => {
+const status = ({ message, edited, hidden }: TimelineEntry, context: RowContext) => {
   const { messages: m, on, chat } = context;
   return html`
   <div class="meta">
+    ${message.hidden && !hidden ? html`<span>${hiddenText(message.hidden, m)}</span>` : nothing}
     ${edited ? html`<span>${m.edited}</span>` : nothing} ${timer(message, context)}
     <time datetime=${new Date(message.created_at * 1000).toISOString()}
       >${clock(message.created_at)}</time
@@ -137,8 +155,10 @@ const status = ({ message, edited }: TimelineEntry, context: RowContext) => {
 `;
 };
 
-const reactions = ({ message, reactions: all }: TimelineEntry, context: RowContext) =>
-  all.length === 0
+const reactions = (entry: TimelineEntry, context: RowContext) => {
+  const { message, reactions: all, replies } = entry;
+  const open = replies > 0 ? context.on.thread : undefined;
+  return all.length === 0 && !open
     ? nothing
     : html`<div class="reactions">
         ${all.map(
@@ -160,7 +180,9 @@ const reactions = ({ message, reactions: all }: TimelineEntry, context: RowConte
               ${pubkeys.length > 1 ? pubkeys.length : nothing}
             </button>`
         )}
+        ${open ? repliesBadge(entry, context.messages.replies(replies), open) : nothing}
       </div>`;
+};
 
 const authorAvatar = (
   pubkey: string,
@@ -193,7 +215,7 @@ const authorHeading = (pubkey: string, name: string, onPerson?: (pubkey: string)
 export const messageRow = (entry: TimelineEntry, first: boolean, context: RowContext) => {
   const { message } = entry;
   const own = message.pubkey === context.chat.pubkey;
-  const isGroup = context.conversation.members.length !== 2;
+  const isGroup = !isOneToOne(context.conversation);
   const name = nameOf(message.pubkey, context.chat.nicknames());
   const focused = context.focusedId === message.id;
   const selected = !!context.selectedIds?.has(message.id);

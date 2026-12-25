@@ -13,6 +13,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { type NominatimResult, nominatimLookup, nominatimSearch } from '@stufftr/map';
 import { checked, checkNow } from '@stufftr/plugins/checks';
 import { venueInput } from './input';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
@@ -103,29 +104,6 @@ export interface VenueAddress {
   country?: string;
 }
 
-/**
- * Nominatim search result from OpenStreetMap.
- */
-export interface NominatimResult {
-  lat: string;
-  lon: string;
-  /** The place's own name (Nominatim's `name`), when it has one */
-  name?: string;
-  display_name: string;
-  osm_type: 'node' | 'way' | 'relation';
-  osm_id: number;
-  place_id: number;
-  licence: string;
-  class: string;
-  type: string;
-  /** Present with `addressdetails=1` */
-  address?: Record<string, string>;
-  /** What the result is: `country`, `city`, `town`, `amenity`, … */
-  addresstype?: string;
-  /** Present with `extratags=1`, e.g. `wikidata` */
-  extratags?: Record<string, string> | null;
-}
-
 // ── Helpers ─────────────────────────────────────────────────────────
 
 /** Build the `i` tag value for an OSM entity (our `osm:` namespace, see NOSTR_CONVENTIONS.md). */
@@ -159,64 +137,29 @@ export const searchNominatim = async (
   /** Half the box's side in degrees; default ~300 m */
   nearDegrees = 0.003
 ): Promise<NominatimResult[]> => {
-  const url = new URL('https://nominatim.openstreetmap.org/search');
-  url.searchParams.set('q', query);
-  url.searchParams.set('format', 'json');
-  url.searchParams.set('addressdetails', '1');
-  url.searchParams.set('extratags', '1');
-  url.searchParams.set('limit', '8');
   const featureType = searchFeatureType(levels);
-  if (featureType) url.searchParams.set('featureType', featureType);
-  if (near) {
-    const d = nearDegrees;
-    url.searchParams.set(
-      'viewbox',
-      `${near.lon - d},${near.lat + d},${near.lon + d},${near.lat - d}`
-    );
-    url.searchParams.set('bounded', '1');
-  }
-
-  const resp = await fetch(url.toString(), {
-    headers: { 'User-Agent': 'stufftr/0.1' },
+  const d = nearDegrees;
+  const results = await nominatimSearch(query, {
+    ...(featureType ? { featureType } : {}),
+    ...(near
+      ? {
+          viewbox: `${near.lon - d},${near.lat + d},${near.lon + d},${near.lat - d}`,
+          bounded: '1',
+        }
+      : {}),
   });
-
-  if (!resp.ok) throw new Error(`Nominatim search failed: ${resp.status}`);
-  const results = (await resp.json()) as NominatimResult[];
   return results.filter((r) => levels.includes(resultLevel(r)));
 };
 
 /**
- * Lookup a specific OSM entity by type and ID.
- * Used to validate and resolve prefilled OSM data.
- */
-export const lookupNominatimByOsmId = async (
-  osmType: 'node' | 'way' | 'relation',
-  osmId: string | number
-): Promise<NominatimResult | null> => {
-  const osmTypePrefix = osmType.charAt(0).toUpperCase(); // N, W, R
-  const url = new URL('https://nominatim.openstreetmap.org/lookup');
-  url.searchParams.set('osm_ids', `${osmTypePrefix}${osmId}`);
-  url.searchParams.set('format', 'json');
-  url.searchParams.set('addressdetails', '1');
-  url.searchParams.set('extratags', '1');
-
-  const resp = await fetch(url.toString(), {
-    headers: { 'User-Agent': 'stufftr/0.1' },
-  });
-
-  if (!resp.ok) throw new Error(`Nominatim lookup failed: ${resp.status}`);
-  const results = (await resp.json()) as NominatimResult[];
-  return results[0] ?? null;
-};
-
-/** The venue of an OSM entity (`lookupNominatimByOsmId`); a failure says why */
+/** The venue of an OSM entity (`nominatimLookup` of `@stufftr/map`); a failure says why */
 export async function venueFromOsm(
   osmType: 'node' | 'way' | 'relation',
   osmId: string,
   precision = 6
 ): Promise<Result<VenueData, Error>> {
   try {
-    const result = await lookupNominatimByOsmId(osmType, osmId);
+    const result = await nominatimLookup(osmType, osmId);
     if (!result) return { success: false, error: new Error(`OSM ${osmType}:${osmId} not found`) };
     return { success: true, data: nominatimToVenue(result, precision) };
   } catch (error) {
@@ -245,21 +188,6 @@ export const nominatimToVenue = (result: NominatimResult, precision = 6): VenueD
     countryCode: result.address?.country_code?.toUpperCase(),
     wikidata: result.extratags?.wikidata,
   };
-};
-
-/** The OSM address at a point (Nominatim reverse lookup), e.g. for a venue OSM doesn't have */
-export const reverseNominatim = async (
-  lat: number,
-  lon: number
-): Promise<NominatimResult | null> => {
-  const url = new URL('https://nominatim.openstreetmap.org/reverse');
-  url.searchParams.set('lat', String(lat));
-  url.searchParams.set('lon', String(lon));
-  url.searchParams.set('format', 'json');
-  url.searchParams.set('addressdetails', '1');
-  url.searchParams.set('zoom', '18');
-  const resp = await fetch(url.toString(), { headers: { 'User-Agent': 'stufftr/0.1' } });
-  return resp.ok ? ((await resp.json()) as NominatimResult) : null;
 };
 
 /** Address parts from Nominatim's `address` object (city may be a town or village) */
@@ -501,3 +429,4 @@ export function venueFromTags(tags: string[][], field: PostField): VenueData | n
 
 // Re-export geo utilities for convenience
 export { encodeGeohash, decodeGeohash } from '@stufftr/plugin-geo';
+export type { NominatimResult } from '@stufftr/map';

@@ -11,6 +11,7 @@
       "@stufftr/core/helpers/*": ["../core/dist/helpers/*.d.ts"],
       "@stufftr/manifest/*": ["../manifest/dist/*.d.ts"],
       "@stufftr/plugins/*": ["../plugins/dist/*.d.ts"],
+      "@stufftr/map": ["../map/dist/index.d.ts"],
       "@stufftr/plugin-geo": ["../plugin-geo/dist/index.d.ts"],
       "@stufftr/plugin-geo/web": ["../plugin-geo/dist/web.d.ts"],
       "@stufftr/signer": ["../signer/dist/index.d.ts"],

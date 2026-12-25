@@ -5,6 +5,10 @@ export const disclosureStyles = css`
   :host {
     display: block;
   }
+  /* No box of its own: with all its content hidden it leaves no gap either */
+  :host([mode='view']) {
+    display: contents;
+  }
   igc-expansion-panel {
     background: transparent;
     color: inherit;

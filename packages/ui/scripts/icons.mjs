@@ -27,6 +27,7 @@ const ICONS = {
   more: 'more_horiz',
   format: 'text_format',
   location: 'location_on',
+  locate: 'my_location',
   date: 'calendar_today',
   star: 'star',
   place: 'storefront',
