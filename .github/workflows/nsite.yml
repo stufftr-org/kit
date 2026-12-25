@@ -82,8 +82,12 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       # Gigs on its own: a static app with relative paths, so it works from any site's root. Built
-      # again, not packed
-      - run: pnpm --filter gigs build && node scripts/escapeNulls.mjs examples/gigs/dist
+      # again, not packed; without the wasm, as above: no server takes it, so each deploy would try
+      # it three times again
+      - run: |
+          pnpm --filter gigs build
+          node scripts/escapeNulls.mjs examples/gigs/dist
+          find examples/gigs/dist -name '*.wasm' -delete
       - uses: actions/upload-artifact@v7
         with:
           name: gigs
