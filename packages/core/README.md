@@ -37,6 +37,7 @@ Every module is its own subpath (there is no root entry):
 | `proxy` | Where an event comes from (NIP-48 `proxy` tags) |
 | `geohash` | Geohash values and prefix tags |
 | `registry` | `createRegistry<T>()`: items by id, later registration wins (a stub registered after the full item stays below it), `register` returns its unregister, lazy items with `load`, `onChange`; the base of `@stufftr/plugins` and packages' own sorts |
+| `webUrl` | `isWebUrl`: an `http(s)://` address; only these may become links, as content is anyone's (`javascript:`) |
 | `jsonSchema` | `JsonSchema`, the type of contracts |
 | `values` | `isEmptyValue`: a field's value not given (`undefined`, `null`, `''`, an empty list; `0`, `false` and `{}` are values), the one rule for "required", "hide when empty" and publishing |
 | `json` | JSON values: `isObject` (a plain object), `sameValue` (the same value, objects in any key order), JSON Pointers (`escapePointer`, `unescapePointer`, `pointer(...keys)`), `nestedDeeperThan(value, limit)` (iterative, for values from anyone) |

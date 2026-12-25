@@ -4,11 +4,12 @@
  * `imeta` tags tell the details here, and a Blossom URL names its own hash.
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/webUrl';
 import { blossomHash, typeOfExtension } from '@stufftr/core/nostr/blossom';
 import { imetaFiles, imetaTag, type MediaFileInfo } from '@stufftr/core/nostr/imeta';
 import type { PostField } from '@stufftr/plugins/types';
 import type { MediaPluginConfig } from './core';
-import { toArray } from './values';
+import { isMediaUrl, toArray } from './values';
 
 // Module state: facts about files (a URL's content doesn't change), shared by every field
 const known = new Map<string, MediaFileInfo>();
@@ -41,15 +42,17 @@ export const readsImeta = (field: PostField): boolean =>
 /** One `imeta` tag per web URL of the value */
 export const mediaImetaTags = (value: unknown): [string, ...string[]][] =>
   toArray(value)
-    .filter((url) => /^https?:\/\//.test(url))
+    .filter(isWebUrl)
     .map((url) => imetaTag(mediaFileOf(url)));
 
 /** The URLs of a post's `imeta` tags (their details remembered, e.g. to publish an edit) */
 export const imetaUrls = (tags: string[][]): string[] =>
-  imetaFiles(tags).map((info) => {
-    rememberMediaFile(info);
-    return info.url;
-  });
+  imetaFiles(tags)
+    .filter((info) => isMediaUrl(info.url))
+    .map((info) => {
+      rememberMediaFile(info);
+      return info.url;
+    });
 
 /** Whether a `WxH` size is taller than wide; undefined when unknown */
 const isPortrait = (dim: string | undefined): boolean | undefined => {
