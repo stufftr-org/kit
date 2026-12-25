@@ -73,3 +73,17 @@ describe('where a page keeps its community values (Q37 on #713)', () => {
     expect(place?.value).toBe('g1');
   });
 });
+
+describe('the name the values are kept under', () => {
+  it('is `keepAs`, so two manifests with the same id share nothing', async () => {
+    const read = vi.fn(async (_key: string) => ({ success: true as const, data: undefined }));
+    const write = async () => ({ success: true as const, data: undefined });
+    stops.push(registerKeeper('device', { read, write }));
+    const el = await dashboard({ '/genre': 'device' });
+    await vi.waitFor(() => expect(read).toHaveBeenCalledWith('kept-place#/genre'));
+    read.mockClear();
+    el.keepAs = 'saved:1';
+    await vi.waitFor(() => expect(read).toHaveBeenCalledWith('saved:1#/genre'));
+    expect(read).not.toHaveBeenCalledWith('kept-place#/genre');
+  });
+});
