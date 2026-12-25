@@ -202,6 +202,8 @@ export class StrPost extends StrElement {
   /** The post type the edited event names, not found: drawn with its kind's (#691) */
   @state() _typeMissing?: string;
   _loadedType?: string;
+  /** Counts `_loadType` calls: one whose ref comes after a newer call's drops it (#872) */
+  _typeCalls = 0;
   /** The post shown by address: its type's body and its values */
   @state() _page?: PostPage | null;
   /** The author's consent choices (#598): steps that sign events, data settings */
@@ -347,7 +349,9 @@ export class StrPost extends StrElement {
   }
 
   async _loadType(): Promise<void> {
+    const call = ++this._typeCalls;
     const ref = await this._typeRef();
+    if (call !== this._typeCalls) return;
     const wanted = typeof ref === 'string' ? ref : ref && `event:${ref.id}`;
     if (!ref || !wanted || wanted === this._loadedType) return;
     this._loadedType = wanted;
