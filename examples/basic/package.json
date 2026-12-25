@@ -1,7 +1,7 @@
 {
   "name": "@stufftr/example",
   "version": "0.1.0",
-  "description": "Example application demonstrating stufftr with nostr-login",
+  "description": "The easiest page with the kit: sign-in, a post form and a feed",
   "type": "module",
   "private": true,
   "scripts": {
@@ -10,8 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@stufftr/chat": "workspace:*",
-    "@stufftr/chat-marmot": "workspace:*",
     "@stufftr/core": "workspace:*",
     "@stufftr/web": "workspace:*"
   },

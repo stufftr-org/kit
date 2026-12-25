@@ -1,0 +1,42 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["box", "article"]
+    },
+    "box": {
+      "type": "StrWikiInfobox",
+      "props": {},
+      "children": ["founded"]
+    },
+    "founded": {
+      "type": "StrNumber",
+      "props": {
+        "label": "Founded",
+        "type": "number",
+        "mapTo": [
+          {
+            "kind": 30818,
+            "target": "table"
+          }
+        ]
+      },
+      "children": []
+    },
+    "article": {
+      "type": "StrWikiArticle",
+      "props": {
+        "label": "Article",
+        "mapTo": [
+          {
+            "kind": 30818,
+            "target": "content"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

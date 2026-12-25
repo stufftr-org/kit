@@ -1,0 +1,26 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrText",
+      "props": {
+        "label": "Title",
+        "placeholder": "A short title",
+        "type": "string",
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "subject"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

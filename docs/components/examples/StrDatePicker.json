@@ -1,0 +1,18 @@
+{
+  "root": "picker",
+  "state": {
+    "day": "2026-12-24"
+  },
+  "elements": {
+    "picker": {
+      "type": "StrDatePicker",
+      "props": {
+        "label": "Day",
+        "value": {
+          "$bindState": "/day"
+        }
+      },
+      "children": []
+    }
+  }
+}

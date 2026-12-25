@@ -1,0 +1,35 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrSelect",
+      "props": {
+        "label": "Genre",
+        "type": "enum",
+        "options": [
+          {
+            "value": "punk",
+            "label": "Punk"
+          },
+          {
+            "value": "jazz",
+            "label": "Jazz"
+          }
+        ],
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "t"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

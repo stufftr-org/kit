@@ -1,0 +1,26 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrIdentifier",
+      "props": {
+        "label": "ISBN",
+        "type": "string",
+        "prefix": "isbn",
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "i"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

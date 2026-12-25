@@ -1,0 +1,38 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["title", "article"]
+    },
+    "title": {
+      "type": "StrText",
+      "props": {
+        "label": "Title",
+        "type": "string",
+        "mapTo": [
+          {
+            "kind": 30818,
+            "target": "tag",
+            "tagName": "title"
+          }
+        ]
+      },
+      "children": []
+    },
+    "article": {
+      "type": "StrWikiArticle",
+      "props": {
+        "label": "Article",
+        "mapTo": [
+          {
+            "kind": 30818,
+            "target": "content"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}
