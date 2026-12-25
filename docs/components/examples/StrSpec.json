@@ -1,0 +1,18 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrSpec",
+      "props": {
+        "label": "Body",
+        "type": "object[]"
+      },
+      "children": []
+    }
+  }
+}

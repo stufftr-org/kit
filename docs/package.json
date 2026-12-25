@@ -1,0 +1,17 @@
+{
+  "name": "@stufftr/docs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The documentation site of the kit (VitePress): guide, component pages made from the components' contracts, and their live examples",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@stufftr/cdn": "workspace:*",
+    "@stufftr/ui": "workspace:*",
+    "vitepress": "1.6.4"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "root": "section",
+  "elements": {
+    "section": {
+      "type": "StrSection",
+      "props": {
+        "label": "A section"
+      },
+      "children": ["button"]
+    },
+    "button": {
+      "type": "StrButton",
+      "props": {
+        "label": "Its content",
+        "variant": "outlined"
+      },
+      "children": []
+    }
+  }
+}

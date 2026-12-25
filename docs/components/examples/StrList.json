@@ -1,0 +1,18 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrList",
+      "props": {
+        "label": "Save to",
+        "type": "string[]"
+      },
+      "children": []
+    }
+  }
+}

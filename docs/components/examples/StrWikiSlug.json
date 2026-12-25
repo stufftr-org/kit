@@ -1,0 +1,10 @@
+{
+  "root": "part",
+  "elements": {
+    "part": {
+      "type": "StrWikiSlug",
+      "props": {},
+      "children": []
+    }
+  }
+}

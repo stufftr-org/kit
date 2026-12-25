@@ -1,0 +1,26 @@
+{
+  "root": "post",
+  "elements": {
+    "post": {
+      "type": "StrPost",
+      "props": {},
+      "children": ["field"]
+    },
+    "field": {
+      "type": "StrProfile",
+      "props": {
+        "label": "People",
+        "type": "profile[]",
+        "roles": ["host", "speaker"],
+        "mapTo": [
+          {
+            "kind": 1,
+            "target": "tag",
+            "tagName": "p"
+          }
+        ]
+      },
+      "children": []
+    }
+  }
+}

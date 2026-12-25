@@ -1,0 +1,137 @@
+/** One component's page (Markdown): description, live example, its code, props, slots, events */
+
+import {
+  CDN,
+  CODE_ONLY,
+  contractOf,
+  exampleManifest,
+  exampleSpec,
+  groupOf,
+  isPostType,
+} from './componentData.mjs';
+
+/** Text for Markdown and Vue: `<`, `>`, `{{` and `|` escaped outside code spans */
+export const escapeText = (text) =>
+  String(text)
+    .split(/(`[^`]*`)/)
+    .map((part, index) =>
+      index % 2 === 1
+        ? part.replace(/\|/g, '\\|')
+        : part
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\{\{/g, '&#123;&#123;')
+            .replace(/\|/g, '\\|')
+    )
+    .join('');
+
+/** A description as a sentence, so the notes after it read on: a full stop unless it has one */
+const sentence = (text) =>
+  /[.!?)]$/.test(String(text).trim()) ? String(text).trim() : `${String(text).trim()}.`;
+
+const code = (text) => `\`${String(text).replace(/\|/g, '\\|')}\``;
+
+const propsTable = (props) =>
+  props.length === 0
+    ? 'It takes no props.'
+    : [
+        '| Prop | Type | Description |',
+        '| ---- | ---- | ----------- |',
+        ...props.map((prop) => {
+          const notes = [
+            prop.required ? '**Required.**' : '',
+            prop.default === undefined ? '' : `Default ${code(JSON.stringify(prop.default))}.`,
+            prop.bindable ? 'Can be bound to state.' : '',
+          ].filter(Boolean);
+          const description = escapeText(sentence(prop.description));
+          return `| ${code(prop.name)} | ${code(prop.type)} | ${[description, ...notes].join(' ')} |`;
+        }),
+      ].join('\n');
+
+/** The example as a plain HTML page: the CDN bundle, the element, its manifest */
+const htmlExample = (manifest, postType) => {
+  const tag = postType ? 'str-post' : 'str-dashboard';
+  const json = JSON.stringify(manifest, null, 2).replace(/\n/g, '\n  ');
+  return [
+    `<${tag} id="example"${postType ? ' mode="compose"' : ''}></${tag}>`,
+    '<script type="module">',
+    `  import '${CDN}/split/base.js';`,
+    `  import '${CDN}/split/plugins.js';`,
+    `  import '${CDN}/split/dashboard.js';`,
+    `  document.getElementById('example').manifest = ${json};`,
+    '</script>',
+  ].join('\n');
+};
+
+/** `{ params, content }` of the page of `type`, for VitePress's dynamic route */
+export function componentPage(schema, type) {
+  const contract = contractOf(schema, type);
+  const spec = exampleSpec(type);
+  const manifest = spec ? exampleManifest(type, spec) : undefined;
+  const postType = spec ? isPostType(spec) : false;
+  const live = manifest && !CODE_ONLY.has(type);
+  const lines = [
+    `# ${type}`,
+    '',
+    `<p class="component-group">${escapeText(groupOf(type))}</p>`,
+    '',
+    escapeText(contract.description),
+    '',
+    '## Example',
+    '',
+  ];
+  if (live) {
+    lines.push('<LiveExample :manifest="$params.manifest" :post-type="$params.postType" />', '');
+    lines.push(
+      '::: tip Test mode',
+      'Test mode is on when the page loads: what an example would publish is signed and shown, never sent to relays.',
+      'Turn it off with the switch to publish for real with your signer; reloading the page turns it on again.',
+      ':::',
+      ''
+    );
+  } else if (manifest) {
+    lines.push(
+      '::: info',
+      `${CODE_ONLY.get(type)}, so this page shows its example as code only.`,
+      ':::',
+      ''
+    );
+  }
+  if (manifest) {
+    lines.push(
+      '::: code-group',
+      '',
+      '```html [HTML]',
+      htmlExample(manifest, postType),
+      '```',
+      '',
+      '```json [Manifest]',
+      JSON.stringify(manifest, null, 2),
+      '```',
+      '',
+      ':::',
+      ''
+    );
+  } else {
+    lines.push('No example yet.', '');
+  }
+  lines.push('## Props', '', propsTable(contract.props), '');
+  lines.push(
+    '## Slots',
+    '',
+    contract.slots.length > 0
+      ? `Named slots: ${contract.slots.map(code).join(', ')}; its \`children\` go in the default slot.`
+      : 'Its `children`, if it takes any, go in the default slot; no named slots.',
+    ''
+  );
+  lines.push(
+    '## Events',
+    '',
+    contract.events.length > 0
+      ? `A spec handles these in \`on\`: ${contract.events.map(code).join(', ')}.`
+      : 'No events for a spec to handle.',
+    ''
+  );
+  return { params: { type, manifest: manifest ?? null, postType }, content: lines.join('\n') };
+}

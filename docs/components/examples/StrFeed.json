@@ -1,0 +1,17 @@
+{
+  "root": "feed",
+  "elements": {
+    "feed": {
+      "type": "StrFeed",
+      "props": {
+        "label": "Notes about punk",
+        "kinds": [1],
+        "tags": {
+          "t": "punk"
+        },
+        "limit": 20
+      },
+      "children": []
+    }
+  }
+}

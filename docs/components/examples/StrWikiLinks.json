@@ -1,0 +1,12 @@
+{
+  "root": "part",
+  "elements": {
+    "part": {
+      "type": "StrWikiLinks",
+      "props": {
+        "address": "30818:0000000000000000000000000000000000000000000000000000000000000001:bitcoin"
+      },
+      "children": []
+    }
+  }
+}
