@@ -95,6 +95,7 @@
     "!dist/**/*.testHelpers.*"
   ],
   "sideEffects": [
+    "./dist/appNavComponent.js",
     "./dist/activityPanel.js",
     "./dist/addressView.js",
     "./dist/appNav.js",

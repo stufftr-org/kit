@@ -1,0 +1,63 @@
+{
+  "root": "app",
+  "state": {
+    "chat": "",
+    "manifest": "",
+    "section": ""
+  },
+  "elements": {
+    "app": {
+      "type": "StrSplit",
+      "props": {
+        "startSize": "20rem"
+      },
+      "children": [],
+      "slots": {
+        "start": ["menu"],
+        "end": ["chat", "page"]
+      }
+    },
+    "menu": {
+      "type": "StrAppNav",
+      "props": {
+        "chat": {
+          "$bindState": "/chat"
+        },
+        "manifest": {
+          "$bindState": "/manifest"
+        },
+        "section": {
+          "$bindState": "/section"
+        }
+      },
+      "children": []
+    },
+    "chat": {
+      "type": "StrChat",
+      "props": {
+        "conversation": {
+          "$state": "/chat"
+        }
+      },
+      "visible": {
+        "$state": "/chat"
+      },
+      "children": []
+    },
+    "page": {
+      "type": "StrDashboard",
+      "props": {
+        "src": {
+          "$state": "/manifest"
+        },
+        "section": {
+          "$state": "/section"
+        }
+      },
+      "visible": {
+        "$state": "/manifest"
+      },
+      "children": []
+    }
+  }
+}

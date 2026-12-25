@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { type MenuEntry, registerMenuEntries, registerMenuSearch } from '@stufftr/plugins/menu';
+import { MANIFEST_SEARCH, type MenuEntry, registerMenuEntries } from '@stufftr/plugins/menu';
 import type { StrTree } from '@stufftr/ui/web/tree';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type NavPage, navKey, type StrAppNav } from './appNav';
+import { menuProperties } from './appNavManifest';
 import './appNav';
 
 const page = (name: string, sections: Record<string, string>, component?: string): NavPage => ({
@@ -125,7 +126,7 @@ describe('<str-app-nav>', () => {
     await nav.updateComplete;
     expect(rows()).toHaveLength(0);
     expect(nav.shadowRoot?.querySelector('.line .str-badge')?.textContent).toBe('3');
-    nav._type('vote');
+    nav._query = 'vote';
     await nav.updateComplete;
     expect(rows()).toHaveLength(0);
     expect(trees()[0]?.items).toMatchObject([{ label: 'Group', children: [{ label: 'Vote' }] }]);
@@ -204,7 +205,7 @@ describe('<str-app-nav>', () => {
       new CustomEvent('str-fold', { detail: { id: navKey('wiki'), folded: false } })
     );
     expect(folded).toHaveBeenCalledWith({ folded: { [navKey('wiki')]: false } });
-    nav._type('ven');
+    nav._query = 'ven';
     await nav.updateComplete;
     expect(trees()).toHaveLength(1);
     expect(trees()[0]?.items).toMatchObject([
@@ -234,21 +235,34 @@ describe('<str-app-nav>', () => {
     expect(nav._menus).toBe(before);
   });
 
-  it('searches beyond the menu only when pressed', async () => {
-    const search = vi.fn(async () => [{ id: 'ann', label: 'Ann', note: 'ann@example.com' }]);
-    stops.push(registerMenuSearch({ id: 'people', label: 'People', search }));
+  it('gives what is open as values, also a manifest found in New chat', async () => {
     const { nav, heard } = await show({ pages: [gigs] });
-    nav._type('ann');
-    await nav.updateComplete;
-    expect(search).not.toHaveBeenCalled();
-    nav.shadowRoot?.querySelector<HTMLElement>('.searches button')?.click();
-    await expect.poll(() => nav.shadowRoot?.querySelector('.found')?.textContent).toContain('Ann');
-    expect(search).toHaveBeenCalledWith('ann');
-    const found = heard('str-menu-found');
-    nav.shadowRoot?.querySelector<HTMLElement>('.found')?.click();
-    expect(found).toHaveBeenCalledWith({
-      search: 'people',
-      result: { id: 'ann', label: 'Ann', note: 'ann@example.com' },
+    nav.pages = menuProperties({ manifests: [{ src: '30078:a:gigs' }] }).pages as NavPage[];
+    const selected = heard('str-menu-select');
+    nav._open({ page: '30078:a:gigs', section: 'next' });
+    expect(selected).toHaveBeenLastCalledWith({
+      chat: '',
+      manifest: '30078:a:gigs',
+      section: 'next',
+    });
+    nav._open({ page: 'chats', item: 'marmot:ab' });
+    expect(selected).toHaveBeenLastCalledWith({ chat: 'marmot:ab', manifest: '', section: '' });
+    const result = { id: '30078:b:beer', label: 'Beer' };
+    nav.dispatchEvent(
+      new CustomEvent('str-menu-found', { detail: { search: MANIFEST_SEARCH, result } })
+    );
+    expect(selected).toHaveBeenLastCalledWith({ chat: '', manifest: '30078:b:beer', section: '' });
+  });
+
+  it('lists a found manifest while it is open', () => {
+    const pages = (input: Record<string, unknown>) =>
+      (menuProperties(input).pages as NavPage[]).map(({ id }) => id);
+    expect(pages({})).toEqual(['chats']);
+    expect(pages({ chats: false, manifests: [{ src: 'a' }], manifest: 'a' })).toEqual(['a']);
+    expect(pages({ chats: false, manifests: [{ src: 'a' }], manifest: 'b' })).toEqual(['a', 'b']);
+    expect(menuProperties({ chat: 'marmot:ab' }).selected).toEqual({
+      page: 'chats',
+      item: 'marmot:ab',
     });
   });
 });

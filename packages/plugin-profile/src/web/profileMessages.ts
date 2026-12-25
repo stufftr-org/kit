@@ -4,8 +4,12 @@
  */
 export interface ProfileMessages {
   searchPlaceholder: string;
+  /** The same box finding more than people, e.g. "Manifests" */
+  searchWith: (others: readonly string[]) => string;
   searching: string;
   noResults: string;
+  /** Neither people nor anything else */
+  nothingFound: string;
   /** Search failed; the reason follows */
   searchFailed: (reason: string) => string;
   /** Role input of a picked person */
@@ -21,8 +25,10 @@ export interface ProfileMessages {
 
 export const DEFAULT_PROFILE_MESSAGES: ProfileMessages = {
   searchPlaceholder: 'Search by name, or paste an npub',
+  searchWith: (others) => `${['People', ...others].join(', ')}: search by name, or paste an npub`,
   searching: 'Searching…',
   noResults: 'Nobody found',
+  nothingFound: 'Nothing found',
   searchFailed: (reason) => `Search failed: ${reason}`,
   role: 'Role',
   rolePlaceholder: 'Role (optional)',

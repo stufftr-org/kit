@@ -2,7 +2,9 @@
  * <str-chat-new>: the "New chat" button with its dialogs: with people, a channel, a community or an
  * invite link. Part of `<str-chat-list>`, also for an app's own menu. Fires `chat-select` with the
  * chat started or opened, and `chat-starting` (detail: whether one is being started, while the
- * dialog is out of the way of the signer's questions). `show()` opens it. See the README.
+ * dialog is out of the way of the signer's questions). Its search also offers what the page's
+ * searches find (`registerMenuSearch`, e.g. manifests): `str-menu-found`. `show()` opens it.
+ * See the README.
  */
 
 import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';

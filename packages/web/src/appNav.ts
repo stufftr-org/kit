@@ -2,9 +2,10 @@
  * <str-app-nav>: an app's menu (#718), made from the manifests of its pages (`pages`): each page
  * is an entry, its sections (`StrSection`) the entries in it. A section that places a component
  * with entries of its own (`registerMenuEntries` of `@stufftr/plugins/menu`) shows those, e.g. the
- * chats where the chat list is. The search box filters it all, and offers the searches registered
- * with `registerMenuSearch`. Fires `str-menu-open` (`NavTarget`: `{ page, section?, item? }`, the
- * app opens it and sets `selected`), `str-menu-found` (`{ search, result }`), `str-menu-pin`
+ * chats where the chat list is. The search box filters it all; finding something new is a
+ * component's own (New chat finds people and manifests). Fires `str-menu-open` (`NavTarget`: `{ page, section?, item? }`, the
+ * app opens it and sets `selected`), `str-menu-select` (the same as values for a manifest's state:
+ * `{ chat, manifest, section }`, also for a manifest found in New chat), `str-menu-pin`
  * (`{ pinned }`), `str-menu-fold` (`{ folded }`) and `str-menu-action` (`{ page, action }`): the
  * app keeps the pins and folds where it keeps its settings. Slots: `start` and `end` beside the
  * search box. Parts: `header`, `input`, `content`, `button`, `item`, `badge`,
@@ -14,10 +15,10 @@
 import {
   getMenuEntries,
   listMenuEntries,
-  listMenuSearches,
   loadMenuEntries,
+  MANIFEST_SEARCH,
   type MenuEntries,
-  type MenuSearch,
+  type MenuFound,
   type MenuSource,
   onMenuChange,
 } from '@stufftr/plugins/menu';
@@ -46,9 +47,9 @@ import {
   sectionItem,
   withOpenSections,
 } from './appNavItems';
+import { selectedValues } from './appNavManifest';
 import { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './appNavMessages';
 import { entryRows, groupLine, noEntries, type RowsContext } from './appNavRows';
-import { type Found, searchBox, searchesPart } from './appNavSearch';
 import { appNavStyles } from './appNavStyles';
 
 export { type NavPage, type NavTarget, navKey } from './appNavItems';
@@ -56,9 +57,6 @@ export { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './appNavMessages'
 
 /** A page without a manifest, or while it is read */
 const plainMenu = ({ entries = [] }: NavPage): PageMenu => ({ entries, sections: [] });
-
-/** Fewer characters than this search nothing beyond the menu */
-const MIN_QUERY = 2;
 
 @customElement('str-app-nav')
 export class StrAppNav extends StrElement {
@@ -85,8 +83,6 @@ export class StrAppNav extends StrElement {
 
   @state() _menus: ReadonlyMap<string, PageMenu> = new Map();
   @state() _query = '';
-  /** What the searches found, by their id, for the query as it is */
-  @state() _found: ReadonlyMap<string, Found> = new Map();
   /** Raised when a component's entries changed */
   @state() _changes = 0;
   /** Where components' own entries come from, by their place */
@@ -104,9 +100,22 @@ export class StrAppNav extends StrElement {
     return { ...DEFAULT_APP_NAV_MESSAGES, ...this.messages };
   }
 
+  constructor() {
+    super();
+    // Found in a component's own search, e.g. New chat's
+    this.addEventListener('str-menu-found', (e) => {
+      const { search, result } = (e as CustomEvent<MenuFound>).detail;
+      if (search !== MANIFEST_SEARCH) return;
+      this._tell('str-menu-select', { chat: '', manifest: result.id, section: '' });
+    });
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
-    this._stop = onMenuChange(() => void this._load());
+    this._stop = onMenuChange(() => {
+      this.requestUpdate();
+      void this._load();
+    });
     if (!this.hasUpdated) return;
     void this._load();
     this.requestUpdate();
@@ -160,6 +169,7 @@ export class StrAppNav extends StrElement {
 
   _open(target: NavTarget): void {
     this._tell('str-menu-open', target);
+    this._tell('str-menu-select', selectedValues(target, this.pages));
   }
 
   _isFolded(key: string, fallback: boolean): boolean {
@@ -390,38 +400,6 @@ export class StrAppNav extends StrElement {
     return parts;
   }
 
-  _type(query: string): void {
-    this._query = query;
-    this._found = new Map();
-  }
-
-  async _search({ id, search }: MenuSearch): Promise<void> {
-    const query = this._query.trim();
-    const set = (found: Found) => {
-      // The user typed on meanwhile
-      if (query === this._query.trim()) this._found = new Map(this._found).set(id, found);
-    };
-    set({ status: 'searching' });
-    try {
-      set({ status: 'done', results: await search(query) });
-    } catch {
-      set({ status: 'failed' });
-    }
-  }
-
-  /** The searches beyond the menu: each runs when pressed, as what is typed then leaves the device */
-  _searches(): TemplateResult | typeof nothing {
-    const searches = listMenuSearches();
-    if (this._query.trim().length < MIN_QUERY || searches.length === 0) return nothing;
-    return searchesPart({
-      searches,
-      found: this._found,
-      messages: this._m,
-      run: (search) => void this._search(search),
-      pick: (search, result) => this._tell('str-menu-found', { search, result }),
-    });
-  }
-
   /** What is pinned: pages and sections, then the components' own; found in its place on a search */
   _pinned(entries: readonly NavEntry[]): TemplateResult | typeof nothing {
     if (this._query.trim()) return nothing;
@@ -437,7 +415,18 @@ export class StrAppNav extends StrElement {
   }
 
   _searchBox(): TemplateResult {
-    return searchBox(this._m.search, this._query, (query) => this._type(query));
+    const { search } = this._m;
+    return html`<input
+      class="str-input grow"
+      part="input"
+      type="search"
+      aria-label=${search}
+      placeholder=${search}
+      .value=${this._query}
+      @input=${(e: Event) => {
+        this._query = (e.target as HTMLInputElement).value;
+      }}
+    />`;
   }
 
   /** `flat`: the first page's entries as a plain list */
@@ -454,7 +443,7 @@ export class StrAppNav extends StrElement {
       <div class="search">${this._searchBox()}</div>
       ${owns.map((own) => this._above(at, own))}
       <div class="content" part="content">
-        ${owns.map((own) => this._rows(at, own))} ${this._searches()}
+        ${owns.map((own) => this._rows(at, own))}
       </div>
       ${owns.map((own) => this._panel(at, own))}`;
   }
@@ -469,7 +458,7 @@ export class StrAppNav extends StrElement {
         <slot name="end"></slot>
       </div>
       <nav class="content" part="content" aria-label=${this._m.label}>
-        ${this._pinned(entries)} ${this._pages(entries)} ${this._searches()}
+        ${this._pinned(entries)} ${this._pages(entries)}
       </nav>
       ${entries.flatMap(({ page, menu }) =>
         this._places(page.id, menu).map(({ at, own }) => this._panel(at, own))

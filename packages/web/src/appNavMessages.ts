@@ -17,11 +17,6 @@ export interface AppNavMessages {
   yesterday: string;
   /** What a folded entry counts, for screen readers */
   count: (count: number) => string;
-  /** A search beyond the menu, e.g. "People" */
-  searchIn: (name: string) => string;
-  searching: string;
-  nothingFound: (name: string) => string;
-  searchFailed: (name: string) => string;
 }
 
 export const DEFAULT_APP_NAV_MESSAGES: AppNavMessages = {
@@ -36,8 +31,4 @@ export const DEFAULT_APP_NAV_MESSAGES: AppNavMessages = {
   today: 'Today',
   yesterday: 'Yesterday',
   count: (count) => `${count} new`,
-  searchIn: (name) => `Search: ${name}`,
-  searching: 'Searching…',
-  nothingFound: (name) => `${name}: nothing found`,
-  searchFailed: (name) => `${name}: the search didn't work. Try again.`,
 };

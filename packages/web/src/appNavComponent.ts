@@ -1,0 +1,68 @@
+/**
+ * `StrAppNav`, registered as a stub. Apart from `appNavManifest.ts`, which the element uses too: a
+ * bundle would run the registration with the element, after what builds on it
+ */
+
+import { registerComponent, strictInput } from '@stufftr/plugins/components';
+import { flag, schemaObject as object, text, texts } from '@stufftr/plugins/contractSchemas';
+import { menuProperties } from './appNavManifest';
+
+const shown = (what: string) => ({ ...text, description: `${what}; \`""\`: none` });
+
+registerComponent({
+  id: 'str-app-nav',
+  tagName: 'str-app-nav',
+  // New chat in it finds manifests too
+  load: async () => {
+    const [{ manifestMenuSearch }, { listMenuSearches, MANIFEST_SEARCH, registerMenuSearch }] =
+      await Promise.all([
+        import('@stufftr/render/manifestSearch'),
+        import('@stufftr/plugins/menu'),
+      ]);
+    if (!listMenuSearches().some(({ id }) => id === MANIFEST_SEARCH))
+      registerMenuSearch(manifestMenuSearch());
+    return import('./appNav');
+  },
+  input: strictInput(
+    {
+      chats: { ...flag, description: "false: without the reader's chats" },
+      manifests: {
+        type: 'array',
+        items: object(
+          {
+            src: { ...text, description: "A manifest's address (30078:…, naddr1…)" },
+            label: { ...text, description: "Its name here; default the manifest's own" },
+            icon: { ...text, description: "An icon's name or an emoji" },
+          },
+          ['src']
+        ),
+        description: 'The manifests in the menu, each with its sections',
+      },
+      chat: shown("The open chat: a `StrChat`'s `conversation`"),
+      manifest: shown("The open manifest: a `StrDashboard`'s `src`"),
+      section: shown("The open manifest's section: its `section`"),
+      pinned: { ...texts, description: 'What the reader pinned' },
+      folded: { type: 'object', description: 'What the reader folded or opened' },
+    },
+    {
+      description:
+        "An app's menu with its search: the reader's chats and manifests with their sections; pressing one opens it",
+    }
+  ),
+  output: object({
+    chat: text,
+    manifest: text,
+    section: text,
+    pinned: texts,
+    folded: { type: 'object' },
+  }),
+  events: {
+    chat: 'str-menu-select',
+    manifest: 'str-menu-select',
+    section: 'str-menu-select',
+    pinned: 'str-menu-pin',
+    folded: 'str-menu-fold',
+  },
+  viewOnly: true,
+  properties: menuProperties,
+});

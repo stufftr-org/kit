@@ -1,5 +1,6 @@
 /** Starting a chat: with people, a public channel, or a community */
 
+import { listMenuSearches } from '@stufftr/plugins/menu';
 import { avatar } from '@stufftr/ui/web';
 import '@stufftr/plugin-profile/web/people-search';
 import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';
@@ -88,8 +89,10 @@ const peopleField = ({ messages: m, picked, known, self, on }: NewChatContext) =
       .exclude=${picked.map((p) => p.pubkey)}
       self=${self}
       placeholder=${m.peopleHint}
+      .searches=${listMenuSearches()}
       exportparts="input, menu"
       @str-person-pick=${(e: CustomEvent<PickedPerson>) => on.pick(e.detail)}
+      @str-menu-found=${() => on.close()}
     ></str-people-search>
   </div>`;
 

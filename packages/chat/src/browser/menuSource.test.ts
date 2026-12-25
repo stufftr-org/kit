@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chatEntryTarget } from '../chatEntries';
+import { chatEntryTarget } from '../chatEntryTarget';
 import { ann, me, town } from '../fixtures/town';
 import { chatMenuSource } from './menuSource';
 

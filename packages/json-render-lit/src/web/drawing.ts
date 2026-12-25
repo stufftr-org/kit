@@ -129,7 +129,7 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
   const elements = new Map<string, Element>();
   const scopes = new Map<string, R>();
   const drawnAs = new WeakMap<Element, Drawn<C, R>>();
-  const loading = new Set<string>();
+  const loading = new Set<() => Promise<unknown>>();
   /** The latest failure of each action, by the element that ran it */
   const failures = new Map<string, string>();
   const maxDepth = options.maxDepth ?? MAX_DEPTH;
@@ -180,14 +180,16 @@ export function createDrawing<C extends DrawnComponent, R extends SpecRuntime = 
     }
   };
 
-  /** Whether the component's code is loaded; starts loading it otherwise */
+  /**
+   * Whether the component's element is there. Its code loads once in any case, as it may bring more
+   * than the element (which may be there already), and a component registered anew loads its own
+   */
   const isReady = (tag: string, component: C): boolean => {
-    if (customElements.get(tag) || !component.load) return true;
-    if (!loading.has(tag)) {
-      loading.add(tag);
+    if (component.load && !loading.has(component.load)) {
+      loading.add(component.load);
       void component.load().then(options.redraw, options.redraw);
     }
-    return false;
+    return !component.load || !!customElements.get(tag);
   };
 
   /** The element drawn at `key` before, or a new one when there was none or another tag */

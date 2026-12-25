@@ -34,7 +34,6 @@ A field's value is a list of `Person`: `{ pubkey, role?, relay? }` (hex pubkey).
 | `withPerson(people, person)`, `withoutPerson(people, pubkey)` | Adding (or updating a role) and removing            |
 | `fieldRoles(field)`                        | The roles a field suggests (`input.roles`)                            |
 | `searchProfiles(query, { relays?, limit?, settleMs?, onFound? })` | Profiles (kind 0) matching a name, through NIP-50 search relays; names starting with the query first; 2 characters at least. Resolves `settleMs` (1 s) after the first relay answered; `onFound` gets the results as each relay answers |
-| `peopleMenuSearch({ label?, relays?, limit? })` | The same as a search in an app's menu (`registerMenuSearch`, `@stufftr/plugins/menu`); a result's id is the pubkey |
 | `personDetail(pubkey, profile?)`, `shortNpub(pubkey)` | What tells people of the same name apart: their NIP-05 or zap address (not checked) and the start of their npub |
 | `DEFAULT_SEARCH_RELAYS`, `profileName(pubkey, profile?)` | The relays searched by default; what a profile is called |
 
@@ -79,6 +78,7 @@ The composer and view load it for manifests with a `StrProfile` field (`uiPlugin
 - `<str-people-search>`: a field for finding one person, also on its own (`import '@stufftr/plugin-profile/web/people-search'`, without registering the plugin).
   On focus it lists the people the user knows (`.known`, then the follows of `self`, default the signed-in user); typing narrows them and adds people found by name (`.searchRelays`); a pasted `npub`, `nprofile` or hex key is that person.
   Each row shows the name on one line, what tells them apart (`personDetail`), and "Known" (`knownLabel`) or "Following".
+  With `.searches` (`MenuSearch` of `@stufftr/plugins/menu`) it finds more than people; one picked is `str-menu-found`.
   Search results show as each relay answers. ↑/↓ choose, Enter picks, Esc closes.
   `.exclude`: pubkeys not offered (those already picked); `placeholder`; `selfLabel`: offer the user too, first, under this name (e.g. "Note to self").
   Dispatches `str-person-pick` with `{ pubkey, profile? }` (`PickedPerson`), then clears itself.

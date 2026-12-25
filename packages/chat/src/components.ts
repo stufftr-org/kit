@@ -9,6 +9,7 @@
 
 import { registerComponent, strictInput } from '@stufftr/plugins/components';
 import { text } from '@stufftr/plugins/contractSchemas';
+import { chatEntryTarget } from './chatEntryTarget';
 
 const load = () => import('./web');
 
@@ -45,7 +46,7 @@ registerComponent({
   properties: ({ conversation, ...input }) => ({
     ...HEIGHT,
     ...input,
-    ...(opens(conversation) ? { conversation } : {}),
+    ...(opens(conversation) ? { thread: undefined, ...chatEntryTarget(String(conversation)) } : {}),
   }),
 });
 

@@ -95,16 +95,4 @@ export const appNavStyles = css`
   .new .detail {
     font-weight: 600;
   }
-  .found {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .searches {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--str-space-2);
-    padding: var(--str-space-2) var(--str-space-3);
-  }
 `;

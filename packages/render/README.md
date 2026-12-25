@@ -141,7 +141,7 @@ It gives the loader's result (`post`, `fields`, `output`, `issues`) and the `spe
 Sections shown on a condition or once per item are left out: the open page tells its real ones (`str-sections`).
 `specMenu(spec, withEntries)` is the same for a spec.
 
-`@stufftr/render/manifestSearch`: `manifestMenuSearch({ label?, relays?, limit? })` finds published pages and post types by name for `registerMenuSearch`; it reads the newest `limit` (200) from the relays and matches them here, as most relays can't search text.
+`@stufftr/render/manifestSearch`: `manifestMenuSearch({ label?, relays?, limit? })` finds published manifests by name or address for `registerMenuSearch`; it reads the newest `limit` (200) from the relays and matches them here, as most relays can't search text.
 
 `@stufftr/render/manifestListing`: how a list shows published manifests (Q40.5 on #560): `MANIFEST_LISTING` is a post type for their kind-30078 events drawing each compactly, its name, description and version from the manifest's JSON; `registerManifestListing()` registers it under `MANIFEST_LISTING_ID`, so a feed shows them with `manifestRef` set to it and `tagFilters: MANIFEST_LIST_FILTER` (the `manifest` and `dashboard` type labels).
 `manifestPublisher(form, { relays?, versionOf? })` is a `StrPost` `publisher` for the manifest form: it publishes the post's values as the manifest (`manifestOf`), refusing at the field a key whose JSON doesn't parse; its `unsigned(request)` gives the manifest's event unsigned (`manifestEvent`), for the post's "Event to publish" (Q40 on #560).

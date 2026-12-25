@@ -119,7 +119,6 @@ export {
   type PeopleSources,
   type Person,
   peopleFromTags,
-  peopleMenuSearch,
   personFromText,
   personTag,
   profileName,

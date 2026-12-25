@@ -2,8 +2,8 @@
  * @stufftr/plugins/menu - What an app's menu (`<str-app-nav>` of `@stufftr/web`, #718) shows
  * besides the sections of its pages. The menu is made from the pages' manifests: each section is
  * an entry. A section that places a component registered here also shows that component's own
- * entries, e.g. the chats where the chat list is. And searches a menu can offer beyond what it
- * shows, e.g. for people. By id, later registration wins; code loads when a menu needs it.
+ * entries, e.g. the chats where the chat list is. And searches that find what isn't in the menu
+ * yet, e.g. manifests, offered in New chat beside people. By id, later registration wins; code loads when a menu needs it.
  */
 
 import { createRegistry } from '@stufftr/core/helpers/registry';
@@ -98,13 +98,23 @@ export interface MenuResult {
   picture?: string;
 }
 
-/** A search the user can start from the menu's search box; it runs only once they press it */
+/** What a search for something new finds; New chat offers it beside people */
 export interface MenuSearch {
   id: string;
-  /** What it finds, for its button and above its results, e.g. "People" */
+  /** What it finds, said beside each result, e.g. "Manifests" */
   label: string;
   search: (query: string) => Promise<readonly MenuResult[]>;
 }
+
+/** The detail of `str-menu-found`: the user picked something a search found */
+export interface MenuFound {
+  /** The search's id */
+  search: string;
+  result: MenuResult;
+}
+
+/** The id of the search for manifests (`manifestMenuSearch`): a result's id is its address */
+export const MANIFEST_SEARCH = 'manifests';
 
 // Module state: what is registered on this page
 const entries = createRegistry<MenuEntries>();

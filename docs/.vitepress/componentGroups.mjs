@@ -7,7 +7,16 @@
 export const GROUPS = [
   [
     'Layout',
-    ['StrSplit', 'StrTabs', 'StrMenu', 'StrSection', 'StrGrid', 'StrDisclosure', 'StrDrawer'],
+    [
+      'StrSplit',
+      'StrTabs',
+      'StrMenu',
+      'StrAppNav',
+      'StrSection',
+      'StrGrid',
+      'StrDisclosure',
+      'StrDrawer',
+    ],
   ],
   ['Controls', ['StrButton', 'StrCombo', 'StrDatePicker', 'StrThemeEditor']],
   ['Posts and lists', ['StrPost', 'StrDashboard', 'StrAggregate', 'StrFeed', 'StrGallery']],

@@ -142,6 +142,7 @@ registerComponent({
   input: strictInput(
     {
       src: { type: 'string', description: "A page's address (30078:…, naddr1…)" },
+      section: { type: 'string', description: 'Only this section of it (its id); default all' },
       relays: { ...texts, description: 'Relay URLs it reads the page from' },
       manifestRelays,
     },
