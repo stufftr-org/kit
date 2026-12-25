@@ -13,9 +13,9 @@ import type { ChatMessages } from '../chatMessages';
 import type { NavCommand } from '../keyboardNav';
 import { edit, textMessage } from '../messages';
 import { nameOf } from '../people';
+import { transportName } from '../security';
 import type { Conversation, MessageDraft, SecurityLevel } from '../types';
 import type { NostrChat } from './chatElement';
-import { transportName } from './chatHeader';
 
 const draftOf = (chat: NostrChat, text: string): MessageDraft => {
   const { _editing: editing, _replyTo: to } = chat;

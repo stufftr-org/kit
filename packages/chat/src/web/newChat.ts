@@ -1,5 +1,6 @@
 /** Starting a chat: with people, a public channel, or a community */
 
+import { avatar } from '@stufftr/ui/web';
 import '@stufftr/plugin-profile/web/people-search';
 import type { PickedPerson } from '@stufftr/plugin-profile/web/people-search';
 import '@stufftr/ui/web/dialog';
@@ -7,10 +8,8 @@ import '@stufftr/ui/web/removable-chip';
 import { html, nothing } from 'lit';
 import type { ChatMessages } from '../chatMessages';
 import { nameOf, pictureOf } from '../people';
-import { startsWithPeople } from '../security';
+import { startsWithPeople, transportName } from '../security';
 import type { ChatTransport, TransportId } from '../types';
-import { transportName } from './chatHeader';
-import { avatar } from './parts';
 
 export interface NewChatContext {
   messages: ChatMessages;

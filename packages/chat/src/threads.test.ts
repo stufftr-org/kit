@@ -156,3 +156,20 @@ describe('notifications', () => {
     stop();
   });
 });
+
+describe('notifications of threads', () => {
+  it('come from those the user is in, not from muted ones', async () => {
+    const t = await town();
+    const root = t.says(me, 'Lunch?');
+    t.replies(ann, root, 'Yes');
+    const told: string[] = [];
+    const stop = notifyMessages([t.chat], ({ message }) => told.push(message.content));
+    t.replies(ann, root, 'At noon');
+    await expect.poll(() => told).toEqual(['At noon']);
+    await t.chat.configure(t.channels.general.id, { threads: { [root.id]: { muted: true } } });
+    t.replies(ann, root, 'Or later');
+    t.says(ann, 'In the channel');
+    await expect.poll(() => told).toEqual(['At noon', 'In the channel']);
+    stop();
+  });
+});

@@ -1,0 +1,165 @@
+/**
+ * The chats as an app's menu shows them (#718): plain data (`MenuEntry` of
+ * `@stufftr/plugins/menu`), rows for chats, trees for communities with their channels and the
+ * user's threads. No UI: the menu draws them.
+ */
+
+import type { MenuEntry, MenuEntryAction } from '@stufftr/plugins/menu';
+import { QUICK_ACTIONS, type QuickAction } from './chatDetails';
+import type { ChatMessages } from './chatMessages';
+import { type ChatListEntry, chatListEntries } from './communities';
+import { withSamePeople } from './listFilter';
+import { conversationName, conversationPicture, previewText } from './people';
+import { transportName } from './security';
+import { type ChatSettings, isMuted } from './settings';
+import type { ConversationSummary } from './summary';
+import { threadActions } from './threadActions';
+
+export interface ChatEntriesContext {
+  messages: ChatMessages;
+  /** The user's pubkey */
+  self: string;
+  nicknames?: Readonly<Record<string, string>>;
+  /** Settings of communities, by their id (`communityKey`) */
+  communities?: ReadonlyMap<string, ChatSettings>;
+  /** Whether a chat's last message is a file */
+  isFile?: (summary: ConversationSummary) => boolean;
+}
+
+/** What an entry of the chats opens: message ids are hex, so the last space ends the chat's id */
+export interface ChatEntryTarget {
+  conversation: string;
+  /** The thread's first message */
+  thread?: string;
+}
+
+export const chatEntryId = ({ conversation, thread }: ChatEntryTarget): string =>
+  thread ? `${conversation} ${thread}` : conversation;
+
+export function chatEntryTarget(id: string): ChatEntryTarget {
+  const [, conversation, thread] = /^(.+) ([0-9a-f]{64})$/.exec(id) ?? [];
+  return conversation && thread ? { conversation, thread } : { conversation: id };
+}
+
+const muteAction = (settings: ChatSettings, m: ChatMessages): MenuEntryAction => ({
+  id: 'mute',
+  label: isMuted(settings) ? m.unmute : m.mute,
+});
+
+/** What a chat's or channel's "⋯" menu offers, in the list and in the open chat alike */
+export function chatActions(settings: ChatSettings, m: ChatMessages): MenuEntryAction[] {
+  const labels: Record<Exclude<QuickAction, 'mute'>, string> = {
+    pin: settings.pinned ? m.unpin : m.pin,
+    unread: m.markUnread,
+    archive: settings.archived ? m.unarchive : m.archive,
+  };
+  return [
+    ...QUICK_ACTIONS.map((id) =>
+      id === 'mute' ? muteAction(settings, m) : { id, label: labels[id] }
+    ),
+    { id: 'search', label: m.searchChat },
+    { id: 'details', label: m.showDetails },
+  ];
+}
+
+/** The draft, or the last message */
+function lastLine(summary: ConversationSummary, context: ChatEntriesContext): string {
+  const { messages: m, self, isFile } = context;
+  const { last, lastText, settings } = summary;
+  if (settings.draft) return m.draft(previewText(settings.draft));
+  const text = isFile?.(summary) ? m.file : previewText(lastText);
+  return last?.pubkey === self && text ? `${m.you}: ${text}` : text;
+}
+
+const chatEntry = (
+  summary: ConversationSummary,
+  context: ChatEntriesContext,
+  note?: string
+): MenuEntry => {
+  const { conversation, last, unread, settings, level } = summary;
+  const { messages: m, self, nicknames } = context;
+  const named = (names: Parameters<typeof conversationName>[3]) =>
+    conversationName(conversation, self, m.you, names);
+  return {
+    id: conversation.id,
+    label: named({ title: settings.title, nicknames }),
+    ...(note ? { note } : {}),
+    picture: conversationPicture(conversation, self) ?? '',
+    detail: lastLine(summary, context),
+    ...(last ? { time: last.created_at } : {}),
+    about: `${transportName(conversation.transport, m)} · ${m.levels[level]}`,
+    count: unread,
+    ...(settings.unread && unread === 0 ? { marked: m.markedUnread } : {}),
+    badges: [
+      ...(settings.pinned ? [{ text: '📌' }] : []),
+      ...(isMuted(settings) ? [{ text: '🔕' }] : []),
+    ],
+    pinned: !!settings.pinned,
+    quiet: isMuted(settings),
+    actions: chatActions(settings, m),
+    // The own name of who has a nickname, and the whole last message
+    search: `${named({})} ${summary.lastText}`,
+  };
+};
+
+/** A channel, with the threads the user is in */
+const channelEntry = (summary: ConversationSummary, context: ChatEntriesContext): MenuEntry => {
+  const { conversation, settings, threads } = summary;
+  const m = context.messages;
+  return {
+    ...chatEntry(summary, context),
+    folded: !!settings.folded,
+    children: threads.map((t) => {
+      const { id: thread } = t.root.message;
+      const choice = settings.threads?.[thread] ?? {};
+      return {
+        id: chatEntryId({ conversation: conversation.id, thread }),
+        label: previewText(t.root.text) || m.thread,
+        note: '💬',
+        count: t.unread,
+        quiet: !!choice.muted,
+        badges: choice.muted ? [{ text: '🔕' }] : [],
+        // The list has only threads the user is in
+        actions: threadActions(choice, true, m),
+      };
+    }),
+  };
+};
+
+const communityEntry = (
+  tree: Extract<ChatListEntry, { type: 'tree' }>,
+  context: ChatEntriesContext
+): MenuEntry => {
+  const m = context.messages;
+  const settings = context.communities?.get(tree.id) ?? {};
+  return {
+    id: tree.id,
+    label: tree.title,
+    picture: tree.picture ?? '',
+    group: true,
+    folded: !!settings.folded,
+    quiet: isMuted(settings),
+    badges: isMuted(settings) ? [{ text: '🔕' }] : [],
+    actions: [muteAction(settings, m), { id: 'details', label: m.showDetails }],
+    children: tree.chats.map((summary) => channelEntry(summary, context)),
+  };
+};
+
+/** The entries of `list`, the newest first; a community stands where the newest of its chats does */
+export function chatEntries(
+  list: readonly ConversationSummary[],
+  context: ChatEntriesContext
+): MenuEntry[] {
+  const m = context.messages;
+  const newestFirst = [...list].sort(
+    (a, b) => (b.last?.created_at ?? 0) - (a.last?.created_at ?? 0)
+  );
+  // The same people have another chat too: its transport tells them apart
+  const same = withSamePeople(list);
+  return chatListEntries(newestFirst).map((entry) => {
+    if (entry.type === 'tree') return communityEntry(entry, context);
+    const { id, transport } = entry.summary.conversation;
+    const note = same.has(id) ? (m.transports[transport] ?? transport) : undefined;
+    return chatEntry(entry.summary, context, note);
+  });
+}

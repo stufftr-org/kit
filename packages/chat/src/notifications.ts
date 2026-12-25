@@ -44,7 +44,7 @@ const isNews = ({ pubkey }: Chat, message: ChatMessage): boolean =>
   !message.hidden &&
   message.created_at >= now() - FRESH_SECONDS;
 
-/** Not in a muted chat or community, nor in a thread the user isn't in */
+/** Not in a muted chat, community or thread, nor in a thread the user isn't in */
 const isWanted = async (
   chat: Chat,
   conversation: Conversation,
@@ -54,12 +54,13 @@ const isWanted = async (
   if (isMuted(settings) || (await isCommunityMuted(chat, conversation))) return false;
   const thread = threadOf(message);
   if (!thread) return true;
+  if (settings.threads?.[thread]?.muted) return false;
   const joined = joinedThreads(chat.messages(conversation.id), chat.pubkey, settings.threads);
   return joined.some(({ root }) => root.message.id === thread);
 };
 
 /**
- * Calls `notify` for each new message to any of the accounts, except one's own, muted chats',
+ * Calls `notify` for each new message to any of the accounts, except one's own, muted chats' and threads',
  * those a moderator took away, those in threads the user isn't in, and those `isShown` says the user is looking at
  */
 export function notifyMessages(

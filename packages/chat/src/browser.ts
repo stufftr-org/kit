@@ -29,6 +29,7 @@ export {
   startChatHistory,
 } from './browser/history';
 export { indexedDbChatStore } from './browser/indexedDbStore';
+export { type ChatMenuProps, chatMenuSource } from './browser/menuSource';
 export {
   allowNotifications,
   notificationsAllowed,

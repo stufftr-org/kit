@@ -1,0 +1,254 @@
+// @vitest-environment happy-dom
+import { type MenuEntry, registerMenuEntries, registerMenuSearch } from '@stufftr/plugins/menu';
+import type { StrTree } from '@stufftr/ui/web/tree';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type NavPage, navKey, type StrAppNav } from './appNav';
+import './appNav';
+
+const page = (name: string, sections: Record<string, string>, component?: string): NavPage => ({
+  id: name.toLowerCase(),
+  manifest: {
+    id: name,
+    version: '1.0.0',
+    metadata: { name },
+    body: [
+      {
+        format: 'json-render@0.24',
+        spec: {
+          root: 'page',
+          elements: {
+            page: { type: 'StrStack', props: {}, children: Object.keys(sections) },
+            ...Object.fromEntries(
+              Object.entries(sections).map(([id, label]) => [
+                id,
+                { type: 'StrSection', props: { label }, children: component ? ['own'] : [] },
+              ])
+            ),
+            ...(component ? { own: { type: component, props: {}, children: [] } } : {}),
+          },
+        },
+      },
+    ],
+  },
+});
+
+const stops: Array<() => void> = [];
+afterEach(() => {
+  document.body.replaceChildren();
+  for (const stop of stops.splice(0)) stop();
+});
+
+async function show(set: Partial<StrAppNav>) {
+  const nav = Object.assign(document.createElement('str-app-nav') as StrAppNav, set);
+  document.body.append(nav);
+  await expect.poll(() => nav._menus.size).toBe(set.pages?.length);
+  await nav.updateComplete;
+  const trees = () => [...(nav.shadowRoot?.querySelectorAll<StrTree>('str-tree') ?? [])];
+  const heard = (name: string) => {
+    const listener = vi.fn();
+    nav.addEventListener(name, (e) => listener((e as CustomEvent).detail));
+    return listener;
+  };
+  return { nav, trees, heard };
+}
+
+const STOP = { id: 'stop', label: 'Stop' };
+const DETAILS = { id: 'details', label: 'Details' };
+
+/** A pretend component with these entries */
+function machines(entries: readonly MenuEntry[]) {
+  const set = vi.fn();
+  const act = vi.fn((_id: string, action: string) => action !== 'details');
+  stops.push(
+    registerMenuEntries({
+      id: 'str-machines',
+      header: 'test-new',
+      panel: 'test-panel',
+      source: () => ({ set, act, entries: () => entries, subscribe: () => () => undefined }),
+    })
+  );
+  return { set, act };
+}
+
+const gigs = page('Gigs', { month: 'This month', venues: 'Venues' });
+const wiki = page('Wiki', { beers: 'Beers', maps: 'Maps' });
+
+describe('<str-app-nav>', () => {
+  it('shows pages with their sections, and tells what the user opens', async () => {
+    const { nav, trees, heard } = await show({ pages: [gigs, wiki] });
+    expect(trees()).toHaveLength(1);
+    expect(trees()[0]?.items).toMatchObject([
+      { label: 'Gigs', folded: true, children: [{ label: 'This month' }, { label: 'Venues' }] },
+      { label: 'Wiki', children: [{ label: 'Beers' }, { label: 'Maps' }] },
+    ]);
+    const opened = heard('str-menu-open');
+    trees()[0]?.dispatchEvent(
+      new CustomEvent('str-select', { detail: { selected: navKey('gigs', 'venues') } })
+    );
+    expect(opened).toHaveBeenCalledWith({ page: 'gigs', section: 'venues' });
+    nav.selected = { page: 'gigs', section: 'venues' };
+    await nav.updateComplete;
+    expect(trees()[0]?.selected).toBe(navKey('gigs', 'venues'));
+    expect(trees()[0]?.items[0]?.folded).toBe(false);
+  });
+
+  it("draws a component's own entries where its section is, and opens what is picked", async () => {
+    const own = machines([
+      { id: 'm1', label: 'Swap', detail: 'Waits for you', count: 1, actions: [STOP] },
+      { id: 'm2', label: 'Import', quiet: true, count: 5 },
+      { id: 'all', label: 'Group', group: true, children: [{ id: 'm3', label: 'Vote', count: 2 }] },
+    ]);
+    const { nav, trees, heard } = await show({
+      pages: [page('Machines', { all: 'All' }, 'StrMachines'), gigs],
+      entryProps: { 'str-machines': { store: 'mine' } },
+      selected: { page: 'machines', item: 'm1' },
+    });
+    expect(own.set).toHaveBeenCalledWith({ store: 'mine' });
+    expect(nav.shadowRoot?.querySelector('.line test-new')).toBeTruthy();
+    // Its one section is the page: one line for both
+    expect(nav.shadowRoot?.querySelector('.name')?.textContent?.trim()).toBe('Machines');
+    const rows = () => [...(nav.shadowRoot?.querySelectorAll<HTMLElement>('.entry') ?? [])];
+    expect(rows().map((r) => r.querySelector('.title')?.textContent)).toEqual(['Swap', 'Import']);
+    expect(rows()[0]?.querySelector('[aria-current=true]')).toBeTruthy();
+    // With what is in it as a tree; the other tree is the page beside it
+    expect(trees().map((tree) => tree.items[0]?.label)).toEqual(['Group', 'Gigs']);
+
+    const opened = heard('str-menu-open');
+    rows()[1]?.querySelector('button')?.click();
+    trees()[0]?.dispatchEvent(new CustomEvent('str-select', { detail: { selected: 'm3' } }));
+    expect(opened.mock.calls).toEqual([
+      [{ page: 'machines', item: 'm2' }],
+      [{ page: 'machines', item: 'm3' }],
+    ]);
+    // Folded, its line counts what is in it, without what is quiet
+    nav._fold(navKey('machines'), true);
+    await nav.updateComplete;
+    expect(rows()).toHaveLength(0);
+    expect(nav.shadowRoot?.querySelector('.line .str-badge')?.textContent).toBe('3');
+    nav._type('vote');
+    await nav.updateComplete;
+    expect(rows()).toHaveLength(0);
+    expect(trees()[0]?.items).toMatchObject([{ label: 'Group', children: [{ label: 'Vote' }] }]);
+  });
+
+  it("runs an entry's action, or shows it in the component's panel", async () => {
+    const own = machines([{ id: 'm1', label: 'Swap', actions: [STOP, DETAILS] }]);
+    const { nav } = await show({ pages: [page('Machines', { all: 'All' }, 'StrMachines')] });
+    const menu = nav.shadowRoot?.querySelector('.entry str-menu-button');
+    const panel = () => nav.shadowRoot?.querySelector('test-panel') as { action?: unknown };
+    const pick = (selected: string) =>
+      menu?.dispatchEvent(new CustomEvent('str-select', { detail: { selected } }));
+    pick('stop');
+    await nav.updateComplete;
+    expect(own.act).toHaveBeenCalledWith('m1', 'stop');
+    expect(panel().action).toBeUndefined();
+    pick('details');
+    await nav.updateComplete;
+    expect(panel().action).toEqual({ id: 'm1', action: 'details' });
+  });
+
+  it('shows pinned entries at the top and in their place, and one page as a flat list', async () => {
+    machines([
+      { id: 'new', label: 'New', time: 3 },
+      { id: 'old', label: 'Old', time: 2, pinned: true },
+      {
+        id: 'all',
+        label: 'Group',
+        group: true,
+        children: [{ id: 'in', label: 'Inside', time: 1, pinned: true, children: [] }],
+      },
+    ]);
+    // Without a manifest: the components whose entries it shows are named
+    const pages = [{ id: 'mine', label: 'Machines', entries: ['str-machines'] }];
+    const draw = async (flat: boolean) => {
+      const nav = Object.assign(document.createElement('str-app-nav') as StrAppNav, {
+        flat,
+        pages,
+      });
+      document.body.append(nav);
+      await nav.updateComplete;
+      const texts = [...(nav.shadowRoot?.querySelectorAll('.entry, str-tree') ?? [])].map((e) =>
+        e.localName === 'str-tree'
+          ? (e as StrTree).items[0]?.label
+          : ['.title', '.side span'].map((part) => e.querySelector(part)?.textContent).join(' ')
+      );
+      return { nav, texts };
+    };
+    const { texts } = await draw(false);
+    expect(texts.map((text) => text?.split(' ')[0])).toEqual([
+      'Old',
+      'Inside',
+      'New',
+      'Old',
+      'Group',
+    ]);
+    expect(texts[1]).toBe('Inside Group');
+    const { nav: flat, texts: flatTexts } = await draw(true);
+    expect(flatTexts.map((text) => text?.split(' ')[0])).toEqual(['Old', 'Inside', 'New', 'Group']);
+    expect(flat.shadowRoot?.querySelector('h2')?.textContent).toBe('Machines');
+    expect(flat.shadowRoot?.querySelector('.line')).toBeNull();
+  });
+
+  it('pins, folds and filters', async () => {
+    const { nav, trees, heard } = await show({ pages: [gigs, wiki] });
+    const pinned = heard('str-menu-pin');
+    const key = navKey('wiki', 'beers');
+    trees()[0]?.dispatchEvent(
+      new CustomEvent('str-tree-action', { detail: { id: key, action: 'str-pin' } })
+    );
+    expect(pinned).toHaveBeenCalledWith({ pinned: [key] });
+    await nav.updateComplete;
+    expect(trees()[0]?.items).toMatchObject([{ label: 'Beers', note: 'Wiki', children: [] }]);
+    const folded = heard('str-menu-fold');
+    trees()[1]?.dispatchEvent(
+      new CustomEvent('str-fold', { detail: { id: navKey('wiki'), folded: false } })
+    );
+    expect(folded).toHaveBeenCalledWith({ folded: { [navKey('wiki')]: false } });
+    nav._type('ven');
+    await nav.updateComplete;
+    expect(trees()).toHaveLength(1);
+    expect(trees()[0]?.items).toMatchObject([
+      { label: 'Gigs', folded: false, children: [{ label: 'Venues' }] },
+    ]);
+  });
+
+  it('shows the sections the open page really has, without reading it again', async () => {
+    const { nav, trees } = await show({ pages: [gigs] });
+    const before = nav._menus;
+    nav.pages = [
+      {
+        ...gigs,
+        sections: [
+          { id: 'month', label: 'December' },
+          { id: 'late', label: 'Late', parent: 'month' },
+          { id: 'mine', label: 'My gigs' },
+        ],
+      },
+    ];
+    await nav.updateComplete;
+    await nav.updateComplete;
+    expect(trees()[0]?.items[0]?.children).toMatchObject([
+      { label: 'December', children: [{ label: 'Late' }] },
+      { label: 'My gigs' },
+    ]);
+    expect(nav._menus).toBe(before);
+  });
+
+  it('searches beyond the menu only when pressed', async () => {
+    const search = vi.fn(async () => [{ id: 'ann', label: 'Ann', note: 'ann@example.com' }]);
+    stops.push(registerMenuSearch({ id: 'people', label: 'People', search }));
+    const { nav, heard } = await show({ pages: [gigs] });
+    nav._type('ann');
+    await nav.updateComplete;
+    expect(search).not.toHaveBeenCalled();
+    nav.shadowRoot?.querySelector<HTMLElement>('.searches button')?.click();
+    await expect.poll(() => nav.shadowRoot?.querySelector('.found')?.textContent).toContain('Ann');
+    expect(search).toHaveBeenCalledWith('ann');
+    const found = heard('str-menu-found');
+    nav.shadowRoot?.querySelector<HTMLElement>('.found')?.click();
+    expect(found).toHaveBeenCalledWith({
+      search: 'people',
+      result: { id: 'ann', label: 'Ann', note: 'ann@example.com' },
+    });
+  });
+});

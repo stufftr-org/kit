@@ -7,11 +7,14 @@
 
 import '@stufftr/chat-marmot/register';
 import '@stufftr/chat/web';
+import '@stufftr/chat/menu';
 import '@stufftr/ui/web/account-switcher';
 
 export {
   type Chat,
   type ChatTransport,
+  chatEntryId,
+  chatEntryTarget,
   chatHistoryPart,
   chatSyncPart,
   createChat,
