@@ -36,7 +36,7 @@
     "./dist/browser/install.js"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && esbuild src/vite.ts --bundle --platform=node --format=esm --target=node20 --external:esbuild --external:vite --outfile=dist/vite.js --log-level=warning",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs && esbuild src/vite.ts --bundle --platform=node --format=esm --target=node20 --external:esbuild --external:vite --outfile=dist/vite.js --log-level=warning",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",

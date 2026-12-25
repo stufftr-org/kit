@@ -342,7 +342,7 @@ pnpm add -D typescript
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"

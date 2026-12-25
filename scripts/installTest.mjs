@@ -1,6 +1,7 @@
 // Installs the packed packages in three small projects outside the repo, as an app would, and
 // checks that each builds, starts, and shows a feed and a post form in Chrome (#770). The same for
-// plain HTML pages with the CDN bundle (`html`), which need no install:
+// plain HTML pages with the CDN bundle (`html`), which need no install. In plain Node
+// (`node`) every entry of every package must load:
 //   pnpm build && pnpm check:packages <folder> && pnpm test:install <folder>
 // CHROME_PATH: another Chrome or Chromium than the installed one.
 import { execFile, spawn } from 'node:child_process';
@@ -34,13 +35,13 @@ const tarballs = Object.fromEntries(
 );
 
 /** The template with the packed files in place of versions, also for packages' own dependencies */
-const writeProject = (template) => {
+const writeProject = (template, packages = {}) => {
   const folder = mkdtempSync(join(tmpdir(), `stufftr-${template}-`));
   cpSync(join(templates, template), folder, { recursive: true });
   const file = join(folder, 'package.json');
   const manifest = JSON.parse(readFileSync(file, 'utf8'));
   const dependencies = Object.fromEntries(
-    Object.entries(manifest.dependencies).map(([name, version]) => [
+    Object.entries({ ...manifest.dependencies, ...packages }).map(([name, version]) => [
       name,
       tarballs[name] ?? version,
     ])
@@ -114,12 +115,15 @@ const checkPage = async (browser, url, post) => {
   return errors;
 };
 
+/** Runs a command in the folder; an error has its output */
+const commandIn = (folder) => (name, args) =>
+  run(name, args, { cwd: folder, maxBuffer: 1e8 }).catch((error) => {
+    throw new Error(`${name} ${args.join(' ')}\n${error.stdout}\n${error.stderr}`);
+  });
+
 async function test(template, browser) {
   const folder = writeProject(template);
-  const command = (name, args) =>
-    run(name, args, { cwd: folder, maxBuffer: 1e8 }).catch((error) => {
-      throw new Error(`${name} ${args.join(' ')}\n${error.stdout}\n${error.stderr}`);
-    });
+  const command = commandIn(folder);
   await command('npm', ['install', '--no-audit', '--no-fund']);
   await command('npm', ['run', 'build']);
   const port = await freePort();
@@ -136,6 +140,15 @@ async function test(template, browser) {
   } finally {
     process.kill(-server.pid); // npm and the server it started
   }
+  rmSync(folder, { recursive: true });
+}
+
+/** All packages installed together, each entry loaded without a bundler */
+async function testNode() {
+  const folder = writeProject('node', tarballs);
+  const command = commandIn(folder);
+  await command('npm', ['install', '--no-audit', '--no-fund']);
+  await command('npm', ['run', 'start']);
   rmSync(folder, { recursive: true });
 }
 
@@ -171,8 +184,9 @@ const browser = await chromium.launch(
   CHROME_PATH ? { executablePath: CHROME_PATH } : { channel: 'chrome' }
 );
 const names = readdirSync(templates);
+const special = { html: testHtml, node: testNode };
 const results = await Promise.allSettled(
-  names.map((name) => (name === 'html' ? testHtml(browser) : test(name, browser)))
+  names.map((name) => (special[name] ? special[name](browser) : test(name, browser)))
 );
 await browser.close();
 for (const [i, { reason }] of results.entries()) {

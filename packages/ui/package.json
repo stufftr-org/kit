@@ -171,7 +171,7 @@
     "*.css"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/writeCss.mjs",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs && node scripts/writeCss.mjs",
     "icons": "node scripts/icons.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",

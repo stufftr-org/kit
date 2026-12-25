@@ -11,9 +11,8 @@ const root = resolve(import.meta.dirname, '..');
 const out = resolve(process.argv[2] ?? mkdtempSync(join(tmpdir(), 'stufftr-packed-')));
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
-// What attw reports and we leave for now: stufftr is ESM only, and relative imports in the built
-// files have no extension, which bundlers resolve and plain Node doesn't (open question in #770)
-const ATTW = ['--profile', 'esm-only', '--ignore-rules', 'internal-resolution-error'];
+// stufftr is ESM only
+const ATTW = ['--profile', 'esm-only'];
 // Entries that aren't modules with types: stylesheets and a webpack loader
 const UNTYPED = { ui: ['tokens.css', 'ui.css'], local: ['build/loader'] };
 
