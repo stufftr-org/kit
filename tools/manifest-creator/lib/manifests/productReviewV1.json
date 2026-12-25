@@ -1,0 +1,199 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "product-review-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Product Review (Amazon-style)",
+    "description": "Product review with 5-star rating and product identifiers (gtin/ean/upc/asin) as i tags",
+    "tags": ["product", "review", "shopping", "retail"]
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {},
+            "children": [
+              "review",
+              "rating",
+              "productName",
+              "gtin",
+              "ean",
+              "upc",
+              "asin",
+              "media",
+              "tags"
+            ]
+          },
+          "review": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Review",
+              "placeholder": "Share your experience with this product...",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "rating": {
+            "type": "StrStars",
+            "props": {
+              "label": "Rating",
+              "type": "number",
+              "schema": {
+                "maximum": 5
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "rating"
+                }
+              ]
+            },
+            "children": []
+          },
+          "productName": {
+            "type": "StrText",
+            "props": {
+              "label": "Product Name",
+              "placeholder": "e.g. Sony WH-1000XM5 Headphones",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "title"
+                }
+              ]
+            },
+            "children": []
+          },
+          "gtin": {
+            "type": "StrIdentifier",
+            "props": {
+              "label": "GTIN (i tag)",
+              "placeholder": "09506000134352",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "i"
+                }
+              ],
+              "prefix": "gtin"
+            },
+            "children": []
+          },
+          "ean": {
+            "type": "StrIdentifier",
+            "props": {
+              "label": "EAN (i tag)",
+              "placeholder": "4006381333931",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "i"
+                }
+              ],
+              "prefix": "ean"
+            },
+            "children": []
+          },
+          "upc": {
+            "type": "StrIdentifier",
+            "props": {
+              "label": "UPC (i tag)",
+              "placeholder": "036000291452",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "i"
+                }
+              ],
+              "prefix": "upc"
+            },
+            "children": []
+          },
+          "asin": {
+            "type": "StrIdentifier",
+            "props": {
+              "label": "ASIN (i tag)",
+              "placeholder": "B08N5WRWNW",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "i"
+                }
+              ],
+              "prefix": "asin"
+            },
+            "children": []
+          },
+          "media": {
+            "type": "StrMedia",
+            "props": {
+              "label": "Product Photos",
+              "type": "string[]",
+              "schema": {
+                "maxItems": 6
+              },
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "r"
+                }
+              ],
+              "attachTo": "review",
+              "accept": ["image/*"]
+            },
+            "children": []
+          },
+          "tags": {
+            "type": "StrHashtag",
+            "props": {
+              "label": "Tags",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "t"
+                }
+              ],
+              "attachTo": "review",
+              "suggestions": [
+                "quality",
+                "value",
+                "durable",
+                "eco-friendly",
+                "shipping",
+                "packaging"
+              ]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

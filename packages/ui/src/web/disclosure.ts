@@ -1,0 +1,65 @@
+/**
+ * <str-disclosure>: content behind a header that opens and closes it, e.g. optional fields of a
+ * post (`StrDisclosure`, #698). `label` is the header; `open` whether the content shows; the
+ * content is its children (the default slot). Fires `str-toggle` (detail `{ open }`) when the user
+ * opens or closes it. Drawn by Ignite UI's expansion panel (ADR-0021), with its keyboard handling;
+ * until that has loaded, as `<details>`. With `mode="view"` (a post shown, not composed) its
+ * content shows as it is, without the header. Parts: `container`, `header`, `content`.
+ */
+
+import { html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+import { disclosureStyles } from './disclosureStyles';
+import { igniteScope } from './ignite/scope';
+import { StrElement } from './strElement';
+import { strStyles } from './styles';
+
+@customElement('str-disclosure')
+export class StrDisclosure extends StrElement {
+  static override styles = [...strStyles, disclosureStyles];
+
+  @property() label = '';
+  @property({ type: Boolean, reflect: true }) open = false;
+  /** `view`: the content as it is, no header (what a post's reader sees) */
+  @property({ reflect: true }) mode = '';
+
+  _scope = igniteScope(this, 'expansionPanel');
+
+  _toggled(open: boolean): void {
+    if (open === this.open) return;
+    this.open = open;
+    this.dispatchEvent(
+      new CustomEvent('str-toggle', { detail: { open }, bubbles: true, composed: true })
+    );
+  }
+
+  override render() {
+    if (this.mode === 'view') return html`<slot></slot>`;
+    if (!this._scope.ready) {
+      return html`<details
+        part="container"
+        ?open=${this.open}
+        @toggle=${(e: Event) => this._toggled((e.target as HTMLDetailsElement).open)}
+      >
+        <summary part="header">${this.label}</summary>
+        <div class="content" part="content"><slot></slot></div>
+      </details>`;
+    }
+    return this._scope.render(html`<igc-expansion-panel
+      part="container"
+      exportparts="header, content"
+      ?open=${this.open}
+      @igcOpened=${() => this._toggled(true)}
+      @igcClosed=${() => this._toggled(false)}
+    >
+      <span slot="title">${this.label}</span>
+      <slot></slot>
+    </igc-expansion-panel>`);
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-disclosure': StrDisclosure;
+  }
+}

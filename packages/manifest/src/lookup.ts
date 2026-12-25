@@ -1,9 +1,15 @@
+import { decodeNaddr } from '@stufftr/core/nostr/nip19';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEvents } from '@stufftr/signer';
-import { onManifestPartsChange, resolveLoaded } from './loader';
+import type { Envelope } from './envelope';
+import { resolveEnvelope } from './envelopeLoader';
+import { eventToEnvelope } from './envelopeNostr';
+import { onEnvelopesChange, registeredEnvelope } from './envelopeRegistry';
+import { onManifestPartsChange } from './loader';
 import { isBareRef } from './manifestRefs';
+import { withHints } from './naddrHints';
 import type { StoredManifest } from './nip78';
 import {
-  eventToManifest,
   MANIFEST_D_TAG_PREFIX,
   manifestATagOf,
   manifestFitsEvent,
@@ -15,19 +21,104 @@ import {
 import type { NostrPostManifest } from './types';
 
 /**
- * Central manifest cache and fetch helpers.
- * - Caches resolved manifests by `a` tag and by canonical `a` tag built from results.
- * - Dedupes in-flight fetches to avoid duplicate relay queries.
+ * The one manifest finder (#691): manifests the app registers (by id, `registerEnvelope`, or at an
+ * address, `registerManifestAt`), else published ones on relays. Two rules:
+ * - an address (`fetchManifestAt`): that author's manifest at that d tag, an old
+ *   `nostr-post:<id>` read as `stufftr:<id>` (ADR-0018); a bare id is the app's, else any author's;
+ * - an event (`fetchManifestForEvent`): the manifest its `a` tag names; else, by its manifest
+ *   label's id, the app's, then another author's, only when it fits the event's tags.
+ * A parent named by a bare id in `extends` is the child's author's first (`parentResolver`).
+ * Post types found are cached as their headless post (`fetchManifestByATag`; successes only,
+ * concurrent fetches deduped).
  */
 const manifestCache = new Map<string, StoredManifest>();
 const inflight = new Map<string, Promise<StoredManifest | undefined>>();
+/** Manifests the app registered at an address (or a ref of its own), by `canonicalAddress` */
+const atAddress = new Map<string, unknown>();
+const atAddressListeners = new Set<(address: string) => void>();
 
 // A package registering its part of the format late: manifests are loaded again (#651)
 onManifestPartsChange(() => manifestCache.clear());
+// An app registering a parent: manifests resolved without it are resolved again
+onEnvelopesChange(() => manifestCache.clear());
 
-/** Normalize a manifest reference to a full a-tag. Bare IDs become `30078::<dTag>`. */
-const toATag = (ref: string): string =>
-  ref.startsWith(`${NIP78_KIND}:`) ? ref : `${NIP78_KIND}::${MANIFEST_D_TAG_PREFIX}${ref}`;
+/**
+ * An address as `30078:<pubkey>:stufftr:<id>`: an `naddr1…` decoded, an old `nostr-post:<id>` d
+ * tag read as `stufftr:<id>`; a bare id or another ref as it is
+ */
+export function canonicalAddress(address: string): string {
+  const plain = address.startsWith('naddr1') ? (decodeNaddr(address) ?? address) : address;
+  const ref = parseManifestATag(plain);
+  const id = ref?.pubkey ? parseManifestDTag(ref.dTag) : undefined;
+  return ref && id !== undefined
+    ? `${NIP78_KIND}:${ref.pubkey}:${MANIFEST_D_TAG_PREFIX}${id}`
+    : plain;
+}
+
+/**
+ * Makes a manifest (an envelope as written) known at an address, or at a ref of the app's own,
+ * before relays are asked; returns its removal
+ */
+export function registerManifestAt(address: string, manifest: unknown): () => void {
+  const key = canonicalAddress(address);
+  atAddress.set(key, manifest);
+  forgetCached(key);
+  for (const listener of atAddressListeners) listener(key);
+  return () => {
+    if (atAddress.get(key) !== manifest) return;
+    atAddress.delete(key);
+    forgetCached(key);
+    for (const listener of atAddressListeners) listener(key);
+  };
+}
+
+/** Refs asked for as a parent: registering one changes the manifests that extend it */
+const askedAsParent = new Set<string>();
+
+/**
+ * What a manifest registered at `key` makes stale: everything when something extends it (asked
+ * for as a parent), else only its own entries; a live editor registering on each change doesn't
+ * empty the cache of the page's other posts (#705 review)
+ */
+function forgetCached(key: string): void {
+  if (askedAsParent.has(key)) {
+    manifestCache.clear();
+    return;
+  }
+  manifestCache.delete(key);
+  manifestCache.delete(toATag(key));
+}
+
+/** Called with the address whose registered manifest changed; returns the unsubscribe */
+export function onRegisteredAtChange(listener: (address: string) => void): () => void {
+  atAddressListeners.add(listener);
+  return () => atAddressListeners.delete(listener);
+}
+
+/** The app's manifest for a ref: at that address, else by that id */
+const registeredAt = (ref: string): Envelope | undefined =>
+  (atAddress.get(canonicalAddress(ref)) as Envelope | undefined) ?? registeredEnvelope(ref);
+
+/** Whether the app made a manifest known under `ref` (`registerManifestAt`, `registerManifest`) */
+export const isRegisteredRef = (ref: string): boolean => registeredAt(ref) !== undefined;
+
+// Module state: who the manifest of a bare id was found by on relays (review on #705)
+const bareAuthors = new Map<string, string>();
+
+/**
+ * The author whose manifest a bare id was found by on relays (any author's: the id is theirs to
+ * choose); undefined when the app registered it, or it wasn't fetched
+ */
+export const bareRefAuthor = (ref: string): string | undefined =>
+  bareAuthors.get(canonicalAddress(ref));
+
+/** Normalize a manifest reference to a full a-tag (an `naddr1…` too). Bare IDs become `30078::<dTag>`. */
+function toATag(ref: string): string {
+  const plain = ref.startsWith('naddr1') ? (decodeNaddr(ref) ?? ref) : ref;
+  return plain.startsWith(`${NIP78_KIND}:`)
+    ? plain
+    : `${NIP78_KIND}::${MANIFEST_D_TAG_PREFIX}${plain}`;
+}
 
 /** Get a manifest from the cache (if present) by an `a` tag or key. */
 export function getCachedManifest(aTag: string): StoredManifest | undefined {
@@ -49,72 +140,80 @@ export function clearManifestCache(aTag?: string): void {
   manifestCache.delete(normalizedATag);
 }
 
-function storeAndReturn(
-  aTag: string,
-  event: {
-    kind: number;
-    content: string;
-    tags: string[][];
-    pubkey: string;
-    created_at: number;
-    id?: string;
-  }
-): StoredManifest | undefined {
-  const stored = eventToManifest(event);
-  if (!stored) return undefined;
-  manifestCache.set(aTag, stored);
-  manifestCache.set(`${NIP78_KIND}:${stored.pubkey}:${stored.dTag}`, stored);
-  return stored;
+/** A published envelope as found, before its parents are resolved */
+interface FoundEnvelope {
+  envelope: Envelope;
+  pubkey: string;
+  createdAt: number;
+  dTag: string;
+  eventId?: string;
+}
+
+interface ManifestEvent {
+  kind: number;
+  content: string;
+  tags: string[][];
+  pubkey: string;
+  created_at: number;
+  id?: string;
 }
 
 /**
- * The newest event that loads as a manifest: an older-format one (a `nostr-post:` event kept in
- * format 1 for old sites, ADR-0018) doesn't hide a readable one
+ * The newest event that is an envelope: an older-format one (a `nostr-post:` event kept for old
+ * sites, ADR-0018) doesn't hide a readable one
  */
-const storeNewestReadable = (
-  aTag: string,
-  events: Parameters<typeof storeAndReturn>[1][]
-): StoredManifest | undefined => {
+function newestEnvelope(events: ManifestEvent[]): FoundEnvelope | undefined {
   for (const event of [...events].sort((left, right) => right.created_at - left.created_at)) {
-    const stored = storeAndReturn(aTag, event);
-    if (stored) return stored;
+    const dTag = dTagOf(event);
+    const envelope = event.kind === NIP78_KIND && dTag ? eventToEnvelope(event) : undefined;
+    if (envelope && dTag) {
+      return {
+        envelope,
+        pubkey: event.pubkey,
+        createdAt: event.created_at,
+        dTag,
+        eventId: event.id,
+      };
+    }
   }
   return undefined;
-};
+}
 
 /**
  * The d-tag to ask relays for: always `stufftr:<id>` (#651, ADR-0018). An old link naming
- * `nostr-post:<id>` finds the converted manifest by the same author and id; the old event, kept
- * in format 1 for old sites, is never asked for, as a format 2 reader can't use it.
+ * `nostr-post:<id>` finds the converted manifest by the same author and id; the old event, in an
+ * older format for old sites, is never asked for.
  */
 const dTagsOf = (dTag: string): string[] => {
   const id = parseManifestDTag(dTag);
   return id === undefined ? [dTag] : [`${MANIFEST_D_TAG_PREFIX}${id}`];
 };
 
-/** Whether a reference is a bare id (no author), not a `30078:` address */
-
-async function doFetchManifest(
+/** One envelope by `a` tag, by its author, else (with `fallbackToD`) by any author */
+async function fetchEnvelope(
   aTag: string,
-  relays?: string[],
-  fallbackToD = true
-): Promise<StoredManifest | undefined> {
+  relays: string[] | undefined,
+  fallbackToD: boolean
+): Promise<FoundEnvelope | undefined> {
   const ref = parseManifestATag(aTag);
+  const known = ref?.pubkey ? atAddress.get(canonicalAddress(aTag)) : undefined;
+  if (known && ref)
+    return { envelope: known as Envelope, pubkey: ref.pubkey, createdAt: 0, dTag: ref.dTag };
   try {
     if (ref?.pubkey) {
       const events = await fetchEvents(
         { kinds: [NIP78_KIND], authors: [ref.pubkey], '#d': dTagsOf(ref.dTag) },
         relays
       );
-      const stored = storeNewestReadable(aTag, events);
-      if (stored) return stored;
+      const found = newestEnvelope(events);
+      if (found) return found;
     }
     if (fallbackToD && ref?.dTag) {
       const events = await fetchEvents(
         { kinds: [NIP78_KIND], '#d': dTagsOf(ref.dTag), limit: 10 },
         relays
       );
-      return storeNewestReadable(aTag, events);
+      return newestEnvelope(events);
     }
   } catch {
     // swallow errors - caller handles undefined
@@ -122,153 +221,136 @@ async function doFetchManifest(
   return undefined;
 }
 
-/** Maximum inheritance depth to prevent very long (non-cyclic) chains. */
-const MAX_INHERITANCE_DEPTH = 10;
-
 /**
- * Internal: fetch a single raw manifest event (cache + inflight dedup, no inheritance).
+ * A parent by reference: one the app registered under it, else from relays. A bare id is tried at
+ * the child's author first, then any author's (with a warning: it may not be the parent the child
+ * was written for, #651)
  */
-async function fetchRawManifest(
-  aTag: string,
-  relays?: string[],
-  fallbackToD = true
-): Promise<StoredManifest | undefined> {
-  const cached = manifestCache.get(aTag);
-  if (cached) return cached;
-
-  const existing = inflight.get(aTag);
-  if (existing) return existing;
-
-  const promise = doFetchManifest(aTag, relays, fallbackToD);
-  inflight.set(aTag, promise);
-  try {
-    return await promise;
-  } finally {
-    inflight.delete(aTag);
-  }
-}
-
-/**
- * Internal recursive helper that walks the `extends` chain.
- * Supports both single-string and array `extends`.
- *
- * Array merge order: parents are resolved left-to-right, each overriding the
- * previous (rightmost wins among siblings). The child is always applied last.
- */
-async function resolveChain(
-  aTag: string,
-  relays: string[] | undefined,
-  fallbackToD: boolean,
-  visitedIds: ReadonlySet<string>,
-  depth: number
-): Promise<StoredManifest | undefined> {
-  const stored = await fetchRawManifest(aTag, relays, fallbackToD);
-  if (!stored) return undefined;
-
-  const { extends: parentRef } = stored.manifest;
-  if (!parentRef) return stored;
-
-  // Use canonical a-tag for cycle detection so manifests with the same `id`
-  // from different pubkeys are not confused.
-  const canonicalATag = `${NIP78_KIND}:${stored.pubkey}:${stored.dTag}`;
-
-  if (depth >= MAX_INHERITANCE_DEPTH || visitedIds.has(canonicalATag)) {
-    console.warn(
-      `[stufftr] Manifest inheritance stopped at "${canonicalATag}" ` +
-        `(depth=${depth}, cycle=${visitedIds.has(canonicalATag)}).`
-    );
-    return { ...stored, manifest: resolveLoaded(stored.manifest) };
-  }
-
-  const nextVisited = new Set(visitedIds).add(canonicalATag);
-  const parentRefs = Array.isArray(parentRef) ? parentRef : [parentRef];
-
-  // Fetch all parents in parallel
-  const parentStoreds = await Promise.all(
-    parentRefs.map((ref) =>
-      resolveParent(ref, stored.pubkey, relays, fallbackToD, nextVisited, depth + 1)
-    )
-  );
-
-  const foundParents = parentStoreds.filter((p): p is StoredManifest => p !== undefined);
-
-  if (foundParents.length === 0) {
-    console.warn(
-      `[stufftr] Could not fetch any parent manifests for "${stored.manifest.id}". ` +
-        'Using child manifest without inheritance.'
-    );
-    return { ...stored, manifest: resolveLoaded(stored.manifest) };
-  }
-
-  if (foundParents.length < parentRefs.length) {
-    console.warn(
-      `[stufftr] Some parent manifests could not be fetched for "${stored.manifest.id}".`
-    );
-  }
-
-  // Merge parents left-to-right (each successive parent treated as "child" of the previous,
-  // so rightmost wins on conflict). Then apply the actual child on top.
-  let mergedParent = foundParents[0];
-  for (const current of foundParents.slice(1)) {
-    mergedParent = {
-      ...mergedParent,
-      manifest: resolveLoaded(current.manifest, mergedParent.manifest),
-    };
-  }
-
-  const resolved: StoredManifest = {
-    ...stored,
-    manifest: resolveLoaded(stored.manifest, mergedParent.manifest),
-  };
-  // Cache resolved result so repeated calls skip recomputation
-  manifestCache.set(aTag, resolved);
-  manifestCache.set(canonicalATag, resolved);
-  return resolved;
-}
-
-/**
- * A parent by reference. A bare id is tried at the child's author first, then any author's (with
- * a warning: it may not be the parent the child was written for, #651)
- */
-async function resolveParent(
+async function fetchParent(
   ref: string,
   childAuthor: string,
   relays: string[] | undefined,
-  fallbackToD: boolean,
-  visited: ReadonlySet<string>,
-  depth: number
-): Promise<StoredManifest | undefined> {
-  if (!isBareRef(ref)) return resolveChain(ref, relays, fallbackToD, visited, depth);
+  fallbackToD: boolean
+): Promise<Envelope | undefined> {
+  askedAsParent.add(canonicalAddress(ref));
+  const registered = registeredAt(ref);
+  if (registered) return registered;
+  if (!isBareRef(ref))
+    return (await fetchEnvelope(toATag(ref), withHints(ref, relays), fallbackToD))?.envelope;
   const own = `${NIP78_KIND}:${childAuthor}:${MANIFEST_D_TAG_PREFIX}${ref}`;
-  const byAuthor = childAuthor ? await resolveChain(own, relays, false, visited, depth) : undefined;
-  if (byAuthor || !fallbackToD) return byAuthor;
-  const other = await resolveChain(toATag(ref), relays, true, visited, depth);
+  const byAuthor = childAuthor ? await fetchEnvelope(own, relays, false) : undefined;
+  if (byAuthor || !fallbackToD) return byAuthor?.envelope;
+  const other = await fetchEnvelope(toATag(ref), relays, true);
+  if (other) bareAuthors.set(canonicalAddress(ref), other.pubkey);
   if (other) {
     console.warn(
-      `[stufftr] Manifest "${ref}" is a bare id: found ${other.pubkey ? `by ${other.pubkey}` : ''}, ` +
+      `[stufftr] Manifest "${ref}" is a bare id: found by ${other.pubkey}, ` +
         "not by the extending manifest's author. Name it by its 30078: address to pin it."
     );
   }
-  return other;
+  return other?.envelope;
 }
 
 /**
- * Fetch a manifest by its NIP-78 `a` tag and fully resolve its inheritance
- * chain via the `extends` field.
+ * A parent named in `extends`, as an envelope (its own parents not resolved): one the app
+ * registered, else published, by its address or a bare id (any author's)
+ */
+export const fetchParentEnvelope = (
+  ref: string,
+  relays?: string[]
+): Promise<Envelope | undefined> => fetchParent(ref, '', relays, true);
+
+/**
+ * The parents of a manifest by `childAuthor` (`resolveEnvelope`'s resolve): a bare id is its
+ * extending manifest's author's first (`childAuthor`, or deeper in a chain the author
+ * `resolveEnvelope` passes), then any author's (#705)
+ */
+export const parentResolver =
+  (childAuthor: string | undefined, relays?: string[]) =>
+  (ref: string, author?: string): Promise<Envelope | undefined> =>
+    fetchParent(ref, author ?? childAuthor ?? '', relays, true);
+
+/**
+ * A manifest by address (the address rule), as written (its parents not resolved): the app's
+ * (`registerManifestAt`, `registerEnvelope`), else that author's newest at that d tag on relays
+ * (`naddr1…`, on its relay hints too, and an old `nostr-post:` d tag read as its `stufftr:`
+ * address). A bare id is the
+ * app's, else any author's (#698)
+ */
+export async function fetchManifestAt(
+  address: string,
+  relays?: string[]
+): Promise<Envelope | undefined> {
+  const key = canonicalAddress(address);
+  const known = registeredAt(key);
+  if (known) return known;
+  if (isBareRef(key)) return fetchParent(key, '', relays, true);
+  return (await fetchEnvelope(key, withHints(address, relays), false))?.envelope;
+}
+
+/** The author an address names (`30078:<pubkey>:…`), for its parents */
+export const authorOf = (address: string): string | undefined =>
+  parseManifestATag(canonicalAddress(address))?.pubkey || undefined;
+
+/** A found envelope with its parents resolved, as its post; undefined when it has none */
+async function resolveFound(
+  found: FoundEnvelope,
+  relays: string[] | undefined,
+  fallbackToD: boolean
+): Promise<StoredManifest | undefined> {
+  const loaded = await resolveEnvelope(found.envelope, (ref, author) =>
+    fetchParent(ref, author ?? found.pubkey, relays, fallbackToD)
+  );
+  if (!loaded.post) return undefined;
+  return { ...found, manifest: loaded.post, issues: loaded.issues };
+}
+
+async function doFetchManifest(
+  aTag: string,
+  relays: string[] | undefined,
+  fallbackToD: boolean
+): Promise<StoredManifest | undefined> {
+  const found = await fetchEnvelope(aTag, relays, fallbackToD);
+  const stored = found && (await resolveFound(found, relays, fallbackToD));
+  if (!stored) return undefined;
+  // Found at another author by its d tag (`fallbackToD`): not what this author's address holds,
+  // so the address rule (no fallback) doesn't read it from the cache (#705 review)
+  const asked = parseManifestATag(aTag)?.pubkey;
+  if (!asked || asked === stored.pubkey) manifestCache.set(aTag, stored);
+  manifestCache.set(`${NIP78_KIND}:${stored.pubkey}:${stored.dTag}`, stored);
+  return stored;
+}
+
+/**
+ * Fetch a post type by its NIP-78 `a` tag (or bare id): its envelope with its `extends` resolved,
+ * as its headless post. Undefined when none is found or the envelope has no `StrPost`.
  *
- * Results from relay fetches are cached. Concurrent requests for the same
- * `aTag` are deduped. Cycle detection and a depth limit of 10 prevent
- * infinite loops.
+ * Results are cached; concurrent requests for the same `aTag` are deduped. A cycle in `extends`
+ * is a fatal issue of the loader (no post).
  *
- * `extends` accepts either a full NIP-78 a-tag (`"30078:<pubkey>:stufftr:<id>"`)
- * or a bare manifest ID (author-agnostic d-tag lookup).
+ * `extends` accepts a full NIP-78 address (`"30078:<pubkey>:stufftr:<id>"`) or a bare id, looked
+ * up by the extending envelope's author first.
  */
 export async function fetchManifestByATag(
   aTag: string,
   relays?: string[],
   fallbackToD = true
 ): Promise<StoredManifest | undefined> {
-  return resolveChain(toATag(aTag), relays, fallbackToD, new Set(), 0);
+  const key = toATag(aTag);
+  const cached = manifestCache.get(key);
+  if (cached) return cached;
+  const from = withHints(aTag, relays);
+  // Asked with hints: not answered by a request without them, which may not find it
+  const asking = from === relays ? key : `${key}|${from?.join()}`;
+  const existing = inflight.get(asking);
+  if (existing) return existing;
+  const promise = doFetchManifest(key, from, fallbackToD);
+  inflight.set(asking, promise);
+  try {
+    return await promise;
+  } finally {
+    inflight.delete(asking);
+  }
 }
 
 /** Batch fetch many aTags in parallel (shares cache/inflight). */
@@ -295,6 +377,10 @@ export interface EventManifest {
   source: ManifestSource;
   /** Who published the manifest, when it came from relays */
   pubkey?: string;
+  /** Where it was found: its address (`30078:<pubkey>:stufftr:<id>`), or the app's id */
+  ref: string;
+  /** It as written, when it came from relays (its parents not resolved) */
+  envelope?: Envelope;
 }
 
 /**
@@ -315,7 +401,7 @@ export async function fetchManifestForEvent(
   const address = manifestATagOf(event.tags);
   if (address) {
     const exact = await fetchManifestByATag(address, relays, false);
-    if (exact) return { manifest: exact.manifest, source: 'address', pubkey: exact.pubkey };
+    if (exact) return { ...foundAt(exact), source: 'address' };
   }
   const addressDTag = address ? parseManifestATag(address)?.dTag : undefined;
   const id = manifestLabelOf(event.tags) ?? (addressDTag && parseManifestDTag(addressDTag));
@@ -323,13 +409,26 @@ export async function fetchManifestForEvent(
   const fits = (manifest: NostrPostManifest | undefined) =>
     !!manifest && manifestFitsEvent(manifest, event);
 
-  const known = registered?.(id);
-  if (known && fits(known)) return { manifest: known, source: 'registered' };
+  const known = registered?.(id) ?? (await registeredPost(id));
+  if (known && fits(known)) return { manifest: known, source: 'registered', ref: id };
   const other = await fetchManifestByATag(id, relays, true);
-  if (other && fits(other.manifest)) {
-    return { manifest: other.manifest, source: 'other', pubkey: other.pubkey };
-  }
+  if (other && fits(other.manifest)) return { ...foundAt(other), source: 'other' };
   return undefined;
 }
+
+/** The app's manifest by id (`registerManifestAt`, `registerEnvelope`), as its post */
+async function registeredPost(id: string): Promise<NostrPostManifest | undefined> {
+  const envelope = registeredAt(id);
+  if (!envelope) return undefined;
+  return (await resolveEnvelope(envelope, parentResolver(undefined)).catch(() => undefined))?.post;
+}
+
+/** A manifest found on relays, with where it was found */
+const foundAt = (stored: StoredManifest) => ({
+  manifest: stored.manifest,
+  pubkey: stored.pubkey,
+  ref: canonicalAddress(`${NIP78_KIND}:${stored.pubkey}:${stored.dTag}`),
+  ...(stored.envelope ? { envelope: stored.envelope } : {}),
+});
 
 export { manifestCache as _manifestCache };

@@ -26,6 +26,8 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
+    "test": "vitest run --dir src",
+    "test:watch": "vitest --dir src",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
@@ -36,6 +38,8 @@
     "@stufftr/core": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
+    "@stufftr/plugin-spec": "workspace:*",
+    "@stufftr/plugins": "workspace:*",
     "@stufftr/posts": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",

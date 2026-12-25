@@ -92,6 +92,8 @@ export interface ChatMessages {
   copyLink: string;
   copyNpub: string;
   copied: string;
+  /** The clipboard refused (e.g. an insecure page) */
+  copyFailed: string;
   personDetails: string;
   openProfile: string;
   chatsWithPerson: string;
@@ -148,11 +150,15 @@ export interface ChatMessages {
   disappearPublic: string;
   disappearKept: string;
   history: string;
-  /** A group's private posts (`<str-chat-posts>`) */
+  /** A chat's private posts (`<str-chat-posts>`) */
   posts: string;
   postsAbout: string;
+  /** In a one-to-one chat */
+  postsAboutTwo: string;
   postsOpening: string;
+  postsOpeningTwo: string;
   postsNotOpen: string;
+  postsNotOpenTwo: string;
   historyShared: string;
   historyNotShared: string;
   historyShare: string;
@@ -306,6 +312,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   copyLink: 'Copy link',
   copyNpub: 'Copy npub',
   copied: 'Copied',
+  copyFailed: "Couldn't copy",
   personDetails: 'Person details',
   openProfile: 'Open profile',
   chatsWithPerson: 'Chats',
@@ -375,9 +382,13 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   history: 'Message history',
   posts: 'Private posts',
   postsAbout: 'Posts only the members of this group can read.',
+  postsAboutTwo: 'Posts only the two of you can read.',
   postsOpening: 'Opening the group…',
+  postsOpeningTwo: 'Opening your private posts…',
   postsNotOpen:
     "This group isn't open on this device yet. Wait a moment, or reopen the app, then try again.",
+  postsNotOpenTwo:
+    "This chat's private posts aren't open on this device yet. Wait a moment, or reopen the app, then try again.",
   historyShared:
     'This chat keeps a shared history, encrypted for its members. They can read it on new devices, and so can people added later.',
   historyNotShared: 'This chat keeps no shared history. People added later see only new messages.',

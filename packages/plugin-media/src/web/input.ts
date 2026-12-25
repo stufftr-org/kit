@@ -14,17 +14,18 @@ import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/choice-list';
 import '@stufftr/ui/web/drop-zone';
+import {
+  prefersUploadLater,
+  rememberUploadLater,
+  UPLOAD_LATER_EVENT,
+} from '@stufftr/local/browser';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { pastedFiles } from '../browser/clipboard';
 import { compressImage, rememberQuality } from '../browser/compress';
 import { deferFile } from '../browser/deferred';
 import { DEFAULT_MAX_SIZE, uploadFailureText, uploadQuality } from '../browser/upload';
-import {
-  prefersUploadLater,
-  prepareUploadLater,
-  rememberUploadLater,
-} from '../browser/uploadLater';
+import { prepareUploadLater } from '../browser/uploadLater';
 import { uploadMedia } from '../browser/uploadMedia';
 import {
   isMediaQuality,
@@ -81,12 +82,20 @@ export class StrMediaInput extends StrElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('paste', this._handlePaste);
+    // One setting with the post's ▾ menu (#721): its checkbox follows it
+    window.addEventListener(UPLOAD_LATER_EVENT, this._followUploadLater);
+    this._followUploadLater();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('paste', this._handlePaste);
+    window.removeEventListener(UPLOAD_LATER_EVENT, this._followUploadLater);
   }
+
+  private _followUploadLater = (): void => {
+    this._uploadLater = prefersUploadLater();
+  };
 
   private get _m(): MediaMessages {
     return mediaMessages(this.messages);

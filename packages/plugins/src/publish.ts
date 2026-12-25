@@ -9,9 +9,14 @@
  * (`publishSummaries`) itself. Framework-free.
  */
 
+import { asError } from '@stufftr/core/helpers/result';
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import type { NostrTag } from '@stufftr/core/nostr/event';
+import { publicRelayUrls } from '@stufftr/core/nostr/relays';
+import { fieldWithRelays, inputWithRelays } from '@stufftr/manifest/fieldRelays';
 import { eventFitsAll, outputContracts } from '@stufftr/manifest/manifestActions';
 import type { ActionOutput, ManifestAction, NostrPostManifest } from '@stufftr/manifest/types';
+import { publishedFormData } from '@stufftr/manifest/visibility';
 import {
   type Action,
   fieldActions,
@@ -23,9 +28,6 @@ import {
 import type { PostField, PublishedEvent } from './types';
 
 type Trigger = PublishStepAction['trigger'];
-
-const hasValue = (value: unknown): boolean =>
-  value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length);
 
 /** One action to run while publishing: a declaration, or a field action for one field */
 export interface PublishStep {
@@ -80,7 +82,7 @@ function declaredSteps(manifest: NostrPostManifest, formData: Record<string, unk
       return [step(action, declared.id, undefined, undefined, declared)];
     const field = manifest.fields.find((f) => f.id === fieldId);
     const value = formData[fieldId];
-    return field && hasValue(value) ? [step(action, declared.id, field, value, declared)] : [];
+    return field && !isEmptyValue(value) ? [step(action, declared.id, field, value, declared)] : [];
   });
 }
 
@@ -88,7 +90,7 @@ function declaredSteps(manifest: NostrPostManifest, formData: Record<string, unk
 function fieldSteps(manifest: NostrPostManifest, formData: Record<string, unknown>, t: Trigger) {
   return manifest.fields.flatMap((field) => {
     const value = formData[field.id];
-    if (!hasValue(value)) return [];
+    if (isEmptyValue(value)) return [];
     return fieldActions<PublishStepAction>(field.uiPlugin, { trigger: t })
       .filter((action) => isStep(action, t))
       .map((action) => step(action, `${field.id}:${action.id}`, field, value));
@@ -100,10 +102,14 @@ export const publishSteps = (
   manifest: NostrPostManifest,
   formData: Record<string, unknown>,
   trigger: Trigger
-): PublishStep[] => [
-  ...declaredSteps(manifest, formData, trigger),
-  ...fieldSteps(manifest, formData, trigger),
-];
+): PublishStep[] => {
+  // A field hidden by its visibility rule has no value: nothing runs for it (#558)
+  const published = publishedFormData(manifest, formData);
+  return [
+    ...declaredSteps(manifest, published, trigger),
+    ...fieldSteps(manifest, published, trigger),
+  ];
+};
 
 /** Whether a step runs its side effects: required, else the user's choice, else its default */
 export const stepEnabled = (s: PublishStep, choices: Record<string, boolean> = {}): boolean =>
@@ -159,6 +165,10 @@ const linkedPage = (tags: Tag[]): { pubkey: string; dTag: string } | undefined =
   return match ? { pubkey: match[1] as string, dTag: match[2] as string } : undefined;
 };
 
+/** The step's field: of the relays its settings name, public ones only (#705), also headless */
+const publicField = (field: PostField): PostField =>
+  fieldWithRelays(field, (input) => inputWithRelays(input, publicRelayUrls));
+
 const contextOf = (
   s: PublishStep,
   manifest: NostrPostManifest,
@@ -169,7 +179,7 @@ const contextOf = (
   formData,
   pubkey: options.pubkey,
   input: s.input,
-  ...(s.field ? { field: s.field } : {}),
+  ...(s.field ? { field: publicField(s.field) } : {}),
   // Required, else the user's choice; undefined when nobody chose (the action's own default)
   enabled: s.required ? true : options.choices?.[s.id],
   publish: checkedPublish(s, options.publish),
@@ -236,7 +246,7 @@ export async function runAfterPublish(
         events: options.events,
       });
     } catch (error) {
-      errors.push(error instanceof Error ? error : new Error(String(error)));
+      errors.push(asError(error));
     }
   }
   return errors;

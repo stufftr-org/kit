@@ -1,7 +1,7 @@
 /**
  * @stufftr/cdn - base: the components and logic every page needs
  *
- * <str-post-composer>, <str-post-view>, <str-post-feed>, <str-post-sections>, the outbox
+ * `StrPost` (<str-post>), <str-post-feed>, <str-post-address>, the outbox
  * and the design system, for kind-1 notes and NIP-78 manifest posts. Field plugins load when a
  * manifest uses one (their own files in the split build). Re-exports core, signer, posts, web,
  * ui and outbox for programmatic use.
@@ -12,6 +12,8 @@ import '@stufftr/web';
 import '@stufftr/list/stub';
 import '@stufftr/plugin-date/stub';
 import '@stufftr/plugin-geo/stub';
+import '@stufftr/plugin-group/stub';
+import '@stufftr/plugin-spec/stub';
 import '@stufftr/plugin-hashtag/stub';
 import '@stufftr/plugin-identifier/stub';
 import '@stufftr/plugin-links/stub';
@@ -28,9 +30,32 @@ import '@stufftr/embed/web';
 import '@stufftr/local/web';
 import '@stufftr/local/web/relay-health';
 import '@stufftr/local/web/storage';
-// Shared components pages use directly: a button opening its content in a dialog, a ⋯ menu
+// Shared components pages use directly: a button opening its content in a dialog, a ⋯ menu,
+// a confirmation, a one-value dialog, a copy button, a row of options, a panel beside its
+// button, a search's results under a text field, a theme editor
+import '@stufftr/ui/web/confirm-dialog';
+import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/dialog-button';
 import '@stufftr/ui/web/menu-button';
+import '@stufftr/ui/web/reorder';
+import '@stufftr/ui/web/split-button';
+import '@stufftr/ui/web/popover-panel';
+import '@stufftr/ui/web/prompt-dialog';
+import '@stufftr/ui/web/search-list';
+import '@stufftr/ui/web/segmented';
+import '@stufftr/ui/web/theme-editor';
+import '@stufftr/ui/web/keep-prompt';
+import '@stufftr/ui/web/kept-data';
+// Keeping wired to the elements: the prompt, <str-kept-settings>, the theme editor's `keep`
+import '@stufftr/local/web/keep';
+// Layout and controls; the library behind them loads when one is on the page (#645)
+import '@stufftr/ui/web/combo';
+import '@stufftr/ui/web/date-picker';
+import '@stufftr/ui/web/drawer';
+import '@stufftr/ui/web/grid';
+import '@stufftr/ui/web/split';
+import '@stufftr/ui/web/tabs';
+import '@stufftr/ui/web/section-menu';
 
 // Where an event comes from (NIP-48 proxy tags): imported and bridged events
 export {
@@ -56,6 +81,7 @@ export {
 export { buildEmbed, buildPage, EMBED_COMPONENTS, embedForEvent } from '@stufftr/embed';
 export { loadEmbed } from '@stufftr/embed/web';
 // Event stores and posts published later: drafts, timed posts, upload later (@stufftr/local)
+// Keeping values where the app says, with the user's say (@stufftr/local, #713)
 export {
   applyBudget,
   budgetFromQuota,
@@ -63,6 +89,7 @@ export {
   cacheStore,
   captureEvents,
   combineStorage,
+  communityTarget,
   createOutbox,
   draftItem,
   type EventStore,
@@ -72,7 +99,18 @@ export {
   isInterrupted,
   isLate,
   itemActions,
+  type KeepChoice,
+  type Keeper,
   type KeepPlan,
+  type KeepQuestion,
+  type KeptPlace,
+  keepChoices,
+  keeperOf,
+  keepPlace,
+  keepPlaces,
+  keptFallback,
+  keptPlaces,
+  localStorageSettings,
   memoryStorage,
   memoryStore,
   nextStep,
@@ -92,25 +130,50 @@ export {
   precacheOwnEvents,
   publishTo,
   type RunConditions,
+  readKept,
+  readKeptTheme,
+  readKeptValue,
   readThrough,
+  registerKeeper,
+  registerSharedSetting,
+  registerThemeSettings,
   relayStore,
+  removeKept,
   reupload,
   runRelayHealth,
   type StorageBudget,
   type StoreCapabilities,
+  setKeepChoice,
+  setKeepPrompt,
+  sharedSettings,
+  shareKept,
+  shareKeptTheme,
   signedItem,
+  themeSettings,
   waitingFor,
   withState,
+  writeKept,
+  writeKeptAll,
+  writeKeptValue,
 } from '@stufftr/local';
 export {
   browserOutbox,
   connectionConditions,
+  ensureCommunityKeepers,
   ensureOutboxRunner,
   indexedDbStorage,
-  localStorageSettings,
+  manifestRelaysMode,
+  onManifestRelaysChange,
+  registerCommunityKeeper,
+  registerNostrKeeper,
   registerOutboxJobs,
+  registerSettingsKeeper,
+  relayAnswers,
   requestPersistentStorage,
   setBrowserOutboxItems,
+  setManifestRelaysMode,
+  setRelayAnswer,
+  setRelayAnswers,
   startOutboxRunner,
 } from '@stufftr/local/browser';
 // The offline cache in IndexedDB: every read goes through it once started
@@ -130,6 +193,7 @@ export {
   spaces,
 } from '@stufftr/local/private';
 export { DEFAULT_OUTBOX_MESSAGES, type OutboxMessages } from '@stufftr/local/web';
+export { ensureKeepPrompt } from '@stufftr/local/web/keep';
 export { aggregate } from '@stufftr/manifest/aggregate';
 export { coordinateEvents, validateFormData } from '@stufftr/manifest/coordinator';
 export {
@@ -137,12 +201,20 @@ export {
   groupFieldOptions,
   matchFieldOption,
 } from '@stufftr/manifest/enumOptions';
+// Manifests as envelopes (#691): loading, merging, publishing
+export {
+  builtInPost,
+  type LoadedEnvelope,
+  loadEnvelope,
+  loadEnvelopeJson,
+  resolveEnvelope,
+} from '@stufftr/manifest/envelopeLoader';
+export { envelopeToEvent, eventToEnvelope, isPostType } from '@stufftr/manifest/envelopeNostr';
 export { findJsonObject, PUBLISH_FORMAT_KEY } from '@stufftr/manifest/formJson';
 export {
   composable,
   type LoadedManifest,
   loadManifest,
-  loadManifestJson,
   type ManifestIssue,
   registerManifestPart,
 } from '@stufftr/manifest/loader';
@@ -165,13 +237,11 @@ export {
   getUsedKinds,
   validateManifest,
 } from '@stufftr/manifest/manifest';
-export { manifestContent } from '@stufftr/manifest/nip78';
 export { evaluateRule } from '@stufftr/manifest/rules';
 export {
-  MANIFEST_FORMAT,
-  type PostSection,
+  STANDARD_KIND1_POST_ENVELOPE,
   STANDARD_KIND1_POST_MANIFEST,
-} from '@stufftr/manifest/types';
+} from '@stufftr/manifest/standardPost';
 export { deploySite } from '@stufftr/nsite';
 // Plugins: fields, views, actions, components, registered by id (later wins), loaded on demand
 export {
@@ -209,21 +279,17 @@ export { formJsonSchema, parseFormJson } from '@stufftr/plugins/formJson';
 export { addSort, registerAll } from '@stufftr/plugins/registerAll';
 // Asking the app to sign the user in (uploads, publishing)
 export { onSignInNeeded, requestSignIn, type SignInReason } from '@stufftr/plugins/signIn';
-// How a page section shows (`view`): register your own element under a name
+// How events of a kind, and links, show: register your own element
 export {
   registerView,
   type View,
   viewForKind,
   viewForLink,
-  viewForSection,
 } from '@stufftr/plugins/views';
 // Publishing and reading posts without the components (@stufftr/posts)
 // Post presets (#427): a manifest, values and settings the user picks; kept as settings (on the
 // device, or synced with split/sync.js and presetSyncPart)
 export {
-  // "Add" linking the pages the page or event links (`add.also`)
-  alsoLinkOptions,
-  alsoLinkTags,
   appliedUpdates,
   buildFeedFilters,
   buildReactionEvent,
@@ -240,22 +306,24 @@ export {
   type FeedThread,
   fetchFeedEvents,
   fetchReferences,
-  // A page's sections (`sections` of a manifest): which posts, matched and counted
-  fetchSection,
   formatPrefillAsUpdateComment,
   getDefaultRelays,
   getUserRelays,
+  // An entity page's `/host/event`, and what posts linking it link (#698)
+  hostEventOf,
+  hostLinks,
   interactionFilters,
-  loadAlsoLinks,
-  matchesSection,
+  loadPageNames,
   type NostrPostSubmitDetail,
+  newestItems,
   newPreset,
   type PostPreset,
   type PresetStore,
   type PublishMessages,
-  postSnippet,
   presetFormData,
   presetFromForm,
+  // A preset that hides a required field without a value (Q22 on #698)
+  presetHiddenRequired,
   presetSyncPart,
   publishReaction,
   publishWithHooks,
@@ -264,12 +332,7 @@ export {
   type ReplyTarget,
   rawEventData,
   referenceFilters,
-  type SectionTarget,
   saveDraftItem,
-  sectionAggregates,
-  sectionFilters,
-  sectionRows,
-  sectionTarget,
   // The publish format chosen by the files picked (a format's `select`)
   selectedFormatFor,
   settingsPresetStore,
@@ -314,6 +377,7 @@ export {
   type NostrProfile,
   newerOnRelays,
   onKnownPublicKeyChange,
+  type PeopleSource,
   type ProfileOptions,
   PUBKEY_TIMEOUT_MS,
   publishDryRunEntries,
@@ -325,6 +389,7 @@ export {
   type RelaysPendingDetail,
   relaysSeenOn,
   removeDryRunEntries,
+  resolvePeople,
   SIGNING_EVENT,
   type SignedEntry,
   type SignedPublishResult,
@@ -335,23 +400,33 @@ export {
   signAndPublish,
   signEvent,
   sourcesFoundIn,
+  toPubkey,
 } from '@stufftr/signer';
-// Design system (@stufftr/ui): tokens, primitives and style overrides
+// Design system (@stufftr/ui): tokens, primitives, themes, the app's locale and style overrides
 export {
   clearStyles,
+  designSystems,
+  getLocale,
   iconSvg,
   NP_ICON_VIEW_BOX,
+  parseTheme,
+  parseThemeJson,
   primitivesCss,
   registerStyles,
   resolveTokens,
+  type StrTheme,
+  setLocale,
   strClass,
   strIcons,
   strPart,
+  themeCss,
+  themeJson,
   tokensCss,
   uiCss,
   unstyled,
 } from '@stufftr/ui';
 export { installTokens } from '@stufftr/ui/web';
+export { applyPageTheme, applyTheme } from '@stufftr/ui/web/theme';
 // Publishing a submitted post yourself (composer without auto-publish): plugin hooks
 // Composer text (submit button, steps, errors) for overriding via its `messages` property
 // Drafts and queued posts in the browser outbox (the composer's `drafts`, `schedule`,
@@ -362,15 +437,9 @@ export {
   type ActivityMessages,
   addFilesToComposer,
   applyPreset,
-  COMPOSER_OPTION_LABELS,
-  type ComposerMessages,
   type ComposerOutboxDefaults,
   composerDefaults,
-  composerOptionsFromForm,
-  composerOptionsManifest,
-  composerOptionsToForm,
   DEFAULT_ACTIVITY_MESSAGES,
-  DEFAULT_COMPOSER_MESSAGES,
   DEFAULT_DRY_RUN_PUBLISH_MESSAGES,
   DEFAULT_EDIT_MESSAGES,
   DEFAULT_FEED_MESSAGES,
@@ -378,7 +447,17 @@ export {
   type DryRunPublishMessages,
   type EditMessages,
   type FeedMessages,
+  NOT_PRESET_OPTIONS,
   openDraft,
+  POST_OPTION_LABELS,
+  PRESET_PARTS,
+  postOptionsForm,
+  postOptionsFromForm,
+  postOptionsManifest,
+  postOptionsSchema,
+  postOptionsToForm,
+  presetOptions,
+  presetPost,
   publishOrQueue,
   removeDraft,
   runAfterPublish,

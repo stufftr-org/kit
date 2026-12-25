@@ -1,21 +1,20 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { EXAMPLE_MANIFESTS } from './examples';
+import { EXAMPLES } from './examples';
 
 let examplesRegistered = false;
 
 /**
- * Register manifests so entity pickers can scope searches and open a composer
- * for "+ Create" by their `entityManifest` id, and so entity manifests can
- * `extends` another example by id (the beer entity extends the BJCP style
- * list). Examples are registered once; `current` (the manifest being edited,
- * if it's a wiki manifest) on every call, so edits stay in effect after
- * switching to another one.
+ * Register the examples so entity pickers can scope searches and open a composer for
+ * "+ Create" by their `entityManifest` id, and lists' "Add" (`composeLinked`) finds a post type
+ * by id. Examples are registered once; `current` (the post being edited, if it's a wiki page's)
+ * on every call, so edits stay in effect after switching to another one.
  */
 export async function registerEntityManifests(current?: NostrPostManifest): Promise<void> {
   const { registerManifest } = await import('@stufftr/manifest/registered');
   if (!examplesRegistered) {
     examplesRegistered = true;
-    for (const manifest of Object.values(EXAMPLE_MANIFESTS)) registerManifest(manifest);
+    // Envelopes: their parents are the other examples, by id
+    for (const example of Object.values(EXAMPLES)) registerManifest(example);
   }
   if (current && 'wikiConfig' in current) registerManifest(current);
 }

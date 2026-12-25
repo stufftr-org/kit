@@ -67,9 +67,11 @@ export class StrMarkdownView extends StrElement {
       font-size: 0.875em;
     }
 
+    /* As the str-code primitive: readable in both themes */
     .markdown-view pre {
-      background: var(--str-color-inverse-surface);
-      color: var(--str-color-on-surface-variant);
+      background: var(--str-color-surface-container);
+      color: var(--str-color-on-surface);
+      border: 1px solid var(--str-color-outline-variant);
       padding: 0.75rem 1rem;
       border-radius: var(--str-radius-sm);
       overflow-x: auto;

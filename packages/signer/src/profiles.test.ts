@@ -6,6 +6,7 @@ import {
   fetchProfiles,
   getCachedProfile,
   newestProfiles,
+  setRelayHintFilter,
 } from './profiles';
 
 vi.mock('./fetch', () => ({
@@ -69,6 +70,30 @@ describe('fetchProfiles', () => {
       'wss://purplepag.es',
       'wss://hint.example',
     ]);
+  });
+
+  it('leaves out local hints, and every hint while the device says so (#705 review)', async () => {
+    mockFetch.mockResolvedValue([]);
+    await fetchProfiles(['bob'], {
+      relays: ['wss://app.example'],
+      hints: ['wss://127.1', 'wss://relay.lan', 'wss://Hint.Example/'],
+    });
+    expect(mockFetch.mock.calls[0]?.[1]).toEqual([
+      'wss://app.example',
+      'wss://purplepag.es',
+      'wss://hint.example',
+    ]);
+    setRelayHintFilter((hints) => hints.filter((url) => url !== 'wss://hint.example'));
+    await fetchProfiles(['carol'], {
+      relays: ['wss://app.example'],
+      hints: ['wss://hint.example', 'wss://ok.example'],
+    });
+    expect(mockFetch.mock.calls[1]?.[1]).toEqual([
+      'wss://app.example',
+      'wss://purplepag.es',
+      'wss://ok.example',
+    ]);
+    setRelayHintFilter((hints) => hints);
   });
 
   it('serves found profiles from the cache and shares a lookup in flight', async () => {

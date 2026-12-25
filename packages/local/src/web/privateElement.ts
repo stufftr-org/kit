@@ -8,7 +8,7 @@ import { knownPublicKey, type SignedEvent } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import '@stufftr/ui/web/dialog';
+import '@stufftr/ui/web/confirm-dialog';
 import { isProtected } from '../private/protected';
 import { makePublic, spaceOf } from '../private/spaces';
 import { DEFAULT_SPACES_MESSAGES, type SpacesMessages } from './spacesMessages';
@@ -52,36 +52,27 @@ export class NostrPostPrivate extends StrElement {
   }
 
   _renderDialog(event: SignedEvent, m: SpacesMessages) {
-    return html`<str-dialog
-      exportparts="dialog, header"
-      heading=${m.makePublic}
+    return html`<str-confirm-dialog
+      exportparts="dialog, header, button, primary"
       open
-      @close=${() => (this._open = false)}
+      heading=${m.makePublic}
+      message=${this._done ? m.madePublic : m.confirm}
+      confirm-label=${m.makePublic}
+      cancel-label=${m.cancel}
+      busy-label=${m.publishing}
+      ?busy=${this._busy}
+      ?done=${this._done}
+      @str-confirm=${() => void this._makePublic(event)}
+      @str-cancel=${() => {
+        this._open = false;
+      }}
     >
-      <p class="str-message" role="status">${this._done ? m.madePublic : m.confirm}</p>
       ${
         this._error
           ? html`<p class="str-message str-error" part="error" role="alert">${this._error}</p>`
           : nothing
       }
-      ${
-        this._done
-          ? nothing
-          : html`<div class="str-dialog-actions">
-              <button class="str-button" part="button" @click=${() => (this._open = false)}>
-                ${m.cancel}
-              </button>
-              <button
-                class="str-button str-filled"
-                part="button primary"
-                ?disabled=${this._busy}
-                @click=${() => void this._makePublic(event)}
-              >
-                ${this._busy ? m.publishing : m.makePublic}
-              </button>
-            </div>`
-      }
-    </str-dialog>`;
+    </str-confirm-dialog>`;
   }
 
   override render() {

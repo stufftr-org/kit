@@ -9,6 +9,7 @@
  *     from the candidate pool (they explicitly yield to another version).
  *   - If all events defer, fall back to the full set (newest wins).
  */
+import { dTagOf } from '@stufftr/core/nostr/tags';
 
 export interface WikiEvent {
   id: string;
@@ -56,7 +57,7 @@ export const defaultResolver: WikiResolverFunction = (events: WikiEvent[]): Wiki
 export function collectEntityATags(events: WikiEvent[]): string[] {
   const seen = new Set<string>();
   for (const event of events) {
-    const dTag = event.tags.find((t) => t[0] === 'd')?.[1];
+    const dTag = dTagOf(event);
     if (dTag) {
       seen.add(`30818:${event.pubkey}:${dTag}`);
     }
@@ -73,7 +74,7 @@ export function collectEntityATags(events: WikiEvent[]): string[] {
 export function groupByDTag(events: WikiEvent[]): Map<string, WikiEvent[]> {
   const groups = new Map<string, WikiEvent[]>();
   for (const event of events) {
-    const dTag = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+    const dTag = dTagOf(event) ?? '';
     const group = groups.get(dTag);
     if (group) group.push(event);
     else groups.set(dTag, [event]);

@@ -1,7 +1,7 @@
 /**
  * @stufftr/manifest - NIP-78 Manifest Storage
  *
- * Utilities for storing and retrieving NostrPostManifest definitions
+ * Addresses, d-tags and labels of manifests stored
  * as NIP-78 (kind 30078) parameterized replaceable events on Nostr relays.
  *
  * NIP-78 uses kind 30078 which is a "parameterized replaceable event":
@@ -11,7 +11,7 @@
  *
  * Convention:
  * - d tag: `stufftr:<manifest-id>` (e.g., "stufftr:restaurant-review-v1")
- * - content: JSON-serialized NostrPostManifest
+ * - content: the manifest's JSON, an envelope (`envelopeToEvent`, `eventToEnvelope` of `envelopeNostr`)
  * - Additional tags: `t` tags for discoverability, `name` for display, and the type label
  *   `["L", "stufftr.type"], ["l", "manifest", "stufftr.type"]` (#653): relays list every stufftr
  *   manifest by it (`MANIFEST_TYPE_FILTER`). It isn't part of the manifest's JSON, and readers
@@ -21,10 +21,11 @@
  * tag, label namespace). New events get `stufftr`; reading accepts both (#648).
  */
 
-import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
-import { loadManifestJson, type ManifestIssue } from './loader';
+import { parseAddress } from '@stufftr/core/nostr/address';
+import type { Envelope } from './envelope';
+import type { ManifestIssue } from './loader';
 import { getFieldTargets, getManifestAvailableKinds } from './manifestMappings';
-import { MANIFEST_FORMAT, type NostrPostManifest } from './types';
+import type { NostrPostManifest } from './types';
 
 /** Kind number for NIP-78 application-specific data */
 export const NIP78_KIND = 30078;
@@ -32,7 +33,7 @@ export const NIP78_KIND = 30078;
 /** The namespace new manifests and labels are written with */
 export const NAMESPACE = 'stufftr';
 
-/** NIP-32 namespace of the label saying what a stufftr event is (`manifest`; later `dashboard`) */
+/** NIP-32 namespace of the label saying what a stufftr event is (`manifest`, or `dashboard` for a page of components: `envelopeToEvent`) */
 export const TYPE_LABEL_NAMESPACE = 'stufftr.type';
 
 /** The type label's tags, e.g. for `manifest` */
@@ -79,6 +80,8 @@ export interface StoredManifest {
   eventId?: string;
   /** What `loadManifest` found wrong in it (`composable` says whether a composer may use it) */
   issues?: readonly ManifestIssue[];
+  /** It as written (an envelope), when it was read from one */
+  envelope?: Envelope;
 }
 
 /**
@@ -128,130 +131,23 @@ export function buildManifestATag(pubkey: string, manifestId: string): string {
   return `${NIP78_KIND}:${pubkey}:${buildManifestDTag(manifestId)}`;
 }
 
+/** A manifest reference by id alone, any author's (`fetchManifestByATag`'s key for a bare id) */
+const ANY_AUTHOR = `${NIP78_KIND}::`;
+
 /**
- * Parse a manifest reference from an `a` tag value.
- * Returns undefined if the tag doesn't match our format.
+ * A manifest reference from an `a` tag value (`parseAddress`: strict), or `30078::<d-tag>`, a
+ * bare id's key (`pubkey` empty: any author's); undefined when it isn't a manifest's
  */
 export function parseManifestATag(aTagValue: string): ManifestRef | undefined {
-  const parts = aTagValue.split(':');
-  if (parts.length < 3) return undefined;
-
-  const kind = Number.parseInt(parts[0], 10);
-  if (kind !== NIP78_KIND) return undefined;
-
-  const pubkey = parts[1];
-  // Rejoin remaining parts since d-tag contains ':'
-  const dTag = parts.slice(2).join(':');
+  const parts = aTagValue.startsWith(ANY_AUTHOR)
+    ? { kind: NIP78_KIND, pubkey: '', d: aTagValue.slice(ANY_AUTHOR.length) }
+    : parseAddress(aTagValue);
+  if (parts?.kind !== NIP78_KIND) return undefined;
+  const { pubkey, d: dTag } = parts;
 
   if (!dTagPrefixOf(dTag)) return undefined;
 
   return { pubkey, dTag };
-}
-
-/** A manifest as it's published: with `format: 2`, without the rules the loader collected from fields */
-export function manifestContent(manifest: NostrPostManifest): NostrPostManifest {
-  const { format: _format, rules, ...rest } = manifest;
-  const own = rules?.filter((rule) => rule.field === undefined);
-  return {
-    format: MANIFEST_FORMAT,
-    ...rest,
-    ...(own?.length ? { rules: own } : {}),
-  };
-}
-
-/** The `alt` text (NIP-31) of a published manifest: its name and description */
-export const manifestAlt = (manifest: NostrPostManifest): string => {
-  const name = manifest.metadata?.name ?? manifest.id;
-  const about = manifest.metadata?.description;
-  const text = `Form for posts (stufftr manifest): ${name}${about ? `. ${about}` : ''}`;
-  return text.length > 280 ? `${text.slice(0, 279).trimEnd()}…` : text;
-};
-
-/**
- * Serialize a NostrPostManifest into an unsigned kind 30078 event.
- * The event can then be signed and published to relays.
- */
-export function manifestToEvent(manifest: NostrPostManifest, pubkey = ''): UnsignedNostrEvent {
-  const dTag = buildManifestDTag(manifest.id);
-  const aTag = buildManifestATag(pubkey, manifest.id);
-
-  const tags: [string, ...string[]][] = [
-    ['d', dTag],
-    ['a', aTag],
-  ];
-
-  // Add name tag for discoverability
-  if (manifest.metadata?.name) {
-    tags.push(['name', manifest.metadata.name]);
-  }
-
-  // Add topic tags for search/filtering
-  if (manifest.metadata?.tags) {
-    for (const t of manifest.metadata.tags) {
-      tags.push(['t', t]);
-    }
-  }
-
-  // Always add the namespace's topic tag and the type label
-  tags.push(['t', NAMESPACE], ...typeLabelTags('manifest'));
-  // NIP-31: what other clients show instead of the JSON (#476)
-  tags.push(['alt', manifestAlt(manifest)]);
-
-  return {
-    kind: NIP78_KIND,
-    created_at: Math.floor(Date.now() / 1000),
-    tags,
-    content: JSON.stringify(manifestContent(manifest)),
-    pubkey,
-  };
-}
-
-/**
- * Deserialize a kind 30078 event back into a StoredManifest.
- * Returns undefined if the event is not a valid manifest (current or legacy `d` tag).
- */
-export function eventToManifest(event: {
-  kind: number;
-  content: string;
-  tags: string[][];
-  pubkey: string;
-  created_at: number;
-  id?: string;
-}): StoredManifest | undefined {
-  if (event.kind !== NIP78_KIND) return undefined;
-
-  // Find the d tag
-  const dTagEntry = event.tags.find((t) => t[0] === 'd');
-  if (!dTagEntry?.[1]) return undefined;
-
-  const dTag = dTagEntry[1];
-  if (!dTagPrefixOf(dTag)) return undefined;
-
-  // Format 2 only: an older or broken manifest isn't read (#651)
-  const { manifest, issues } = loadManifestJson(event.content);
-  if (!manifest) return undefined;
-  return {
-    manifest,
-    pubkey: event.pubkey,
-    createdAt: event.created_at,
-    dTag,
-    eventId: event.id,
-    issues,
-  };
-}
-
-/**
- * Create a deletion event for a manifest (publish empty content with same d-tag).
- * Per NIP-78, a replaceable event can be "deleted" by publishing with empty content.
- */
-export function manifestDeleteEvent(manifestId: string, pubkey = ''): UnsignedNostrEvent {
-  return {
-    kind: NIP78_KIND,
-    created_at: Math.floor(Date.now() / 1000),
-    tags: [['d', buildManifestDTag(manifestId)]],
-    content: '',
-    pubkey,
-  };
 }
 
 // ── Manifest label (NIP-32) ──────────────────────────────────────────

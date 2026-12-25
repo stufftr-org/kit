@@ -1,28 +1,23 @@
 /**
  * <str-copy>: a button that copies `text` to the clipboard and says so ("Copied", or "Couldn't
- * copy" when the browser refuses) for a moment. `label` replaces its text (default "Copy").
- * Fires `str-copied` with `{ ok }`. Part: `button`.
+ * copy" when the browser refuses) for a moment. `label` replaces its text (default "Copy"),
+ * `variant` its look (`outlined` default, `filled`, `tonal`, `text`), `size` its size (`small`
+ * default; `medium` beside normal buttons). Fires `str-copied` with
+ * `{ ok }`. Part: `button`.
  */
 
 import { html } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { copyText } from '../clipboard';
 import { type CopyMessages, DEFAULT_COPY_MESSAGES } from './copyMessages';
 import { StrElement } from './strElement';
 import { strStyles } from './styles';
 
+export { copyText } from '../clipboard';
 export { type CopyMessages, DEFAULT_COPY_MESSAGES } from './copyMessages';
 
 /** How long "Copied" shows, in ms */
 const SHOWN_MS = 1500;
-
-/** Copies text to the clipboard; false when the browser refuses or has no clipboard */
-export const copyText = async (text: string): Promise<boolean> => {
-  if (typeof navigator === 'undefined' || !navigator.clipboard) return false;
-  return navigator.clipboard
-    .writeText(text)
-    .then(() => true)
-    .catch(() => false);
-};
 
 @customElement('str-copy')
 export class StrCopy extends StrElement {
@@ -31,6 +26,10 @@ export class StrCopy extends StrElement {
   @property() text = '';
   /** The button's text instead of "Copy" */
   @property() label?: string;
+  /** The button's look */
+  @property() variant: 'outlined' | 'filled' | 'tonal' | 'text' = 'outlined';
+  /** `medium` beside buttons of the normal size */
+  @property() size: 'small' | 'medium' = 'small';
   @property({ attribute: false }) messages?: Partial<CopyMessages>;
 
   @state() _result?: boolean;
@@ -63,7 +62,7 @@ export class StrCopy extends StrElement {
       this._result === undefined ? (this.label ?? m.copy) : this._result ? m.copied : m.failed;
     return html`<button
       type="button"
-      class="str-button str-small"
+      class="str-button ${this.size === 'small' ? 'str-small ' : ''}str-${this.variant}"
       part="button"
       aria-live="polite"
       ?disabled=${!this.text}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { eventAlt } from './alt';
-import { ALT_MAX, altValue, generatedAlt } from './altDefault';
+import { ALT_MAX, generatedAlt } from './altDefault';
+import { altValue } from './altValue';
 import type { NostrPostManifest, PostField } from './types';
 
 const field = (f: Partial<PostField> & Pick<PostField, 'id'>): PostField => ({
@@ -14,17 +15,8 @@ const manifest: NostrPostManifest = {
   id: 'venue-review',
   version: '1',
   metadata: { name: 'Venue review' },
-  view: { order: ['rating'] },
   fields: [
-    field({
-      id: 'place',
-      type: 'geo[]',
-      input: { value: { schema: { maxItems: 1 } } },
-      uiPlugin: 'venue',
-      metadata: { label: 'Place' },
-    }),
     field({ id: 'title', metadata: { label: 'Title' } }),
-    field({ id: 'text', uiPlugin: 'markdown', metadata: { label: 'Text' } }),
     field({
       id: 'rating',
       type: 'number',
@@ -32,6 +24,14 @@ const manifest: NostrPostManifest = {
       input: { value: { schema: { type: 'number', maximum: 5 } } },
       metadata: { label: 'Rating' },
     }),
+    field({
+      id: 'place',
+      type: 'geo[]',
+      input: { value: { schema: { maxItems: 1 } } },
+      uiPlugin: 'venue',
+      metadata: { label: 'Place' },
+    }),
+    field({ id: 'text', uiPlugin: 'markdown', metadata: { label: 'Text' } }),
     field({
       id: 'style',
       type: 'enum',
@@ -41,12 +41,11 @@ const manifest: NostrPostManifest = {
     }),
     field({ id: 'when', type: 'date', uiPlugin: 'date', metadata: { label: 'Date' } }),
     field({ id: 'photos', uiPlugin: 'media', input: { multiple: true } }),
-    field({ id: 'secret', visibility: { view: 'hidden' } }),
   ],
 };
 
 describe('generated alt (#476)', () => {
-  it('writes the name, the title, then the shown fields in view order', () => {
+  it('writes the name, the title, then the fields in the post’s order', () => {
     const alt = generatedAlt(manifest, {
       title: 'Great pub',
       place: { geohash: 'u2fkb', lat: 50, lon: 14, name: 'U Fleků' },
@@ -54,15 +53,17 @@ describe('generated alt (#476)', () => {
       style: 'ipa',
       when: { start: '2026-12-13T19:00', tzid: 'Europe/Prague' },
       photos: ['https://example.com/a.jpg'],
-      secret: 'x',
     });
     expect(alt).toBe(
       'Venue review: Great pub; Rating: 4/5; Place: U Fleků; Style: IPA; Date: 2026-12-13'
     );
   });
 
-  it('takes the title from wikiConfig.titleTemplate', () => {
-    const entity = { ...manifest, wikiConfig: { titleTemplate: '{title} ({style})' } };
+  it('takes the title from its titleTemplate', () => {
+    const entity = {
+      ...manifest,
+      titleTemplate: { pattern: '{title} ({style})', mode: 'raw' as const },
+    };
     expect(generatedAlt(entity, { title: 'Bitcoin', style: 'lager', rating: 3 })).toBe(
       'Venue review: Bitcoin (lager); Rating: 3/5'
     );
@@ -77,7 +78,7 @@ describe('generated alt (#476)', () => {
 
   it('cuts values at 140 characters and the line at a whole field before 280', () => {
     const long = 'word '.repeat(60);
-    expect(altValue(manifest.fields[2] as PostField, long)).toHaveLength(140);
+    expect(altValue(manifest.fields[3] as PostField, long)).toHaveLength(140);
     const alt = generatedAlt(manifest, {
       title: long,
       text: long,

@@ -5,6 +5,7 @@
  * and the style overrides registry. No Lit, React or DOM: `/web` builds the Lit side on it.
  */
 
+export { copyText } from './clipboard';
 export {
   type ColorScheme,
   colorSchemes,
@@ -13,10 +14,20 @@ export {
 } from './colorScheme';
 export { iconSvg, NP_ICON_VIEW_BOX, type StrIconName, strIcons } from './icons';
 export { strClass, strExportParts, strModifier, type StrPart, strPart } from './names';
+export { getLocale, onLocaleChange, setLocale } from './locale';
 export { overrideDeclarations, overridesCss } from './overridesCss';
-export { primitiveRules, primitivesCss, primitivesLayer } from './primitivesCss';
 export {
-  mixColors,
+  type PanelAlign,
+  type PanelPlace,
+  panelPlaceCss,
+  type PlaceRect,
+  type PlaceSize,
+  placePanel,
+} from './panelPlace';
+export { primitiveRules, primitivesCss, primitivesLayer } from './primitivesCss';
+export { type SeedName, seedNames } from './palette';
+export { colorTokens, mixColors, roleColors } from './roleColors';
+export {
   type ResolvedTokens,
   resolveTokens,
   type TokenOverrides,
@@ -34,6 +45,31 @@ export {
   unstyled,
 } from './styleOverrides';
 export {
+  type DesignSystem,
+  defaultSeeds,
+  designSystems,
+  parseTheme,
+  type StrTheme,
+  type ThemeParts,
+  type ThemeSize,
+  themeCss,
+  themeSeeds,
+  themeSizes,
+} from './theme';
+export {
+  parseThemeJson,
+  setThemeSeed,
+  setThemeValue,
+  type ThemeControls,
+  type ThemeJsonResult,
+  type ThemeValueKey,
+  themeControls,
+  themeDefaults,
+  themeFonts,
+  themeIndex,
+  themeJson,
+} from './themeEdit';
+export {
   type AccentRole,
   accentRoles,
   type BaseColorRole,
@@ -41,7 +77,6 @@ export {
   type ColorMode,
   type ColorRole,
   type ContainerRole,
-  colorTokens,
   containerMix,
   elevationTokens,
   motionTokens,

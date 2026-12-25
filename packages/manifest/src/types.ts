@@ -9,6 +9,7 @@ import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { ManifestAction } from './actionTypes';
 import type { Rule } from './rules';
+import type { Template } from './template';
 import type { ManifestView } from './viewTypes';
 
 export type {
@@ -20,7 +21,7 @@ export type {
   KnownPlace,
   ManifestAction,
 } from './actionTypes';
-export type { AggregateOp, Aggregation, ManifestView, PostSection } from './viewTypes';
+export type { AggregateOp, Aggregation, ManifestView } from './viewTypes';
 
 /**
  * Defines where and how a field's data is stored in the Nostr event ecosystem.
@@ -29,9 +30,10 @@ export type { AggregateOp, Aggregation, ManifestView, PostSection } from './view
  * @property target - Where the data lives:
  *   - 'tag'     → Nostr event tags array (relay-filterable, e.g. 't', 'a', 'i', 'title')
  *   - 'content' → plain prose in the event content string
- *   - 'table'   → a row in a structured Djot table inside content (wiki kind:30818 only;
- *                 **not handled by the core coordinator** — use `@stufftr/wiki`'s
- *                 `manifestToWikiEvent` for this target)
+ *   - 'table'   → in the content, as a table: a group (`uiPlugin: "group"`) as a table of its own,
+ *                 a row per item (`groupTable`), in any kind with plain text; any other field as a
+ *                 row of a wiki page's infobox (kind 30818 only, written by `@stufftr/wiki`'s
+ *                 `manifestToWikiEvent`, not by the coordinator)
  * @property tagName - Required when target is 'tag' (e.g., "t" for topic, "a" for reference)
  * @property path - JSON path for structured data in NIP-78 events (e.g., "venue.address.city")
  */
@@ -58,10 +60,10 @@ export interface PublishFormat {
   default?: boolean;
   userSelectable?: boolean;
   /**
-   * The `alt` text (NIP-31) of its events, a template like `titleTemplate` (`{fieldId}`); without
-   * it the manifest's `alt`, else generated
+   * The `alt` text (NIP-31) of its events, a template (`@stufftr/manifest/template`); without it
+   * the post's `alt`, else generated
    */
-  alt?: string;
+  alt?: Template;
   /**
    * Chosen by itself when all files of `field` are photos or videos (`media`), for `portrait`
    * only portrait ones (taller than wide), e.g. a short video. The composer picks the format
@@ -73,7 +75,7 @@ export interface PublishFormat {
 
 /**
  * The type of one value. `object` is a plugin's structured value, checked by the plugin's
- * `validate`.
+ * `check`.
  */
 export type BaseFieldType =
   | 'string'
@@ -106,15 +108,22 @@ export const BASE_FIELD_TYPES: readonly BaseFieldType[] = [
   'object',
 ];
 
+/** A JSON Logic rule as a visibility: shown while it's true (`{ "==": [{ "var": "type" }, "gig"] }`) */
+export type VisibilityRule = Readonly<Record<string, unknown>>;
+
 /**
  * Controls whether a field is shown in the composer (edit) and/or the viewer.
- * Defaults to visible everywhere when omitted.
+ * Defaults to visible everywhere when omitted. A rule (#558) reads the values by field id and
+ * `constants`; in a group's field its row's values first (`@stufftr/manifest/visibility`).
  */
 export interface FieldVisibility {
-  /** Show in composer? 'visible' (default), 'hidden', or 'readonly' (shown but not editable). */
-  edit?: 'visible' | 'hidden' | 'readonly';
+  /**
+   * Show in composer? 'visible' (default), 'hidden', 'readonly' (shown but not editable), or a
+   * rule: while it's false the field is hidden and has no value (not published, not required)
+   */
+  edit?: 'visible' | 'hidden' | 'readonly' | VisibilityRule;
   /** Show in viewer? Defaults to 'visible'. */
-  view?: 'visible' | 'hidden';
+  view?: 'visible' | 'hidden' | VisibilityRule;
 }
 
 /**
@@ -130,11 +139,8 @@ export interface FieldMetadata {
    * or reading it: help text in composers, a tooltip on labels in views
    */
   description?: string;
-  /**
-   * What shared into the app goes in this field (a share from another app, a post preset):
-   * `text` (the shared text) or `url` (the shared link). Without it, text goes to `content`
-   */
-  share?: 'text' | 'url';
+  /** Short code text shown after the label in composers, not in views (Q39 on #691) */
+  hint?: string;
 }
 
 /**
@@ -148,8 +154,16 @@ export interface FieldInput {
   value?: { schema?: JsonSchema };
   /** Allowed values of an `enum` field (the select's options); the schema's `enum` comes from them */
   options?: FieldOption[];
+  /**
+   * The fields of a group (`uiPlugin: "group"`, #558), each like a manifest's field. Their `mapTo`
+   * may be left out: the group's says where the values are; a tag target there adds a tag per row
+   */
+  fields?: GroupedField[];
   [key: string]: unknown;
 }
+
+/** A field in a group (`FieldInput.fields`) */
+export type GroupedField = Omit<PostField, 'mapTo' | 'attachTo'> & { mapTo?: NostrTarget[] };
 
 /** A rule (#557 item 16): a JSON Logic check over the values by field id and `constants` */
 export interface ManifestRule {
@@ -230,27 +244,11 @@ export interface PostField {
  * @property fields - The field definitions that make up the post structure
  * @property metadata - Optional manifest-level metadata (author, description, etc.)
  */
-/** The manifest format's version this code reads (#651) */
-export const MANIFEST_FORMAT = 2;
-
 export interface NostrPostManifest {
-  /** The manifest format's version: `2` (a published manifest without it isn't read) */
-  format?: typeof MANIFEST_FORMAT;
   id: string;
   version: string;
   publishFormats?: PublishFormat[];
   fields: PostField[];
-  /**
-   * Parent manifest(s) to inherit from.
-   *
-   * A single string inherits from one parent. An array inherits from multiple
-   * parents — they are merged left-to-right (rightmost wins on conflict), then
-   * the child is applied on top.
-   *
-   * Each entry is either a full NIP-78 a-tag (`"30078:<pubkey>:stufftr:<id>"`)
-   * or a bare manifest ID (author-agnostic d-tag lookup).
-   */
-  extends?: string | string[];
   /**
    * Whether to embed an `a` tag referencing this manifest in published events.
    * When true (default), viewers can auto-fetch the manifest to render posts correctly.
@@ -276,7 +274,17 @@ export interface NostrPostManifest {
   /** Named values rules and formulas read (`{ "var": "constants.maxScore" }`) */
   constants?: Record<string, unknown>;
   /** The default `alt` template (NIP-31) of every kind it publishes; see `PublishFormat.alt` */
-  alt?: string;
+  alt?: Template;
+  /**
+   * The `title` tag of its events, filled with the post's values (Q20 on #698), e.g.
+   * `{ "pattern": "{name} (Beer)", "mode": "raw" }`; then no field maps to the `title` tag
+   */
+  titleTemplate?: Template;
+  /**
+   * The `d` tag of its addressable events, filled with the post's values and made a NIP-54 d-tag
+   * (`bitcoin-beer`); without it, the title's (when `titleTemplate` is set)
+   */
+  dTagTemplate?: Template;
   /**
    * Behaviour next to the data (#598): registered actions it runs or offers, e.g. creating the
    * venue's page after publishing. Fields' `attachTo` are added here when it loads
@@ -332,118 +340,3 @@ export interface ValidationError {
   message: string;
   code: string;
 }
-
-/**
- * Default Kind 1 (note) manifest for simple text posts.
- * Use this when you just need a basic text composer without custom fields.
- */
-export const DEFAULT_KIND1_MANIFEST: NostrPostManifest = {
-  id: 'kind1-note',
-  version: '1.0.0',
-  publishFormats: [
-    {
-      id: 'kind1',
-      label: 'Kind 1',
-      kinds: [1],
-      default: true,
-      userSelectable: true,
-    },
-  ],
-  fields: [
-    {
-      id: 'content',
-      type: 'string',
-      uiPlugin: 'textarea',
-      mapTo: [{ kind: 1, target: 'content' }],
-      required: true,
-    },
-  ],
-};
-
-/**
- * Standard kind 1 post manifest with the common out-of-box field set.
- * This is suitable for regular notes and comments when you want text,
- * media attachments, and hashtags backed by the composer system.
- */
-export const STANDARD_KIND1_POST_MANIFEST: NostrPostManifest = {
-  id: 'kind1-standard-post',
-  version: '1.0.0',
-  publishFormats: [
-    {
-      id: 'kind1',
-      label: 'Kind 1',
-      kinds: [1],
-      default: true,
-      userSelectable: true,
-    },
-  ],
-  // Only presets the editor for plain notes: no manifest tags on them
-  linkManifest: false,
-  fields: [
-    {
-      id: 'content',
-      type: 'string',
-      uiPlugin: 'textarea',
-      mapTo: [{ kind: 1, target: 'content' }],
-      required: true,
-      metadata: {
-        label: 'Post',
-        placeholder: 'Write something...',
-      },
-    },
-    {
-      id: 'media',
-      type: 'string[]',
-      uiPlugin: 'media',
-      input: {
-        value: { schema: { maxItems: 4 } },
-        accept: ['image/*', 'video/*'],
-        expandable: true,
-      },
-      // Attaches to the content field: adds a media toolbar icon + handles paste/drop there.
-      // Still maps uploaded image/video URLs to r tags on the event.
-      attachTo: 'content',
-      mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
-      metadata: { label: 'Media' },
-    },
-    {
-      id: 'refs',
-      type: 'string[]',
-      uiPlugin: 'reference',
-      input: { expandable: true },
-      // Attaches to content field for enrichment and optional manual URL entry.
-      // Extracts all http(s) URLs + nostr identifiers and emits r/p/q/a tags.
-      attachTo: 'content',
-      mapTo: [{ kind: 1, target: 'tag', tagName: 'r' }],
-      visibility: { view: 'hidden' },
-      metadata: { label: 'Links' },
-    },
-    {
-      id: 'mentions',
-      type: 'profile[]',
-      uiPlugin: 'profile',
-      // Attaches to content field: typing @name suggests profiles and inserts nostr:npub…
-      // (NIP-27); the people mentioned get p tags. The text shows them, so the view doesn't.
-      attachTo: 'content',
-      mapTo: [{ kind: 1, target: 'tag', tagName: 'p' }],
-      visibility: { view: 'hidden' },
-      metadata: { label: 'Mentions' },
-    },
-    {
-      id: 'tags',
-      type: 'string[]',
-      uiPlugin: 'hashtag',
-      input: { expandable: true },
-      // Attaches to content field: toolbar shows # icon, extracts #hashtags on submit.
-      attachTo: 'content',
-      mapTo: [{ kind: 1, target: 'tag', tagName: 't' }],
-      metadata: { label: 'Tags' },
-    },
-  ],
-  metadata: {
-    name: 'Standard Kind 1 Post',
-    description:
-      'Standard kind 1 post/comment with text, media attachments, @mentions and hashtags.',
-    tags: ['kind1', 'standard', 'comment', 'reply'],
-  },
-};

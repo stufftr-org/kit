@@ -1,0 +1,254 @@
+/**
+ * <str-dashboard>: a page of components (#696): a manifest whose body is a json-render spec, given
+ * inline (`.manifest`, or JSON in the `manifest` attribute) or published (`src`: `30078:…` or
+ * `naddr1…`). Drawn by `<str-render>` with its own state, and the host's context kept current
+ * (`/host/user`, `/host/signedIn`, `/host/screen`; `host` adds to it). `StrDashboard` in a spec
+ * places one. `str-state-change` comes from it when the page's state changed. The state at the
+ * manifest's `persist` pointers is kept between visits (#713), the app's `persist` over it, under
+ * the page's address (`src`) or the manifest's id; the user is asked before anything leaves the
+ * device. Sections (#696, Q35): `section` shows only those (one id or a list; empty: all),
+ * `str-sections` (`{ sections, inView }`) tells which there are and which is in view (for an app's
+ * own navigation, #718), and anchors open `#<id>` and keep the URL on the section in view (#654)
+ * unless `anchors="false"`. `.messages` (`DashboardMessages`) overrides its text. Parts:
+ * `container`, `message`, `error`.
+ */
+
+import { fetchManifestAt } from '@stufftr/manifest/lookup';
+import { loadManifestAt } from '@stufftr/render/byAddress';
+import { type LoadedRender, loadForRender } from '@stufftr/render/load';
+import { COMMUNITY_PERSIST_TARGET, keptPageKey, mergePersist } from '@stufftr/render/persist';
+import '@stufftr/local/web/kept-place';
+import type { KeptPlaceChange } from '@stufftr/local/web/kept-place';
+import type { HostState } from '@stufftr/render/runtime';
+import type { Spec } from '@stufftr/render/specTypes';
+import { StrElement, strStyles } from '@stufftr/ui/web';
+import { css, html, nothing, type PropertyValues } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { pageHost, watchPageHost } from './dashboardHost';
+import { type DashboardMessages, DEFAULT_DASHBOARD_MESSAGES } from './dashboardMessages';
+import { type PageSection, sectionList, watchSections } from './dashboardSections';
+import './renderElement';
+import type { StrRender } from './renderElement';
+import { linkRelaysPart } from './renderRelays';
+
+/** `detail` of `str-sections`: the page's sections and the one in view */
+export interface SectionsDetail {
+  sections: PageSection[];
+  inView?: string;
+}
+
+/** How many of a page's problems it names when it can't be drawn */
+const SHOWN_ISSUES = 3;
+
+const parsed = (value: string | null): unknown => {
+  if (!value) return undefined;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return undefined;
+  }
+};
+
+@customElement('str-dashboard')
+export class StrDashboard extends StrElement {
+  static override styles = [
+    ...strStyles,
+    css`
+      :host {
+        display: block;
+        min-width: 0;
+      }
+    `,
+  ];
+
+  /** A published page's address */
+  @property() src = '';
+  /** The page itself, as JSON (checked and loaded: `loadForRender`) */
+  @property({ converter: parsed }) manifest?: unknown;
+  @property({ type: Array }) relays?: string[];
+  /** `false`: relays the page names aren't used (#705; `<str-render>`'s `manifestRelays`) */
+  @property({ attribute: false }) manifestRelays?: boolean;
+  /**
+   * Where the page's state is kept, over the manifest's `persist`: a target by JSON Pointer
+   * (any registered target), `null` keeps a pointer in the page only
+   */
+  @property({ attribute: false }) persist?: Readonly<Record<string, string | null>>;
+  /** Adds to or replaces the host's context the page gets */
+  @property({ attribute: false }) host?: HostState;
+  @property({ attribute: false }) messages?: Partial<DashboardMessages>;
+  /** Only these sections are shown (ids: a list, or one or more in the attribute); none: all */
+  @property({ converter: (value: string | null) => sectionList(value) }) section:
+    | string
+    | readonly string[] = [];
+  /** Anchors: `#<id>` opens a section and the URL follows the one in view; `false` turns them off */
+  @property({ converter: (value: string | null) => value !== 'false' }) anchors = true;
+
+  @state() _loaded?: LoadedRender;
+  @state() _status: 'loading' | 'ready' | 'missing' = 'loading';
+  @state() _host: HostState = pageHost();
+  /** The group space the reader chose for the page's community values (`<str-kept-place>`) */
+  @state() _keptPlace?: KeptPlaceChange;
+  _keepPage?: { key: string; name?: string };
+  _persist: Readonly<Record<string, string>> = {};
+  _loads = 0;
+  _stop?: () => void;
+  _sections?: { stop: () => void; refresh: () => void };
+  /** The `<str-render>` whose sections are followed */
+  _sectionsOf?: Element;
+
+  get _m(): DashboardMessages {
+    return { ...DEFAULT_DASHBOARD_MESSAGES, ...this.messages };
+  }
+
+  /** The page's state now (its root scope's) */
+  get state(): Record<string, unknown> {
+    return this.shadowRoot?.querySelector<StrRender>('str-render')?.runtime?.state() ?? {};
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this._stop = watchPageHost(() => {
+      this._host = pageHost(this.host);
+    });
+    // Back on the page: follow its sections again
+    if (this.hasUpdated) this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    this._stop?.();
+    this._sections?.stop();
+    this._sections = undefined;
+    this._sectionsOf = undefined;
+    super.disconnectedCallback();
+  }
+
+  override willUpdate(changed: PropertyValues): void {
+    if (changed.has('host')) this._host = pageHost(this.host);
+    // Relays given after `src`, or others: loaded again from them (review 6471440531); the
+    // same relays in a new list load nothing
+    const relaysChanged =
+      changed.has('relays') &&
+      JSON.stringify(this.relays) !== JSON.stringify(changed.get('relays'));
+    if (changed.has('manifest') || changed.has('src') || relaysChanged) void this._load();
+    if (changed.has('_loaded') || changed.has('persist')) this._keeping();
+  }
+
+  override updated(changed: PropertyValues): void {
+    const drawn = this.shadowRoot?.querySelector<StrRender>('str-render');
+    if (drawn === this._sectionsOf) {
+      if (changed.has('section')) this._sections?.refresh();
+      return;
+    }
+    this._sections?.stop();
+    this._sections = undefined;
+    this._sectionsOf = drawn ?? undefined;
+    if (drawn) void drawn.updateComplete.then(() => this._watchSections(drawn));
+  }
+
+  _watchSections(drawn: StrRender): void {
+    const root = drawn.shadowRoot;
+    if (!root || drawn !== this._sectionsOf) return;
+    this._sections = watchSections(root, {
+      sections: () => sectionList(this.section),
+      anchors: () => this.anchors,
+      changed: (sections, inView) =>
+        this.dispatchEvent(
+          new CustomEvent<SectionsDetail>('str-sections', { detail: { sections, inView } })
+        ),
+    });
+  }
+
+  async _load(): Promise<void> {
+    const load = ++this._loads;
+    const { manifest, src, relays } = this;
+    if (manifest === undefined && !src) {
+      this._show(undefined);
+      return;
+    }
+    this._status = 'loading';
+    const found = await (manifest !== undefined
+      ? loadForRender(manifest, { resolve: (ref) => fetchManifestAt(ref, relays) })
+      : loadManifestAt(src, relays)
+    ).catch(() => undefined);
+    if (load === this._loads) this._show(found);
+  }
+
+  _show(loaded: LoadedRender | undefined): void {
+    this._loaded = loaded;
+    this._status = loaded?.spec ? 'ready' : 'missing';
+  }
+
+  /** What is kept, and for which page (`keptPageKey`) */
+  _keeping(): void {
+    const loaded = this._loaded;
+    const key = keptPageKey(this.src, loaded?.merged?.id);
+    const name = loaded?.merged?.metadata?.name;
+    this._keepPage = key ? { key, ...(name ? { name } : {}) } : undefined;
+    this._persist = mergePersist(loaded?.persist, this.persist);
+  }
+
+  /** The host's context, with the group space the reader chose (Q37 on #713) */
+  _pageHost(): HostState {
+    const chosen = this._keptPlace;
+    if (!chosen) return this._host;
+    const { space: _given, ...rest } = this._host;
+    return chosen.space ? { ...rest, space: chosen.space } : rest;
+  }
+
+  /**
+   * Where the page's community values go, when it keeps any (`community`): "Shared with:
+   * <group> ▾", the host's space preselected; the choice is the page's `/host/space`, so posts on
+   * it default to the same group (Q37 on #713)
+   */
+  _keptPlaceTemplate() {
+    if (!Object.values(this._persist).includes(COMMUNITY_PERSIST_TARGET)) return nothing;
+    return html`<str-kept-place
+      part="kept-place"
+      .value=${this._pageHost().space?.id ?? ''}
+      @str-kept-place-change=${(e: CustomEvent<KeptPlaceChange>) => {
+        this._keptPlace = e.detail;
+      }}
+    ></str-kept-place>`;
+  }
+
+  _problems() {
+    const issues = (this._loaded?.issues ?? []).filter((issue) => issue.severity === 'fatal');
+    if (issues.length === 0 || this._loaded?.issues.some((i) => i.code === 'not-found')) {
+      return html`<p class="str-message" part="message">${this._m.notFound}</p>
+        ${linkRelaysPart(this, [this.src], () => void this._load())}`;
+    }
+    return html`<div class="str-message str-error" part="error">
+      ${this._m.cantShow}
+      <ul>
+        ${issues.slice(0, SHOWN_ISSUES).map((i) => html`<li>${i.path || '/'}: ${i.detail ?? i.code}</li>`)}
+      </ul>
+    </div>`;
+  }
+
+  override render() {
+    if (this._status === 'loading') {
+      return html`<div class="str-loading" role="status">${this._m.loading}</div>`;
+    }
+    const loaded = this._loaded;
+    if (!loaded?.spec) return this._problems();
+    return html`${this._keptPlaceTemplate()}<str-render
+      part="container"
+      .spec=${loaded.spec as Spec}
+      .post=${loaded.post}
+      .output=${loaded.output}
+      .host=${this._pageHost()}
+      .manifestRelays=${this.manifestRelays}
+      .persist=${this._persist}
+      .keepPage=${this._keepPage}
+    ></str-render>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'str-dashboard': StrDashboard;
+  }
+  interface HTMLElementEventMap {
+    'str-sections': CustomEvent<SectionsDetail>;
+  }
+}

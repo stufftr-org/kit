@@ -1,5 +1,5 @@
 /**
- * Note text for <str-post-view>: links, images, videos, #hashtags and `nostr:`
+ * Note text in `StrPost`'s card: links, images, videos, #hashtags and `nostr:`
  * references in place, the way other Nostr clients show a kind 1 note.
  */
 
@@ -86,6 +86,7 @@ const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateRes
       if (token.media === 'image') {
         return html`<a class="note-media" href=${token.url} target="_blank" rel="noopener noreferrer"
           ><img
+            part="media"
             src=${token.url}
             alt=""
             loading="lazy"
@@ -94,7 +95,7 @@ const renderToken = (token: NoteToken, options: NoteContentOptions): TemplateRes
         /></a>`;
       }
       if (token.media === 'video') {
-        return html`<video class="note-media" src=${token.url} controls preload="metadata"></video>`;
+        return html`<video class="note-media" part="media" src=${token.url} controls preload="metadata"></video>`;
       }
       return renderLink(token.url);
     case 'hashtag':

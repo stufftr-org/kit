@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import { qrPlugin, qrTexts } from './core';
@@ -61,13 +62,12 @@ describe('qrSvg', () => {
 
 describe('qrPlugin', () => {
   it('validates one text or a list that fits', () => {
-    expect(qrPlugin.validate?.('bitcoin:bc1q', field).success).toBe(true);
-    expect(qrPlugin.validate?.(['bitcoin:bc1q', 'nostr:npub1'], field).success).toBe(true);
-    expect(qrPlugin.validate?.(['x'.repeat(5000)], field)).toMatchObject({
+    expect(checkResult(qrPlugin, 'bitcoin:bc1q', field).success).toBe(true);
+    expect(checkResult(qrPlugin, ['bitcoin:bc1q', 'nostr:npub1'], field).success).toBe(true);
+    expect(checkResult(qrPlugin, ['x'.repeat(5000)], field)).toMatchObject({
       success: false,
-      error: { code: 'TOO_LONG' },
     });
-    expect(qrPlugin.validate?.(42, field).success).toBe(false);
+    expect(checkResult(qrPlugin, 42, field).success).toBe(false);
   });
 
   it('reads the texts of a value', () => {

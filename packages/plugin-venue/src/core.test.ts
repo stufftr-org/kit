@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import { describe, expect, it } from 'vitest';
 import { type VenueData, venueFromTags, venuePlugin } from './core';
 
@@ -10,19 +11,34 @@ describe('venuePlugin.resolveFromTags', () => {
       ['g', 'u2xj5t'],
       ['i', 'osm:node:9740899349'],
       ['location', 'Paralelná Polis, Košice'],
-      ['a', '30818:39feb678:paralelná-polis-košice-venue'],
+      [
+        'a',
+        '30818:39feb67800000000000000000000000000000000000000000000000000000000:paralelná-polis-košice-venue',
+      ],
     ]);
     expect(venue.osmId).toBe('9740899349');
-    expect(venue.wikiEntity).toEqual({ pubkey: '39feb678', dTag: 'paralelná-polis-košice-venue' });
+    expect(venue.wikiEntity).toEqual({
+      pubkey: '39feb67800000000000000000000000000000000000000000000000000000000',
+      dTag: 'paralelná-polis-košice-venue',
+    });
   });
 
   it("takes its page from the last wiki `a` tag, after a gig's performers' pages", () => {
     const venue = resolve([
-      ['a', '30818:aa:naraka-musician'],
+      [
+        'a',
+        '30818:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:naraka-musician',
+      ],
       ['g', 'w4rw0d'],
-      ['a', '30818:bb:jam-bangkok-venue'],
+      [
+        'a',
+        '30818:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:jam-bangkok-venue',
+      ],
     ]);
-    expect(venue.wikiEntity).toEqual({ pubkey: 'bb', dTag: 'jam-bangkok-venue' });
+    expect(venue.wikiEntity).toEqual({
+      pubkey: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      dTag: 'jam-bangkok-venue',
+    });
   });
 
   it("names the venue by its own location tag, the last, after a post's free-text place", () => {
@@ -115,7 +131,7 @@ describe('a venue field holds a list (#651)', () => {
       ['location', 'Blue Monkey'],
     ]);
     expect(names(one)).toEqual([['location', 'U Fleků']]);
-    expect(venuePlugin.validate?.([one], field(1))).toEqual({ success: true, data: undefined });
+    expect(checkResult(venuePlugin, [one], field(1))).toEqual({ success: true, data: undefined });
   });
 });
 
@@ -128,8 +144,11 @@ describe("a gig's venue page", () => {
     mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'g' }],
   };
   const performers = [
-    ['a', '30818:pk:irihi-入日-musician'],
-    ['a', '30818:pk:iro-musician'],
+    [
+      'a',
+      '30818:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:irihi-入日-musician',
+    ],
+    ['a', '30818:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:iro-musician'],
   ];
 
   it("isn't a performer's page: a gig without a venue page has none", () => {
@@ -143,11 +162,18 @@ describe("a gig's venue page", () => {
 
   it('is the page of the venue type among the linked pages', () => {
     const venue = venueFromTags(
-      [['g', 'w3gvsb'], ['a', '30818:pk:blue-monkey-bar-saigon-thu-duc-venue'], ...performers],
+      [
+        ['g', 'w3gvsb'],
+        [
+          'a',
+          '30818:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:blue-monkey-bar-saigon-thu-duc-venue',
+        ],
+        ...performers,
+      ],
       field as never
     ) as { wikiEntity?: unknown };
     expect(venue.wikiEntity).toEqual({
-      pubkey: 'pk',
+      pubkey: 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
       dTag: 'blue-monkey-bar-saigon-thu-duc-venue',
     });
   });

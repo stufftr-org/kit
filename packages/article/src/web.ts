@@ -11,6 +11,8 @@ import '@stufftr/plugin-markdown/stub';
 import { ARTICLE_KIND } from './articleManifest';
 
 import './web/article';
+// What a dashboard can place
+import './components';
 import { registerView } from '@stufftr/plugins/views';
 
 registerView({ id: 'str-article', target: { kinds: [ARTICLE_KIND] }, tagName: 'str-article' });

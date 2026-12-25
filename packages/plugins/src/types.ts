@@ -52,6 +52,8 @@ export interface FieldActionContext {
   getFormData?: () => Record<string, unknown>;
   /** Callback to update any field value. */
   onUpdateField: (fieldId: string, value: unknown) => void;
+  /** The post offers "On Wi-Fi only" (upload later): files may wait if the user chose it */
+  uploadLater?: boolean;
 }
 
 /** A choice in a FieldAction's panel, e.g. the media plugin's photo quality */
@@ -89,6 +91,12 @@ export interface FieldAction {
   onDropFiles?: (files: File[], ctx: FieldActionContext) => void | Promise<void>;
   /** The drop zone's text */
   dropLabel?: string;
+  /**
+   * Its files may wait for Wi-Fi (`ctx.uploadLater`): where the post offers it, the panel shows
+   * the "On Wi-Fi only" switch above the choice, one setting with the post's ▾ menu
+   * (`prefersUploadLater` of `@stufftr/local/browser`)
+   */
+  uploadLater?: { label: string; hint?: string };
 }
 
 /** What a `paste` or `drop` field action gets */
@@ -100,6 +108,8 @@ export interface TextareaEventContext {
   onUpdateField: (fieldId: string, value: unknown) => void;
   /** The plugin's own field, attached to the text field (its settings) */
   attachedField?: PostField;
+  /** The post offers "On Wi-Fi only" (upload later): files may wait if the user chose it */
+  uploadLater?: boolean;
 }
 
 export interface ValidationError {
@@ -167,6 +177,12 @@ export interface ConsentSetting {
   messages: { label: string; withheld: string; disabled?: string };
 }
 
+/** What a field's `check` found (#560): texts */
+export interface FieldCheckResult {
+  errors: readonly string[];
+  warnings: readonly string[];
+}
+
 export interface FieldPlugin {
   id: string;
   type: FieldType | FieldType[];
@@ -178,8 +194,17 @@ export interface FieldPlugin {
    */
   input?: JsonSchema;
 
+  /**
+   * Its contract's version (default `"0.1"`, a string like `"0.2"`), raised by a breaking change to `input` (ADR-0024; as a
+   * component's `version`: older props migrate with `registerPropsMigration`)
+   */
+  version?: string;
+
   /** A stub's loader: imports the module that registers the full field (its `/web` entry) */
   load?: () => Promise<unknown>;
+
+  /** Its view is shown without the field's label, e.g. a page's article text (#698) */
+  viewWithoutLabel?: boolean;
 
   /**
    * Its static input settings that send data elsewhere or lower privacy (a manifest's upload
@@ -189,10 +214,17 @@ export interface FieldPlugin {
   consent?: readonly ConsentSetting[];
 
   /**
-   * Validate field value. The composer runs it on submit for fields with a value, with the
-   * field's mapTo narrowed to the selected publish format's kinds; an error blocks publishing.
+   * The field's one check (Q40 on #560), answered directly or with a Promise: `errors` block
+   * publishing like a field error, `warnings` show under the field and Publish asks first. The
+   * field frame runs it on each change (the latest wins); publishing uses what it answers directly
+   * (`checkNow` of `@stufftr/plugins/checks`), with the field's `mapTo` narrowed to the selected
+   * format's kinds. `values` are the post's values. `checked` writes one from a `Result` check.
    */
-  validate?: (value: unknown, field: PostField) => Result<void, ValidationError>;
+  check?: (
+    value: unknown,
+    field: PostField,
+    context: { values: Readonly<Record<string, unknown>> }
+  ) => FieldCheckResult | Promise<FieldCheckResult>;
 
   /** Format value for display as plain text */
   formatValue?: (value: unknown) => string;

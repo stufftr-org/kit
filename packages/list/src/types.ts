@@ -1,15 +1,13 @@
 /** The user's one standard bookmarks list (NIP-51), shown by most clients as "Bookmarks" */
 
+import { WIKI_KIND } from '@stufftr/core/nostr/nip54';
 import type { PublishEvent } from '@stufftr/plugins/actions';
 export const BOOKMARKS_KIND = 10003;
 /** Named bookmark sets (NIP-51), many per user: "Want to go", "Favourite pubs" */
 export const BOOKMARK_SET_KIND = 30003;
 /** Calendars (NIP-52): named lists of calendar events, many per user */
 export const CALENDAR_KIND = 31924;
-/** Deletion requests (NIP-09) */
-export const DELETION_KIND = 5;
-/** Wiki pages (NIP-54): many authors publish versions of one entity under the same d-tag */
-export const WIKI_KIND = 30818;
+export { WIKI_KIND };
 
 /** A Nostr event as lists read and write it */
 export interface ListEvent {

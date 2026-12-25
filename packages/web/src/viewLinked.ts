@@ -1,10 +1,12 @@
 /**
- * @stufftr/web - Linked event rendering helpers for <str-post-view>
+ * @stufftr/web - Linked event rendering helpers for `StrPost`'s card
  *
  * Pure functions that render linked events (e.g. NIP-78 structured data)
  * using manifest field definitions and plugin view components.
  */
 
+import type { DisplayableEvent } from '@stufftr/core/nostr/event';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fieldOptionLabel } from '@stufftr/manifest/enumOptions';
 import { fieldDescription, fieldLabel } from '@stufftr/manifest/manifest';
 import {
@@ -21,7 +23,6 @@ import type { FieldPlugin } from '@stufftr/plugins/types';
 import { html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
-import type { DisplayableEvent } from './view';
 
 type RegisteredPlugin = FieldPlugin;
 
@@ -209,7 +210,7 @@ const renderStructuredContentFields = (
 /** The address of an addressable event (kinds 30000–39999), from its d tag */
 const addressOfEvent = (event: DisplayableEvent): string | undefined => {
   if (event.kind < 30000 || event.kind >= 40000 || !event.pubkey) return undefined;
-  const d = event.tags.find((tag) => tag[0] === 'd')?.[1] ?? '';
+  const d = dTagOf(event) ?? '';
   return `${event.kind}:${event.pubkey}:${d}`;
 };
 
@@ -270,28 +271,4 @@ export const renderLinkedEvents = (
   if (results.length === 0) return '';
 
   return html` <div class="linked-data">${results}</div> `;
-};
-
-export const renderManifestEventData = (
-  event: DisplayableEvent,
-  manifest: NostrPostManifest | undefined
-) => {
-  if (!manifest) return '';
-
-  const results = renderSingleLinkedEvent(event, manifest);
-  if (results.length === 0) return '';
-
-  return html`${results}`;
-};
-
-export const hasStructuredContentMappings = (
-  event: DisplayableEvent,
-  manifest: NostrPostManifest | undefined
-): boolean => {
-  if (!manifest) return false;
-  if (!isStructuredContentKind(event.kind)) return false;
-
-  return getFieldsByKind(manifest, event.kind, [event.kind]).some(
-    (field) => field.target.target === 'content'
-  );
 };

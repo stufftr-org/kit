@@ -105,71 +105,88 @@ npm install @stufftr/react @stufftr/core @stufftr/manifest @stufftr/plugin-venue
 Create `lib/manifests.ts`:
 
 ```typescript
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { Envelope } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+import { envelopeToEvent } from "@stufftr/manifest/envelopeNostr";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 
-export const venueReviewManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
+
+export const venueReviewEnvelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "venue-review-osm-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "article", label: "Article", kinds: [30023], default: true },
-  ], // Long-form for detailed reviews
-  fields: [
+  metadata: { name: "Venue review", description: "A review of a place from OpenStreetMap" },
+  body: [
     {
-      id: "venueName",
-      type: "string",
-      input: { value: { schema: { default: "Venue Review" } } },
-      mapTo: [{ kind: 30023, target: "title" }],
-      required: true,
-      visibility: { edit: "readonly", view: "visible" },
-    },
-    {
-      id: "venue",
-      type: "geo[]",
-      uiPlugin: "venue",
-      input: { value: { schema: { maxItems: 1 } }, precision: 8 }, // OSM search + location
-      mapTo: [{ kind: 30023, target: "venue" }],
-      required: true,
-    },
-    {
-      id: "rating",
-      type: "number",
-      uiPlugin: "stars",
-      input: { value: { schema: { maximum: 5, default: 3 } } },
-      mapTo: [{ kind: 30023, target: "rating" }],
-      required: true,
-    },
-    {
-      id: "reviewText",
-      type: "string",
-      uiPlugin: "markdown",
-      input: { value: { schema: { default: "# venue Review\n\nShare your experience..." } } },
-      mapTo: [{ kind: 30023, target: "content" }],
-      required: true,
-    },
-    {
-      id: "photos",
-      type: "string[]",
-      uiPlugin: "media",
-      input: { value: { schema: { maxItems: 10 } } },
-      mapTo: [{ kind: 30023, target: "image-tags" }],
-    },
-    {
-      id: "tags",
-      type: "string[]",
-      uiPlugin: "hashtag",
-      input: { value: { schema: { default: ["osm", "venue-review"] } } },
-      mapTo: [{ kind: 30023, target: "t-tags" }],
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            // Long-form for detailed reviews
+            props: { publishFormats: [{ id: "article", label: "Article", kinds: [30023], default: true }] },
+            children: ["venueName", "venue", "rating", "reviewText", "photos", "tags"],
+          },
+          venueName: field("StrText", {
+            label: "Title",
+            type: "string",
+            schema: { default: "Venue Review" },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
+            required: true,
+          }),
+          venue: field("StrVenue", {
+            label: "Venue",
+            type: "geo[]",
+            schema: { maxItems: 1 },
+            precision: 8, // OSM search + location
+            mapTo: [{ kind: 30023, target: "tag", tagName: "g" }],
+            required: true,
+          }),
+          rating: field("StrStars", {
+            label: "Rating",
+            type: "number",
+            schema: { minimum: 1, maximum: 5, default: 3 },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "rating" }],
+            required: true,
+          }),
+          reviewText: field("StrMarkdown", {
+            label: "Review",
+            type: "string",
+            schema: { default: "# Venue Review\n\nShare your experience..." },
+            mapTo: [{ kind: 30023, target: "content" }],
+            required: true,
+          }),
+          photos: field("StrMedia", {
+            label: "Photos",
+            type: "string[]",
+            schema: { maxItems: 10 },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
+          }),
+          tags: field("StrHashtag", {
+            label: "Tags",
+            type: "string[]",
+            schema: { default: ["osm", "venue-review"] },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "t" }],
+          }),
+        },
+      },
     },
   ],
 };
 
-// Public manifest event (shared definition)
-export const manifestInfoEvent = {
-  kind: 30078,
-  dTag: "venue-review-osm-v1",
-  content: JSON.stringify(venueReviewManifest),
-};
+// StrPost takes the post type by id: known to the app without relays
+registerEnvelope(venueReviewEnvelope);
+
+// What the feed takes: the post
+export const venueReviewManifest = builtInPost(venueReviewEnvelope);
+
+// Public manifest event (shared definition): kind 30078, d tag "stufftr:venue-review-osm-v1"
+export const manifestInfoEvent = envelopeToEvent(venueReviewEnvelope);
 ```
+
+The title is filled in by the app: give `StrPost` `readonlyFields={["venueName"]}` so authors don't change it.
 
 ### Create Review Page
 
@@ -179,8 +196,8 @@ Create `app/review/create/page.tsx`:
 "use client";
 
 import { useNostrAuth } from "@stufftr/react";
-import { NostrPostComposer } from "@stufftr/react";
-import { venueReviewManifest } from "@/lib/manifests";
+import { StrPost } from "@stufftr/react";
+import { venueReviewEnvelope } from "@/lib/manifests";
 
 // CRITICAL: Import plugins to register them
 import "@stufftr/plugin-venue";
@@ -212,25 +229,19 @@ export default function CreateReview() {
     <div className="max-w-4xl mx-auto p-4">
       <h1>Review a Venue</h1>
 
-      <NostrPostComposer
-        pubkey={pubkey}
-        manifest={venueReviewManifest}
+      <StrPost
+        mode="compose"
+        postType={venueReviewEnvelope.id}
         relays={[
           "wss://relay.damus.io",
           "wss://relay.primal.net",
           "wss://nostr.wine",
         ]}
-        manifestRef={{
-          kind: 30078,
-          dTag: "venue-review-osm-v1",
-        }}
-        onPublish={(events) => {
-          console.log("Review published!", events);
+        onPublished={(e) => {
+          const { events, afterPublishErrors } = e.detail;
+          console.log("Review published!", events, afterPublishErrors);
           // Redirect to review
           // window.location.href = `/review/${events[0].id}`;
-        }}
-        onError={(error) => {
-          console.error("Error publishing:", error);
         }}
       />
     </div>
@@ -246,9 +257,9 @@ Create `app/review/[eventId]/page.tsx`:
 "use client";
 
 import { useEffect, useState } from "react";
-import { NostrPostView } from "@stufftr/react";
+import { StrPost } from "@stufftr/react";
 import { fetchEvents } from "@stufftr/signer";
-import { venueReviewManifest } from "@/lib/manifests";
+import { venueReviewEnvelope } from "@/lib/manifests";
 
 // Import plugins
 import "@stufftr/plugin-venue";
@@ -304,9 +315,10 @@ export default function ReviewPage({
 
   return (
     <div className="max-w-4xl mx-auto p-4">
-      <NostrPostView
+      <StrPost
+        mode="view"
         event={event}
-        manifest={venueReviewManifest}
+        postType={venueReviewEnvelope.id}
         relays={["wss://relay.damus.io", "wss://relay.primal.net"]}
       />
     </div>
@@ -574,12 +586,9 @@ await publishEvent(signed, ["wss://relay.damus.io"]);
 **How to use:**
 
 ```typescript
-// No manifestRef in composer - manifest stays local only
-<NostrPostComposer
-  pubkey={pubkey}
-  manifest={venueReviewManifest}
-  // No manifestRef prop
-/>
+// The post type by an id registered in the app (registerEnvelope), not a published address:
+// the manifest stays local, and the events published don't link it
+<StrPost mode="compose" postType={venueReviewEnvelope.id} />
 
 // Events stored on Nostr, manifest definition stays on your server
 ```
@@ -597,17 +606,25 @@ Example public manifest event:
 
 ```nostr
 kind: 30078
-dTag: venue-review-osm-v1
+d: stufftr:venue-review-osm-v1
 author: your-npub
 content: {
+  "$schema": "stufftr:manifest@0.1.0",
   "id": "venue-review-osm-v1",
   "version": "1.0.0",
-  "publishFormats": [{ "id": "article", "label": "Article", "kinds": [30023], "default": true }],
-  "fields": [
-    { "id": "venue", "uiPlugin": "venue", ... },
-    { "id": "rating", "uiPlugin": "stars", ... },
-    ...
-  ]
+  "metadata": { "name": "Venue review" },
+  "body": [{
+    "format": "json-render@0.24",
+    "spec": {
+      "root": "post",
+      "elements": {
+        "post": { "type": "StrPost", "props": { "publishFormats": [...] }, "children": ["venue", "rating", ...] },
+        "venue": { "type": "StrVenue", "props": { ... }, "children": [] },
+        "rating": { "type": "StrStars", "props": { ... }, "children": [] },
+        ...
+      }
+    }
+  }]
 }
 ```
 

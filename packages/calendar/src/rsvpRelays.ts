@@ -5,7 +5,7 @@
  * user's relays apply. No DOM dependencies.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { asError, type Result } from '@stufftr/core/helpers/result';
 import {
   DEFAULT_RELAYS,
   fetchEvents,
@@ -51,6 +51,6 @@ export async function publishRsvp(
     }
     return { success: true, data: signedEvent };
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+    return { success: false, error: asError(error) };
   }
 }

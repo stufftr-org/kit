@@ -15,6 +15,8 @@
 
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/search-list';
+import type { SearchListPick } from '@stufftr/ui/web/search-list';
 import L from 'leaflet';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -112,8 +114,24 @@ export class StrGeoInput extends StrElement {
     if (changed.has('value') && this.map && this.value) {
       this.coords = decodeGeohash(this.value);
       this.updateMarker(this.coords.lat, this.coords.lon, !this.marker);
+    } else if (changed.has('value') && !this.value) {
+      this._cleared();
     }
   }
+
+  /** Cleared from outside (a post started again, a draft deleted): no pin, no search left */
+  private _cleared(): void {
+    this.coords = null;
+    this.marker?.remove();
+    this.marker = undefined;
+    this._search++;
+    this.searching = false;
+    this.searchQuery = '';
+    this.searchResults = [];
+  }
+
+  /** The search asked last: an older one's late answer is dropped (review 6471440531) */
+  private _search = 0;
 
   private initMap() {
     const mapEl = this.shadowRoot?.querySelector('.map-inner') as HTMLElement | null;
@@ -195,6 +213,7 @@ export class StrGeoInput extends StrElement {
     const query = this.searchQuery.trim();
     if (!query) return;
 
+    const search = ++this._search;
     this.searching = true;
     this.searchResults = [];
 
@@ -212,6 +231,7 @@ export class StrGeoInput extends StrElement {
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
       const results: NominatimResult[] = await resp.json();
+      if (search !== this._search) return;
       this.searchResults = results;
 
       // If exactly one result, auto-select it
@@ -221,7 +241,7 @@ export class StrGeoInput extends StrElement {
     } catch (err) {
       console.error('Geocoding failed:', err);
     } finally {
-      this.searching = false;
+      if (search === this._search) this.searching = false;
     }
   }
 
@@ -264,14 +284,16 @@ export class StrGeoInput extends StrElement {
             : html`<div class="search-row">
                 <input
                   class="search-input str-input" part="input"
+                  id="geo-search"
                   type="text"
                   placeholder=${m.searchPlaceholder}
                   .value=${this.searchQuery}
                   @input=${(e: Event) => {
                     this.searchQuery = (e.target as HTMLInputElement).value;
                   }}
-                  @keypress=${(e: KeyboardEvent) => {
-                    if (e.key === 'Enter') {
+                  @keydown=${(e: KeyboardEvent) => {
+                    // The results' list picks on Enter once ↑/↓ chose one
+                    if (e.key === 'Enter' && !e.defaultPrevented && !e.isComposing) {
                       e.preventDefault();
                       this.handleSearch();
                     }
@@ -287,25 +309,29 @@ export class StrGeoInput extends StrElement {
                 </button>
               </div>
 
-              <!-- Search results -->
+              <!-- Search results: ↑/↓ choose, Enter picks, Escape closes -->
               ${
                 this.searchResults.length > 0
-                  ? html`
-                    <div class="search-results">
-                      <ul class="results-list">
-                        ${this.searchResults.map(
-                          (r) => html`
-                            <li
-                              class="result-item"
-                              @click=${() => this.selectSearchResult(r)}
-                            >
-                              ${r.display_name}
-                            </li>
-                          `
-                        )}
-                      </ul>
-                    </div>
-                  `
+                  ? html`<div class="search-results">
+                      <str-search-list
+                        class="results-list"
+                        for="geo-search"
+                        option-class="result-item"
+                        no-preselect
+                        open
+                        .items=${this.searchResults.map((r) => ({
+                          id: `${r.lat},${r.lon},${r.display_name}`,
+                          label: r.display_name,
+                        }))}
+                        @str-search-list-pick=${(e: CustomEvent<SearchListPick>) => {
+                          const result = this.searchResults[e.detail.index];
+                          if (result) this.selectSearchResult(result);
+                        }}
+                        @str-search-list-close=${() => {
+                          this.searchResults = [];
+                        }}
+                      ></str-search-list>
+                    </div>`
                   : nothing
               }`
         }

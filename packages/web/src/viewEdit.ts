@@ -1,8 +1,7 @@
 /**
- * @stufftr/web - Inline edit UI helpers for <str-post-view>
+ * @stufftr/web - Inline edit UI helpers for a post's card (<str-post-card>)
  *
- * The inline composer's templates,
- * shown when the user clicks "Edit" on an event. Its author republishes an addressable event;
+ * The inline editor (a `StrPost` in edit mode), shown when the user clicks "Edit" on an event. Its author republishes an addressable event;
  * anyone else's edit (and any edit of a kind 1 post) is an update comment, which the view applies
  * for the post's editors and shows as a suggestion otherwise.
  */
@@ -10,10 +9,16 @@
 import { isAddressableKind } from '@stufftr/core/nostr/comments';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
 import { destinationOf } from '@stufftr/local/private';
-import type { EventBundle, NostrPostManifest } from '@stufftr/manifest/types';
-import { extractPrefillFromEvent, publishUpdateComment } from '@stufftr/posts';
+import type { NostrPostManifest } from '@stufftr/manifest/types';
+import {
+  extractPrefillFromEvent,
+  type PublishOutcome,
+  type PublishRequest,
+  publishUpdateComment,
+} from '@stufftr/posts';
 import type { TemplateResult } from 'lit';
 import { html, nothing } from 'lit';
+import './render/postElement';
 
 /** User-facing text of the edit button and form */
 export interface EditMessages {
@@ -74,7 +79,6 @@ export function renderInlineComposer(
   const { effectiveManifest: manifest, editPubkey, onComposerClose, messages: m } = state;
   // Who edits decides how: wait for the signer's answer
   if (editPubkey === undefined) return nothing;
-  const dTag = event.tags.find((t: string[]) => t[0] === 'd')?.[1];
   const prefill = manifest ? extractPrefillFromEvent(event, manifest) : undefined;
   const matchingFormat = manifest?.publishFormats?.find((f) => f.kinds.includes(event.kind));
 
@@ -82,52 +86,50 @@ export function renderInlineComposer(
   if (isAddressableKind(event.kind) && editPubkey === event.pubkey) {
     return html`
       <div class="view-inline-composer">
-        <str-post-composer
-          .manifest=${manifest}
-          .dTag=${dTag}
+        <str-post
+          .mode=${'edit'}
+          .event=${event}
+          .format=${matchingFormat?.id}
           .space=${destinationOf(event)}
-          .prefill=${prefill}
-          .defaultFormatId=${matchingFormat?.id}
-          .messages=${{ submit: m.save, submitting: m.saving }}
-          auto-publish
+          .messages=${{ saveChanges: m.save, publishing: m.saving }}
           @str-post-published=${() => onComposerClose()}
-        ></str-post-composer>
+        ></str-post>
       </div>
     `;
   }
 
-  // Kind 1, or someone else's edit: the full manifest editor pre-filled with current values.
-  // On submit, compute a diff and publish it as a kind-1 update-comment reply.
+  // Kind 1, or someone else's edit: the post type with its current values; what changed is
+  // published as a kind 1 update comment replying to it. Published now only: a draft, a timed
+  // post or a file uploaded later would go through `signLater` as a whole post (#705 review)
   const isAuthor = editPubkey === event.pubkey;
   return html`
     <div class="view-inline-composer">
       ${isAuthor ? nothing : html`<p class="view-edit-hint str-hint">${m.suggestHint}</p>`}
-      <str-post-composer
-        .manifest=${manifest}
-        .prefill=${prefill}
-        .pubkey=${editPubkey || undefined}
-        .defaultFormatId=${matchingFormat?.id}
-        .messages=${isAuthor ? { submit: m.save, submitting: m.saving } : { submit: m.suggestSubmit, submitting: m.suggestSubmitting }}
-        @str-post-submit=${(e: Event) => {
-          void submitUpdate(e, event, prefill ?? {}, state);
-        }}
-      ></str-post-composer>
+      <str-post
+        .mode=${'edit'}
+        .event=${event}
+        .format=${matchingFormat?.id}
+        .publisher=${updatePublisher(event, prefill ?? {})}
+        .schedule=${false}
+        .drafts=${false}
+        .uploadLater=${false}
+        .messages=${isAuthor ? { saveChanges: m.save, publishing: m.saving } : { saveChanges: m.suggestSubmit, publishing: m.suggestSubmitting }}
+        @str-post-published=${() => onComposerClose()}
+      ></str-post>
     </div>
   `;
 }
 
-/** Publishes the form's changes as an update comment, and closes the form */
-async function submitUpdate(
-  e: Event,
-  event: DisplayableEvent,
-  original: Record<string, unknown>,
-  state: EditState
-): Promise<void> {
-  const manifest = state.effectiveManifest;
-  if (!manifest) return;
-  const { bundle } = (e as CustomEvent<{ bundle: EventBundle }>).detail;
-  const values = bundle.metadata?.sourceForm ?? {};
-  const result = await publishUpdateComment({ event, manifest, values, original });
-  if (result.success) state.onComposerClose();
-  else state.onError(result.error.message);
-}
+/** Publishes what changed of the post's values as an update comment replying to it */
+const updatePublisher =
+  (event: DisplayableEvent, original: Record<string, unknown>) =>
+  async (request: PublishRequest): Promise<PublishOutcome> => {
+    const result = await publishUpdateComment({
+      event,
+      manifest: request.post,
+      values: request.values,
+      original,
+    });
+    if (!result.success) return { refused: { errors: {}, message: result.error.message } };
+    return { events: result.data ? [result.data] : [], afterPublishErrors: [] };
+  };

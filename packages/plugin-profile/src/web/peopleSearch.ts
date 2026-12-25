@@ -6,13 +6,15 @@
  * a pasted npub, nprofile or hex key is that person. Each shows what tells them apart from
  * others of the same name (NIP-05 or zap address, the start of the npub) and whether the user
  * knows or follows them. With `selfLabel`, the user is offered too, first (e.g. "Note to self").
- * ↑/↓ choose, Enter picks, Esc closes.
+ * ↑/↓ choose, Enter picks, Esc closes (`<str-search-list>` of `@stufftr/ui`).
  * Dispatches 'str-person-pick' with { detail: { pubkey, profile? } }, then clears itself.
  * Used by <str-profile-input> and chats' "New chat".
  */
 
 import type { NostrProfile } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/search-list';
+import type { SearchListItem, SearchListPick } from '@stufftr/ui/web/search-list';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
@@ -58,7 +60,6 @@ export class StrPeopleSearch extends StrElement {
   @state() _found: FoundProfile[] = [];
   @state() _searching = false;
   @state() _error = '';
-  @state() _active = 0;
 
   _timer?: ReturnType<typeof setTimeout>;
   /** Counts lookups, so an older, slower one doesn't replace a newer one's results */
@@ -98,7 +99,6 @@ export class StrPeopleSearch extends StrElement {
     );
     this._query = '';
     this._found = [];
-    this._active = 0;
     void this._lookUp('');
   }
 
@@ -107,7 +107,6 @@ export class StrPeopleSearch extends StrElement {
     clearTimeout(this._timer);
     this._error = '';
     this._found = [];
-    this._active = 0;
     // The search by name doesn't wait for the people the user knows
     const searching = text.trim().length >= 2;
     this._searching = searching;
@@ -155,20 +154,12 @@ export class StrPeopleSearch extends StrElement {
     void this._lookUp(this._query);
   }
 
+  /** ↑/↓ open the list again after Esc; the open list handles its keys itself */
   _onKey(e: KeyboardEvent): void {
-    const items = this._items;
-    if (e.key === 'Escape' && this._open) {
-      e.stopPropagation();
-      this._open = false;
-    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (e.defaultPrevented || this._open) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       this._open = true;
-      const step = e.key === 'ArrowDown' ? 1 : -1;
-      this._active = (this._active + step + items.length) % Math.max(items.length, 1);
-    } else if (e.key === 'Enter' && this._open && items[this._active]) {
-      e.preventDefault();
-      const { pubkey, profile } = items[this._active] as FoundProfile;
-      this._pick({ pubkey, profile });
     }
   }
 
@@ -176,7 +167,7 @@ export class StrPeopleSearch extends StrElement {
     return html`<div class="note">${text}</div>`;
   }
 
-  _row({ pubkey, profile, relation }: FoundProfile, i: number) {
+  _row({ pubkey, profile, relation }: FoundProfile): SearchListItem {
     const m = this._m;
     const isSelf = pubkey === this.self && !!this.selfLabel;
     const mark = isSelf
@@ -186,42 +177,31 @@ export class StrPeopleSearch extends StrElement {
         : relation === 'follows'
           ? m.follows
           : '';
-    return html`<button
-      type="button"
-      class="result str-menu-item ${i === this._active ? 'str-active' : ''}"
-      role="option"
-      id=${`person-${i}`}
-      aria-selected=${i === this._active ? 'true' : 'false'}
-      tabindex="-1"
-      @mousedown=${(e: Event) => e.preventDefault()}
-      @click=${() => this._pick({ pubkey, profile })}
-    >
-      ${renderAvatar(profile)}
-      <span class="who">
-        <span class="name">${isSelf ? this.selfLabel : profileName(pubkey, profile)}</span>
-        ${isSelf ? nothing : html`<span class="detail">${personDetail(pubkey, profile)}</span>`}
-      </span>
-      ${mark ? html`<span class="mark">${mark}</span>` : nothing}
-    </button>`;
+    const name = isSelf ? (this.selfLabel ?? '') : profileName(pubkey, profile);
+    return {
+      id: pubkey,
+      label: name,
+      content: html`${renderAvatar(profile)}
+        <span class="who">
+          <span class="name">${name}</span>
+          ${isSelf ? nothing : html`<span class="detail">${personDetail(pubkey, profile)}</span>`}
+        </span>
+        ${mark ? html`<span class="mark">${mark}</span>` : nothing}`,
+    };
   }
 
-  _renderList() {
+  /** Searching, a failed search, or nobody found, under the people found so far */
+  _status() {
     const m = this._m;
-    const items = this._items;
-    if (!this._open) return nothing;
-    if (items.length === 0) {
-      if (this._error)
-        return html`<div class="results str-menu" part="menu">${this._note(this._error)}</div>`;
-      if (this._searching)
-        return html`<div class="results str-menu" part="menu">${this._note(m.searching)}</div>`;
-      if (this._query.trim().length < 2) return nothing;
-      return html`<div class="results str-menu" part="menu">${this._note(m.noResults)}</div>`;
-    }
-    return html`<div class="results str-menu" part="menu" role="listbox" id="people">
-      ${items.map((person, i) => this._row(person, i))}
-      ${this._searching ? this._note(m.searching) : nothing}
-      ${this._error ? this._note(this._error) : nothing}
-    </div>`;
+    if (this._error) return this._note(this._error);
+    if (this._searching) return this._note(m.searching);
+    if (this._items.length === 0 && this._query.trim().length >= 2) return this._note(m.noResults);
+    return nothing;
+  }
+
+  _onPick(e: CustomEvent<SearchListPick>): void {
+    const person = this._items.find((p) => p.pubkey === e.detail.item.id);
+    if (person) this._pick({ pubkey: person.pubkey, profile: person.profile });
   }
 
   override render() {
@@ -230,13 +210,9 @@ export class StrPeopleSearch extends StrElement {
       <input
         class="str-input"
         part="input"
+        id="search"
         type="search"
-        role="combobox"
         autocomplete="off"
-        aria-autocomplete="list"
-        aria-controls="people"
-        aria-expanded=${this._open && this._items.length > 0 ? 'true' : 'false'}
-        aria-activedescendant=${this._open && this._items.length > 0 ? `person-${this._active}` : ''}
         placeholder=${label}
         aria-label=${label}
         .value=${live(this._query)}
@@ -247,7 +223,19 @@ export class StrPeopleSearch extends StrElement {
         }}
         @keydown=${(e: KeyboardEvent) => this._onKey(e)}
       />
-      ${this._renderList()}
+      <str-search-list
+        class="results str-menu"
+        part="menu"
+        for="search"
+        option-class="result str-menu-item"
+        ?open=${this._open}
+        .items=${this._items.map((person) => this._row(person))}
+        .below=${this._status()}
+        @str-search-list-pick=${this._onPick}
+        @str-search-list-close=${() => {
+          this._open = false;
+        }}
+      ></str-search-list>
     </div>`;
   }
 }

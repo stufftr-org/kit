@@ -1,5 +1,5 @@
 /**
- * Where a post in <str-post-view> comes from (NIP-48 `proxy` tag): "Imported from
+ * Where a post in `StrPost`'s card comes from (NIP-48 `proxy` tag): "Imported from
  * facebook.com", linking the source, for events imported or bridged from elsewhere (a gig from
  * a venue's page, a note bridged from Mastodon).
  */
@@ -8,7 +8,7 @@ import { proxyOf, siteOf, sourceUrl } from '@stufftr/core/helpers/proxy';
 import { html, nothing } from 'lit';
 
 /**
- * User-facing text of the source line. Apps can override it with <str-post-view>'s
+ * User-facing text of the source line. Apps can override it with `StrPost`'s
  * `messages` property (e.g. translations).
  */
 export interface SourceMessages {

@@ -3,107 +3,145 @@
  *
  * An app registers manifests by id (`registerManifest`), e.g. entity manifests that pickers and
  * venue fields name; a reference is resolved from those, from an inline manifest, or from relays
- * by a published manifest's `30078:` address. `extends` parents are merged in. Installed
- * manifests (#561) will join here.
+ * by a published manifest's `30078:` address. A registered envelope's `extends` parents come from
+ * the registered ones first, then relays (#698). Installed manifests (#561) will join here.
  */
 
-import { onManifestPartsChange, resolveLoaded } from './loader';
-import { fetchManifestByATag } from './lookup';
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
+import { type Envelope, isEnvelope } from './envelope';
+import { loadEnvelope, parentRefs } from './envelopeLoader';
+import { onEnvelopesChange, registerEnvelope, registeredEnvelope } from './envelopeRegistry';
+import { onManifestPartsChange } from './loader';
+import { fetchManifestByATag, fetchParentEnvelope } from './lookup';
+import { withHints } from './naddrHints';
 import type { NostrPostManifest } from './types';
 
-/** Manifests by id, and by the `30078:` address they were fetched from */
-const entityManifests = new Map<string, NostrPostManifest>();
+/** Posts by id (registered as posts) and by the `30078:` address they were fetched from */
+const posts = new Map<string, NostrPostManifest>();
 
-/** Parents fetched from relays for `extends`, by reference (address or bare id) */
-const fetchedParents = new Map<string, NostrPostManifest | null>();
+/** Parents fetched from relays for `extends`, by reference; `null`: not found */
+const fetchedParents = new Map<string, Envelope | null>();
 
 const MAX_DEPTH = 10;
 
-/** Merged results, valid while the registry doesn't change (same object for re-renders) */
+/** Posts of envelopes, valid while the registry doesn't change (same object for re-renders) */
 let registryVersion = 0;
-const merged = new WeakMap<NostrPostManifest, { version: number; result?: NostrPostManifest }>();
+const loaded = new WeakMap<Envelope, { version: number; post?: NostrPostManifest }>();
 
-// A package registering its part of the format late: merge (and check) again (#651)
-onManifestPartsChange(() => {
+const changed = () => {
   registryVersion++;
-});
+};
+// A package registering its part of the format late, or an envelope registered: load again (#651)
+onManifestPartsChange(changed);
+onEnvelopesChange(changed);
 
-const parentRefs = (manifest: NostrPostManifest): string[] =>
-  manifest.extends === undefined ? [] : [manifest.extends].flat();
-
-/** A parent reference as known so far: registered, fetched, or not found (`null`) */
-const knownParent = (ref: string): NostrPostManifest | null | undefined =>
-  entityManifests.get(ref) ?? fetchedParents.get(ref);
+/** A parent as known so far: registered, fetched, not found (`null`), or not looked up yet */
+const knownParent = (ref: string): Envelope | null | undefined =>
+  registeredEnvelope(ref) ?? fetchedParents.get(ref);
 
 /**
- * The manifest with its `extends` parents merged in (left to right, the child
- * last), or undefined while a parent hasn't been looked up yet. Parents that
- * weren't found are skipped.
+ * An envelope's parents, each merged over its own, from what's known (in `extends` order);
+ * undefined while one hasn't been looked up yet. Parents that weren't found are skipped.
  */
-function withParents(manifest: NostrPostManifest): NostrPostManifest | undefined {
-  const cached = merged.get(manifest);
-  if (cached?.version === registryVersion) return cached.result;
-  const result = mergeParents(manifest, 0);
-  merged.set(manifest, { version: registryVersion, result });
-  return result;
-}
-
-function mergeParents(manifest: NostrPostManifest, depth: number): NostrPostManifest | undefined {
-  if (!manifest.extends) return manifest;
-  const refs = parentRefs(manifest);
-  if (depth >= MAX_DEPTH) return resolveLoaded(manifest);
-  const parents: NostrPostManifest[] = [];
-  for (const ref of refs) {
+function knownParents(envelope: Envelope, seen: ReadonlySet<string>): Envelope[] | undefined {
+  const parents: Envelope[] = [];
+  for (const ref of parentRefs(envelope)) {
     const parent = knownParent(ref);
     if (parent === undefined) return undefined;
-    const resolved = parent && mergeParents(parent, depth + 1);
-    if (resolved === undefined) return undefined;
-    if (resolved) parents.push(resolved);
+    // A cycle, or too deep: left out (the loader of a published one reports it)
+    if (parent === null || seen.has(ref) || seen.size >= MAX_DEPTH) continue;
+    const own = knownParents(parent, new Set([...seen, ref]));
+    if (own === undefined) return undefined;
+    const merged = loadEnvelope(parent, { parents: own }).merged;
+    if (merged) parents.push(merged);
   }
-  const [first, ...rest] = parents;
-  if (!first) return resolveLoaded(manifest);
-  const base = rest.reduce((acc, cur) => resolveLoaded(cur, acc), first);
-  return resolveLoaded(manifest, base);
+  return parents;
 }
 
-/** Looks up the parents `withParents` is missing: registered ids first, then relays */
-async function fetchMissingParents(manifest: NostrPostManifest, depth = 0): Promise<void> {
+/** An envelope's post with its parents merged in; undefined while a parent isn't known yet */
+function postOf(envelope: Envelope): NostrPostManifest | undefined {
+  const cached = loaded.get(envelope);
+  if (cached?.version === registryVersion) return cached.post;
+  const parents = knownParents(envelope, new Set());
+  const post = parents && loadEnvelope(envelope, { parents }).post;
+  loaded.set(envelope, { version: registryVersion, post });
+  return post;
+}
+
+/** Looks up the parents `postOf` is missing: registered ones first, then relays */
+async function fetchMissingParents(
+  envelope: Envelope,
+  relays: string[] | undefined,
+  depth = 0
+): Promise<void> {
   if (depth >= MAX_DEPTH) return;
-  for (const ref of parentRefs(manifest)) {
+  for (const ref of parentRefs(envelope)) {
     if (knownParent(ref) === undefined) {
-      // fetchManifestByATag resolves the fetched parent's own `extends`
-      const stored = await fetchManifestByATag(ref).catch(() => undefined);
-      fetchedParents.set(ref, stored?.manifest ?? null);
+      fetchedParents.set(
+        ref,
+        (await fetchParentEnvelope(ref, relays).catch(() => undefined)) ?? null
+      );
       registryVersion++;
     }
     const parent = knownParent(ref);
-    if (parent) await fetchMissingParents(parent, depth + 1);
+    if (parent) await fetchMissingParents(parent, relays, depth + 1);
   }
 }
 
-/** A reference to an entity manifest: its id, a published manifest's address, or the manifest */
-export type ManifestReference = string | NostrPostManifest;
+/** A reference to a manifest: its id, a published manifest's address, or the manifest itself */
+export type ManifestReference = string | Envelope | NostrPostManifest;
 
 /**
- * Make an entity manifest available by its id, e.g. to entity pickers
- * (`input?.entityManifest`) and venue fields (`input?.wikiEntity`), and as
- * a parent other entity manifests can `extends` by that id.
+ * Make a manifest available by its id, e.g. to entity pickers (`entityManifest`), venue fields
+ * (`wikiEntity`) and lists' "Add" (`composeLinked`). An envelope is also a parent other manifests
+ * can `extends` by that id, published ones too; a post (as `loadEnvelope` gives it) is only found.
  */
-export function registerManifest(manifest: NostrPostManifest): void {
-  entityManifests.set(manifest.id, manifest);
+export function registerManifest(manifest: Envelope | NostrPostManifest): void {
+  if (isEnvelope(manifest)) {
+    posts.delete(manifest.id);
+    registerEnvelope(manifest);
+    return;
+  }
+  posts.set(manifest.id, manifest);
   registryVersion++;
 }
 
 /**
- * Resolve an entity manifest reference, if already known: an inline manifest,
- * a registered id, or an address resolved before (see resolveManifestRef).
- * `extends` parents are merged in; while one hasn't been looked up yet, the
- * result is undefined and resolveManifestRef looks it up.
+ * How `StrPost` draws a referenced post type: by its id or address (`postType`), or an inline
+ * envelope as written (`manifest`). Undefined when it has no body to draw: a flat manifest
+ * (fields only), inline or registered by its id (#691, review 6471350205); the caller says so
+ */
+export function drawnAs(
+  ref: ManifestReference | undefined
+): { postType: string } | { manifest: Envelope } | undefined {
+  if (!ref) return undefined;
+  if (typeof ref !== 'string') return isEnvelope(ref) ? { manifest: ref } : undefined;
+  const flat = !parseAddress(ref) && posts.has(ref) && !registeredEnvelope(ref);
+  return flat ? undefined : { postType: ref };
+}
+
+/** The envelope a reference names here: an inline one, or one registered by its id */
+const envelopeOf = (ref: ManifestReference): Envelope | undefined =>
+  typeof ref === 'string' ? registeredEnvelope(ref) : isEnvelope(ref) ? ref : undefined;
+
+/** An address (also an `naddr1…`) as `kind:pubkey:d`; anything else as it is */
+const canonical = (ref: string): string => {
+  const parts = parseAddress(ref);
+  return parts ? formatAddress(parts) : ref;
+};
+
+/**
+ * Resolve a manifest reference to its post, if already known: an inline manifest, a registered
+ * id, or an address resolved before (see resolveManifestRef). `extends` parents are merged in;
+ * while one hasn't been looked up yet, the result is undefined and resolveManifestRef looks it up.
  */
 export function getManifest(ref: ManifestReference | undefined): NostrPostManifest | undefined {
   if (!ref) return undefined;
-  const manifest = typeof ref === 'string' ? entityManifests.get(ref) : ref;
-  return manifest && withParents(manifest);
+  const post = typeof ref === 'string' ? (posts.get(ref) ?? posts.get(canonical(ref))) : undefined;
+  if (post) return post;
+  const envelope = envelopeOf(ref);
+  if (envelope) return postOf(envelope);
+  return typeof ref === 'string' ? undefined : (ref as NostrPostManifest);
 }
 
 const pending = new Map<string, Promise<NostrPostManifest | undefined>>();
@@ -121,25 +159,31 @@ export async function resolveManifestRef(
 ): Promise<NostrPostManifest | undefined> {
   const known = getManifest(ref);
   if (known || !ref) return known;
-  const local = typeof ref === 'string' ? entityManifests.get(ref) : ref;
-  if (local) {
-    await fetchMissingParents(local);
-    return withParents(local);
+  const envelope = envelopeOf(ref);
+  if (envelope) {
+    await fetchMissingParents(envelope, relays);
+    return postOf(envelope);
   }
-  if (typeof ref !== 'string' || !ref.startsWith('30078:')) return undefined;
-  let request = pending.get(ref);
+  // A published manifest's address, also as `naddr1…`: cached by its canonical address
+  const parts = typeof ref === 'string' ? parseAddress(ref) : undefined;
+  if (typeof ref !== 'string' || parts?.kind !== 30078) return undefined;
+  const address = formatAddress(parts);
+  const from = withHints(ref, relays);
+  // Asked with hints: not answered by a request without them, which may not find it
+  const key = from === relays ? address : `${address}|${from?.join()}`;
+  let request = pending.get(key);
   if (!request) {
-    request = fetchManifestByATag(ref, relays)
+    request = fetchManifestByATag(address, from)
       .then((stored) => {
         if (stored) {
-          entityManifests.set(ref, stored.manifest);
+          posts.set(address, stored.manifest);
           registryVersion++;
         }
         return stored?.manifest;
       })
       .catch(() => undefined)
-      .finally(() => pending.delete(ref));
-    pending.set(ref, request);
+      .finally(() => pending.delete(key));
+    pending.set(key, request);
   }
   return request;
 }

@@ -6,6 +6,7 @@
 import { linkRules, viewLink } from '@stufftr/plugin-links';
 import { renderMarkdown } from '@stufftr/plugin-markdown';
 import '@stufftr/plugin-links/web';
+import { toPubkey } from '@stufftr/signer';
 import { html, nothing, type TemplateResult } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
@@ -14,7 +15,6 @@ import { showsPlugin } from '../chatForm';
 import { fieldValueOf, loadsNothing } from '../fieldMessages';
 import { typedContent } from '../messages';
 import { messageViewFor } from '../messageViews';
-import { toPubkey } from '../openConversation';
 import { nameOf } from '../people';
 import type { TimelineEntry } from '../timeline';
 import type { Conversation, SecurityLevel } from '../types';

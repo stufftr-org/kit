@@ -4,7 +4,7 @@
  * so two people sharing the same thing the same way make the same files.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { fail, type Result } from '@stufftr/core/helpers/result';
 import { buildWebManifest } from '@stufftr/pwa';
 import { embedComponent } from './components';
 
@@ -67,11 +67,6 @@ const js = (text: string): string => JSON.stringify(text).replace(/</g, '\\u003c
 
 const isWebUrl = (url: string): boolean => /^https?:\/\/[^\s]+$/i.test(url);
 
-const fail = (message: string): { success: false; error: Error } => ({
-  success: false,
-  error: new Error(message),
-});
-
 /** An attribute's name; event handlers (`onclick`) would run code, so they aren't ones */
 const isAttribute = (name: string): boolean =>
   /^[a-z][a-z0-9-]*$/i.test(name) && !/^on/i.test(name);
@@ -119,6 +114,8 @@ export function buildEmbed(options: EmbedOptions): Result<string> {
   const component = embedComponent(options.component);
   if (!component) return fail(`Unknown component: ${options.component}`);
   const cdn = options.cdn ?? DEFAULT_CDN;
+  // Written into script src and an import: a web address only, as `buildPage` checks its URLs
+  if (!isWebUrl(cdn)) return fail(`Not a web address: ${cdn}`);
   const entries = Object.entries(options.attributes).sort(([a], [b]) => (a < b ? -1 : 1));
   const wrong = entries.find(([name]) => !isAttribute(name));
   if (wrong) return fail(`Not an attribute: ${wrong[0]}`);

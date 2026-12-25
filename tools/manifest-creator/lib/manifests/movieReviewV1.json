@@ -1,0 +1,140 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "movie-review-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Movie Review (IMDb-style)",
+    "description": "Movie review with 10-star rating, ISAN identifier (NIP-73), genres, and optional poster/screenshot",
+    "tags": ["movie", "review", "film", "cinema"]
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {},
+            "children": ["review", "rating", "title", "isan", "genres", "media"]
+          },
+          "review": {
+            "type": "StrTextarea",
+            "props": {
+              "label": "Review",
+              "placeholder": "Share your thoughts about this movie...",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "rating": {
+            "type": "StrStars",
+            "props": {
+              "label": "Rating",
+              "type": "number",
+              "schema": {
+                "maximum": 10
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "rating"
+                }
+              ]
+            },
+            "children": []
+          },
+          "title": {
+            "type": "StrText",
+            "props": {
+              "label": "Movie Title",
+              "placeholder": "e.g. The Matrix",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "title"
+                }
+              ]
+            },
+            "children": []
+          },
+          "isan": {
+            "type": "StrIdentifier",
+            "props": {
+              "label": "ISAN",
+              "placeholder": "0000-0000-2CEA-0000-O-0000-0000-2",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "i"
+                }
+              ],
+              "prefix": "isan"
+            },
+            "children": []
+          },
+          "genres": {
+            "type": "StrHashtag",
+            "props": {
+              "label": "Genres",
+              "type": "string[]",
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "t"
+                }
+              ],
+              "attachTo": "review",
+              "suggestions": [
+                "drama",
+                "action",
+                "sci-fi",
+                "comedy",
+                "thriller",
+                "romance",
+                "horror",
+                "documentary"
+              ]
+            },
+            "children": []
+          },
+          "media": {
+            "type": "StrMedia",
+            "props": {
+              "label": "Media",
+              "type": "string[]",
+              "schema": {
+                "maxItems": 2
+              },
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "r"
+                }
+              ],
+              "attachTo": "review",
+              "accept": ["image/*"]
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

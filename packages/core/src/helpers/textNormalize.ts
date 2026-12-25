@@ -45,3 +45,15 @@ export const textWords = (text: string): string[] =>
   foldAccents(text.toLowerCase())
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
+
+/**
+ * A percent-encoded part decoded (`decodeURIComponent`); one that isn't valid percent-encoding
+ * (`#100%`) is taken as written instead of throwing
+ */
+export function decodeUriPart(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}

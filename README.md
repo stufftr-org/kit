@@ -1,6 +1,7 @@
 🚧 **ALPHA - API WILL CHANGE** 🚧
 
-This project is in active development. Expect breaking changes to the API, manifest format, and plugin system before v1.0.
+This project is in active development.
+Expect breaking changes to the API, manifest format, and plugin system before v1.0.
 
 ---
 
@@ -8,7 +9,8 @@ This project is in active development. Expect breaking changes to the API, manif
 
 > An easy-to-use library for showing and creating Nostr posts on any web page, with a deeper plugin + manifest system for complex structured content.
 
-Use it in plain HTML through the CDN bundle, drop in Web Components, use the React wrappers, or run it headless. Start with simple post creation and viewing, then scale up to manifest-driven structured content like reviews, articles, events, venues, and multi-event workflows.
+Use it in plain HTML through the CDN bundle, drop in Web Components, use the React wrappers, or run it headless.
+Start with simple post creation and viewing, then scale up to manifest-driven structured content like reviews, articles, events, venues, and multi-event workflows.
 
 ## 🎯 What is stufftr?
 
@@ -39,8 +41,7 @@ Use it in plain HTML through the CDN bundle, drop in Web Components, use the Rea
                  │
     ┌────────────▼──────────────────┐
     │ @stufftr/web               │  (Lit Web Components)
-    │ <str-post-composer>         │
-    │ <str-post-view>             │
+    │ <str-post> (StrPost)     │
     │ <str-post-feed>             │
     └────────────┬──────────────────┘
                  │
@@ -63,19 +64,16 @@ Use it in plain HTML through the CDN bundle, drop in Web Components, use the Rea
     │ @stufftr/core              │  (Zero Dependencies)
     │ Nostr events, NIP helpers     │
     └───────────────────────────────┘
+```
 
 ### Manifest fetching
 
 - Manifest resolution and relay fetch logic lives in `@stufftr/signer`.
-- There is a single centralized, cached helper `fetchManifestByATag` that consumer
-  components (`view`, `composer`, `feed`) use to resolve an `a` tag (NIP-01 format
-  for NIP-78 manifests). The helper deduplicates in-flight requests and optionally
-  falls back to querying by `d` tag across authors (configurable via `fallbackToD`).
-- `fetchManifestForEvent` finds the manifest a post or wiki page was made with: its `a` address,
-  else by its manifest label (see [MANIFEST.md](./MANIFEST.md#which-manifest-an-event-was-made-with)).
+- There is a single centralized, cached helper `fetchManifestByATag` that consumer components (`feed`, post lookups) use to resolve an `a` tag (NIP-01 format for NIP-78 manifests).
+  The helper deduplicates in-flight requests and optionally falls back to querying by `d` tag across authors (configurable via `fallbackToD`).
+- `fetchManifestForEvent` finds the manifest a post or wiki page was made with: its `a` address, else by its manifest label (see [MANIFEST.md](./MANIFEST.md#which-manifest-an-event-was-made-with)).
 
 This keeps relay I/O in one place and avoids duplicate network requests.
-```
 
 ### Packages & Plugins Status
 
@@ -92,10 +90,12 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 | **@stufftr/embed**   | 🚧 **In progress** | Any component as a copy-paste snippet or a page to share — [README](./packages/embed/README.md) |
 | **@stufftr/nsite**   | 🚧 **In progress** | Static sites on Nostr (NIP-5A), deployed from the browser — [README](./packages/nsite/README.md) |
 | **@stufftr/pwa**     | 🚧 **In progress** | Installable apps: manifest from the tokens, service worker (offline, shares from other apps), install, update and offline elements, Vite plugin — [README](./packages/pwa/README.md) |
-| **@stufftr/web**     | ✅ **Complete** | Lit web components (composer, view, feed)                             |
+| **@stufftr/web**     | ✅ **Complete** | Lit web components (`StrPost`, feed)                             |
 | **@stufftr/react**   | ✅ **Complete** | React hooks + wrapper components                                      |
 | **@stufftr/cdn**     | ✅ **Complete** | Single-file CDN bundle (ESM + IIFE, no npm required)                  |
 | **plugin-stars**        | ✅ **Complete** | Star rating (1-5 scale, customizable)                                 |
+| **plugin-group**        | ✅ **Complete** | Groups: a field made of fields, once or as rows — [README](./packages/plugin-group/README.md) |
+| **plugin-spec**         | ✅ **Complete** | Spec fields: a manifest's body as a tree and element forms, checked — [README](./packages/plugin-spec/README.md) |
 | **plugin-geo**          | ✅ **Complete** | Geohash location picker with NIP-52 prefix tags                       |
 | **plugin-profile**      | ✅ **Complete** | People picker: profile search or npub, `p` tags with roles             |
 | **plugin-date**         | ✅ **Complete** | Date / date-time input; NIP-52 date and `D` day tags                  |
@@ -117,29 +117,48 @@ This keeps relay I/O in one place and avoids duplicate network requests.
 Define content structure once, deploy everywhere (all keys: [MANIFEST.md](./MANIFEST.md)):
 
 ```typescript
-const manifest: NostrPostManifest = {
+import type { Envelope } from "@stufftr/manifest/envelope";
+import { builtInPost } from "@stufftr/manifest/envelopeLoader";
+
+const envelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "blog-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "article", label: "Article", kinds: [30023], default: true },
-  ], // Long-form articles
-  fields: [
+  metadata: { name: "Blog post" },
+  body: [
     {
-      id: "title",
-      type: "string",
-      uiPlugin: "textarea",
-      input: { value: { schema: { default: "Untitled Article" } } },
-      mapTo: [{ kind: 30023, target: "title" }],
-    },
-    {
-      id: "content",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 30023, target: "content" }],
-      required: true,
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            // Long-form articles
+            props: { publishFormats: [{ id: "article", label: "Article", kinds: [30023], default: true }] },
+            children: ["title", "content"],
+          },
+          title: {
+            type: "StrTextarea",
+            props: {
+              label: "Title",
+              type: "string",
+              schema: { default: "Untitled Article" },
+              mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
+            },
+            children: [],
+          },
+          content: {
+            type: "StrMarkdown",
+            props: { label: "Text", type: "string", required: true, mapTo: [{ kind: 30023, target: "content" }] },
+            children: [],
+          },
+        },
+      },
     },
   ],
 };
+// The post as headless code and the elements read it
+const manifest = builtInPost(envelope);
 ```
 
 ### 2. **Multi-Event Coordination**
@@ -157,25 +176,29 @@ Manifests can offer multiple user-facing publish formats, each activating a diff
 This lets a composer keep one form while publishing, for example, either as a public Kind 1 note or as a structured NIP-78 event.
 
 ```typescript
-const manifest: NostrPostManifest = {
-  id: "review-v2",
-  version: "2.0.0",
-  publishFormats: [
-    { id: "kind1", label: "Public note", kinds: [1], default: true },
-    { id: "nip78", label: "Structured review", kinds: [30078] },
-  ],
-  fields: [
-    {
-      id: "review",
-      type: "string",
-      uiPlugin: "textarea",
-      mapTo: [
-        { kind: 1, target: "content" },
-        { kind: 30078, target: "content", path: "review" },
-      ],
-    },
-  ],
-};
+// StrPost of the envelope's spec, with its one field
+post: {
+  type: "StrPost",
+  props: {
+    publishFormats: [
+      { id: "kind1", label: "Public note", kinds: [1], default: true },
+      { id: "nip78", label: "Structured review", kinds: [30078] },
+    ],
+  },
+  children: ["review"],
+},
+review: {
+  type: "StrTextarea",
+  props: {
+    label: "Review",
+    type: "string",
+    mapTo: [
+      { kind: 1, target: "content" },
+      { kind: 30078, target: "content", path: "review" },
+    ],
+  },
+  children: [],
+},
 ```
 
 If a field has multiple targets, `mapBehavior` controls how it publishes:
@@ -205,26 +228,26 @@ Ready-to-use UI components via Web Components or React:
 Visibility, defaults, prefill, readonly, exclusion, and field attachment:
 
 ```typescript
-{
-  id: "private-notes",
-  type: "string",
-  visibility: {
-    edit: "visible",    // Author can edit
-    view: "hidden"      // Viewers cannot see
-  },
-  input: { value: { schema: { default: "My notes..." } } },
-}
+"private-notes": {
+  type: "StrTextarea",
+  props: { label: "Notes", type: "string", schema: { default: "My notes..." }, mapTo: [/* … */] },
+  children: [],
+  // Shown while composing, not in the view (presentation only: published values are public)
+  visible: { "$state": "/host/mode", "neq": "view" },
+},
 
 // attachTo: attach a plugin field to a target field's toolbar
 // — auto-extracts data (hashtags, URLs) from the target field's content
 // — renders the plugin's toggle button in the target field's toolbar
-{
-  id: "tags",
-  type: "string[]",
-  uiPlugin: "hashtag",
-  attachTo: "content",  // auto-extract #hashtags from 'content', show # button in its toolbar
-  mapTo: [{ kind: 1, target: "tag", tagName: "t" }],
-}
+tags: {
+  type: "StrHashtag",
+  props: {
+    type: "string[]",
+    attachTo: "content", // auto-extract #hashtags from 'content', show # button in its toolbar
+    mapTo: [{ kind: 1, target: "tag", tagName: "t" }],
+  },
+  children: [],
+},
 ```
 
 ### 5. **Plugin Composition**
@@ -271,7 +294,7 @@ The fastest way to get started — add one script tag:
   </head>
   <body>
     <h1>Create a Post</h1>
-    <str-post-composer auto-publish></str-post-composer>
+    <str-post mode="compose"></str-post>
   </body>
 </html>
 ```
@@ -282,7 +305,8 @@ Or use the IIFE build for older browsers:
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 ```
 
-**📦 What's included:** All web components (`<str-post-composer>`, `<str-post-view>`, `<str-post-feed>`) + all 6 plugins are automatically registered. [Full CDN docs →](./packages/cdn/README.md)
+**📦 What's included:** All web components (`<str-post>`, `<str-post-feed>`, …) + all 6 plugins are automatically registered.
+[Full CDN docs →](./packages/cdn/README.md)
 
 ---
 
@@ -297,7 +321,7 @@ Or use the IIFE build for older browsers:
     </script>
   </head>
   <body>
-    <str-post-composer></str-post-composer>
+    <str-post mode="compose"></str-post>
   </body>
 </html>
 ```
@@ -305,7 +329,7 @@ Or use the IIFE build for older browsers:
 ### React
 
 ```tsx
-import { NostrPostComposer, useNostrAuth } from "@stufftr/react";
+import { StrPost, useNostrAuth } from "@stufftr/react";
 
 export default function App() {
   const { pubkey, login } = useNostrAuth();
@@ -313,7 +337,7 @@ export default function App() {
   return !pubkey ? (
     <button onClick={login}>Login with Nostr</button>
   ) : (
-    <NostrPostComposer pubkey={pubkey} />
+    <StrPost mode="compose" />
   );
 }
 ```
@@ -343,10 +367,8 @@ await signer.signEvent(event);
 
 **Status:** Complete
 
-The plugin interface: fields, views, actions and components, registered by id (see
-[PLUGINS.md](./PLUGINS.md)). The field plugins themselves (stars, media, Markdown, geo, hashtags,
-venues, …) are packages of their own (`@stufftr/plugin-*`); their `/stub` entries register them so
-they load when a manifest uses them.
+The plugin interface: fields, views, actions and components, registered by id (see [PLUGINS.md](./PLUGINS.md)).
+The field plugins themselves (stars, media, Markdown, geo, hashtags, venues, …) are packages of their own (`@stufftr/plugin-*`); their `/stub` entries register them so they load when a manifest uses them.
 
 ```typescript
 import "@stufftr/plugin-stars/stub";
@@ -363,8 +385,8 @@ const stars = getField("stars");
 Universal Web Components that work in any framework or vanilla HTML.
 
 ```html
-<str-post-composer></str-post-composer>
-<str-post-view></str-post-view>
+<str-post mode="compose"></str-post>
+<str-post mode="view" address="30023:<pubkey>:<d-tag>"></str-post>
 <str-post-feed></str-post-feed>
 ```
 
@@ -375,53 +397,36 @@ Built-in plugin loading:
 - Built-in plugin ids supported automatically: `media`, `hashtag`, `stars`, `geo`, `date`, `profile`, `embed`, `venue`, `markdown`, `list`.
 - You only need manual plugin imports for custom or external plugin packages.
 
-Default behavior when no `manifest` is provided:
-
-- `str-post-composer` uses `STANDARD_KIND1_POST_MANIFEST`
-- `str-post-view` uses `STANDARD_KIND1_POST_MANIFEST`
-
+`<str-post>` is `StrPost`: it composes, edits and shows posts (`mode`: `compose`, `edit`, `view`; see [its docs](./packages/web/README.md#str-post)).
+Composing with no `postType`, no `event` and nothing placed inside, it writes a kind 1 note; an event that names no post type is shown with its kind's (the standard kind 1 post type for notes).
 This means text, media (`r` tags), and hashtags (`t` tags) render out of the box for standard kind 1 posts.
 
-`<str-post-view>` shows a note's text the way other Nostr clients do: links, images and videos
-(by file extension or the event's `imeta` tags), `#hashtags` and `nostr:` references in place;
-`nostr:npub…` / `nostr:nprofile…` mentions show the person's name once their profile loads.
-Tag values the text already shows (`r` URLs, `t` hashtags) aren't repeated below it.
+A note's text shows the way other Nostr clients do (`<str-note-text>`): links, images and videos (by file extension or the event's `imeta` tags), `#hashtags` and `nostr:` references in place; `nostr:npub…` / `nostr:nprofile…` mentions show the person's name once their profile loads.
 `nostr-link-base` (default `https://njump.me/`) sets where `nostr:` references link to.
 
-`<str-post-composer>` extended reply context API:
+Reply context: `replyTo` (`{ replyToEventId, replyToPubkey, rootEventId, rootPubkey, rootAddress }`; an addressable root makes the reply a NIP-22 comment, kind 1111, naming it by address), shown above the post unless `hideParts` has `reply`; `editable: true` in it lets the author edit it.
+`hideParts` leaves out parts, e.g. `header` (the post type's name and description) and `menu` (the "⋯" menu: what's on this device, Embed / Share).
 
-- `reply-to-event-id`, `reply-to-pubkey`, `root-event-id`, `root-pubkey`, `root-address` (an addressable root: the reply is a NIP-22 comment, kind 1111, naming it by address)
-- `show-reply-target` to show current reply target (event ids and pubkeys; hidden otherwise)
-- `hide-header` to leave out the manifest's name and description (`<str-post-feed>`'s reply box
-  does, with the send button `FeedMessages.sendComment`, "Comment", and no "Publish at")
-- `hide-menu` to leave out the "⋯" menu in its header (what's on this device, Embed / Share)
-- `editable-reply-target` to allow editing reply target directly in the composer
+Its button publishes with `publishPost` of `@stufftr/posts` (plugins' publish hooks included); an app that wants the unsigned event or to publish itself sets `publisher`.
+While publishing it shows the running step (uploads, linked pages such as a venue's wiki page, signing, and "waiting for your signer to approve" while a signature is pending) and the fields that failed validation.
+Publish hooks that take longer than 90 s fail the publish.
+After the post is out, plugins' after-publish steps run (e.g. saving its venue to lists); one that fails shows as "Published, but: …" and doesn't undo the post.
+A publish format with `kinds: []` publishes no post, only the plugins' steps ("Done!").
+Events: `str-post-published` (`{ events, afterPublishErrors }`), `str-post-queued`, `str-post-status`, `str-state-change`.
 
-`<str-post-composer>` submit feedback: next to the submit button it shows the running step
-(publishing linked pages such as a venue's wiki page, then signing and publishing the post, and
-"waiting for your signer to approve" while a signature is pending), the
-fields that failed validation (the first one is scrolled into view) and why a submit failed (also
-dispatched as `str-post-error`). Publish hooks that take longer than 90 s fail the submit. After the
-post is out, plugins' after-publish steps run (e.g. saving its venue to lists); one that fails is shown
-next to the button but doesn't undo the post. A publish format with `kinds: []` publishes no post, only
-the plugins' steps ("Done!"). The text, the `@` mention list's "Searching…" and "Nothing found"
-included, comes from `messages` (`ComposerMessages`, defaults in `DEFAULT_COMPOSER_MESSAGES`), which apps can
-override, e.g. for translations.
-
-`<str-post-view>` metadata visibility defaults:
-
-- Technical metadata is hidden by default (`show-kind=false`, `show-tags=false`)
-- Enable manifest/debug mode with `show-kind` and/or `show-tags`
-- Author name/avatar still render by default when profile metadata is available
+In view mode technical metadata is hidden by default; `show-kind` and/or `show-tags` show it.
+Author name and avatar render when profile metadata is available.
 
 `<str-post-feed>` interaction API:
 
 - `comments-enabled` (default `true`)
 - `reactions-enabled` (default `true`)
-- `commentManifest` (defaults to standard kind 1 manifest)
+- `commentManifest` (defaults to standard kind 1 manifest; the reply box is a `StrPost` drawing the post type with that id, so it must be registered or published under it)
 - `reactionOptions` (defaults to `['+', '❤️', '🔥', '😂']`)
 
-`<str-post-feed>` supports direct Nostr filtering (`authors`, `kinds`, `ids`, `since`, `until`, `limit`, `search`) plus universal tag filters via `tagFilters` / `filter-tags` (for example `#g` geohash and `#i` OSM identity tags). It also supports advanced multi-filter `REQ` queries through the `filters` property, a `layout` hook (how posts are laid out) and `trustedEditors`. NIP-52 calendars are [`@stufftr/calendar`](./packages/calendar/README.md): `<str-calendar-agenda>` (a date window or a month, by day), RSVP, calendars and iCalendar.
+`<str-post-feed>` supports direct Nostr filtering (`authors`, `kinds`, `ids`, `since`, `until`, `limit`, `search`) plus universal tag filters via `tagFilters` / `filter-tags` (for example `#g` geohash and `#i` OSM identity tags).
+It also supports advanced multi-filter `REQ` queries through the `filters` property, a `layout` hook (how posts are laid out) and `trustedEditors`.
+NIP-52 calendars are [`@stufftr/calendar`](./packages/calendar/README.md): `<str-calendar-agenda>` (a date window or a month, by day), RSVP, calendars and iCalendar.
 
 Detailed examples: [packages/cdn/README.md](./packages/cdn/README.md)
 
@@ -433,22 +438,21 @@ React hooks and components for Next.js/React apps.
 
 ```tsx
 import {
-  NostrPostComposer,
+  StrPost,
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
 
 function App() {
   const { pubkey, login } = useNostrAuth();
-  return <NostrPostComposer pubkey={pubkey} />;
+  return <StrPost mode="compose" />;
 }
 ```
 
 `@stufftr/react` wrappers expose the same interaction capabilities as web components:
 
 - `NostrPostFeed`: `commentsEnabled`, `reactionsEnabled`, `commentManifest`, `reactionOptions`
-- `NostrPostView`: `showKind`, `showTags` (technical metadata off by default in view)
-- `NostrPostComposer`: reply-target properties via web-component attributes/properties
+- `StrPost`: the element's properties as props (`mode`, `postType`, `event`, `replyTo`, `showKind`, `showTags`, …), its events as `onPublished`, `onQueued`, `onStatus`, `onStateChange`
 
 `useNostrPublish()` defaults to `STANDARD_KIND1_POST_MANIFEST` when `manifest` is omitted.
 
@@ -504,7 +508,7 @@ Single-file CDN bundle with all components and plugins — no npm required.
 <script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
 
 <!-- Use components -->
-<str-post-composer auto-publish></str-post-composer>
+<str-post mode="compose"></str-post>
 ```
 
 **Bundle size:** ~1.2 MB raw / under 400 KB gzipped
@@ -533,7 +537,8 @@ No classes, no mutations, just pure functions and immutable data.
 
 ### 5. Framework-Agnostic
 
-Core logic works in any JavaScript environment. UI layers available for Web Components and React.
+Core logic works in any JavaScript environment.
+UI layers available for Web Components and React.
 
 ## 🛠️ Development
 
@@ -583,7 +588,7 @@ kit/
 
 - **[Quick Start Guide](./QUICKSTART.md)** - Get started from installation to working examples
 - **[Usage Guide](./USAGE_GUIDE.md)** - Complete API reference for all packages
-- **[Manifest Reference](./MANIFEST.md)** - Every manifest, field and plugin `input` key
+- **[Manifest Reference](./MANIFEST.md)** - The envelope, the post, fields and component props
 - **[Examples](./EXAMPLES.md)** - Real-world usage examples and code samples
 - **[Development Guide](./DEVELOPMENT_GUIDE.md)** - Comprehensive guide for contributors
 - **[Architecture](./ARCHITECTURE.md)** - System design and technical architecture
@@ -620,7 +625,7 @@ pnpm format
 | -------------------------------------------------- | -------------------------------------------------------------------- |
 | **[QUICKSTART.md](./QUICKSTART.md)**               | Setup for Web Components, React, Next.js                             |
 | **[USAGE_GUIDE.md](./USAGE_GUIDE.md)**             | Complete API reference for all packages                              |
-| **[MANIFEST.md](./MANIFEST.md)**                   | Manifest reference: fields, plugin `input`, wiki entity manifests |
+| **[MANIFEST.md](./MANIFEST.md)**                   | Manifest reference: the envelope, fields, component props, wiki entity manifests |
 | **[ARCHITECTURE.md](./ARCHITECTURE.md)**           | Design decisions, NIP support, patterns                              |
 | **[DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md)** | Contributing, technical standards                                    |
 | **[EXAMPLES.md](./EXAMPLES.md)**                   | Real-world code examples                                             |

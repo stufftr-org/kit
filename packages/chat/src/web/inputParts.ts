@@ -12,6 +12,7 @@ import type { StrIconName } from '@stufftr/ui';
 import { icon, iconOrText } from '@stufftr/ui/web';
 import '@stufftr/ui/web/choice-list';
 import '@stufftr/ui/web/drop-zone';
+import '@stufftr/ui/web/removable-chip';
 import { fieldActions, type ToolbarAction } from '@stufftr/plugins/actions';
 import type { PanelFieldAction } from '@stufftr/web/field-action-panel';
 import { html, nothing } from 'lit';
@@ -223,22 +224,15 @@ export function stagedFiles(input: StrChatInput) {
     ${input._staged.map((url) => {
       const file = deferredFile(url);
       const name = file?.name ?? '';
-      const preview = file?.type.startsWith('image/')
-        ? html`<img src=${url} alt=${name} />`
-        : html`<span class="name">${name}</span>`;
-      return html`<span class="staged-file" part="chip">
-        ${preview}
-        <button
-          type="button"
-          class="str-icon-button str-small"
-          part="button"
-          title=${m.removeFile(name)}
-          aria-label=${m.removeFile(name)}
-          @click=${() => input._stage(input._staged.filter((u) => u !== url))}
-        >
-          ✕
-        </button>
-      </span>`;
+      return html`<str-removable-chip
+        class="staged-file"
+        part="chip"
+        label=${name}
+        remove-label=${m.removeFile(name)}
+        @str-remove=${() => input._stage(input._staged.filter((u) => u !== url))}
+      >
+        ${file?.type.startsWith('image/') ? html`<img slot="start" src=${url} alt="" />` : nothing}
+      </str-removable-chip>`;
     })}
   </div>`;
 }

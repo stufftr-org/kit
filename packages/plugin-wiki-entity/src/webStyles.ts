@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-/** Styles of <wiki-entity-picker> */
+/** Styles of <str-entity> */
 export const pickerStyles = css`
   :host {
     display: block;
@@ -63,7 +63,7 @@ export const pickerStyles = css`
   }
   .result-item:last-of-type { border-bottom: none; }
   .result-item:hover,
-  .result-item:focus {
+  .result-item.str-active {
     background: color-mix(in srgb, var(--str-color-primary) 8%, transparent);
   }
   .result-main {

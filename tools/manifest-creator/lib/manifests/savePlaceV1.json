@@ -1,0 +1,84 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "save-place-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Save a place",
+    "description": "Find a place and save it to your lists, e.g. Want to go; no post is published",
+    "tags": ["lists", "venue"]
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "publishFormats": [
+                {
+                  "id": "save",
+                  "label": "Save only",
+                  "kinds": [],
+                  "default": true
+                }
+              ],
+              "actions": [
+                {
+                  "id": "venue-page",
+                  "action": "create-venue-page",
+                  "trigger": "beforePublish",
+                  "input": {
+                    "field": "venue"
+                  }
+                }
+              ]
+            },
+            "children": ["venue", "venue_lists"]
+          },
+          "venue": {
+            "type": "StrVenue",
+            "props": {
+              "label": "Place",
+              "description": "Search OpenStreetMap for the place; its wiki page is created or linked",
+              "type": "geo[]",
+              "schema": {
+                "maxItems": 1
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "g"
+                }
+              ],
+              "precision": 6,
+              "providers": ["osm"],
+              "wikiEntity": "venue-entity-v1"
+            },
+            "children": []
+          },
+          "venue_lists": {
+            "type": "StrList",
+            "props": {
+              "label": "Save to lists",
+              "type": "string[]",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 1,
+                  "target": "tag",
+                  "tagName": "lists"
+                }
+              ],
+              "saveField": "venue"
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

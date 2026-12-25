@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@stufftr/core/helpers/*": ["../core/dist/helpers/*.d.ts"],
+      "@stufftr/manifest/*": ["../manifest/dist/*.d.ts"],
+      "@stufftr/plugins/*": ["../plugins/dist/*.d.ts"]
+    }
+  },
+  "include": ["src/**/*"]
+}

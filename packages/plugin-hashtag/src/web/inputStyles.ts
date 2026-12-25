@@ -32,19 +32,10 @@ export const hashtagInputStyles = css`
     box-shadow: inset 0 0 0 1px var(--str-color-primary);
   }
 
-  .chip {
+  .chip::part(chip) {
     border-color: transparent;
     background: var(--str-color-tertiary-container);
     color: var(--str-color-on-tertiary-container);
-  }
-  .chip .remove {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: inherit;
-    padding: 0 2px;
-    font-size: var(--str-text-lg);
-    line-height: 1;
   }
 
   .inline-input {

@@ -1,7 +1,7 @@
 {
   "name": "@stufftr/plugin-wiki-entity",
   "version": "0.1.0",
-  "description": "Wiki entity picker plugin for stufftr \u2014 links reviews to NIP-54 entities",
+  "description": "Wiki entity picker plugin for stufftr — links reviews to NIP-54 entities",
   "type": "module",
   "exports": {
     ".": {
@@ -39,10 +39,12 @@
     "@stufftr/plugins": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
+    "@stufftr/web": "workspace:*",
     "@stufftr/wiki": "workspace:*",
     "lit": "^3.3.3"
   },
   "devDependencies": {
+    "@stufftr/local": "workspace:*",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

@@ -143,11 +143,30 @@ export interface FeedQuery {
   until?: number;
   filterTags?: string;
   tagFilters?: Record<string, string[]>;
+  /** Alternatives: the posts match any of them (a list's links, `listLinkFilters`, #698) */
+  linkFilters?: Record<string, string[]>[];
 }
 
-/** The feed's relay filters. Kinds: `kinds`, else the manifest's, else notes */
-export const buildFeedFilters = (query: FeedQuery): FetchFilter | FetchFilter[] =>
-  buildFetchFilters({
+/** Whether a feed has at least one filter set: without any it loads nothing */
+export const asksForSomething = (
+  query: Omit<FeedQuery, 'authors'> & { authors?: string | readonly string[] }
+): boolean =>
+  [query.authors, query.kinds, query.ids, query.filters, query.linkFilters].some(
+    (list) => !!list?.length
+  ) ||
+  [query.since, query.until].some((time) => time !== undefined) ||
+  [query.search, query.filterTags].some((text) => !!text?.trim()) ||
+  Object.keys(query.tagFilters ?? {}).length > 0;
+
+/**
+ * The feed's relay filters. Kinds: `kinds`, else the manifest's, else notes. With `linkFilters`,
+ * one filter for each of them (the posts link to any)
+ */
+export const buildFeedFilters = ({
+  linkFilters,
+  ...query
+}: FeedQuery): FetchFilter | FetchFilter[] => {
+  const built = buildFetchFilters({
     ...query,
     kinds: query.kinds?.length
       ? query.kinds
@@ -156,6 +175,9 @@ export const buildFeedFilters = (query: FeedQuery): FetchFilter | FetchFilter[] 
         : [1],
     limit: query.limit ?? DEFAULT_LIMIT,
   });
+  if (!linkFilters?.length) return built;
+  return [built].flat().flatMap((filter) => linkFilters.map((link) => ({ ...filter, ...link })));
+};
 
 export const buildInteractionLoadKey = (events: SignedEvent[]): string => {
   return events

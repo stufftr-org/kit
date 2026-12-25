@@ -12,6 +12,7 @@
  * none is free, nothing is published, so another entity's page is never overwritten.
  */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { PublishEvent } from '@stufftr/plugins/actions';
 import { getField } from '@stufftr/plugins/fields';
@@ -34,8 +35,8 @@ import {
 import {
   entityPrefill,
   matchesEntityType,
+  type WikiEntityConfig,
   type WikiEntityData,
-  type WikiEntityPickerConfig,
 } from './core';
 
 type Tag = [string, ...string[]];
@@ -51,8 +52,6 @@ export const pageData = (
   manifest: Parameters<typeof entityPrefill>[0]
 ): Record<string, unknown> => entity.prefill ?? entityPrefill(manifest, entity.displayName ?? '');
 
-const dTagOf = (event: WikiEvent): string => event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
-
 /** The entity's page published since it was read (by its links, of its type), e.g. by another post */
 async function existingPage(
   entity: WikiEntityData,
@@ -65,7 +64,9 @@ async function existingPage(
     relays
   ).catch(() => [])) as WikiEvent[];
   const affixes = entityTypeAffixes(manifest);
-  return defaultResolver(events.filter((e) => matchesEntityType(dTagOf(e), affixes))) ?? undefined;
+  return (
+    defaultResolver(events.filter((e) => matchesEntityType(dTagOf(e) ?? '', affixes))) ?? undefined
+  );
 }
 
 /** Pages created here, by entity type and entity: a publish tried again links them */
@@ -119,7 +120,7 @@ export async function createEntityPage(
 ): Promise<Tag[]> {
   const entity = value as WikiEntityData;
   if (!entity || typeof entity !== 'object' || !createsPage(entity)) return [];
-  const config = (field.input ?? {}) as WikiEntityPickerConfig;
+  const config = (field.input ?? {}) as WikiEntityConfig;
   const relays = config.relays ?? DEFAULT_WIKI_RELAYS;
   const ref = config.entityManifest as ManifestReference;
   const manifest = await resolveManifestRef(ref, relays);
@@ -128,7 +129,7 @@ export async function createEntityPage(
   const created = createdPages.get(createdKey(manifest.id, entity));
   if (created) return [created];
   const existing = await existingPage(entity, manifest, relays);
-  if (existing) return [['a', buildWikiATag(existing.pubkey, dTagOf(existing))]];
+  if (existing) return [['a', buildWikiATag(existing.pubkey, dTagOf(existing) ?? '')]];
 
   const data = pageData(entity, manifest);
   const baseDTag = entityDTagFor(manifest, data);

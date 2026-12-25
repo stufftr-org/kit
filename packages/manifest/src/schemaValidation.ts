@@ -13,7 +13,7 @@ import type { JsonSchema } from '@stufftr/core/helpers/jsonSchema';
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import type { Result } from '@stufftr/core/helpers/result';
 import { patternsAreSafe } from './schemaPatterns';
-import { refsAreSafe } from './schemaRefs';
+import { pointerSegment, refsAreSafe } from './schemaRefs';
 
 /** One way a value fails its schema */
 export interface SchemaIssue {
@@ -59,9 +59,6 @@ const WRAPPERS = new Set([
   'unevaluatedProperties',
   'unevaluatedItems',
 ]);
-
-const pointerSegment = (segment: string): string =>
-  decodeURIComponent(segment).replaceAll('~1', '/').replaceAll('~0', '~');
 
 /** The keyword's value at a keyword location (`#/properties/a/minimum`), following `$ref`s */
 function limitAt(root: unknown, lookup: Record<string, unknown>, keywordLocation: string): unknown {

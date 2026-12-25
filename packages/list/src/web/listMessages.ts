@@ -35,11 +35,15 @@ export interface ListMessages extends ListTitleNames, MyListsMessages {
   noLists: string;
   remove: string;
   deleteList: string;
+  /** Asked before a list is deleted */
   confirmDelete: (title: string) => string;
+  cancel: string;
   /** An item whose event wasn't found */
   unknownItem: (value: string) => string;
   /** Under the list field's lists: when they're saved to */
   fieldHint: string;
+  /** Lists ticked, and what they'd save (the field `label` names) has no page yet */
+  needsPage: (label: string) => string;
   /** A list next to another one with the same title: its type (`Liked (beer)`) */
   titleWithType: (title: string, type: string) => string;
   /** A new list the list field will create when the post is published */
@@ -70,8 +74,11 @@ export const DEFAULT_LIST_MESSAGES: ListMessages = {
   remove: 'Remove',
   deleteList: 'Delete list',
   confirmDelete: (title) => `Delete the list "${title}"?`,
+  cancel: 'Cancel',
   unknownItem: (value) => value,
   fieldHint: 'Saved to the lists you tick when you publish. Lists for its type come first.',
+  needsPage: (label) =>
+    `This ${label ? label.toLowerCase() : 'item'} has no page yet: it's saved to these lists only if its page is created when you publish.`,
   titleWithType: (title, type) => `${title} (${type})`,
   newListChoice: (title) => `${title} (new)`,
   addNewList: 'Add',

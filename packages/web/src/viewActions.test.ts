@@ -1,12 +1,20 @@
 // @vitest-environment happy-dom
 
+import { registerManifestAt } from '@stufftr/manifest/lookup';
 import { registerAction } from '@stufftr/plugins/actions';
+import type { SignedEvent } from '@stufftr/signer';
+import { reviewManifest } from '@stufftr/test-fixtures/formatExamples';
 import { describe, expect, it } from 'vitest';
+import type { StrPostCard } from './render/postCard';
+import './render/postElement';
+import type { StrPost } from './render/postElement';
 import { eventTarget } from './viewActions';
 
-describe('<str-post-view> event actions', () => {
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const pk = 'b'.repeat(64);
+
+describe("StrPost's card: event actions", () => {
   it("shows plugins' controls for the post's manifest, with its address or id", async () => {
-    await import('./index');
     customElements.define(
       'test-post-action',
       class extends HTMLElement {
@@ -17,24 +25,36 @@ describe('<str-post-view> event actions', () => {
       id: 'test-post-action',
       place: 'event-header',
       tagName: 'test-post-action',
-      matches: (m) => m.id === 'review-test',
+      matches: (m) => m.id === reviewManifest.id,
     });
-    const view = document.createElement('str-post-view') as unknown as HTMLElement &
-      Record<string, unknown>;
-    view.manifest = { id: 'review-test', version: '1', fields: [] };
-    view.event = {
-      id: 'e1',
-      pubkey: 'pk',
-      kind: 1,
-      created_at: 1,
-      content: 'hi',
-      tags: [],
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    const review: SignedEvent = {
+      id: '1'.padStart(64, '0'),
+      pubkey: pk,
       sig: 's',
+      kind: 30078,
+      created_at: 10,
+      content: JSON.stringify({ rating: 5 }),
+      tags: [
+        ['d', 'review-1'],
+        ['l', 'venue-review-page', 'stufftr'],
+      ],
     };
-    document.body.append(view);
-    await (view as unknown as { updateComplete: Promise<void> }).updateComplete;
-    const action = view.shadowRoot?.querySelector('test-post-action') as { target?: string } | null;
-    expect(action?.target).toBe('e1');
+    const el = document.createElement('str-post') as StrPost;
+    Object.assign(el, { mode: 'view', events: [review] });
+    document.body.append(el);
+    const card = () => el.shadowRoot?.querySelector('str-post-card') as StrPostCard | null;
+    for (let i = 0; i < 50 && !card(); i++) {
+      await settle();
+      await el.updateComplete;
+    }
+    await card()?.updateComplete;
+    const action = card()?.shadowRoot?.querySelector('test-post-action') as {
+      target?: string;
+    } | null;
+    expect(action?.target).toBe(`30078:${pk}:review-1`);
+    el.remove();
+    unregister();
   });
 
   it('targets addressable events by address', () => {

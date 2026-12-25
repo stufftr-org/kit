@@ -1,5 +1,5 @@
 /**
- * Publishing a wiki page (<str-wiki-composer auto-publish> does it this way): the manifest's
+ * Publishing a wiki page outside `StrPost` (which publishes with `publishPost`): the manifest's
  * `beforePublish` actions first (e.g. venue fields creating their venue pages), the page built
  * again with what they linked, signed and published, then the `afterPublish` actions (e.g.
  * saving it to lists). Actions publish within their output contracts (#598).

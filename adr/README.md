@@ -1,11 +1,15 @@
 # Architecture decision records
 
-One file per decision that is costly to reverse: what was decided, why, and what follows from it. Small points stay in their issues.
+One file per decision that is costly to reverse: what was decided, why, and what follows from it.
+Small points stay in their issues.
 
 - **Issues are the list of work; ADRs hold decisions.** An issue links the ADR ("decided, see ADR-0010") instead of repeating it, so the decision text lives in one place.
-- **Status:** `Proposed` (written down, not agreed), `Accepted`, `Superseded by ADR-NNNN`, `Rejected`. An ADR may be accepted before its code exists; it says so under "Consequences".
-- **Changing a decision:** add a new ADR that supersedes the old one, and mark the old one `Superseded`. Don't rewrite history; fix typos and links freely.
-- **Format:** title, status, date, context, decision, consequences, links. Keep it short.
+- **Status:** `Proposed` (written down, not agreed), `Accepted`, `Superseded by ADR-NNNN`, `Rejected`.
+  An ADR may be accepted before its code exists; it says so under "Consequences".
+- **Changing a decision:** add a new ADR that supersedes the old one, and mark the old one `Superseded`.
+  Don't rewrite history; fix typos and links freely.
+- **Format:** title, status, date, context, decision, consequences, links.
+  Keep it short.
 - **Numbering:** next free number, never reused.
 
 | ADR | Decision | Status |
@@ -25,8 +29,13 @@ One file per decision that is costly to reverse: what was decided, why, and what
 | [0013](0013-client-tag.md) | Posts name their manifest; `client` tag for the publishing app | Accepted |
 | [0014](0014-no-secrets-in-manifests.md) | No secrets in manifests | Accepted |
 | [0015](0015-applesauce-base.md) | applesauce as the Nostr base library | Accepted |
-| [0016](0016-dashboards-as-component-trees.md) | Dashboards are component trees; inputs are just inputs | Accepted |
+| [0016](0016-dashboards-as-component-trees.md) | Dashboards are component trees; inputs are just inputs | Accepted; per-breakpoint values superseded by 0022 |
 | [0017](0017-element-prefix-str.md) | `str-` prefix for elements, classes and tokens | Accepted |
 | [0018](0018-v2-manifests-under-new-namespace.md) | v2 manifests published under `stufftr:<id>`; v1 events stay as they are | Accepted |
 | [0019](0019-manifest-format-2-keys.md) | The keys of manifest format 2: `format`, `input`, `view`, rules, aggregations, parts | Accepted |
 | [0020](0020-declared-actions.md) | Declared actions and field actions: the `actions` key, short forms, consent, `@stufftr/ai` | Proposed |
+| [0021](0021-ignite-ui-wrapped.md) | Ignite UI for layout and controls, wrapped; our tokens share its palette | Accepted |
+| [0022](0022-dashboard-syntax.md) | The syntax of dashboards: `root`, `state`, `$bind`, `output`, `visible`; no values per screen size | Accepted |
+| [0023](0023-manifest-format-json-render.md) | Manifests as an envelope around json-render bodies: `StrPost`, field elements, `/host`, the catalog from our contracts, `@stufftr/render`; supersedes 0022's syntax and parts of 0019 | Accepted |
+| [0024](0024-component-changes.md) | Changing components that published manifests use: compatible changes free, breaking ones raise the version (`"0.1"`, `"0.2"`; migrated, or optionally until 1.0), the envelope's `components` recording the versions written for, tolerant drawing, checking where written (an editor warns about components changed since and offers their migration before republishing stamps the current versions), compatibility tests | Accepted |
+| [0025](0025-keeping-values.md) | What a page remembers for you, and where: three places (`device`, `private`, `community`) named in the manifest's `persist`, the app may change them, the reader has the final say, asked once per page; `community` falls back; "Use for all apps" (evolustr's shared settings) only from a component's own button | Accepted |

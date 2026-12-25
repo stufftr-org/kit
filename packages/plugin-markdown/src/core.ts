@@ -5,6 +5,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import { markdownInput } from './input';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
@@ -21,7 +22,7 @@ export const markdownPlugin: FieldPlugin = {
   id: 'markdown',
   type: 'string',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     if (typeof value !== 'string') {
       if (field.required) {
         return {
@@ -62,7 +63,7 @@ export const markdownPlugin: FieldPlugin = {
     }
 
     return { success: true, data: undefined };
-  },
+  }),
 
   jsonSchema: () => ({ type: 'string', description: 'Markdown' }),
 

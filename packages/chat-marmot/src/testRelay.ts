@@ -1,12 +1,12 @@
 /** Test helper: every relay URL is one Nostr relay in memory, behind the global WebSocket */
 
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { type FetchFilter, matchesFilter, type SignedEvent } from '@stufftr/signer';
 
 const isReplaceable = (kind: number) =>
   kind === 0 || kind === 3 || (kind >= 10000 && kind < 20000) || (kind >= 30000 && kind < 40000);
 
-const addressOf = (event: SignedEvent) =>
-  `${event.kind}:${event.pubkey}:${event.tags.find((t) => t[0] === 'd')?.[1] ?? ''}`;
+const addressOf = (event: SignedEvent) => `${event.kind}:${event.pubkey}:${dTagOf(event) ?? ''}`;
 
 /** Installs the relay; returns the events it holds */
 export function installTestRelay(): SignedEvent[] {

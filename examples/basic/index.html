@@ -27,8 +27,8 @@
     <h1>🚀 stufftr</h1>
     <p class="subtitle">Sign in with the button in the bottom-right corner, then create a post</p>
     
-    <!-- Composer - works out of the box for Kind 1 posts -->
-    <str-post-composer id="composer" auto-publish></str-post-composer>
+    <!-- A post to compose (StrPost) - with no post type, a kind 1 note -->
+    <str-post id="composer"></str-post>
     
     <!-- Feed - automatically fetches and displays events -->
     <str-post-feed id="feed" kinds="[1]" limit="20"></str-post-feed>
@@ -66,8 +66,10 @@
             feed.authors = [...(feed.authors || [])];
         });
 
-        // Error handling
-        composer.addEventListener('str-post-error', e => alert(e.detail.message));
+        // What publishing refused (the post shows it too)
+        composer.addEventListener('str-post-status', e => {
+            if (e.detail.state === 'refused') console.warn(e.detail.message);
+        });
     </script>
 </body>
 </html>

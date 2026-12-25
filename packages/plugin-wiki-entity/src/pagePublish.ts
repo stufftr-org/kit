@@ -14,10 +14,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { pickedEntities, type WikiEntityData } from './core';
 import { isUnconfirmed } from './entityMatch';
 import { createsPage } from './entityPage';
-import {
-  DEFAULT_WIKI_ENTITY_PICKER_MESSAGES,
-  type WikiEntityPickerMessages,
-} from './pickerMessages';
+import { DEFAULT_WIKI_ENTITY_MESSAGES, type WikiEntityMessages } from './pickerMessages';
 
 @customElement('str-wiki-entity-publish')
 export class StrWikiEntityPublish extends StrElement {
@@ -39,7 +36,7 @@ export class StrWikiEntityPublish extends StrElement {
   @property({ attribute: false }) value: WikiEntityData | WikiEntityData[] | null = null;
   @property({ attribute: false }) field: PostField | null = null;
   /** Overrides for the user-facing text */
-  @property({ attribute: false }) messages?: Partial<WikiEntityPickerMessages>;
+  @property({ attribute: false }) messages?: Partial<WikiEntityMessages>;
 
   private _toggle(entity: WikiEntityData, createPage: boolean): void {
     const update = (e: WikiEntityData) => (e === entity ? { ...e, createPage } : e);
@@ -50,7 +47,7 @@ export class StrWikiEntityPublish extends StrElement {
   }
 
   override render() {
-    const m = { ...DEFAULT_WIKI_ENTITY_PICKER_MESSAGES, ...this.messages };
+    const m = { ...DEFAULT_WIKI_ENTITY_MESSAGES, ...this.messages };
     const picked = pickedEntities(this.value);
     const withoutPage = picked.filter((e) => e.unlinked && e.displayName && !e.filled);
     const unconfirmed = picked.filter(isUnconfirmed);

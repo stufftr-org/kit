@@ -19,12 +19,13 @@ import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import {
-  lookupNominatimByOsmId,
   type NominatimResult,
   nominatimToVenue,
   searchNominatim,
   type VenueData,
   type VenuePluginConfig,
+  venueAt,
+  venueFromOsm,
 } from '../core';
 
 // Ensure the geo input web component is registered
@@ -35,7 +36,7 @@ import { googleLinkFocus, searchGoogleLink, venueAtPoint } from '../googleSearch
 import { type VenueLevel, venueLevels } from '../levels';
 import { loadVenueFromPage, needsPage } from '../venuePage';
 import { renderGooglePlaces, renderShortLinkName } from './googleShortParts';
-import { renderOsmResults, renderVenueCard } from './inputParts';
+import { renderOsmResults, renderVenueCard, VENUE_SEARCH_ID } from './inputParts';
 import { venueInputStyles } from './inputStyles';
 import { DEFAULT_VENUE_INPUT_MESSAGES, type VenueInputMessages } from './venueMessages';
 
@@ -101,21 +102,11 @@ export class StrVenueInput extends StrElement {
   ): Promise<VenueData | null> {
     this.isResolving = true;
     this.resolutionError = null;
-
-    try {
-      const result = await lookupNominatimByOsmId(osmType, osmId);
-      if (!result) {
-        throw new Error(`OSM ${osmType}:${osmId} not found`);
-      }
-      return nominatimToVenue(result, this.precision);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      this.resolutionError = `Failed to resolve OSM data: ${message}`;
-      console.error('OSM resolution failed:', err);
-      return null;
-    } finally {
-      this.isResolving = false;
-    }
+    const venue = await venueFromOsm(osmType, osmId, this.precision);
+    this.isResolving = false;
+    if (venue.success) return venue.data;
+    this.resolutionError = `Failed to resolve OSM data: ${venue.error.message}`;
+    return null;
   }
 
   /**
@@ -176,27 +167,38 @@ export class StrVenueInput extends StrElement {
     this.searchTimeout = setTimeout(() => this.doSearch(), 400);
   }
 
+  /** The search asked last: an older one's late answer is dropped (review 6472229869) */
+  private _search = 0;
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.searchTimeout) clearTimeout(this.searchTimeout);
+    this.searchTimeout = null;
+    this._search++;
+  }
+
   private async doSearch() {
     if (this.searchQuery.length < 3) return;
     const link = parseGoogleMapsUrl(this.searchQuery);
     if (link) return this._searchGoogleLink(link);
+    const search = ++this._search;
     // Searching by name for a pasted Google link's place: the link goes with the picked place
     if (this._googleLink) this._googleNote = this.m.googleLinkKept;
     this.isSearching = true;
     this.showResults = true;
-    try {
-      this.searchResults = await searchNominatim(this.searchQuery, this.levels);
-    } catch (err) {
+    const results = await searchNominatim(this.searchQuery, this.levels).catch((err: unknown) => {
       console.error('Nominatim search failed:', err);
-      this.searchResults = [];
-    } finally {
-      this.isSearching = false;
-    }
+      return [];
+    });
+    if (search !== this._search) return;
+    this.searchResults = results;
+    this.isSearching = false;
   }
 
   /** A pasted Google Maps link: the same place on OSM, else a note to set it on the map */
   private async _searchGoogleLink(link: GoogleMapsLink) {
     if (link.short) return this._lookUpShortLink(link);
+    const search = ++this._search;
     this._googleLink = link;
     this.showResults = true;
     this.isSearching = true;
@@ -204,6 +206,7 @@ export class StrVenueInput extends StrElement {
       results: [],
       spot: false,
     }));
+    if (search !== this._search) return;
     this.searchResults = results;
     this.isSearching = false;
     if (results.length === 0) this._googleNote = this.m.googleNotOnOsm(link.name);
@@ -259,12 +262,11 @@ export class StrVenueInput extends StrElement {
   }
 
   private onSearchKeydown(e: KeyboardEvent) {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.defaultPrevented) {
       e.preventDefault();
       if (this.searchTimeout) clearTimeout(this.searchTimeout);
       this.doSearch();
     }
-    if (e.key === 'Escape') this.showResults = false;
   }
 
   private selectResult(result: NominatimResult) {
@@ -317,7 +319,7 @@ export class StrVenueInput extends StrElement {
       void venueAtPoint(link, geohash, this.precision).then((venue) => this.emitValue(venue));
       return;
     }
-    this.emitValue({ geohash, lat: 0, lon: 0 });
+    this.emitValue(venueAt(geohash));
   }
 
   // ── Value management ───────────────────────────────────────────
@@ -443,6 +445,7 @@ export class StrVenueInput extends StrElement {
       <div class="search-row">
         <input
           class="search-input str-input" part="input"
+          id=${VENUE_SEARCH_ID}
           type="text"
           placeholder=${this.m.searchPlaceholder(this.levels)}
           .value=${this.searchQuery}
@@ -465,11 +468,10 @@ export class StrVenueInput extends StrElement {
       ${this.isSearching ? html`<div class="loading">${this.m.searching}</div>` : nothing}
       ${this._googleNote ? html`<div class="loading">${this._googleNote}</div>` : nothing}
       ${this._renderShortLink()}
-      ${
-        this.showResults && this.searchResults.length > 0
-          ? renderOsmResults(this.searchResults, this.levels, this.m, (r) => this.selectResult(r))
-          : nothing
-      }
+      ${renderOsmResults(this.searchResults, this.levels, this.m, this.showResults, {
+        onSelect: (r) => this.selectResult(r),
+        onClose: () => (this.showResults = false),
+      })}
     `;
   }
 

@@ -1,5 +1,5 @@
 /**
- * Author names for <str-post-view> and <str-post-feed>. Profiles are loaded and
+ * Author names for `StrPost`'s card and <str-post-feed>. Profiles are loaded and
  * cached by the signer (`fetchProfile`, `fetchProfiles`); this module only formats them.
  */
 

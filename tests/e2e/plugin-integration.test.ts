@@ -1,6 +1,7 @@
 /**
  * E2E tests for plugin integration with coordinator
  */
+
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { coordinateEvents } from '../../packages/manifest/src/coordinator';
 import type { FormData, NostrPostManifest, PostField } from '../../packages/manifest/src/types';
@@ -13,6 +14,7 @@ import {
 } from '../../packages/plugin-hashtag/src/core';
 import { registerAction } from '../../packages/plugins/src/actions';
 import { prepareFormData } from '../../packages/plugins/src/attached';
+import { checkResult } from '../../packages/plugins/src/checks';
 import { generateMockKeypair, MockNostrRelay, mockSignEvent } from '../helpers/mock-relay';
 
 // The hashtag field reads #tags from the text through its field action (#598)
@@ -76,7 +78,11 @@ describe('E2E: Plugin Integration', () => {
     expect(result2.success).toBe(false);
 
     // And the plugin's validate function reads it from the schema too
-    const pluginValidation = hashtagPlugin.validate(invalidData.hashtags, manifest.fields[1]);
+    const pluginValidation = checkResult(
+      hashtagPlugin,
+      invalidData.hashtags,
+      manifest.fields[1] as never
+    );
     expect(pluginValidation.success).toBe(false);
   });
 
@@ -168,7 +174,7 @@ describe('E2E: Plugin Integration', () => {
     const field = manifest.fields.find((f) => f.id === 'location');
     expect(field).toBeDefined();
     if (!field) return;
-    const validation = geoPlugin.validate(geohash, field);
+    const validation = checkResult(geoPlugin, geohash, field);
     expect(validation.success).toBe(true);
 
     const event = result.data.events[0];

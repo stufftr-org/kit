@@ -5,14 +5,14 @@
  */
 
 import '@stufftr/web'; // Register web components
-import type { FetchFilter } from '@stufftr/signer';
+import type { FetchFilter, PeopleSource } from '@stufftr/signer';
 import type { SignedEvent } from '@stufftr/web';
 import { forwardRef, useEffect, useRef } from 'react';
 
 // Extend HTMLElement for the web component
 interface NostrPostFeedElement extends HTMLElement {
   ids?: string[];
-  authors?: string[];
+  authors?: PeopleSource;
   kinds?: number[];
   since?: number;
   until?: number;
@@ -24,7 +24,12 @@ interface NostrPostFeedElement extends HTMLElement {
   excludeFields?: string[];
   filters?: FetchFilter[];
   manifest?: import('@stufftr/manifest/types').NostrPostManifest;
-  commentManifest?: import('@stufftr/manifest/types').NostrPostManifest;
+  envelope?: import('@stufftr/manifest/envelope').Envelope;
+  /** The post type its posts are shown with, by address or registered id (e.g. `MANIFEST_LISTING_ID`) */
+  manifestRef?: string;
+  commentManifest?:
+    | import('@stufftr/manifest/types').NostrPostManifest
+    | import('@stufftr/manifest/envelope').Envelope;
   showKind?: boolean;
   showTags?: boolean;
   commentsEnabled?: boolean;
@@ -67,8 +72,8 @@ declare module 'react' {
 export interface NostrPostFeedProps {
   /** Filter by event ids */
   ids?: string[];
-  /** Filter by authors (pubkeys) */
-  authors?: string[];
+  /** Filter by authors: pubkeys, or addresses of lists of people (`30000:…`) */
+  authors?: PeopleSource;
   /** Filter by kinds */
   kinds?: number[];
   /** Fetch events created at or after this unix timestamp */
@@ -89,8 +94,14 @@ export interface NostrPostFeedProps {
   filters?: FetchFilter[];
   /** Manifest for plugin-aware rendering */
   manifest?: import('@stufftr/manifest/types').NostrPostManifest;
-  /** Manifest used for standard kind 1 comment composer in the feed */
-  commentManifest?: import('@stufftr/manifest/types').NostrPostManifest;
+  /** A post type as written (an envelope): drawn for the posts that name it; `manifestRef` wins */
+  envelope?: import('@stufftr/manifest/envelope').Envelope;
+  /** The post type its posts are shown with, by address or registered id (e.g. `MANIFEST_LISTING_ID`) */
+  manifestRef?: string;
+  /** The reply box's post type: an envelope is drawn as written, a flat manifest by its id */
+  commentManifest?:
+    | import('@stufftr/manifest/types').NostrPostManifest
+    | import('@stufftr/manifest/envelope').Envelope;
   /** Show each post's collapsed "All data" section (kind, author, ID, time, all tags, content) */
   showKind?: boolean;
   /** Same as showKind */
@@ -153,6 +164,8 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       excludeFields,
       filters,
       manifest,
+      envelope,
+      manifestRef,
       commentManifest,
       showKind = false,
       showTags = false,
@@ -192,6 +205,8 @@ export const NostrPostFeed = forwardRef<NostrPostFeedElement, NostrPostFeedProps
       element.tagFilters = tagFilters;
       element.filters = filters;
       element.manifest = manifest;
+      element.envelope = envelope;
+      element.manifestRef = manifestRef;
       element.commentManifest = commentManifest;
       element.excludeFields = excludeFields;
       element.showKind = showKind;

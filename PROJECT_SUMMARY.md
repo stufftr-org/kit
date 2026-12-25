@@ -166,14 +166,14 @@ All phases of development complete:
 
 3. **@stufftr/web** ✅
    - Lit-based Web Components
-   - `<str-post-composer>`, `<str-post-view>`, `<str-post-feed>`
+   - `<str-post>` (`StrPost`: compose, edit, view), `<str-post-feed>`
    - Works in any framework (vanilla JS, React, Vue, Svelte, etc.)
    - Automatic plugin loading and rendering
 
 4. **@stufftr/react** ✅
    - React wrappers around web components
    - TypeScript hooks: useNostrAuth, useNostrEvents, useNostrPublish
-   - Components: NostrPostComposer, NostrPostView, NostrPostFeed
+   - Components: StrPost, NostrPostFeed
    - Next.js compatible
 
 ## How It Works

@@ -12,6 +12,7 @@ export const relay = {
   reset() {
     this.events = [];
     this.accept = true;
+    signIn('eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee');
     signerMock.signAndPublish.mockClear();
   },
 };
@@ -31,11 +32,29 @@ const matches = (event: ListEvent & { id: string }, filter: Record<string, unkno
     return true;
   });
 
+/** Who is signed in (`knownPublicKey`); `signIn` changes it and tells the listeners */
+const known = {
+  pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' as string | undefined,
+  listeners: new Set<(pubkey: string | undefined) => void>(),
+};
+
+export function signIn(pubkey: string | undefined): void {
+  known.pubkey = pubkey;
+  for (const listener of known.listeners) listener(pubkey);
+}
+
 export const signerMock = {
   DEFAULT_RELAYS: ['wss://default'],
+  knownPublicKey: () => known.pubkey,
+  onKnownPublicKeyChange: (listener: (pubkey: string | undefined) => void) => {
+    known.listeners.add(listener);
+    return () => known.listeners.delete(listener);
+  },
   hasNostrSigner: () => true,
   clearPublicKeyCache: () => {},
-  getPublicKey: vi.fn(async () => 'me'),
+  getPublicKey: vi.fn(
+    async () => 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+  ),
   fetchUserRelays: vi.fn(async (_pk: string, relays: string[]) => relays),
   getPublishRelays: vi.fn(async (_pk: string, relays: string[]) => relays),
   fetchEvents: vi.fn(async (filter: Record<string, unknown> | Record<string, unknown>[]) => {

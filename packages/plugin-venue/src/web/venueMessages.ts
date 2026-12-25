@@ -60,9 +60,8 @@ export interface VenueViewMessages {
   mapDetails: string;
   /** Summary of the collapsible wiki page of the venue */
   wikiPage: string;
-  /** While the page of a venue the post doesn't link is looked up by the venue's ids */
+  /** Of a post that isn't public, opened: while its page is looked up, and when there is none */
   wikiPageLooking: string;
-  /** No page found for the venue */
   wikiPageNone: string;
   /** Summary of Google's place card (shown when the app set a Maps Embed key) */
   googleCard: string;

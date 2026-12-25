@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dedupeTags, isCoveredBy } from './tags';
+import { dedupeTags, dTagOf, isCoveredBy, tagFiltersOf, tagValue } from './tags';
 
 const addr = '30818:abc:pivovar-z';
 
@@ -37,5 +37,29 @@ describe('dedupeTags', () => {
       ['a', addr, '', 'stufftr:bought_at'],
     ];
     expect(dedupeTags(tags)).toEqual(tags);
+  });
+});
+
+describe('tagFiltersOf', () => {
+  it('names tags as a relay filter does and leaves out empty ones', () => {
+    expect(tagFiltersOf({ t: 'punk', '#g': ['u2fk', ''], a: [], n: 3 })).toEqual({
+      '#t': ['punk'],
+      '#g': ['u2fk'],
+    });
+    expect(tagFiltersOf('x')).toEqual({});
+  });
+});
+
+describe('tagValue and dTagOf', () => {
+  it("give the first tag's value, or none", () => {
+    const tags = [
+      ['t', 'punk'],
+      ['d', 'gigs'],
+      ['d', 'other'],
+    ];
+    expect(tagValue(tags, 't')).toBe('punk');
+    expect(tagValue(tags, 'p')).toBeUndefined();
+    expect(dTagOf({ tags })).toBe('gigs');
+    expect(dTagOf({ tags: [['d']] })).toBeUndefined();
   });
 });

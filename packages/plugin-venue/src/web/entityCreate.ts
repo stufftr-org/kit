@@ -16,8 +16,13 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type NominatimResult, nominatimToVenue, searchNominatim, type VenueData } from '../core';
 import { CREATE_VENUE_PAGE, createVenuePageAction } from '../venueActions';
+import { renderOsmResults, VENUE_SEARCH_ID } from './inputParts';
 import { venueInputStyles } from './inputStyles';
-import { DEFAULT_VENUE_CREATE_MESSAGES, type VenueCreateMessages } from './venueMessages';
+import {
+  DEFAULT_VENUE_CREATE_MESSAGES,
+  DEFAULT_VENUE_INPUT_MESSAGES,
+  type VenueCreateMessages,
+} from './venueMessages';
 import './wikiPublish';
 
 /** A venue field whose wiki page is the given manifest's type */
@@ -53,6 +58,8 @@ export class StrVenueEntityCreate extends StrElement {
   @property({ attribute: false }) messages?: Partial<VenueCreateMessages>;
 
   @state() private _results?: NominatimResult[];
+  /** The results show; Escape hides them until the next search */
+  @state() private _open = false;
   @state() private _venue?: VenueData;
   @state() private _busy = false;
   @state() private _error?: string;
@@ -66,6 +73,7 @@ export class StrVenueEntityCreate extends StrElement {
     this._error = undefined;
     try {
       this._results = await searchNominatim(this.query, ['place']);
+      this._open = true;
     } catch (err) {
       this._error = err instanceof Error ? err.message : String(err);
     } finally {
@@ -88,6 +96,7 @@ export class StrVenueEntityCreate extends StrElement {
       const tags = await syncVenueEntity(this._venue, venueField(this.manifest), {
         sync: true,
         publish,
+        relays: this.relays,
       });
       const created = createdFrom(tags, this._venue);
       if (!created) throw new Error(this._m.nothingLinked);
@@ -128,13 +137,14 @@ export class StrVenueEntityCreate extends StrElement {
       <div class="search-row">
         <input
           class="search-input str-input" part="input"
+          id=${VENUE_SEARCH_ID}
           type="text"
           placeholder=${m.searchPlaceholder}
           .value=${this.query}
           @input=${(e: InputEvent) => {
             this.query = (e.target as HTMLInputElement).value;
           }}
-          @keydown=${(e: KeyboardEvent) => e.key === 'Enter' && this._search()}
+          @keydown=${(e: KeyboardEvent) => e.key === 'Enter' && !e.defaultPrevented && this._search()}
         />
         <button class="str-button" part="button" type="button" ?disabled=${this._busy} @click=${() => this._search()}>
           ${this._busy ? m.searching : m.search}
@@ -142,22 +152,14 @@ export class StrVenueEntityCreate extends StrElement {
       </div>
       ${this._error ? html`<div class="str-message str-error" part="error">${this._error}</div>` : nothing}
       ${this._results?.length === 0 ? html`<div class="loading">${m.noResults}</div>` : nothing}
-      ${
-        this._results?.length
-          ? html`<div class="results">
-              ${this._results.map(
-                (r) => html`
-                  <div class="result-item" @click=${() => {
-                    this._venue = nominatimToVenue(r);
-                  }}>
-                    ${r.display_name}
-                    <div class="result-type">${r.class}/${r.type} · ${r.osm_type}:${r.osm_id}</div>
-                  </div>
-                `
-              )}
-            </div>`
-          : nothing
-      }
+      ${renderOsmResults(this._results ?? [], ['place'], DEFAULT_VENUE_INPUT_MESSAGES, this._open, {
+        onSelect: (r) => {
+          this._venue = nominatimToVenue(r);
+        },
+        onClose: () => {
+          this._open = false;
+        },
+      })}
     `;
   }
 

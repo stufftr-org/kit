@@ -1,3 +1,4 @@
+import { checked } from '@stufftr/plugins/checks';
 import { identifierInput } from './input';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
 
@@ -42,7 +43,7 @@ export const identifierPlugin: FieldPlugin = {
   id: 'identifier',
   type: 'string',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     if (typeof value !== 'string') {
       return {
         success: false,
@@ -88,7 +89,7 @@ export const identifierPlugin: FieldPlugin = {
     }
 
     return { success: true, data: undefined };
-  },
+  }),
 
   serializeValue: (value: unknown, field?: PostField): string => normalizeIdentifier(value, field),
 

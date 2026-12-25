@@ -7,6 +7,8 @@
  * from it when shown, not stored.
  */
 
+import { decodeUriPart } from '@stufftr/core/helpers/textNormalize';
+
 export interface GoogleMapsLink {
   /** The name in the link's path, e.g. "U Fleků"; the query of a search link */
   name?: string;
@@ -28,13 +30,7 @@ export interface GoogleMapsLink {
 const isGoogleMapsHost = (host: string, path: string): boolean =>
   /(^|\.)google\.[a-z.]+$/.test(host) && (host.startsWith('maps.') || path.startsWith('/maps'));
 
-const decodePart = (part: string): string => {
-  try {
-    return decodeURIComponent(part.replace(/\+/g, ' ')).trim();
-  } catch {
-    return part.trim();
-  }
-};
+const decodePart = (part: string): string => decodeUriPart(part.replace(/\+/g, ' ')).trim();
 
 /** The CID in a feature id `0x<cell>:0x<cid>` (second half, hexadecimal) */
 const cidFromFeature = (data: string): string | undefined => {

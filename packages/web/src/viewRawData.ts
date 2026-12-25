@@ -1,6 +1,4 @@
-import { truncatePubkey } from '@stufftr/posts';
-import { html, nothing, type TemplateResult } from 'lit';
-import type { EventManifest } from './signer';
+import { html, type TemplateResult } from 'lit';
 
 /** The parts of an event the section shows; unsigned events have no id yet */
 interface RawEvent {
@@ -14,7 +12,7 @@ interface RawEvent {
 
 /**
  * User-facing text of a post's "All data" section. Apps can override it with
- * <str-post-view>'s `messages` property (e.g. from a translation library).
+ * `StrPost`'s `messages` property (e.g. from a translation library).
  */
 export interface RawDataMessages {
   /** Summary of the collapsed section with everything the event contains */
@@ -25,11 +23,6 @@ export interface RawDataMessages {
   created: string;
   tags: string;
   content: string;
-  /**
-   * The post's own manifest wasn't found: it's shown with another author's manifest of the
-   * same id, which may differ from the one it was made with
-   */
-  shownWithManifest: (manifestId: string, author: string) => string;
 }
 
 export const DEFAULT_RAW_DATA_MESSAGES: RawDataMessages = {
@@ -40,7 +33,6 @@ export const DEFAULT_RAW_DATA_MESSAGES: RawDataMessages = {
   created: 'Created',
   tags: 'Tags',
   content: 'Content',
-  shownWithManifest: (manifestId, author) => `Shown with "${manifestId}" by ${author}`,
 };
 
 /**
@@ -65,15 +57,7 @@ export function renderRawData(event: RawEvent, m: RawDataMessages): TemplateResu
             html`<span class="tag str-chip" part="chip"><span class="tag-name">${tag[0]}:</span> ${tag.slice(1).join(', ')}</span>`
         )}
       </div>
-      ${event.content ? html`<h4>${m.content}</h4><pre>${event.content}</pre>` : ''}
+      ${event.content ? html`<h4>${m.content}</h4><pre class="str-code">${event.content}</pre>` : ''}
     </details>
   `;
 }
-
-/** "Shown with <manifest> by <author>" under a post shown with a manifest it named itself */
-export const renderManifestNote = (source: EventManifest | undefined, messages: RawDataMessages) =>
-  source
-    ? html`<div class="view-manifest-note">
-        ${messages.shownWithManifest(source.manifest.id, truncatePubkey(source.pubkey ?? ''))}
-      </div>`
-    : nothing;

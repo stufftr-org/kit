@@ -1,0 +1,253 @@
+/**
+ * The outbox in `StrPost`'s publish area (#698, Q14), as options of its one send button (#721):
+ * "Publish at…" with `schedule` (a timed post waits in the outbox, `postPublisher`), "Save draft"
+ * with `drafts`
+ * (the post's values saved in the browser outbox; `draftId` names the draft it replaces, removed
+ * once the post is published). Both read from the `StrPost` and the posts around it, so an app sets
+ * them on the `StrPost` that draws a post type.
+ */
+
+import { prefersUploadLater, rememberUploadLater } from '@stufftr/local/browser';
+import '@stufftr/ui/web/split-button';
+import { spaces } from '@stufftr/local/private';
+import { html, nothing, type TemplateResult } from 'lit';
+import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
+import { renderSendAt } from '../composerSubmit';
+import { postHiddenParts } from './postHidden';
+import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
+import { lastingPostType } from './postManifest';
+import type { PostMessages } from './postMessages';
+import { postPublishing, postSettings } from './postSettings';
+import { drawingRender, postsAround, postValuesOf } from './postsAround';
+
+/** What the outbox part reads and sets of a `StrPost` */
+export interface OutboxPost extends HTMLElement {
+  schedule: boolean;
+  drafts: boolean;
+  /** Offers "On Wi-Fi only" for its files (#721) */
+  uploadLater: boolean;
+  draftId?: string;
+  sendAt?: number;
+  /** The private space it goes to ('' for everyone) */
+  space?: string;
+  postType?: string;
+  dTag?: string;
+  _m: PostMessages;
+  _busy: boolean;
+}
+
+/** Saves the post's values as a draft; its message, or why it couldn't */
+export async function saveDraftOf(post: OutboxPost): Promise<string> {
+  const around = postsAround<OutboxPost>(post);
+  const drawn = drawingRender(post);
+  // Never this page's own ref of an inline manifest: it means nothing after a reload (#705 review)
+  const manifest = around.map(lastingPostType).find(Boolean) ?? drawn?.post;
+  if (!drawn?.runtime || !manifest) return post._m.typeNotLoaded;
+  const draftId = around.find((p) => p.draftId)?.draftId;
+  // An edit of an addressable post stays one: the draft keeps its d-tag (review on #705)
+  const { dTag } = postSettings(postPublishing(post));
+  // Who is signed in, found as publishing finds it: the signer is asked (#691)
+  const item = await saveComposerDraft({
+    manifest,
+    formData: postValuesOf(drawn),
+    draftId,
+    ...(dTag !== undefined ? { dTag } : {}),
+    autoPublish: true,
+  });
+  if (!item) return post._m.signInToSave;
+  for (const p of around) if (p.draftId === draftId) p.draftId = item.id;
+  post.draftId = item.id;
+  return post._m.draftSaved;
+}
+
+/** Once published: the draft it was is removed */
+export function publishedFromDraft(post: OutboxPost): void {
+  const around = postsAround<OutboxPost>(post);
+  const draftId = around.find((p) => p.draftId)?.draftId;
+  if (draftId) void removeDraft(draftId);
+  for (const p of around) {
+    p.draftId = undefined;
+    p.sendAt = undefined;
+  }
+}
+
+/** Starts the post again with these values (AI fill sets them, an opened draft too) */
+export function restartPost(post: Element, values: Record<string, unknown> = {}): void {
+  drawingRender(post)?.runtime?.set('/post', { ...values });
+  // A new post: nothing in it touched yet, so no "… is required" on what was just cleared
+  const frames = (post as { _frames?: () => { _restart?: () => void }[] })._frames?.() ?? [];
+  for (const frame of frames) frame._restart?.();
+}
+
+/**
+ * The post as the composer's "⋯" menu takes it (`MenuComposer`): its post type, `restart` for
+ * its `composer-menu` items (AI fill), and a draft opened from its queue (`outbox-edit`) as its
+ * post type and values. A draft of an inline manifest isn't opened (`StrPost` draws post types
+ * by address or id)
+ */
+function menuComposer(post: OutboxPost) {
+  const around = postsAround<OutboxPost>(post);
+  const outer = around.find((p) => p.postType);
+  return {
+    hideMenu: postHiddenParts(post).has('menu'),
+    // The Form / JSON switch (#560): composing and editing
+    json: {
+      get on() {
+        return (post as unknown as JsonPost)._asJson;
+      },
+      toggle: () => toggleJson(post as unknown as JsonPost),
+    },
+    unsigned: () => unsignedEvents(post),
+    get manifest() {
+      return drawingRender(post)?.post;
+    },
+    set manifest(_value: unknown) {
+      // An inline manifest of a draft: not drawn by StrPost
+    },
+    get manifestRef() {
+      return around.map(lastingPostType).find(Boolean);
+    },
+    set manifestRef(ref: string | undefined) {
+      if (ref && outer) outer.postType = ref;
+    },
+    set prefill(values: Record<string, unknown> | undefined) {
+      restartPost(post, values);
+    },
+    set draftId(id: string | undefined) {
+      for (const p of around) p.draftId = id;
+    },
+    set dTag(value: string | undefined) {
+      // A draft of an addressable post: published under its d-tag again
+      if (outer) outer.dTag = value;
+    },
+    restart: (values?: Record<string, unknown>) => restartPost(post, values),
+    // An open draft: "Delete draft…" removes it from the outbox and starts the post anew (Q40.4)
+    get deleteDraft() {
+      const id = around.find((p) => p.draftId)?.draftId;
+      if (!id) return undefined;
+      return async () => {
+        await removeDraft(id);
+        for (const p of around) p.draftId = undefined;
+        restartPost(post);
+      };
+    },
+  };
+}
+
+/** The "⋯" menu of a post composed or edited: its queue, drafts, Embed / Share, AI fill */
+export const renderComposeMenu = (post: OutboxPost) => renderComposerMenu(menuComposer(post));
+
+/** The next full hour, as "Publish at…" first proposes */
+const nextHour = (): number => Math.ceil(Date.now() / 3_600_000) * 3600;
+
+/** What the send button needs of the `StrPost` around the outbox part */
+export interface SendButton {
+  /** The button's text: "Publish", "Save changes" */
+  label: string;
+  submit: () => void;
+  onSaved: (message: string) => void;
+  /** Offers where it goes: everyone or an open private space */
+  where: boolean;
+}
+
+const item = (
+  label: string,
+  onClick: () => void,
+  checked?: boolean,
+  role: 'menuitemradio' | 'menuitemcheckbox' = 'menuitemradio'
+) =>
+  html`<button
+    type="button"
+    slot="menu"
+    class="str-menu-item"
+    role=${checked === undefined ? 'menuitem' : role}
+    aria-checked=${checked === undefined ? nothing : String(checked)}
+    @click=${onClick}
+  >
+    ${checked ? '✓ ' : ''}${label}
+  </button>`;
+
+/**
+ * One send button with its options in ▾ (#721): publish now (a chosen time is dropped);
+ * "Publish at…" (`schedule`), which shows the time below and "Schedule" on the button; "Save draft" (`drafts`); "On Wi-Fi only" (`uploadLater`); and where it goes: everyone or each open
+ * private space, the chosen one on the button ("Publish to Prague punks"). Without options, a
+ * plain button
+ */
+export function renderSendButton(
+  post: OutboxPost,
+  send: SendButton
+): { button: TemplateResult; sendAt: TemplateResult | typeof nothing } {
+  const around = postsAround<OutboxPost>(post);
+  const m = post._m;
+  const schedule = around.some((p) => p.schedule);
+  const drafts = around.some((p) => p.drafts);
+  // One setting with the photo field's checkbox and "Add media" (#721, #691 round 7)
+  const wifi = around.some((p) => p.uploadLater);
+  const writable = send.where ? spaces().filter((space) => !space.readonly) : [];
+  // The post's space, else its page's group (`/host/space`, `postPublishing`)
+  const current = postPublishing(post)?.space ?? '';
+  const chosen = writable.find((s) => s.id === current);
+  const choose = (space: string) => {
+    post.space = space;
+  };
+  const timed = schedule && post.sendAt !== undefined;
+  const label = timed ? m.schedule : chosen ? m.publishTo(chosen.name) : send.label;
+  const setSendAt = (value: number | undefined) => {
+    // Removed at every post around it: one of them may have been given the time
+    for (const p of value === undefined ? around : []) p.sendAt = undefined;
+    post.sendAt = value;
+  };
+  const publishNow = () => {
+    setSendAt(undefined);
+    send.submit();
+  };
+  const options = [
+    ...(schedule
+      ? [
+          item(m.publishAt, () => {
+            post.sendAt ??= nextHour();
+          }),
+        ]
+      : []),
+    ...(drafts ? [item(m.saveDraft, async () => send.onSaved(await saveDraftOf(post)))] : []),
+    ...(wifi
+      ? [
+          item(
+            m.onWifiOnly,
+            () => {
+              rememberUploadLater(!prefersUploadLater());
+            },
+            prefersUploadLater(),
+            'menuitemcheckbox'
+          ),
+        ]
+      : []),
+    ...(writable.length > 0
+      ? [
+          html`<hr slot="menu" class="str-divider" role="separator" />`,
+          item(m.everyone, () => choose(''), !chosen),
+          ...writable.map((s) => item(s.name, () => choose(s.id), s.id === chosen?.id)),
+        ]
+      : []),
+  ];
+  const sendAt = timed ? renderSendAt({ value: post.sendAt, onChange: setSendAt }, m) : nothing;
+  const button =
+    options.length === 0
+      ? html`<button
+          class="str-button str-filled"
+          part="button primary"
+          ?disabled=${post._busy}
+          @click=${send.submit}
+        >
+          ${label}
+        </button>`
+      : html`<str-split-button
+          exportparts="button, primary, menu"
+          label=${label}
+          ?disabled=${post._busy}
+          @str-press=${send.submit}
+        >
+          ${item(m.publishNow, publishNow)} ${options}
+        </str-split-button>`;
+  return { button, sendAt };
+}

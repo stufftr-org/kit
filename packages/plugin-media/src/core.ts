@@ -6,6 +6,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import type { ExtractAction } from '@stufftr/plugins/actions';
 import { schemaNumber, type ValueField } from '@stufftr/manifest/valueSchema';
 import { mediaInput } from './input';
@@ -209,7 +210,7 @@ export const mediaPlugin: FieldPlugin = {
   consent: mediaConsent,
   type: 'string[]',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     const urls = toArray(value);
 
     if (urls.length === 0 && field.required) {
@@ -251,7 +252,7 @@ export const mediaPlugin: FieldPlugin = {
     }
 
     return { success: true, data: undefined };
-  },
+  }),
 
   jsonSchema: () => ({
     type: 'array',

@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import {
@@ -17,7 +18,8 @@ function hook<K extends keyof FieldPlugin>(name: K): NonNullable<FieldPlugin[K]>
   if (!fn) throw new Error(`wikiEntityPickerPlugin.${String(name)} is not defined`);
   return fn as NonNullable<FieldPlugin[K]>;
 }
-const validate = hook('validate');
+const validate = (value: unknown, field: Parameters<typeof checkResult>[2]) =>
+  checkResult(wikiEntityPickerPlugin, value, field);
 const serializeValue = hook('serializeValue');
 const extraTags = hook('extraTags');
 const resolveFromTags = hook('resolveFromTags');
@@ -28,7 +30,7 @@ const makeField = (overrides: Partial<PostField> = {}): PostField =>
     id: 'beer',
     type: 'ref[]',
     input: { value: { schema: { maxItems: 1 } } },
-    uiPlugin: 'wiki-entity-picker',
+    uiPlugin: 'entity',
     mapTo: [{ kind: 1, target: 'tag', tagName: 'a' }],
     required: false,
     ...overrides,
@@ -57,25 +59,21 @@ describe('wikiEntityPickerPlugin.validate', () => {
   it('returns error for undefined when field is required', () => {
     const result = validate(undefined, makeField({ required: true }));
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.code).toBe('REQUIRED');
   });
 
   it('returns error for non-object value', () => {
     const result = validate('not-an-object', makeField());
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.code).toBe('INVALID_TYPE');
   });
 
   it('returns error when dTag is missing', () => {
     const result = validate({ ...validEntity, dTag: '' }, makeField());
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.code).toBe('INVALID_VALUE');
   });
 
   it('returns error when resolvedPubkey is missing', () => {
     const result = validate({ ...validEntity, resolvedPubkey: '' }, makeField());
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.code).toBe('INVALID_VALUE');
   });
 });
 
@@ -166,7 +164,7 @@ describe('wikiEntityPickerPlugin.resolveFromTags', () => {
     const artist = {
       id: 'musician-v1',
       version: '1',
-      wikiConfig: { dTagTemplate: '{title}-(musician)' },
+      dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' },
       fields: [],
     };
     const performers = makeField({
@@ -236,26 +234,35 @@ describe('matchesEntityQuery', () => {
 });
 
 describe('entity type scoping', () => {
-  const manifest = (wikiConfig: Record<string, string>) =>
-    ({ id: 'm', version: '1', fields: [], wikiConfig }) as never;
+  const manifest = (templates: Record<string, unknown>) =>
+    ({ id: 'm', version: '1', fields: [], ...templates }) as never;
 
   it('derives the suffix from dTagTemplate', () => {
     const affixes = entityTypeAffixes(
-      manifest({ titleTemplate: '{title} (Beer)', dTagTemplate: '{title}-(beer)' })
+      manifest({
+        titleTemplate: { pattern: '{title} (Beer)', mode: 'raw' },
+        dTagTemplate: { pattern: '{title}-(beer)', mode: 'raw' },
+      })
     );
     expect(affixes).toEqual({ prefix: '', suffix: '-beer' });
     expect(entityTypeDTag('Bitcoin', affixes)).toBe('bitcoin-beer');
   });
 
   it('falls back to titleTemplate and supports prefixes', () => {
-    expect(entityTypeAffixes(manifest({ titleTemplate: 'Brewery: {name}' }))).toEqual({
+    expect(
+      entityTypeAffixes(manifest({ titleTemplate: { pattern: 'Brewery: {name}', mode: 'raw' } }))
+    ).toEqual({
       prefix: 'brewery-',
       suffix: '',
     });
   });
 
   it('uses the text after the last placeholder', () => {
-    expect(entityTypeAffixes(manifest({ dTagTemplate: '{title}-{brewery}-beer' }))).toEqual({
+    expect(
+      entityTypeAffixes(
+        manifest({ dTagTemplate: { pattern: '{title}-{brewery}-beer', mode: 'raw' } })
+      )
+    ).toEqual({
       prefix: '',
       suffix: '-beer',
     });
@@ -263,7 +270,9 @@ describe('entity type scoping', () => {
 
   it('is unscoped without templates or placeholders', () => {
     expect(entityTypeAffixes(manifest({}))).toEqual({ prefix: '', suffix: '' });
-    expect(entityTypeAffixes(manifest({ dTagTemplate: 'fixed' }))).toEqual({
+    expect(
+      entityTypeAffixes(manifest({ dTagTemplate: { pattern: 'fixed', mode: 'raw' } }))
+    ).toEqual({
       prefix: '',
       suffix: '',
     });

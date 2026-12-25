@@ -1,0 +1,115 @@
+/**
+ * User-facing text of <str-post>, with English defaults. Apps override any of it through its
+ * `messages` property (e.g. translations).
+ */
+
+import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
+import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from '../replyTargetMessages';
+import { DEFAULT_LINK_RELAYS_MESSAGES, type LinkRelaysMessages } from './linkRelaysMessages';
+
+export interface PostMessages extends LinkRelaysMessages {
+  publish: string;
+  /** The button in edit mode */
+  saveChanges: string;
+  publishing: string;
+  published: string;
+  /** A post type (`postType`) is loading */
+  loading: string;
+  /** A post type couldn't be loaded, or can't be shown */
+  typeNotLoaded: string;
+  /** A post shown by its address couldn't be found, or its post type couldn't be loaded */
+  postNotLoaded: string;
+  /** The post type a post names wasn't found: it is drawn as a plain post of its kind (#691) */
+  typeNotFound: (ref: string) => string;
+  /** What the post would publish that the NIPs don't define (a warning: it still publishes) */
+  notStandard: (issue: EventStandardsIssue) => string;
+  /** The Form / JSON switch (#560): above the text, and when it isn't JSON of an object */
+  jsonHint: string;
+  notJson: (problem: string) => string;
+  /** JSON the post type can't take (the manifest form's without a body list); the form keeps its values */
+  jsonRefused: (problem: string) => string;
+  /** Keys that are none of the post type's fields: applied without them (#670) */
+  jsonUnknownKeys: (keys: readonly string[]) => string;
+  /** A pasted event of a kind the post type doesn't publish */
+  jsonOtherKind: (kind: number) => string;
+  /** Publishing while fields say what doesn't block (#560): asked first */
+  warningsHeading: string;
+  warningsMessage: (warnings: readonly string[]) => string;
+  publishAnyway: string;
+  /** Its files upload later: the post waits in the outbox */
+  queued: string;
+  /** "Publish at" (`schedule`), and once a timed post is queued */
+  sendAt: string;
+  sendAtHint: string;
+  /** The button beside the time that removes it: published now again */
+  clearSendAt: string;
+  /** The send button while a time is set, instead of "Publish" */
+  schedule: string;
+  scheduled: (date: Date) => string;
+  /** The button with `drafts`, and once it saved */
+  saveDraft: string;
+  /** The send button's options (#721): now, at a time, and where: everyone or a private space */
+  publishNow: string;
+  publishAt: string;
+  /** ▾'s "On Wi-Fi only": files wait and upload on Wi-Fi (one setting with the photo field's) */
+  onWifiOnly: string;
+  everyone: string;
+  publishTo: (space: string) => string;
+  draftSaved: string;
+  signInToSave: string;
+  /** The publish format picker's label */
+  publishAs: string;
+  /** A post in a private space with a time or files to upload later: it publishes now instead */
+  notLaterInSpace: string;
+  /** The reply context (the `reply` part) */
+  replyTarget: ReplyTargetMessages;
+}
+
+const what: Record<EventStandardsIssue['code'], (at: string) => string> = {
+  'standard-content': () => 'formatted text (Markdown) where plain text is expected',
+  'standard-tag': (at) => `the tag “${at}”, which this kind doesn’t define`,
+  'standard-tag-value': (at) => `several lines in the tag “${at}”`,
+  'standard-id': (at) => `the identifier “${at}”, of a type NIP-73 doesn’t list`,
+};
+
+export const DEFAULT_POST_MESSAGES: PostMessages = {
+  ...DEFAULT_LINK_RELAYS_MESSAGES,
+  publish: 'Publish',
+  saveChanges: 'Save changes',
+  publishing: 'Publishing…',
+  published: 'Published.',
+  loading: 'Loading…',
+  typeNotLoaded: 'This post type couldn’t be loaded.',
+  postNotLoaded: 'This post couldn’t be loaded.',
+  typeNotFound: (ref) =>
+    `This post was made with a post type that couldn’t be found (${ref}), so it’s shown as a plain post.`,
+  jsonHint: "The post's values as JSON, by field. Changes here fill the form.",
+  notJson: (problem) => `Not a JSON object: ${problem}`,
+  jsonRefused: (problem) => `Not applied, the form is unchanged: ${problem}`,
+  jsonUnknownKeys: (keys) =>
+    `Not fields of this post type, left out: ${keys.join(', ')}. The other values fill the form.`,
+  jsonOtherKind: (kind) =>
+    `An event of kind ${kind}, which this post type doesn't publish: the form is unchanged.`,
+  warningsHeading: 'Publish with warnings?',
+  warningsMessage: (warnings) => warnings.join(' '),
+  publishAnyway: 'Publish anyway',
+  notStandard: (issue) => `Not standard Nostr (${issue.nip}): ${what[issue.code](issue.at)}`,
+  queued:
+    'Saved to the outbox: the photos upload on wifi or when you choose, then the post is published',
+  sendAt: 'Publish at',
+  sendAtHint: 'Signed now, sent at that time while the app is open, else when it opens',
+  clearSendAt: 'Remove the time: publish now',
+  schedule: 'Schedule',
+  scheduled: (date) => `Saved to the outbox: published at ${date.toLocaleString()}`,
+  saveDraft: 'Save draft',
+  publishNow: 'Publish now',
+  publishAt: 'Publish at…',
+  onWifiOnly: 'On Wi-Fi only',
+  everyone: 'Everyone',
+  publishTo: (space) => `Publish to ${space}`,
+  draftSaved: 'Draft saved in the outbox',
+  signInToSave: 'Sign in to publish: posts are signed with your Nostr key.',
+  publishAs: 'Publish as',
+  notLaterInSpace: 'Posts in a private space are published now, with their files uploaded first.',
+  replyTarget: DEFAULT_REPLY_TARGET_MESSAGES,
+};

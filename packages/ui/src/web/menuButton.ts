@@ -1,35 +1,22 @@
 /**
  * <str-menu-button>: a "⋯" button that opens a menu of its children (`str-menu-item` buttons or
  * links, styled by the page or component they belong to). The menu opens under the button
- * (above it in the lower half of the window), placed against the window (fixed), so a card or a
- * scrolling box around it doesn't cut it off;
- * it closes on a choice, a click elsewhere, Escape, scrolling and resizing. `label` names the
- * button (default "More"), `icon` is what it shows (or an `icon` slot, e.g. an SVG). Parts: `button`, `menu`.
+ * (above it when there's more room there; `placePanel` of the main entry), placed against the
+ * window (fixed), so a card or a scrolling box around it doesn't cut it off;
+ * it closes on a choice, a click elsewhere, Escape, scrolling and resizing. An item whose click
+ * calls `preventDefault()` keeps it open (e.g. to say "Copied" in it). `label` names the button
+ * (default "More"), `icon` is what it shows (or an `icon` slot, e.g. an SVG). Fires `str-open`
+ * when it opens (e.g. to load what its items show). Parts: `button`, `menu`.
  */
 
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { panelPlaceCss, placePanel } from '../panelPlace';
 import { DEFAULT_MENU_BUTTON_MESSAGES, type MenuButtonMessages } from './menuButtonMessages';
 import { StrElement } from './strElement';
 import { strStyles } from './styles';
 
 export { DEFAULT_MENU_BUTTON_MESSAGES, type MenuButtonMessages } from './menuButtonMessages';
-
-/** The menu's place next to the button: towards the larger part of the window */
-export const menuPlace = (
-  button: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>,
-  width: number,
-  height: number
-): string => {
-  const above = button.bottom > height / 2 && button.top > height - button.bottom;
-  const room = above ? button.top : height - button.bottom;
-  const vertical = above ? `bottom: ${height - button.top + 4}px` : `top: ${button.bottom + 4}px`;
-  const horizontal =
-    button.right < width / 2
-      ? `left: ${Math.max(8, button.left)}px`
-      : `right: ${Math.max(8, width - button.right)}px`;
-  return `${vertical}; ${horizontal}; max-height: ${room - 12}px; overflow-y: auto`;
-};
 
 @customElement('str-menu-button')
 export class StrMenuButton extends StrElement {
@@ -43,6 +30,7 @@ export class StrMenuButton extends StrElement {
       .str-menu {
         position: fixed;
         z-index: 1000;
+        overflow-y: auto;
       }
     `,
   ];
@@ -71,8 +59,10 @@ export class StrMenuButton extends StrElement {
 
   _toggle(button: HTMLElement): void {
     const box = button.getBoundingClientRect();
-    this._place = menuPlace(box, window.innerWidth, window.innerHeight);
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    this._place = panelPlaceCss(placePanel(box, viewport, { align: 'auto' }));
     this._open = !this._open;
+    if (this._open) this.dispatchEvent(new CustomEvent('str-open'));
   }
 
   override updated(changed: Map<string, unknown>): void {
@@ -121,8 +111,8 @@ export class StrMenuButton extends StrElement {
               part="menu"
               role="menu"
               style=${this._place}
-              @click=${() => {
-                this._open = false;
+              @click=${(e: Event) => {
+                if (!e.defaultPrevented) this._open = false;
               }}
             >
               <slot></slot>

@@ -1,7 +1,7 @@
 # @stufftr/chat
 
-Private chats, groups and public channels on Nostr, for any app. The main entry has no UI and no
-browser code; `/web` has the elements, `/react` their components.
+Private chats, groups and public channels on Nostr, for any app.
+The main entry has no UI and no browser code; `/web` has the elements, `/react` their components.
 
 | Transport | Protocol | Protection |
 | --- | --- | --- |
@@ -24,51 +24,44 @@ if (opened.type === 'open') {
 
 ## The chat
 
-- `list()`: every conversation with its last message and unread count. `messages(id)` are its
-  events; `timeline(messages)` folds edits, reactions and deletions into what to show.
-- `send(id, draft)`: drafts come from `textMessage`, `reaction`, `edit`, `deletion` and
-  `typedMessage`. `retry` sends a failed one again.
+- `list()`: every conversation with its last message and unread count.
+  `messages(id)` are its events; `timeline(messages)` folds edits, reactions and deletions into what to show.
+- `send(id, draft)`: drafts come from `textMessage`, `reaction`, `edit`, `deletion` and `typedMessage`.
+  `retry` sends a failed one again.
 - `create(transport, { members, title })`, `open(transport, target)`, `invite`, `leave`.
 - `prepareFile` and `openFile` encrypt and decrypt files in private chats.
-- `devices` adds another device of the account to chats that are on each device (Marmot): `ask` there,
-  `answer` here. `<str-chat-list>` shows both. `forget()` removes the chats from this device.
-- `subscribe(listener)` hears every change. `locked()` is how many messages the signer hasn't
-  decrypted yet, after the user refused; `unlock()` asks again.
+- `devices` adds another device of the account to chats that are on each device (Marmot): `ask` there, `answer` here.
+  `<str-chat-list>` shows both.
+  `forget()` removes the chats from this device.
+- `subscribe(listener)` hears every change.
+  `locked()` is how many messages the signer hasn't decrypted yet, after the user refused; `unlock()` asks again.
 
-**Disappearing messages.** `disappearing(id)` says how a chat's messages disappear and whether the
-user may change it; `setDisappearing(id, seconds)` changes it (0 is off, `DISAPPEAR_CHOICES` are the
-usual times). Where the chat has a timer for everyone (`scope: 'chat'`, Marmot), its admins set it and
-it applies to older messages too. Elsewhere (`'message'`: NIP-17, channels, relay groups) it's the user's
-own choice: what they send gets a NIP-40 `expiration` tag, and apps that don't support it may keep the
-message. The chat removes what's due from the store and its history. `expiresAt(message, conversation)`
-says when.
+**Disappearing messages.** `disappearing(id)` says how a chat's messages disappear and whether the user may change it; `setDisappearing(id, seconds)` changes it (0 is off, `DISAPPEAR_CHOICES` are the usual times).
+Where the chat has a timer for everyone (`scope: 'chat'`, Marmot), its admins set it and it applies to older messages too.
+Elsewhere (`'message'`: NIP-17, channels, relay groups) it's the user's own choice: what they send gets a NIP-40 `expiration` tag, and apps that don't support it may keep the message.
+The chat removes what's due from the store and its history.
+`expiresAt(message, conversation)` says when.
 
-**Security.** A private chat uses the most secure transport everyone has. When someone lacks it, the
-user decides (`choose` returns `needsChoice`): it never gets weaker silently. `minSecurity` and
-`allowDowngrade` limit the choice, `setDefaultTransport` is the user's own default. With the same
-people, a chat is continued on its transport; asking for another one (`openConversation` with
-`transport`, or picking it in New chat) starts that one beside it.
+**Security.** A private chat uses the most secure transport everyone has.
+When someone lacks it, the user decides (`choose` returns `needsChoice`): it never gets weaker silently.
+`minSecurity` and `allowDowngrade` limit the choice, `setDefaultTransport` is the user's own default.
+With the same people, a chat is continued on its transport; asking for another one (`openConversation` with `transport`, or picking it in New chat) starts that one beside it.
+`pubkeysFromText(text)` reads the people a typed text names (hex keys, `npub`s, `nprofile`s, separated by spaces, commas or `+`; each person once), or undefined when something in it isn't a person; one person's pubkey is `toPubkey` of `@stufftr/signer`.
 
-**Public channels.** The user can hide a message or a person for themselves (`hide`, `mute`; NIP-28), in
-the message's menu.
+**Public channels.** The user can hide a message or a person for themselves (`hide`, `mute`; NIP-28), in the message's menu.
 
-**The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or
-`chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or
-`mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of
-their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`)
-for them only. `nicknames()` and `setNickname(pubkey, name)` give people names only the user sees;
-`nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own. With
-`chatSyncPart()` they all sync between the user's devices; settings kept on the device before move over
-once. `createDraftSync()` saves the draft as the user types, and `shouldApplySyncedDraft` says when a
-draft from another device may replace the text box (not while they type).
+**The user's own settings.** Each chat's `ChatSettings` (`settings(id)`, `configure(id, change)`; or `chatSettings` and `updateChatSettings` on a `SettingsStore`): read marker, mute (`muted`, or `mutedUntil` with `MUTE_CHOICES`; `isMuted(settings)` says if it is now), pinned, archived, a name of their own (`title`), the draft, and messages hidden (`hideMessages`) or pinned (`togglePinnedMessage`) for them only.
+`nicknames()` and `setNickname(pubkey, name)` give people names only the user sees; `nameOf(pubkey, nicknames)` uses them, `profileNameOf(pubkey)` is the profile's own.
+With `chatSyncPart()` they all sync between the user's devices; settings kept on the device before move over once.
+`createDraftSync()` saves the draft as the user types, and `shouldApplySyncedDraft` says when a draft from another device may replace the text box (not while they type).
 
-**Keyboard.** `stepMessage(entries, id, 'up' | 'down')` moves a highlight through the messages
-(`navigableEntries`); `actionForMessage(entry, context)` says whether Enter edits the message or replies.
+**Keyboard.** `stepMessage(entries, id, 'up' | 'down')` moves a highlight through the messages (`navigableEntries`); `actionForMessage(entry, context)` says whether Enter edits the message or replies.
 `toggleSelected` and `joinSelectedText` keep a selection of messages and their text, for copying.
 
 ## Typed messages, actions and views
 
-Messages can carry data other code reads. Clients that don't know the type show the text.
+Messages can carry data other code reads.
+Clients that don't know the type show the text.
 
 ```ts
 import { typedMessage } from '@stufftr/chat';
@@ -94,26 +87,20 @@ registerAction({
 });
 ```
 
-**The input's form.** What the input offers is a form like a post composer's manifest (`ChatForm`):
-the field `content` is the text box (`uiPlugin: 'markdown'` formats it), a `media` field adds photos
-and files (its label, default "Photo or file"), and every other field is a value to attach under +, each with its plugin's own input and
-config (`input`, e.g. a photo `quality`, `alt`, `accept`, or a place's `precision`).
-`chatFormOf(plugins)` makes the usual form from a plugin list (a place is exact there, and any file
-type is taken); `formParts(form)` says what each field is, `parseChatForm(json)` reads one.
-`viewPluginsOf(form, list?)` are the plugins whose views show in messages: the form's, `links` and
-`profile` (names, `@` mentions), or the app's list (`*`: all).
+**The input's form.** What the input offers is a form like a post composer's manifest (`ChatForm`): the field `content` is the text box (`uiPlugin: 'markdown'` formats it), a `media` field adds photos and files (its label, default "Photo or file"), and every other field is a value to attach under +, each with its plugin's own input and config (`input`, e.g. a photo `quality`, `alt`, `accept`, or a place's `precision`).
+`chatFormOf(plugins)` makes the usual form from a plugin list (a place is exact there, and any file type is taken); `formParts(form)` says what each field is, `parseChatForm(json)` reads one.
+`viewPluginsOf(form, list?)` are the plugins whose views show in messages: the form's, `links` and `profile` (names, `@` mentions), or the app's list (`*`: all).
 
-Photos and files wait in the input until Send, shrunk to the user's quality, and go with the text:
-`withFiles(text, files)` makes one message where the transport's file messages are text messages
-(Marmot, channels), else the files and then the text (NIP-17: a file message holds one file).
+Photos and files wait in the input until Send, shrunk to the user's quality, and go with the text: `withFiles(text, files)` makes one message where the transport's file messages are text messages (Marmot, channels), else the files and then the text (NIP-17: a file message holds one file).
 
-An action applies to message `kinds`, `types` or `manifests` (none: to all). An element it returns
-opens in a dialog until it fires `close`. Field plugins' values (a rating, a place, a date…) are typed
-messages too. `reshare(message)` sends one again for people who joined later.
+An action applies to message `kinds`, `types` or `manifests` (none: to all).
+An element it returns opens in a dialog until it fires `close`.
+Field plugins' values (a rating, a place, a date…) are typed messages too.
+`reshare(message)` sends one again for people who joined later.
 
 ## Private posts of a group
 
-A Marmot group can have a private space: normal posts only its members read.
+Every end-to-end encrypted chat with members has a private space: normal posts only its members read (`hasPrivateSpace(chat, conversation)`: Marmot groups, NIP-17 groups and one-to-one chats; not channels or relay groups, NIP-28 and NIP-29, whose messages others can read).
 
 ```ts
 import { groupSpace } from '@stufftr/chat';
@@ -121,29 +108,43 @@ import { spaceRows } from '@stufftr/local/evolu';
 
 const rows = await spaceRows(['wss://free.evoluhq.com']);
 const space = groupSpace(chat, conversation.id, 'Our group', rows);
-await space.start(); // an admin makes the first keys, others ask for them
+await space.start(); // an admin (any member in a NIP-17 group) makes the first keys, others ask for them
 ```
 
-`<str-chat>` does this from its menu (see below); call it yourself for your own UI. Composers then
-offer the space as a destination. Keys travel in the group's own messages
-(`groupKeys`). When someone leaves, an admin's app makes new ones and moves the posts. See
-[private spaces](../local/README.md#private-spaces).
+`<str-chat>` does this from its menu (see below); call it yourself for your own UI.
+Composers then offer the space as a destination, and pages run in it (`<str-dashboard>`'s `host: { space: { id: space.id(), name: 'Our group' } }`) keep their `community` values there, for its members ([keepers](../local/README.md#private-spaces)).
+Keys travel in the group's own messages (`groupKeys`).
+When someone leaves, an admin's app makes new ones and moves the posts.
+Only keys an admin shared (any member, in a group without admins) are written with and handed out again: what someone else posts as keys can't become an admin's.
+What an admin who left shared stays readable for those who have it, but isn't handed out again: members who join later can't read those generations.
+Generation numbers others posted may move the next one's up, by at most 100.
+
+A NIP-17 group has no admins and no group key ([#720](https://github.com/stufftr-org/kit/issues/720)): any member makes a random secret (not one derived from the members' npubs, which are public) and may change it.
+If two members change it at once, they make the same generation; every member writes with the one made first, so they end with the same key.
+The member who shared the keys last answers requests from members who joined later.
+A one-to-one NIP-17 chat works the same way, as a group of two without admins: either of the two makes the first key.
+Removing someone from a NIP-17 group makes a new conversation of the others; `space.keys.moveTo(newConversation.id)` carries the space there: the ring with a new generation, which the one who left can't read.
+The space keeps its lasting id (`keys.spaceId()`, the first conversation's), so its posts and kept values stay the same space, and older generations stay readable.
+The keys carry that id. A device uses it (`space.id()`) only when it sees the move: it is in the conversation the id names, and these keys hold a secret shared there. Until then, and for a member who wasn't in the old group, the space has the new conversation's id there; `space.onIdChange` tells when it changes.
+What someone removed writes with an old key after the change is ignored ([#719](https://github.com/stufftr-org/kit/issues/719)).
+
+See [private spaces](../local/README.md#private-spaces).
 
 ## Where messages are kept
 
-NIP-17 messages stay on the relays: each device, and each site the account is used on, reads them
-again (the last 90 days; `inbox: { history }` in seconds changes that). Each is decrypted by the
-user's signer, one at a time, so a signer that asks gets one question, and none once it allows chats.
+NIP-17 messages stay on the relays: each device, and each site the account is used on, reads them again (the last 90 days; `inbox: { history }` in seconds changes that).
+Each is decrypted by the user's signer, one at a time, so a signer that asks gets one question, and none once it allows chats.
 A wrap that has expired (NIP-40 `expiration`) isn't decrypted.
 The user's sync doesn't keep them: they would come back from it no faster than from the relays.
 
-Marmot messages can be read once, so afterwards they are only where they were kept. Besides this
-browser, that can be:
+Marmot messages can be read once, so afterwards they are only where they were kept.
+Besides this browser, that can be:
 
-- **the user's own sync:** on all their devices, and back after signing out and in. At sign-out the
-  browser's chat keys move there too, and one browser takes them back at the next sign-in.
-- **a history the group shares:** for new devices and people added later. An admin turns it on, and it
-  starts with the messages sent from then on. Turning it off doesn't delete what members have.
+- **the user's own sync:** on all their devices, and back after signing out and in.
+  At sign-out the browser's chat keys move there too, and one browser takes them back at the next sign-in.
+- **a history the group shares:** for new devices and people added later.
+  An admin turns it on, and it starts with the messages sent from then on.
+  Turning it off doesn't delete what members have.
 
 ```ts
 import { chatHistoryPart, chatSyncPart } from '@stufftr/chat';
@@ -160,41 +161,38 @@ startChatHistory({
 });
 ```
 
-Both are encrypted; Evolu relays see only that something changed. After sign-out the chats are only on
-those relays, so use one that keeps data: `wss://free.evoluhq.com` is for testing and may delete it.
+Both are encrypted; Evolu relays see only that something changed.
+After sign-out the chats are only on those relays, so use one that keeps data: `wss://free.evoluhq.com` is for testing and may delete it.
 Without a browser, `chatHistory(chat, { open, settings })` does the same for one chat.
 
 ## `/browser`
 
-- `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`), so a reload or a link
-  opens it, and Back goes to the list.
+- `keepChatInAddress(panel)`: the open chat in the page's address (`#chat=<id>`), so a reload or a link opens it, and Back goes to the list.
 - `forwardMessage(chat, message, to)`: sends it to another chat as the user's own, files included.
-  `forwardMessages(chat, items, to, sent?)` forwards several in order; when one fails it stops and
-  says which went (`sent`), so trying again with them sends only the rest.
+  `forwardMessages(chat, items, to, sent?)` forwards several in order; when one fails it stops and says which went (`sent`), so trying again with them sends only the rest.
   `saveFiles(chat, message)` saves its files on the device; `copyText(text)` copies to the clipboard.
-- `pageChat()`: the chat of whoever is signed in on the page (NIP-07). `accountChat(pubkey, signer)`:
-  another account's; `closeChat(pubkey)` stops it. Messages are kept in IndexedDB;
-  `forgetChat(pubkey)` removes them, e.g. after signing out.
-- `startChatHistory({ open, sync })`: [where messages are kept](#where-messages-are-kept). After
-  signing out, `saveChat(pubkey)` moves the account's chats to the user's sync, if `canSaveChat(pubkey)`.
-  If that fails, they stay in this browser. `pageChat` does this by itself.
+- `pageChat()`: the chat of whoever is signed in on the page (NIP-07).
+  `accountChat(pubkey, signer)`: another account's; `closeChat(pubkey)` stops it.
+  Messages are kept in IndexedDB; `forgetChat(pubkey)` removes them, e.g. after signing out.
+- `startChatHistory({ open, sync })`: [where messages are kept](#where-messages-are-kept).
+  After signing out, `saveChat(pubkey)` moves the account's chats to the user's sync, if `canSaveChat(pubkey)`.
+  If that fails, they stay in this browser.
+  `pageChat` does this by itself.
 - `addChatTransport(id, load)`: adds a transport to every chat made from then on.
-- `sendFile(chat, conversation, file)`, `sendWithFiles(chat, conversation, files, text?)`, `loadFile`:
-  through the user's media servers (Blossom), or public ones that take encrypted files when theirs
-  don't. `loadFile` keeps the last 60 files of the page; `fileUrl` gives one's object URL, the
-  same each time, revoked when the file is no longer kept.
+- `sendFile(chat, conversation, file)`, `sendWithFiles(chat, conversation, files, text?)`, `loadFile`: through the user's media servers (Blossom), or public ones that take encrypted files when theirs don't.
+  `loadFile` keeps the last 60 files of the page; `fileUrl` gives one's object URL, the same each time, revoked when the file is no longer kept.
   `sendFileLater` keeps a file until the device is online.
-- `allowNotifications()`, `showNotifications(chats, { icon, isShown, onClick })`: while the app is
-  open, for every account. Reaching a closed app needs a push server: write a `PushDriver` for it.
-  While an app shows them and the browser hasn't asked yet, the chat list offers them once the user
-  has a chat ("Get notified of new messages?" Turn on · Not now; Not now hides it for a week).
+- `allowNotifications()`, `showNotifications(chats, { icon, isShown, onClick })`: while the app is open, for every account.
+  Reaching a closed app needs a push server: write a `PushDriver` for it.
+  While an app shows them and the browser hasn't asked yet, the chat list offers them once the user has a chat ("Get notified of new messages?"
+  Turn on · Not now; Not now hides it for a week).
 
-**Several accounts.** `createAccounts` (`@stufftr/signer`) lists them and gives each a signer;
-`bunkerBackend` (`@stufftr/signer/bunker`) adds NIP-46 bunkers, which also answer for accounts that
-aren't active. The page's own signer has one account at a time. `<str-account-switcher>`
-(`@stufftr/ui/web/account-switcher`) shows them. [examples/chat-pwa](../../examples/chat-pwa) puts
-it together. Signing out of the page's signer hides its accounts' chats. Without sync they stay on the
-device, for the next sign-in.
+**Several accounts.** `createAccounts` (`@stufftr/signer`) lists them and gives each a signer; `bunkerBackend` (`@stufftr/signer/bunker`) adds NIP-46 bunkers, which also answer for accounts that aren't active.
+The page's own signer has one account at a time.
+`<str-account-switcher>` (`@stufftr/ui/web/account-switcher`) shows them.
+[examples/chat-pwa](../../examples/chat-pwa) puts it together.
+Signing out of the page's signer hides its accounts' chats.
+Without sync they stay on the device, for the next sign-in.
 
 ## `/web`
 
@@ -205,14 +203,16 @@ device, for the next sign-in.
 ```
 
 - `<str-chat-panel>`: the list and the open chat, beside each other or one at a time.
-- `<str-chat-list>`: the list. Fires `chat-select`. Its New chat picks people with `<str-people-search>`
-  (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then
-  found by name; a pasted `npub` or hex key works too. "Note to self" starts a chat only the user reads.
-- `<str-chat>`: one chat. Fires `chat-open` and `chat-left`. Public ones can be read without
-  signing in.
-- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name,
-  NIP-05, npub to copy, the chats with them and mute. Fires `chat-open-id` with a chat's id. A message's
-  author opens it.
+- `<str-chat-list>`: the list.
+  Fires `chat-select`.
+  Its New chat picks people with `<str-people-search>` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
+  "Note to self" starts a chat only the user reads.
+- `<str-chat>`: one chat.
+  Fires `chat-open` and `chat-left`.
+  Public ones can be read without signing in.
+- `<str-chat-person>`: a person's details (`pubkey`, `.chat`): picture, nickname and profile name, NIP-05, npub to copy, the chats with them and mute.
+  Fires `chat-open-id` with a chat's id.
+  A message's author opens it.
 
 | Attribute | On | Values |
 | --- | --- | --- |
@@ -234,54 +234,47 @@ device, for the next sign-in.
 | `theme` | all | `light`, `dark`; default: the page's |
 
 Set `.chat` to show another account's chat, and `.messages` (`DEFAULT_CHAT_MESSAGES`) to translate.
-Slots of the panel: `start`, `end`. Parts use the shared names (`header`, `button`, `primary`,
-`input`, `card`, `avatar`, `badge`, `chip`, `content`, `media`). `--str-chat-end-space` keeps room next
-to Send for a button that floats over the page's corner, e.g. a sign-in widget.
+Slots of the panel: `start`, `end`.
+Parts use the shared names (`header`, `button`, `primary`, `input`, `card`, `avatar`, `badge`, `chip`, `content`, `media`, `menu`: the people matching an `@`).
+`--str-chat-end-space` keeps room next to Send for a button that floats over the page's corner, e.g. a sign-in widget.
 
-The + menu has, each with its icon and name, photos and files first, Formatting, and the form's
-other fields; a place picked by name names the message. Photos and files open the long text field's
-Add media panel in a dialog (choose or drop them, and the photo quality); with `files-button` they
-have that panel as a button of their own next to + instead (`<str-field-action-panel>`). Chosen,
-dropped or pasted, they're kept with plugin-media's `keepFiles` (shrunk to the quality) and sent
-encrypted with the message.
+The + menu has, each with its icon and name, photos and files first, Formatting, and the form's other fields; a place picked by name names the message.
+Photos and files open the long text field's Add media panel in a dialog (choose or drop them, and the photo quality); with `files-button` they have that panel as a button of their own next to + instead (`<str-field-action-panel>`).
+Chosen, dropped or pasted, they're kept with plugin-media's `keepFiles` (shrunk to the quality) and sent encrypted with the message.
 
-With the `markdown` plugin, the text box shows the message as it will look (`<str-markdown-wysiwyg>`):
-bold, headings, lists and links formatted, Markdown signs typed at a line's start (`# `, `- `, `> `)
-make their block, and pasted Markdown shows formatted. An `@` mention shows the person's name and is
-deleted as one, while the message keeps `nostr:npub1…`. "Formatting" in its + menu opens a format bar
-with the same formats as a long text field (bold, italic, strikethrough, code, headings 1–3, quote,
-bulleted and numbered list, link, rule), also as Ctrl/⌘ B, I, Shift X, E and K.
-The message is sent as Markdown: other apps show the signs. The chat list's last line and notifications show it as plain text.
+With the `markdown` plugin, the text box shows the message as it will look (`<str-markdown-wysiwyg>`): bold, headings, lists and links formatted, Markdown signs typed at a line's start (`# `, `- `, `> `) make their block, and pasted Markdown shows formatted.
+An `@` mention shows the person's name and is deleted as one, while the message keeps `nostr:npub1…`.
+"Formatting" in its + menu opens a format bar with the same formats as a long text field (bold, italic, strikethrough, code, headings 1–3, quote, bulleted and numbered list, link, rule), also as Ctrl/⌘ B, I, Shift X, E and K.
+The message is sent as Markdown: other apps show the signs.
+The chat list's last line and notifications show it as plain text.
 
-In the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down,
-Enter edits the user's own message or replies to another, and Esc stops.
+Typing `@` and a name in the text box lists the chat's people who match (`<str-search-list>`, in either text box).
+While the list shows, ↑/↓ move through it, Enter (or a click) puts the mention in and Esc closes it until the text changes.
+With `<str-markdown-wysiwyg>`, whose editable area is in its own shadow root, screen readers reach the active option through element references (`ariaActiveDescendantElement`).
+Otherwise, in the text box, ↑ (when it's empty) highlights the messages from the newest up, ↓ goes back down, Enter edits the user's own message or replies to another, and Esc stops.
 
-The menus have Disappearing messages, Search messages, All media and Mark as unread for a chat, and Forward, Save file and Info
-(with the raw data) for a message. Forwarding to a chat that protects less asks first. A chat whose
-messages disappear shows ⏱ and the time in its header, and on each message that will.
+The menus have Disappearing messages, Search messages, All media and Mark as unread for a chat, and Forward, Save file and Info (with the raw data) for a message.
+Forwarding to a chat that protects less, leaving a chat and continuing it over a less secure transport ask first, in a `<str-confirm-dialog>` (leaving as a dangerous action).
+A chat whose messages disappear shows ⏱ and the time in its header, and on each message that will.
 
-With `startChatHistory`, the chat's "⋯" menu has "Message history", and the list says when the user's
-sync must be unlocked to get their chats back. Its Unlock asks the signer (or passkey) at once and
-shows the sync's progress in place; a recovery phrase or another choice is asked there. While the
-sync is off (and the user has a chat) the list offers it ("Keep your chats on your other devices
-too?"), after notifications: Turn on starts it (`HistorySync.turnOn`) and shows its progress the
-same way. A Marmot chat's menu also has "Private posts"
-(`<str-chat-posts>`): the group's [private posts](#private-posts-of-a-group), in rows from the same
-`open`, with a composer. While the group isn't open on this device yet it says so, with Try again.
+With `startChatHistory`, the chat's "⋯" menu has "Message history", and the list says when the user's sync must be unlocked to get their chats back.
+Its Unlock asks the signer (or passkey) at once and shows the sync's progress in place; a recovery phrase or another choice is asked there.
+While the sync is off (and the user has a chat) the list offers it ("Keep your chats on your other devices too?"), after notifications: Turn on starts it (`HistorySync.turnOn`) and shows its progress the same way.
+The menu of such a chat also has "Private posts" (`<str-chat-posts>`): its [private posts](#private-posts-of-a-group), in rows from the same `open`, with a composer that publishes to the space by its lasting id (`space.id()`, the same after a group moved) and starts again after publishing.
+A post its author deletes leaves the open list at once, on every member's device.
+While the group isn't open on this device yet it says so, with Try again.
 
-The chat's "⋯" menu has packages' items too, as posts do: "On this device", and "Embed / Share" with
-`@stufftr/embed/web`. "On this device" lists the chats' messages, files waiting to be sent and
-Marmot's groups and keys with their size (`addKeptData` of `@stufftr/local/browser`; ids `chats`,
-`chatFiles`, `marmot`). `no-local` and `no-embed` leave them out.
+The chat's "⋯" menu has packages' items too, as posts do: "On this device", and "Embed / Share" with `@stufftr/embed/web`.
+"On this device" lists the chats' messages, files waiting to be sent and Marmot's groups and keys with their size (`addKeptData` of `@stufftr/local/browser`; ids `chats`, `chatFiles`, `marmot`).
+`no-local` and `no-embed` leave them out.
 
 ## `/react`
 
-`NostrChat`, `NostrChatList` and `NostrChatPanel` take the same options as properties
-(`minSecurity`, `onOpen`, `onSelect`…). In plain HTML, use the [CDN bundle](../cdn/README.md#chat).
+`NostrChat`, `NostrChatList` and `NostrChatPanel` take the same options as properties (`minSecurity`, `onOpen`, `onSelect`…).
+In plain HTML, use the [CDN bundle](../cdn/README.md#chat).
 
 ## Limits
 
-- Relays that ask for a login (NIP-42) get one: the signer may ask about it. Messages are sent with a
-  one-time key, which relays that only take messages from people they know refuse.
-- With a page signer, private NIP-17 messages of an account that isn't active stay locked until the
-  user switches to it.
+- Relays that ask for a login (NIP-42) get one: the signer may ask about it.
+  Messages are sent with a one-time key, which relays that only take messages from people they know refuse.
+- With a page signer, private NIP-17 messages of an account that isn't active stay locked until the user switches to it.

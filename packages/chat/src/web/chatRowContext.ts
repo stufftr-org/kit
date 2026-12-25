@@ -1,8 +1,8 @@
 /** Builds the `RowContext` for `<str-chat>` so `chatElement.ts` stays focused on state and layout */
 
 import '@stufftr/ui/web/snackbar';
+import { copyText } from '@stufftr/ui/web/copy';
 import { html, nothing } from 'lit';
-import { copyText } from '../browser/forward';
 import type { Chat } from '../chat';
 import { actionForMessage, type NavCommand, stepMessage } from '../keyboardNav';
 import { deletion, reaction, reshare } from '../messages';
@@ -128,7 +128,7 @@ export function selectionActions(
   return {
     copy: () => {
       const text = joinSelectedText(entries, element._selected ?? new Set(), chat.nicknames());
-      void copyText(text);
+      if (text) void copyText(text);
       element._selected = undefined;
     },
     forward: () => {

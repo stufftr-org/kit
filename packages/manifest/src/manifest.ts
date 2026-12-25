@@ -7,6 +7,8 @@
 
 import type { Result } from '@stufftr/core/helpers/result';
 import { validateFieldOptions } from './enumOptions';
+import { groupFields, isGroupField, ownTargets } from './groupFields';
+import { groupTargetIssue, validateGroupColumns } from './groupIssues';
 import {
   getFieldsByKind as getFieldsByKindFromMappings,
   getFieldTargets,
@@ -24,9 +26,13 @@ const isValidKindNumber = (kind: number): boolean =>
   Number.isInteger(kind) && Number.isFinite(kind) && kind >= 0 && kind <= 65535;
 
 /**
- * Validates that a NostrTarget is properly configured.
+ * Validates that a NostrTarget is properly configured (with `field`, for that field: a group's
+ * `table` is allowed in every kind with plain text)
  */
-export const validateNostrTarget = (target: NostrTarget): Result<void, ValidationError> => {
+export const validateNostrTarget = (
+  target: NostrTarget,
+  field?: PostField
+): Result<void, ValidationError> => {
   if (target.target === 'tag' && !target.tagName) {
     return {
       success: false,
@@ -38,7 +44,15 @@ export const validateNostrTarget = (target: NostrTarget): Result<void, Validatio
     };
   }
 
-  if (target.target === 'table' && target.kind !== 30818) {
+  const groupIssue = field && isGroupField(field) ? groupTargetIssue(target) : undefined;
+  if (groupIssue) {
+    return {
+      success: false,
+      error: { field: 'target', message: groupIssue, code: 'INVALID_TARGET' },
+    };
+  }
+
+  if (target.target === 'table' && target.kind !== 30818 && !(field && isGroupField(field))) {
     return {
       success: false,
       error: {
@@ -102,13 +116,13 @@ export const validatePostField = (field: PostField): Result<void, ValidationErro
   }
 
   for (const target of targets) {
-    const targetValidation = validateNostrTarget(target);
+    const targetValidation = validateNostrTarget(target, field);
     if (!targetValidation.success) {
       return targetValidation;
     }
   }
 
-  for (const key of ['label', 'placeholder', 'description'] as const) {
+  for (const key of ['label', 'placeholder', 'description', 'hint'] as const) {
     const value = field.metadata?.[key];
     if (value !== undefined && typeof value !== 'string') {
       return {
@@ -122,8 +136,42 @@ export const validatePostField = (field: PostField): Result<void, ValidationErro
     }
   }
 
-  return validateFieldOptions(field);
+  return isGroupField(field) ? validateGroup(field) : validateFieldOptions(field);
 };
+
+/** A group's fields: unique ids, valid themselves, only tag targets, no group inside a table */
+const validateGroup = (field: PostField): Result<void, ValidationError> => {
+  const fields = groupFields(field);
+  const failed = (at: string, message: string, code: string) => ({
+    success: false as const,
+    error: { field: at, message, code },
+  });
+  const inTable = field.mapTo.some((target) => target.target === 'table');
+  for (const [index, sub] of fields.entries()) {
+    const at = `input.fields.${index}`;
+    if (fields.findIndex((f) => f.id === sub.id) !== index) {
+      return failed(`${at}.id`, `Duplicate field id: ${sub.id}`, 'DUPLICATE_GROUP_FIELD_ID');
+    }
+    if (ownTargets(sub).some((target) => target.target !== 'tag')) {
+      return failed(`${at}.mapTo`, "A group's field may only map to tags", 'INVALID_TARGET');
+    }
+    if (inTable && isGroupField(sub)) {
+      return failed(at, "A table can't hold a group in a group", 'NESTED_GROUP_IN_TABLE');
+    }
+    const checked = validatePostField({
+      ...sub,
+      mapTo: ownTargets(sub).length ? ownTargets(sub) : groupContentTargets(field),
+    });
+    if (!checked.success) {
+      return failed(`${at}.${checked.error.field}`, checked.error.message, checked.error.code);
+    }
+  }
+  return { success: true, data: undefined };
+};
+
+/** Targets a group's field without its own is checked with: as if it were a field in JSON */
+const groupContentTargets = (field: PostField): NostrTarget[] =>
+  field.mapTo.map(() => ({ kind: 30078, target: 'content' }));
 
 /**
  * Validates an entire NostrPostManifest.
@@ -167,12 +215,6 @@ const validateManifestBasics = (manifest: NostrPostManifest, errors: ValidationE
     });
   }
 
-  const extendsValue = manifest.extends;
-  const hasValidExtends =
-    typeof extendsValue === 'string'
-      ? extendsValue.trim().length > 0
-      : Array.isArray(extendsValue) && extendsValue.some((e) => e.trim().length > 0);
-
   const hasFieldsArray = Array.isArray(manifest.fields);
   if (!hasFieldsArray) {
     errors.push({
@@ -182,7 +224,7 @@ const validateManifestBasics = (manifest: NostrPostManifest, errors: ValidationE
     });
     return;
   }
-  if (manifest.fields.length === 0 && !hasValidExtends) {
+  if (manifest.fields.length === 0) {
     errors.push({
       field: 'fields',
       message: 'Manifest must have at least one field',
@@ -361,6 +403,7 @@ const validateFieldRelationships = (
   if (!Array.isArray(manifest.fields)) return;
   const fieldIds = validateFieldIds(manifest.fields, errors);
   validateAttachTargets(manifest.fields, fieldIds, errors);
+  validateGroupColumns(manifest, errors);
   validatePublishFormats(manifest, errors);
 };
 
@@ -411,5 +454,3 @@ export const findFieldById = (
 export const getRequiredFields = (manifest: NostrPostManifest): PostField[] => {
   return manifest.fields.filter((field) => field.required === true);
 };
-
-export { resolveManifest } from './manifestInheritance';

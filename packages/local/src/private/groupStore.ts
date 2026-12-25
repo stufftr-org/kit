@@ -4,9 +4,11 @@
  * interface, so this works without Evolu too.
  */
 
+import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
+import { withoutDeleted } from '../deletions';
 import { isEphemeral, isNewerVersion, versionKey } from '../memoryStore';
-import { type EventStore, fail, ok, type Result, selectEvents } from '../store';
+import { type EventStore, selectEvents } from '../store';
 import {
   currentSecret,
   type GenerationKeys,
@@ -14,6 +16,7 @@ import {
   generationKeys,
   type SpaceKeyProvider,
 } from './keys';
+import { countsInGeneration, withoutReplacedKept } from './oldGenerations';
 import { unwrapEvent, wrapEvent } from './wrap';
 
 /** One generation's rows: wrappers by their `d` tag */
@@ -52,9 +55,6 @@ interface Opened {
   keys: GenerationKeys;
   rows: GroupRows;
 }
-
-const asError = (error: unknown): Error =>
-  error instanceof Error ? error : new Error(String(error));
 
 /** The newest version of each event */
 export function newestVersions(events: readonly SignedEvent[]): Map<string, SignedEvent> {
@@ -99,10 +99,33 @@ export function groupStore(options: GroupStoreOptions): GroupStore {
         unwrapped.set(wrapper.id, inner.success ? inner.data : undefined);
         if (inner.success) known.add(inner.data.id);
       }
-      return unwrapped.get(wrapper.id) ?? [];
+      const event = unwrapped.get(wrapper.id);
+      // What someone removed wrote with an old generation's key after the change doesn't count
+      return event &&
+        countsInGeneration(event, keys.generation, provider.ring(), provider.members?.())
+        ? [event]
+        : [];
     });
-  const events = async (): Promise<Map<string, SignedEvent>> =>
-    newestVersions((await Promise.all((await openAll()).map(eventsIn))).flat());
+  /**
+   * What the space holds, every generation's: the newest versions, without what their own authors
+   * asked to delete (the requests stay, so every member's reader leaves it out; #691)
+   */
+  const events = async (): Promise<Map<string, SignedEvent>> => {
+    const newest = newestVersions(
+      withoutReplacedKept(
+        await Promise.all(
+          (await openAll()).map(async (opened) => ({
+            generation: opened.keys.generation,
+            events: await eventsIn(opened),
+          }))
+        ),
+        provider.ring()
+      )
+    );
+    const all = [...newest.values()];
+    const kept = new Set(withoutDeleted(all, all).map((event) => event.id));
+    return new Map([...newest].filter(([, event]) => kept.has(event.id)));
+  };
 
   const write = async ({ keys, rows }: Opened, event: SignedEvent): Promise<Result<void>> => {
     const wrapper = await wrapEvent(event, keys);
@@ -114,7 +137,8 @@ export function groupStore(options: GroupStoreOptions): GroupStore {
 
   /**
    * Copies what older generations hold to the current one, also what a member who was offline
-   * wrote to them later. Members copying the same event write the same row.
+   * wrote to them before the change (`countsInGeneration`, #719). Members copying the same event
+   * write the same row.
    */
   const moveToCurrent = async (): Promise<void> => {
     const secret = currentSecret(provider.ring());

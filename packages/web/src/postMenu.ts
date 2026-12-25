@@ -3,34 +3,60 @@
  *
  * A post's "⋯" menu (also a composer's, with only packages' items): copy the author's npub, the post's naddr or nevent (with the relays it was
  * found on) and its JSON, or open the raw-data panel (`rawEventData`, `@stufftr/posts`).
- * <str-post-view> shows it in every post's header; `hide-menu` there turns it off. A post in
+ * `StrPost`'s card shows it in every post's header; `hideParts` with `menu` turns it off. A post in
  * the test-mode log also gets "Publish for real", which opens <str-dry-run-publish>. Packages
- * add items of their own (`registerAction` at `event-menu`); "On this device" is one.
+ * add items of their own (`registerAction` at `event-menu`); "On this device" is one. The reader's
+ * own post gets "Delete…" (NIP-09, where it is: `deletePost` of `@stufftr/posts`; fires
+ * `str-post-deleted` with `{ event, deletion }`), a composer's open draft "Delete draft…" (from the
+ * outbox: `MenuComposer.deleteDraft`), each after a confirmation (Q40.4 on #560).
  * `no-<id>` on the menu or anything around it leaves an item out (`no-embed`, `no-local`).
  */
 
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { type RawEventData, rawEventData } from '@stufftr/posts';
+import { deletePost, isOwnPost, type RawEventData, rawEventData } from '@stufftr/posts';
 import { DRY_RUN_CHANGE_EVENT, getDryRunEntries, type SignedEvent } from '@stufftr/signer';
 import { isWithin, StrElement, strStyles } from '@stufftr/ui/web';
-import { html, nothing } from 'lit';
+import { copyText as copyToClipboard } from '@stufftr/ui/web/copy';
+import { html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { ref } from 'lit/directives/ref.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import '@stufftr/ui/web/dialog';
 import type { StrDialog } from '@stufftr/ui/web/dialog';
+import '@stufftr/ui/web/menu-button';
+import '@stufftr/ui/web/confirm-dialog';
 import './dryRunPublish';
 import './localMenuItem';
 import { type Action, actionsAt } from '@stufftr/plugins/actions';
 import type { DryRunPublishMessages } from './dryRunPublishMessages';
 import { DEFAULT_POST_MENU_MESSAGES, type PostMenuMessages } from './postMenuMessages';
-import { type CopyTarget, copyText, renderMenuItems, renderRawPanel } from './postMenuPanel';
+import {
+  type CopyTarget,
+  copyText,
+  renderMenuItems,
+  renderRawPanel,
+  renderUnsignedPanel,
+} from './postMenuPanel';
 import { postMenuStyles } from './postMenuStyles';
 
 /** A composer, for its own menu */
 export interface MenuComposer {
   manifest?: unknown;
   manifestRef?: string;
+  /** The Form / JSON switch of a composed post (#560) */
+  json?: { readonly on: boolean; toggle: () => void };
+  /** The events the composed post would publish, unsigned, or why it can't yet (#560) */
+  unsigned?: () =>
+    | { events: readonly { kind: number; tags: string[][]; content: string }[] }
+    | { problems: readonly string[] };
+  /** Set while a draft is open: removes it from the outbox and starts the post anew (Q40.4) */
+  deleteDraft?: () => Promise<void>;
+}
+
+/** What `str-post-deleted` carries: the post, and the deletion request published */
+export interface PostDeletedDetail {
+  event: SignedEvent;
+  deletion: SignedEvent;
 }
 
 /**
@@ -60,6 +86,16 @@ const renderItem = (item: Action, properties: object) => {
   ></${tag}>`;
 };
 
+/** The dialog's content: the post's raw data, or the composer's unsigned events */
+function rawContent(
+  raw: RawEventData | undefined,
+  unsigned: (() => Parameters<typeof renderUnsignedPanel>[0]) | undefined,
+  m: PostMenuMessages
+): TemplateResult | typeof nothing {
+  if (raw) return renderRawPanel(raw, m);
+  return unsigned ? renderUnsignedPanel(unsigned(), m) : nothing;
+}
+
 @customElement('str-post-menu')
 export class NostrPostMenu extends StrElement {
   static override styles = [...strStyles, postMenuStyles];
@@ -75,15 +111,22 @@ export class NostrPostMenu extends StrElement {
   @property({ type: Object, attribute: false })
   publishMessages: Partial<DryRunPublishMessages> = {};
 
-  @state() _open = false;
   @state() _copied?: { target: CopyTarget; ok: boolean };
   /** Whether the post is in the test-mode log */
   @state() _logged = false;
   /** The "Publish for real" dialog is open: its panel is made fresh each time */
   @state() _publishOpen = false;
+  /** The raw-data / unsigned-event dialog is open: its content is built only then (#705 review) */
+  @state() _rawOpen = false;
   /** The package's item whose dialog is open */
   @state() _item?: Action;
   @state() _counts: Record<string, number> = {};
+  /** The reader wrote the post (known when the menu opens) */
+  @state() _own = false;
+  /** Asking before deleting */
+  @state() _asking = false;
+  @state() _deleting = false;
+  @state() _problem?: string;
   @query('str-dialog.raw-dialog') _dialog?: StrDialog;
   @query('str-dialog.publish-dialog') _publishDialog?: StrDialog;
 
@@ -96,19 +139,12 @@ export class NostrPostMenu extends StrElement {
     if (changed.has('event')) this._onDryRunChange();
   }
 
-  /** Closes the menu on a click outside it */
-  _onDocumentClick = (event: MouseEvent) => {
-    if (!event.composedPath().includes(this)) this._open = false;
-  };
-
   override connectedCallback(): void {
     super.connectedCallback();
-    document.addEventListener('click', this._onDocumentClick);
     window.addEventListener(DRY_RUN_CHANGE_EVENT, this._onDryRunChange);
   }
 
   override disconnectedCallback(): void {
-    document.removeEventListener('click', this._onDocumentClick);
     window.removeEventListener(DRY_RUN_CHANGE_EVENT, this._onDryRunChange);
     super.disconnectedCallback();
   }
@@ -123,19 +159,16 @@ export class NostrPostMenu extends StrElement {
 
   async _copy(target: CopyTarget): Promise<void> {
     if (!this.event) return;
-    const ok = await navigator.clipboard
-      ?.writeText(copyText(this._raw(this.event), target))
-      .then(() => true)
-      .catch(() => false);
-    this._copied = { target, ok: ok ?? false };
+    const ok = await copyToClipboard(copyText(this._raw(this.event), target));
+    this._copied = { target, ok };
     setTimeout(() => {
       if (this._copied?.target === target) this._copied = undefined;
     }, 1500);
   }
 
-  _toggle(): void {
-    this._open = !this._open;
-    if (!this._open) return;
+  /** The menu opened: the packages' items' numbers, and whether the reader wrote the post */
+  _onOpen(): void {
+    this._own = !!this.event && isOwnPost(this.event);
     for (const { id, count } of actionsAt('event-menu')) {
       void count?.().then(
         (n) => {
@@ -147,7 +180,6 @@ export class NostrPostMenu extends StrElement {
   }
 
   async _showItem(item: Action): Promise<void> {
-    this._open = false;
     await item.load?.();
     this._item = item;
   }
@@ -161,9 +193,54 @@ export class NostrPostMenu extends StrElement {
     return items.filter((item) => !isWithin(this, `no-${item.id}`));
   }
 
-  _showRaw(): void {
-    this._open = false;
+  async _showRaw(): Promise<void> {
+    this._rawOpen = true;
+    // Drawn with the content as it is now, then opened
+    await this.updateComplete;
     this._dialog?.showModal();
+  }
+
+  /** "Delete…", for the reader's own post or a composer's open draft */
+  _deleteItem(m: PostMenuMessages): { label: string; run: () => void } | undefined {
+    const ask = () => {
+      this._problem = undefined;
+      this._asking = true;
+    };
+    if (this.composer?.deleteDraft) return { label: m.deleteDraft, run: ask };
+    return this.event && this._own ? { label: m.deletePost, run: ask } : undefined;
+  }
+
+  /** Confirmed: the draft removed, or the post's deletion request published */
+  async _delete(): Promise<void> {
+    const { event, composer } = this;
+    this._deleting = true;
+    try {
+      if (composer?.deleteDraft) {
+        await composer.deleteDraft();
+        this._asking = false;
+        return;
+      }
+      if (!event) return;
+      const sent = await deletePost(event, this.relays);
+      if (!sent.success) {
+        this._problem = this._messages.deleteFailed(sent.error.message);
+        return;
+      }
+      this._asking = false;
+      this.dispatchEvent(
+        new CustomEvent<PostDeletedDetail>('str-post-deleted', {
+          detail: { event, deletion: sent.data },
+          bubbles: true,
+          composed: true,
+        })
+      );
+    } catch (error) {
+      this._problem = this._messages.deleteFailed(
+        error instanceof Error ? error.message : String(error)
+      );
+    } finally {
+      this._deleting = false;
+    }
   }
 
   override render() {
@@ -172,39 +249,31 @@ export class NostrPostMenu extends StrElement {
     const m = this._messages;
     const raw = event && this._raw(event);
     return html`
-      <button
-        type="button"
-        class="str-icon-button"
-        part="button"
-        aria-label=${m.menu}
-        title=${m.menu}
-        aria-haspopup="menu"
-        aria-expanded=${this._open ? 'true' : 'false'}
-        @click=${() => this._toggle()}
+      <str-menu-button
+        exportparts="button, menu"
+        label=${m.menu}
+        @str-open=${() => this._onOpen()}
       >
-        ⋯
-      </button>
-      ${
-        this._open
-          ? renderMenuItems({
-              raw,
-              messages: m,
-              copied: this._copied,
-              onCopy: (target) => void this._copy(target),
-              onRaw: () => this._showRaw(),
-              items: this._items(),
-              onItem: (item) => void this._showItem(item),
-              counts: this._counts,
-              onPublish: this._logged
-                ? () => {
-                    this._open = false;
-                    this._publishOpen = true;
-                    this._publishDialog?.showModal();
-                  }
-                : undefined,
-            })
-          : nothing
-      }
+        ${renderMenuItems({
+          raw,
+          messages: m,
+          copied: this._copied,
+          onCopy: (target) => void this._copy(target),
+          onRaw: () => void this._showRaw(),
+          items: this._items(),
+          onItem: (item) => void this._showItem(item),
+          counts: this._counts,
+          ...(composer?.json ? { json: composer.json } : {}),
+          ...(composer?.unsigned ? { onUnsigned: () => void this._showRaw() } : {}),
+          onDelete: this._deleteItem(m),
+          onPublish: this._logged
+            ? () => {
+                this._publishOpen = true;
+                this._publishDialog?.showModal();
+              }
+            : undefined,
+        })}
+      </str-menu-button>
       <str-dialog
         class="publish-dialog"
         exportparts="dialog, header, button"
@@ -241,13 +310,30 @@ export class NostrPostMenu extends StrElement {
       >
         ${this._item ? renderItem(this._item, itemProperties(this._item, event, composer)) : nothing}
       </str-dialog>
+      <str-confirm-dialog
+        exportparts="dialog, header, button"
+        .open=${this._asking}
+        heading=${composer?.deleteDraft ? m.deleteDraftHeading : m.deleteHeading}
+        message=${this._problem ?? (composer?.deleteDraft ? m.deleteDraftMessage : m.deleteMessage)}
+        confirm-label=${m.deleteConfirm}
+        variant="danger"
+        ?busy=${this._deleting}
+        cancel-label=${m.cancel}
+        @str-confirm=${() => void this._delete()}
+        @str-cancel=${() => {
+          this._asking = false;
+        }}
+      ></str-confirm-dialog>
       <str-dialog
         class="raw-dialog"
         exportparts="dialog, header, button"
-        heading=${m.rawData}
+        heading=${raw ? m.rawData : m.unsignedEvent}
         .messages=${{ close: m.close }}
+        @close=${() => {
+          this._rawOpen = false;
+        }}
       >
-        ${raw ? renderRawPanel(raw, m) : nothing}
+        ${this._rawOpen ? rawContent(raw, composer?.unsigned, m) : nothing}
       </str-dialog>
     `;
   }

@@ -10,7 +10,8 @@ import './listView';
 import type { StrListSave } from './listSave';
 import type { StrListView } from './listView';
 
-const venue = '30818:pk1:tap-house-venue';
+const venue =
+  '30818:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd:tap-house-venue';
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 async function openSave(target = venue): Promise<StrListSave> {
@@ -173,19 +174,20 @@ describe('preset lists', () => {
     await el.updateComplete;
     el.shadowRoot?.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
 
-    expect(values.at(-1)).toEqual(['30003:me:stufftr:venue:visited', 'new:Date night']);
+    expect(values.at(-1)).toEqual([
+      '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:stufftr:venue:visited',
+      'new:Date night',
+    ]);
     // Nothing is published before the post
     expect(relay.events).toEqual([]);
   });
 });
 
 describe('loading', () => {
-  it('says it waits for the signer, then shows the presets while the lists load', async () => {
-    const { signerMock } = await import('../testRelay.testHelpers');
-    let givePubkey: (pk: string) => void = () => {};
-    signerMock.getPublicKey.mockImplementationOnce(
-      () => new Promise<string>((resolve) => (givePubkey = resolve))
-    );
+  it('asks no signer while nobody is signed in, and loads the lists once someone is', async () => {
+    const { signerMock, signIn } = await import('../testRelay.testHelpers');
+    signIn(undefined);
+    signerMock.getPublicKey.mockClear();
     let answerRelays: (events: never[]) => void = () => {};
     // The relay list lookup answers at once; the lists themselves wait
     signerMock.fetchEvents.mockImplementationOnce(
@@ -203,13 +205,16 @@ describe('loading', () => {
     await settle();
     await el.updateComplete;
     const shown = () => el.shadowRoot?.textContent?.replace(/\s+/g, ' ') ?? '';
-    expect(shown()).toContain('Waiting for your signer…');
+    expect(shown()).toContain('Sign in with a Nostr signer to use lists.');
+    expect(shown()).not.toContain('Try again');
+    expect(signerMock.getPublicKey).not.toHaveBeenCalled();
 
-    givePubkey('me');
+    signIn('eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee');
     await settle();
     await el.updateComplete;
     expect(shown()).toContain('Visited');
     expect(shown()).toContain('Loading your lists…');
+    expect(signerMock.getPublicKey).not.toHaveBeenCalled();
 
     answerRelays([]);
     await settle();
@@ -230,7 +235,7 @@ describe('lists with the same title', () => {
       fields: [],
     };
     const el = document.createElement('str-list-save');
-    el.target = '30818:pk1:pliny-beer';
+    el.target = '30818:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd:pliny-beer';
     el.manifest = beerManifest as never;
     document.body.append(el);
     await el.updateComplete;

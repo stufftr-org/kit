@@ -4,7 +4,9 @@
  * page, saving to lists), and signing and sending the bundle within its output contract
  */
 
+import { isEmptyValue } from '@stufftr/core/helpers/values';
 import { dedupeTags } from '@stufftr/core/nostr/tags';
+import type { ActionOutput } from '@stufftr/manifest/actionTypes';
 import { coordinateEvents } from '@stufftr/manifest/coordinator';
 import { kindIssues } from '@stufftr/manifest/kindPolicy';
 import { composeIssues } from '@stufftr/manifest/loader';
@@ -17,10 +19,13 @@ import type {
   FormData as NostrFormData,
   NostrPostManifest,
 } from '@stufftr/manifest/types';
+import { publishedFormData } from '@stufftr/manifest/visibility';
 import { getAction } from '@stufftr/plugins/actions';
 import { publishBlockers, waitForPublishBlockers } from '@stufftr/plugins/activity';
 import { prepareFormData } from '@stufftr/plugins/attached';
+import { checkNow } from '@stufftr/plugins/checks';
 import { getField } from '@stufftr/plugins/fields';
+import { publishByKind } from '@stufftr/plugins/kindPublishers';
 import { runAfterPublish, runBeforePublish } from '@stufftr/plugins/publish';
 import { requestSignIn } from '@stufftr/plugins/signIn';
 import {
@@ -82,7 +87,7 @@ export interface FieldValidationErrors {
 export type ValidationResult = ManifestValidationError | FieldValidationErrors | null;
 
 /**
- * Plugins' own checks (their `validate` hook) of the fields that have a value, e.g. a date's
+ * Plugins' own checks (what their `check` answers at once) of the fields that have a value, e.g. a date's
  * end not before its start. Each field is checked as written for the selected format: its
  * `mapTo` narrowed to the active kinds. Returns errors by field id.
  */
@@ -95,14 +100,18 @@ export const validateWithPlugins = (
   const errors: Record<string, string> = {};
   for (const field of manifest.fields) {
     const value = formData[field.id];
-    const validate = getField(field.uiPlugin)?.validate;
-    if (value === undefined || !validate) continue;
+    const plugin = getField(field.uiPlugin);
+    // An empty value has nothing to check: a required one is said to be required (#691, round 7)
+    if (isEmptyValue(value) || !plugin?.check) continue;
     const activeTargets = getFieldTargets(field).filter((t) => activeKinds.includes(t.kind));
-    const result = validate(
+    const found = checkNow(
+      plugin,
       value,
-      activeTargets.length > 0 ? { ...field, mapTo: activeTargets } : field
+      activeTargets.length > 0 ? { ...field, mapTo: activeTargets } : field,
+      formData
     );
-    if (!result.success) errors[field.id] = result.error.message;
+    const [error] = found?.errors ?? [];
+    if (error) errors[field.id] = error;
   }
   return errors;
 };
@@ -144,7 +153,7 @@ export const validateAndCoordinate = (
     return { validationError: { type: 'manifest', message: `Invalid manifest: ${where}` } };
   }
 
-  const enrichedData = prepareFormData(manifest, formData);
+  const enrichedData = publishedFormData(manifest, prepareFormData(manifest, formData));
 
   const pluginErrors = validateWithPlugins(manifest, enrichedData, opts.selectedFormatId);
   if (Object.keys(pluginErrors).length > 0) {
@@ -257,7 +266,7 @@ export const bundleSigningOrder = (events: readonly BundleEvent[]): BundleEvent[
 /**
  * An event of a bundle (e.g. the kind-30078 copy of a note) linked to the bundle's first event:
  * `["e", <id>]` without a NIP-10 marker, and never on a note, so no client shows it as a reply.
- * `<str-post-view>` finds an event's copies by it (`#e`)
+ * `StrPost`'s card finds an event's copies by it (`#e`)
  */
 export const linkToPrimary = (event: BundleEvent, primaryEventId: string): BundleEvent =>
   event.kind === 1 ? event : { ...event, tags: [...event.tags, ['e', primaryEventId]] };
@@ -270,7 +279,7 @@ export const linkToPrimary = (event: BundleEvent, primaryEventId: string): Bundl
  */
 export const checkPublishOutput = (
   bundle: EventBundle,
-  options: { advanced?: boolean } = {}
+  options: { advanced?: boolean; output?: ActionOutput } = {}
 ): void => {
   const restricted = options.advanced ? [] : kindIssues(bundle.manifest);
   if (restricted[0]) {
@@ -278,15 +287,17 @@ export const checkPublishOutput = (
       `The manifest may not publish this in normal mode (${restricted[0].code} at ${restricted[0].path}). Turn on advanced mode to allow it.`
     );
   }
-  const output = publishOutput(bundle.manifest);
+  const outputs = [publishOutput(bundle.manifest), ...(options.output ? [options.output] : [])];
   for (const event of bundle.events) {
-    const fits = eventFits(event, output);
-    if (!fits.success) {
-      const { kind, missingTags } = fits.error;
-      const why = missingTags.length
-        ? `without ${missingTags.join(', ')}`
-        : 'a kind it may not make';
-      throw new Error(`The manifest may not publish this kind ${kind} event (${why})`);
+    for (const output of outputs) {
+      const fits = eventFits(event, output);
+      if (!fits.success) {
+        const { kind, missingTags } = fits.error;
+        const why = missingTags.length
+          ? `without ${missingTags.join(', ')}`
+          : 'a kind it may not make';
+        throw new Error(`The manifest may not publish this kind ${kind} event (${why})`);
+      }
     }
   }
 };
@@ -294,9 +305,11 @@ export const checkPublishOutput = (
 export const signAndPublishBundle = async (
   bundle: EventBundle,
   relays: string[] | undefined,
-  options: { advanced?: boolean } = {}
+  options: { advanced?: boolean; output?: ActionOutput } = {}
 ): Promise<SignedEvent[]> => {
   checkPublishOutput(bundle, options);
+  // A format without kinds: nothing to sign, no relays to look up
+  if (bundle.events.length === 0) return [];
   const resolvedRelays = relays ?? (await getUserRelays());
   const signedEvents: SignedEvent[] = [];
   let primaryEventId: string | undefined;
@@ -367,6 +380,11 @@ export interface PublishWithHooksInput {
   choices?: Record<string, boolean>;
   /** The app's advanced mode: the manifest may publish any kind (`kindPolicy`, #598) */
   advanced?: boolean;
+  /**
+   * A narrower output than the manifest's (`StrPost`'s `output`): the events as signed, after the
+   * hooks and kind publishers changed them, are checked against it too (#705 review)
+   */
+  output?: ActionOutput;
 }
 
 /** What publishWithHooks published, and the after-publish steps that failed */
@@ -402,8 +420,19 @@ export const publishWithHooks = async (
   const outcome = input.coordinate(before.formData);
   if ('validationError' in outcome) throw new Error('The post is invalid after publish hooks');
   input.onStep(m.stepPublish);
-  const events = await signAndPublishBundle(withTags(outcome.bundle, before.tags), input.relays, {
+  // Each event's kind publisher adjusts it or adds events (a wiki page's content; Q20 on #698)
+  const tagged = withTags(outcome.bundle, before.tags);
+  const bundle = {
+    ...tagged,
+    events: await publishByKind(tagged.events, {
+      post: input.manifest,
+      values: before.formData,
+      pubkey: input.pubkey,
+    }),
+  };
+  const events = await signAndPublishBundle(bundle, input.relays, {
     advanced: input.advanced === true,
+    ...(input.output ? { output: input.output } : {}),
   });
   input.onStep(m.stepAfterPublish);
   const afterPublishErrors = await runAfterPublish(input.manifest, before.formData, {

@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom';
+import '@stufftr/test-fixtures/igniteDom';
 import { vi } from 'vitest';
 
 // Mock window.nostr for all tests

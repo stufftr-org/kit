@@ -17,10 +17,8 @@ export {
   uploadIntoContent,
 } from './browser/upload';
 export {
-  prefersUploadLater,
   prepareUploadLater,
   previewUrl,
-  rememberUploadLater,
   UPLOAD_LATER_AUTH_SECONDS,
   uploadLaterServer,
   uploadPrepared,

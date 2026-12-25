@@ -26,8 +26,12 @@ describe('loadMyLists', () => {
     await vi.advanceTimersByTimeAsync(SIGNER_TIMEOUT_MS);
     expect(state).toMatchObject({ waitingForSigner: false, error: 'no answer' });
 
-    answer('me');
+    answer('eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee');
     await done;
-    expect(state).toMatchObject({ pubkey: 'me', error: '', lists: [] });
+    expect(state).toMatchObject({
+      pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+      error: '',
+      lists: [],
+    });
   });
 });

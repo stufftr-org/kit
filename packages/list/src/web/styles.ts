@@ -26,7 +26,7 @@ export const listStyles = css`
     gap: var(--str-space-2);
   }
 
-  /* Shown as a popover (top layer): placed by <str-list-save> next to its button */
+  /* Shown as a popover (top layer): <str-popover-panel> places it next to its button */
   .panel[popover] {
     position: fixed;
     inset: auto;

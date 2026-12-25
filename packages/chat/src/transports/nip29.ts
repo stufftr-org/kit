@@ -3,10 +3,11 @@
  * `groups.example.com'pizza`. Messages are kind 9 events on that relay.
  */
 
-import { fail, ok } from '@stufftr/local';
+import { fail, ok } from '@stufftr/core/helpers/result';
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { publicFiles } from '../files';
-import { DELETION_KIND, REACTION_KIND } from '../messages';
+import { REACTION_KIND } from '../messages';
 import { now } from '../rumor';
 import type { ChatTransport, Conversation, TransportContext, TransportSession } from '../types';
 import { signAndSend, watchMessages } from './publicEvents';

@@ -251,7 +251,9 @@ textarea.${c.input} {
   font-size: var(--str-text-md);
   cursor: pointer;
 }
-.${c.checkbox} input {
+/* The box: inside the label, or on its own with only an aria-label (chat's selection) */
+.${c.checkbox} input,
+input.${c.checkbox} {
   width: 1.15em;
   height: 1.15em;
   margin: 0;
@@ -347,6 +349,22 @@ button.${c.listItem}:hover,
   border: 0;
   border-top: 1px solid var(--str-color-outline-variant);
 }
+/* A code or JSON block, readable in both themes */
+.${c.code} {
+  margin: 0;
+  padding: var(--str-space-3);
+  overflow: auto;
+  max-block-size: 24rem;
+  background: var(--str-color-surface-container);
+  color: var(--str-color-on-surface);
+  border: 1px solid var(--str-color-outline-variant);
+  border-radius: var(--str-radius-sm);
+  font-family: var(--str-font-family-mono);
+  font-size: var(--str-text-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 ${dialogRules()}
 .${c.menu} {
@@ -386,6 +404,7 @@ ${dialogRules()}
   display: inline-flex;
   align-self: flex-start;
   width: fit-content;
+  max-inline-size: 100%;
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -394,6 +413,12 @@ ${dialogRules()}
   overflow: hidden;
 }
 .${c.segment} {
+  /* In a narrow container the segments shrink, then cut their label, rather than overflow */
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-height: 2.25em;
   padding: 0 var(--str-space-4);
   border: 0;

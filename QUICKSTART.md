@@ -1,6 +1,7 @@
 # Quick Start Guide
 
-This guide will get you up and running with stufftr in minutes. Choose your path based on your project setup.
+This guide will get you up and running with stufftr in minutes.
+Choose your path based on your project setup.
 
 ## Table of Contents
 
@@ -29,7 +30,8 @@ npm install @stufftr/plugin-geo @stufftr/plugin-media @stufftr/plugin-markdown
 
 ### Important: Import Plugins
 
-Plugins register when imported. Add them at the top of your script:
+Plugins register when imported.
+Add them at the top of your script:
 
 ```html
 <!DOCTYPE html>
@@ -52,15 +54,15 @@ Plugins register when imported. Add them at the top of your script:
   <body>
     <h1>My Nostr App</h1>
 
-    <!-- Composer for creating posts -->
-    <str-post-composer></str-post-composer>
+    <!-- Composer for creating posts (no post type: a kind 1 note) -->
+    <str-post mode="compose"></str-post>
 
     <!-- Feed for viewing posts -->
     <str-post-feed kinds="[1]" limit="20"></str-post-feed>
 
     <script>
-      const composer = document.querySelector("str-post-composer");
-      composer.addEventListener("str-post-submit", (e) => {
+      const composer = document.querySelector("str-post");
+      composer.addEventListener("str-post-published", (e) => {
         console.log("Published:", e.detail.events);
       });
     </script>
@@ -89,12 +91,13 @@ npm install @stufftr/plugin-geo @stufftr/plugin-media @stufftr/plugin-markdown @
 
 ### Important: Import Plugins
 
-Plugins must be imported to register. Add at the top of your App:
+Plugins must be imported to register.
+Add at the top of your App:
 
 ```tsx
 // App.tsx
 import {
-  NostrPostComposer,
+  StrPost,
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
@@ -122,9 +125,9 @@ function App() {
           <button onClick={logout}>Logout</button>
           <p>Connected: {pubkey.slice(0, 8)}...</p>
 
-          <NostrPostComposer
-            pubkey={pubkey}
-            onPublish={(events) => console.log("Published!", events)}
+          <StrPost
+            mode="compose"
+            onPublished={(e) => console.log("Published!", e.detail.events)}
           />
 
           <NostrPostFeed authors={[pubkey]} kinds={[1]} limit={20} />
@@ -140,63 +143,78 @@ export default App;
 ### With Custom Manifest
 
 ```tsx
-import { NostrPostComposer } from "@stufftr/react";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import { StrPost } from "@stufftr/react";
+import type { Envelope } from "@stufftr/manifest/envelope";
+import { registerEnvelope } from "@stufftr/manifest/envelopeRegistry";
 import "@stufftr/plugin-markdown";
 import "@stufftr/plugin-geo";
 import "@stufftr/plugin-media";
 
-const articleManifest: NostrPostManifest = {
+const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
+
+const articleEnvelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "article-v1",
   version: "1.0.0",
-  publishFormats: [
-    { id: "article", label: "Article", kinds: [30023], default: true },
-  ], // Long-form article
-  fields: [
+  metadata: { name: "Article" },
+  body: [
     {
-      id: "title",
-      type: "string",
-      input: { value: { schema: { default: "Untitled Article" } } },
-      mapTo: [{ kind: 30023, target: "title" }],
-      required: true,
-    },
-    {
-      id: "content",
-      type: "string",
-      uiPlugin: "markdown",
-      mapTo: [{ kind: 30023, target: "content" }],
-      required: true,
-    },
-    {
-      id: "coverImage",
-      type: "string",
-      uiPlugin: "media",
-      mapTo: [{ kind: 30023, target: "image" }],
-    },
-    {
-      id: "location",
-      type: "string",
-      uiPlugin: "geo",
-      mapTo: [{ kind: 30023, target: "location-tag" }],
-    },
-    {
-      id: "draftNotes",
-      type: "string",
-      visibility: {
-        edit: "visible",
-        view: "hidden", // Hidden from viewers
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            // Long-form article
+            props: { publishFormats: [{ id: "article", label: "Article", kinds: [30023], default: true }] },
+            children: ["title", "content", "coverImage", "location", "draftNotes"],
+          },
+          title: field("StrText", {
+            label: "Title",
+            type: "string",
+            schema: { default: "Untitled Article" },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "title" }],
+            required: true,
+          }),
+          content: field("StrMarkdown", {
+            label: "Text",
+            type: "string",
+            mapTo: [{ kind: 30023, target: "content" }],
+            required: true,
+          }),
+          coverImage: field("StrMedia", {
+            label: "Cover image",
+            schema: { type: "array", maxItems: 1 },
+            mapTo: [{ kind: 30023, target: "tag", tagName: "image" }],
+          }),
+          location: field("StrGeo", {
+            label: "Location",
+            type: "geo",
+            mapTo: [{ kind: 30023, target: "tag", tagName: "g" }],
+          }),
+          draftNotes: {
+            ...field("StrTextarea", {
+              label: "Draft notes",
+              type: "string",
+              mapTo: [{ kind: 30023, target: "tag", tagName: "notes" }],
+            }),
+            // Shown while composing, not in the view
+            visible: { $state: "/host/mode", neq: "view" },
+          },
+        },
       },
-      mapTo: [{ kind: 30023, target: "draft" }],
     },
   ],
 };
+// StrPost takes a post type by id (registered in the app) or by a published manifest's address
+registerEnvelope(articleEnvelope);
 
-function ArticlePublisher({ pubkey }: { pubkey: string }) {
+function ArticlePublisher() {
   return (
-    <NostrPostComposer
-      pubkey={pubkey}
-      manifest={articleManifest}
-      onPublish={(events) => alert("Article published!")}
+    <StrPost
+      mode="compose"
+      postType={articleEnvelope.id}
+      onPublished={() => alert("Article published!")}
     />
   );
 }
@@ -207,12 +225,11 @@ export default ArticlePublisher;
 ### With Field Controls
 
 ```tsx
-<NostrPostComposer
-  pubkey={pubkey}
-  manifest={manifest}
-  excludeFields={["internal-notes", "admin-tag"]} // Hide these fields
+<StrPost
+  mode="compose"
+  postType="article-v1"
   readonlyFields={["author-name"]} // Allow view but not edit
-  prefill={{
+  values={{
     "author-name": "Alice",
     "date-created": new Date().toISOString(),
   }}
@@ -263,7 +280,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 "use client";
 
 import {
-  NostrPostComposer,
+  StrPost,
   NostrPostFeed,
   useNostrAuth,
 } from "@stufftr/react";
@@ -285,7 +302,7 @@ export default function Home() {
 
           <section className="my-8">
             <h2>Create a Post</h2>
-            <NostrPostComposer pubkey={pubkey} />
+            <StrPost mode="compose" />
           </section>
 
           <section className="my-8">
@@ -319,29 +336,47 @@ pnpm add @stufftr/core
 
 ```typescript
 import { coordinateEvents } from "@stufftr/manifest/coordinator";
-import { validateManifest } from "@stufftr/manifest/manifest";
-import type { NostrPostManifest } from "@stufftr/manifest/types";
+import type { Envelope } from "@stufftr/manifest/envelope";
+import { loadEnvelope } from "@stufftr/manifest/envelopeLoader";
 
 // 1. Define your manifest
-const manifest: NostrPostManifest = {
+const envelope: Envelope = {
+  $schema: "stufftr:manifest@0.1.0",
   id: "simple-post-v1",
   version: "1.0.0",
-  publishFormats: [{ id: "note", label: "Note", kinds: [1], default: true }],
-  fields: [
+  metadata: { name: "Simple post" },
+  body: [
     {
-      id: "content",
-      type: "string",
-      input: { value: { schema: { default: "Type your post..." } } },
-      mapTo: [{ kind: 1, target: "content" }],
-      required: true,
+      format: "json-render@0.24",
+      spec: {
+        root: "post",
+        elements: {
+          post: {
+            type: "StrPost",
+            props: { publishFormats: [{ id: "note", label: "Note", kinds: [1], default: true }] },
+            children: ["content"],
+          },
+          content: {
+            type: "StrTextarea",
+            props: {
+              label: "Post",
+              type: "string",
+              schema: { default: "Type your post..." },
+              mapTo: [{ kind: 1, target: "content" }],
+              required: true,
+            },
+            children: [],
+          },
+        },
+      },
     },
   ],
 };
 
-// 2. Validate manifest
-const validation = validateManifest(manifest);
-if (!validation.success) {
-  throw new Error(`Invalid manifest: ${validation.error}`);
+// 2. Load it: the post as headless code reads it, and the issues found
+const { post: manifest, issues } = loadEnvelope(envelope);
+if (!manifest || issues.some((i) => i.severity === "fatal" || i.severity === "event")) {
+  throw new Error(`Invalid manifest: ${issues.map((i) => `${i.code} ${i.path}`).join("; ")}`);
 }
 
 // 3. Coordinate events from form data
@@ -436,7 +471,7 @@ pnpm dev
 
 ```tsx
 import { useRef } from "react";
-import { NostrPostFeed } from "@stufftr/react";
+import { NostrPostFeed, StrPost } from "@stufftr/react";
 
 function MyFeed() {
   const feedRef = useRef<any>(null);
@@ -447,60 +482,38 @@ function MyFeed() {
 
   return (
     <div>
-      <NostrPostComposer onPublish={handlePublished} />
+      <StrPost mode="compose" onPublished={handlePublished} />
       <NostrPostFeed ref={feedRef} authors={[pubkey]} />
     </div>
   );
 }
 ```
 
-### Pattern 2: Save Draft to LocalStorage
+### Pattern 2: Save Drafts
+
+`drafts` offers "Save draft": the values are saved in the browser's outbox, and removed once published.
 
 ```tsx
-const [draft, setDraft] = useState(() => {
-  const saved = localStorage.getItem("draft");
-  return saved ? JSON.parse(saved) : {};
-});
-
-<NostrPostComposer
-  pubkey={pubkey}
-  prefill={draft}
-  onChange={(data) => {
-    setDraft(data);
-    localStorage.setItem("draft", JSON.stringify(data));
-  }}
-  onPublish={() => {
-    localStorage.removeItem("draft");
-  }}
-/>;
+<StrPost mode="compose" drafts />
 ```
 
 ### Pattern 3: Field Visibility Controls
 
+A field's element shows and hides with `visible`, over the post's values (`/post/<id>`) and the host's context (`/host`):
+
 ```tsx
-const manifest: NostrPostManifest = {
-  id: "post-v1",
-  version: "1.0.0",
-  publishFormats: [{ id: "note", label: "Note", kinds: [1], default: true }],
-  fields: [
-    {
-      id: "public-content",
-      type: "string",
-      visibility: { edit: "visible", view: "visible" },
-    },
-    {
-      id: "private-notes",
-      type: "string",
-      visibility: { edit: "visible", view: "hidden" }, // ← Hidden from viewers
-    },
-    {
-      id: "author",
-      type: "string",
-      visibility: { edit: "readonly", view: "visible" }, // ← Can't edit
-    },
-  ],
-};
+// Elements of the envelope's spec
+"public-content": { type: "StrTextarea", props: { type: "string", mapTo: [{ kind: 1, target: "content" }] }, children: [] },
+"private-notes": {
+  type: "StrTextarea",
+  props: { type: "string", mapTo: [{ kind: 1, target: "tag", tagName: "notes" }] },
+  children: [],
+  visible: { $state: "/host/mode", neq: "view" }, // ← Not in the view
+},
 ```
+
+`visible` is presentation only: published values are public.
+To show a field but not let the author change it, give the composer `readonlyFields={["author"]}` ([Field Controls](#with-field-controls)).
 
 ---
 
@@ -514,8 +527,8 @@ const manifest: NostrPostManifest = {
 ## 💡 Tips
 
 1. **Always import plugins** - They register on import
-2. **Use schema defaults** - Set field defaults in the manifest (`input.value.schema.default`)
-3. **Leverage visibility** - Control what users can see/edit
+2. **Use schema defaults** - Set field defaults in the manifest (the field's `schema.default`)
+3. **Leverage `visible`** - Control what users see, and `readonlyFields` what they can edit
 4. **Enable dark mode** - Use `dark` prop or `class="dark"` wrapper
 5. **Check relays** - Ensure relay URLs are accessible
 6. **Save drafts** - Use localStorage to prevent data loss

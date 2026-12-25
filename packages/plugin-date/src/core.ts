@@ -9,6 +9,8 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { tagValue } from '@stufftr/core/nostr/tags';
+import { checked } from '@stufftr/plugins/checks';
 import type { ExtractAction } from '@stufftr/plugins/actions';
 import { dateInput } from './input';
 import type {
@@ -83,9 +85,6 @@ export const calendarExtraTags = (
   for (const day of dayNumbers(value, precision)) tags.push(['D', day]);
   return tags;
 };
-
-const tagValue = (tags: string[][], name: string): string | undefined =>
-  tags.find((tag) => tag[0] === name)?.[1];
 
 /**
  * A timed event's zone: its `start_tzid`; without one (other clients may leave it out) the zone
@@ -165,7 +164,7 @@ export const datePlugin: FieldPlugin = {
   id: 'date',
   type: 'date',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     const tzid =
       typeof value === 'object' && value !== null ? Reflect.get(value, 'tzid') : undefined;
     if (typeof tzid === 'string' && !isValidTimeZone(tzid)) {
@@ -187,7 +186,7 @@ export const datePlugin: FieldPlugin = {
       };
     }
     return { success: true, data: undefined };
-  },
+  }),
 
   formatValue: (value: unknown): string => (isDateValue(value) ? formatDateValue(value) : ''),
 

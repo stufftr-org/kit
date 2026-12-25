@@ -6,6 +6,12 @@
 export interface PostMenuMessages {
   /** The menu button's accessible name */
   menu: string;
+  /** A composer's Form / JSON switch (#560) */
+  asForm: string;
+  asJson: string;
+  /** A composer's events to publish, unsigned (#560) */
+  unsignedEvent: string;
+  unsignedHint: string;
   copyNpub: string;
   /** Copy the post's naddr or nevent; `prefix` is which */
   copyPointer: (prefix: string) => string;
@@ -27,10 +33,29 @@ export interface PostMenuMessages {
   tags: string;
   json: string;
   signature: string;
+  /** Delete for the reader's own post, and its confirmation (Q40.4 on #560) */
+  deletePost: string;
+  deleteHeading: string;
+  deleteMessage: string;
+  /** A composer's open draft, removed from the outbox */
+  deleteDraft: string;
+  deleteDraftHeading: string;
+  deleteDraftMessage: string;
+  /** The confirmation's button */
+  deleteConfirm: string;
+  cancel: string;
+  /** Shown in place of a post deleted here */
+  deleted: string;
+  /** The deletion couldn't be sent */
+  deleteFailed: (problem: string) => string;
 }
 
 export const DEFAULT_POST_MENU_MESSAGES: PostMenuMessages = {
   menu: 'More',
+  asForm: 'Form',
+  asJson: 'JSON',
+  unsignedEvent: 'Event to publish',
+  unsignedHint: 'What Publish would send now, before signing: no id or signature yet.',
   copyNpub: "Copy author's npub",
   copyPointer: (prefix) => `Copy ${prefix}`,
   copyJson: 'Copy event JSON',
@@ -48,4 +73,15 @@ export const DEFAULT_POST_MENU_MESSAGES: PostMenuMessages = {
   tags: 'Tags',
   json: 'JSON',
   signature: 'Signature',
+  deletePost: 'Delete…',
+  deleteHeading: 'Delete this post?',
+  deleteMessage:
+    'Asks the relays (or the private space) that have it to delete it. Apps that copied it may still show it.',
+  deleteDraft: 'Delete draft…',
+  deleteDraftHeading: 'Delete this draft?',
+  deleteDraftMessage: 'It is removed from this device’s outbox.',
+  deleteConfirm: 'Delete',
+  cancel: 'Cancel',
+  deleted: 'You deleted this post.',
+  deleteFailed: (problem) => `It couldn’t be deleted: ${problem}`,
 };

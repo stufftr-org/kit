@@ -5,6 +5,7 @@
  * e.g. for a gallery of an event and its comments (`<str-media-gallery>`).
  */
 
+import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { addressOf } from './threads';
 
@@ -15,7 +16,7 @@ export const REFERENCES_LIMIT = 500;
 const BATCH = 50;
 
 /** Whether a target is an address (`<kind>:<pubkey>:<d-tag>`), not an event id */
-export const isAddress = (target: string): boolean => /^\d+:[0-9a-f]{64}:/.test(target);
+export const isAddress = (target: string): boolean => parseAddress(target) !== undefined;
 
 const batches = (values: string[]): string[][] =>
   Array.from({ length: Math.ceil(values.length / BATCH) }, (_, i) =>
@@ -28,7 +29,15 @@ export function referenceFilters(
   { kinds, limit = REFERENCES_LIMIT }: { kinds?: number[]; limit?: number } = {}
 ): FetchFilter[] {
   const base = { ...(kinds ? { kinds } : {}), limit };
-  const addresses = targets.filter(isAddress);
+  // Tags hold `<kind>:<pubkey>:<d-tag>`: an `naddr1…` target is asked for in that form (#705 review)
+  const addresses = [
+    ...new Set(
+      targets.flatMap((t) => {
+        const parts = parseAddress(t);
+        return parts ? [formatAddress(parts)] : [];
+      })
+    ),
+  ];
   const ids = targets.filter((t) => !isAddress(t));
   return [
     ...batches(addresses).flatMap((batch) => [
@@ -45,9 +54,9 @@ export function referenceFilters(
 /** Relay filters for the targets themselves: each address's event, and the ids */
 export function targetFilters(targets: readonly string[]): FetchFilter[] {
   const ids = targets.filter((t) => !isAddress(t));
-  const byAddress = targets.filter(isAddress).map((address) => {
-    const [kind = '', pubkey = '', ...dTag] = address.split(':');
-    return { kinds: [Number(kind)], authors: [pubkey], '#d': [dTag.join(':')] } as FetchFilter;
+  const byAddress = targets.flatMap((address) => {
+    const parts = parseAddress(address);
+    return parts ? [{ kinds: [parts.kind], authors: [parts.pubkey], '#d': [parts.d] }] : [];
   });
   return [...byAddress, ...(ids.length > 0 ? [{ ids }] : [])];
 }

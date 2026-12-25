@@ -29,6 +29,7 @@ export const strClass = {
   list: 'str-list',
   listItem: 'str-list-item',
   divider: 'str-divider',
+  code: 'str-code',
   dialog: 'str-dialog',
   dialogHeader: 'str-dialog-header',
   dialogTitle: 'str-dialog-title',
@@ -73,7 +74,7 @@ export const strModifier = {
 
 /**
  * Part names components expose, the same in every component, so one `::part()` rule styles
- * them all: `str-post-composer::part(button)`. An element can carry several (`button primary`).
+ * them all: `str-post::part(button)`. An element can carry several (`button primary`).
  */
 export const strPart = {
   /** The component's outer box */
@@ -105,6 +106,6 @@ export type StrPart = (typeof strPart)[keyof typeof strPart];
 
 /**
  * Every part name, for `exportparts` on a component inside another: the outer component's
- * `::part()` then reaches the inner one (`<str-post-view exportparts=${strExportParts}>`).
+ * `::part()` then reaches the inner one (`<str-post-card exportparts=${strExportParts}>`).
  */
 export const strExportParts: string = Object.values(strPart).join(', ');

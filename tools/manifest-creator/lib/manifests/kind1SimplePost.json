@@ -1,0 +1,21 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "kind1-simple-post",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Standard Kind 1 Post",
+    "description": "The standard kind 1 post (text, media, @mentions, links and hashtags) with two hashtags filled in, as a child of it changes only what it needs.",
+    "tags": ["kind1", "standard", "comment", "reply"]
+  },
+  "extends": "kind1-standard-post",
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "elements": {
+          "tags": { "props": { "schema": { "default": ["test", "stufftr"] } } }
+        }
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 /**
  * Unit tests for geo plugin core
@@ -73,7 +74,8 @@ describe('decodeGeohash', () => {
 });
 
 describe('geoPlugin.validate', () => {
-  const validate = requireMethod(geoPlugin.validate, 'geoPlugin.validate');
+  const validate = (value: unknown, f: Parameters<typeof checkResult>[2]) =>
+    checkResult(geoPlugin, value, f);
 
   const field: PostField = {
     id: 'location',
@@ -90,9 +92,6 @@ describe('geoPlugin.validate', () => {
   it('should reject invalid geohash', () => {
     const result = validate('invalid!', field);
     expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.code).toBe('INVALID_GEOHASH');
-    }
   });
 
   it('should reject empty string', () => {

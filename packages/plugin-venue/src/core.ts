@@ -13,6 +13,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { checked, checkNow } from '@stufftr/plugins/checks';
 import { venueInput } from './input';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
 import { isListField, listValue } from '@stufftr/manifest/valueSchema';
@@ -208,6 +209,21 @@ export const lookupNominatimByOsmId = async (
   return results[0] ?? null;
 };
 
+/** The venue of an OSM entity (`lookupNominatimByOsmId`); a failure says why */
+export async function venueFromOsm(
+  osmType: 'node' | 'way' | 'relation',
+  osmId: string,
+  precision = 6
+): Promise<Result<VenueData, Error>> {
+  try {
+    const result = await lookupNominatimByOsmId(osmType, osmId);
+    if (!result) return { success: false, error: new Error(`OSM ${osmType}:${osmId} not found`) };
+    return { success: true, data: nominatimToVenue(result, precision) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+  }
+}
+
 /**
  * Convert a Nominatim result to VenueData.
  */
@@ -294,17 +310,17 @@ export const venuePlugin: FieldPlugin = {
   // A list of venues (#651); `maxItems: 1` for one
   type: 'geo[]',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     // An empty field is fine unless it's required
     const empty =
       value === undefined || value === null || (Array.isArray(value) && value.length === 0);
     if (empty && !field.required) return { success: true, data: undefined };
     // A list of venues, each checked (a single one is read as one)
     if (Array.isArray(value)) {
-      const invalid = value
-        .map((v) => venuePlugin.validate?.(v, field))
-        .find((r) => r && !r.success);
-      return invalid ?? { success: true, data: undefined };
+      const invalid = value.map((v) => checkNow(venuePlugin, v, field)?.errors[0]).find(Boolean);
+      return invalid
+        ? { success: false, error: { field: field.id, message: invalid, code: 'INVALID_VENUE' } }
+        : { success: true, data: undefined };
     }
     // A link-only venue read back from a post or page: only its wiki page
     if (isLinkOnly(field) && (value as VenueData | null)?.wikiEntity) {
@@ -334,7 +350,7 @@ export const venuePlugin: FieldPlugin = {
     }
 
     return { success: true, data: undefined };
-  },
+  }),
 
   /** A place as text ("JAM, Bangkok"), looked up on OpenStreetMap (`venueJson.ts`) */
   jsonSchema: venueJsonSchema,
@@ -421,6 +437,12 @@ function venueTags(value: unknown, field: PostField): [string, ...string[]][] {
   }
   return tags;
 }
+/** A venue at a point only: its geohash and the coordinates it stands for (review 6472229869) */
+export function venueAt(geohash: string): VenueData {
+  const { lat, lon } = decodeGeohash(geohash);
+  return { geohash, lat, lon };
+}
+
 /** One venue from all event tags: "g", "i" (osm/gplace) and "location"; null for none */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: parser handles multiple interoperable tag formats
 export function venueFromTags(tags: string[][], field: PostField): VenueData | null {
@@ -436,8 +458,7 @@ export function venueFromTags(tags: string[][], field: PostField): VenueData | n
   const hasIds = tags.some((t) => t[0] === 'i' && /^(osm|iso3166):/.test(t[1] ?? ''));
   if (!geohash && !hasIds) return null;
 
-  const { lat, lon } = geohash ? decodeGeohash(geohash) : { lat: 0, lon: 0 };
-  const venue: VenueData = { geohash, lat, lon };
+  const venue: VenueData = geohash ? venueAt(geohash) : { geohash, lat: 0, lon: 0 };
 
   // Extract `i` tag identifiers
   for (const tag of tags) {

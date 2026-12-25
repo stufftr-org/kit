@@ -4,7 +4,8 @@
  * generation starts; the older secrets stay in the ring, to read and move what they protect.
  */
 
-import { fail, ok, type Result } from '../store';
+import { compareText } from '@stufftr/core/helpers/compare';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 
 /** One generation's secret, as a group's key messages carry it */
 export interface GenerationSecret {
@@ -39,6 +40,11 @@ export interface SpaceKeyProvider {
   rotate: () => Promise<Result<GenerationSecret>>;
   /** Asks the others for the keys, for someone who joined later */
   request: () => Promise<Result<void>>;
+  /**
+   * The current members' public keys (hex), when the provider knows them: an older generation's
+   * events count only if their authors are among them (#719)
+   */
+  members?: () => readonly string[] | undefined;
   subscribe: (listener: () => void) => () => void;
 }
 
@@ -73,12 +79,18 @@ export const isGenerationSecret = (value: unknown): value is GenerationSecret =>
   );
 };
 
+/** One of a generation's keys, for `purpose`; another generation's is never the same */
+export const generationKey = (
+  { generation, secret }: Pick<GenerationSecret, 'generation' | 'secret'>,
+  purpose: string
+): Promise<Uint8Array<ArrayBuffer>> => deriveKey(toBytes(secret), `${generation}/${purpose}`);
+
 /** A generation's keys. Another generation never has the same ones, even with the same secret. */
-export async function generationKeys({
-  generation,
-  secret,
-}: Pick<GenerationSecret, 'generation' | 'secret'>): Promise<GenerationKeys> {
-  const derive = (purpose: string) => deriveKey(toBytes(secret), `${generation}/${purpose}`);
+export async function generationKeys(
+  given: Pick<GenerationSecret, 'generation' | 'secret'>
+): Promise<GenerationKeys> {
+  const { generation } = given;
+  const derive = (purpose: string) => generationKey(given, purpose);
   const [contentKey, wrapperKey, ownerSecret] = await Promise.all([
     derive('content'),
     derive('wrapper'),
@@ -94,7 +106,7 @@ export const mergeRings = (...rings: readonly KeyRing[]): KeyRing => {
   return rings
     .flat()
     .sort(
-      (a, b) => b.generation - a.generation || a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1)
+      (a, b) => b.generation - a.generation || a.createdAt - b.createdAt || compareText(a.id, b.id)
     )
     .filter((s, i, all) => all.findIndex((other) => isSame(other, s)) === i);
 };

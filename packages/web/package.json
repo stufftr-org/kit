@@ -8,21 +8,73 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./composer": {
-      "types": "./dist/composer.d.ts",
-      "import": "./dist/composer.js"
+    "./gallery": {
+      "types": "./dist/gallery.d.ts",
+      "import": "./dist/gallery.js"
+    },
+    "./list-filters": {
+      "types": "./dist/listFilters.d.ts",
+      "import": "./dist/listFilters.js"
+    },
+    "./list-filters-messages": {
+      "types": "./dist/listFiltersMessages.d.ts",
+      "import": "./dist/listFiltersMessages.js"
+    },
+    "./list-scope-bar": {
+      "types": "./dist/listScopeBar.d.ts",
+      "import": "./dist/listScopeBar.js"
     },
     "./field-action-panel": {
       "types": "./dist/fieldActionPanel.d.ts",
       "import": "./dist/fieldActionPanel.js"
     },
+    "./fields": {
+      "types": "./dist/fieldsElement.d.ts",
+      "import": "./dist/fieldsElement.js"
+    },
     "./local-menu-item": {
       "types": "./dist/localMenuItem.d.ts",
       "import": "./dist/localMenuItem.js"
     },
-    "./view": {
-      "types": "./dist/view.d.ts",
-      "import": "./dist/view.js"
+    "./built-in-fields": {
+      "types": "./dist/builtInFields.d.ts",
+      "import": "./dist/builtInFields.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
+    "./element-props": {
+      "types": "./dist/elementProps.d.ts",
+      "import": "./dist/elementProps.js"
+    },
+    "./address-view": {
+      "types": "./dist/addressView.d.ts",
+      "import": "./dist/addressView.js"
+    },
+    "./composer-enum": {
+      "types": "./dist/composerEnum.d.ts",
+      "import": "./dist/composerEnum.js"
+    },
+    "./render": {
+      "types": "./dist/renderElements.d.ts",
+      "import": "./dist/renderElements.js"
+    },
+    "./post": {
+      "types": "./dist/render/postElement.d.ts",
+      "import": "./dist/render/postElement.js"
+    },
+    "./posts-around": {
+      "types": "./dist/render/postsAround.d.ts",
+      "import": "./dist/render/postsAround.js"
+    },
+    "./manifest-editor": {
+      "types": "./dist/render/manifestEditor.d.ts",
+      "import": "./dist/render/manifestEditor.js"
+    },
+    "./manifest-messages": {
+      "types": "./dist/render/manifestMessages.d.ts",
+      "import": "./dist/render/manifestMessages.js"
     }
   },
   "scripts": {
@@ -52,12 +104,14 @@
     "@stufftr/plugin-reference": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/posts": "workspace:*",
+    "@stufftr/render": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "lit": "^3.3.3"
   },
   "devDependencies": {
     "@stufftr/list": "workspace:*",
+    "@stufftr/test-fixtures": "workspace:*",
     "typescript": "^7.0.2"
   }
 }

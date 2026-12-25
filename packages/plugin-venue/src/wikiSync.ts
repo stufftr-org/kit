@@ -4,6 +4,7 @@
  */
 
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 import type { PublishEvent } from '@stufftr/plugins/actions';
@@ -38,8 +39,6 @@ import {
 
 type Tag = [string, ...string[]];
 
-const dTagOf = (event: WikiEvent) => event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
-
 /** The venue's entity (resolved version), found by any of its external IDs */
 export async function findVenueEntity(
   venue: VenueData,
@@ -71,7 +70,7 @@ export async function findVenuePage(
   const page =
     (await findVenueEntity(venue, relays).catch(() => undefined)) ??
     (await findVenueEntityByName(venue, relays).catch(() => undefined));
-  const dTag = page?.tags.find((t) => t[0] === 'd')?.[1];
+  const dTag = page ? dTagOf(page) : undefined;
   return page && dTag ? { pubkey: page.pubkey, dTag } : undefined;
 }
 
@@ -179,23 +178,27 @@ function addMissingTags(tags: Tag[], extra: Tag[]): Tag[] {
  * the entity is up to date with OSM, or when the page isn't made or updated now
  * (`sync` false: unticked, or the app's `createPages: false` for imports): an
  * existing page is then only linked. `publish` is the `create-venue-page` action's (its output
- * contract is checked before signing).
+ * contract is checked before signing). `relays`: where the wiki is read and published, and the
+ * manifest looked up (default `DEFAULT_WIKI_RELAYS`)
  */
 export async function syncVenueEntity(
   venue: VenueData,
   field: PostField,
-  { sync, publish }: { sync: boolean; publish: PublishEvent }
+  {
+    sync,
+    publish,
+    relays = DEFAULT_WIKI_RELAYS,
+  }: { sync: boolean; publish: PublishEvent; relays?: string[] }
 ): Promise<Tag[]> {
   // A registered id, an inline manifest, or a published manifest's address
-  const manifest = await resolveManifestRef(field.input?.wikiEntity as ManifestReference);
+  const manifest = await resolveManifestRef(field.input?.wikiEntity as ManifestReference, relays);
   if (!manifest || !canHaveVenuePage(venue)) return [];
 
-  const relays = DEFAULT_WIKI_RELAYS;
   const { action, osm } = await planVenueEntity(venue, relays);
   if (action.kind === 'none' || !sync) {
     return action.kind === 'create'
       ? []
-      : [['a', buildWikiATag(action.base.pubkey, dTagOf(action.base))]];
+      : [['a', buildWikiATag(action.base.pubkey, dTagOf(action.base) ?? '')]];
   }
 
   const fromOsm = venueToEntityData(venue, osm, manifest);
@@ -210,7 +213,7 @@ export async function syncVenueEntity(
       ? { data: fromOsm, keepTags: [], dTag: identity?.dTag ?? '', title: identity?.title }
       : {
           data: mergeOsmFields(wikiEventToManifestData(action.base, manifest), fromOsm, manifest),
-          dTag: dTagOf(action.base),
+          dTag: dTagOf(action.base) ?? '',
           title: action.base.tags.find((t) => t[0] === 'title')?.[1],
           // Keep what other sources and editors added (e.g. a Google Places ID)
           keepTags: action.base.tags.filter((t) => t[0] === 'i' || t[0] === 't') as Tag[],

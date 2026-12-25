@@ -10,13 +10,13 @@
 
 import { getManifest } from '@stufftr/manifest/registered';
 import type { PublishStepAction, ResolveAction } from '@stufftr/plugins/actions';
-import { pickerValue, type WikiEntityPickerConfig } from './core';
+import { pickerValue, type WikiEntityConfig } from './core';
 import { entityItems } from './entityJson';
 
 export const wikiEntityPageAction: PublishStepAction = {
   id: 'wiki-entity-page',
   label: 'Create the pages of new entities',
-  field: 'wiki-entity-picker',
+  field: 'entity',
   trigger: 'beforePublish',
   output: { events: [{ kind: 30818, requiredTags: ['d'] }] },
   needs: { consent: ['sign-events'] },
@@ -32,10 +32,10 @@ export const wikiEntityPageAction: PublishStepAction = {
 export const wikiEntityResolveAction: ResolveAction = {
   id: 'wiki-entity-resolve',
   label: 'Find pages by name',
-  field: 'wiki-entity-picker',
+  field: 'entity',
   trigger: 'resolve',
   run: async ({ value, field }) => {
-    const config = (field.input as WikiEntityPickerConfig | undefined) ?? {};
+    const config = (field.input as WikiEntityConfig | undefined) ?? {};
     const manifest = getManifest(config.entityManifest);
     const { resolveEntities } = await import('./resolveEntities');
     const { entities, suggestions } = await resolveEntities(entityItems(value, manifest), config);

@@ -850,6 +850,10 @@ describe('manifest label', () => {
     );
     const address = `30078:${'a'.repeat(64)}:stufftr:beer-review-v1`;
     expect(tagsOf(manifest, { manifestRef: address })).toContainEqual(['a', address]);
+    // A post type placed inline in a dashboard: the plain address and the part's label (#701)
+    const tags = tagsOf(manifest, { manifestRef: `${address}#addGig` });
+    expect(tags).toContainEqual(['a', address]);
+    expect(tags).toContainEqual(['l', 'addGig', 'stufftr.part']);
   });
 
   it('leaves events of manifests that only preset the editor unlabelled', () => {

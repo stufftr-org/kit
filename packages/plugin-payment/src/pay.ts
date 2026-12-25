@@ -26,6 +26,7 @@ import {
   type Invoice,
   type LightningError,
   type LightningTarget,
+  lightningFail,
   type PayParams,
   parseLightningTarget,
   payUrl,
@@ -78,11 +79,6 @@ export interface Payee {
   address?: string;
 }
 
-const fail = (code: LightningError['code'], message: string): Result<never, LightningError> => ({
-  success: false,
-  error: { code, message },
-});
-
 /**
  * The payee of a field's text. `owner` is whose the text is (e.g. the author of a support page
  * listing a Lightning address): zaps to the address go to them.
@@ -93,16 +89,16 @@ export const resolvePayee = async (
   deps: PayDeps
 ): Promise<Result<Payee, LightningError>> => {
   const target = parseLightningTarget(text);
-  if (!target) return fail('invalid-target', 'Not a Lightning address, LNURL or npub');
+  if (!target) return lightningFail('invalid-target', 'Not a Lightning address, LNURL or npub');
   let pubkey = owner;
   let payTarget: LightningTarget | undefined = target;
   if (target.type === 'pubkey') {
     pubkey = target.pubkey;
     payTarget = profileLightning(await deps.fetchProfile(target.pubkey, target.relays));
-    if (!payTarget) return fail('no-lightning', 'This profile has no Lightning address');
+    if (!payTarget) return lightningFail('no-lightning', 'This profile has no Lightning address');
   }
   const url = payUrl(payTarget);
-  if (!url) return fail('invalid-target', 'Not a Lightning address, LNURL or npub');
+  if (!url) return lightningFail('invalid-target', 'Not a Lightning address, LNURL or npub');
   const params = await fetchPayParams(url, deps.fetchJson);
   if (!params.success) return params;
   const address = payTarget.type === 'address' ? payTarget.address : undefined;
@@ -169,7 +165,7 @@ export const requestPayment = async (
         })
       );
     } catch {
-      return fail('service', 'The zap was not signed');
+      return lightningFail('service', 'The zap was not signed');
     }
   }
   const invoice = await requestInvoice(payee.params, amountMsat, {
@@ -220,12 +216,15 @@ export const hasWebln = (): boolean => webln() !== undefined;
 /** Pays an invoice with the browser's WebLN wallet; the preimage proves it was paid */
 export const payWithWebln = async (invoice: string): Promise<Result<string, LightningError>> => {
   const wallet = webln();
-  if (!wallet) return fail('service', 'No wallet in this browser');
+  if (!wallet) return lightningFail('service', 'No wallet in this browser');
   try {
     await wallet.enable();
     const { preimage } = await wallet.sendPayment(invoice);
     return { success: true, data: preimage };
   } catch (error) {
-    return fail('service', error instanceof Error ? error.message : 'The wallet did not pay');
+    return lightningFail(
+      'service',
+      error instanceof Error ? error.message : 'The wallet did not pay'
+    );
   }
 };

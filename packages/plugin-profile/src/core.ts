@@ -6,10 +6,12 @@
  * mention). No DOM dependencies — safe for SSR/Node.
  */
 
+import { checked } from '@stufftr/plugins/checks';
 import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import type { CompletionAction, ExtractAction, ResolveAction } from '@stufftr/plugins/actions';
 import { profileInput } from './input';
 import { decodeProfile, encodeNpub } from '@stufftr/core/nostr/nip19';
+import { toPubkey } from '@stufftr/signer';
 import type {
   FieldPlugin,
   PostField,
@@ -49,12 +51,11 @@ export const peopleOf = (value: unknown): Person[] =>
  * hex key, or one of those after `nostr:`; undefined for anything else (e.g. a name to search)
  */
 export const personFromText = (text: string): Person | undefined => {
-  const trimmed = text.trim().replace(/^nostr:/, '');
-  if (HEX_PUBKEY.test(trimmed.toLowerCase())) return { pubkey: trimmed.toLowerCase() };
-  const pointer = decodeProfile(trimmed);
-  if (!pointer) return undefined;
-  const [relay] = pointer.relays;
-  return relay ? { pubkey: pointer.pubkey, relay } : { pubkey: pointer.pubkey };
+  const pubkey = toPubkey(text);
+  if (!pubkey) return undefined;
+  // An nprofile's first relay hint
+  const [relay] = decodeProfile(text.trim().replace(/^(nostr:|@)/, ''))?.relays ?? [];
+  return relay ? { pubkey, relay } : { pubkey };
 };
 
 /** The roles a field offers (`input?.roles`), e.g. `['host', 'speaker']` */
@@ -143,7 +144,7 @@ export const profilePlugin: FieldPlugin = {
   consent: profileConsent,
   type: 'profile[]',
 
-  validate: (value: unknown, field: PostField): Result<void, ValidationError> => {
+  check: checked((value: unknown, field: PostField): Result<void, ValidationError> => {
     const items = Array.isArray(value) ? value : [value];
     if (!items.every(isPerson))
       return invalid(field, 'Pick people from the list', 'INVALID_PERSON');
@@ -152,7 +153,7 @@ export const profilePlugin: FieldPlugin = {
       return invalid(field, `At most ${max} people`, 'TOO_MANY_PEOPLE');
     }
     return { success: true, data: undefined };
-  },
+  }),
 
   formatValue: (value: unknown): string =>
     peopleOf(value)

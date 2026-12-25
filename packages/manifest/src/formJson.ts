@@ -11,7 +11,7 @@
  * optional ones accept `null`, and objects allow no other properties.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { asError, type Result } from '@stufftr/core/helpers/result';
 import { getSelectablePublishFormats } from './manifestMappings';
 import type { FieldOption, NostrPostManifest, PostField } from './types';
 import { baseType, isListType } from './valueSchema';
@@ -74,7 +74,7 @@ const nullable = (schema: JsonSchema): JsonSchema => ({ anyOf: [schema, { type: 
 
 /** Whether a field is filled in by the composer's user (hidden and read-only ones aren't) */
 const isEditable = (field: PostField): boolean =>
-  (field.visibility?.edit ?? 'visible') === 'visible';
+  field.visibility?.edit !== 'hidden' && field.visibility?.edit !== 'readonly';
 
 /**
  * The JSON Schema of `manifest`'s form data: one property per editable field it can describe,
@@ -164,7 +164,7 @@ export const findJsonObject = (answer: string): Result<unknown> => {
   try {
     return { success: true, data: JSON.parse(text.slice(start, end + 1)) };
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+    return { success: false, error: asError(error) };
   }
 };
 

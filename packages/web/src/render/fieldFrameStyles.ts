@@ -1,0 +1,45 @@
+import { css } from 'lit';
+import { composerStyle } from '../composerStyle';
+
+/** Styles of <str-field-frame> */
+export const fieldFrameStyles = [
+  composerStyle,
+  css`
+  /* Fields clearly further apart than a label and its input (UI finding 5 on #691): the page's
+     gap between elements, and this */
+  :host {
+    display: block;
+    padding-block-end: var(--str-space-2);
+  }
+  /* In view mode: empty while its post hides empty fields, or named in its post's hideFields.
+     Important: the styles of what it is placed in (a disclosure's panel) win over :host (#705) */
+  :host([omitted]) {
+    display: none !important;
+  }
+  /* The first field of a post leaves its label room for the post's ⋯ menu (#691) */
+  .str-label,
+  .str-checkbox {
+    padding-inline-end: var(--str-corner-space, 0);
+  }
+  /* A yes/no field's box and label at the start of its row, not stretched to the middle */
+  .str-checkbox {
+    align-self: flex-start;
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--str-space-2);
+  }
+  /* A value that is a web address */
+  a.value {
+    color: var(--str-color-primary);
+    overflow-wrap: anywhere;
+  }
+  .label-hint {
+    font-family: var(--str-font-family-mono);
+    font-size: var(--str-text-xs);
+    font-weight: normal;
+    color: var(--str-color-on-surface-variant);
+  }
+`,
+];

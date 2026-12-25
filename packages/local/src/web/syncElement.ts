@@ -2,14 +2,19 @@
  * @stufftr/local/web/sync - <str-post-sync>: syncing drafts and settings between the user's
  * devices (#466). Shows where sync is and asks what evolustr needs from the user: turn it on,
  * confirm the first time on a device, unlock (signer, passkey or recovery phrase), and the
- * choices when the vault on the relays changed. Give it `.sync` from `startEvolustrSync()`
+ * choices when the vault on the relays changed. Lists the parts of what syncs (with "Kept
+ * settings", what components keep in `private`), each switchable, and adds a
+ * `<str-keep-prompt>` to the page if there is none, for the question whether kept settings move
+ * when sync becomes active (#713). Give it `.sync` from `startEvolustrSync()`
  * (`@stufftr/local/evolustr`).
  */
 
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/segmented';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { EvolustrSync, SyncState, VaultChoice } from '../evolustr/evolustrSync';
+import { ensureKeepPrompt } from './keep';
 import { DEFAULT_SYNC_MESSAGES, type SyncMessages } from './syncMessages';
 import { syncStyles } from './syncStyles';
 
@@ -35,6 +40,8 @@ export class NostrPostSync extends StrElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    // When sync becomes active, the user is asked whether kept settings move (#713)
+    ensureKeepPrompt();
     this._listen();
   }
 
@@ -115,29 +122,26 @@ export class NostrPostSync extends StrElement {
   _renderSecrets(strong: boolean) {
     if (this._secrets.length === 0) return nothing;
     const m = this._m;
-    const choice = (name: string, synced: boolean, label: string, on: boolean) =>
-      html`<button
-        type="button"
-        class="str-segment"
-        part="button"
-        aria-pressed=${on}
-        @click=${async () => {
-          await this.sync?.setSynced(name, synced);
-          await this._loadSecrets();
-        }}
-      >
-        ${label}
-      </button>`;
+    const options = [
+      { value: 'device', label: m.thisDevice },
+      { value: 'all', label: m.allDevices },
+    ];
     return html`<fieldset class="parts" part="content">
       <legend class="note" part="hint">${m.secretsHeading}</legend>
       <span class="str-message str-warning" part="hint">${m.secretsWarning(strong)}</span>
       ${this._secrets.map(
         (s) => html`<div class="secret">
           <span>${s.label}</span>
-          <div class="str-segmented" role="group" aria-label=${s.label}>
-            ${choice(s.name, false, m.thisDevice, !s.synced)}
-            ${choice(s.name, true, m.allDevices, s.synced)}
-          </div>
+          <str-segmented
+            exportparts="button"
+            label=${s.label}
+            .options=${options}
+            value=${s.synced ? 'all' : 'device'}
+            @str-segmented-change=${async (e: CustomEvent<{ value: string }>) => {
+              await this.sync?.setSynced(s.name, e.detail.value === 'all');
+              await this._loadSecrets();
+            }}
+          ></str-segmented>
         </div>`
       )}
     </fieldset>`;

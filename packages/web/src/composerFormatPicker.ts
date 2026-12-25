@@ -3,32 +3,34 @@ import {
   getSelectablePublishFormats,
 } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest, PublishFormat } from '@stufftr/manifest/types';
+import '@stufftr/ui/web/segmented';
 import { html } from 'lit';
 
+/** The formats as `<str-segmented>`: buttons, or a select when there are many or they don't fit */
 export const renderPublishFormatPicker = (
   formats: PublishFormat[],
   selectedId: string,
   hide: boolean,
-  onChange: (id: string) => void
+  onChange: (id: string) => void,
+  label = 'Publish as'
 ) => {
   if (hide || formats.length <= 1) return '';
 
   const selectedFormat = formats.find((f) => f.id === selectedId);
+  const picker = html`<str-segmented
+    class="publish-format"
+    exportparts="button, input"
+    .label=${label}
+    .options=${formats.map((format) => ({ value: format.id, label: format.label }))}
+    .value=${selectedId}
+    @str-segmented-change=${(e: CustomEvent<{ value: string }>) => onChange(e.detail.value)}
+  ></str-segmented>`;
 
+  // The selected format's description under it
   return html`
     <div class="publish-format-panel str-field">
-      <label class="str-label" for="publish-format-select">Publish as</label>
-      <select
-        id="publish-format-select"
-        class="str-input"
-        part="input"
-        .value=${selectedId}
-        @change=${(e: Event) => onChange((e.target as HTMLSelectElement).value)}
-      >
-        ${formats.map(
-          (format: PublishFormat) => html`<option value=${format.id}>${format.label}</option>`
-        )}
-      </select>
+      <span class="str-label" aria-hidden="true">${label}</span>
+      ${picker}
       ${
         selectedFormat?.description
           ? html`<p class="str-hint">${selectedFormat.description}</p>`

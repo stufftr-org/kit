@@ -14,7 +14,10 @@ import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { dedupeTags } from '@stufftr/core/nostr/tags';
 import { withAlt } from './alt';
-import { validateManifest } from './manifest';
+import type { CellCodec } from './groupCell';
+import { groupRows, isGroupField } from './groupFields';
+import { groupTagFields, withTagExtra } from './groupTags';
+import { fieldLabel, validateManifest } from './manifest';
 import {
   getActiveKinds,
   getFieldsByKind,
@@ -25,9 +28,13 @@ import {
 import { ruleErrors } from './manifestRules';
 import { manifestLabelTags, NAMESPACE } from './nip78';
 import { setValueAtPath } from './objectPath';
-import { plainTextContent, refAddresses, structuredContentValue } from './postRoles';
+import { plainTextContent, structuredContentValue } from './postRoles';
+import { postTypeRefTags } from './postTypeRef';
+import { refAddresses } from './refValues';
+import { DEFAULT_SCHEMA_MESSAGES, requiredFieldText } from './schemaMessages';
 import type { EventBundle, FormData, NostrPostManifest, PostField, ValidationError } from './types';
 import { baseType, validateFieldValue } from './valueSchema';
+import { groupRequiredErrors, hiddenByRule, publishedFormData } from './visibility';
 
 /**
  * Configuration for event coordination.
@@ -41,8 +48,10 @@ export interface CoordinatorConfig {
   tagSerializer?: (value: unknown, field: PostField) => string | undefined;
   /**
    * Optional manifest reference (`a` tag value) to embed in produced events.
-   * Format: "30078:<pubkey>:stufftr:<manifest-id>"
-   * When set, each event gets an `["a", "<ref>"]` tag so viewers can auto-fetch the manifest.
+   * Format: "30078:<pubkey>:stufftr:<manifest-id>", or `<dashboard address>#<element id>` for a post
+   * type placed inline in a dashboard (#701, Q36).
+   * When set, each event gets an `["a", "<address>"]` tag so viewers can auto-fetch the manifest,
+   * and for a part the label `["l", "<element id>", "stufftr.part"]` (`postTypeRefTags`).
    */
   manifestRef?: string;
   /**
@@ -63,30 +72,49 @@ export interface CoordinatorConfig {
  * No value: missing, `null`, or `''` where the field doesn't hold text (what a cleared input
  * sends for a list or a number, #668). `''` is a value of a `string` field.
  */
-const isEmptyValue = (field: PostField, value: unknown): boolean =>
+const hasNoValue = (field: PostField, value: unknown): boolean =>
   value === undefined || value === null || (value === '' && field.type !== 'string');
+
+/** What is wrong with a field's value: its schema's, then what a group's rows lack */
+const valueError = (
+  field: PostField,
+  value: unknown,
+  formData: FormData
+): ValidationError | undefined => {
+  // An empty value (a cleared input) has nothing to check; required fields are checked before
+  if (hasNoValue(field, value)) return undefined;
+  const typeValidation = validateFieldValue(field, value);
+  if (!typeValidation.success) return typeValidation.error;
+  const [missing] = groupRequiredErrors(field, formData);
+  if (!missing) return undefined;
+  const message = `${missing}: ${DEFAULT_SCHEMA_MESSAGES.requiredValue}`;
+  return { field: field.id, message, code: 'MISSING_REQUIRED_FIELD' };
+};
 
 /**
  * Validates form data against a manifest.
  */
 export const validateFormData = (
   manifest: NostrPostManifest,
-  formData: FormData,
+  given: FormData,
   config: Pick<CoordinatorConfig, 'selectedFormatId' | 'activeKinds'> = {}
 ): Result<void, ValidationError[]> => {
   const errors: ValidationError[] = [];
+  // A field its visibility rule hides has no value, and isn't asked for (#558)
+  const hidden = hiddenByRule(manifest, given);
+  const formData = publishedFormData(manifest, given);
   const activeKinds = getActiveKinds(manifest, config);
 
   // Check all required fields are present; with no kinds (hooks only) every field counts
-  for (const field of manifest.fields) {
+  for (const field of manifest.fields.filter((f) => !hidden.has(f.id))) {
     const hasActiveMapping =
       activeKinds.length === 0 ||
       getFieldTargets(field).some((target) => activeKinds.includes(target.kind));
 
-    if (field.required && hasActiveMapping && isEmptyValue(field, formData[field.id])) {
+    if (field.required && hasActiveMapping && hasNoValue(field, formData[field.id])) {
       errors.push({
         field: field.id,
-        message: `Required field "${field.id}" is missing`,
+        message: requiredFieldText(fieldLabel(field)),
         code: 'MISSING_REQUIRED_FIELD',
       });
     }
@@ -105,12 +133,8 @@ export const validateFormData = (
       continue;
     }
 
-    // An empty value (a cleared input) has nothing to check; required fields are checked above
-    if (isEmptyValue(field, value)) continue;
-    const typeValidation = validateFieldValue(field, value);
-    if (!typeValidation.success) {
-      errors.push(typeValidation.error);
-    }
+    const invalid = valueError(field, value, formData);
+    if (invalid) errors.push(invalid);
   }
 
   // Checks across fields, once each value is valid on its own
@@ -145,18 +169,21 @@ const addAddressableDTagIfNeeded = (
 const buildContentForKind = (
   kind: number,
   contentFields: ResolvedPostField[],
-  formData: FormData
+  formData: FormData,
+  codec: CellCodec
 ): string => {
   if (contentFields.length === 0) {
     return isStructuredContentKind(kind) ? '{}' : '';
   }
 
-  if (!isStructuredContentKind(kind)) return plainTextContent(contentFields, formData);
+  if (!isStructuredContentKind(kind)) {
+    return plainTextContent(contentFields, formData, codec);
+  }
 
   const contentObj: Record<string, unknown> = {};
   for (const field of contentFields) {
     const value = formData[field.id];
-    if (isEmptyValue(field, value)) continue;
+    if (hasNoValue(field, value)) continue;
     const stored = structuredContentValue(field, value);
     if (field.target.path) setValueAtPath(contentObj, field.target.path, stored);
     else contentObj[field.id] = stored;
@@ -222,7 +249,7 @@ const appendTagMappings = (
 ) => {
   for (const field of tagFields) {
     const value = formData[field.id];
-    if (isEmptyValue(field, value) || !field.target.tagName) continue;
+    if (hasNoValue(field, value) || !field.target.tagName) continue;
     const from = tags.length;
 
     // A list: a tag per value
@@ -248,13 +275,40 @@ const appendExtraTags = (
 
   for (const field of tagFields) {
     const value = formData[field.id];
-    if (isEmptyValue(field, value)) continue;
+    if (hasNoValue(field, value)) continue;
 
     const extras = extraTagsFn(value, field);
     if (!extras) continue;
 
     for (const tag of extras) {
       tags.push(tag);
+    }
+  }
+};
+
+/**
+ * The tags of groups' fields (#558): each row's, as a field's of its own. An `a` tag says which
+ * (`stufftr:<group>.<field>`); a plugin's own tag gets the target's `tagExtra` where it's shorter
+ * (NIP-52's `["p", <pubkey>, "", "performer"]`).
+ */
+const appendGroupTags = (
+  kind: number,
+  fields: ResolvedPostField[],
+  formData: FormData,
+  config: CoordinatorConfig,
+  tags: NostrTag[]
+) => {
+  for (const field of new Map(fields.filter(isGroupField).map((f) => [f.id, f])).values()) {
+    const tagged = groupTagFields(field, kind);
+    for (const row of groupRows(formData[field.id])) {
+      for (const sub of tagged) {
+        const made: NostrTag[] = [];
+        appendTagMappings([sub], row, config, made, new Set());
+        markRoles(made, 0, `${field.id}.${sub.id}`);
+        const extra: NostrTag[] = [];
+        appendExtraTags([sub], row, config.extraTagsFn, extra);
+        tags.push(...made, ...extra.map((tag) => withTagExtra(tag, sub.target)));
+      }
     }
   }
 };
@@ -270,21 +324,26 @@ const createEventForKind = (
 ): UnsignedNostrEvent => {
   const tags: NostrTag[] = [];
 
-  const contentFields = fields.filter((f) => f.target.target === 'content');
+  // A group in plain text is a table in the content (#558)
+  const contentFields = fields.filter(
+    (f) => f.target.target === 'content' || (f.target.target === 'table' && isGroupField(f))
+  );
   const tagFields = fields.filter((f) => f.target.target === 'tag');
 
   addAddressableDTagIfNeeded(kind, tagFields, tags, config.dTag);
 
-  const content = buildContentForKind(kind, contentFields, formData);
+  const content = buildContentForKind(kind, contentFields, formData, {
+    serialize: config.tagSerializer,
+  });
 
   // Role fields (isPostRoleField): mapped to an `a` tag and to plain-text content
   const roleIds = new Set(isStructuredContentKind(kind) ? [] : contentFields.map((f) => f.id));
   appendTagMappings(tagFields, formData, config, tags, roleIds);
   appendExtraTags(tagFields, formData, config.extraTagsFn, tags);
+  appendGroupTags(kind, fields, formData, config, tags);
 
-  if (config.manifestRef) {
-    tags.push(['a', config.manifestRef]);
-  }
+  // The post type: its address, and the part of a dashboard it is (#701, Q36)
+  if (config.manifestRef) tags.push(...postTypeRefTags(config.manifestRef));
 
   return {
     kind,
@@ -326,7 +385,7 @@ const addCrossLinks = (events: UnsignedNostrEvent[]): UnsignedNostrEvent[] => {
  */
 export const coordinateEvents = (
   manifest: NostrPostManifest,
-  formData: FormData,
+  given: FormData,
   config: CoordinatorConfig = {}
 ): Result<EventBundle, ValidationError[]> => {
   // Validate manifest
@@ -336,6 +395,7 @@ export const coordinateEvents = (
   }
 
   // Validate form data
+  const formData = publishedFormData(manifest, given);
   const formValidation = validateFormData(manifest, formData, config);
   if (!formValidation.success) {
     return formValidation as Result<EventBundle, ValidationError[]>;

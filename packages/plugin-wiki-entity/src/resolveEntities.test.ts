@@ -1,4 +1,5 @@
 import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { checkResult } from '@stufftr/plugins/checks';
 import { describe, expect, it, vi } from 'vitest';
 
 const fetchEvents = vi.fn();
@@ -26,7 +27,7 @@ registerField({
 const MUSICIAN = {
   id: 'musician-v1',
   version: '1.0.0',
-  wikiConfig: { dTagTemplate: '{title}-(musician)' },
+  dTagTemplate: { pattern: '{title}-(musician)', mode: 'raw' },
   fields: [
     {
       id: 'title',
@@ -163,7 +164,7 @@ describe('wikiEntityPickerPlugin', () => {
   const field = {
     id: 'performers',
     type: 'ref[]' as const,
-    uiPlugin: 'wiki-entity-picker',
+    uiPlugin: 'entity',
     input: { entityManifest: MUSICIAN },
     mapTo: [{ kind: 31923, target: 'tag' as const, tagName: 'a' }],
   };
@@ -185,7 +186,7 @@ describe('wikiEntityPickerPlugin', () => {
     };
     expect(wikiEntityPickerPlugin.serializeValue?.(unlinked)).toBe('');
     expect(wikiEntityPickerPlugin.extraTags?.([unlinked], field)).toEqual([['i', IG]]);
-    expect(wikiEntityPickerPlugin.validate?.([unlinked], field).success).toBe(true);
+    expect(checkResult(wikiEntityPickerPlugin, [unlinked], field).success).toBe(true);
   });
 
   it('keeps the i tags when an event is read back for editing', () => {

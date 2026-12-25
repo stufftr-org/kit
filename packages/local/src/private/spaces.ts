@@ -3,6 +3,7 @@
  * and feeds read them like the relays (`addReadSource`); nothing here sends a private event to one.
  */
 
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import {
   addReadSource,
   getPublicKey,
@@ -12,7 +13,8 @@ import {
   sourcesFoundIn,
 } from '@stufftr/signer';
 import { captureEvents } from '../capture';
-import { type EventStore, fail, ok, type Result } from '../store';
+import type { EventStore } from '../store';
+import type { SpaceKeyProvider } from './keys';
 import { isProtected } from './protected';
 
 export interface Space {
@@ -21,6 +23,11 @@ export interface Space {
   name: string;
   store: EventStore;
   readonly?: boolean;
+  /**
+   * The group's keys (`groupStore`'s): with them, values a page keeps in the community it runs in
+   * go to this space (`@stufftr/local/browser`'s `registerCommunityKeepers`)
+   */
+  keys?: SpaceKeyProvider;
 }
 
 // Module state: the page's spaces, and who hears of changes
@@ -37,6 +44,7 @@ const sourceName = (space: Space): string => `space:${space.id}`;
 export function addSpace(space: Space): () => void {
   const stopReading = addReadSource({
     name: sourceName(space),
+    // What its authors deleted is left out by the store itself (`groupStore`, Q40.4, #691)
     query: async (filters) => {
       const found = await space.store.query(filters);
       return found.success ? found.data : [];

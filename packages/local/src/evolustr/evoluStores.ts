@@ -6,10 +6,10 @@
  */
 
 import { createIdFromString, createQueryBuilder, type Evolu } from '@evolu/common';
+import { ok } from '@stufftr/core/helpers/result';
 import type { OutboxItem } from '../item';
 import type { SettingsStore, SettingValue } from '../settings';
 import type { OutboxItemStore } from '../storage';
-import { ok } from '../store';
 import { type LocalSyncSchema, localSyncSchema } from './schema';
 
 const query = createQueryBuilder(localSyncSchema);

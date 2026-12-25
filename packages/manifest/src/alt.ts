@@ -2,15 +2,16 @@
  * @stufftr/manifest/alt - The `alt` tag (NIP-31) of the events a manifest publishes (#476)
  *
  * An event of a kind another client doesn't know carries a short summary in `alt`, which that
- * client shows instead of nothing or raw JSON. A manifest sets it with a template in the syntax of
- * `titleTemplate` (`{fieldId}`, `@stufftr/manifest/template`): on a publish format for its kinds,
- * else at the top level for every kind; without one it is generated (`altDefault`). Kind 1 gets
- * none: its content is the text.
+ * client shows instead of nothing or raw JSON. A manifest sets it with a template
+ * (`{ pattern, mode }`, `@stufftr/manifest/template`, usually in `text` mode): on a publish format
+ * for its kinds, else on the post for every kind; without one it is generated (`altDefault`).
+ * Kind 1 gets none: its content is the text.
  */
 
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { generatedAlt } from './altDefault';
-import { interpolateTemplate } from './template';
+import type { Template } from './template';
+import { fillTemplate } from './templateFill';
 import type { FormData, NostrPostManifest } from './types';
 
 /** Kinds whose content is the text (NIP-31 isn't for them) */
@@ -24,7 +25,7 @@ export function altTemplate(
   manifest: NostrPostManifest,
   kind: number,
   selectedFormatId?: string
-): string | undefined {
+): Template | undefined {
   const formats = (manifest.publishFormats ?? []).filter((f) => f.kinds.includes(kind));
   const format = formats.find((f) => f.id === selectedFormatId) ?? formats[0];
   return format?.alt ?? manifest.alt;
@@ -40,7 +41,7 @@ export function eventAlt(
   if (TEXT_KINDS.has(kind)) return undefined;
   const template = altTemplate(manifest, kind, selectedFormatId);
   if (!template) return generatedAlt(manifest, formData);
-  return interpolateTemplate(template, formData) || undefined;
+  return fillTemplate(template, formData, manifest.fields) || undefined;
 }
 
 /** The event with its `alt` tag, unless it has one (a field may map to `alt`) or gets none */

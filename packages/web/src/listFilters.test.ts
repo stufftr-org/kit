@@ -1,0 +1,143 @@
+// @vitest-environment happy-dom
+import type { SignedEvent } from '@stufftr/signer';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const A = 'a'.repeat(64);
+const SPAMMER = 'f'.repeat(64);
+const event = (pubkey: string, id: string): SignedEvent =>
+  ({ id, pubkey, kind: 1, created_at: 1, content: id, tags: [], sig: '' }) as SignedEvent;
+
+const fetchFeedEvents = vi.fn(async (_filters: unknown, _options: unknown) => ({
+  events: [event(A, 'member'), event(SPAMMER, 'spam')],
+  readRelays: undefined,
+}));
+
+vi.mock('@stufftr/posts', async (original) => ({
+  ...(await original<typeof import('@stufftr/posts')>()),
+  fetchFeedEvents: (filters: unknown, options: unknown) => fetchFeedEvents(filters, options),
+  fetchFeedInteractions: async () => ({ interactionEvents: [], profileMap: {} }),
+}));
+
+const { registerSpamFilter } = await import('@stufftr/posts');
+await import('./feed');
+
+const settle = async (el: HTMLElement) => {
+  for (let i = 0; i < 6; i++) {
+    await (el as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+};
+
+/** The last query's single filter */
+const lastFilter = () => {
+  const calls = fetchFeedEvents.mock.calls;
+  const filters = calls[calls.length - 1]?.[0];
+  return [filters].flat()[0] as Record<string, unknown>;
+};
+
+async function feed(props: Record<string, unknown> = {}) {
+  const el = document.createElement('str-post-feed');
+  Object.assign(el, {
+    filterBar: true,
+    authors: [A],
+    tagFilters: { '#t': ['punk'], '#g': ['u2fk'], '#a': ['30818:x:garage'] },
+    ...props,
+  });
+  document.body.append(el);
+  await settle(el);
+  return el;
+}
+
+const bar = (el: HTMLElement) => {
+  const filters = el.shadowRoot?.querySelector('str-list-filters') as HTMLElement;
+  return filters.shadowRoot as ShadowRoot;
+};
+// A removable chip draws its chip and × in its own shadow root
+const inChips = (el: HTMLElement, selector: string) =>
+  [...bar(el).querySelectorAll('str-removable-chip')].flatMap((chip) => [
+    ...(chip.shadowRoot?.querySelectorAll(selector) ?? []),
+  ]);
+const chips = (el: HTMLElement) =>
+  [...inChips(el, '.str-chip'), ...bar(el).querySelectorAll('.str-chip')].map((chip) =>
+    chip.textContent?.replace(/\s+/g, ' ').trim()
+  );
+const button = (el: HTMLElement, label: string) =>
+  [...bar(el).querySelectorAll('button'), ...inChips(el, 'button')].find(
+    (b) => b.textContent?.includes(label) || b.getAttribute('aria-label')?.includes(label)
+  ) as HTMLButtonElement | undefined;
+const shown = (el: HTMLElement) =>
+  (el as unknown as { events: SignedEvent[] }).events.map((e) => e.id);
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  fetchFeedEvents.mockClear();
+});
+
+describe('removable filters of a feed (#700)', () => {
+  it('widens: removing the community’s people loads everyone’s posts, the link stays', async () => {
+    const remove = registerSpamFilter((events) => events.filter((e) => e.pubkey !== SPAMMER));
+    const el = await feed();
+    expect(lastFilter().authors).toEqual([A]);
+    expect(chips(el)).toEqual([`People: ${A.slice(0, 12)}… ×`, 'Area: u2fk ×', 'Topic: #punk ×']);
+    expect(shown(el)).toEqual(['member', 'spam']);
+
+    button(el, 'Remove People')?.click();
+    await settle(el);
+    expect(lastFilter().authors).toBeUndefined();
+    expect(lastFilter()['#a']).toEqual(['30818:x:garage']);
+    // Widened: the spam filter is on, and the reader can turn it off
+    expect(shown(el)).toEqual(['member']);
+    button(el, 'Spam filter off')?.click();
+    await settle(el);
+    expect(shown(el)).toEqual(['member', 'spam']);
+    remove();
+  });
+
+  it('changes a filter: another area instead of the community’s', async () => {
+    const el = await feed();
+    button(el, 'Remove Area')?.click();
+    await settle(el);
+    button(el, '+ Filter')?.click();
+    await settle(el);
+    const select = bar(el).querySelector('select') as HTMLSelectElement;
+    select.value = 'area';
+    select.dispatchEvent(new Event('change'));
+    await settle(el);
+    const input = bar(el).querySelector('input') as HTMLInputElement;
+    input.value = 'u33d';
+    input.dispatchEvent(new Event('input'));
+    await settle(el);
+    bar(el)
+      .querySelector('form')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle(el);
+    expect(lastFilter()['#g']).toEqual(['u33d']);
+    expect(lastFilter().authors).toEqual([A]);
+  });
+
+  it('resets to the community: the props again, and their later changes', async () => {
+    const el = await feed();
+    button(el, 'Remove Topic')?.click();
+    await settle(el);
+    expect(lastFilter()['#t']).toBeUndefined();
+    button(el, 'Reset to the community')?.click();
+    await settle(el);
+    expect(lastFilter()['#t']).toEqual(['punk']);
+    expect(button(el, 'Reset to the community')).toBeUndefined();
+  });
+
+  it('locks: a locked filter has no ×, and the host app’s lock wins', async () => {
+    const all = await feed({ lockFilters: true });
+    expect(chips(all)).toEqual([`People: ${A.slice(0, 12)}…`, 'Area: u2fk', 'Topic: #punk']);
+    expect(button(all, '+ Filter')).toBeUndefined();
+
+    const host = await feed({ lockFilters: true, hostLockFilters: ['topic'] });
+    expect(button(host, 'Remove People')).toBeDefined();
+    expect(button(host, 'Remove Topic')).toBeUndefined();
+  });
+
+  it('shows no bar on a bare feed', async () => {
+    const el = await feed({ filterBar: false });
+    expect(el.shadowRoot?.querySelector('str-list-filters')).toBeNull();
+  });
+});

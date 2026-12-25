@@ -10,6 +10,7 @@
 
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/segmented';
 import { html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import type { MarkdownPluginConfig } from '../core';
@@ -58,18 +59,6 @@ export class StrMarkdownInput extends StrElement {
     this._mode = mode;
   }
 
-  _modeButton(mode: EditorMode, label: string) {
-    return html`<button
-      type="button"
-      class="str-segment"
-      part="button"
-      aria-pressed=${this._current === mode}
-      @click=${() => this._switch(mode)}
-    >
-      ${label}
-    </button>`;
-  }
-
   override render() {
     const m = { ...DEFAULT_MARKDOWN_INPUT_MESSAGES, ...this.messages };
     const text = this.value ?? '';
@@ -86,9 +75,13 @@ export class StrMarkdownInput extends StrElement {
           @markdown-format=${(e: CustomEvent<MarkdownFormat>) => this._editor?.format(e.detail)}
         ></str-markdown-toolbar>
         <span class="toolbar-spacer"></span>
-        <div class="str-segmented" role="group">
-          ${this._modeButton('wysiwyg', m.visual)} ${this._modeButton('raw', m.markdown)}
-        </div>
+        <str-segmented
+          exportparts="button"
+          .options=${[{ value: 'wysiwyg', label: m.visual }, { value: 'raw', label: m.markdown }]}
+          value=${this._current}
+          @str-segmented-change=${(e: CustomEvent<{ value: string }>) =>
+            this._switch(e.detail.value === 'raw' ? 'raw' : 'wysiwyg')}
+        ></str-segmented>
       </div>
       ${
         this._current === 'wysiwyg'

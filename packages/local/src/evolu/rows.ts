@@ -16,6 +16,7 @@ import {
   type SyncState,
 } from '@evolu/common';
 import { syncStateToOwnerSyncStatus } from '@evolu/common/local-first';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { SignedEvent } from '@stufftr/signer';
 import type { GroupRows } from '../private/groupStore';
 import type { GenerationKeys } from '../private/keys';
@@ -87,7 +88,7 @@ export const evoluRows =
       all: async () => (await evolu.loadQuery(rows)).flatMap((row) => parse(row.json)),
       put: (wrapper) =>
         new Promise((resolve, reject) => {
-          const wrapperId = wrapper.tags.find((t) => t[0] === 'd')?.[1] ?? wrapper.id;
+          const wrapperId = dTagOf(wrapper) ?? wrapper.id;
           evolu.upsert(
             'strSpaceEvent',
             {

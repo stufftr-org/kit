@@ -86,7 +86,7 @@ let pubkeyRequest: { provider: Nip07Provider; promise: Promise<string> } | undef
 
 const NO_PUBKEY = 'The signer gave no public key. Sign in, then try again.';
 const NO_ANSWER =
-  "Your signer didn't answer. Open it (e.g. Amber) or sign in again, then try again.";
+  "Your signer didn't answer. Open or unlock it (e.g. Amber, or the browser's Alby extension), then try again. If it stays stuck, copy what you wrote, restart it, and reload this page.";
 
 /**
  * How long getPublicKey waits for the signer (ms). A remote signer whose connection dropped
@@ -420,6 +420,15 @@ export {
 } from './publishSigned';
 
 export {
+  MAX_PEOPLE,
+  needsResolving,
+  type PeopleOptions,
+  type PeopleSource,
+  parsePeople,
+  resolvePeople,
+  toPubkey,
+} from './people';
+export {
   INDEXER_RELAYS,
   fetchUserRelays,
   getPublishRelays,
@@ -435,4 +444,6 @@ export {
   fetchProfiles,
   getCachedProfile,
   newestProfiles,
+  allowedRelayHints,
+  setRelayHintFilter,
 } from './profiles';

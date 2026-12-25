@@ -20,12 +20,14 @@ export interface AgendaQuery {
   authors?: string[];
   /** e.g. `{ '#g': ['u09t'], '#t': ['punk'] }`: an area, a genre */
   tagFilters?: Record<string, string[]>;
+  /** Alternatives, any of which an event matches: a list's links (`listLinkFilters`, #698) */
+  linkFilters?: Record<string, string[]>[];
   /** A calendar's event addresses (`fetchCalendarItems`): asked for by address instead */
   calendarItems?: string[];
   limit?: number;
 }
 
-/** The relay filters of an agenda; none for an empty calendar */
+/** The relay filters of an agenda (one per link filter); none for an empty calendar */
 export const agendaFilters = (query: AgendaQuery): FetchFilter[] => {
   if (query.calendarItems) return calendarEventFilters(query.calendarItems);
   const filter: FetchFilter = {
@@ -37,5 +39,6 @@ export const agendaFilters = (query: AgendaQuery): FetchFilter[] => {
     if (tag.startsWith('#') && values.length > 0) filter[tag as `#${string}`] = values;
   }
   filter['#D'] = agendaDayTags(query.window);
-  return [filter];
+  const links = query.linkFilters ?? [];
+  return links.length > 0 ? links.map((link) => ({ ...filter, ...link })) : [filter];
 };

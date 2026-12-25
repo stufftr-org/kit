@@ -12,6 +12,7 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
+import { parseAddress } from '@stufftr/core/nostr/address';
 import { referenceInput } from './input';
 import type { ExtractAction } from '@stufftr/plugins/actions';
 import type { FieldPlugin, PostField } from '@stufftr/plugins/types';
@@ -150,9 +151,10 @@ const extractNostrRefs = (content: string): string[] =>
 /** A value from before list types (`{ urls, p, q, a }` as JSON) as items */
 const fromGrouped = (grouped: Partial<ReferenceValue>): string[] => {
   const encodeA = (addr: string) => {
-    const [kind, pubkey, ...d] = addr.split(':');
-    const identifier = d.join(':');
-    return pubkey ? nip19.naddrEncode({ kind: Number(kind), pubkey, identifier }) : undefined;
+    const parts = parseAddress(addr);
+    return parts
+      ? nip19.naddrEncode({ kind: parts.kind, pubkey: parts.pubkey, identifier: parts.d })
+      : undefined;
   };
   const nostr = (encode: () => string | undefined) => {
     try {
@@ -247,8 +249,6 @@ export const referencePlugin: FieldPlugin = {
    * All tags (r, p, q, a) are emitted via extraTags instead.
    */
   serializeValue: () => '',
-
-  validate: () => ({ success: true, data: undefined }),
 
   /** An `r`, `p`, `q` or `a` tag per item */
   extraTags: (value): [string, ...string[]][] =>

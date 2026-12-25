@@ -1,13 +1,12 @@
 /**
- * <str-media-gallery>: the photos and videos of posts, e.g. a page's section with the `gallery`
- * view (`sections` of a manifest, shown by `<str-post-sections>`), which gives it `.items`.
+ * <str-media-gallery>: the photos and videos of posts, e.g. a list's posts as `StrGallery` draws
+ * them (`<str-post-gallery>` of `@stufftr/web`, which gives it `.items`).
  * On its own, `.targets` (addresses or event ids) loads the targets and every post referencing
  * them (`fetchReferences`, `@stufftr/posts`), or `.events` gives posts. A grid, newest first;
  * a photo or video opens large (`<str-lightbox>`: previous and next through all of them)
  * with its description, author, date and a link to its post.
  */
 
-import type { PostSection } from '@stufftr/manifest/types';
 import { fetchReferences } from '@stufftr/posts';
 import { DEFAULT_RELAYS, fetchProfiles } from '@stufftr/signer';
 import { StrElement, strStyles } from '@stufftr/ui/web';
@@ -34,10 +33,8 @@ export interface MediaGalleryConfig {
 export class StrMediaGallery extends StrElement {
   static override styles = [...strStyles, galleryStyles];
 
-  /** A section's posts (the `gallery` view of `<str-post-sections>`): no loading, no heading */
+  /** A list's posts (`<str-post-gallery>`): no loading, no heading */
   @property({ attribute: false }) items?: MediaSource[];
-  /** The section it shows, as a section view (its `limit`) */
-  @property({ attribute: false }) section?: PostSection;
   /** Addresses (`kind:pubkey:d-tag`) or event ids: these and the posts referencing them */
   @property({ type: Array }) targets: string[] = [];
   /** Posts shown besides (first); with them, the targets themselves aren't loaded */
@@ -79,10 +76,10 @@ export class StrMediaGallery extends StrElement {
   async _load(): Promise<void> {
     const load = ++this._loads;
     this._items = undefined;
-    this._shown = this.section?.limit ?? this.config.limit ?? 12;
+    this._shown = this.config.limit ?? 12;
     const posts = await this._posts();
     if (load !== this._loads) return;
-    // Items in their order (a section's own events first), each file once
+    // Items in their order (a list's own events first), each file once
     const seen = new Set<string>();
     this._items = posts.flatMap((post) =>
       mediaOfEvents([post]).filter((item) => {
@@ -124,7 +121,7 @@ export class StrMediaGallery extends StrElement {
           : nothing
       }
       <str-lightbox
-        exportparts="dialog, button"
+        exportparts="dialog, button, media"
         .slides=${(items ?? []).map((item) => lightboxSlide(item, this._names, m))}
         .messages=${{ close: m.close }}
       ></str-lightbox>

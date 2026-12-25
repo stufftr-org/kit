@@ -1,0 +1,297 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "brewery-entity-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Brewery Entity (NIP-54 wiki)",
+    "description": "Collaborative wiki entity for a brewery — kind:30818."
+  },
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "root": "post",
+        "elements": {
+          "post": {
+            "type": "StrPost",
+            "props": {
+              "actions": [
+                {
+                  "id": "location-page",
+                  "action": "create-venue-page",
+                  "trigger": "beforePublish",
+                  "input": {
+                    "field": "location",
+                    "default": false
+                  }
+                },
+                {
+                  "id": "brewing_sites-page",
+                  "action": "create-venue-page",
+                  "trigger": "beforePublish",
+                  "input": {
+                    "field": "brewing_sites",
+                    "default": false
+                  }
+                },
+                {
+                  "id": "taprooms-page",
+                  "action": "create-venue-page",
+                  "trigger": "beforePublish",
+                  "input": {
+                    "field": "taprooms",
+                    "default": false
+                  }
+                }
+              ],
+              "titleTemplate": {
+                "pattern": "${name} (Brewery)",
+                "mode": "raw"
+              },
+              "dTagTemplate": {
+                "pattern": "${name}-(brewery)",
+                "mode": "raw"
+              },
+              "wikiConfig": {}
+            },
+            "children": [
+              "wiki-header",
+              "wiki-slug",
+              "name",
+              "type",
+              "location",
+              "brewing_sites",
+              "taprooms",
+              "external_ids",
+              "description",
+              "wiki-links",
+              "wiki-versions",
+              "beers",
+              "brewed-here"
+            ]
+          },
+          "name": {
+            "type": "StrText",
+            "props": {
+              "label": "Brewery Name",
+              "placeholder": "e.g. Russian River Brewing",
+              "type": "string",
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ]
+            },
+            "children": []
+          },
+          "type": {
+            "type": "StrSelect",
+            "props": {
+              "label": "Type",
+              "description": "Kind of brewery, after the Brewers Association market segments",
+              "type": "enum",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "t"
+                }
+              ],
+              "options": [
+                {
+                  "value": "microbrewery",
+                  "label": "Microbrewery",
+                  "description": "Small brewery, most beer sold off-site"
+                },
+                {
+                  "value": "brewpub",
+                  "label": "Brewpub",
+                  "description": "Restaurant-brewery, most beer sold on-site"
+                },
+                {
+                  "value": "taproom-brewery",
+                  "label": "Taproom brewery",
+                  "description": "Most beer sold in its own taproom"
+                },
+                {
+                  "value": "regional-brewery",
+                  "label": "Regional brewery",
+                  "description": "Larger independent brewery"
+                },
+                {
+                  "value": "large-brewery",
+                  "label": "Large brewery",
+                  "description": "Industrial-scale brewery"
+                },
+                {
+                  "value": "contract-brewery",
+                  "label": "Contract / flying brewery",
+                  "description": "Brews its beer on other breweries' equipment"
+                }
+              ]
+            },
+            "children": []
+          },
+          "location": {
+            "type": "StrVenue",
+            "props": {
+              "label": "Location",
+              "description": "Where the brewery is: its exact place, or only its city or country (e.g. when it brews on other breweries' equipment). Tagged with its country (iso3166) for searches; an exact place's venue wiki page is linked if it has one, and created when you choose to",
+              "type": "geo[]",
+              "schema": {
+                "maxItems": 1
+              },
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "g"
+                }
+              ],
+              "levels": ["country", "city", "place"],
+              "providers": ["osm"],
+              "wikiEntity": "venue-entity-v1"
+            },
+            "children": []
+          },
+          "brewing_sites": {
+            "type": "StrVenue",
+            "props": {
+              "label": "Other brewing sites",
+              "description": "Further places where it brews, besides its location: search OpenStreetMap; their venue pages are linked if they have one, and created when you choose to",
+              "type": "geo[]",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "providers": ["osm"],
+              "linkOnly": true,
+              "wikiEntity": "venue-entity-v1"
+            },
+            "children": []
+          },
+          "taprooms": {
+            "type": "StrVenue",
+            "props": {
+              "label": "Taprooms",
+              "description": "Its taprooms and bars: search OpenStreetMap; their venue pages are linked if they have one, and created when you choose to",
+              "type": "geo[]",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 30818,
+                  "target": "table"
+                }
+              ],
+              "providers": ["osm"],
+              "linkOnly": true,
+              "wikiEntity": "venue-entity-v1"
+            },
+            "children": []
+          },
+          "external_ids": {
+            "type": "StrText",
+            "props": {
+              "label": "External IDs",
+              "placeholder": "untappd:brewery:3264",
+              "description": "The brewery on other sites, as namespace:id (e.g. untappd:brewery:3264), so other apps can match it",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "tag",
+                  "tagName": "i"
+                }
+              ]
+            },
+            "children": []
+          },
+          "description": {
+            "type": "StrWikiArticle",
+            "props": {
+              "label": "About",
+              "placeholder": "A short history of the brewery…",
+              "type": "string",
+              "mapTo": [
+                {
+                  "kind": 30818,
+                  "target": "content"
+                }
+              ]
+            },
+            "children": []
+          },
+          "beers": {
+            "type": "StrEntities",
+            "props": {
+              "label": "Beers",
+              "dTagSuffix": "-beer",
+              "role": "breweries",
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          },
+          "brewed-here": {
+            "type": "StrEntities",
+            "props": {
+              "label": "Brewed here for others",
+              "dTagSuffix": "-beer",
+              "role": "brewed_at",
+              "links": {
+                "$state": "/host/event/links"
+              }
+            },
+            "children": []
+          },
+          "wiki-slug": {
+            "type": "StrWikiSlug",
+            "props": {},
+            "children": []
+          },
+          "wiki-header": {
+            "type": "StrWikiHeader",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          },
+          "wiki-links": {
+            "type": "StrWikiLinks",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          },
+          "wiki-versions": {
+            "type": "StrWikiVersions",
+            "props": {
+              "address": {
+                "$state": "/host/event/address"
+              }
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  ]
+}

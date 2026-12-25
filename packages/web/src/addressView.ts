@@ -1,25 +1,31 @@
 /**
  * @stufftr/web - <str-post-address>
  *
- * One addressable event by its address (`.address`, `kind:<pubkey>:<d-tag>`): loads its newest
- * version and shows it with `.manifest` (<str-post-view>). With `thread`, the event's own
- * page: its comments, reactions and update comments too (a <str-post-feed> of the one event),
- * and the manifest's `sections` (<str-post-sections>). Domain packages build their kind views
- * on it with their manifest (a calendar event, an article).
+ * One event by its address (`.address`, `kind:<pubkey>:<d-tag>`; or an event id, for an event that
+ * isn't addressable): loads its newest version and shows it (`StrPost` in view mode): with
+ * `postType`, or `envelope` when the event names it (the feed's rule, `drawnEnvelope`), else the
+ * type it names or its kind's. With `thread`, the event's own
+ * page: its comments, reactions and update comments too (a <str-post-feed> of the one event).
+ * Domain packages build their kind views on it with their manifest (a calendar event, an
+ * article); an entity page (`<str-post>` of `@stufftr/web/render` with an `address`) shows its
+ * card after the post's fields, without them (`excludeFields`).
  */
 
 import { filterLatestAddressableEvents } from '@stufftr/core/nostr/nip33';
-import type { NostrPostManifest } from '@stufftr/manifest/types';
+import type { Envelope } from '@stufftr/manifest/envelope';
 import { isAddress, targetFilters } from '@stufftr/posts';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents, type SignedEvent } from '@stufftr/signer';
 import { strExportParts } from '@stufftr/ui';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import type { PostMenuMessages } from './postMenuMessages';
 import './feed';
-import { type FeedLayout, renderFeedThread } from './feedThread';
-import './sections';
-import './view';
+import { drawnEnvelope, type FeedLayout, renderFeedThread } from './feedThread';
+import './render/postElement';
+
+/** An address, or an event's id (64 hex characters) */
+const isTarget = (target: string): boolean => isAddress(target) || /^[0-9a-f]{64}$/.test(target);
 
 @customElement('str-post-address')
 export class NostrPostAddress extends StrElement {
@@ -35,8 +41,10 @@ export class NostrPostAddress extends StrElement {
 
   @property() address = '';
   @property({ type: Array }) relays?: string[];
-  /** How the event shows; without one, its kind's standard fields */
-  @property({ attribute: false }) manifest?: NostrPostManifest;
+  /** The post type it is drawn with (an address or registered id), in both modes */
+  @property({ attribute: 'post-type' }) postType?: string;
+  /** A post type as written, drawn when the event names it (review 6472229869) */
+  @property({ attribute: false }) envelope?: Envelope;
   /** With its comments, reactions and update comments (others' suggested changes) */
   @property({ type: Boolean }) thread = false;
   /**
@@ -44,8 +52,14 @@ export class NostrPostAddress extends StrElement {
    * update comment (applied for the event's editors)
    */
   @property({ type: Boolean }) editable = false;
-  /** Without the manifest's `sections` on the event's page (`thread`) */
-  @property({ type: Boolean, attribute: 'hide-sections' }) hideSections = false;
+  /** Fields left out of the card (e.g. shown by the page around it) */
+  @property({ type: Array, attribute: 'exclude-fields' }) excludeFields?: string[];
+  /** Passed on to the post (`StrPost`'s): the raw data, the kind, editors, relays named */
+  @property({ type: Boolean, attribute: 'show-tags' }) showTags = false;
+  @property({ type: Boolean, attribute: 'show-kind' }) showKind = false;
+  @property({ attribute: false }) trustedEditors?: string[];
+  @property({ attribute: false }) manifestRelays?: boolean;
+  @property({ attribute: false }) menuMessages?: Partial<PostMenuMessages>;
 
   @state() _event?: SignedEvent;
   /** The feed's filters: a new array only for a new address (the feed reloads on one) */
@@ -54,7 +68,7 @@ export class NostrPostAddress extends StrElement {
 
   override willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('address')) {
-      this._filters = isAddress(this.address) ? targetFilters([this.address]) : [];
+      this._filters = isTarget(this.address) ? targetFilters([this.address]) : [];
     }
   }
 
@@ -73,7 +87,7 @@ export class NostrPostAddress extends StrElement {
   async _load(): Promise<void> {
     const load = ++this._loads;
     this._event = undefined;
-    if (!isAddress(this.address)) return;
+    if (!isTarget(this.address)) return;
     const events = await fetchEvents(targetFilters([this.address]), this.relays ?? DEFAULT_RELAYS, {
       waitForAll: true,
     }).catch(() => []);
@@ -81,22 +95,7 @@ export class NostrPostAddress extends StrElement {
   }
 
   override render() {
-    return html`${this._renderEvent()}${this._renderSections()}`;
-  }
-
-  /** The manifest's sections, on the event's own page */
-  _renderSections() {
-    const sections = this.manifest?.view?.sections;
-    if (!sections?.length || !this.thread || this.hideSections) return nothing;
-    if (!isAddress(this.address)) return nothing;
-    return html`<str-post-sections
-      exportparts=${strExportParts}
-      .sections=${sections}
-      .target=${{ addresses: [this.address], ids: [], links: [] }}
-      .linkValue=${this.address}
-      .manifest=${this.manifest}
-      .relays=${this.relays ?? DEFAULT_RELAYS}
-    ></str-post-sections>`;
+    return this._renderEvent();
   }
 
   _renderEvent() {
@@ -106,19 +105,35 @@ export class NostrPostAddress extends StrElement {
             exportparts=${strExportParts}
             .filters=${this._filters}
             .relays=${this.relays}
-            .manifest=${this.manifest}
+            .envelope=${this.envelope}
+            .manifestRef=${this.postType}
             .layout=${this._layout}
             .editable=${this.editable}
+            .excludeFields=${this.excludeFields}
+            .showTags=${this.showTags}
+            .showKind=${this.showKind}
+            .trustedEditors=${this.trustedEditors}
+            .manifestRelays=${this.manifestRelays}
+            .menuMessages=${this.menuMessages}
           ></str-post-feed>`
         : nothing;
     }
     return this._event
-      ? html`<str-post-view
+      ? html`<str-post
           exportparts=${strExportParts}
+          .mode=${'view'}
+          .postType=${this.postType}
+          .manifest=${drawnEnvelope(this._event, this)}
           .event=${this._event}
-          .manifest=${this.manifest}
+          .relays=${this.relays}
           .editable=${this.editable}
-        ></str-post-view>`
+          .hideFields=${this.excludeFields}
+          .showTags=${this.showTags}
+          .showKind=${this.showKind}
+          .trustedEditors=${this.trustedEditors}
+          .manifestRelays=${this.manifestRelays}
+          .menuMessages=${this.menuMessages}
+        ></str-post>`
       : nothing;
   }
 }

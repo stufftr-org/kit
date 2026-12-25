@@ -4,7 +4,7 @@ import { actionsAt, actionsFor, registerAction } from './actions';
 import { getComponent } from './components';
 import { getField, loadFieldsFor, registerField } from './fields';
 import { addSort, registerAll } from './registerAll';
-import { registerView, viewForKind, viewForSection } from './views';
+import { registerView, viewForKind, viewForLink } from './views';
 
 const manifest = (uiPlugin: string, id = 'm'): NostrPostManifest =>
   ({
@@ -41,11 +41,11 @@ describe('views', () => {
   it('give the newest view for a target', () => {
     const a = registerView({ id: 'a', target: { kinds: [31923] }, tagName: 'view-a' });
     const b = registerView({ id: 'b', target: { kinds: [31923] }, tagName: 'view-b' });
-    registerView({ id: 's', target: { section: 'test-gallery' }, tagName: 'view-s' });
+    registerView({ id: 'l', target: { link: (url) => url.includes('test') }, tagName: 'view-l' });
     expect(viewForKind(31923)?.tagName).toBe('view-b');
     b();
     expect(viewForKind(31923)?.tagName).toBe('view-a');
-    expect(viewForSection('test-gallery')?.id).toBe('s');
+    expect(viewForLink('https://test.example')?.id).toBe('l');
     a();
     expect(viewForKind(31923)).toBeUndefined();
   });

@@ -6,11 +6,11 @@
  * Content: `{"v":1,"g":<generation>,"c":<NIP-44 payload of the inner event's JSON>}`.
  */
 
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { v2 as nip44 } from 'nostr-tools/nip44';
 import { finalizeEvent, verifyEvent } from 'nostr-tools/pure';
 import { versionKey } from '../memoryStore';
-import { fail, ok, type Result } from '../store';
 import { type GenerationKeys, toHex } from './keys';
 import { isProtected } from './protected';
 

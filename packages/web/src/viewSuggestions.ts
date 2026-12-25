@@ -1,5 +1,5 @@
 /**
- * @stufftr/web - Suggested changes in <str-post-view>
+ * @stufftr/web - Suggested changes in `StrPost`'s card
  *
  * Update comments of people who aren't the event's editors (`suggestedUpdates`): listed under
  * the event with who suggested what. Each viewer can show the event with a suggestion applied,

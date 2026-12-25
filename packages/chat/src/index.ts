@@ -95,8 +95,7 @@ export {
   existingChat,
   type OpenedConversation,
   openConversation,
-  parsePeople,
-  toPubkey,
+  pubkeysFromText,
 } from './openConversation';
 export { type ChatNotification, notifyMessages, type PushDriver } from './notifications';
 export { chatHistoryPart } from './ownHistory';
@@ -110,6 +109,7 @@ export { followRelays, INBOX_RELAYS_KIND, inboxRelays, sendTo } from './relays';
 export { draftToRumor, makeRumor, parseRumor } from './rumor';
 export {
   chooseTransport,
+  hasPrivateSpace,
   isAtLeast,
   type SecurityPolicy,
   type TransportChoice,

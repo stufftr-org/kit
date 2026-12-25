@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  composeIssues,
-  loadIssues,
-  loadManifest,
-  registerManifestPart,
-  resolveLoaded,
-} from './loader';
-import { attachedTo } from './manifestActions';
+import { composeIssues, loadManifest, registerManifestPart } from './loader';
 import type { NostrPostManifest } from './types';
 
 const parent = {
-  format: 2,
   id: 'review',
   version: '1',
   fields: [
@@ -34,62 +26,6 @@ const parent = {
 };
 
 const loaded = (raw: unknown) => loadManifest(JSON.parse(JSON.stringify(raw)));
-
-describe('extends is resolved before expansion and validation (#651)', () => {
-  const child = {
-    format: 2,
-    id: 'review-cs',
-    version: '1',
-    extends: 'review',
-    fields: [
-      {
-        id: 'rating',
-        metadata: { label: 'Hodnocení' },
-        input: { value: { schema: { maximum: 10 } } },
-      },
-      { id: 'tags', attachTo: null },
-    ],
-  };
-
-  it('loads a child that overrides only a label, without asking for the rest', () => {
-    const result = loaded(child);
-    // Only the warning that `extends` names a bare id
-    expect(result.issues.map((i) => i.code)).toEqual(['bare-ref']);
-    // Nothing expanded yet: no type filled in on the partial field
-    expect(result.manifest?.fields[0]).not.toHaveProperty('type');
-  });
-
-  it('merges, then checks and expands the result as one manifest', () => {
-    const base = loaded(parent).manifest as NostrPostManifest;
-    const merged = resolveLoaded(loaded(child).manifest as NostrPostManifest, base);
-    const rating = merged.fields.find((f) => f.id === 'rating');
-    expect(rating?.type).toBe('number');
-    expect(rating?.uiPlugin).toBe('stars');
-    expect(rating?.metadata?.label).toBe('Hodnocení');
-    // The value's schema is merged per keyword
-    expect(rating?.input?.value?.schema).toEqual({ minimum: 1, maximum: 10 });
-    expect(rating?.input?.showNumber).toBe(true);
-    // attachTo: null clears the parent's
-    expect(attachedTo(merged, 'tags')).toBeUndefined();
-    expect(merged.fields.find((f) => f.id === 'tags')).not.toHaveProperty('attachTo');
-    // The merged manifest carries its own issues (none: `extends` is gone once merged)
-    expect(loadIssues(merged)).toEqual([]);
-  });
-
-  it('checks the merged manifest, e.g. a child field without what its parent lacks', () => {
-    const base = loaded(parent).manifest as NostrPostManifest;
-    const extra = { ...child, fields: [{ id: 'new-field', metadata: { label: 'New' } }] };
-    const merged = resolveLoaded(loaded(extra).manifest as NostrPostManifest, base);
-    expect(loadIssues(merged).map((i) => [i.code, i.path])).toContainEqual(['schema', '/fields/3']);
-    expect(composeIssues(merged).length).toBeGreaterThan(0);
-  });
-
-  it('loads a child whose parents were not found on its own', () => {
-    const alone = resolveLoaded(loaded(child).manifest as NostrPostManifest);
-    expect(alone.extends).toBeUndefined();
-    expect(loadIssues(alone).some((i) => i.severity === 'event')).toBe(true);
-  });
-});
 
 describe('one validator: the structure checks in loadManifest (#651)', () => {
   const issueOf = (change: (m: typeof parent) => unknown) => {
@@ -154,25 +90,16 @@ describe('references by bare id (#651)', () => {
   const address = '30078:abc:stufftr:venue';
 
   it('warns at each reference that is not pinned to an author', () => {
-    const raw = {
-      ...JSON.parse(JSON.stringify(parent)),
-      view: { sections: [{ id: 'reviews', add: { manifest: 'review' } }] },
-    };
+    const raw = JSON.parse(JSON.stringify(parent));
     raw.fields[0].input = { wikiEntity: 'venue', entityManifest: address };
     const warnings = loaded(raw).issues.filter((i) => i.code === 'bare-ref');
     expect(warnings.map((i) => [i.severity, i.path, i.detail])).toEqual([
       ['warning', '/fields/0/input/wikiEntity', 'venue'],
-      ['warning', '/view/sections/0/add/manifest', 'review'],
     ]);
   });
 
-  it('warns at a bare extends, not at a pinned one', () => {
-    const child = { format: 2, id: 'c', version: '1', extends: ['review', address] };
-    expect(loaded(child).issues.map((i) => [i.code, i.path])).toEqual([['bare-ref', '/extends/0']]);
-  });
-
   it('still lets the manifest compose: it is a warning', () => {
-    const raw = { ...JSON.parse(JSON.stringify(parent)), extends: undefined };
+    const raw = JSON.parse(JSON.stringify(parent));
     raw.fields[0].input = { wikiEntity: 'venue' };
     expect(loaded(raw).issues.every((i) => i.severity === 'warning')).toBe(true);
   });
@@ -180,7 +107,6 @@ describe('references by bare id (#651)', () => {
 
 describe('rules comparing an object-valued field as a whole (#651)', () => {
   const gig = (check: unknown, own?: unknown) => ({
-    format: 2,
     id: 'gig',
     version: '1',
     rules: [{ id: 'order', check }],
@@ -232,7 +158,6 @@ describe('rules comparing an object-valued field as a whole (#651)', () => {
 describe("a field's type against its plugin's (#651, #650)", () => {
   const media = { type: 'string[]' as const, input: { type: 'object' } };
   const manifest = (type: string) => ({
-    format: 2,
     id: 'm',
     version: '1',
     fields: [

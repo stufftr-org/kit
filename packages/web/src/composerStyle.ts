@@ -1,5 +1,6 @@
 import { css } from 'lit';
 
+/** Styles of a field frame's text with suggestions (`<str-completing-textarea>`, light DOM) and its toolbar */
 export const composerStyle = css`
   /* <str-completing-textarea>: suggestions while typing, e.g. @mentions */
   .completing {
@@ -21,7 +22,7 @@ export const composerStyle = css`
     box-shadow: 0 4px 16px color-mix(in srgb, var(--str-color-shadow) 12%, transparent);
   }
 
-  .completions li {
+  .completions [role='option'] {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -31,7 +32,7 @@ export const composerStyle = css`
     color: var(--str-color-on-surface);
   }
 
-  .completions li.active {
+  .completions [role='option'].str-active {
     background: var(--str-color-primary-container);
   }
 
@@ -78,131 +79,15 @@ export const composerStyle = css`
     white-space: nowrap;
   }
 
-  .composer-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: var(--str-space-2);
-    margin-bottom: var(--str-space-4);
-  }
 
-  .composer-header > div {
-    display: flex;
-    flex-direction: column;
-    gap: var(--str-space-1);
-  }
 
-  .str-message {
-    margin-top: var(--str-space-2);
-  }
 
-  .composer-actions {
-    margin-top: var(--str-space-4);
-  }
 
-  .send-at {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 1rem;
-    font-size: var(--str-text-md);
-  }
-
-  .reply-target-panel {
-    margin-bottom: var(--str-space-4);
-  }
-
-  .reply-target-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-  }
-
-  .reply-target-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: var(--str-text-sm);
-    color: var(--str-color-on-surface-variant);
-  }
-
-  .reply-target-field input[readonly] {
-    background: var(--str-color-surface-container);
-    color: var(--str-color-on-surface-variant);
-  }
-
-  @media (max-width: 640px) {
-    .reply-target-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .publish-format-panel {
-    margin-bottom: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .hidden-field-errors {
-    margin-bottom: var(--str-space-4);
-  }
-
-  .hidden-field-errors-title {
-    font-weight: 600;
-    margin-bottom: 0.4rem;
-  }
-
-  .hidden-field-errors ul {
-    margin: 0;
-    padding-left: 1rem;
-  }
-
-  .hidden-field-errors li {
-    margin: 0.15rem 0;
-  }
-
-  .field-readonly {
-    opacity: 0.75;
-    pointer-events: none;
-  }
-
-  .readonly-value {
-    font-size: var(--str-text-md);
-    color: var(--str-color-on-surface-variant);
-  }
-
-  .expandable-field {
-    margin-top: 0.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .expand-chevron {
-    font-size: var(--str-text-xs);
-    opacity: 0.7;
-  }
-
-  .upload-status {
-    font-size: var(--str-text-sm);
-    color: var(--str-color-on-surface-variant);
-    padding: 0.25rem 0;
-    animation: pulse 1s infinite alternate;
-  }
-
-  @keyframes pulse {
-    from { opacity: 1; }
-    to { opacity: 0.5; }
-  }
-
-  /* Attached plugins' buttons under a text field, e.g. Add media */
+  /* The buttons of the fields attached to a text field, e.g. Add media, above it */
   .field-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.375rem;
-    margin-top: 0.375rem;
+    gap: var(--str-space-1);
   }
 `;

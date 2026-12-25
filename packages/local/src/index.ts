@@ -47,6 +47,107 @@ export {
   referencesIn,
 } from './keepPlan';
 export {
+  APP_DATA_KIND,
+  emptySettingsDoc,
+  isStandardSetting,
+  isValidSetting,
+  mergeSettingsDocs,
+  parseSettingsDoc,
+  SETTINGS_D_TAG,
+  SETTINGS_NAMESPACE,
+  type SettingEntry,
+  type SettingsDoc,
+  setSettings,
+  settingsKey,
+  settingValue,
+} from './evolustrSettings';
+export {
+  KEPT_SETTING_PREFIX,
+  type NostrKeeperOptions,
+  newestSettingsEvent,
+  nostrKeeper,
+  settingsEvent,
+  settingsEventFilter,
+  settingsKeeper,
+} from './keepers';
+export {
+  type Keeper,
+  type KeepReach,
+  type KeepResult,
+  keeperOf,
+  keeperTargets,
+  LOCAL_KEEP_PREFIX,
+  DEVICE_KEEPER,
+  localKeeper,
+  onKeepersChange,
+  readKept,
+  registerKeeper,
+  writeKept,
+  removeKept,
+  writeKeptAll,
+} from './keep';
+export { type KeptPlace, keptFallback, keptPlaces } from './keptPlaces';
+
+export {
+  askKeep,
+  availableKeepTarget,
+  COMMUNITY_KEEPER,
+  clearKeepChoices,
+  communityTarget,
+  hasKeepPrompt,
+  KEEP_CHOICES_KEY,
+  KEEP_FALLBACKS,
+  type KeepAnswer,
+  type KeepChoice,
+  type KeepConsentQuestion,
+  type KeepMoveQuestion,
+  type KeepPrompt,
+  type KeepQuestion,
+  keepChoiceOf,
+  keepChoices,
+  keepPlace,
+  keepPlaces,
+  type KeepReply,
+  type KeepRequest,
+  type KeepValueQuestion,
+  answerFor,
+  keepReach,
+  knownKeepPlace,
+  onKeepChoicesChange,
+  readKeptValue,
+  watchKeptValue,
+  setKeepChoice,
+  setKeepPrompt,
+  shareKept,
+  writeKeptValue,
+} from './keepConsent';
+
+export {
+  isSharedSetting,
+  registerSharedSetting,
+  type SharedSetting,
+  sharedSettingOf,
+  sharedSettings,
+} from './sharedSettings';
+
+export {
+  type KeptTheme,
+  readKeptTheme,
+  registerThemeSettings,
+  SHARED_SCHEME_KEY,
+  SHARED_THEME_KEY,
+  shareKeptTheme,
+  themeFromSettings,
+  themeSettings,
+} from './themeKeep';
+
+export { DEFAULT_THEME_KEEP_MESSAGES, type ThemeKeepMessages } from './themeKeepMessages';
+export {
+  type KeepStorage,
+  localStorageSettings,
+  moveLocalSettings,
+} from './storageSettings';
+export {
   PRECACHE_OVERLAP_SECONDS,
   type PrecacheCoverage,
   type PrecacheOptions,
@@ -125,11 +226,8 @@ export { planReupload, type ReuploadPlan, reupload } from './reupload';
 export { type RelayStoreOptions, relayStore } from './relayStore';
 export {
   type EventStore,
-  fail,
-  ok,
   publishTo,
   type ReadThroughOptions,
-  type Result,
   readThrough,
   selectEvents,
   type StoreCapabilities,
@@ -196,3 +294,5 @@ export {
   secretLabel,
   syncRules,
 } from './syncParts';
+// Deletion requests (NIP-09) in a store that keeps them: what a reader leaves out (Q40.4 on #560)
+export { deletionFilters, eventAddress, withoutDeleted } from './deletions';

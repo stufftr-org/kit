@@ -16,7 +16,8 @@ import {
   type ViewId,
   writeFilter,
 } from '../lib/filter';
-import { GENRES, GIG_MANIFEST } from '../lib/manifests';
+import { GENRES } from '../lib/gigConstants';
+import { GIG_MANIFEST } from '../lib/manifests';
 import { eventLink } from '../lib/routes';
 import { shareImage, shareText } from '../lib/share';
 

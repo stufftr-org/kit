@@ -42,46 +42,6 @@ body {
   gap: var(--str-space-2);
 }
 
-.theme-panel {
-  margin-bottom: var(--str-space-6);
-}
-
-.theme-panel summary {
-  cursor: pointer;
-}
-
-.theme-level {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--str-space-2);
-}
-
-.theme-level > .str-field,
-.theme-level > .str-message,
-.theme-level > .str-toolbar,
-.theme-level > textarea,
-.theme-level > pre {
-  align-self: stretch;
-}
-
-.theme-control {
-  min-width: 10rem;
-}
-
-.theme-code {
-  font-family: var(--str-font-family-mono);
-  font-size: var(--str-text-sm);
-}
-
-.theme-output {
-  margin: 0;
-  padding: var(--str-space-3);
-  border-radius: var(--str-radius-sm);
-  background: var(--str-color-surface-container-high);
-  white-space: pre-wrap;
-}
-
 input[type="range"],
 input[type="checkbox"] {
   accent-color: var(--str-color-primary);
@@ -94,16 +54,24 @@ input[type="checkbox"] {
   border-bottom: 1px solid var(--str-color-outline-variant);
 }
 
+/* Grows past 1400px on wide screens so the editor gets three panels there (Q40.2 on #560) */
 .creator-container {
-  max-width: 1400px;
+  max-width: 2400px;
   margin: 0 auto;
   padding: var(--str-space-8);
 }
 
+/* Panels by width (UI finding 6 on #691): the editor (its spec field stands the tree and the
+   element's form side by side or stacked by its own width) beside the preview; on a phone, one
+   of them at a time with tabs */
 .creator-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--str-space-8);
+}
+
+.creator-tabs {
+  display: none;
 }
 
 .creator-grid > *,
@@ -117,9 +85,19 @@ input[type="checkbox"] {
   overflow-y: auto;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 40rem) {
   .creator-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .creator-tabs {
+    display: block;
+    margin-bottom: var(--str-space-4);
+  }
+
+  .creator-grid[data-tab="preview"] > :first-child,
+  .creator-grid[data-tab="editor"] > :nth-child(2) {
+    display: none;
   }
 
   .composer-scroll {
@@ -139,4 +117,20 @@ input[type="checkbox"] {
   .creator-grid {
     gap: var(--str-space-4);
   }
+}
+
+.example-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--str-space-3);
+  margin-bottom: var(--str-space-4);
+}
+
+.example-picker .str-field {
+  flex: 1 1 16rem;
+}
+
+.manifest-composer {
+  margin-bottom: var(--str-space-6);
 }

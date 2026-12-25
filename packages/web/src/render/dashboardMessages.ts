@@ -1,0 +1,21 @@
+/**
+ * User-facing text of <str-dashboard>, with English defaults. Apps override any of it with its
+ * `messages` property (e.g. translations).
+ */
+
+import { DEFAULT_LINK_RELAYS_MESSAGES, type LinkRelaysMessages } from './linkRelaysMessages';
+
+export interface DashboardMessages extends LinkRelaysMessages {
+  loading: string;
+  /** The address has no page, or it can't be read */
+  notFound: string;
+  /** The page can't be drawn: its first problems follow */
+  cantShow: string;
+}
+
+export const DEFAULT_DASHBOARD_MESSAGES: DashboardMessages = {
+  ...DEFAULT_LINK_RELAYS_MESSAGES,
+  loading: 'Loading…',
+  notFound: 'This page could not be loaded',
+  cantShow: 'This page can’t be shown:',
+};

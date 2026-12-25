@@ -1,6 +1,7 @@
 /** What can be embedded: each component's element and the CDN modules (`split/*.js`) it needs */
 
 import { isAddressableKind } from '@stufftr/core/nostr/comments';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 
 export type EmbedModule = 'base' | 'wiki' | 'calendar' | 'article' | 'list' | 'chat';
 
@@ -15,11 +16,11 @@ export interface EmbedComponent {
 export const EMBED_COMPONENTS: readonly EmbedComponent[] = [
   { id: 'feed', label: 'List of posts', tagName: 'str-post-feed' },
   { id: 'item', label: 'One post, venue or review', tagName: 'str-post-address' },
-  { id: 'composer', label: 'Form to write a post or review', tagName: 'str-post-composer' },
+  { id: 'composer', label: 'Form to write a post or review', tagName: 'str-post' },
   { id: 'agenda', label: 'List of events', tagName: 'str-calendar-agenda', module: 'calendar' },
   { id: 'event', label: 'One event', tagName: 'str-calendar-event', module: 'calendar' },
   { id: 'article', label: 'Article', tagName: 'str-article', module: 'article' },
-  { id: 'wiki', label: 'Wiki page', tagName: 'str-wiki-view', module: 'wiki' },
+  { id: 'wiki', label: 'Wiki page', tagName: 'str-wiki-page', module: 'wiki' },
   { id: 'list', label: 'Bookmark list', tagName: 'str-list-view', module: 'list' },
   { id: 'chat', label: 'Chat', tagName: 'str-chat', module: 'chat' },
 ];
@@ -51,7 +52,7 @@ export function embedForEvent(event: EmbeddableEvent): {
 } {
   const component = ITEM_BY_KIND[event.kind];
   if (component || isAddressableKind(event.kind)) {
-    const d = event.tags.find((t) => t[0] === 'd')?.[1] ?? '';
+    const d = dTagOf(event) ?? '';
     const address = `${event.kind}:${event.pubkey}:${d}`;
     return { component: component ?? 'item', attributes: { address } };
   }

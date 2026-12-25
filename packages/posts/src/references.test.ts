@@ -1,3 +1,4 @@
+import { encodeNaddr } from '@stufftr/core/nostr/nip19';
 import { describe, expect, it } from 'vitest';
 import { isAddress, referenceFilters, targetFilters } from './references';
 
@@ -21,6 +22,15 @@ describe('references', () => {
     expect(referenceFilters([address], { kinds: [1111], limit: 5 })[0]).toEqual({
       kinds: [1111],
       limit: 5,
+      '#a': [address],
+    });
+  });
+
+  it('asks for an naddr target in the address form tags hold (#705 review)', () => {
+    const naddr = encodeNaddr(address) ?? '';
+    expect(naddr.startsWith('naddr1')).toBe(true);
+    expect(referenceFilters([naddr, address], { limit: 10 })[0]).toEqual({
+      limit: 10,
       '#a': [address],
     });
   });

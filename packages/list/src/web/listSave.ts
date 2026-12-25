@@ -12,8 +12,8 @@
  */
 
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { panelPosition } from '@stufftr/plugins/panelPosition';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/popover-panel';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { hasItem, itemFor, listWithTitle, manifestListPresets } from '../core';
@@ -69,42 +69,7 @@ export class StrListSave extends StrElement {
       this._my = NOT_LOADED;
       if (this._open) void this._load();
     }
-    if (changed.has('_open')) {
-      const listen = this._open ? window.addEventListener : window.removeEventListener;
-      listen('scroll', this._placePanel, true);
-      listen('resize', this._placePanel);
-    }
-    if (this._open) this._placePanel();
   }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    window.removeEventListener('scroll', this._placePanel, true);
-    window.removeEventListener('resize', this._placePanel);
-  }
-
-  /**
-   * Show the panel in the page's top layer next to the button, so a card or column around
-   * the button doesn't cut it off. Browsers without popovers keep it under the button.
-   */
-  _placePanel = (): void => {
-    const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
-    const button = this.renderRoot.querySelector<HTMLElement>('.save-btn');
-    if (!panel || !button || typeof panel.showPopover !== 'function') return;
-    if (!panel.matches(':popover-open')) panel.showPopover();
-    const { top, left } = panelPosition(
-      button.getBoundingClientRect(),
-      panel.getBoundingClientRect(),
-      {
-        width: window.innerWidth,
-        height: window.innerHeight,
-      }
-    );
-    // Inline, over the stylesheet's placement under the button (`right: 0` in a view's header)
-    panel.style.top = `${top}px`;
-    panel.style.left = `${left}px`;
-    panel.style.right = 'auto';
-  };
 
   async _toggleOpen(): Promise<void> {
     this._open = !this._open;
@@ -184,7 +149,14 @@ export class StrListSave extends StrElement {
     const lists = this._lists;
     const titles = listTitles(lists, m);
     return html`
-      <div class="panel str-menu" part="menu" popover="manual" role="dialog" aria-label=${m.save}>
+      <str-popover-panel
+        class="panel str-menu"
+        part="menu"
+        role="dialog"
+        aria-label=${m.save}
+        anchor="save"
+        open
+      >
         ${this._error ? html`<div class="str-message str-error" part="error">${this._error}</div>` : nothing}
         ${lists.map(
           (list) => html`
@@ -223,7 +195,7 @@ export class StrListSave extends StrElement {
         <div class="actions">
           <button type="button" class="str-button str-small" part="button" @click=${this._toggleOpen}>${m.close}</button>
         </div>
-      </div>
+      </str-popover-panel>
     `;
   }
 
@@ -233,6 +205,7 @@ export class StrListSave extends StrElement {
     return html`
       <button
         type="button"
+        id="save"
         class="save-btn str-button str-small"
         part="button"
         aria-pressed=${saved ? 'true' : 'false'}

@@ -1,8 +1,10 @@
 import { encodeLnurl, encodeNpub } from '@stufftr/core/nostr/nip19';
+import { checkResult } from '@stufftr/plugins/checks';
 import type { PostField } from '@stufftr/plugins/types';
 import { describe, expect, it } from 'vitest';
 import { paymentPlugin, presetAmounts } from './core';
 import {
+  fetchPayParams,
   invoiceUrl,
   lightningAddressUrl,
   type PayParams,
@@ -113,6 +115,25 @@ describe('LNURL-pay', () => {
     expect(parsePayParams({ tag: 'withdrawRequest' }).success).toBe(false);
     expect(
       parsePayParams({ tag: 'payRequest', ...params, callback: 'http://insecure' }).success
+    ).toBe(false);
+  });
+
+  it('fetches only public https addresses, (#705 review)', async () => {
+    const asked: string[] = [];
+    const fetchJson = async (url: string) => {
+      asked.push(url);
+      return { tag: 'payRequest', ...params };
+    };
+    for (const url of [
+      'http://127.0.0.1:3000/pay',
+      'https://192.168.1.2/pay',
+      'https://localhost/p',
+    ])
+      expect((await fetchPayParams(url, fetchJson)).success).toBe(false);
+    expect(asked).toEqual([]);
+    expect((await fetchPayParams('https://example.com/pay', fetchJson)).success).toBe(true);
+    expect(
+      parsePayParams({ tag: 'payRequest', ...params, callback: 'https://10.0.0.1/cb' }).success
     ).toBe(false);
   });
 
@@ -302,10 +323,10 @@ describe('paying', () => {
 
 describe('paymentPlugin', () => {
   it('validates payees and reads preset amounts', () => {
-    expect(paymentPlugin.validate?.(['alice@getalby.com', encodeNpub(PAYEE)], field).success).toBe(
-      true
-    );
-    expect(paymentPlugin.validate?.('alice', field).success).toBe(false);
+    expect(
+      checkResult(paymentPlugin, ['alice@getalby.com', encodeNpub(PAYEE)], field).success
+    ).toBe(true);
+    expect(checkResult(paymentPlugin, 'alice', field).success).toBe(false);
     expect(presetAmounts({ ...field, input: { amounts: [10, -1, 2.5, 50] } })).toEqual([10, 50]);
     expect(presetAmounts(field)).toEqual([21, 100, 1000, 5000]);
   });

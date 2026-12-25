@@ -1,0 +1,40 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "calendar-event-venue-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Calendar event",
+    "description": "The calendar event of @stufftr/calendar (all-day, kind 31922, or at a time, kind 31923), whose location creates or links the venue's wiki page"
+  },
+  "extends": "calendar-event-v1",
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "elements": {
+          "post": {
+            "props": {
+              "actions": [
+                {
+                  "id": "location-page",
+                  "action": "create-venue-page",
+                  "trigger": "beforePublish",
+                  "input": {
+                    "field": "location",
+                    "default": false
+                  }
+                }
+              ]
+            }
+          },
+          "location": {
+            "props": {
+              "description": "Where it takes place: search OpenStreetMap; its venue page is linked if it has one, and created when you choose to",
+              "wikiEntity": "venue-entity-v1"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

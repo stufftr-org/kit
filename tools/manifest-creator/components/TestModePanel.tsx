@@ -50,7 +50,6 @@ const styles = {
     gap: '1rem',
     flexWrap: 'wrap',
   },
-  buttons: { display: 'flex', gap: '0.5rem' },
   entry: { marginTop: '0.75rem' },
   entryLabel: {
     display: 'flex',
@@ -65,16 +64,6 @@ const styles = {
     background: 'var(--str-color-surface-container-lowest)',
     border: '1px solid color-mix(in srgb, var(--str-color-warning) 40%, transparent)',
     borderRadius: 'var(--str-radius-sm)',
-  },
-  code: {
-    margin: 0,
-    padding: '0.75rem',
-    background: 'var(--str-color-inverse-surface)',
-    color: 'var(--str-color-on-surface-variant)',
-    borderRadius: 'var(--str-radius-sm)',
-    fontSize: 'var(--str-text-sm)',
-    overflowX: 'auto',
-    maxHeight: '20rem',
   },
 } as const;
 
@@ -132,7 +121,7 @@ const LoggedEvent = ({ entry }: { entry: DryRunEntry }) => {
       <div style={styles.entryLabel}>
         {entryLabel(entry)}
         {!publishing && (
-          <button type="button" className="str-button str-filled" onClick={open}>
+          <button type="button" className="str-button str-text str-small" onClick={open}>
             Publish for real…
           </button>
         )}
@@ -142,7 +131,7 @@ const LoggedEvent = ({ entry }: { entry: DryRunEntry }) => {
           <str-dry-run-publish event-id={entry.event.id} />
         </div>
       )}
-      <pre style={styles.code}>{JSON.stringify(entry.event, null, 2)}</pre>
+      <pre className="str-code">{JSON.stringify(entry.event, null, 2)}</pre>
     </div>
   );
 };
@@ -157,6 +146,7 @@ export const TestModeLog = () => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    void import('@stufftr/ui/web/copy');
     setEnabled(isDryRun());
     setEntries(dryRunEvents());
     const onChange = (e: WindowEventMap['stufftr:dry-run']) => {
@@ -169,14 +159,14 @@ export const TestModeLog = () => {
 
   if (!enabled) return null;
 
-  const copyAll = () =>
-    void navigator.clipboard?.writeText(
-      JSON.stringify(
-        entries.map((entry) => entry.event),
-        null,
-        2
-      )
-    );
+  const json =
+    entries.length > 0
+      ? JSON.stringify(
+          entries.map((entry) => entry.event),
+          null,
+          2
+        )
+      : '';
 
   return (
     <div style={styles.banner}>
@@ -185,26 +175,19 @@ export const TestModeLog = () => {
           <strong>Test mode:</strong> events are signed but not sent to relays. Feeds and pickers
           include them, and they can still be published for real. {entries.length} test event(s).
         </span>
-        <div style={styles.buttons}>
+        <div className="str-toolbar">
           <button
             type="button"
-            className="str-button str-filled"
+            className="str-button str-text str-small"
             onClick={() => setOpen(!open)}
             disabled={entries.length === 0}
           >
             {open ? 'Hide events' : 'Show events'}
           </button>
+          <str-copy text={json} label="Copy JSON" variant="text" />
           <button
             type="button"
-            className="str-button str-filled"
-            onClick={copyAll}
-            disabled={entries.length === 0}
-          >
-            Copy JSON
-          </button>
-          <button
-            type="button"
-            className="str-button str-filled"
+            className="str-button str-text str-small"
             onClick={clearDryRunEntries}
             disabled={entries.length === 0}
           >

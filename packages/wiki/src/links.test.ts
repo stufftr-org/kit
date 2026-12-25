@@ -4,7 +4,7 @@ import { linkFromTemplate, manifestLinks } from './links';
 const btcMap = {
   id: 'btc-map',
   label: 'BTC Map',
-  url: 'https://btcmap.org/merchant/{i:osm}',
+  url: { pattern: 'https://btcmap.org/merchant/{i:osm}', mode: 'raw' as const },
   when: { field: 'bitcoin', equals: 'yes' },
 };
 const tags = [
@@ -27,7 +27,11 @@ describe('linkFromTemplate', () => {
   });
 
   it('fills and encodes field placeholders', () => {
-    const search = { id: 'search', label: 'Search', url: 'https://example.org/?q={name}' };
+    const search = {
+      id: 'search',
+      label: 'Search',
+      url: { pattern: 'https://example.org/?q={name}', mode: 'raw' as const },
+    };
     expect(linkFromTemplate(search, [], { name: 'Café Louvre' })?.url).toBe(
       'https://example.org/?q=Caf%C3%A9%20Louvre'
     );
@@ -57,7 +61,10 @@ describe('manifestLinks', () => {
     const bjcp = {
       id: 'bjcp',
       label: 'BJCP',
-      url: 'https://www.bjcp.org/style/2021/{style.category}/{style.code}/',
+      url: {
+        pattern: 'https://www.bjcp.org/style/2021/{style.category}/{style.code}/',
+        mode: 'raw' as const,
+      },
     };
     expect(linkFromTemplate(bjcp, [], { style: 'american-ipa' }, [style])?.url).toBe(
       'https://www.bjcp.org/style/2021/21/21A/'
@@ -69,11 +76,17 @@ describe('manifestLinks', () => {
 
 describe('derived links are web links (#651)', () => {
   it('drops a link a placeholder turns into another scheme', () => {
-    const template = { id: 'x', label: 'X', url: '{site}' };
+    const template = { id: 'x', label: 'X', url: { pattern: '{site}', mode: 'raw' as const } };
     expect(linkFromTemplate(template, [], { site: 'javascript:alert(1)' })).toBeUndefined();
     expect(linkFromTemplate(template, [], { site: 'data:text/html,x' })).toBeUndefined();
     expect(
-      linkFromTemplate({ ...template, url: 'https://x.org/{site}' }, [], { site: 'a' })
+      linkFromTemplate(
+        { ...template, url: { pattern: 'https://x.org/{site}', mode: 'raw' as const } },
+        [],
+        {
+          site: 'a',
+        }
+      )
     ).toEqual({
       url: 'https://x.org/a',
       provider: 'X',

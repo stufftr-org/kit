@@ -3,10 +3,11 @@
  * (structured data other code reads, e.g. a flow engine).
  */
 
+import { DELETION_KIND } from '@stufftr/core/nostr/event';
+import { tagValue } from '@stufftr/core/nostr/tags';
 import type { ChatMessage, MessageDraft, Rumor } from './types';
 
 export const REACTION_KIND = 7;
-export const DELETION_KIND = 5;
 export const EDIT_KIND = 1009;
 export const FILE_KIND = 15;
 /** Data for apps, e.g. a group's keys: never shown */
@@ -19,9 +20,6 @@ export const MUTE_KIND = 44;
 /** Whether an event is a message of its own, not about another one and not data for apps */
 export const isShownMessage = (kind: number): boolean =>
   ![REACTION_KIND, EDIT_KIND, DELETION_KIND, APP_DATA_KIND, HIDE_KIND, MUTE_KIND].includes(kind);
-
-const tagValue = (tags: readonly string[][], name: string): string | undefined =>
-  tags.find((t) => t[0] === name)?.[1];
 
 const NPUB = /(?:nostr:)?@?(npub1[02-9ac-hj-np-z]{58})/g;
 

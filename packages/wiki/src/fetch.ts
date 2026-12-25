@@ -1,5 +1,6 @@
+import { queryRelays } from '@stufftr/local/quorum';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { fetchEvents, fetchEventsFromRelay } from '@stufftr/signer';
+import { fetchEvents } from '@stufftr/signer';
 import { entityDTagFor } from './disambiguation';
 import { DEFAULT_WIKI_RELAYS, WIKI_KIND } from './nip54';
 import type { WikiEvent } from './resolver';
@@ -20,36 +21,26 @@ export async function fetchEntityVersions(
   return [...events].sort((a, b) => b.created_at - a.created_at);
 }
 
-/** Whether a d-tag is used by an entity; `unknown` when a relay couldn't be asked */
+/** Whether a d-tag is used by an entity; `unknown` when too few relays answered to tell */
 export type DTagAvailability = 'taken' | 'free' | 'unknown';
 
 /**
- * Whether any entity (any pubkey) already uses `dTag`. "taken" as soon as one
- * relay returns a matching version; "free" only after every relay answered
- * (10 s timeout each: a cold connection can take several seconds); "unknown"
- * if a relay failed or timed out and none had it, since a missed answer could let a new
- * entity overwrite another. No `limit: 1`: relays that match `#d` loosely would
- * return one wrong event, which the exact client-side filter then drops.
+ * Whether any entity (any pubkey) already uses `dTag`, by the kit's quorum rule (`queryRelays` of
+ * `@stufftr/local/quorum`, #717): "taken" when a relay has a version (the exact client-side filter
+ * on the d-tag drops what relays match loosely), "free" when at least `MIN_EMPTY_ANSWERS` relays
+ * answered and none has one (2 of the 3 default wiki relays), else "unknown", since a missed
+ * answer could let a new entity overwrite another. 10 s: a cold connection can take several
+ * seconds. No `limit: 1`: relays that match `#d` loosely would return one wrong event.
  */
-export function checkEntityDTag(
+export async function checkEntityDTag(
   dTag: string,
   relays: string[] = DEFAULT_WIKI_RELAYS
 ): Promise<DTagAvailability> {
-  const filter = { kinds: [WIKI_KIND], '#d': [dTag], limit: 50 } as never;
-  return new Promise((resolve) => {
-    const answers = relays.map((relay) =>
-      fetchEventsFromRelay(relay, filter, {
-        relayTimeoutMs: 10000,
-        // A relay that didn't answer in time doesn't count as "not found"
-        rejectOnTimeout: true,
-        onEvent: () => resolve('taken'),
-      })
-    );
-    Promise.allSettled(answers).then((settled) => {
-      if (settled.some((r) => r.status === 'fulfilled' && r.value.length > 0)) resolve('taken');
-      else resolve(settled.some((r) => r.status === 'rejected') ? 'unknown' : 'free');
-    });
+  const found = await queryRelays([{ kinds: [WIKI_KIND], '#d': [dTag], limit: 50 }], relays, {
+    maxMs: 10000,
   });
+  if (found === null) return 'unknown';
+  return found.length > 0 ? 'taken' : 'free';
 }
 
 /**

@@ -76,14 +76,14 @@ export class StrMediaView extends StrElement {
     return html`<div class="gallery ${urls.length === 1 ? 'single' : ''}">
         ${urls.map((url) => this.renderItem(url))}
       </div>
-      <str-lightbox exportparts="dialog, button" .slides=${this._slides}></str-lightbox>`;
+      <str-lightbox exportparts="dialog, button, media" .slides=${this._slides}></str-lightbox>`;
   }
 
   private renderItem(url: string) {
     if (isVideoUrl(url)) {
       return html`
         <div class="media-view">
-          <video src=${url} controls preload="metadata"></video>
+          <video part="media" src=${url} controls preload="metadata"></video>
         </div>
       `;
     }
@@ -93,6 +93,7 @@ export class StrMediaView extends StrElement {
         <div class="media-view">
           <button type="button" class="open" part="button" @click=${() => this._openSlide(url)}>
             <img
+              part="media"
               src=${this._shown.get(url) ?? url}
               alt=${mediaFileOf(url).alt ?? 'Media'}
               @error=${() => void this._tryElsewhere(url)}

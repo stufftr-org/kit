@@ -10,6 +10,7 @@
 
 import type { PostField } from '@stufftr/plugins/types';
 import { StrElement, strStyles } from '@stufftr/ui/web';
+import '@stufftr/ui/web/removable-chip';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { type HashtagPluginConfig, maxTags, normalizeTag } from '../core';
@@ -110,16 +111,12 @@ export class StrHashtagInput extends StrElement {
         <div class="chip-box" @click=${this.focusInput}>
           ${tags.map(
             (tag) => html`
-              <span class="chip str-chip" part="chip">
-                #${tag}
-                <button
-                  type="button"
-                  class="remove" part="button"
-                  @click=${() => this.removeTag(tag)}
-                >
-                  ×
-                </button>
-              </span>
+              <str-removable-chip
+                class="chip"
+                label=${`#${tag}`}
+                exportparts="chip,button"
+                @str-remove=${() => this.removeTag(tag)}
+              ></str-removable-chip>
             `
           )}
           ${

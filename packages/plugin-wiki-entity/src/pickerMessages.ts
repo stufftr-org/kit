@@ -1,9 +1,9 @@
 /**
- * User-facing text of <wiki-entity-picker>. Apps can override any of it with
+ * User-facing text of <str-entity>. Apps can override any of it with
  * the picker's `messages` property, e.g. from a translation library. Keep it
  * generic: the picker serves every entity type.
  */
-export interface WikiEntityPickerMessages {
+export interface WikiEntityMessages {
   searchPlaceholder: string;
   /** Accessible label of the search input */
   searchLabel: string;
@@ -19,6 +19,8 @@ export interface WikiEntityPickerMessages {
   createDialogTitle: (typeName?: string) => string;
   /** The create dialog's button: the page isn't published yet, but with the post */
   addWithPost: string;
+  /** The entity type has no body to draw a form from (a flat manifest) */
+  noBody: (typeName?: string) => string;
   versions: (count: number) => string;
   preview: string;
   previewLabel: (dTag: string) => string;
@@ -48,7 +50,7 @@ export interface WikiEntityPickerMessages {
   checkFound: (name: string) => string;
 }
 
-export const DEFAULT_WIKI_ENTITY_PICKER_MESSAGES: WikiEntityPickerMessages = {
+export const DEFAULT_WIKI_ENTITY_MESSAGES: WikiEntityMessages = {
   searchPlaceholder: 'Search entities…',
   searchLabel: 'Search for an entity',
   searching: 'Searching…',
@@ -59,6 +61,8 @@ export const DEFAULT_WIKI_ENTITY_PICKER_MESSAGES: WikiEntityPickerMessages = {
   distinctSlug: 'with a distinct slug',
   createDialogTitle: (typeName) => `Create ${typeName ?? 'entity'}`,
   addWithPost: 'Add: published with the post',
+  noBody: (typeName) =>
+    `${typeName ?? 'This entity type'} has no form to fill in here: its manifest has fields but no body`,
   versions: (count) => `${count} version${count === 1 ? '' : 's'}`,
   preview: 'Preview',
   previewLabel: (dTag) => `Preview ${dTag}`,

@@ -11,11 +11,9 @@ import {
   outputContracts,
   publishOutput,
 } from './manifestActions';
-import { manifestContent } from './nip78';
 import type { NostrPostManifest } from './types';
 
 const manifest: NostrPostManifest = {
-  format: 2,
   id: 'review',
   version: '1',
   fields: [
@@ -73,7 +71,7 @@ describe('declared actions (#598)', () => {
     expect(issues).toEqual([]);
     expect(loaded?.actions?.map((a) => a.id)).toEqual(['venue-page']);
     expect(loaded?.fields[1]?.attachTo).toBe('content');
-    expect(manifestContent(loaded as NostrPostManifest).actions).toEqual(manifest.actions);
+    expect(loaded?.actions).toEqual(manifest.actions);
   });
 
   it('treats attachTo: null as not attached', () => {

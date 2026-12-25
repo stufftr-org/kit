@@ -1,0 +1,89 @@
+{
+  "$schema": "stufftr:manifest@0.1.0",
+  "id": "venue-media-v1",
+  "version": "1.0.0",
+  "metadata": {
+    "name": "Venue photos and videos",
+    "description": "Photos (NIP-68, kind 20) or a video (NIP-71, kind 21 or 22) of a venue, shown in the venue page's gallery",
+    "tags": ["venue", "photo", "video", "nip68", "nip71"]
+  },
+  "extends": "media-post-v1",
+  "body": [
+    {
+      "format": "json-render@0.24",
+      "spec": {
+        "elements": {
+          "post": {
+            "props": {
+              "alt": {
+                "pattern": "Venue photos and videos: ${title}; Caption: ${caption}; Venue: ${venue}; Tags: ${tags}",
+                "mode": "text"
+              },
+              "actions": [
+                {
+                  "id": "venue-page",
+                  "action": "create-venue-page",
+                  "trigger": "beforePublish",
+                  "input": {
+                    "field": "venue"
+                  }
+                }
+              ]
+            },
+            "children": ["media", "title", "caption", "venue", "tags"]
+          },
+          "media": {
+            "type": "StrMedia",
+            "props": {
+              "description": "Photos of the place, inside or out, its food or drinks, its menu, or a video"
+            },
+            "children": []
+          },
+          "title": {
+            "props": {
+              "placeholder": "e.g. The terrace at sunset"
+            }
+          },
+          "venue": {
+            "type": "StrVenue",
+            "props": {
+              "label": "Venue",
+              "description": "Search OpenStreetMap for the place; its venue page is created or linked",
+              "type": "geo[]",
+              "schema": {
+                "maxItems": 1
+              },
+              "required": true,
+              "mapTo": [
+                {
+                  "kind": 20,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 21,
+                  "target": "tag",
+                  "tagName": "a"
+                },
+                {
+                  "kind": 22,
+                  "target": "tag",
+                  "tagName": "a"
+                }
+              ],
+              "providers": ["osm"],
+              "linkOnly": true,
+              "wikiEntity": "venue-entity-v1"
+            },
+            "children": []
+          },
+          "tags": {
+            "props": {
+              "suggestions": ["food", "drinks", "interior", "menu", "outside"]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

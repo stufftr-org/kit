@@ -4,8 +4,11 @@
  * picking; only the picked place's id is kept)
  */
 
+import '@stufftr/ui/web/search-list';
+import type { SearchListPick } from '@stufftr/ui/web/search-list';
 import { html, nothing } from 'lit';
 import type { GooglePlace } from '../googlePlaces';
+import { VENUE_SEARCH_ID } from './inputParts';
 import type { VenueInputMessages } from './venueMessages';
 
 /** "Name of the place" and Find, for a short link without its share text */
@@ -32,27 +35,28 @@ export const renderShortLinkName = (m: VenueInputMessages, onFind: (name: string
   </form>`;
 };
 
-/** Google's matches for a short link, to pick the place */
+/** Google's matches for a short link, to pick the place, under the venue search's field */
 export const renderGooglePlaces = (
   places: GooglePlace[],
   m: VenueInputMessages,
   onPick: (place: GooglePlace) => void
 ) =>
   places.length
-    ? html`<div class="results" role="listbox" aria-label=${m.googleShortPick}>
-        ${places.map(
-          (place) => html`<div
-            class="result-item"
-            role="option"
-            tabindex="0"
-            @click=${() => onPick(place)}
-            @keydown=${(e: KeyboardEvent) => {
-              if (e.key === 'Enter') onPick(place);
-            }}
-          >
-            ${place.name ?? place.id}
-            ${place.address ? html`<div class="result-type">${place.address}</div>` : nothing}
-          </div>`
-        )}
-      </div>`
+    ? html`<str-search-list
+        class="results"
+        for=${VENUE_SEARCH_ID}
+        option-class="result-item"
+        aria-label=${m.googleShortPick}
+        open
+        .items=${places.map((place) => ({
+          id: place.id,
+          label: place.name ?? place.id,
+          content: html`${place.name ?? place.id}
+            ${place.address ? html`<div class="result-type">${place.address}</div>` : nothing}`,
+        }))}
+        @str-search-list-pick=${(e: CustomEvent<SearchListPick>) => {
+          const place = places[e.detail.index];
+          if (place) onPick(place);
+        }}
+      ></str-search-list>`
     : nothing;

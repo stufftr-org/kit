@@ -70,6 +70,21 @@ describe('syncVenueEntity', () => {
     (checkEntityDTag as Mock).mockResolvedValue('free');
   });
 
+  it('reads and publishes on the relays it is given (review 6472229869)', async () => {
+    const relays = ['wss://wiki.example'];
+    const published: string[][] = [];
+    await syncVenueEntity(venue, field, {
+      sync: true,
+      relays,
+      publish: async (event, to) => {
+        published.push(to ?? []);
+        return signEvent(event as never) as never;
+      },
+    });
+    expect(published).toEqual([relays]);
+    for (const call of (fetchEvents as Mock).mock.calls) expect(call[1]).toEqual(relays);
+  });
+
   it('creates a missing entity from OSM and links the post to it', async () => {
     const tags = await sync(venue, field);
     expect(tags).toEqual([['a', '30818:me:café-louvre-prague-venue']]);

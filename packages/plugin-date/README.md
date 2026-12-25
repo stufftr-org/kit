@@ -1,8 +1,7 @@
 # @stufftr/plugin-date
 
-Date field plugin for stufftr: a date, or a date and time with a time zone. On NIP-52 calendar
-events it writes the tags clients and relays expect, including the `D` day tags that let an agenda
-ask relays for the events of a date range.
+Date field plugin for stufftr: a date, or a date and time with a time zone.
+On NIP-52 calendar events it writes the tags clients and relays expect, including the `D` day tags that let an agenda ask relays for the events of a date range.
 
 ## Main entry (no UI)
 
@@ -18,9 +17,8 @@ import {
 } from '@stufftr/plugin-date';
 ```
 
-A field's value is a `DateValue`: `{ start, end?, tzid? }`, wall-clock dates (`YYYY-MM-DD`) or
-times (`YYYY-MM-DDTHH:mm`) and an IANA time zone (default: the viewer's). Keeping wall-clock time
-lets the same value be written as all-day or timed.
+A field's value is a `DateValue`: `{ start, end?, tzid? }`, wall-clock dates (`YYYY-MM-DD`) or times (`YYYY-MM-DDTHH:mm`) and an IANA time zone (default: the viewer's).
+Keeping wall-clock time lets the same value be written as all-day or timed.
 
 The precision a field is written at (`datePrecision(field, activeKinds?)`):
 
@@ -30,13 +28,12 @@ The precision a field is written at (`datePrecision(field, activeKinds?)`):
 | 31923 (timed)   | `time`                                  | `start`/`end` as unix seconds, `start_tzid`/`end_tzid`, `D` tags      |
 | any other       | `input.precision` (`day` by default) | only the field's `mapTo` tag                                          |
 
-`D` tags are unix day numbers (`floor(unix / 86400)`), one per day the value covers, at most
-`MAX_DAY_TAGS` (366). NIP-52 defines them for timed events only; all-day events get them too, so
-relays can return them by day as well.
+`D` tags are unix day numbers (`floor(unix / 86400)`), one per day the value covers, at most `MAX_DAY_TAGS` (366).
+NIP-52 defines them for timed events only; all-day events get them too, so relays can return them by day as well.
 
 | Export                                      | Does                                                                              |
 | ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `datePlugin`                                | The plugin: `validate`, `serializeValue`, `extraTags`, `resolveFromTags`          |
+| `datePlugin`                                | The plugin: `check`, `serializeValue`, `extraTags`, `resolveFromTags`          |
 | `datePrecision(field, activeKinds?)`        | `'day'` or `'time'` for the kind the field writes                                 |
 | `calendarExtraTags(value, precision)`       | `end`, time zone and `D` tags of a calendar event                                 |
 | `dateValueFromTags(tags, tagName?)`         | A `DateValue` from an event's tags (`start`, `end`, `start_tzid`); a timed event without `start_tzid` gets the zone guessed from its place (`guessTimeZoneOfTags`) with `zoneGuessed: true`, else no `tzid` (read in the viewer's zone) |
@@ -48,8 +45,7 @@ relays can return them by day as well.
 | `valueTimeZone(value)`, `defaultTimeZone()`, `isValidTimeZone(tzid)`, `timeZones()` | Time zone helpers; `timeZones()` lists the zones the runtime knows |
 | `isDateValue(value)`, `wallForPrecision(wall, precision)` | Checks and conversions                                              |
 
-Calendar events themselves (the event manifest, agenda and month views, RSVP, calendars,
-iCalendar) are [`@stufftr/calendar`](../calendar/README.md), built on this field.
+Calendar events themselves (the event manifest, agenda and month views, RSVP, calendars, iCalendar) are [`@stufftr/calendar`](../calendar/README.md), built on this field.
 
 ## `/web`
 
@@ -57,18 +53,12 @@ iCalendar) are [`@stufftr/calendar`](../calendar/README.md), built on this field
 import '@stufftr/plugin-date/web';
 ```
 
-Defines `<str-date-input>` and `<str-date-view>` and registers the plugin with them. The composer and view load it for manifests with `uiPlugin: 'date'` once its stub is registered
-(`import '@stufftr/plugin-date/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
+Defines `<str-date-input>` and `<str-date-view>` and registers the plugin with them.
+The composer and view load it for manifests with a `StrDate` field (`uiPlugin: 'date'` in the post they load) once its stub is registered (`import '@stufftr/plugin-date/stub'`, small: it loads `/web` when needed; the CDN bundle registers it).
 
-- `<str-date-input>`: `.value`, `.field`, `.activeKinds` (from the composer: a date picker for
-  all-day, date-time pickers and a time zone for timed, searchable through the known zones), an
-  optional end that can't be set before the start (`min`, and a message while it is), `.error`
-  (the composer's error; the input's own message hides while it shows). Dispatches
-  `str-value-changed`.
-- `<str-date-view>`: the value in the viewer's locale. A timed value reads in its own zone (an
-  event's `start_tzid`: the venue's time for every reader), labelled with it, and "Your time: …"
-  below when the viewer's zone is another; a zone guessed from the place is labelled
-  "Europe/Berlin, guessed from the place"; a timed value without a zone (and no guess) reads in
-  the viewer's, labelled "your time" (`dateDisplay`).
+- `<str-date-input>`: `.value`, `.field`, `.activeKinds` (from the composer: a date picker for all-day, date-time pickers and a time zone for timed, searchable through the known zones), an optional end that can't be set before the start (`min`, and a message while it is), `.error` (the composer's error; the input's own message hides while it shows).
+  Dispatches `str-value-changed`.
+- `<str-date-view>`: the value in the viewer's locale.
+  A timed value reads in its own zone (an event's `start_tzid`: the venue's time for every reader), labelled with it, and "Your time: …" below when the viewer's zone is another; a zone guessed from the place is labelled "Europe/Berlin, guessed from the place"; a timed value without a zone (and no guess) reads in the viewer's, labelled "your time" (`dateDisplay`).
 
 Both take `messages` (`Partial<DateMessages>`, defaults in `DEFAULT_DATE_MESSAGES`) for translations.

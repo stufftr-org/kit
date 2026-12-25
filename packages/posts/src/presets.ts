@@ -1,26 +1,24 @@
 /**
- * Post presets (#427): a composer's setup saved under a name, picked e.g. when something is
- * shared into the app: its post type (a manifest: published, built in, or JSON never published)
- * and its attributes (`composer`): values filled in first (`prefill`: hashtags, links, a venue),
- * fixed and hidden fields, relays, "Upload later"… Posts link the post type itself: the preset is
+ * Post presets (#427): a post's setup saved under a name, picked e.g. when something is shared
+ * into the app: its post type (a manifest: published, built in, or JSON never published) and
+ * `StrPost`'s properties (`composer`): values filled in first (`prefill`: hashtags, links, a
+ * venue), fixed fields, relays, "Upload later"… Posts link the post type itself: the preset is
  * never a manifest of its own. Kept in a `SettingsStore`, one setting per preset, so they stay on
  * the device or sync between the user's devices like any setting (`presetSyncPart`; the last
  * write wins per preset). `@stufftr/web` applies them (`applyPreset`) and makes the form of a
- * composer's options (`composerOptionsManifest`).
+ * post's options (`postOptionsManifest`).
  */
 
-import {
-  fail,
-  ok,
-  type Result,
-  type SettingsStore,
-  type SettingValue,
-  type SyncPart,
-} from '@stufftr/local';
-import type { NostrPostManifest } from '@stufftr/manifest/types';
+import { isObject } from '@stufftr/core/helpers/json';
+import { fail, ok, type Result } from '@stufftr/core/helpers/result';
+import { isEmptyValue } from '@stufftr/core/helpers/values';
+import type { SettingsStore, SettingValue, SyncPart } from '@stufftr/local';
+import { type Envelope, isEnvelope } from '@stufftr/manifest/envelope';
+import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
 
 /** The manifest a preset posts with: a published one's address, a built-in id, or its JSON */
-export type PresetManifest = { address: string } | { id: string } | { json: NostrPostManifest };
+/** A preset's post type: an address, an id, or its JSON (an envelope: a flat manifest has no body) */
+export type PresetManifest = { address: string } | { id: string } | { json: Envelope };
 
 export interface PostPreset {
   /** Stable across devices: made once, when the preset is created */
@@ -47,25 +45,23 @@ const now = () => Math.floor(Date.now() / 1000);
 const newId = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36)}`;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const isManifest = (value: unknown): value is PresetManifest =>
-  isRecord(value) &&
+  isObject(value) &&
   ((typeof value.address === 'string' && value.address.length > 0) ||
     (typeof value.id === 'string' && value.id.length > 0) ||
-    (isRecord(value.json) && Array.isArray(value.json.fields)));
+    isEnvelope(value.json));
 
 /** A preset, if `value` is one (as kept, or from another device) */
 export function validatePreset(value: unknown): Result<PostPreset> {
-  if (!isRecord(value)) return fail('A preset is an object');
+  if (!isObject(value)) return fail('A preset is an object');
   if (typeof value.id !== 'string' || !value.id) return fail('A preset needs an id');
   if (typeof value.name !== 'string' || !value.name.trim()) return fail('A preset needs a name');
   if (value.manifest !== undefined && !isManifest(value.manifest)) {
-    return fail('Its manifest is an address, an id, or manifest JSON with fields');
+    // A flat manifest has no body to draw (review 6472229869)
+    return fail("Its post type is an address, an id, or a post type's JSON with its body");
   }
-  if (!isRecord(value.composer)) return fail('Its composer options are an object');
-  if (value.composer.prefill !== undefined && !isRecord(value.composer.prefill)) {
+  if (!isObject(value.composer)) return fail('Its composer options are an object');
+  if (value.composer.prefill !== undefined && !isObject(value.composer.prefill)) {
     return fail('Its values (prefill) are an object of field values');
   }
   if (typeof value.createdAt !== 'number' || typeof value.updatedAt !== 'number') {
@@ -123,9 +119,17 @@ export interface SharedContent {
   url?: string;
 }
 
+/** A field's `sources` (provider → source key), as the loader gives them in its input */
+const sourcesOf = (field: PostField): Record<string, unknown> => {
+  const sources = field.input?.sources;
+  return typeof sources === 'object' && sources !== null
+    ? (sources as Record<string, unknown>)
+    : {};
+};
+
 /**
- * The fields shared content goes in: those marked `share: 'text'` / `'url'` in the manifest
- * (field metadata); without a text field, `content`. The url goes with the text when no field
+ * The fields shared content goes in: those whose `sources` say `share: 'text'` / `'url'` (#698);
+ * without a text field, `content`. The url goes with the text when no field
  * takes it.
  */
 export function sharedFormData(
@@ -134,7 +138,7 @@ export function sharedFormData(
 ): Record<string, unknown> {
   const fields = manifest?.fields ?? [];
   const marked = (kind: 'text' | 'url') =>
-    fields.find((field) => field.metadata?.share === kind)?.id;
+    fields.find((field) => sourcesOf(field).share === kind)?.id;
   const hasContent = fields.length === 0 || fields.some((field) => field.id === 'content');
   const textField = marked('text') ?? (hasContent ? 'content' : undefined);
   const urlField = marked('url');
@@ -147,12 +151,6 @@ export function sharedFormData(
   };
 }
 
-const isEmpty = (value: unknown) =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && value.length === 0);
-
 /**
  * A form's starting values: the preset's values, then the shared content, then the user's edits
  * (each wins over the one before, empty ones don't)
@@ -163,9 +161,10 @@ export function presetFormData(
   edits: Record<string, unknown> = {}
 ): Record<string, unknown> {
   const prefill = preset?.composer.prefill;
-  const merged: Record<string, unknown> = { ...(isRecord(prefill) ? prefill : {}) };
+  const merged: Record<string, unknown> = { ...(isObject(prefill) ? prefill : {}) };
   for (const layer of [shared, edits]) {
-    for (const [field, value] of Object.entries(layer)) if (!isEmpty(value)) merged[field] = value;
+    for (const [field, value] of Object.entries(layer))
+      if (!isEmptyValue(value)) merged[field] = value;
   }
   return merged;
 }

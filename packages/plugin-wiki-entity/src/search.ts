@@ -1,4 +1,5 @@
 import { nip50Search } from '@stufftr/core/nostr/nip50';
+import { dTagOf } from '@stufftr/core/nostr/tags';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { fetchEvents } from '@stufftr/signer';
 import {
@@ -42,9 +43,7 @@ export async function searchEntities(
   // wiki events, so keep only events whose title or d-tag match the query,
   // and only entities of the requested type.
   const matching = merged.filter(
-    (ev) =>
-      matchesEntityQuery(ev.tags, query) &&
-      matchesEntityType(ev.tags.find((t) => t[0] === 'd')?.[1] ?? '', affixes)
+    (ev) => matchesEntityQuery(ev.tags, query) && matchesEntityType(dTagOf(ev) ?? '', affixes)
   );
 
   // Multiple pubkeys can publish the same d-tag. Group by d-tag and resolve

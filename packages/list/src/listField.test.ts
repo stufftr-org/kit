@@ -5,8 +5,8 @@ vi.mock('@stufftr/signer', () => import('./testRelay.testHelpers').then((m) => m
 import { type PublishEvent, registerAction } from '@stufftr/plugins/actions';
 import { runAfterPublish } from '@stufftr/plugins/publish';
 import type { PostField } from '@stufftr/plugins/types';
-import { itemsToSave, listFieldPlugin, listSaveAction } from './listField';
-import { createList } from './lists';
+import { itemsToSave, listFieldPlugin, listSaveAction, unsavable } from './listField';
+import { createList, onListPublished } from './lists';
 import { relay, signerMock } from './testRelay.testHelpers';
 
 registerAction(listSaveAction);
@@ -29,9 +29,23 @@ const field = (input: Record<string, unknown> = {}): PostField =>
     input,
   }) as PostField;
 
-const venueValue = { name: 'Tap House', wikiEntity: { pubkey: 'hub', dTag: 'tap-house-venue' } };
-const venueAddress = '30818:hub:tap-house-venue';
-const post = { id: 'post1', kind: 1, pubkey: 'me', created_at: 1, tags: [], content: '' };
+const venueValue = {
+  name: 'Tap House',
+  wikiEntity: {
+    pubkey: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    dTag: 'tap-house-venue',
+  },
+};
+const venueAddress =
+  '30818:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:tap-house-venue';
+const post = {
+  id: 'post1',
+  kind: 1,
+  pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+  created_at: 1,
+  tags: [],
+  content: '',
+};
 
 beforeEach(() => relay.reset());
 
@@ -44,10 +58,21 @@ describe('list field', () => {
     // A picked entity (wiki-entity picker value)
     expect(
       itemsToSave(field({ saveField: 'beer' }), {
-        formData: { beer: { dTag: 'pliny-beer', resolvedPubkey: 'pk' } },
+        formData: {
+          beer: {
+            dTag: 'pliny-beer',
+            resolvedPubkey: 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+          },
+        },
         events: [],
       })
-    ).toEqual([{ tag: 'a', value: '30818:pk:pliny-beer', relay: undefined }]);
+    ).toEqual([
+      {
+        tag: 'a',
+        value: '30818:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:pliny-beer',
+        relay: undefined,
+      },
+    ]);
     expect(itemsToSave(field(), ctx)).toEqual([{ tag: 'e', value: 'post1', relay: undefined }]);
   });
 
@@ -85,10 +110,14 @@ describe('list field', () => {
     const formData = {
       // As runBeforePublish returns it: the venue linked to its page
       venue: venueValue,
-      lists: [existing.data.address, '30003:me:stufftr:venue:visited', 'new:Date night'],
+      lists: [
+        existing.data.address,
+        '30003:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:stufftr:venue:visited',
+        'new:Date night',
+      ],
     };
     const errors = await runAfterPublish(manifest as never, formData, {
-      pubkey: 'me',
+      pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
       events: [post],
       publish,
     });
@@ -114,10 +143,66 @@ describe('list field', () => {
     const errors = await runAfterPublish(
       { id: 'm', version: '1', fields: [field({ saveField: 'venue' })] } as never,
       { venue: venueValue, lists: ['new:A'] },
-      { pubkey: 'me', events: [post], publish }
+      {
+        pubkey: 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        events: [post],
+        publish,
+      }
     );
     expect(errors.map((e) => e.message)).toEqual([
       'Saving to lists failed (A: No relay accepted the event)',
     ]);
+  });
+
+  // #691: a ticked list was ignored silently when the place had no page
+  it('reports the lists it couldn’t save to when what it saves has no page; with one, saves', async () => {
+    const pubkey = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+    const manifest = {
+      id: 'm',
+      version: '1',
+      fields: [
+        { id: 'venue', type: 'geo', metadata: { label: 'Place' } },
+        field({ saveField: 'venue' }),
+      ],
+    } as never;
+    const newPlace = { name: 'Tap House' };
+    const errors = await runAfterPublish(
+      manifest,
+      { venue: newPlace, lists: ['new:Want to go'] },
+      { pubkey, events: [post], publish }
+    );
+    expect(errors.map((e) => e.message)).toEqual([
+      'Not saved to Want to go: the place has no page yet',
+    ]);
+    // With its page: saved, and a list field hears of the list (its count)
+    const heard: number[] = [];
+    const stop = onListPublished((list) => heard.push(list.items.length));
+    const saved = await runAfterPublish(
+      manifest,
+      { venue: venueValue, lists: ['new:Want to go'] },
+      { pubkey, events: [post], publish }
+    );
+    stop();
+    expect(saved).toEqual([]);
+    expect(heard).toEqual([1]);
+  });
+
+  // Review 6482859972: a format that only runs its actions publishes no post to save
+  it('reports the lists when it saves the post and none was published', async () => {
+    const errors = await runAfterPublish(
+      { id: 'm', version: '1', fields: [field({})] } as never,
+      { lists: ['new:Want to go'] },
+      { pubkey: 'e'.repeat(64), events: [], publish }
+    );
+    expect(errors.map((e) => e.message)).toEqual([
+      'Not saved to Want to go: no post was published',
+    ]);
+  });
+
+  it('tells the form before publishing (unsavable)', () => {
+    const f = field({ saveField: 'venue' });
+    expect(unsavable(f, ['new:A'], { venue: { name: 'Tap House' } })).toBe(true);
+    expect(unsavable(f, ['new:A'], { venue: venueValue })).toBe(false);
+    expect(unsavable(f, null, { venue: { name: 'Tap House' } })).toBe(false);
   });
 });

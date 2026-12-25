@@ -1,19 +1,30 @@
 /**
- * @stufftr/web - Styles for <str-post-view>
+ * @stufftr/web - Styles for `StrPost`'s card
  */
 
 import { css } from 'lit';
 
 export const viewStyle = css`
 
-  /* Wraps on narrow screens: the event actions (RSVP, Add to calendar, …) go to the next row */
+  /*
+   * The items wrap on narrow screens (the event actions, RSVP, Add to calendar, …, go to the next
+   * row); the post's menu stays in the top right corner
+   */
   .view-header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--str-space-2);
+    margin-bottom: var(--str-space-2);
+    font-size: var(--str-text-sm);
+  }
+
+  .view-header-items {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--str-space-2) var(--str-space-3);
-    margin-bottom: var(--str-space-2);
-    font-size: var(--str-text-sm);
   }
 
   .view-action {
@@ -75,57 +86,6 @@ export const viewStyle = css`
   .view-source a {
     color: inherit;
   }
-  .view-manifest-note {
-    margin-top: 0.5rem;
-    font-size: var(--str-text-sm);
-    color: var(--str-color-on-surface-variant);
-  }
-
-  .note-link,
-  .note-hashtag {
-    color: var(--str-color-primary);
-    text-decoration: none;
-    word-break: break-all;
-  }
-
-  .note-link:hover {
-    text-decoration: underline;
-  }
-
-  /* An event or a link shown by its view (a calendar event, a YouTube player) */
-  .note-embed {
-    display: block;
-    margin: 0.5rem 0;
-    white-space: normal;
-  }
-
-  .note-media {
-    display: block;
-    width: fit-content;
-    max-width: 100%;
-    margin: 0.5rem 0;
-  }
-
-  .note-media img,
-  video.note-media {
-    display: block;
-    max-width: 100%;
-    max-height: 28rem;
-    border-radius: var(--str-radius-sm);
-  }
-
-  .note-code {
-    background: var(--str-color-surface-container);
-    padding: 2px 4px;
-    border-radius: var(--str-radius-xs);
-    font-family: var(--str-font-family-mono);
-  }
-
-  .note-heading {
-    margin: 1rem 0 0.5rem 0;
-    font-size: var(--str-text-xl);
-  }
-
   .view-tags {
     margin-top: 0.5rem;
     padding-top: 0.5rem;
@@ -141,27 +101,10 @@ export const viewStyle = css`
     margin-right: 0.25rem;
   }
 
-  .view-id {
-    margin-top: 0.35rem;
-    font-size: var(--str-text-xs);
-    font-family: var(--str-font-family-mono);
-    color: var(--str-color-on-surface-variant);
-    word-break: break-all;
-  }
-
   .linked-data {
     margin-top: 0.5rem;
     padding-top: 0.5rem;
     border-top: 1px solid var(--str-color-outline-variant);
-  }
-
-  .linked-data-label {
-    font-size: var(--str-text-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--str-color-on-surface-variant);
-    margin-bottom: 0.5rem;
   }
 
   /* viewLayout: 'cards': plugin fields as one grid of cards; text fields above without labels */
@@ -270,33 +213,4 @@ export const viewStyle = css`
     border-radius: var(--str-radius-sm);
     background: var(--str-color-surface-container-low);
   }
-
-  /* A referenced entity in a role (e.g. "Tasted at"), its wiki page opens on demand */
-  .post-role {
-    margin-top: 0.5rem;
-    font-size: var(--str-text-md);
-  }
-  .post-role-label {
-    color: var(--str-color-on-surface-variant);
-    margin-bottom: 0.25rem;
-  }
-  .post-role summary {
-    cursor: pointer;
-    color: var(--str-color-on-surface-variant);
-  }
-
-  /* Tag fields with a built-in input: a title tag as heading, others as label: value */
-  .tag-title {
-    font-size: var(--str-text-lg);
-    font-weight: 600;
-    margin: 0.25rem 0;
-  }
-  .tag-row {
-    font-size: var(--str-text-md);
-    margin: 0.25rem 0;
-  }
-  .tag-label {
-    color: var(--str-color-on-surface-variant);
-  }
-
 `;

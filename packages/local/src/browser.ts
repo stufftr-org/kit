@@ -1,12 +1,22 @@
 /**
  * @stufftr/local/browser - The outbox and the device in the browser, without UI (no Lit, no
  * elements): the page's outbox and its runner, IndexedDB storage, what the connection allows, and
- * what runs in this page. For any UI: the `/web` elements, React, an app's own.
+ * what runs in this page, and the keepers of `private`, `nostr` and the group spaces of
+ * `community` (`registerKeeper`). For any UI: the `/web` elements, React, an
+ * app's own.
  */
 
+export { ensureCommunityKeepers, registerCommunityKeeper } from './browser/communityKeepers';
 export { connectionConditions, mayDownload } from './browser/connection';
 export { deviceId, notifyOutboxChanged, OUTBOX_CHANGED_EVENT } from './browser/device';
 export { indexedDbStorage, requestPersistentStorage } from './browser/indexedDb';
+export {
+  NOSTR_KEEPER,
+  PRIVATE_SPACE_KEEPER,
+  pageNostrKeeperOptions,
+  registerNostrKeeper,
+  registerSettingsKeeper,
+} from './browser/keepers';
 export {
   addKeptData,
   indexedDbUsage,
@@ -16,7 +26,19 @@ export {
   onKeptDataChange,
 } from './browser/keptData';
 export { legacyDatabaseName, moveLegacyDatabase } from './browser/legacyDatabase';
-export { localStorageSettings } from './browser/localSettings';
+export {
+  MANIFEST_RELAYS_EVENT,
+  type ManifestRelaysMode,
+  manifestRelaysMode,
+  type NamedRelaysOnDevice,
+  namedRelaysOnDevice,
+  onManifestRelaysChange,
+  type RelayAnswer,
+  relayAnswers,
+  setManifestRelaysMode,
+  setRelayAnswer,
+  setRelayAnswers,
+} from './browser/manifestRelays';
 export {
   browserOutbox,
   ensureOutboxRunner,
@@ -32,4 +54,9 @@ export {
   setRunningParts,
 } from './browser/running';
 export { type StorageEstimate, storageEstimate } from './browser/storageEstimate';
+export {
+  prefersUploadLater,
+  rememberUploadLater,
+  UPLOAD_LATER_EVENT,
+} from './browser/uploadLater';
 export { waitingCount } from './browser/waiting';

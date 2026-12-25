@@ -1,0 +1,1351 @@
+{
+  "kind1-simple-post": {
+    "values": {
+      "content": "content value",
+      "media": ["https://example.com/media.jpg"],
+      "refs": ["refs value"],
+      "mentions": [
+        {
+          "pubkey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "role": "performer"
+        }
+      ],
+      "tags": ["tags value"]
+    },
+    "events": {
+      "kind1": [
+        {
+          "kind": 1,
+          "tags": [
+            ["r", "https://example.com/media.jpg"],
+            ["r", "refs value"],
+            [
+              "p",
+              "{\"pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"role\":\"performer\"}"
+            ],
+            ["t", "tags value"]
+          ],
+          "content": "content value"
+        }
+      ]
+    }
+  },
+  "geo-review-v1": {
+    "values": {
+      "review": "review value",
+      "rating": 4,
+      "location": "u2fkbc",
+      "photos": ["https://example.com/photos.jpg"],
+      "tags": ["tags value"]
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 1,
+          "tags": [
+            ["rating", "4"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["r", "https://example.com/photos.jpg"],
+            ["t", "tags value"],
+            ["L", "stufftr"],
+            ["l", "geo-review-v1", "stufftr"]
+          ],
+          "content": "review value"
+        }
+      ]
+    }
+  },
+  "calendar-event-venue-v1": {
+    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values)",
+    "values": {
+      "title": "title value",
+      "when": {
+        "start": "2026-12-24T20:00",
+        "end": "2026-12-24T23:00",
+        "tzid": "Europe/Prague"
+      },
+      "location": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "place": "place value",
+      "link": "link value",
+      "source": "source value",
+      "participants": [
+        {
+          "pubkey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "role": "performer"
+        }
+      ],
+      "description": "description value",
+      "summary": "summary value",
+      "image": ["https://example.com/image.jpg"],
+      "tags": ["tags value"]
+    },
+    "events": {
+      "all-day": [
+        {
+          "kind": 31922,
+          "tags": [
+            ["d", "test-d"],
+            ["image", "https://example.com/image.jpg"],
+            ["title", "title value"],
+            [
+              "start",
+              "{\"start\":\"2026-12-24T20:00\",\"end\":\"2026-12-24T23:00\",\"tzid\":\"Europe/Prague\"}"
+            ],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["location", "place value"],
+            ["r", "link value"],
+            ["proxy", "source value", "web"],
+            ["r", "source value"],
+            [
+              "p",
+              "{\"pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"role\":\"performer\"}"
+            ],
+            ["summary", "summary value"],
+            ["t", "tags value"],
+            [
+              "alt",
+              "Calendar event: title value; When: 2026-12-24; Location: Garage; Place details: place value; Link: link value; Source: source value; Description: description value; Summary: summary value; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "calendar-event-venue-v1", "stufftr"]
+          ],
+          "content": "description value"
+        }
+      ],
+      "timed": [
+        {
+          "kind": 31923,
+          "tags": [
+            ["d", "test-d"],
+            ["image", "https://example.com/image.jpg"],
+            ["title", "title value"],
+            [
+              "start",
+              "{\"start\":\"2026-12-24T20:00\",\"end\":\"2026-12-24T23:00\",\"tzid\":\"Europe/Prague\"}"
+            ],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["location", "place value"],
+            ["r", "link value"],
+            ["proxy", "source value", "web"],
+            ["r", "source value"],
+            [
+              "p",
+              "{\"pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"role\":\"performer\"}"
+            ],
+            ["summary", "summary value"],
+            ["t", "tags value"],
+            [
+              "alt",
+              "Calendar event: title value; When: 2026-12-24; Location: Garage; Place details: place value; Link: link value; Source: source value; Description: description value; Summary: summary value; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "calendar-event-venue-v1", "stufftr"]
+          ],
+          "content": "description value"
+        }
+      ]
+    }
+  },
+  "article-v1": {
+    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values)",
+    "values": {
+      "title": "title value",
+      "summary": "summary value",
+      "image": ["https://example.com/image.jpg"],
+      "body": "body value",
+      "tags": ["tags value"],
+      "published": {
+        "start": "2026-12-24T20:00"
+      }
+    },
+    "events": {
+      "article": [
+        {
+          "kind": 30023,
+          "tags": [
+            ["d", "test-d"],
+            ["image", "https://example.com/image.jpg"],
+            ["summary", "summary value"],
+            ["title", "title value"],
+            ["t", "tags value"],
+            ["published_at", "{\"start\":\"2026-12-24T20:00\"}"],
+            [
+              "alt",
+              "Article: title value; Summary: summary value; Text: body value; Topics: tags value; Published: 2026-12-24"
+            ],
+            ["L", "stufftr"],
+            ["l", "article-v1", "stufftr"]
+          ],
+          "content": "body value"
+        }
+      ]
+    }
+  },
+  "beer-style-bjcp-2021": {
+    "values": {
+      "style": "american-light-lager"
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 1,
+          "tags": [
+            ["t", "american-light-lager"],
+            ["L", "stufftr"],
+            ["l", "beer-style-bjcp-2021", "stufftr"]
+          ],
+          "content": ""
+        }
+      ]
+    }
+  },
+  "brewery-entity-v1": {
+    "values": {
+      "name": "name value",
+      "type": "microbrewery",
+      "location": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "brewing_sites": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "taprooms": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "external_ids": "external_ids value",
+      "description": "description value"
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 30818,
+          "tags": [
+            ["d", "test-d"],
+            ["t", "microbrewery"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            [
+              "a",
+              "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}"
+            ],
+            ["i", "external_ids value"],
+            [
+              "alt",
+              "Brewery Entity (NIP-54 wiki): name value (Brewery); Type: Microbrewery; Location: Garage; Other brewing sites: Garage; Taprooms: Garage; External IDs: external_ids value; About: description value"
+            ],
+            ["L", "stufftr"],
+            ["l", "brewery-entity-v1", "stufftr"]
+          ],
+          "content": "description value"
+        }
+      ]
+    }
+  },
+  "beer-entity-v1": {
+    "values": {
+      "style": "american-light-lager",
+      "title": "title value",
+      "breweries": [
+        {
+          "dTag": "pliny-the-elder",
+          "resolvedPubkey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "externalIds": [],
+          "displayName": "Pliny"
+        }
+      ],
+      "brewed_at": [
+        {
+          "dTag": "pliny-the-elder",
+          "resolvedPubkey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "externalIds": [],
+          "displayName": "Pliny"
+        }
+      ],
+      "abv": 4,
+      "ibu": 4,
+      "external_ids": "external_ids value",
+      "description": "description value"
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 1,
+          "tags": [
+            ["t", "american-light-lager"],
+            ["L", "stufftr"],
+            ["l", "beer-entity-v1", "stufftr"]
+          ],
+          "content": ""
+        },
+        {
+          "kind": 30818,
+          "tags": [
+            ["d", "test-d"],
+            [
+              "a",
+              "30818:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:pliny-the-elder"
+            ],
+            ["i", "external_ids value"],
+            [
+              "alt",
+              "Beer Entity (NIP-54 wiki): title value (Beer); Style: American Light Lager; Breweries: Pliny; Brewed at: Pliny; ABV %: 4; IBU: 4; External IDs: external_ids value; Description: description value"
+            ],
+            ["L", "stufftr"],
+            ["l", "beer-entity-v1", "stufftr"]
+          ],
+          "content": "description value"
+        }
+      ]
+    }
+  },
+  "beer-review-v1": {
+    "values": {
+      "beer": [
+        {
+          "dTag": "pliny-the-elder",
+          "resolvedPubkey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "externalIds": [],
+          "displayName": "Pliny"
+        }
+      ],
+      "beer_lists": ["beer_lists value"],
+      "rating": 4,
+      "review": "review value",
+      "tasting_at": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "purchase_at": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "tags": ["tags value"],
+      "media": ["https://example.com/media.jpg"]
+    },
+    "events": {
+      "note": [
+        {
+          "kind": 1,
+          "tags": [
+            [
+              "a",
+              "30818:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:pliny-the-elder"
+            ],
+            ["lists", "beer_lists value"],
+            ["rating", "4"],
+            [
+              "a",
+              "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}",
+              "",
+              "stufftr:tasting_at"
+            ],
+            [
+              "a",
+              "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}",
+              "",
+              "stufftr:purchase_at"
+            ],
+            ["t", "tags value"],
+            ["r", "https://example.com/media.jpg"],
+            ["L", "stufftr"],
+            ["l", "beer-review-v1", "stufftr"]
+          ],
+          "content": "review value"
+        }
+      ],
+      "app-data": [
+        {
+          "kind": 30078,
+          "tags": [
+            ["d", "test-d"],
+            [
+              "a",
+              "30818:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:pliny-the-elder"
+            ],
+            ["rating", "4"],
+            [
+              "a",
+              "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}"
+            ],
+            ["t", "tags value"],
+            ["r", "https://example.com/media.jpg"],
+            [
+              "alt",
+              "Beer Review: review value; Beer: Pliny; Save the beer to lists: beer_lists value; Rating: 4/5; Tasted at: Garage; Purchased at: Garage; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "beer-review-v1", "stufftr"]
+          ],
+          "content": "{\"review\":\"review value\",\"tasting_at\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"purchase_at\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}}"
+        }
+      ]
+    }
+  },
+  "venue-entity-v1": {
+    "values": {
+      "name": "name value",
+      "category": "category value",
+      "street": "street value",
+      "city": "city value",
+      "opening_hours": "opening_hours value",
+      "website": "website value",
+      "phone": "phone value",
+      "bitcoin": "bitcoin value",
+      "lightning": "lightning value",
+      "lightning_contactless": "lightning_contactless value",
+      "onchain": "onchain value",
+      "bitcoin_checked": "bitcoin_checked value",
+      "description": "description value"
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 30818,
+          "tags": [
+            ["d", "test-d"],
+            ["t", "category value"],
+            [
+              "alt",
+              "Venue Entity (NIP-54 wiki): name value (city value); Category: category value; Street: street value; Opening hours: opening_hours value; Website: website value; Phone: phone value; Bitcoin accepted: bitcoin value; Lightning: lightning value"
+            ],
+            ["L", "stufftr"],
+            ["l", "venue-entity-v1", "stufftr"]
+          ],
+          "content": "description value"
+        }
+      ]
+    }
+  },
+  "beer-venue-entity-v1": {
+    "values": {
+      "name": "name value",
+      "category": "category value",
+      "street": "street value",
+      "city": "city value",
+      "opening_hours": "opening_hours value",
+      "website": "website value",
+      "phone": "phone value",
+      "bitcoin": "bitcoin value",
+      "lightning": "lightning value",
+      "lightning_contactless": "lightning_contactless value",
+      "onchain": "onchain value",
+      "bitcoin_checked": "bitcoin_checked value",
+      "description": "description value"
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 30818,
+          "tags": [
+            ["d", "test-d"],
+            ["t", "category value"],
+            [
+              "alt",
+              "Beer venue: name value (city value); Category: category value; Street: street value; Opening hours: opening_hours value; Website: website value; Phone: phone value; Bitcoin accepted: bitcoin value; Lightning: lightning value; Contactless Lightning: lightning_contactless value"
+            ],
+            ["L", "stufftr"],
+            ["l", "beer-venue-entity-v1", "stufftr"]
+          ],
+          "content": "description value"
+        }
+      ]
+    }
+  },
+  "save-place-v1": {
+    "values": {
+      "venue": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "venue_lists": ["venue_lists value"]
+    },
+    "events": {
+      "save": []
+    }
+  },
+  "venue-media-v1": {
+    "note": "Recorded again in #705 (Q38 on #691): it uses the shared media type's single field `media` instead of `photos` and `video`; the same tags, alt and kinds",
+    "values": {
+      "media": ["https://example.com/media.jpg"],
+      "title": "title value",
+      "caption": "caption value",
+      "venue": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "tags": ["tags value"]
+    },
+    "events": {
+      "picture": [
+        {
+          "kind": 20,
+          "tags": [
+            ["imeta", "https://example.com/media.jpg"],
+            ["title", "title value"],
+            [
+              "a",
+              "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}"
+            ],
+            ["t", "tags value"],
+            [
+              "alt",
+              "Venue photos and videos: title value; Caption: caption value; Venue: Garage; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "venue-media-v1", "stufftr"]
+          ],
+          "content": "caption value"
+        }
+      ],
+      "video": [
+        {
+          "kind": 21,
+          "tags": [
+            ["imeta", "https://example.com/media.jpg"],
+            ["title", "title value"],
+            [
+              "a",
+              "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}"
+            ],
+            ["t", "tags value"],
+            [
+              "alt",
+              "Venue photos and videos: title value; Caption: caption value; Venue: Garage; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "venue-media-v1", "stufftr"]
+          ],
+          "content": "caption value"
+        }
+      ],
+      "short-video": [
+        {
+          "kind": 22,
+          "tags": [
+            ["imeta", "https://example.com/media.jpg"],
+            ["title", "title value"],
+            [
+              "a",
+              "{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}}"
+            ],
+            ["t", "tags value"],
+            [
+              "alt",
+              "Venue photos and videos: title value; Caption: caption value; Venue: Garage; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "venue-media-v1", "stufftr"]
+          ],
+          "content": "caption value"
+        }
+      ]
+    }
+  },
+  "venue-review-v1": {
+    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values)",
+    "values": {
+      "review": "review value",
+      "rating": 4,
+      "venue": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "venue_lists": ["venue_lists value"],
+      "photos": ["https://example.com/photos.jpg"],
+      "refs": ["refs value"],
+      "tags": ["tags value"]
+    },
+    "events": {
+      "kind1-note": [
+        {
+          "kind": 1,
+          "tags": [
+            ["rating", "4"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["lists", "venue_lists value"],
+            ["r", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
+            ["L", "stufftr"],
+            ["l", "venue-review-v1", "stufftr"]
+          ],
+          "content": "review value"
+        }
+      ],
+      "nip78-review": [
+        {
+          "kind": 30078,
+          "tags": [
+            ["d", "test-d"],
+            [
+              "alt",
+              "Venue Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "venue-review-v1", "stufftr"]
+          ],
+          "content": "{\"ratings\":{\"overall\":4},\"review\":\"review value\",\"venue\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"media\":{\"photos\":[\"https://example.com/photos.jpg\"]},\"references\":[\"refs value\"],\"hashtags\":[\"tags value\"]}"
+        }
+      ],
+      "hybrid-review": [
+        {
+          "kind": 1,
+          "tags": [
+            ["rating", "4"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["lists", "venue_lists value"],
+            ["r", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
+            ["L", "stufftr"],
+            ["l", "venue-review-v1", "stufftr"]
+          ],
+          "content": "review value"
+        },
+        {
+          "kind": 30078,
+          "tags": [
+            ["d", "test-d"],
+            [
+              "alt",
+              "Venue Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "venue-review-v1", "stufftr"]
+          ],
+          "content": "{\"ratings\":{\"overall\":4},\"review\":\"review value\",\"venue\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"media\":{\"photos\":[\"https://example.com/photos.jpg\"]},\"references\":[\"refs value\"],\"hashtags\":[\"tags value\"]}"
+        }
+      ]
+    }
+  },
+  "blog-post-v1": {
+    "values": {
+      "title": "title value",
+      "image": ["https://example.com/image.jpg"],
+      "content": "content value"
+    },
+    "events": {
+      "nip23-article": [
+        {
+          "kind": 30023,
+          "tags": [
+            ["d", "test-d"],
+            ["title", "title value"],
+            ["image", "https://example.com/image.jpg"],
+            ["alt", "Blog Post: title value; Content: content value"],
+            ["L", "stufftr"],
+            ["l", "blog-post-v1", "stufftr"]
+          ],
+          "content": "content value"
+        }
+      ]
+    }
+  },
+  "cafe-review-v1": {
+    "values": {
+      "review": "review value",
+      "cafeName": "cafeName value",
+      "overallRating": 4,
+      "location": "u2fkbc",
+      "tags": ["tags value"],
+      "wifiRating": 4,
+      "laptopFriendly": 4,
+      "coffeeQuality": 4,
+      "foodQuality": 4,
+      "vibeRating": 4,
+      "noiseLevel": 4
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 1,
+          "tags": [
+            ["venue", "cafeName value"],
+            ["rating", "4"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["t", "tags value"],
+            ["L", "stufftr"],
+            ["l", "cafe-review-v1", "stufftr"]
+          ],
+          "content": "review value"
+        },
+        {
+          "kind": 30078,
+          "tags": [
+            ["d", "test-d"],
+            [
+              "alt",
+              "Cafe Review: review value; Cafe Name: cafeName value; Overall Rating: 4/5; Tags: tags value; WiFi Quality: 4/5; Laptop Friendly: 4/5; Coffee Quality: 4/5; Food Quality: 4/5; Vibe & Atmosphere: 4/5; Quietness: 4/5"
+            ],
+            ["L", "stufftr"],
+            ["l", "cafe-review-v1", "stufftr"]
+          ],
+          "content": "{\"ratings\":{\"wifi\":4,\"laptopFriendly\":4,\"coffee\":4,\"food\":4,\"vibe\":4,\"quietness\":4}}"
+        }
+      ]
+    }
+  },
+  "movie-review-v1": {
+    "values": {
+      "review": "review value",
+      "rating": 4,
+      "title": "title value",
+      "isan": "isan value",
+      "genres": ["genres value"],
+      "media": ["https://example.com/media.jpg"]
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 1,
+          "tags": [
+            ["rating", "4"],
+            ["title", "title value"],
+            ["i", "isan value"],
+            ["t", "genres value"],
+            ["r", "https://example.com/media.jpg"],
+            ["L", "stufftr"],
+            ["l", "movie-review-v1", "stufftr"]
+          ],
+          "content": "review value"
+        }
+      ]
+    }
+  },
+  "product-review-v1": {
+    "values": {
+      "review": "review value",
+      "rating": 4,
+      "productName": "productName value",
+      "gtin": "gtin value",
+      "ean": "ean value",
+      "upc": "upc value",
+      "asin": "asin value",
+      "media": ["https://example.com/media.jpg"],
+      "tags": ["tags value"]
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 1,
+          "tags": [
+            ["rating", "4"],
+            ["title", "productName value"],
+            ["i", "gtin value"],
+            ["i", "ean value"],
+            ["i", "upc value"],
+            ["i", "asin value"],
+            ["r", "https://example.com/media.jpg"],
+            ["t", "tags value"],
+            ["L", "stufftr"],
+            ["l", "product-review-v1", "stufftr"]
+          ],
+          "content": "review value"
+        }
+      ]
+    }
+  },
+  "coffee-in-cafe": {
+    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values)",
+    "values": {
+      "review": "review value",
+      "rating": 4,
+      "venue": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "venue_lists": ["venue_lists value"],
+      "photos": ["https://example.com/photos.jpg"],
+      "refs": ["refs value"],
+      "tags": ["tags value"],
+      "origin": "origin value",
+      "roast": "roast value",
+      "brew": "brew value"
+    },
+    "events": {
+      "kind1-note": [
+        {
+          "kind": 1,
+          "tags": [
+            ["rating", "4"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["lists", "venue_lists value"],
+            ["r", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
+            ["origin", "origin value"],
+            ["roast", "roast value"],
+            ["brew", "brew value"],
+            ["L", "stufftr"],
+            ["l", "coffee-in-cafe", "stufftr"]
+          ],
+          "content": "review value"
+        }
+      ],
+      "nip78-review": [
+        {
+          "kind": 30078,
+          "tags": [
+            ["d", "test-d"],
+            [
+              "alt",
+              "Coffee-in-Cafe Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value; Coffee Origin: origin value; Roast Level: roast value; Brew Method: brew value"
+            ],
+            ["L", "stufftr"],
+            ["l", "coffee-in-cafe", "stufftr"]
+          ],
+          "content": "{\"ratings\":{\"overall\":4},\"review\":\"review value\",\"venue\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"media\":{\"photos\":[\"https://example.com/photos.jpg\"]},\"references\":[\"refs value\"],\"hashtags\":[\"tags value\"]}"
+        }
+      ],
+      "hybrid-review": [
+        {
+          "kind": 1,
+          "tags": [
+            ["rating", "4"],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["lists", "venue_lists value"],
+            ["r", "https://example.com/photos.jpg"],
+            ["r", "refs value"],
+            ["t", "tags value"],
+            ["origin", "origin value"],
+            ["roast", "roast value"],
+            ["brew", "brew value"],
+            ["L", "stufftr"],
+            ["l", "coffee-in-cafe", "stufftr"]
+          ],
+          "content": "review value"
+        },
+        {
+          "kind": 30078,
+          "tags": [
+            ["d", "test-d"],
+            [
+              "alt",
+              "Coffee-in-Cafe Review: review value; Rating: 4/5; Venue: Garage; Save the venue to lists: venue_lists value; Tags: tags value; Coffee Origin: origin value; Roast Level: roast value; Brew Method: brew value"
+            ],
+            ["L", "stufftr"],
+            ["l", "coffee-in-cafe", "stufftr"]
+          ],
+          "content": "{\"ratings\":{\"overall\":4},\"review\":\"review value\",\"venue\":{\"geohash\":\"u2fkbcpj\",\"lat\":50.0875,\"lon\":14.4213,\"name\":\"Garage\",\"osmId\":\"node:12345\",\"osmType\":\"node\",\"address\":{\"city\":\"Prague\"}},\"media\":{\"photos\":[\"https://example.com/photos.jpg\"]},\"references\":[\"refs value\"],\"hashtags\":[\"tags value\"]}"
+        }
+      ]
+    }
+  },
+  "kind1-standard-post": {
+    "values": {
+      "content": "content value",
+      "media": ["https://example.com/media.jpg"],
+      "refs": ["refs value"],
+      "mentions": [
+        {
+          "pubkey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "role": "performer"
+        }
+      ],
+      "tags": ["tags value"]
+    },
+    "events": {
+      "kind1": [
+        {
+          "kind": 1,
+          "tags": [
+            ["r", "https://example.com/media.jpg"],
+            ["r", "refs value"],
+            [
+              "p",
+              "{\"pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"role\":\"performer\"}"
+            ],
+            ["t", "tags value"]
+          ],
+          "content": "content value"
+        }
+      ]
+    }
+  },
+  "calendar-event-v1": {
+    "note": "Recorded again once in #698: the post follows its children order, so tags and content keys come in that order (same tags and values)",
+    "values": {
+      "title": "title value",
+      "when": {
+        "start": "2026-12-24T20:00",
+        "end": "2026-12-24T23:00",
+        "tzid": "Europe/Prague"
+      },
+      "location": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "place": "place value",
+      "link": "link value",
+      "source": "source value",
+      "participants": [
+        {
+          "pubkey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "role": "performer"
+        }
+      ],
+      "description": "description value",
+      "summary": "summary value",
+      "image": ["https://example.com/image.jpg"],
+      "tags": ["tags value"]
+    },
+    "events": {
+      "all-day": [
+        {
+          "kind": 31922,
+          "tags": [
+            ["d", "test-d"],
+            ["image", "https://example.com/image.jpg"],
+            ["title", "title value"],
+            [
+              "start",
+              "{\"start\":\"2026-12-24T20:00\",\"end\":\"2026-12-24T23:00\",\"tzid\":\"Europe/Prague\"}"
+            ],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["location", "place value"],
+            ["r", "link value"],
+            ["proxy", "source value", "web"],
+            ["r", "source value"],
+            [
+              "p",
+              "{\"pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"role\":\"performer\"}"
+            ],
+            ["summary", "summary value"],
+            ["t", "tags value"],
+            [
+              "alt",
+              "Calendar event: title value; When: 2026-12-24; Location: Garage; Place details: place value; Link: link value; Source: source value; Description: description value; Summary: summary value; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "calendar-event-v1", "stufftr"]
+          ],
+          "content": "description value"
+        }
+      ],
+      "timed": [
+        {
+          "kind": 31923,
+          "tags": [
+            ["d", "test-d"],
+            ["image", "https://example.com/image.jpg"],
+            ["title", "title value"],
+            [
+              "start",
+              "{\"start\":\"2026-12-24T20:00\",\"end\":\"2026-12-24T23:00\",\"tzid\":\"Europe/Prague\"}"
+            ],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["location", "place value"],
+            ["r", "link value"],
+            ["proxy", "source value", "web"],
+            ["r", "source value"],
+            [
+              "p",
+              "{\"pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"role\":\"performer\"}"
+            ],
+            ["summary", "summary value"],
+            ["t", "tags value"],
+            [
+              "alt",
+              "Calendar event: title value; When: 2026-12-24; Location: Garage; Place details: place value; Link: link value; Source: source value; Description: description value; Summary: summary value; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "calendar-event-v1", "stufftr"]
+          ],
+          "content": "description value"
+        }
+      ]
+    }
+  },
+  "gigs-musician-v1": {
+    "values": {
+      "title": "title value",
+      "genres": ["genres value"],
+      "media": ["media value"],
+      "about": "about value"
+    },
+    "events": {
+      "default": [
+        {
+          "kind": 30818,
+          "tags": [
+            ["d", "test-d"],
+            ["t", "genres value"],
+            ["r", "media value"],
+            [
+              "alt",
+              "Musician: title value (musician); Genres: genres value; Listen: media value; About: about value"
+            ],
+            ["L", "stufftr"],
+            ["l", "gigs-musician-v1", "stufftr"]
+          ],
+          "content": "about value"
+        }
+      ]
+    }
+  },
+  "event-media-v1": {
+    "values": {
+      "media": ["https://example.com/media.jpg"],
+      "title": "title value",
+      "caption": "caption value",
+      "event": "event value",
+      "tags": ["tags value"]
+    },
+    "events": {
+      "picture": [
+        {
+          "kind": 20,
+          "tags": [
+            ["imeta", "https://example.com/media.jpg"],
+            ["title", "title value"],
+            ["a", "event value"],
+            ["t", "tags value"],
+            [
+              "alt",
+              "Event photos and videos: title value; Caption: caption value; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "event-media-v1", "stufftr"]
+          ],
+          "content": "caption value"
+        }
+      ],
+      "video": [
+        {
+          "kind": 21,
+          "tags": [
+            ["imeta", "https://example.com/media.jpg"],
+            ["title", "title value"],
+            ["a", "event value"],
+            ["t", "tags value"],
+            [
+              "alt",
+              "Event photos and videos: title value; Caption: caption value; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "event-media-v1", "stufftr"]
+          ],
+          "content": "caption value"
+        }
+      ],
+      "short-video": [
+        {
+          "kind": 22,
+          "tags": [
+            ["imeta", "https://example.com/media.jpg"],
+            ["title", "title value"],
+            ["a", "event value"],
+            ["t", "tags value"],
+            [
+              "alt",
+              "Event photos and videos: title value; Caption: caption value; Tags: tags value"
+            ],
+            ["L", "stufftr"],
+            ["l", "event-media-v1", "stufftr"]
+          ],
+          "content": "caption value"
+        }
+      ]
+    }
+  },
+  "gigs-gig-v1": {
+    "values": {
+      "title": "title value",
+      "when": {
+        "start": "2026-12-24T20:00",
+        "end": "2026-12-24T23:00",
+        "tzid": "Europe/Prague"
+      },
+      "location": [
+        {
+          "geohash": "u2fkbcpj",
+          "lat": 50.0875,
+          "lon": 14.4213,
+          "name": "Garage",
+          "osmId": "node:12345",
+          "osmType": "node",
+          "address": {
+            "city": "Prague"
+          }
+        }
+      ],
+      "place": "place value",
+      "link": "link value",
+      "source": "source value",
+      "participants": [
+        {
+          "pubkey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "role": "performer"
+        }
+      ],
+      "description": "description value",
+      "summary": "summary value",
+      "image": ["https://example.com/image.jpg"],
+      "tags": ["tags value"],
+      "performers": [
+        {
+          "dTag": "pliny-the-elder",
+          "resolvedPubkey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "externalIds": [],
+          "displayName": "Pliny"
+        }
+      ]
+    },
+    "events": {
+      "all-day": [
+        {
+          "kind": 31922,
+          "tags": [
+            ["d", "test-d"],
+            ["title", "title value"],
+            [
+              "start",
+              "{\"start\":\"2026-12-24T20:00\",\"end\":\"2026-12-24T23:00\",\"tzid\":\"Europe/Prague\"}"
+            ],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["location", "place value"],
+            ["r", "link value"],
+            ["proxy", "source value", "web"],
+            ["r", "source value"],
+            [
+              "p",
+              "{\"pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"role\":\"performer\"}"
+            ],
+            ["summary", "summary value"],
+            ["image", "https://example.com/image.jpg"],
+            ["t", "tags value"],
+            [
+              "a",
+              "30818:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:pliny-the-elder",
+              "",
+              "stufftr:performers"
+            ],
+            [
+              "alt",
+              "Gig: title value; When: 2026-12-24; Location: Garage; Place details: place value; Link: link value; Source: source value; Description: description value; Summary: summary value; Genres: tags value; Performers: Pliny"
+            ],
+            ["L", "stufftr"],
+            ["l", "gigs-gig-v1", "stufftr"]
+          ],
+          "content": "description value\nPerformers: nostr:naddr1qq8hqmrfdeuj6argv5kk2mryv4eqyg924242424242424242424242424242424242424242424242424gpsgqqq0p3q2uj9nx"
+        }
+      ],
+      "timed": [
+        {
+          "kind": 31923,
+          "tags": [
+            ["d", "test-d"],
+            ["title", "title value"],
+            [
+              "start",
+              "{\"start\":\"2026-12-24T20:00\",\"end\":\"2026-12-24T23:00\",\"tzid\":\"Europe/Prague\"}"
+            ],
+            ["g", "u2fkbcpj"],
+            ["g", "u2fkbcp"],
+            ["g", "u2fkbc"],
+            ["g", "u2fkb"],
+            ["g", "u2fk"],
+            ["g", "u2f"],
+            ["g", "u2"],
+            ["location", "place value"],
+            ["r", "link value"],
+            ["proxy", "source value", "web"],
+            ["r", "source value"],
+            [
+              "p",
+              "{\"pubkey\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"role\":\"performer\"}"
+            ],
+            ["summary", "summary value"],
+            ["image", "https://example.com/image.jpg"],
+            ["t", "tags value"],
+            [
+              "a",
+              "30818:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:pliny-the-elder",
+              "",
+              "stufftr:performers"
+            ],
+            [
+              "alt",
+              "Gig: title value; When: 2026-12-24; Location: Garage; Place details: place value; Link: link value; Source: source value; Description: description value; Summary: summary value; Genres: tags value; Performers: Pliny"
+            ],
+            ["L", "stufftr"],
+            ["l", "gigs-gig-v1", "stufftr"]
+          ],
+          "content": "description value\nPerformers: nostr:naddr1qq8hqmrfdeuj6argv5kk2mryv4eqyg924242424242424242424242424242424242424242424242424gpsgqqq0p3q2uj9nx"
+        }
+      ]
+    }
+  }
+}

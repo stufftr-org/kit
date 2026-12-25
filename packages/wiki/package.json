@@ -12,15 +12,15 @@
       "types": "./dist/web/index.d.ts",
       "import": "./dist/web/index.js"
     },
-    "./react": {
-      "types": "./dist/react/index.d.ts",
-      "import": "./dist/react/index.js"
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.web.json && tsc -p tsconfig.react.json",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.web.json",
     "dev": "tsc -p tsconfig.json --watch",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.react.json --noEmit && tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.test.json",
     "test": "vitest run --dir src",
     "clean": "rm -rf dist"
   },
@@ -35,26 +35,18 @@
   "dependencies": {
     "@djot/djot": "^0.3.2",
     "@stufftr/core": "workspace:*",
+    "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
-    "@stufftr/plugin-media": "workspace:*",
     "@stufftr/plugin-markdown": "workspace:*",
+    "@stufftr/plugin-media": "workspace:*",
     "@stufftr/plugins": "workspace:*",
     "@stufftr/posts": "workspace:*",
     "@stufftr/signer": "workspace:*",
     "@stufftr/ui": "workspace:*",
+    "@stufftr/web": "workspace:*",
     "lit": "^3.3.3"
   },
-  "peerDependencies": {
-    "react": ">=18"
-  },
-  "peerDependenciesMeta": {
-    "react": {
-      "optional": true
-    }
-  },
   "devDependencies": {
-    "@types/react": "^19.3.0",
-    "react": "^19.3.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

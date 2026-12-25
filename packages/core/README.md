@@ -11,28 +11,34 @@ Every module is its own subpath (there is no root entry):
 
 | Module | What |
 |---|---|
-| `event` | `NostrTag`, `UnsignedNostrEvent`, `DisplayableEvent` (NIP-01) |
-| `nip19` | `encodeNaddr`, `decodeNaddr`, `encodeNevent`, `encodeNpub`, `decodeProfile`, LNURL |
+| `event` | `NostrTag`, `UnsignedNostrEvent`, `DisplayableEvent` (NIP-01); `NOBODY_PUBKEY`, the author of events only looked at, never signed; `DELETION_KIND` (NIP-09) |
+| `nip19` | `encodeNaddr`, `decodeNaddr`, `naddrRelays` (an `naddr`'s relay hints), `encodeNevent`, `encodeNpub`, `decodeProfile`, LNURL |
 | `nip33` | The newest addressable event per address |
-| `tags` | `dedupeTags`: a tag list without duplicates and without tags another one covers (`["a", addr]` beside `["a", addr, "", "stufftr:venue"]`); `isCoveredBy` |
+| `address` | `parseAddress(address)`: an address's (`<kind>:<pubkey>:<d-tag>`, or an `naddr1…`) kind, pubkey and d-tag, strictly (a 64-hex pubkey; the d-tag may hold `:` or be empty); `formatAddress`; the one parser (#705) |
+| `tags` | `tagValue(tags, name)`: the first such tag's value; `dTagOf(event)`: its `d` tag (the one helper for both, #705); `tagFiltersOf`; `dedupeTags`: a tag list without duplicates and without tags another one covers (`["a", addr]` beside `["a", addr, "", "stufftr:venue"]`); `isCoveredBy` |
 | `nip50` | Search (NIP-50) over any fetch function |
+| `nip54` | `WIKI_KIND` (30818), the kind of wiki pages |
 | `nip73` | The `k` tag next to external content ids (`i` tags) |
 | `imeta` | Media metadata tags (NIP-92) |
 | `blossom` | Blossom servers and URLs, upload auth (BUD-01/02/03) |
 | `comments` | Kind-1 replies (NIP-10) and NIP-22 comments |
-| `noteContent` | A note's content as tokens (links, media, mentions) |
+| `relays` | Relay URLs from a source that isn't trusted (a spec): `isPublicRelayUrl`, `publicRelayUrls` keep public `wss://` relays only, not `ws://`, this device or its network (`localhost`, private and link-local IPs in any notation the URL parser reads, `127.1` and `[0::1]` too, `.local`, …), each once; `canonicalRelayUrl` (the form they're kept by: lower case, no port 443, no trailing slash, query or fragment); `isPublicHttpsUrl(url, { onion? })`, the same for a web address content names to fetch from (LNURLs, media servers; `.onion` over `http` with `onion`) |
+| `noteContent` | A note's content as tokens (links, media, mentions); `urlMediaType(url, tags?)`: what a URL is (`image`, `video`) by the event's `imeta`, else its extension |
 
 ## `@stufftr/core/helpers/*`: plain helpers
 
 | Module | What |
 |---|---|
-| `result` | `Result<T, E>`, for expected failures without throwing |
-| `textNormalize` | Slugs, NIP-54 d-tags, comparable words |
+| `compare` | `compareText` (a tie-break, 0 only for equal text) and `newestFirst` (events newest first, then the lower id, NIP-01), for `sort` |
+| `result` | `Result<T, E>`, for expected failures without throwing; `ok(data)`, `fail(error)` (an `Error`, a message or anything thrown); `asError`, what was thrown as an `Error` |
+| `textNormalize` | Slugs, NIP-54 d-tags, comparable words; `decodeUriPart` (percent-decoding that takes invalid input as written) |
 | `textCompletion` | Completions while typing (`@name` mentions) |
 | `proxy` | Where an event comes from (NIP-48 `proxy` tags) |
 | `geohash` | Geohash values and prefix tags |
 | `registry` | `createRegistry<T>()`: items by id, later registration wins (a stub registered after the full item stays below it), `register` returns its unregister, lazy items with `load`, `onChange`; the base of `@stufftr/plugins` and packages' own sorts |
 | `jsonSchema` | `JsonSchema`, the type of contracts |
+| `values` | `isEmptyValue`: a field's value not given (`undefined`, `null`, `''`, an empty list; `0`, `false` and `{}` are values), the one rule for "required", "hide when empty" and publishing |
+| `json` | JSON values: `isObject` (a plain object), `sameValue` (the same value, objects in any key order), JSON Pointers (`escapePointer`, `unescapePointer`, `pointer(...keys)`), `nestedDeeperThan(value, limit)` (iterative, for values from anyone) |
 
 ```ts
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';
