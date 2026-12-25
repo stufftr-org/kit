@@ -11,7 +11,7 @@ import {
   type SignedEvent,
   subscribeToRelay,
 } from '@stufftr/signer';
-import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
+import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { now } from './rumor';
 import type { ChatSigner } from './types';
 
@@ -60,10 +60,8 @@ export function followRelays(
     };
     try {
       const handlers = {
-        onEvent: (raw: unknown) => {
-          const event = raw as SignedEvent;
-          if (typeof event?.id !== 'string' || seen.has(event.id)) return;
-          if (!verifyEvent(event)) return;
+        onEvent: (event: SignedEvent) => {
+          if (seen.has(event.id)) return;
           seen.add(event.id);
           onEvent(event, relay);
         },

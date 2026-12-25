@@ -10,6 +10,9 @@ import {
 } from './dryRunPublish';
 import type { SignedEvent } from './index';
 
+// These tests name their events (`gig`, `venue-1`) instead of signing them
+vi.mock('./verifyRelayEvent', () => ({ verifiedRelayEvent: (event: unknown) => event }));
+
 const event = (id: string, kind = 1, tags: NostrTag[] = [], created_at = 100): SignedEvent => ({
   id,
   pubkey: 'pk',
