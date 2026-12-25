@@ -152,7 +152,8 @@ export async function announceInbox(
  * Sends to every relay; whether at least one took it (known as soon as the first did). Unlike
  * posts, messages don't show up in the page's publishing progress, and a post being queued
  * meanwhile doesn't take them along. Relays that ask for a login get a one-time key's, unless
- * `login` says who writes.
+ * `login` says who writes. Test mode (`setDryRun`) is for posts and doesn't hold a message back:
+ * it would show as sent, and a Marmot group would miss a change its members need.
  */
 export const sendTo = (
   event: SignedEvent,
@@ -161,6 +162,6 @@ export const sendTo = (
 ): Promise<boolean> =>
   Promise.any(
     [...new Set(relays)].map((relay) =>
-      publishToRelay(event, relay, { ignoreCapture: true, login })
+      publishToRelay(event, relay, { ignoreCapture: true, ignoreDryRun: true, login })
     )
   ).catch(() => false);
