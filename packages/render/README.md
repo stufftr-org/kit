@@ -99,6 +99,7 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
   - `actions`: `publish` and the registered actions that aren't a field's, with their params' contract.
 - `jsonRenderCatalog(built)` (`@stufftr/render/catalogCheck`, loads Zod): json-render's catalog of `built` (`defineCatalog` over `renderSchema`), compiled once per built catalog, with `validate(spec)` and `prompt()` (the components described for AI).
 - `registeredCatalog()`: the catalog of what's registered now (`registeredContracts()`), built again after a registration.
+- `manifestJsonSchema(built)` (`@stufftr/render/manifestSchema`): the whole manifest format as one JSON Schema (draft 2020-12): the envelope, and the elements of its body with each component's props, slots and events, expressions, conditions and actions. A manifest with `extends` may name only what it changes. The CDN build writes it for all of the kit as [`manifest.schema.json`](../cdn/README.md#the-manifest-format-as-one-json-schema).
 - `newElementProps(type)`: the props a new element starts with in an editor: a field plugin's element its value type and an empty `mapTo`, others none.
 - `specIssues(spec, built)` (`@stufftr/render/validate`, loads Zod): every problem of a spec, as `SpecIssue { severity, code, path, message, detail? }`.
   - `catalog`: json-render's catalog check (an unknown type, an undeclared prop, a wrong value, an unknown action).

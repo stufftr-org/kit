@@ -1,6 +1,7 @@
 import { build, context } from 'esbuild';
 import { buildEvoluWorkers, checkEvoluChunk, evoluWorkersPlugin } from './evoluWorkers.mjs';
 import { IGNITE_DIR, igniteExternalPlugin, ignitePieces, ignitePlugin } from './igniteChunks.mjs';
+import { buildManifestSchema } from './manifestSchema.mjs';
 import { mapTilesExternalPlugin, sharedLeafletPlugin, VECTOR_TILES } from './mapTiles.mjs';
 
 const isWatch = process.argv.includes('--watch');
@@ -143,6 +144,7 @@ if (isWatch) {
     minify: true,
   });
   await buildEvoluWorkers('dist/split/chunks', shared);
+  await buildManifestSchema(shared);
 
   console.log(
     'Built dist/stufftr.js (ESM), dist/stufftr.iife.js (IIFE) and dist/split/ (ESM parts)'

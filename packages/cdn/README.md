@@ -61,6 +61,15 @@ Each part exports its own names (the lists below, by part); `stufftr.js` exports
 Use either the all-in-one file or the split modules on a page, not both: the components would be defined twice.
 The IIFE build stays all-in-one (classic scripts can't share code).
 
+#### The manifest format as one JSON Schema
+
+`https://stufftr.org/kit/manifest.schema.json` describes everything a [manifest](../../MANIFEST.md) can hold: the envelope, every component and field with its props, slots and events, and the actions' params.
+Each build makes it from the contracts the packages register, so it matches the code of the same build, and the build fails when a component has no contract.
+
+Use it to check a manifest with any JSON Schema (draft 2020-12) validator, or give it to an AI that writes manifests.
+It checks the shape only: `checkManifest` (`split/dashboard-editor.js`) also checks what a schema can't, such as fields that clash or a parent that doesn't load.
+An app's own components aren't in it; `manifestJsonSchema(registeredCatalog())` of `@stufftr/render` makes the same for what an app registers.
+
 #### Sync from the CDN
 
 Sync is in the split build only (`split/sync.js`): Evolu, the database it syncs, runs SQLite in workers with a wasm file, which the single-file builds can't carry.

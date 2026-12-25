@@ -129,6 +129,7 @@ Publishing, updates, roles, AI fill, chat forms, the wiki and drafts read only t
 `resolveEnvelope(raw, resolve)` first looks the parents up with `resolve` (an id or address → envelope); `builtInPost(envelope)` is the post of one written in code, and throws if it doesn't load.
 `loadForRender` of `@stufftr/render` then loads the components' stubs to draw it; it doesn't check the spec against the catalog (Q24 on #698).
 Where a manifest is written and published (the manifest creator, the spec field, an app before publishing), `checkManifest` also checks the spec against the catalog (the registered components' contracts); those are `presentation` issues, and when such a spec is drawn anyway, an element whose props its component can't take is left out.
+The whole format is also one JSON Schema, made by each build: <https://stufftr.org/kit/manifest.schema.json> ([what it covers](packages/cdn/README.md#the-manifest-format-as-one-json-schema)), for editors, other languages and AI.
 
 What it finds is a list of issues, each with a JSON pointer into the envelope (`/body/0/spec/elements/rating/props/schema`) and a severity:
 
