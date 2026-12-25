@@ -15,7 +15,6 @@ import type { StrRender } from './renderElement';
 // shows, publish hooks that hang, the signer it waits for, and uploads still running
 
 const pubkey = 'a'.repeat(64);
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const text = (el: Element | null | undefined) =>
   el?.shadowRoot?.textContent?.replace(/\s+/g, ' ') ?? '';
 
@@ -56,10 +55,11 @@ async function compose(postType: string, values: Record<string, unknown>, own = 
     (el.shadowRoot?.querySelector('str-render') as StrRender | null)?.shadowRoot?.querySelector(
       'str-post'
     ) as StrPost | null;
-  for (let i = 0; i < 80 && !inner(); i++) {
-    await tick();
-    await el.updateComplete;
-  }
+  // Until its publish button is drawn: the first draw loads its parts, slower on a busy machine
+  await vi.waitFor(
+    () => expect(inner()?.shadowRoot?.querySelector('button.str-filled')).toBeTruthy(),
+    { timeout: 5000 }
+  );
   return { el, inner };
 }
 
@@ -101,15 +101,14 @@ describe('publishing a StrPost (#698)', () => {
       published.push((e as CustomEvent).detail.events)
     );
     const { inner } = await compose('save-only', { x: 'v' });
-    for (let i = 0; i < 6; i++) await tick();
     publish(inner());
-    for (let i = 0; i < 20; i++) await tick();
-    await inner()?.updateComplete;
-    expect(after).toHaveBeenCalledWith(
-      expect.objectContaining({ value: 'v', events: [], formData: { x: 'v' } })
+    await vi.waitFor(() =>
+      expect(after).toHaveBeenCalledWith(
+        expect.objectContaining({ value: 'v', events: [], formData: { x: 'v' } })
+      )
     );
     expect(published).toEqual([[]]);
-    expect(text(inner())).toContain('Done!');
+    await vi.waitFor(() => expect(text(inner())).toContain('Done!'));
     unregister();
   });
 
@@ -124,7 +123,6 @@ describe('publishing a StrPost (#698)', () => {
     });
     const unregister = registerManifestAt('hangs', envelopeOf('hangs', 'StrHang'));
     const { inner } = await compose('hangs', { x: 'v' });
-    for (let i = 0; i < 6; i++) await tick();
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     publish(inner());
     await vi.advanceTimersByTimeAsync(10);
@@ -150,7 +148,6 @@ describe('publishing a StrPost (#698)', () => {
     });
     const unregister = registerManifestAt('signs', envelopeOf('signs', 'StrSigns'));
     const { inner } = await compose('signs', { x: 'v' });
-    for (let i = 0; i < 6; i++) await tick();
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     publish(inner());
     await vi.advanceTimersByTimeAsync(10);
@@ -165,7 +162,9 @@ describe('publishing a StrPost (#698)', () => {
   it('says a failed publish once, also after trying again; none left once it works (#705)', async () => {
     let fails = true;
     signer(async () => ({}));
+    let tries = 0;
     const publisher = async () => {
+      tries++;
       if (fails) throw new Error("Your signer didn't answer.");
       return { events: [], afterPublishErrors: [] };
     };
@@ -175,19 +174,20 @@ describe('publishing a StrPost (#698)', () => {
     const render = () => el.shadowRoot?.querySelector('str-render') as StrRender;
     const told = () => `${text(render())} ${text(inner())}`.split("didn't answer").length - 1;
     const again = async () => {
+      const before = tries;
       publish(inner());
-      for (let i = 0; i < 20; i++) await tick();
+      // Until the publish has run and its outcome is drawn
+      await vi.waitFor(() => expect(tries).toBe(before + 1));
       await inner()?.updateComplete;
       await render().updateComplete;
     };
-    for (let i = 0; i < 6; i++) await tick();
     await again();
-    expect(told()).toBe(1);
+    await vi.waitFor(() => expect(told()).toBe(1));
     await again();
     expect(told()).toBe(1);
     fails = false;
     await again();
-    expect(told()).toBe(0);
+    await vi.waitFor(() => expect(told()).toBe(0));
     unregister();
   });
 
@@ -199,30 +199,26 @@ describe('publishing a StrPost (#698)', () => {
       return { events: [], afterPublishErrors: [] };
     };
     const { inner } = await compose('uploads', { x: 'Nice bar' }, { publisher });
-    for (let i = 0; i < 6; i++) await tick();
 
     const upload = startActivity('Uploading a.jpg', { blocksPublish: true });
     publish(inner());
-    for (let i = 0; i < 5; i++) await tick();
-    await inner()?.updateComplete;
-    expect(text(inner())).toContain('Waiting for uploads to finish…');
+    await vi.waitFor(() => expect(text(inner())).toContain('Waiting for uploads to finish…'));
     expect(requests).toEqual([]);
     upload.done();
-    for (let i = 0; i < 5; i++) await tick();
-    expect(requests).toHaveLength(1);
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    await vi.waitFor(() => expect(text(inner())).not.toContain('Waiting for uploads'));
 
     const failing = startActivity('Uploading b.jpg', { blocksPublish: true });
     publish(inner());
-    for (let i = 0; i < 3; i++) await tick();
+    await vi.waitFor(() => expect(text(inner())).toContain('Waiting for uploads to finish…'));
     failing.fail('HTTP 500');
-    for (let i = 0; i < 5; i++) await tick();
-    await inner()?.updateComplete;
-    expect(text(inner())).toContain('Not published: Uploading b.jpg failed');
+    await vi.waitFor(() =>
+      expect(text(inner())).toContain('Not published: Uploading b.jpg failed')
+    );
     expect(requests).toHaveLength(1);
     // A failed upload doesn't block: publishing again posts without it
     publish(inner());
-    for (let i = 0; i < 5; i++) await tick();
-    expect(requests).toHaveLength(2);
+    await vi.waitFor(() => expect(requests).toHaveLength(2));
     unregister();
   });
 });

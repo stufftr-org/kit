@@ -47,12 +47,12 @@ async function shown(props: Partial<StrPost>) {
   const el = document.createElement('str-post');
   Object.assign(el, { mode: 'view', ...props });
   document.body.append(el);
-  const loaded = () => (el as unknown as { _page?: unknown })._page !== undefined;
-  for (let i = 0; i < 50 && !loaded(); i++) await settle();
-  for (let i = 0; i < 4; i++) {
-    await settle();
-    await el.updateComplete;
-  }
+  // Its card with the post type drawn, or a note's page (thread): the first draw loads its
+  // parts, slower on a busy machine
+  await vi.waitFor(
+    () => expect(el.shadowRoot?.querySelector('str-render, str-post-address')).toBeTruthy(),
+    { timeout: 5000 }
+  );
   const card = el.shadowRoot?.querySelector('str-post-card') as StrPostCard;
   await card?.updateComplete;
   const render = card?.querySelector('str-render') as StrRender;
@@ -126,11 +126,7 @@ describe('StrPost’s card in view mode (#698, Q14)', () => {
     expect(Number(rating().post.rating)).toBe(4);
     expect(card.original).toBe(review);
     card._toggle(theirs.id);
-    for (let i = 0; i < 3; i++) {
-      await settle();
-      await el.updateComplete;
-    }
-    expect(Number(rating().post.rating)).toBe(2);
+    await vi.waitFor(() => expect(Number(rating().post.rating)).toBe(2));
     el.remove();
     unregister();
   });
@@ -179,15 +175,12 @@ describe('an edit on the card shows at once, without a reload (#691 round 8)', (
         composed: true,
       })
     );
-  const redrawn = async (el: StrPost) => {
-    for (let i = 0; i < 50 && !(el as unknown as { _page?: unknown })._page; i++) await settle();
-    for (let i = 0; i < 4; i++) {
-      await settle();
-      await el.updateComplete;
-    }
-    const card = el.shadowRoot?.querySelector('str-post-card') as StrPostCard;
-    await card.updateComplete;
-    return card;
+  /** The card once `drawn` holds for it: the edit applied, or kept after a redraw */
+  const redrawn = async (el: StrPost, drawn: (card: StrPostCard) => void) => {
+    const card = () => el.shadowRoot?.querySelector('str-post-card') as StrPostCard;
+    await vi.waitFor(() => drawn(card()));
+    await card().updateComplete;
+    return card();
   };
   const rating = (card: StrPostCard) =>
     Number(
@@ -199,15 +192,17 @@ describe('an edit on the card shows at once, without a reload (#691 round 8)', (
     const unregister = registerManifestAt('venue-review-page', reviewManifest);
     const { el, card } = await shown({ event: review, interactionEvents: [] });
     published(card, [comment(pk, 3, 20)]);
-    expect(rating(await redrawn(el))).toBe(3);
+    const mine = await redrawn(el, (c) => expect(rating(c)).toBe(3));
     const theirs = comment(other, 1, 30);
-    published(await redrawn(el), [theirs]);
-    const after = await redrawn(el);
+    published(mine, [theirs]);
+    const after = await redrawn(el, (c) =>
+      expect(c.interactionEvents?.map((e) => e.id)).toContain(theirs.id)
+    );
     expect(rating(after)).toBe(3);
-    expect(after.interactionEvents?.map((e) => e.id)).toContain(theirs.id);
     // The app passing its replies again keeps them
     el.interactionEvents = [];
-    expect(rating(await redrawn(el))).toBe(3);
+    await el.updateComplete;
+    expect(rating(await redrawn(el, (c) => expect(rating(c)).toBe(3)))).toBe(3);
     el.remove();
     unregister();
   });
@@ -222,9 +217,8 @@ describe('an edit on the card shows at once, without a reload (#691 round 8)', (
       content: JSON.stringify({ rating: 2 }),
     };
     published(card, [next]);
-    const after = await redrawn(el);
-    expect(after.event?.id).toBe(next.id);
-    expect(rating(after)).toBe(2);
+    const after = await redrawn(el, (c) => expect(c.event?.id).toBe(next.id));
+    await vi.waitFor(() => expect(rating(after)).toBe(2));
     el.remove();
     unregister();
   });
@@ -241,16 +235,15 @@ describe('an edit on the card shows at once, without a reload (#691 round 8)', (
     const theirs = { ...review, id: '9'.padStart(64, '0'), pubkey: other };
     const { el, card } = await shown({ events: [theirs, review], shown: review });
     published(card, [next]);
-    const after = await redrawn(el);
-    expect(after.event?.id).toBe(next.id);
-    expect(rating(after)).toBe(1);
+    const after = await redrawn(el, (c) => expect(c.event?.id).toBe(next.id));
+    await vi.waitFor(() => expect(rating(after)).toBe(1));
     const page = (el as unknown as { _page: { events: SignedEvent[] } })._page;
     expect(page.events.map((e) => e.id)).toEqual([theirs.id, next.id]);
     // What the app gave is its own; giving it again keeps the edit
     expect(el.shown).toBe(review);
     el.events = [theirs, review];
     await el.updateComplete;
-    expect((await redrawn(el)).event?.id).toBe(next.id);
+    expect((await redrawn(el, (c) => expect(c.event?.id).toBe(next.id))).event?.id).toBe(next.id);
     el.remove();
     unregister();
   });
@@ -263,8 +256,7 @@ describe('an edit on the card shows at once, without a reload (#691 round 8)', (
     await el.updateComplete;
     // The same card, not "Loading…"
     expect(el.shadowRoot?.querySelector('str-post-card')).toBe(card);
-    const after = await redrawn(el);
-    expect(after.event?.id).toBe(next.id);
+    const after = await redrawn(el, (c) => expect(c.event?.id).toBe(next.id));
     expect(after.interactionEvents ?? []).toEqual([]);
     el.remove();
     unregister();

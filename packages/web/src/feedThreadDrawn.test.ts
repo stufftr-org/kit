@@ -17,7 +17,6 @@ vi.mock('./signer', async (original) => ({
   fetchProfile: async () => ({ name: 'Alena' }),
 }));
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const envelope = reviewManifest as unknown as Envelope;
 const flat = loadEnvelope(envelope).post as NostrPostManifest;
 
@@ -69,8 +68,10 @@ async function drawn(events: SignedEvent[], ctx: object) {
     );
   }
   const cards = [...host.querySelectorAll<StrPost>('.event-item > str-post')];
-  const loaded = () => cards.every((card) => card._page !== undefined);
-  for (let i = 0; i < 100 && !loaded(); i++) await settle();
+  // Until each card's page has loaded: the first draw loads its parts, slower on a busy machine
+  await vi.waitFor(() => expect(cards.every((card) => card._page !== undefined)).toBe(true), {
+    timeout: 5000,
+  });
   return cards;
 }
 

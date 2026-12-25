@@ -93,7 +93,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     [...(picker.shadowRoot?.querySelectorAll<HTMLButtonElement>('button') ?? [])][1]?.click();
     await inner?.updateComplete;
     inner?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
-    for (let i = 0; i < 10; i++) await settle();
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
     expect(requests[0]?.format).toBe('app');
     el.remove();
     unregister();
@@ -145,8 +145,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     for (let i = 0; i < 5; i++) await settle();
     expect(requests).toHaveLength(0);
     dialog.dispatchEvent(new CustomEvent('str-confirm'));
-    for (let i = 0; i < 10; i++) await settle();
-    expect(requests).toHaveLength(1);
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
     el.remove();
     unregister();
   });
@@ -285,8 +284,7 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     expect(inner?.shadowRoot?.querySelector('str-segmented')).not.toBeNull();
     const first = el.postType;
     el.manifest = { ...TWO_FORMATS, version: '1.0.1' };
-    for (let i = 0; i < 20 && el.postType === first; i++) await settle();
-    expect(el.postType).not.toBe(first);
+    await vi.waitFor(() => expect(el.postType).not.toBe(first));
     el.remove();
   });
 

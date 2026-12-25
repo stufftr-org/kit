@@ -92,8 +92,6 @@ const envelope = {
   ],
 };
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 describe('consent in StrPost (#598, #698)', () => {
   it('asks at the field and next to Publish, and publishes with the choice', async () => {
     const unregister = registerManifestAt('consent-post', envelope);
@@ -103,27 +101,24 @@ describe('consent in StrPost (#598, #698)', () => {
     document.body.append(el);
     const render = () => el.shadowRoot?.querySelector('str-render') as StrRender | null;
     const inner = () => render()?.shadowRoot?.querySelector('str-post') as StrPost | null;
-    for (let i = 0; i < 80 && !inner(); i++) {
-      await settle();
-      await el.updateComplete;
-    }
-    for (let i = 0; i < 6; i++) {
-      await settle();
-      await inner()?.updateComplete;
-    }
     const lists = () =>
       [...(render()?.shadowRoot?.querySelectorAll('str-field-frame') ?? []), inner()].flatMap(
         (host) => [...(host?.shadowRoot?.querySelectorAll('str-tick-list') ?? [])]
       ) as unknown as {
         items: { id: string; checked: boolean }[];
       }[];
-    expect(lists().map((list) => list.items.map((item) => item.id))).toEqual([
-      ['photo:upload-servers'],
-      ['photo:upload-servers'],
-    ]);
+    // The first draw loads its parts, slower on a busy machine
+    await vi.waitFor(
+      () =>
+        expect(lists().map((list) => list.items.map((item) => item.id))).toEqual([
+          ['photo:upload-servers'],
+          ['photo:upload-servers'],
+        ]),
+      { timeout: 5000 }
+    );
     // Unticked: publishing withholds their servers
     inner()?.shadowRoot?.querySelector<HTMLButtonElement>('button.str-filled')?.click();
-    for (let i = 0; i < 10; i++) await settle();
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
     expect(requests[0]?.choices).toEqual({ 'photo:upload-servers': false });
     const photo = requests[0]?.post.fields.find((field) => field.id === 'photo');
     expect(photo?.input?.blossomServers).toBeUndefined();
@@ -141,14 +136,15 @@ describe('consent in StrPost (#598, #698)', () => {
     Object.assign(el, { mode: 'compose', postType: 'consent-only-post', values: { body: 'hi' } });
     document.body.append(el);
     const render = () => el.shadowRoot?.querySelector('str-render') as StrRender | null;
-    for (let i = 0; i < 80 && !render(); i++) {
-      await settle();
-      await el.updateComplete;
-    }
-    for (let i = 0; i < 10; i++) await settle();
-    const frames = [...(render()?.shadowRoot?.querySelectorAll('str-field-frame') ?? [])];
-    expect(frames.map((frame) => frame.shadowRoot?.textContent ?? '').join(' ')).toContain(
-      'Off: tick to allow'
+    const frames = () => [...(render()?.shadowRoot?.querySelectorAll('str-field-frame') ?? [])];
+    await vi.waitFor(
+      () =>
+        expect(
+          frames()
+            .map((frame) => frame.shadowRoot?.textContent ?? '')
+            .join(' ')
+        ).toContain('Off: tick to allow'),
+      { timeout: 5000 }
     );
     el.remove();
     unregister();
