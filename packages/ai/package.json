@@ -25,6 +25,17 @@
       "import": "./dist/web.js"
     }
   },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*"
+  ],
+  "sideEffects": [
+    "./dist/claude.js",
+    "./dist/gemini.js",
+    "./dist/web.js",
+    "./dist/web/**/*.js"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc --watch",
@@ -42,6 +53,15 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/ai#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/ai"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
@@ -66,5 +86,8 @@
     "@google/genai": "3.6.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

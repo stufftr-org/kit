@@ -52,6 +52,15 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/pwa#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/pwa"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
     "@stufftr/local": "workspace:*",
     "@stufftr/signer": "workspace:*",
@@ -72,5 +81,8 @@
     "vite": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
