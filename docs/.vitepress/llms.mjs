@@ -5,6 +5,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { strPart } from '@stufftr/ui';
 import { CDN, componentGroups, contractOf, loadSchema } from './componentData.mjs';
 import { componentPage } from './componentPage.mjs';
 import { GUIDE } from './guidePages.mjs';
@@ -82,6 +83,11 @@ const plain = (markdown) =>
       return `\`\`\`${lang}\n${read(path).trimEnd()}\n\`\`\``;
     })
     .replace(/^<LiveExample[^>]*\/>\n\n/gm, '')
+    .replace("Try it in another theme with the example's **Theme** menu. ", '')
+    .replace(
+      /^<ExampleStyling[^>]*\/>$/gm,
+      `Its element and parts are listed on its page, read from the live example; the shared part names: ${Object.values(strPart).join(', ')}.`
+    )
     .replace(/^::: tip Test mode\n[\s\S]*?\n:::\n\n/gm, '')
     .replace(/^::: info\n([\s\S]*?)\n:::\n/gm, '$1\n')
     .replace(/^::: code-group\n\n|^:::\n/gm, '')

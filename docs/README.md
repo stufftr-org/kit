@@ -13,3 +13,4 @@ pnpm docs:build                     # .vitepress/dist; `pnpm build:pages` puts i
 - `.vitepress/componentGroups.mjs`: the groups of the overview and the sidebar.
 - `.vitepress/guidePages.mjs`: the guide's pages, in order; a new page goes there, and the sidebar and `llms.txt` list it.
 - `llms.txt` and `llms-full.txt` ([llmstxt.org](https://llmstxt.org), #228) are written at the end of the build (`.vitepress/llms.mjs`) from the guide, the component pages and the reference docs it names (the CDN README, MANIFEST.md, PLUGINS.md), so they're never edited by hand; they're served at `/docs/llms.txt`.
+- Each page's **Styling** section lists the component's element and parts as its live example draws them (`.vitepress/theme/exampleStyling.ts`, following `exportparts` as CSS does), so the list needs no upkeep; the example's Theme menu tries it in a few themes (`THEMES`). Pages whose example is code only show the shared part names.
