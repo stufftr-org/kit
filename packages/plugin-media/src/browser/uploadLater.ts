@@ -21,8 +21,9 @@ import { blobUrl, blossomUploadAuth, extensionOf } from '@stufftr/core/nostr/blo
 import type { MediaFileInfo } from '@stufftr/core/nostr/imeta';
 import { deferredUpload, deferUpload, type OutboxUpload } from '@stufftr/local';
 import type { MediaPluginConfig } from '../core';
-import { rememberMediaFile } from '../mediaFiles';
+import { mediaFileOf, rememberMediaFile } from '../mediaFiles';
 import { uploadFailure, uploadTargets } from '../uploadServers';
+import { uploadEncrypted } from './uploadEncrypted';
 import { mediaDim, uploadMedia, userServers, withoutMetadata } from './uploadMedia';
 import { signWithBrowser, uploadBlossom, withRetries } from './uploadRequest';
 
@@ -45,19 +46,21 @@ export const pendingUrl = (sha256: string, type: string): string => {
 
 /**
  * Prepares `file` to upload later and defers it: its URL, final with a Blossom server, else a
- * placeholder (`pendingUrl`). Throws `sign-in` without a signer (Blossom)
+ * placeholder (`pendingUrl`). Throws `sign-in` without a signer (Blossom). With `atPublish` it waits for its
+ * post being published instead of wifi, and nothing is signed before: always a placeholder
  */
 export async function prepareUploadLater(
   file: File,
-  config: MediaPluginConfig = {}
+  config: MediaPluginConfig = {},
+  { atPublish = false }: { atPublish?: boolean } = {}
 ): Promise<MediaFileInfo> {
   const prepared = config.keepMetadata ? file : await withoutMetadata(file);
   const [sha256, dim, server] = await Promise.all([
     sha256Hex(prepared),
     mediaDim(prepared),
-    uploadLaterServer(config),
+    atPublish ? undefined : uploadLaterServer(config),
   ]);
-  if (!server) return deferUnsigned(file, prepared, sha256, dim, config);
+  if (!server) return deferUnsigned(file, prepared, { sha256, dim, config, atPublish });
   const auth = await signWithBrowser(
     blossomUploadAuth({
       sha256,
@@ -82,6 +85,7 @@ export async function prepareUploadLater(
     size: prepared.size,
     name: file.name,
     auth: auth as OutboxUpload['auth'],
+    config,
   };
   deferUpload(upload, prepared);
   rememberMediaFile(info);
@@ -92,9 +96,12 @@ export async function prepareUploadLater(
 const deferUnsigned = (
   original: File,
   prepared: File,
-  sha256: string,
-  dim: string | undefined,
-  config: MediaPluginConfig
+  {
+    sha256,
+    dim,
+    config,
+    atPublish,
+  }: { sha256: string; dim?: string; config: MediaPluginConfig; atPublish: boolean }
 ): MediaFileInfo => {
   const url = pendingUrl(sha256, prepared.type);
   deferUpload(
@@ -107,6 +114,7 @@ const deferUnsigned = (
       size: prepared.size,
       name: original.name,
       config,
+      ...(atPublish ? { atPublish } : {}),
     },
     prepared
   );
@@ -115,13 +123,15 @@ const deferUnsigned = (
 
 /**
  * The outbox's upload job: the file with its authorization signed at capture (Blossom), or the
- * usual upload, signing now (a placeholder); its URL. `signal` aborts it (the outbox's Cancel)
+ * usual upload, signing now (a placeholder); its URL. `signal` aborts it (the outbox's Cancel). With
+ * `encrypt` (a private space's post) the server gets it encrypted (`uploadEncrypted`)
  */
 export async function uploadPrepared(
   upload: OutboxUpload,
   file: Blob,
-  { signal }: { signal?: AbortSignal } = {}
+  { signal, encrypt = false }: { signal?: AbortSignal; encrypt?: boolean } = {}
 ): Promise<string> {
+  if (encrypt) return uploadEncrypted(upload, file);
   if (upload.auth) {
     const auth = upload.auth;
     await withRetries(() => uploadBlossom(file, upload.server, upload.sha256, auth, { signal }), {
@@ -134,7 +144,10 @@ export async function uploadPrepared(
   });
   // Already shrunk and without metadata: uploaded as it is
   const config = { ...((upload.config ?? {}) as MediaPluginConfig), keepMetadata: true };
-  return (await uploadMedia(named, { config, signal })).url;
+  const { url } = await uploadMedia(named, { config, signal });
+  const { alt } = mediaFileOf(upload.url);
+  if (alt) rememberMediaFile({ url, alt });
+  return url;
 }
 
 // Module state: previews of files not on their server yet, by URL

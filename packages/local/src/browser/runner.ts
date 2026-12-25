@@ -9,6 +9,8 @@
 
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import { getPublicKey } from '@stufftr/signer';
+import type { DeferredUpload } from '../deferred';
+import type { OutboxUpload } from '../item';
 import { createOutbox, type Outbox, type OutboxJobs, type OutboxLock } from '../outbox';
 import { combineStorage, type OutboxItemStore } from '../storage';
 import { connectionConditions, networkInformation } from './connection';
@@ -31,6 +33,39 @@ export function registerOutboxJobs(more: OutboxJobs): () => void {
 
 const registeredJobs = (): OutboxJobs =>
   Object.fromEntries(jobs.list().map(({ id, job }) => [id, job])) as OutboxJobs;
+
+// Module state: files uploaded for a post that isn't published yet, so trying again sends none twice.
+// By the waiting file: the same photo in another post is encrypted with another key
+const uploadedNow = {
+  plain: new WeakMap<Blob, Promise<string>>(),
+  encrypted: new WeakMap<Blob, Promise<string>>(),
+};
+
+/**
+ * Uploads waiting files now, with the outbox's upload job, for a post that is published at once: in a
+ * private space (`encrypt`), or whose files only waited for that (`atPublish`). Resolves with the
+ * uploads and their URLs (`uploadedUrl`, for `withUploadedUrls`); rejects when one failed
+ */
+export async function uploadWaitingNow(
+  waiting: readonly DeferredUpload[],
+  { encrypt = false }: { encrypt?: boolean } = {}
+): Promise<OutboxUpload[]> {
+  const started = encrypt ? uploadedNow.encrypted : uploadedNow.plain;
+  const done: OutboxUpload[] = [];
+  for (const { upload, file } of waiting) {
+    const job = registeredJobs().upload;
+    if (!job) throw new Error('No upload job');
+    const running =
+      started.get(file) ?? job(upload, file, { encrypt }).then((url) => url ?? upload.url);
+    started.set(file, running);
+    const uploadedUrl = await running.catch((error: unknown) => {
+      started.delete(file);
+      throw error;
+    });
+    done.push({ ...upload, uploadedUrl });
+  }
+  return done;
+}
 
 /**
  * The outbox lock of the browser's tabs (Web Locks, one per item); undefined where the browser

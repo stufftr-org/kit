@@ -15,12 +15,13 @@ import { splitPostTypeRef } from '@stufftr/manifest/postTypeRef';
 import type { PublishOutcome, PublishRequest, ReplyTarget } from '@stufftr/posts';
 import { signedInPubkey } from '@stufftr/posts';
 import { advancedMode } from '@stufftr/posts/browser';
-import type { SignedEvent } from '@stufftr/signer';
-import { publishOrQueue } from '../composerOutbox';
+import { isDryRun, type SignedEvent } from '@stufftr/signer';
+import { publishOrQueue, uploadWaiting } from '../composerOutbox';
 import { composerSpace } from '../composerSpace';
 import type { Publisher, PublishSettings } from './postEvents';
 import { postFormat } from './postFormat';
 import { manifestAddressOf } from './postManifest';
+import { DEFAULT_POST_MESSAGES } from './postMessages';
 import { postsAround } from './postsAround';
 
 /** A post published later: put in the outbox (timed, or its files upload later) */
@@ -168,43 +169,61 @@ async function published(publisher: Publisher, request: PublishRequest) {
   return outcome;
 }
 
+/** Queues a post for its time or its uploads: signed now, or later for a file not yet signed for */
+async function queuePublish(
+  request: PublishRequest,
+  publisher: Publisher,
+  { space, sendAt }: { space: string; sendAt?: number }
+): Promise<Awaited<ReturnType<Publisher>> | QueuedOutcome> {
+  const pubkey = await signedInPubkey(undefined, true);
+  if (!pubkey) return { refused: { errors: {}, message: 'Sign in to publish' } };
+  const result = await publishOrQueue(
+    { space, replyToEventId: request.replyTo?.replyToEventId },
+    request.values,
+    pubkey,
+    () => published(publisher, request),
+    {
+      ...(sendAt !== undefined ? { sendAt } : {}),
+      signLater: {
+        manifest: request.post,
+        options: signLaterOptions(request),
+        ...(request.output ? { output: request.output } : {}),
+        relays: request.relays,
+      },
+    }
+  );
+  return result.queued
+    ? ({ ...result.published, queued: result.queued } satisfies QueuedOutcome)
+    : result.published;
+}
+
 /**
- * The publisher for a `StrPost`: in its private space, if any; else queued in the outbox when it
- * is timed or its files upload later (signed now, or later for a file not yet signed for); else
- * the app's
+ * The publisher for a `StrPost`: in its private space, if any, its waiting files uploaded encrypted
+ * before (#790); else queued in the outbox when it is timed or its files upload later; else the app's
  */
 export function postPublisher(post: PostPublishing | undefined, fallback: Publisher): Publisher {
   const publisher = post?.publisher ?? fallback;
+  const sendAt = post?.sendAt;
   const space = composerSpace({
     space: post?.space,
     replyToEventId: post?.replyTo?.replyToEventId,
   });
-  return async (request) => {
-    const later = post?.sendAt !== undefined || deferredUploadsIn(request.values).length > 0;
-    if (!later) {
-      if (!space) return publisher(request);
-      return publishToSpace(spaceById(space), () => publisher(request));
-    }
-    const pubkey = await signedInPubkey(undefined, true);
-    if (!pubkey) return { refused: { errors: {}, message: 'Sign in to publish' } };
-    const { replyTo } = request;
-    const result = await publishOrQueue(
-      { space, replyToEventId: replyTo?.replyToEventId },
-      request.values,
-      pubkey,
-      () => published(publisher, request),
-      {
-        ...(post?.sendAt !== undefined ? { sendAt: post.sendAt } : {}),
-        signLater: {
-          manifest: request.post,
-          options: signLaterOptions(request),
-          ...(request.output ? { output: request.output } : {}),
-          relays: request.relays,
-        },
-      }
-    );
-    return result.queued
-      ? ({ ...result.published, queued: result.queued } satisfies QueuedOutcome)
-      : result.published;
+  return async (asked) => {
+    // Refused before anything is uploaded: a space that isn't open, a set time, or test mode
+    const open = space ? spaceById(space) : undefined;
+    if (open && isDryRun()) return publishToSpace(open, () => publisher(asked));
+    if (open && sendAt !== undefined) throw new Error(DEFAULT_POST_MESSAGES.notLaterInSpace);
+    if (deferredUploadsIn(asked.values).length > 0) asked.onStep?.(DEFAULT_POST_MESSAGES.uploading);
+    const uploaded = await uploadWaiting(asked.values, { encrypt: !!open });
+    const request = { ...asked, values: uploaded.values };
+    const publish = () => {
+      if (open) return publishToSpace(open, () => publisher(request));
+      return sendAt !== undefined || deferredUploadsIn(request.values).length > 0
+        ? queuePublish(request, publisher, { space, sendAt })
+        : publisher(request);
+    };
+    const outcome = await publish();
+    if (!('refused' in outcome)) uploaded.published();
+    return outcome;
   };
 }

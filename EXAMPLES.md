@@ -320,7 +320,7 @@ Pass `relays` to override the relay list.
 <str-post id="my-composer" mode="compose"></str-post>
 
 <script type="module">
-  import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
+  import { registerManifestAt } from "https://stufftr.org/kit/stufftr.js";
 
   const composer = document.getElementById("my-composer");
 

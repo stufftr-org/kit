@@ -86,7 +86,7 @@ jobs:
       - run: pnpm build:pages
         env:
           NSITE_PACKED: '1'
-          DOCS_URL: https://stufftr-org.github.io/kit/docs/
+          DOCS_URL: https://stufftr.org/kit/docs/
       # A site's event lists every file, and relays refuse large events: source maps are left out
       # SQLite's wasm (sync) too: Blossom servers refuse the type; its loader takes the main CDN's copy
       # when it's the same build (#504)

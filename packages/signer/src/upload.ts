@@ -10,6 +10,8 @@ import {
   nostrAuthorization,
   readBlobDescriptor,
 } from '@stufftr/core/nostr/blossom';
+import { isDryRun } from './dryRun';
+import { keepDryRunFile } from './dryRunFiles';
 
 /**
  * Why an upload failed: no connection (`network`), no progress for a while (`stalled`), the
@@ -101,6 +103,8 @@ export interface UploadOptions {
   signal?: AbortSignal;
   /** Abort when no progress arrives for this long (ms); default UPLOAD_STALL_MS */
   stallMs?: number;
+  /** Upload also in dry-run (test) mode, e.g. publishing a test post for real */
+  ignoreDryRun?: boolean;
 }
 
 interface UploadRequest {
@@ -136,6 +140,7 @@ const sendPlain = async (
 /**
  * Send one request with progress; resolves with the server's answer, whatever its status.
  * Throws an UploadFailure without one: no connection, cancelled, or no progress for `stallMs`.
+ * Every upload passes here, so in dry-run (test) mode nothing is sent (`uploadBlossom` keeps the file).
  */
 export function sendUpload(
   request: UploadRequest,
@@ -143,6 +148,9 @@ export function sendUpload(
 ): Promise<UploadAnswer> {
   const { onProgress, signal, stallMs = UPLOAD_STALL_MS } = options;
   if (signal?.aborted) return Promise.reject(cancelled());
+  if (isDryRun() && !options.ignoreDryRun) {
+    return Promise.reject(uploadFailure('rejected', 'Test mode: files are not uploaded'));
+  }
   if (typeof XMLHttpRequest === 'undefined') return sendPlain(request, options);
   return new Promise<UploadAnswer>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -197,7 +205,8 @@ export function sendUpload(
 /**
  * Upload a file to a Blossom server once (BUD-02 `PUT /upload`), authorized by `auth` (a
  * signed kind 24242 event for its hash, or undefined without a signer). Returns the server's
- * descriptor of the file; throws an UploadFailure, also when it stored another file.
+ * descriptor of the file; throws an UploadFailure, also when it stored another file. In dry-run
+ * (test) mode the file is kept on the device instead, under the URL it would have.
  */
 export async function uploadBlossom(
   file: Blob,
@@ -205,7 +214,8 @@ export async function uploadBlossom(
   sha256: string,
   auth: unknown | undefined,
   options: UploadOptions = {}
-) {
+): Promise<BlobDescriptor> {
+  if (isDryRun() && !options.ignoreDryRun) return keepDryRunFile(file, server, sha256);
   const headers: Record<string, string> = {
     'Content-Type': file.type || 'application/octet-stream',
     'X-SHA-256': sha256,

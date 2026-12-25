@@ -409,7 +409,7 @@ viewer.interactionEvents = updateCommentReplies;
 <str-post id="viewer" mode="view" editable show-tags></str-post>
 
 <script type="module">
-  import "https://stufftr-org.github.io/kit/stufftr.js";
+  import "https://stufftr.org/kit/stufftr.js";
 
   const viewer = document.getElementById("viewer");
 

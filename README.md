@@ -290,7 +290,7 @@ The fastest way to get started — add one script tag:
   <head>
     <script
       type="module"
-      src="https://stufftr-org.github.io/kit/stufftr.js"
+      src="https://stufftr.org/kit/stufftr.js"
     ></script>
   </head>
   <body>
@@ -303,7 +303,7 @@ The fastest way to get started — add one script tag:
 Or use the IIFE build for older browsers:
 
 ```html
-<script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
+<script src="https://stufftr.org/kit/stufftr.iife.js"></script>
 ```
 
 **📦 What's included:** All web components (`<str-post>`, `<str-post-feed>`, …) + all 6 plugins are automatically registered.
@@ -498,17 +498,17 @@ You can also use object/advanced forms:
 
 Single-file CDN bundle with all components and plugins — no npm required.
 
-**Deployed at:** https://stufftr-org.github.io/kit/
+**Deployed at:** https://stufftr.org/kit/
 
 ```html
 <!-- ESM (recommended) -->
 <script
   type="module"
-  src="https://stufftr-org.github.io/kit/stufftr.js"
+  src="https://stufftr.org/kit/stufftr.js"
 ></script>
 
 <!-- IIFE (classic) -->
-<script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
+<script src="https://stufftr.org/kit/stufftr.iife.js"></script>
 
 <!-- Use components -->
 <str-post mode="compose"></str-post>

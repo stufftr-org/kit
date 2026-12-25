@@ -10,7 +10,7 @@ import { CODE_ONLY, GROUPS, groupOf } from './componentGroups.mjs';
 const SCHEMA = new URL('../../packages/cdn/dist/manifest.schema.json', import.meta.url);
 const EXAMPLES = new URL('../components/examples/', import.meta.url);
 /** Where the CDN bundle is served; the HTML examples load it from there */
-export const CDN = 'https://stufftr-org.github.io/kit';
+export const CDN = 'https://stufftr.org/kit';
 
 export const loadSchema = () => JSON.parse(readFileSync(SCHEMA, 'utf8'));
 

@@ -32,7 +32,7 @@ features:
 ---
 
 ```html
-<script type="module" src="https://stufftr-org.github.io/kit/stufftr.js"></script>
+<script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
 
 <str-post></str-post>
 <str-post-feed kinds="[1]" limit="20"></str-post-feed>

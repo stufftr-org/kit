@@ -39,6 +39,10 @@ marmotTransport({ storage: indexedDbMarmotStorage, exclusive: oneTab });
   account, and a new group's key is a new one, so the key package's proof can't serve it); a kind 13
   seal per device invited (the gift-wrapped invitation); the 30443 key package and 10050 inbox once. Messages themselves
   are signed with the device's keys, without the signer.
+- A group's relays are chosen by whoever made it. Only public `wss://` ones are contacted, so an
+  invitation can't make the app connect to the user's device or network. The `relays` the app lists are
+  always contacted, also `ws://` or private ones: list a self-hosted relay there. A group with no other
+  relays can't connect, and sending in it says so.
 - `relays` and `mediaServers` are for new groups. One tab at a time runs the groups (`exclusive`).
 
 ## Limits

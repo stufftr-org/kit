@@ -46,6 +46,7 @@ export {
   registerOutboxJobs,
   setBrowserOutboxItems,
   startOutboxRunner,
+  uploadWaitingNow,
   webLock,
 } from './browser/runner';
 export {
@@ -56,7 +57,9 @@ export {
 } from './browser/running';
 export { type StorageEstimate, storageEstimate } from './browser/storageEstimate';
 export {
+  prefersEncryptedFiles,
   prefersUploadLater,
+  rememberEncryptedFiles,
   rememberUploadLater,
   UPLOAD_LATER_EVENT,
 } from './browser/uploadLater';

@@ -10,7 +10,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
 ```html
 <script
   type="module"
-  src="https://stufftr-org.github.io/kit/stufftr.js"
+  src="https://stufftr.org/kit/stufftr.js"
 ></script>
 
 <str-post mode="compose"></str-post>
@@ -19,7 +19,7 @@ Works like [nostr-login](https://github.com/nicknstr/nostr-login), or [window.no
 ### Classic `<script>` (IIFE)
 
 ```html
-<script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
+<script src="https://stufftr.org/kit/stufftr.iife.js"></script>
 
 <str-post mode="compose"></str-post>
 ```
@@ -37,8 +37,8 @@ The parts share their code (loaded once), and a field plugin's code loads only w
 
 ```html
 <script type="module">
-  import { registerField } from 'https://stufftr-org.github.io/kit/split/base.js';
-  import 'https://stufftr-org.github.io/kit/split/calendar.js';
+  import { registerField } from 'https://stufftr.org/kit/split/base.js';
+  import 'https://stufftr.org/kit/split/calendar.js';
 </script>
 ```
 
@@ -79,8 +79,8 @@ They're files of their own in `split/chunks/` (`Db.worker.js`, `Shared.worker.js
 ```html
 <str-post-sync></str-post-sync>
 <script type="module">
-  import 'https://stufftr-org.github.io/kit/split/base.js';
-  import { startEvolustrSync } from 'https://stufftr-org.github.io/kit/split/sync.js';
+  import 'https://stufftr.org/kit/split/base.js';
+  import { startEvolustrSync } from 'https://stufftr.org/kit/split/sync.js';
   document.querySelector('str-post-sync').sync = startEvolustrSync();
 </script>
 ```
@@ -95,8 +95,8 @@ An app built with npm (Vite) serves the files from its own site and needs none o
 ### Chat
 
 ```html
-<link rel="stylesheet" href="https://stufftr-org.github.io/kit/ui.css" />
-<script type="module" src="https://stufftr-org.github.io/kit/stufftr-chat.js"></script>
+<link rel="stylesheet" href="https://stufftr.org/kit/ui.css" />
+<script type="module" src="https://stufftr.org/kit/stufftr-chat.js"></script>
 <str-chat-panel style="height: 600px"></str-chat-panel>
 ```
 
@@ -179,7 +179,7 @@ The bundle re-exports utilities for advanced usage:
     getUserRelays,
     validateManifest,
     encodeGeohash,
-  } from "https://stufftr-org.github.io/kit/stufftr.js";
+  } from "https://stufftr.org/kit/stufftr.js";
 
   const relays = await getUserRelays();
   console.log("User relays:", relays);
@@ -190,7 +190,7 @@ The bundle re-exports utilities for advanced usage:
 ### IIFE
 
 ```html
-<script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
+<script src="https://stufftr.org/kit/stufftr.iife.js"></script>
 <script>
   const { getField, signAndPublish, getUserRelays, decodeGeohash } =
     Stufftr;
@@ -363,11 +363,12 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
   Publishing queues the post with its files in the outbox (`<str-post-outbox>`, composer event `str-post-queued`), which uploads them on wifi or on "Upload now" and publishes the post after.
   The choice is one setting with the post's ▾ "On Wi-Fi only"; the text's "Add media" shows it in its panel, and paste and drop follow it too (`prefersUploadLater`, `rememberUploadLater` of `@stufftr/local/browser`).
   `prepareUploadLater(file, config)` and `uploadPrepared(upload, file)` (the outbox's upload job, registered by the media plugin) do it from your own code
+- Photos of a private space: "Encrypt, for a private space" at the media field and in "Add media" (shown while a space is open): they upload when the post is published, encrypted, and only who has the post can open them
 
 **Drafts and posts published later** (the outbox; [@stufftr/local](../local/README.md#the-outbox))
 
 - In composers: `setComposerDefaults({ drafts?, schedule?, uploadLater? })` turns "Save draft", "Publish at" and "Upload later, on wifi" on for every composer the page creates (all off by default; a composer's own attributes still decide), `composerDefaults()` reads them.
-  `publishOrQueue(composer, formData, pubkey, publish, { sendAt? })` publishes, or queues the post in the browser outbox (files that upload later, a later time; not in a private space), `saveDraft(options)` saves the form as a draft, `openDraft(item)` gives what a composer needs to edit one, `removeDraft(id)` removes it once published.
+  `publishOrQueue(composer, formData, pubkey, publish, { sendAt? })` publishes, or queues the post in the browser outbox (files that upload later, a later time; in a private space it can't wait), `saveDraft(options)` saves the form as a draft, `openDraft(item)` gives what a composer needs to edit one, `removeDraft(id)` removes it once published.
 - Without the components ([@stufftr/posts](../posts/README.md)): `queuePost(outbox, formData, pubkey, publish, { sendAt?, signLater? })`, `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, space?, draftId? })`, `draftForComposer(outbox, item)`, `draftTitle(formData)` (the form's first text), `signQueuedPost(item)` (the outbox's `sign` job for a post signed after its files are up).
 - The outbox itself: `createOutbox(storage, jobs?)`, items `signedItem(…)` and `draftItem(…)`, `captureEvents(publish)` (collects what a publish would send instead of sending it), `nextStep(item)`, `itemActions(item)`, `withState(item, state)`, `isLate(item)`, `waitingFor(item)`, `pendingBytes(item)`, `isInterrupted(item)` (no progress for `INTERRUPTED_AFTER_SECONDS`), `CANCELLED` (a cancelled item's error); storage `memoryStorage()`, `combineStorage(items, files)`.
 - In the browser: `browserOutbox()` (the page's one outbox, in IndexedDB), `indexedDbStorage(name?)`, `setBrowserOutboxItems(store)`, `registerOutboxJobs(jobs)`, `startOutboxRunner(outbox?, options?)`, `ensureOutboxRunner()` (call it at app start so timed posts go out), `connectionConditions()` (`{ wifi }`), `requestPersistentStorage()`; `<str-post-outbox>`'s texts `DEFAULT_OUTBOX_MESSAGES`.
@@ -390,7 +391,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 **Installable app** (`split/pwa.js`; [@stufftr/pwa](../pwa/README.md))
 
 - `registerServiceWorker(url?)`, `pwaUpdates()`, `onShare(listener)`, `takeSharedPayload()`, `shareIntoPage(payload)`, `SHARE_EVENT`, `sharedText`, `sharedLinks`, `isEmptyShare`, `installState()`, `promptInstall()`, `isStandalone()`, `buildWebManifest`, `shareTargetEntry`, `themeColorMeta`, `DEFAULT_INSTALL_MESSAGES`, `DEFAULT_UPDATE_MESSAGES`, `DEFAULT_OFFLINE_MESSAGES`
-- `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`: `importScripts('https://stufftr-org.github.io/kit/pwa-sw.js')`, then `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see `examples/pwa-share`).
+- `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`: `importScripts('https://stufftr.org/kit/pwa-sw.js')`, then `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see `examples/pwa-share`).
   For a worker of your own make, its parts: `appShellHandler(plan, sites?)`, `shareTargetHandler({ action?, page? })`, `handleFetch(event, handlers)`, `precache(plan)`, `deleteOldCaches(plan, app?)`, `onUpdateMessage(event)`, `putShare(payload)`, `builtPrecachePlan()` (see [@stufftr/pwa](../pwa/README.md))
 
 **Post text**
@@ -498,7 +499,7 @@ ESM example (recommended):
 
 ```html
 <script type="module">
-  import { fetchManifestByATag } from "https://stufftr-org.github.io/kit/stufftr.js";
+  import { fetchManifestByATag } from "https://stufftr.org/kit/stufftr.js";
 
   // Optional: preload the manifest into the in-memory cache so the feed
   // can resolve it synchronously from `manifest-ref` when created.
@@ -510,7 +511,7 @@ ESM example (recommended):
 IIFE/global example:
 
 ```html
-<script src="https://stufftr-org.github.io/kit/stufftr.iife.js"></script>
+<script src="https://stufftr.org/kit/stufftr.iife.js"></script>
 <script>
   const { fetchManifestByATag } = window.Stufftr;
   // Optional: preload into the cache first so the feed reads it from cache.
@@ -532,7 +533,7 @@ Avoid loading both the ESM and IIFE bundles simultaneously.
     <title>stufftr CDN Demo</title>
     <script
       type="module"
-      src="https://stufftr-org.github.io/kit/stufftr.js"
+      src="https://stufftr.org/kit/stufftr.js"
     ></script>
     <style>
       body {

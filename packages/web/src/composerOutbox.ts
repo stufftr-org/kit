@@ -4,12 +4,18 @@
  * and the outbox's `sign` job for posts signed later.
  */
 
-import { deferredUploadsIn, type OutboxItem } from '@stufftr/local';
+import {
+  deferredUploadsIn,
+  forgetDeferredUploads,
+  type OutboxItem,
+  withUploadedUrls,
+} from '@stufftr/local';
 import {
   browserOutbox,
   connectionConditions,
   ensureOutboxRunner,
   registerOutboxJobs,
+  uploadWaitingNow,
 } from '@stufftr/local/browser';
 import { publishToSpace, spaceById } from '@stufftr/local/private';
 import {
@@ -41,6 +47,7 @@ export async function publishOrQueue(
   const space = composerSpace(composer);
   if (space) {
     const [formData, , publish, { sendAt } = {}] = args;
+    // Its waiting files are uploaded before (`uploadWaiting`): the outbox only sends to relays
     if (sendAt !== undefined || deferredUploadsIn(formData).length > 0) {
       throw new Error(DEFAULT_POST_MESSAGES.notLaterInSpace);
     }
@@ -53,6 +60,24 @@ export async function publishOrQueue(
     ensureOutboxRunner();
   }
   return result;
+}
+
+/**
+ * Uploads the files a post can't leave to the outbox, before it is published: in a private space
+ * (`encrypt`) all that wait, encrypted; else the ones that only waited for this (`atPublish`). The
+ * values with their URLs, and what forgets the files once the post is out
+ */
+export async function uploadWaiting(
+  values: Record<string, unknown>,
+  { encrypt }: { encrypt: boolean }
+): Promise<{ values: Record<string, unknown>; published: () => void }> {
+  const waiting = deferredUploadsIn(values).filter((d) => encrypt || d.upload.atPublish);
+  if (waiting.length === 0) return { values, published: () => {} };
+  const uploads = await uploadWaitingNow(waiting, { encrypt });
+  return {
+    values: withUploadedUrls(values, uploads),
+    published: () => forgetDeferredUploads(uploads.map((upload) => upload.url)),
+  };
 }
 
 /** Saves the form as a draft in the browser outbox */

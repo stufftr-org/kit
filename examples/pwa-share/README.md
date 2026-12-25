@@ -17,7 +17,7 @@ A plain-HTML installable app (no build) on `@stufftr/pwa` from the CDN: share a 
 - `manifest.webmanifest`: hand-written here; `buildWebManifest` from the package makes one.
 
 It loads stufftr from its site's root (`../../`), as GitHub Pages and the PR previews serve it, so a preview tests that PR's build.
-A copy on another site uses `https://stufftr-org.github.io/kit/` instead (in `index.html`, `app.js` and `sw.js`).
+A copy on another site uses `https://stufftr.org/kit/` instead (in `index.html`, `app.js` and `sw.js`).
 
 ## Run it
 

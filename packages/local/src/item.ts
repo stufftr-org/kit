@@ -41,6 +41,8 @@ export interface OutboxUpload {
   auth?: SignedEvent;
   /** The field's upload settings, for an upload signed at upload time */
   config?: unknown;
+  /** Uploads when its post is published, not on wifi: encrypted if it goes to a private space */
+  atPublish?: boolean;
   /** On the server already */
   uploaded?: boolean;
   /** Where it was stored, when that differs from `url` (a placeholder) */

@@ -25,6 +25,7 @@ Every module is its own subpath (there is no root entry):
 | `nip73` | The `k` tag next to external content ids (`i` tags) |
 | `imeta` | Media metadata tags (NIP-92) |
 | `blossom` | Blossom servers and URLs, upload auth (BUD-01/02/03) |
+| `encryptedFile` | Files encrypted before upload (AES-GCM, a key each): `encryptFile`, `decryptFile`; the key in tags (`fileSecretTags`, `fileSecretOf`, NIP-17 kind 15) or behind the file's URL (`encryptedFileUrl`, `readEncryptedFileUrl`, posts in a private space, #790) |
 | `comments` | Kind-1 replies (NIP-10) and NIP-22 comments |
 | `relays` | Relay URLs from a source that isn't trusted (a spec): `isPublicRelayUrl`, `publicRelayUrls` keep public `wss://` relays only, not `ws://`, this device or its network (`localhost`, private and link-local IPs in any notation the URL parser reads, `127.1` and `[0::1]` too, `.local`, …), each once; `canonicalRelayUrl` (the form they're kept by: lower case, no port 443, no trailing slash, query or fragment); `ownRelayUrls`, for the user's own relays (`ws://` and their network too, the query kept); `isPublicHttpsUrl(url, { onion? })`, the same for a web address content names to fetch from (LNURLs, media servers; `.onion` over `http` with `onion`) |
 | `relayList` | NIP-65 relay lists (kind 10002): `relayListOf(events, { mode?, own?, limit? })`, the relays of each author's newest list, `relayListsOf` the same by pubkey. `mode`: `read` or `write`; public `wss://` relays only, unless the lists are the user's `own` |

@@ -3,8 +3,11 @@
 import { addressOfEvent } from '@stufftr/core/nostr/address';
 import { type FetchFilter, matchesFilter, type SignedEvent } from '@stufftr/signer';
 
-/** Installs the relay; returns the events it holds */
-export function installTestRelay(): SignedEvent[] {
+/**
+ * Installs the relay; returns the events it holds. `contacted` gets the URL of each
+ * connection, event and request
+ */
+export function installTestRelay(contacted: string[] = []): SignedEvent[] {
   const events: SignedEvent[] = [];
   const subscriptions = new Set<{ send: (event: SignedEvent) => void; filters: FetchFilter[] }>();
   const matches = (event: SignedEvent, filters: FetchFilter[]) =>
@@ -18,7 +21,8 @@ export function installTestRelay(): SignedEvent[] {
   };
 
   // biome-ignore lint/complexity/useArrowFunction: called with `new`
-  const FakeSocket = function () {
+  const FakeSocket = function (url: string) {
+    contacted.push(url);
     const own = new Map<string, { send: (event: SignedEvent) => void; filters: FetchFilter[] }>();
     const answer = (data: unknown) =>
       queueMicrotask(() => socket.onmessage?.({ data: JSON.stringify(data) }));
@@ -43,6 +47,7 @@ export function installTestRelay(): SignedEvent[] {
       onclose: undefined as (() => void) | undefined,
       send: (raw: string) => {
         const [type, id, ...rest] = JSON.parse(raw) as [string, unknown, ...unknown[]];
+        if (type !== 'CLOSE') contacted.push(url);
         if (type === 'EVENT') publish(id as SignedEvent);
         if (type === 'REQ') request(String(id), rest as FetchFilter[]);
         if (type === 'CLOSE') end(String(id));

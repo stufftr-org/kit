@@ -120,8 +120,8 @@ export type DryRunPublishResult = SignedPublishResult;
 
 /**
  * Sends logged events to the relays they were logged for, also in dry-run mode, linked events
- * before the posts that link them (a bundle's order reversed); removes the published ones from
- * the log. `fallbackRelays` for events logged without relays.
+ * before the posts that link them (a bundle's order reversed), each after its files kept in dry-run
+ * mode are uploaded; removes the published ones from the log. `fallbackRelays` for events logged without relays.
  */
 export async function publishDryRunEntries(
   entries: DryRunEntry[],

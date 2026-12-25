@@ -16,6 +16,7 @@ export {
   handleMediaPaste,
   uploadIntoContent,
 } from './browser/upload';
+export { uploadEncrypted } from './browser/uploadEncrypted';
 export {
   prepareUploadLater,
   previewUrl,
@@ -48,3 +49,4 @@ export {
   uploadWithRetry,
   withRetries,
 } from './browser/uploadRequest';
+export { type WaitOffers, waitsFor } from './browser/waitsFor';

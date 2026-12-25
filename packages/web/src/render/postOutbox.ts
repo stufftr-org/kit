@@ -10,8 +10,10 @@
 import { prefersUploadLater, rememberUploadLater } from '@stufftr/local/browser';
 import '@stufftr/ui/web/split-button';
 import { spaces } from '@stufftr/local/private';
+import { unencryptedFilesIn } from '@stufftr/posts';
 import { html, nothing, type TemplateResult } from 'lit';
 import { removeDraft, renderComposerMenu, saveComposerDraft } from '../composerOutbox';
+import { composerSpace } from '../composerSpace';
 import { renderSendAt } from '../composerSubmit';
 import { postHiddenParts } from './postHidden';
 import { type JsonPost, toggleJson, unsignedEvents } from './postJson';
@@ -179,12 +181,16 @@ const item = (
  * One send button with its options in ▾ (#721): publish now (a chosen time is dropped);
  * "Publish at…" (`schedule`), which shows the time below and "Schedule" on the button; "Save draft" (`drafts`); "On Wi-Fi only" (`uploadLater`); and where it goes: everyone or each open
  * private space, the chosen one on the button ("Publish to Prague punks"). Without options, a
- * plain button
+ * plain button. `warning`: files of a post for a private space that anyone could open (#790)
  */
 export function renderSendButton(
   post: OutboxPost,
   send: SendButton
-): { button: TemplateResult; sendAt: TemplateResult | typeof nothing } {
+): {
+  button: TemplateResult;
+  sendAt: TemplateResult | typeof nothing;
+  warning: TemplateResult | typeof nothing;
+} {
   const around = postsAround<OutboxPost>(post);
   const m = post._m;
   const schedule = around.some((p) => p.schedule);
@@ -193,7 +199,8 @@ export function renderSendButton(
   const wifi = around.some((p) => p.uploadLater);
   const writable = send.where ? spaces().filter((space) => !space.readonly) : [];
   // The post's space, else its page's group (`/host/space`, `postPublishing`)
-  const current = postPublishing(post)?.space ?? '';
+  const publishing = postPublishing(post);
+  const current = publishing?.space ?? '';
   const chosen = writable.find((s) => s.id === current);
   const choose = (space: string) => {
     post.space = space;
@@ -238,6 +245,17 @@ export function renderSendButton(
         ]
       : []),
   ];
+  // Where it really goes: a reply goes to its private post's space
+  const isPrivate =
+    composerSpace({
+      space: publishing?.space,
+      replyToEventId: publishing?.replyTo?.replyToEventId,
+    }) !== '';
+  const open = isPrivate ? unencryptedFilesIn(postValuesOf(drawingRender(post))).length : 0;
+  const warning =
+    open > 0
+      ? html`<p class="str-message str-warning" part="message" role="status">${m.unencryptedFiles(open)}</p>`
+      : nothing;
   const sendAt = timed ? renderSendAt({ value: post.sendAt, onChange: setSendAt }, m) : nothing;
   const button =
     options.length === 0
@@ -257,5 +275,5 @@ export function renderSendButton(
         >
           ${item(m.publishNow, publishNow)} ${options}
         </str-split-button>`;
-  return { button, sendAt };
+  return { button, sendAt, warning };
 }

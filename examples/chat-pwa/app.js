@@ -1,5 +1,5 @@
 // The chat as an app (plain JavaScript, stufftr's split modules from this site's root; elsewhere
-// https://stufftr-org.github.io/kit/split/…). The chat is <str-chat-panel>; this file adds
+// https://stufftr.org/kit/split/…). The chat is <str-chat-panel>; this file adds
 // several accounts, notifications for all of them, and the settings.
 import {
   accountChat,
