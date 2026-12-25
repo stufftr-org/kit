@@ -11,8 +11,8 @@ const nextConfig = {
   turbopack: {
     rules: { 'Sqlite.js': { loaders: [require.resolve('@stufftr/local/build/loader')] } },
   },
-  // PR previews: fewer, larger files, as relays refuse a site with too many (#845)
-  ...(process.env.PREVIEW_BUNDLED && {
+  // nsites (previews, main): fewer, larger files, as relays refuse a site with too many (#845)
+  ...(process.env.NSITE_PACKED && {
     experimental: {
       turbopackChunking: {
         maxChunkCountPerGroup: 4,
