@@ -1,7 +1,12 @@
 # Components
 
 <script setup>
+import { useData } from 'vitepress';
 import { data } from './components.data.mjs';
+
+// `.html` in the links where the site has it (the docs nsite: gateways don't add it)
+const { site } = useData();
+const ext = site.value.cleanUrls ? '' : '.html';
 </script>
 
 Every component a manifest can place, with its own page: what it is, a live example where it works without relays, the example as HTML and as a manifest, and its props, slots and events.
@@ -11,7 +16,7 @@ The pages are made from the components' contracts, the same ones the [manifest J
   <h2 :id="group.group">{{ group.group }}</h2>
   <ul>
     <li v-for="component in group.components" :key="component.type">
-      <a :href="`./${component.type}`"><code>{{ component.type }}</code></a>: {{ component.description }}
+      <a :href="`./${component.type}${ext}`"><code>{{ component.type }}</code></a>: {{ component.description }}
     </li>
   </ul>
 </div>

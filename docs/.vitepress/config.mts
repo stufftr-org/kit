@@ -21,7 +21,9 @@ export default defineConfig({
   title: 'stufftr',
   description: 'Nostr components for any page: posts, feeds, wikis, calendars, maps and chats',
   base,
-  cleanUrls: true,
+  // Links without `.html`: GitHub Pages finds `a.html` for `/a`, nsite gateways don't (the `docs`
+  // nsite is built with DOCS_CLEAN_URLS=0)
+  cleanUrls: process.env.DOCS_CLEAN_URLS !== '0',
   // The package's README is for contributors, not a page of the site
   srcExclude: ['README.md'],
   lastUpdated: true,
