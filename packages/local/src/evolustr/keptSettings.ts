@@ -6,8 +6,8 @@
  * meanwhile move to their private space (their answer is the part's choice).
  */
 
-import { askKeep, type KeepAnswer } from '../keepConsent';
 import { KEPT_SETTING_PREFIX } from '../keepers';
+import { askKeep, type KeepAnswer } from '../keepQuestion';
 import type { SyncPart, SyncParts } from '../syncParts';
 
 /** The name of the built-in part of kept settings */

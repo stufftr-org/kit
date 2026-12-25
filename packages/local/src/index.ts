@@ -89,38 +89,42 @@ export {
 export { type KeptPlace, keptFallback, keptPlaces } from './keptPlaces';
 
 export {
-  askKeep,
-  availableKeepTarget,
-  COMMUNITY_KEEPER,
   clearKeepChoices,
-  communityTarget,
-  hasKeepPrompt,
   KEEP_CHOICES_KEY,
-  KEEP_FALLBACKS,
-  type KeepAnswer,
   type KeepChoice,
+  keepChoiceOf,
+  keepChoices,
+  knownKeepPlace,
+  onKeepChoicesChange,
+} from './keepChoices';
+export { keepPlace, keepPlaces, type KeepRequest } from './keepConsent';
+export {
+  askKeep,
+  hasKeepPrompt,
+  type KeepAnswer,
   type KeepConsentQuestion,
   type KeepMoveQuestion,
   type KeepPrompt,
   type KeepQuestion,
-  keepChoiceOf,
-  keepChoices,
-  keepPlace,
-  keepPlaces,
   type KeepReply,
-  type KeepRequest,
   type KeepValueQuestion,
   answerFor,
+  setKeepPrompt,
+} from './keepQuestion';
+export {
+  availableKeepTarget,
+  COMMUNITY_KEEPER,
+  communityTarget,
+  KEEP_FALLBACKS,
   keepReach,
-  knownKeepPlace,
-  onKeepChoicesChange,
+} from './keepTargets';
+export {
   readKeptValue,
   watchKeptValue,
   setKeepChoice,
-  setKeepPrompt,
   shareKept,
   writeKeptValue,
-} from './keepConsent';
+} from './keptValues';
 
 export {
   isSharedSetting,

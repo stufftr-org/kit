@@ -2,7 +2,8 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { keeperOf, registerKeeper, writeKept } from '../keep';
-import { clearKeepChoices, type KeepQuestion, setKeepPrompt } from '../keepConsent';
+import { clearKeepChoices } from '../keepChoices';
+import { type KeepQuestion, setKeepPrompt } from '../keepQuestion';
 import { memorySettings } from '../settings';
 
 /** The synced side: the settings in the user's Evolu database */
