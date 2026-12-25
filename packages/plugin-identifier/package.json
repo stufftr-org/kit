@@ -23,7 +23,7 @@
     "!dist/**/*.testHelpers.*"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
