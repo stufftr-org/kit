@@ -28,7 +28,9 @@ const wasmBeside = (sqliteJs) => {
 const loader = (fallback, sha256) => `
 const __npSqliteWasm = async (load, url) => {
   const own = await load(url).catch(() => undefined);
-  if (own && own.ok) return own;
+  // A server may answer a missing file with a page
+  const page = own && own.headers && /html/.test(own.headers.get('content-type') || '');
+  if (own && own.ok && !page) return own;
   let failed;
   const copy = await load(${JSON.stringify(fallback)}).catch((e) => {
     failed = e && e.message ? e.message : String(e);

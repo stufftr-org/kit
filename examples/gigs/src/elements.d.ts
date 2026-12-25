@@ -9,6 +9,7 @@ import type {} from '@stufftr/local/web';
 import type {} from '@stufftr/local/web/relay-health';
 import type {} from '@stufftr/local/web/storage';
 import type {} from '@stufftr/local/web/sync';
+import type {} from '@stufftr/plugin-venue/web';
 import type {} from '@stufftr/pwa/web';
 import type {} from '@stufftr/ui/web/copy';
 import type {} from '@stufftr/ui/web/segmented';
@@ -35,7 +36,8 @@ type Tags =
   | 'str-post-update'
   | 'str-embed'
   | 'str-copy'
-  | 'str-segmented';
+  | 'str-segmented'
+  | 'str-venue-input';
 
 type NostrPostElements = { [Tag in Tags]: ElementProps<HTMLElementTagNameMap[Tag]> };
 

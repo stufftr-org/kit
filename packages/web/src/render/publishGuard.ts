@@ -90,3 +90,7 @@ export function askedPublish(render: PublishGuardHost, elementKey?: () => string
     },
   };
 }
+
+/** A post's own Publish is its `submit`; any other control the spec draws is asked about */
+export const isOwnPublish = (event: string, component: { scope?: string }): boolean =>
+  event === 'submit' && component.scope === 'post';

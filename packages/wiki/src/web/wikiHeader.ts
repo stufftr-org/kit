@@ -41,8 +41,13 @@ export class StrWikiHeader extends WikiPagePart {
     const title = shown.tags.find((t) => t[0] === 'title')?.[1] ?? dTagOf(shown) ?? '';
     return html`<header class="wiki-header" part="header">
       <h2 part="title">${title}</h2>
-      <span class="str-badge" part="badge">${this._m.contributors(countContributors(events))}</span>
-      ${this._actions()}
+      ${
+        // A draft (`registerWikiDraft`) has no authors, and nothing to save or act on yet
+        events.length > 0
+          ? html`<span class="str-badge" part="badge">${this._m.contributors(countContributors(events))}</span>
+              ${this._actions()}`
+          : nothing
+      }
       ${this.hideMenu || !shown.sig ? nothing : html`<str-post-menu .event=${shown}></str-post-menu>`}
     </header>`;
   }

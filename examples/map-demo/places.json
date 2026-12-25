@@ -1,0 +1,30 @@
+{
+  "places": [
+    {
+      "id": "1",
+      "name": "Main railway station",
+      "lat": 50.0831,
+      "lng": 14.4353,
+      "category": "station",
+      "address": "Wilsonova 300/8, Prague"
+    },
+    {
+      "id": "2",
+      "name": "Letná park",
+      "lat": 50.0958,
+      "lng": 14.4213,
+      "category": "park",
+      "description": "A view over the river's bridges"
+    },
+    {
+      "id": "3",
+      "name": "National Technical Library",
+      "lat": 50.1039,
+      "lng": 14.3906,
+      "category": "library",
+      "website": "https://www.techlib.cz",
+      "extensions": { "rating": 4.7, "reviewCount": 1200 }
+    },
+    { "id": "4", "name": "Vyšehrad", "lat": 50.0644, "lng": 14.4179, "category": "fort" }
+  ]
+}

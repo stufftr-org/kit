@@ -639,6 +639,7 @@ A venue entity's photos, reviews with their numbers, and events, each with "Add"
 ```
 
 `/host/event` is the viewed event: its `address`, `id` and `links`, everything posts linking it may link: its addresses (every version's author on a wiki page), its ids and its `i` values (`hostEventOf` of `@stufftr/posts`).
+For a page that isn't published yet (a place without a wiki page), the app gives its `value` too (`linkValue` of `<str-post-form>`): "Add" fills the field in with it instead of linking.
 
 **Which posts.** Each list takes, bindable:
 
@@ -807,7 +808,8 @@ An app can also define an extension in its code, unpublished, just to view pages
 - `StrWikiArticle`: the field mapped to the page's `content`, drawn as its article (formatted, without a label; the lead already stripped), where the spec places it, normally after the infobox fields and before the lists.
   Nothing else draws the text, so it never shows twice.
 - `StrWikiHeader`: the title, how many people wrote the versions, plugins' controls and the "⋯" menu.
-- `StrWikiInfobox`: a box beside the article (above it on a phone) around the fields placed in it.
+- `StrWikiInfobox`: a box beside the article (above it on a phone) around the fields placed in it, each a row: its label beside its value.
+  While composing it draws only the fields.
 - `StrWikiLinks`: links to the entity's external pages and who its data comes from.
 - `StrWikiVersions`: every author's version, and everything the shown one contains, collapsed.
   While editing, each version has "Edit from this version", which edits that one instead of the shown one.
@@ -968,6 +970,7 @@ Cities and countries get no wiki pages: their identity is ISO 3166, OSM and Wiki
 
 A `StrVenue` field with `wikiEntity` also creates the venue's wiki page from OpenStreetMap when a review (or a wiki page, e.g. a brewery's location) is published, or updates it when OSM has a newer version of the place; only for an exact place, not a city or country.
 When a post is shown, its venue's page has a row that opens it ("Venue wiki page"), looked up once the venue is on screen; a venue without a page has none.
+In a private post the row is always there and the page is looked up only when the reader opens it, so relays don't learn the place.
 The review or page links to it with an `a` tag.
 The post type declares it as a `create-venue-page` [action](#actions) naming the field.
 The author sees what will happen, an editable slug and an opt-out checkbox next to the publish button: a page is one more event to sign, and without it the post keeps the venue's own tags, so a page made later still finds it.

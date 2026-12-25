@@ -27,9 +27,9 @@ export const wikiPageStyles = css`
   }
 
   .wiki-infobox {
-    float: inline-end;
-    width: min(20rem, 100%);
-    margin: 0 0 var(--str-space-3) var(--str-space-3);
+    float: var(--str-wiki-infobox-float, inline-end);
+    width: var(--str-wiki-infobox-width, min(20rem, 100%));
+    margin: var(--str-wiki-infobox-margin, 0 0 var(--str-space-3) var(--str-space-3));
     padding: var(--str-space-3);
     display: grid;
     gap: var(--str-space-2);
@@ -37,6 +37,9 @@ export const wikiPageStyles = css`
     border-radius: var(--str-radius-md);
     background: var(--str-color-surface-container-low);
     font-size: var(--str-text-sm);
+    /* Its fields as rows of a table: the label beside the value (<str-field-frame>) */
+    --str-field-view-display: grid;
+    --str-field-view-columns: minmax(5rem, 35%) minmax(0, 1fr);
   }
   @media (max-width: 40rem) {
     .wiki-infobox { float: none; width: 100%; margin: 0 0 var(--str-space-3); }

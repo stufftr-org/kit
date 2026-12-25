@@ -54,7 +54,7 @@ import {
   toolbarActions,
 } from './fieldPost';
 import { fieldToolbar } from './fieldToolbar';
-import { FIELD_HOSTS, postsAround } from './postsAround';
+import { FIELD_HOSTS, inPublicPost, postsAround } from './postsAround';
 import '../noteText';
 import { fieldFrameStyles } from './fieldFrameStyles';
 import { renderFieldConsentOf } from './postConsent';
@@ -90,12 +90,12 @@ const labelHint = (field: PostField) => {
     : nothing;
 };
 
+/** A text that is a web address and nothing else: shown as a link */
+const WEB_ADDRESS = /^https?:\/\/[^\s<>"]+$/i;
+
 /** Whether an input's value is the one the frame has: both empty, or equal as JSON */
 const sameValue = (a: unknown, b: unknown): boolean =>
   (isEmptyValue(a) && isEmptyValue(b)) || JSON.stringify(a) === JSON.stringify(b);
-
-/** A text that is a web address and nothing else: shown as a link */
-const WEB_ADDRESS = /^https?:\/\/[^\s<>"]+$/i;
 
 @customElement('str-field-frame')
 export class StrFieldFrame extends StrElement {
@@ -339,7 +339,7 @@ export class StrFieldFrame extends StrElement {
     const tag = customTag(plugin?.viewTagName ?? plugin?.inputTagName);
     if (tag) {
       const name = unsafeStatic(tag);
-      return staticHtml`<${name} .value=${this.value} .field=${field}></${name}>`;
+      return staticHtml`<${name} .value=${this.value} .field=${field} .isPublic=${inPublicPost(this)}></${name}>`;
     }
     if (typeof this.value === 'string' && WEB_ADDRESS.test(this.value))
       return html`<a class="value" href=${this.value} target="_blank" rel="noopener noreferrer nofollow">${this.value}</a>`;
@@ -396,7 +396,7 @@ export class StrFieldFrame extends StrElement {
     if (!field) return nothing;
     const view = this.mode === 'view' || this._readonly(field.id);
     const description = fieldDescription(field);
-    return html`<div class="str-field">
+    return html`<div class="str-field ${view ? 'view' : ''}">
       ${this._label(field, view)}
       ${description && !view ? html`<span class="str-hint" part="hint">${description}</span>` : nothing}
       ${view ? this._view(field) : this._editing(field)}

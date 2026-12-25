@@ -59,6 +59,23 @@
             "children": [
               "wiki-header",
               "wiki-slug",
+              "facts",
+              "description",
+              "wiki-links",
+              "wiki-versions",
+              "media",
+              "media-add",
+              "reviews",
+              "reviews-numbers",
+              "reviews-add",
+              "events",
+              "events-add"
+            ]
+          },
+          "facts": {
+            "type": "StrWikiInfobox",
+            "props": {},
+            "children": [
               "name",
               "category",
               "street",
@@ -70,17 +87,7 @@
               "lightning",
               "lightning_contactless",
               "onchain",
-              "bitcoin_checked",
-              "description",
-              "wiki-links",
-              "wiki-versions",
-              "media",
-              "media-add",
-              "reviews",
-              "reviews-numbers",
-              "reviews-add",
-              "events",
-              "events-add"
+              "bitcoin_checked"
             ]
           },
           "name": {

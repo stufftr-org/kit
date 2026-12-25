@@ -27,7 +27,7 @@ import { readerForKind } from '@stufftr/plugins/kindReaders';
 import { valuesFromEvents, viewValuesFromEvent } from '@stufftr/posts';
 import type { RenderMode } from '@stufftr/render/components';
 import type { JsonCodec } from '@stufftr/render/manifestForm';
-import type { PostPage, PostPageInput } from '@stufftr/render/postPage';
+import type { PostPage } from '@stufftr/render/postPage';
 import type { HostState } from '@stufftr/render/runtime';
 import type { Spec } from '@stufftr/render/specTypes';
 import type { SignedEvent } from '@stufftr/signer';
@@ -46,7 +46,7 @@ import { renderReplyPart } from './postFormParts';
 import { renderPostJson } from './postJson';
 import { bindManifest, ownPostType, unbindManifest } from './postManifest';
 import { DEFAULT_POST_MESSAGES, type PostMessages } from './postMessages';
-import { renderPagePart, typeNote, viewedEvent } from './postPagePart';
+import { pageInput, renderPagePart, tellLoaded, typeNote, viewedEvent } from './postPagePart';
 import { renderPublishPart } from './postPublishPart';
 import { redrawInside } from './postRedraw';
 import type { PostReplyTo } from './postSettings';
@@ -134,6 +134,13 @@ export class StrPost extends StrElement {
   @property({ attribute: false }) shown?: SignedEvent;
   /** Its values, when the app reads its kind itself (default read with the post type) */
   @property({ attribute: false }) values?: Record<string, unknown>;
+  /**
+   * In view mode, a page that isn't published yet as a field linking it takes it (a venue): "Add"
+   * fills it in instead of a link (`composeLinked`)
+   */
+  @property({ attribute: false }) linkValue?: unknown;
+  /** In view mode, a page only a private post tells of: `/host/event` is `private` (#727) */
+  @property({ attribute: false }) isPrivate = false;
   /** In view mode, after the post: its comments and reactions */
   @property({ type: Boolean }) thread = false;
   /** In view mode, an Edit button on its card */
@@ -388,33 +395,23 @@ export class StrPost extends StrElement {
     this._typeHost = { mode: this.mode, ...(event ? { event } : {}) };
   }
 
-  /** What the page is loaded from */
-  get _pageInput(): PostPageInput {
-    return {
-      address: this.address,
-      events: this.events ?? (this.event ? [this.event] : undefined),
-      shown: this.shown ?? this.event,
-      values: this.values,
-      postType: this.postType,
-      relays: this.relays,
-    };
-  }
-
   /** Loads the post (unless given) and its post type, then its view */
   async _loadPage(): Promise<void> {
     const load = ++this._pageLoads;
     this._page = undefined;
     const { loadPostPage } = await import('@stufftr/render/postPage');
-    const input = this._pageInput;
+    const input = pageInput(this);
     const page = await withEditedVersion(this, await loadPostPage(input), input);
-    if (load === this._pageLoads) this._page = page;
+    if (load !== this._pageLoads) return;
+    this._page = page;
+    tellLoaded(this, page);
   }
 
   /** What an edit on its card published (`takeEdit`), over the page shown meanwhile */
   _showEdited(): void {
     this.requestUpdate();
     const load = this._pageLoads;
-    void withEditedVersion(this, this._page ?? null, this._pageInput).then((page) => {
+    void withEditedVersion(this, this._page ?? null, pageInput(this)).then((page) => {
       if (page && load === this._pageLoads) this._page = page;
     });
   }

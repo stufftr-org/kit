@@ -58,10 +58,7 @@ export const venueViewStyles = css`
     font-weight: 500;
   }
   .google-card {
-    width: 100%;
-    height: 18rem;
     margin-top: var(--str-space-2);
-    border: 0;
     border-radius: var(--str-radius-sm);
   }
 `;

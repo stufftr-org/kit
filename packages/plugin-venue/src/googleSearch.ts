@@ -7,17 +7,11 @@
  * centres the search and the map.
  */
 
+import { nominatimReverse, osmPlaceNear } from '@stufftr/map';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
-import {
-  type NominatimResult,
-  nominatimAddress,
-  reverseNominatim,
-  searchNominatim,
-  type VenueData,
-} from './core';
+import { type NominatimResult, nominatimAddress, searchNominatim, type VenueData } from './core';
 import type { GoogleMapsLink } from './googleLink';
 import type { VenueLevel } from './levels';
-import { osmPlaceNear } from './osmNearby';
 
 /** OSM places the link may be: at its point, or nearby (`spot` false; OSM's point may be off) */
 export interface GoogleLinkMatches {
@@ -65,7 +59,7 @@ export async function venueAtPoint(
   precision = 6
 ): Promise<VenueData> {
   const { lat, lon } = decodeGeohash(geohash);
-  const here = await reverseNominatim(lat, lon).catch(() => null);
+  const here = await nominatimReverse(lat, lon).catch(() => null);
   const address = here?.address ? nominatimAddress(here.address) : undefined;
   const street = [address?.street, address?.houseNumber].filter(Boolean).join(' ');
   return {

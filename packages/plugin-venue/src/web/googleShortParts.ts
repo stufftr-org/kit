@@ -5,9 +5,9 @@
  */
 
 import '@stufftr/ui/web/search-list';
+import type { GooglePlace } from '@stufftr/map';
 import type { SearchListPick } from '@stufftr/ui/web/search-list';
 import { html, nothing } from 'lit';
-import type { GooglePlace } from '../googlePlaces';
 import { VENUE_SEARCH_ID } from './inputParts';
 import type { VenueInputMessages } from './venueMessages';
 

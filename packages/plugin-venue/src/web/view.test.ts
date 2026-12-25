@@ -32,8 +32,9 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function shown(): Promise<StrVenueView> {
+async function shown(isPublic = true): Promise<StrVenueView> {
   const view = document.createElement('str-venue-view') as StrVenueView;
+  view.isPublic = isPublic;
   view.field = {
     id: 'location',
     type: 'geo',
@@ -78,4 +79,22 @@ it('shows the row once its page is found (#705)', async () => {
   for (const show of onScreen) show();
   await settle(view);
   expect(row(view)).toBe(true);
+});
+
+it('a venue of a post not known to be public is looked up only on opening the row (#705)', async () => {
+  findVenuePage.mockResolvedValue(undefined);
+  const view = await shown(false);
+  for (const show of onScreen) show();
+  await settle(view);
+  expect(findVenuePage).not.toHaveBeenCalled();
+  expect(row(view)).toBe(true);
+  const details = [...(view.shadowRoot?.querySelectorAll('details') ?? [])].find((d) =>
+    d.textContent?.includes('Venue wiki page')
+  );
+  if (!details) throw new Error('no row');
+  details.open = true;
+  details.dispatchEvent(new Event('toggle'));
+  await settle(view);
+  expect(findVenuePage).toHaveBeenCalledTimes(1);
+  expect(view.shadowRoot?.textContent).toContain('No wiki page for this place yet');
 });

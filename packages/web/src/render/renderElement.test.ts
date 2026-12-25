@@ -249,6 +249,19 @@ describe('<str-render>', () => {
     expect(publish).toHaveBeenCalledTimes(1);
   });
 
+  it('takes an equal host as no change, so an element that draws again on changes stops', async () => {
+    const spec = { root: 'x', elements: { x: { type: 'StrText', props: {} } } } as unknown as Spec;
+    const el = await draw(spec, { host: { mode: 'compose' } });
+    const changed = vi.fn();
+    el.addEventListener('str-state-change', changed);
+    el.host = { mode: 'compose' };
+    await settle(el);
+    expect(changed).not.toHaveBeenCalled();
+    el.host = { mode: 'edit' };
+    await settle(el);
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
   it('publishes from the post’s own Publish without asking, never from a post shown (review on #705)', async () => {
     const publish = vi.fn();
     const spec = {

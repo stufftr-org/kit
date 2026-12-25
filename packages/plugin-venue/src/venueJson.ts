@@ -12,6 +12,7 @@
  */
 
 import { allowsSeveral, isListField } from '@stufftr/manifest/valueSchema';
+import { osmPlaceNear, placeNameKey, samePlaceName } from '@stufftr/map';
 import type { PostField } from '@stufftr/plugins/types';
 import {
   type NominatimResult,
@@ -21,8 +22,6 @@ import {
   type VenuePluginConfig,
 } from './core';
 import { resultLevel, venueLevels } from './levels';
-import { osmPlaceNear, sameVenueName } from './osmNearby';
-import { venueNameKey } from './wikiEntity';
 
 const DESCRIPTION: Record<string, string> = {
   place: 'The venue\'s name and city, e.g. "JAM, Bangkok" (looked up on OpenStreetMap)',
@@ -71,7 +70,7 @@ const AREA_TYPES = new Set([
  * street (the first part) with its city (the last), then the street without the house number
  */
 const addressQueries = (address: string, name: string): string[] => {
-  const venue = venueNameKey(name.split(',')[0] ?? '');
+  const venue = placeNameKey(name.split(',')[0] ?? '');
   const parts = address
     .split(',')
     .map((p) =>
@@ -80,7 +79,7 @@ const addressQueries = (address: string, name: string): string[] => {
         .replace(/\s+/g, ' ')
         .trim()
     )
-    .filter((p) => p && venueNameKey(p) !== venue);
+    .filter((p) => p && placeNameKey(p) !== venue);
   const street = parts[0];
   const city = parts.length > 1 ? parts.at(-1) : undefined;
   const bareStreet = street?.replace(/^\d[\w/-]*\s+/, '');
@@ -154,7 +153,7 @@ const findNearSpot = async (
     const match = results.find(
       (r) =>
         !AREA_TYPES.has(r.addresstype ?? '') &&
-        sameVenueName(r.name || r.display_name.split(',')[0] || '', variant)
+        samePlaceName(r.name || r.display_name.split(',')[0] || '', variant)
     );
     if (match) return nominatimToVenue(match, config.precision);
   }
@@ -181,11 +180,11 @@ const isNear = (result: NominatimResult, spot: { lat: number; lon: number }): bo
  * the address's parts after the street (the district, the city), e.g. "Bangkok"
  */
 const inAddressArea = (result: NominatimResult, address: string): boolean => {
-  const described = venueNameKey(result.display_name);
+  const described = placeNameKey(result.display_name);
   return address
     .split(',')
     .slice(1)
-    .map((part) => venueNameKey(part.replace(/\d+/g, ' ')))
+    .map((part) => placeNameKey(part.replace(/\d+/g, ' ')))
     .some((part) => part.length > 2 && described.includes(part));
 };
 

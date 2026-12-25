@@ -8,7 +8,7 @@ import { destinationOf } from '@stufftr/local/private';
 import { isEnvelope } from '@stufftr/manifest/envelope';
 import { hostEventOf } from '@stufftr/posts';
 import { withUpdateComments } from '@stufftr/render/pageUpdates';
-import type { PostPage } from '@stufftr/render/postPage';
+import type { PostPage, PostPageInput } from '@stufftr/render/postPage';
 import type { HostState } from '@stufftr/render/runtime';
 import type { SignedEvent } from '@stufftr/signer';
 import { html, nothing, type TemplateResult } from 'lit';
@@ -22,7 +22,6 @@ import { lastingPostType } from './postManifest';
 import type { PostMessages } from './postMessages';
 import { linkRelaysPart } from './renderRelays';
 
-/** What the page part reads of `StrPost` */
 /**
  * The page's `/host/event`, marked `private` when the post is in a private space: what its type
  * computes from it then never goes to relays the type names (review on #705)
@@ -37,6 +36,7 @@ const privateIf = (
 export const viewedEvent = (versions: readonly SignedEvent[], shown: SignedEvent) =>
   privateIf(hostEventOf(versions), shown);
 
+/** What the page part reads of `StrPost` */
 export interface PagePost extends HTMLElement {
   _page?: PostPage | null;
   _accepted: ReadonlySet<string>;
@@ -46,6 +46,11 @@ export interface PagePost extends HTMLElement {
   address?: string;
   event?: SignedEvent;
   relays?: string[];
+  events?: SignedEvent[];
+  shown?: SignedEvent;
+  values?: Record<string, unknown>;
+  linkValue?: unknown;
+  isPrivate?: boolean;
   postType?: string;
   manifest?: unknown;
   manifestRelays?: boolean;
@@ -60,6 +65,36 @@ export interface PagePost extends HTMLElement {
   hideParts?: string[];
   menuMessages?: Partial<PostMenuMessages>;
   messages: Partial<PostMessages & PostCardMessages>;
+}
+
+/** What the page is loaded from */
+export const pageInput = (post: PagePost): PostPageInput => ({
+  address: post.address,
+  events: post.events ?? (post.event ? [post.event] : undefined),
+  shown: post.shown ?? post.event,
+  values: post.values,
+  postType: post.postType,
+  relays: post.relays,
+});
+
+/** Tells the page around the post whether it could be loaded, and with what it is drawn */
+export const tellLoaded = (post: PagePost, page: PostPage | null): void => {
+  const detail = { found: page !== null, manifest: page?.post, values: page?.view.values };
+  post.dispatchEvent(new CustomEvent('str-post-loaded', { detail }));
+};
+
+/**
+ * The host of its `<str-render>`: the post as the page, with its `linkValue`; `private` when the
+ * post is, or when the app says only a private post tells of it (`isPrivate`)
+ */
+export function pageHost(
+  post: Pick<PagePost, 'linkValue' | 'isPrivate'>,
+  page: Pick<PostPage, 'view' | 'shown'>
+): HostState {
+  const told = privateIf(page.view.event, page.shown);
+  const event = told && post.isPrivate ? { ...told, private: true } : told;
+  const value = post.linkValue;
+  return { mode: 'view', event: value === undefined ? event : { ...event, value } };
 }
 
 /** The post's page with its comments and reactions: the thread draws the post itself */
@@ -119,7 +154,7 @@ export function renderPagePart(post: PagePost): TemplateResult | typeof nothing 
       .spec=${page.spec}
       .post=${page.post}
       .output=${page.output}
-      .host=${{ mode: 'view', event: privateIf(page.view.event, page.shown) }}
+      .host=${pageHost(post, page)}
       .manifestRelays=${post.manifestRelays}
       .state=${{ post: page.view.values }}
     ></str-render>
