@@ -20,7 +20,13 @@ vi.mock('@stufftr/posts', async (original) => ({
 }));
 
 const queuedWith: { sendAt?: number; space?: string }[] = [];
-const drafts: { formData: unknown; draftId?: string; autoPublish?: boolean; dTag?: string }[] = [];
+const drafts: {
+  formData: unknown;
+  draftId?: string;
+  autoPublish?: boolean;
+  dTag?: string;
+  space?: string;
+}[] = [];
 vi.mock('../composerOutbox', async (original) => ({
   ...(await original<typeof import('../composerOutbox')>()),
   publishOrQueue: async (
@@ -41,6 +47,7 @@ vi.mock('../composerOutbox', async (original) => ({
     draftId?: string;
     autoPublish?: boolean;
     dTag?: string;
+    space?: string;
   }) => {
     drafts.push(draft);
     return { id: 'draft-2' };
@@ -105,6 +112,46 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({ dTag: 'review-1', format: 'nip78' });
     expect(requests[0]?.values).toEqual({ rating: 4 });
+    el.remove();
+    unregister();
+  });
+
+  it('keeps the kind of an edited event when no format is given (#751)', async () => {
+    const mapTo = [1, 30078].map((kind) => ({ kind, target: 'content' }));
+    const props = {
+      publishFormats: [
+        { id: 'note', label: 'Note', kinds: [1], default: true },
+        { id: 'both', label: 'Both', kinds: [1, 30078] },
+        { id: 'data', label: 'App data', kinds: [30078] },
+      ],
+    };
+    const elements = {
+      post: { type: 'StrPost', props, children: ['text'] },
+      text: { type: 'StrTextarea', props: { type: 'string', mapTo }, children: [] },
+    };
+    const unregister = registerManifestAt('kept-notes', {
+      $schema: 'stufftr:manifest@0.1.0',
+      id: 'kept-notes',
+      version: '1.0.0',
+      body: [{ format: 'json-render@0.24', spec: { root: 'post', elements } }],
+    });
+    requests.length = 0;
+    // As such a post is published: its d tag starts like a manifest's
+    const event: SignedEvent = {
+      ...review,
+      content: JSON.stringify({ text: 'Hello' }),
+      tags: [
+        ['d', 'stufftr:kept-notes:0b5e'],
+        ['l', 'kept-notes', 'stufftr'],
+      ],
+    };
+    const { el, inner } = await drawn({ mode: 'edit', event });
+    await publish(inner);
+    expect(requests[0]).toMatchObject({
+      dTag: 'stufftr:kept-notes:0b5e',
+      format: 'data',
+      values: { text: 'Hello' },
+    });
     el.remove();
     unregister();
   });
@@ -242,6 +289,35 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     // Who is signed in is asked of the signer, as publishing does (#691: always "Sign in")
     expect(drafts[0]?.autoPublish).toBe(true);
     expect(el.draftId).toBe('draft-2');
+    expect(drafts[0]?.space).toBeUndefined();
+    el.remove();
+    unregister();
+  });
+
+  it('saves a draft with where it goes, and reopens it there (#785)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    drafts.length = 0;
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      drafts: true,
+      space: 'punks',
+      values: { rating: 2 },
+    });
+    for (let i = 0; i < 5; i++) await settle();
+    await inner?.updateComplete;
+    const button = (label: string) =>
+      [...(inner?.shadowRoot?.querySelectorAll('button') ?? [])].find(
+        (b) => b.textContent?.trim() === label
+      );
+    button('Save draft')?.click();
+    for (let i = 0; i < 5; i++) await settle();
+    expect(drafts[0]?.space).toBe('punks');
+    const menu = inner?.shadowRoot?.querySelector('str-post-menu') as
+      | (HTMLElement & { composer?: { space?: string } })
+      | null;
+    if (menu?.composer) menu.composer.space = 'other';
+    expect(inner?.space).toBe('other');
     el.remove();
     unregister();
   });

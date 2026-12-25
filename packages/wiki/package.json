@@ -17,8 +17,18 @@
       "import": "./dist/components.js"
     }
   },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*"
+  ],
+  "sideEffects": [
+    "./dist/components.js",
+    "./dist/wikiPart.js",
+    "./dist/web/**/*.js"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.web.json",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.web.json && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc -p tsconfig.json --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.test.json",
     "test": "vitest run --dir src",
@@ -32,6 +42,15 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/wiki#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/wiki"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
     "@djot/djot": "^0.3.2",
     "@stufftr/core": "workspace:*",
@@ -49,5 +68,8 @@
   "devDependencies": {
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

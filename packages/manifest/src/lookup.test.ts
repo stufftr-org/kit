@@ -361,7 +361,8 @@ describe('reading envelopes only (#651, #698, ADR-0018)', () => {
     expect(stored?.eventId).toBe('v2');
     expect(fetchEventsMock).toHaveBeenCalledWith(
       { kinds: [30078], authors: ['d'.repeat(64)], '#d': ['stufftr:m'] },
-      undefined
+      undefined,
+      expect.anything()
     );
     for (const [filter] of fetchEventsMock.mock.calls) {
       expect((filter as { '#d': string[] })['#d']).not.toContain('nostr-post:m');

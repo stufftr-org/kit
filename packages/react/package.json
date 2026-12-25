@@ -24,7 +24,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "test": "vitest run --dir src",
     "test:watch": "vitest --dir src",
@@ -58,5 +58,17 @@
     "hooks",
     "components"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/react#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/react"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

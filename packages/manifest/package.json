@@ -9,8 +9,13 @@
       "import": "./dist/*.js"
     }
   },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
@@ -35,5 +40,17 @@
     "headless"
   ],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/manifest#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/manifest"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

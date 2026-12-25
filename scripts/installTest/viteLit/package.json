@@ -1,0 +1,17 @@
+{
+  "name": "install-test-vite-lit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "start": "vite preview --host 127.0.0.1 --strictPort --port"
+  },
+  "dependencies": {
+    "@stufftr/web": "*",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

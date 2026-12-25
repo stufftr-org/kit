@@ -70,7 +70,7 @@ Start with simple post creation and viewing, then scale up to manifest-driven st
 
 - Manifest resolution and relay fetch logic lives in `@stufftr/signer`.
 - There is a single centralized, cached helper `fetchManifestByATag` that consumer components (`feed`, post lookups) use to resolve an `a` tag (NIP-01 format for NIP-78 manifests).
-  The helper deduplicates in-flight requests and optionally falls back to querying by `d` tag across authors (configurable via `fallbackToD`).
+  The helper deduplicates in-flight requests; for a bare id, or when asked (`fallbackToD: true`), it falls back to querying by `d` tag across authors. A full address gives that author's manifest or none.
 - `fetchManifestForEvent` finds the manifest a post or wiki page was made with: its `a` address, else by its manifest label (see [MANIFEST.md](./MANIFEST.md#which-manifest-an-event-was-made-with)).
 
 This keeps relay I/O in one place and avoids duplicate network requests.
@@ -456,7 +456,7 @@ function App() {
 - `NostrPostFeed`: `commentsEnabled`, `reactionsEnabled`, `commentManifest`, `reactionOptions`
 - `StrPost`: the element's properties as props (`mode`, `postType`, `event`, `replyTo`, `showKind`, `showTags`, …), its events as `onPublished`, `onQueued`, `onStatus`, `onStateChange`
 
-`useNostrPublish()` defaults to `STANDARD_KIND1_POST_MANIFEST` when `manifest` is omitted.
+`useNostrPublish()` publishes like `<str-post>` (`publishPost` of `@stufftr/posts`) and defaults to `STANDARD_KIND1_POST_MANIFEST` when `manifest` is omitted.
 
 `NostrPostFeed` supports the same advanced filtering options as the web component:
 

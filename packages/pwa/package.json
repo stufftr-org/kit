@@ -36,7 +36,7 @@
     "./dist/browser/install.js"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && esbuild src/vite.ts --bundle --platform=node --format=esm --target=node20 --external:esbuild --external:vite --outfile=dist/vite.js --log-level=warning",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs && esbuild src/vite.ts --bundle --platform=node --format=esm --target=node20 --external:esbuild --external:vite --outfile=dist/vite.js --log-level=warning",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
@@ -52,6 +52,15 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/pwa#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/pwa"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
     "@stufftr/local": "workspace:*",
     "@stufftr/signer": "workspace:*",
@@ -72,5 +81,8 @@
     "vite": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

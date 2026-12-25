@@ -166,6 +166,7 @@ export {
 export {
   capturedEntries,
   draftItem,
+  filesElsewhere,
   INTERRUPTED_AFTER_SECONDS,
   isInterrupted,
   isLate,
@@ -194,6 +195,8 @@ export {
   type Outbox,
   type OutboxChange,
   type OutboxJobs,
+  type OutboxLock,
+  type OutboxOptions,
 } from './outbox';
 export {
   combineStorage,
@@ -276,7 +279,6 @@ export {
 } from './settings';
 export {
   changedElsewhere,
-  filesElsewhere,
   mergeItems,
   type SplitItemsOptions,
   type SyncsItem,

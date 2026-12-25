@@ -33,6 +33,11 @@ export interface AccountBackend {
   signer: (account: Account) => AccountSigner;
   /** Whether it can sign for the account now; the user may have to switch in their signer */
   ready: (account: Account) => boolean;
+  /**
+   * The account was removed, or added again with another connection: close what it opened for
+   * it; signers handed out for it before stop signing
+   */
+  forget?: (account: Account) => void;
 }
 
 /** Where the list is kept; `localStorage` fits */
@@ -109,13 +114,20 @@ export function createAccounts(options: {
     active: () => find(kept.active ?? '') ?? kept.accounts[0],
     add: (account) => {
       const known = find(account.pubkey);
+      // A new connection (a bunker reconnected): the old one is closed, the new one used
+      if (known && (known.via !== account.via || known.connection !== account.connection)) {
+        backendOf(known)?.forget?.(known);
+      }
       const accounts = known
         ? kept.accounts.map((a) => (a === known ? account : a))
         : [...kept.accounts, account];
       change({ ...kept, accounts });
     },
-    remove: (pubkey) =>
-      change({ ...kept, accounts: kept.accounts.filter((a) => a.pubkey !== pubkey) }),
+    remove: (pubkey) => {
+      const known = find(pubkey);
+      if (known) backendOf(known)?.forget?.(known);
+      change({ ...kept, accounts: kept.accounts.filter((a) => a.pubkey !== pubkey) });
+    },
     switchTo: (pubkey) => {
       if (find(pubkey)) change({ ...kept, active: pubkey });
     },

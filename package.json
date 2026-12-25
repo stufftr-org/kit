@@ -20,6 +20,10 @@
     "test:e2e:watch": "vitest --config tests/vitest.config.ts",
     "test:all": "pnpm test && pnpm test:e2e",
     "test:browser": "playwright test -c tests/browser",
+    "check:packages": "node scripts/checkPackages.mjs",
+    "test:install": "node scripts/installTest.mjs",
+    "changeset": "changeset",
+    "version:packages": "changeset version && pnpm install --lockfile-only",
     "clean": "pnpm -r clean",
     "preinstall": "npx only-allow pnpm",
     "postinstall": "lefthook install --force"
@@ -45,7 +49,9 @@
   },
   "homepage": "https://github.com/stufftr-org/kit#readme",
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.6",
     "@biomejs/biome": "^2.6.7",
+    "@changesets/cli": "3.2.0",
     "@playwright/test": "1.65.2",
     "@stufftr/core": "workspace:*",
     "@stufftr/manifest": "workspace:*",
@@ -53,7 +59,9 @@
     "@vitest/ui": "^5.1.0",
     "happy-dom": "^21.0.4",
     "lefthook": "^2.2.2",
-    "nostr-tools": "2.26.0",
+    "nostr-tools": "2.26.1",
+    "playwright-core": "1.63.0",
+    "publint": "0.3.25",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   },

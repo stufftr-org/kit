@@ -8,6 +8,7 @@
  * plugins' publish hooks) and send it later.
  */
 
+import { ownRelayUrls } from '@stufftr/core/nostr/relays';
 import { publishToRelays, type SignedEvent } from './index';
 
 /** A signed event and the relays it's meant for */
@@ -42,7 +43,7 @@ export async function publishSignedEvents(
 ): Promise<SignedPublishResult[]> {
   const results: SignedPublishResult[] = [];
   for (const { event, relays } of [...entries].reverse()) {
-    const targets = relays.filter((r) => /^wss?:\/\//.test(r));
+    const targets = ownRelayUrls(relays);
     const sent = await publishToRelays(event, targets.length ? targets : options.fallbackRelays, {
       ignoreDryRun: options.ignoreDryRun,
       ignoreCapture: true,

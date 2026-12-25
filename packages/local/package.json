@@ -72,8 +72,19 @@
     },
     "./build/loader": "./scripts/sqliteWasmLoader.cjs"
   },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*",
+    "scripts"
+  ],
+  "sideEffects": [
+    "./dist/browser/manifestRelays.js",
+    "./dist/web.js",
+    "./dist/web/**/*.js"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
@@ -90,6 +101,15 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/local#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/local"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/signer": "workspace:*",
@@ -127,5 +147,8 @@
     "@evolustr/core": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

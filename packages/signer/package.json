@@ -19,7 +19,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
@@ -32,6 +32,16 @@
   },
   "devDependencies": {
     "typescript": "^7.0.2"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/signer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/signer"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
   },
   "publishConfig": {
     "access": "public"

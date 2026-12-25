@@ -139,7 +139,7 @@ It uses layered architecture where different packages handle specific concerns.
 **Hooks:**
 
 - `useNostrAuth()` - Login/logout with NIP-07
-- `useNostrPublish()` - Sign and publish with manifest coordination
+- `useNostrPublish()` - Publish a post of a manifest as `<str-post>` does (`publishPost`)
 - `useNostrEvents()` - Fetch events with filtering
 
 **Components:**
@@ -342,7 +342,7 @@ pnpm add -D typescript
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node ../../scripts/addImportEndings.mjs",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
@@ -387,6 +387,25 @@ pnpm typecheck
 - **Dependabot** (`.github/dependabot.yml`): weekly PRs for npm updates of the root and every workspace (minor and patch updates grouped into one PR, a PR per major update), monthly for the workflows' actions; labelled `dependencies`.
   CI checks each.
   Security alerts and security-fix PRs are switched on in the repository settings (Code security).
+
+### 5. Releasing to npm
+
+All packages are released together with one version: they need each other at exact versions, so an app never gets two copies of one.
+A breaking change in one plugin therefore raises the version of all; the changelogs say which packages changed.
+
+PRs bring their changesets (AGENTS.md, "Versions"). A release:
+
+1. On a branch, `pnpm version:packages`: takes the changesets, sets the version everywhere and writes each package's `CHANGELOG.md`.
+   Run `pnpm ui:release` too if the stylesheets changed.
+2. Open a PR and merge it once CI passes.
+3. Actions → **Publish to npm** → Run workflow, on `main`.
+   It checks the packed packages and publishes those whose version isn't on npm yet, so a run that failed halfway can run again.
+
+**The workflow is switched off** (`if: false`) until these are done, once (#770):
+
+- The first version of each package is published by hand (`npm login`, then `pnpm --filter "./packages/*" publish`): a package must exist before it can have a trusted publisher.
+- Each package on npmjs.com gets the trusted publisher: this repository, workflow `publish.yml`, environment `npm`. No npm token is stored.
+- The repository gets the environment `npm`, with the people who may approve a release.
 
 ## Manifest Examples
 

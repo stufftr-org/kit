@@ -99,6 +99,25 @@ describe('StrPost’s parts from the composer (#698, Q14)', () => {
     unregister();
   });
 
+  it('gives its fields the kinds of the format picked, or set around the post (#744)', async () => {
+    const unregister = registerManifestAt('two-formats', TWO_FORMATS);
+    for (const format of [undefined, 'app']) {
+      const { el, inner } = await drawn({ mode: 'compose', postType: 'two-formats', format });
+      const frame = inner?.querySelector('str-field-frame') as StrFieldFrame;
+      await frame.updateComplete;
+      expect(frame._at?.activeKinds).toEqual([format ? 30078 : 1]);
+      const picker = inner?.shadowRoot?.querySelector('str-segmented') as StrSegmented;
+      expect(picker.value).toBe(format ?? 'note');
+      const other = format ? 'note' : 'app';
+      picker.dispatchEvent(new CustomEvent('str-segmented-change', { detail: { value: other } }));
+      await inner?.updateComplete;
+      await frame.updateComplete;
+      expect(frame._at?.activeKinds).toEqual([format ? 1 : 30078]);
+      el.remove();
+    }
+    unregister();
+  });
+
   it("shows a field's warnings and asks before publishing with them (#560)", async () => {
     const unregister = registerManifestAt('two-formats', TWO_FORMATS);
     requests.length = 0;

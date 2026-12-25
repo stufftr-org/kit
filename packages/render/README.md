@@ -4,6 +4,10 @@ Renders stufftr's manifests and dashboards with stufftr's components.
 A manifest's body is a [json-render](https://github.com/vercel-labs/json-render) spec (#691): a flat map of elements by id, each with a component `type`, `props`, `children`, named `slots`, `visible`, `repeat` and `on`, plus the spec's `state`.
 State, prop expressions, visibility, repeat, actions and validation are json-render's own (`@json-render/core`, pinned to 0.24.0); this package adds what json-render doesn't have: the catalog from registered contracts, stufftr's state scopes and `/host`, loading and checking a manifest, publishing a post.
 
+```bash
+npm install @stufftr/render
+```
+
 json-render and Zod are dependencies of this package only: `core`, `manifest`, plugins and domains don't get them.
 
 ## State
@@ -99,6 +103,7 @@ Zod runs `jitless`, so the catalog builds and validates under a CSP without `uns
   - `actions`: `publish` and the registered actions that aren't a field's, with their params' contract.
 - `jsonRenderCatalog(built)` (`@stufftr/render/catalogCheck`, loads Zod): json-render's catalog of `built` (`defineCatalog` over `renderSchema`), compiled once per built catalog, with `validate(spec)` and `prompt()` (the components described for AI).
 - `registeredCatalog()`: the catalog of what's registered now (`registeredContracts()`), built again after a registration.
+- `manifestJsonSchema(built)` (`@stufftr/render/manifestSchema`): the whole manifest format as one JSON Schema (draft 2020-12): the envelope, and the elements of its body with each component's props, slots and events, expressions, conditions and actions. A manifest with `extends` may name only what it changes. The CDN build writes it for all of the kit as [`manifest.schema.json`](../cdn/README.md#the-manifest-format-as-one-json-schema).
 - `newElementProps(type)`: the props a new element starts with in an editor: a field plugin's element its value type and an empty `mapTo`, others none.
 - `specIssues(spec, built)` (`@stufftr/render/validate`, loads Zod): every problem of a spec, as `SpecIssue { severity, code, path, message, detail? }`.
   - `catalog`: json-render's catalog check (an unknown type, an undeclared prop, a wrong value, an unknown action).
@@ -175,7 +180,7 @@ A page of components (#696) is a manifest whose body's root isn't a `StrPost` ([
 - `fetchAggregate(aggregations, source, post?)`: queries relays for all posts of its source (`postType`, `manifests`, `links`, `authors`, `kinds`, `tags`), at most `maxEvents` (`maxEventsOf`, default `DEFAULT_MAX_EVENTS`, 500), and computes the numbers: `{ result, count, capped }`.
   Reads go through `fetchEvents`, so an app's local cache (`readThrough` of `@stufftr/local`) serves what it has and keeps what is loaded.
   Without `authors` it counts anyone's posts; the community's authors or the reader's web of trust as the default comes with #571.
-- `aggregateFilter(source, authors)`, `aggregateRows(events, source, post)` (values read with the post type's `mapTo`, the newest version of each post), `aggregateOutcome(aggregations, rows, post, capped)` are its parts.
+- `aggregateFilter(source, authors)`, `aggregateRows(events, source, post)` (values read with the post type's `mapTo`, the newest version of each post; a value its field doesn't accept, out of its range or not one of its options, doesn't count), `aggregateOutcome(aggregations, rows, post, capped)` are its parts.
 
 "Add" beside a list on an entity page is the action `composeLinked` (`params: { manifest, links: [{ from, to?, checked? }] }`, #698): a post of another type linking the viewed post (`/host/event`, `from: "page"`) and the pages a field of it links ([MANIFEST.md](../../MANIFEST.md#lists-on-an-entity-page)).
 Without a UI: `composeLinkedRequest(params, host, values)` (the `ComposeLinkedRequest`: `manifest`, `link`, the viewed post's address, else its id, and `pages`, each `LinkedPage` with its `link`, `from`, `to` and `checked`, from the viewed post's `values`; a reason as a string when it can't run), `composeLinkedPrefill(post, pages, ticked?)` (each ticked page in its field, a list for a field taking several) and `composeLinkedTags(pages, ticked)` (the composer's `extraTags`: an `a` tag for each ticked page without a field).

@@ -7,7 +7,6 @@
 
 import { isCommentKind } from '@stufftr/core/nostr/comments';
 import type { DisplayableEvent } from '@stufftr/core/nostr/event';
-import { urlMediaType } from '@stufftr/core/nostr/noteContent';
 import {
   isUpdateComment,
   parseUpdateComment,
@@ -17,11 +16,13 @@ import { isGroupField } from '@stufftr/manifest/groupFields';
 import { getFieldsByKind, isStructuredContentKind } from '@stufftr/manifest/manifestMappings';
 import { valueAtPath } from '@stufftr/manifest/objectPath';
 import { readPostRoles } from '@stufftr/manifest/postRoles';
+import { entityFromAddress, refAddresses } from '@stufftr/manifest/refValues';
 import type { NostrPostManifest, NostrTarget, PostField } from '@stufftr/manifest/types';
 import { isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { hasVisibilityRules, visibleManifest } from '@stufftr/manifest/visibility';
 import { pluginCells } from '@stufftr/plugins/cells';
 import { getField } from '@stufftr/plugins/fields';
+import { fieldTags } from './fieldTags';
 
 /**
  * The field updates of the editors' update comments (`eventEditors`), one per line, in the
@@ -111,13 +112,18 @@ const contentValue = (
 ): unknown => {
   if (!parsedContent) return text;
   const stored = target.path ? valueAtPath(parsedContent, target.path) : parsedContent[field.id];
+  // A field that only links a venue's page stores its address (`structuredContentValue`)
+  if (field.input?.linkOnly === true && stored !== undefined) {
+    const pages = refAddresses(stored).map(entityFromAddress);
+    return pages.length === 0 ? stored : isListField(field) ? pages : pages[0];
+  }
   // A list is stored as its one value with `maxItems: 1`, or by an older manifest (#651)
   return isListField(field) && stored !== undefined ? listValue(stored) : stored;
 };
 
 /**
  * A tag-mapped field's value: the plugin's resolveFromTags (null: none), else (also when it
- * returns undefined) one value or all of them
+ * returns undefined) a list's values, else the first
  */
 const tagValue = (field: PostField, tagName: string, tags: string[][]): unknown => {
   const plugin = field.uiPlugin ? getField(field.uiPlugin) : undefined;
@@ -132,53 +138,11 @@ const tagValue = (field: PostField, tagName: string, tags: string[][]): unknown 
       plugin?.deserializeValue ? listValue(plugin.deserializeValue(raw, field)) : [raw]
     );
   }
-  if (values.length > 1) return values;
+  // One value: the first, also of an event another client gave more (#752)
   const [raw] = values;
   if (raw === undefined) return undefined;
   return plugin?.deserializeValue ? plugin.deserializeValue(raw, field) : raw;
 };
-
-/** The media a field takes (`input.accept`, e.g. `image/*`); undefined: any value */
-const acceptedMedia = (field: PostField): Set<string> | undefined => {
-  const accept = (field.input as { accept?: unknown } | undefined)?.accept;
-  if (!Array.isArray(accept) || accept.length === 0) return undefined;
-  return new Set(accept.map((type) => String(type).split('/')[0] ?? ''));
-};
-
-/**
- * The tags each field reads, where fields share a tag name (a note's `r`: photos and links):
- * a field taking only some media (`accept`) reads the values that are such media (by `imeta`, else
- * by extension), the others the values none of those take (#691: a link isn't a photo)
- */
-function sharedTagsOf(
-  fields: readonly PostField[],
-  kind: number,
-  tags: string[][]
-): Map<string, string[][]> {
-  const byTag = new Map<string, PostField[]>();
-  for (const field of fields) {
-    const target = field.mapTo.find((t) => t.kind === kind);
-    if (target?.target !== 'tag' || !target.tagName) continue;
-    byTag.set(target.tagName, [...(byTag.get(target.tagName) ?? []), field]);
-  }
-  const shared = new Map<string, string[][]>();
-  for (const [name, group] of byTag) {
-    if (group.length < 2 || !group.some(acceptedMedia)) continue;
-    const media = (tag: string[]) => urlMediaType(tag[1] ?? '', tags);
-    const taken = (tag: string[]) =>
-      group.some((field) => acceptedMedia(field)?.has(media(tag) ?? ''));
-    for (const field of group) {
-      const accepts = acceptedMedia(field);
-      shared.set(
-        field.id,
-        tags.filter(
-          (tag) => tag[0] !== name || (accepts ? accepts.has(media(tag) ?? '') : !taken(tag))
-        )
-      );
-    }
-  }
-  return shared;
-}
 
 /**
  * A manifest with its visibility rules answered for the values of a post's events (the post and
@@ -208,15 +172,16 @@ export function extractPrefillFromEvent(
   const prefill: Record<string, unknown> = { ...roles.values };
 
   const fields = getFieldsByKind(manifest, event.kind, [event.kind]);
-  const shared = sharedTagsOf(fields, event.kind, roles.tags);
+  const tagsOf = fieldTags(fields, event.kind, roles.tags);
   for (const field of fields) {
     if (field.id in roles.values) continue;
     const target = field.mapTo.find((t) => t.kind === event.kind);
     let value: unknown;
     if (target?.target === 'content') {
       value = contentValue(field, target, parsedContent, roles.text);
-    } else if (target?.target === 'tag' && target.tagName) {
-      value = tagValue(field, target.tagName, shared.get(field.id) ?? roles.tags);
+    } else if (target?.target === 'tag' && target.tagName && prefill[field.id] === undefined) {
+      // Of several tags the first: a source's `proxy`, not the `r` others write too (#752)
+      value = tagValue(field, target.tagName, tagsOf(field, target.tagName));
     }
     if (value !== undefined) prefill[field.id] = value;
   }

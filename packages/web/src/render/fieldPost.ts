@@ -18,6 +18,7 @@ import {
 } from '@stufftr/plugins/actions';
 import type { FieldActionContext, FieldActionSetting } from '@stufftr/plugins/types';
 import type { Completer } from '../composerCompletion';
+import { postFormat } from './postFormat';
 import { drawingRender, FIELD_HOSTS, postsAround } from './postsAround';
 
 /** A field frame as the fields around it see it */
@@ -32,8 +33,6 @@ export interface FrameOfPost extends HTMLElement {
 interface PostHost extends Element {
   /** Its post type, when it holds one (`<str-post-fields>`) */
   postManifest?: NostrPostManifest;
-  /** The chosen publish format */
-  format?: string;
   /** The author, for inputs that use the user's data */
   pubkey?: string;
   uploadLater?: boolean;
@@ -74,12 +73,13 @@ export function fieldPostOf(frame: Element): FieldPost | undefined {
     host.postManifest ??
     (drawn && fields.every((f) => drawn.fields.some((g) => g.id === f.id)) ? drawn : undefined);
   const post = loaded ?? { id: '', version: '', fields };
+  const format = postFormat(host);
   return {
     post,
     values: () =>
       Object.fromEntries(frames.flatMap((f) => (f.field ? [[f.field.id, f.value]] : []))),
     set: (id, value) => frames.find((f) => f.field?.id === id)?._changed(value),
-    activeKinds: getActiveKinds(post, host.format ? { selectedFormatId: host.format } : {}),
+    activeKinds: getActiveKinds(post, format ? { selectedFormatId: format } : {}),
     ...(host.pubkey ? { pubkey: host.pubkey } : {}),
     uploadLater: postsAround<PostHost>(frame, FIELD_HOSTS).some((p) => p.uploadLater),
   };

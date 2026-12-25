@@ -4,6 +4,10 @@ People field for stufftr: pick people the user knows and follows, find others by
 Written as `p` tags, `["p", <pubkey>, <relay>, <role>]`, as NIP-52 lists an event's participants (hosts, speakers).
 Without roles, plain mentions.
 
+```bash
+npm install @stufftr/plugin-profile
+```
+
 ## Main entry (no UI)
 
 ```ts

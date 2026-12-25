@@ -2,16 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cachedEvents, clearEventCache } from './eventCache';
 import { fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
+import { signed } from './signedEvents.testHelpers';
 
-const page = (id: string, created_at: number): SignedEvent => ({
-  id: id.repeat(64).slice(0, 64),
-  pubkey: 'p'.repeat(64),
-  sig: 's',
-  kind: 30818,
-  created_at,
-  content: '',
-  tags: [['d', 'venue']],
-});
+const page = (content: string, created_at: number): SignedEvent =>
+  signed({ kind: 30818, created_at, content, tags: [['d', 'venue']] });
 
 /** A relay answering every REQ with `answer` (after `delayMs`), counting its connections */
 const relayAnswering = (answer: () => SignedEvent[], delayMs = 0) => {

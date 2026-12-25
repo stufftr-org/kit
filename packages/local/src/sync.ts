@@ -81,10 +81,6 @@ export function splitItemStore(
   };
 }
 
-/** Its files are on another device: this one lists it but can't upload them */
-export const filesElsewhere = (item: OutboxItem, device: string): boolean =>
-  item.uploads.length > 0 && item.device !== undefined && item.device !== device;
-
 /** Another device changed it last (shown, so a changed draft doesn't surprise the user) */
 export const changedElsewhere = (item: OutboxItem, device: string): boolean =>
   item.updatedOn !== undefined && item.updatedOn !== device;

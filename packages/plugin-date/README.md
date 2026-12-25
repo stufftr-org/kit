@@ -3,6 +3,10 @@
 Date field plugin for stufftr: a date, or a date and time with a time zone.
 On NIP-52 calendar events it writes the tags clients and relays expect, including the `D` day tags that let an agenda ask relays for the events of a date range.
 
+```bash
+npm install @stufftr/plugin-date
+```
+
 ## Main entry (no UI)
 
 ```ts

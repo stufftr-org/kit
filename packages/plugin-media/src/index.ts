@@ -12,6 +12,8 @@ export {
   maxFiles,
   toArray,
   isImageUrl,
+  isMediaUrl,
+  mediaShownAs,
   isVideoUrl,
   extractMediaUrls,
   type MediaQuality,
@@ -58,7 +60,20 @@ export {
   fileSecretTags,
 } from './encryptedFile';
 export { sha256Hex } from './hash';
+export {
+  applyEdits,
+  type ByteEdit,
+  bmffMetadataEdits,
+  isBmff,
+  stripBmffMetadata,
+} from './bmffMetadata';
 export { exifOrientation, stripJpegMetadata } from './exif';
+export {
+  type Stripped,
+  stripFileMetadata,
+  stripPngMetadata,
+  stripWebpMetadata,
+} from './fileMetadata';
 export {
   eventMedia,
   isImageFileUrl,

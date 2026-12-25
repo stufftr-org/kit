@@ -46,6 +46,7 @@ export {
   registerOutboxJobs,
   setBrowserOutboxItems,
   startOutboxRunner,
+  webLock,
 } from './browser/runner';
 export {
   onRunningPartsChange,

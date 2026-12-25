@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fetchEventsFromRelay, matchesFilter, relaysSeenOn } from './fetch';
 import type { SignedEvent } from './index';
+import { signed } from './signedEvents.testHelpers';
 
 const event: SignedEvent = {
   id: 'id1',
@@ -63,7 +64,7 @@ describe('fetchEventsFromRelay', () => {
   });
 
   it('remembers the relays each event was found on', async () => {
-    const found = { ...event, id: 'f'.repeat(64) };
+    const found = signed({ kind: 30818, tags: event.tags as never });
     // A relay that answers every REQ with `found`, then EOSE
     class AnsweringRelay {
       onopen?: () => void;

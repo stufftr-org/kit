@@ -1,0 +1,40 @@
+name: Publish to npm (switched off)
+
+# Prepared for #47 and #770, and switched off: the job has `if: false`, so running it by hand does
+# nothing. How to release, and what to do before switching it on: DEVELOPMENT_GUIDE.md, "Releasing
+# to npm". It uses npm trusted publishing (OIDC): no npm token is stored.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      # No cache: this job may publish, so it uses nothing another run left
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later
+      - run: npm install -g npm@11.21.3
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "./packages/*" build
+      - run: pnpm check:packages ${{ runner.temp }}/packed
+      - run: pnpm test:install ${{ runner.temp }}/packed
+      # Every public package whose version isn't on npm yet
+      - run: pnpm --filter "./packages/*" publish

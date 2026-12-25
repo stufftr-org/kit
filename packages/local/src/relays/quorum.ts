@@ -96,8 +96,7 @@ export function queryOne(relay: string, filters: FetchFilter[]): Promise<SignedE
       end();
     };
     stop = subscribeToRelay(relay, filters, {
-      onEvent: (raw) => {
-        const event = raw as SignedEvent;
+      onEvent: (event) => {
         if (filters.some((f) => matchesFilter(event, f))) events.push(event);
       },
       onEose: () => settle(() => resolve(events)),

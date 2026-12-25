@@ -175,7 +175,8 @@ export async function resolveManifestRef(
   if (!request) {
     request = fetchManifestByATag(address, from)
       .then((stored) => {
-        if (stored) {
+        // Kept under the address only when it is that author's (the address rule, #783)
+        if (stored && stored.pubkey === parts.pubkey) {
           posts.set(address, stored.manifest);
           registryVersion++;
         }

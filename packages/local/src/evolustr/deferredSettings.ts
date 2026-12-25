@@ -1,6 +1,7 @@
 /**
  * Settings that go to this device until the synced store is ready, then to it; back to this
- * device when sync pauses (the user signed out)
+ * device when sync pauses (the user signed out). Those waiting here go to the first account that
+ * attaches, and leave this device: the next account doesn't get them too (#789)
  */
 
 import type { SettingsStore, SettingValue, SyncsSetting } from '../settings';
@@ -29,7 +30,9 @@ export const deferredSettings = (local: SettingsStore) => {
     const have = await synced.all();
     const mine = await local.all();
     for (const [name, value] of Object.entries(mine) as [string, SettingValue][]) {
-      if (syncs(name) && have[name] === undefined) await synced.set(name, value);
+      if (!syncs(name)) continue;
+      if (have[name] === undefined) await synced.set(name, value);
+      await local.remove(name);
     }
     target = synced;
     for (const listener of listeners) {

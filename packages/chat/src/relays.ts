@@ -1,5 +1,7 @@
 /** Relays of chats: live subscriptions that reconnect, and people's inbox relays (kind 10050) */
 
+import { newestFirst } from '@stufftr/core/helpers/compare';
+import { ownRelayUrls, publicRelayUrls } from '@stufftr/core/nostr/relays';
 import {
   DEFAULT_RELAYS,
   type FetchFilter,
@@ -11,7 +13,7 @@ import {
   type SignedEvent,
   subscribeToRelay,
 } from '@stufftr/signer';
-import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from 'nostr-tools/pure';
+import { finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { now } from './rumor';
 import type { ChatSigner } from './types';
 
@@ -60,10 +62,8 @@ export function followRelays(
     };
     try {
       const handlers = {
-        onEvent: (raw: unknown) => {
-          const event = raw as SignedEvent;
-          if (typeof event?.id !== 'string' || seen.has(event.id)) return;
-          if (!verifyEvent(event)) return;
+        onEvent: (event: SignedEvent) => {
+          if (seen.has(event.id)) return;
           seen.add(event.id);
           onEvent(event, relay);
         },
@@ -87,16 +87,21 @@ export function followRelays(
 const relayTags = (event: SignedEvent | undefined): string[] =>
   (event?.tags ?? []).flatMap((t) => (t[0] === 'relay' && t[1] ? [t[1]] : []));
 
-/** Where the person reads private messages; empty when they didn't say */
+/**
+ * Where the person reads private messages; empty when they didn't say. Of others' lists only public
+ * `wss://` relays (#758); `own`: the account's, whose relays may be on its device or network
+ */
 export async function inboxRelays(
   pubkey: string,
-  relays: readonly string[] = DEFAULT_RELAYS
+  relays: readonly string[] = DEFAULT_RELAYS,
+  { own = false }: { own?: boolean } = {}
 ): Promise<string[]> {
   const from = await fetchUserRelays(pubkey, [...relays]);
   const events = await fetchEvents({ kinds: [INBOX_RELAYS_KIND], authors: [pubkey] }, from, {
     waitForAll: true,
   });
-  return relayTags(events.sort((a, b) => b.created_at - a.created_at)[0]);
+  const urls = relayTags(events.sort(newestFirst)[0]);
+  return own ? ownRelayUrls(urls) : publicRelayUrls(urls);
 }
 
 /** Whether the relay answers, and has no inbox list of the person */
@@ -132,7 +137,7 @@ export async function announceInbox(
   const from = await fetchUserRelays(pubkey, [...relays]);
   const empty = await Promise.all(from.map((relay) => hasNoList(relay, pubkey)));
   if (empty.filter(Boolean).length * 2 <= from.length) return;
-  if ((await inboxRelays(pubkey, relays)).length > 0) return;
+  if ((await inboxRelays(pubkey, relays, { own: true })).length > 0) return;
   const event = await sign({
     kind: INBOX_RELAYS_KIND,
     created_at: now(),

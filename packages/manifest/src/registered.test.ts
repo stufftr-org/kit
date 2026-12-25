@@ -65,12 +65,25 @@ describe('manifest references', () => {
 
   it('fetches a published manifest by address once and remembers it', async () => {
     const address = `30078:${'c'.repeat(64)}:stufftr:custom-entity-v1`;
-    (fetchManifestByATag as Mock).mockResolvedValue({ manifest: post('custom-entity-v1') });
+    (fetchManifestByATag as Mock).mockResolvedValue({
+      manifest: post('custom-entity-v1'),
+      pubkey: 'c'.repeat(64),
+    });
     const [a, b] = await Promise.all([resolveManifestRef(address), resolveManifestRef(address)]);
     expect(a?.id).toBe('custom-entity-v1');
     expect(b).toBe(a);
     expect(fetchManifestByATag).toHaveBeenCalledTimes(1);
     expect(getManifest(address)?.id).toBe('custom-entity-v1');
+  });
+
+  it('keeps a manifest under an address only when it is that author’s (#783)', async () => {
+    const address = `30078:${'c'.repeat(64)}:stufftr:someone-elses-v1`;
+    (fetchManifestByATag as Mock).mockResolvedValue({
+      manifest: post('someone-elses-v1'),
+      pubkey: 'e'.repeat(64),
+    });
+    await resolveManifestRef(address);
+    expect(getManifest(address)).toBeUndefined();
   });
 
   it('reads a published manifest’s naddr as its address (review 6471350205)', async () => {
@@ -90,7 +103,10 @@ describe('manifest references', () => {
     const pubkey = 'c'.repeat(64);
     const address = (id: string) => `30078:${pubkey}:stufftr:${id}`;
     const mock = fetchManifestByATag as Mock;
-    mock.mockImplementation(async (at: string) => ({ manifest: post(at.split(':').pop() ?? '') }));
+    mock.mockImplementation(async (at: string) => ({
+      manifest: post(at.split(':').pop() ?? ''),
+      pubkey,
+    }));
     const hinted = (id: string) =>
       encodeNaddr(address(id), ['wss://hint.example', 'ws://127.0.0.1:7777']) ?? '';
     await resolveManifestRef(hinted('hinted-v1'));

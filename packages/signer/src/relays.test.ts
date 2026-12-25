@@ -16,6 +16,7 @@ vi.mock('./fetch', () => ({
 
 import { fetchEvents } from './fetch';
 import type { SignedEvent } from './index';
+import { setKnownPublicKey } from './knownPubkey';
 
 const relayList = (created_at: number, tags: NostrTag[], pubkey = 'pk'): SignedEvent => ({
   id: `${pubkey}${created_at}`,
@@ -81,6 +82,34 @@ describe('fetchUserRelays', () => {
     (fetchEvents as Mock).mockResolvedValueOnce([relayList(1, [['r', 'wss://mine.example']])]);
     expect(await fetchUserRelays('pk')).toEqual(['wss://mine.example', 'wss://default.example']);
     expect(fetchEvents).toHaveBeenCalledTimes(2);
+  });
+
+  // Showing someone's posts must not reach the reader's device or network (#758)
+  it("leaves out others' private relays, and keeps the user's own", async () => {
+    (fetchEvents as Mock).mockImplementation(async ({ authors: [pubkey] }) => [
+      relayList(
+        1,
+        [
+          ['r', 'ws://127.0.0.1:8080'],
+          ['r', 'wss://192.168.1.1'],
+          ['r', `wss://${pubkey}.example/`],
+        ],
+        pubkey
+      ),
+    ]);
+    setKnownPublicKey('me');
+    try {
+      expect(await fetchUserRelays('other')).toEqual([
+        'wss://other.example',
+        'wss://default.example',
+      ]);
+      expect(await getPublishRelays('other')).not.toContain('ws://127.0.0.1:8080');
+      const own = ['ws://127.0.0.1:8080', 'wss://192.168.1.1', 'wss://me.example'];
+      expect(await fetchUserRelays('me')).toEqual([...own, 'wss://default.example']);
+      expect(await getPublishRelays('me')).toEqual([...own, 'wss://default.example']);
+    } finally {
+      setKnownPublicKey(undefined);
+    }
   });
 
   it('falls back to the given relays on error', async () => {

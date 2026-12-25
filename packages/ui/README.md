@@ -3,6 +3,10 @@
 The visual language of stufftr: Material 3 style design tokens and shared UI primitives, used by every component (`@stufftr/web`, the domain packages, the field plugins' `/web` entries) and by apps.
 Pages customize it on three levels: tokens, `::part()`, and full style overrides.
 
+```bash
+npm install @stufftr/ui
+```
+
 The main entry has no dependencies at all, `/web` needs only Lit.
 The layout and control elements (`split`, `drawer`, `tabs`, `date-picker`, `combo`) wrap Ignite UI for Web Components (MIT; [ADR-0021](../../adr/0021-ignite-ui-wrapped.md)), which loads when one of them is on the page.
 Where the browser has no `ElementInternals` (which Ignite UI needs: old browsers, test DOMs like happy-dom), it doesn't load, and each element keeps its plain fallback.
@@ -71,7 +75,7 @@ curl -fsSL https://stufftr-org.github.io/kit/ui/0.2.0/SHA256SUMS | sha256sum -c
 
 Releases: 0.2.0 and later use the `str-` classes, `--str-*` tokens and the `str` cascade layer (ADR-0017); 0.1.0 is the last with the old `np-` names.
 The releases are committed in `packages/ui/releases/<version>/`.
-To release changed styles, bump the version in `packages/ui/package.json` and run `pnpm ui:release` (it refuses to change a released version); `pnpm test` checks every release against its sums.
+To release changed styles, run `pnpm ui:release` once the release has its version ([Releasing to npm](../../DEVELOPMENT_GUIDE.md#5-releasing-to-npm)) (it refuses to change a released version); `pnpm test` checks every release against its sums.
 
 ## Tokens
 

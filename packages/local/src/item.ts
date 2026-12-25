@@ -56,6 +56,11 @@ export interface OutboxDraft {
   kinds?: number[];
   /** Editing an existing addressable event */
   dTag?: string;
+  /**
+   * The private space it goes to, by id ('' for everyone, chosen on a page whose group it would
+   * otherwise go to); none: where the composer it's opened in sends it
+   */
+  space?: string;
   /** How to publish it (a sign-later item): the composer's options, e.g. format and reply target */
   publish?: Record<string, unknown>;
   /** Where to publish it */
@@ -205,7 +210,16 @@ export interface RunConditions {
   wifi?: boolean;
   /** The user asked: upload now, retry, send a timed post now */
   force?: boolean;
+  /**
+   * This device (`deviceId()` of `/browser`): an item whose files are on another one isn't
+   * uploaded here (`filesElsewhere`)
+   */
+  device?: string;
 }
+
+/** Its files are on another device: this one lists it but can't upload them */
+export const filesElsewhere = (item: OutboxItem, device: string): boolean =>
+  item.uploads.length > 0 && item.device !== undefined && item.device !== device;
 
 /** What to do with an item next: upload its files, publish it, wait, or nothing */
 export type OutboxStep = 'upload' | 'publish' | 'wait' | 'none';
@@ -223,12 +237,13 @@ export const isInterrupted = (item: OutboxItem, now = nowSeconds()): boolean =>
   now - item.updatedAt > INTERRUPTED_AFTER_SECONDS;
 
 export const nextStep = (item: OutboxItem, conditions: RunConditions = {}): OutboxStep => {
-  const { now = nowSeconds(), wifi, force = false } = conditions;
+  const { now = nowSeconds(), wifi, force = false, device } = conditions;
   const ready = item.state === 'waiting' || isInterrupted(item, now);
   if (item.state === 'failed' ? !force : !ready) return 'none';
   if (item.events.length === 0 && !item.signLater) return 'none';
   if (item.sendAt !== undefined && item.sendAt > now && !force) return 'wait';
   if (item.uploads.some((u) => !u.uploaded)) {
+    if (device !== undefined && filesElsewhere(item, device)) return 'none';
     return item.wifiOnly && wifi !== true && !force ? 'wait' : 'upload';
   }
   return 'publish';

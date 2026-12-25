@@ -3,6 +3,21 @@
 The Lit components of stufftr: posts (composed, edited and shown by `StrPost`), feeds, threads, the field frames, and the elements that draw a manifest's json-render spec.
 Their logic is in the framework-free packages below it (`@stufftr/posts`, `@stufftr/manifest`, `@stufftr/render`); see [USAGE_GUIDE.md](../../USAGE_GUIDE.md) and [PLUGINS.md](../../PLUGINS.md).
 
+```bash
+npm install @stufftr/web
+```
+
+A post form and a feed, in any page or framework:
+
+```ts
+import '@stufftr/web';
+
+document.body.insertAdjacentHTML(
+  'beforeend',
+  '<str-post mode="compose"></str-post><str-post-feed kinds="[1]" limit="20"></str-post-feed>'
+);
+```
+
 ## Rendering a spec: `@stufftr/web/render`
 
 `<str-render>` draws a json-render spec (`@stufftr/render`'s runtime, catalog and checks) with the registered components; `@stufftr/web/components` registers `StrPost`, `StrDashboard` and `StrAggregate` with their elements, and `@stufftr/ui`'s layout and controls (`StrSplit`, `StrTabs`, `StrMenu`, `StrSection`, `StrGrid`, `StrDrawer`, `StrButton`, `StrCombo`, `StrDatePicker`) and theme editor (`StrThemeEditor`), each loaded where a spec places one.
@@ -89,7 +104,7 @@ It loads the renderer (`<str-render>`, `<str-compose-linked>`, and with them `@s
 - with `postType` (attribute `post-type`), that post type's body, loaded with `loadManifestAt` and drawn in its own `<str-render>`; in compose or edit mode with an `event` and no `postType`, the post type the event names, else its kind's; composing with neither, and nothing placed inside, a kind 1 note (the standard kind 1 post type).
   It is drawn with `values`, else the event's values: its kind's reader's (`readerForKind(kind).values`, e.g. a wiki page's infobox), else `valuesFromEvents` (in view mode `viewValuesFromEvent`, without what its text already shows). With an `event`, its versions (`events`, else the event) are the page, `/host/event`, also while editing it.
 
-Publishing a post reads, from its `StrPost` and the posts around it (`postSettings` and `postPublisher`): `format` (the `publishFormats` entry), `replyTo` (the event replied to and its root, `buildReplyTarget` of `@stufftr/posts`), `dTag` (`d-tag`: the d-tag of the addressable event published; default, editing an addressable `event`, its `d` tag: a new version of it), and `space` (a private space's id, `''` for everyone; by default a private post's space when replying to it): the post is then published in that space.
+Publishing a post reads, from its `StrPost` and the posts around it (`postSettings` and `postPublisher`): `format` (the `publishFormats` entry; editing, by default the one that writes the event's kind), `replyTo` (the event replied to and its root, `buildReplyTarget` of `@stufftr/posts`), `dTag` (`d-tag`: the d-tag of the addressable event published; default, editing an addressable `event`, its `d` tag: a new version of it), and `space` (a private space's id, `''` for everyone; by default a private post's space when replying to it): the post is then published in that space.
 A `postType` that is a published manifest's address (`30078:<pubkey>:<d>`) is linked from the events published (their `a` tag); an app's own ids aren't.
 Instead of `postType`, `.manifest` gives the post type as written (an envelope, e.g. the manifest an editor is writing, #560; a flat manifest, without a body to draw, is ignored): it is registered under a ref of the post's own (`str-post-manifest-<n>`) and drawn as its `postType`, again whenever it changes, and taken back when the post leaves the page (`unbindManifest`); with a published manifest's address as `postType` that address still finds the published manifest for the rest of the page, and the post's events link it (`manifestAddressOf`, #705).
 One send button publishes (#721): "Publish" (or "Save changes"), with ▾ for its options when it has any (`<str-split-button>`): publish now (without the time, if one was chosen), "Publish at…", "Save draft", "On Wi-Fi only" (with `upload-later`: one setting with the media field's checkbox, which "Add media", paste and drop in the text follow too; `messages.onWifiOnly`), and where it goes, everyone or each open private space (`addSpace`).

@@ -4,30 +4,27 @@
  * context (the `reply` part, shown whenever `replyTo` is set) above the post type it draws
  */
 
-import { getSelectablePublishFormats } from '@stufftr/manifest/manifestMappings';
-import type { NostrPostManifest } from '@stufftr/manifest/types';
 import { updateReplyTargetValue } from '@stufftr/posts';
 import { nothing } from 'lit';
-import { initialPublishFormatId, renderPublishFormatPicker } from '../composerFormatPicker';
+import { renderPublishFormatPicker } from '../composerFormatPicker';
 import { renderReplyTargetPanel } from '../composerReply';
+import { pickableFormats, postFormat } from './postFormat';
 import { postHiddenParts } from './postHidden';
 import type { PostMessages } from './postMessages';
-import { type PostReplyTo, postPublishing } from './postSettings';
+import type { PostReplyTo } from './postSettings';
 
 interface PickingPost extends Element {
   publishFormats?: unknown[];
   format?: string;
 }
 
-/** The format picker by Publish: the post's format, else the one set around it, else its default */
+/** The format picker by Publish, on the format the post is written in (`postFormat`) */
 export function renderFormatPicker(post: PickingPost, messages: PostMessages) {
-  const manifest = { publishFormats: post.publishFormats ?? [] } as NostrPostManifest;
-  const selectable = getSelectablePublishFormats(manifest);
-  if (selectable.length <= 1 || postHiddenParts(post).has('format')) return nothing;
-  const selected = initialPublishFormatId(manifest, postPublishing(post)?.format, false);
+  const formats = pickableFormats(post);
+  if (formats.length === 0) return nothing;
   return renderPublishFormatPicker(
-    selectable,
-    selected,
+    formats,
+    postFormat(post) ?? '',
     false,
     (id) => {
       post.format = id;

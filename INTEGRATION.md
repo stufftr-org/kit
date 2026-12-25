@@ -330,6 +330,8 @@ export default function ReviewPage({
 
 The signer `fetchEvents` supports progressive delivery so UIs can render results as relays respond.
 
+Events from relays are checked first, here and in `subscribeToRelay`: one whose id or signature is wrong is dropped, so a relay can't hand out posts or profiles in someone else's name. A mock relay in your tests has to send signed events too.
+
 Signature:
 
 ```ts

@@ -201,12 +201,23 @@ async function fetchEnvelope(
     return { envelope: known as Envelope, pubkey: ref.pubkey, createdAt: 0, dTag: ref.dTag };
   try {
     if (ref?.pubkey) {
+      let first: FoundEnvelope | undefined;
       const events = await fetchEvents(
         { kinds: [NIP78_KIND], authors: [ref.pubkey], '#d': dTagsOf(ref.dTag) },
-        relays
+        relays,
+        {
+          // A newer version from a slower relay: the next request reads it (#783)
+          onUpdate: (all) => {
+            const newest = newestEnvelope(all);
+            if (first && newest && newest.createdAt > first.createdAt) {
+              first = newest;
+              clearManifestCache(aTag);
+            }
+          },
+        }
       );
-      const found = newestEnvelope(events);
-      if (found) return found;
+      first = newestEnvelope(events);
+      if (first) return first;
     }
     if (fallbackToD && ref?.dTag) {
       const events = await fetchEvents(
@@ -308,10 +319,11 @@ async function resolveFound(
 async function doFetchManifest(
   aTag: string,
   relays: string[] | undefined,
-  fallbackToD: boolean
+  fallbackToD: boolean,
+  parentsFallBack: boolean
 ): Promise<StoredManifest | undefined> {
   const found = await fetchEnvelope(aTag, relays, fallbackToD);
-  const stored = found && (await resolveFound(found, relays, fallbackToD));
+  const stored = found && (await resolveFound(found, relays, parentsFallBack));
   if (!stored) return undefined;
   // Found at another author by its d tag (`fallbackToD`): not what this author's address holds,
   // so the address rule (no fallback) doesn't read it from the cache (#705 review)
@@ -330,21 +342,30 @@ async function doFetchManifest(
  *
  * `extends` accepts a full NIP-78 address (`"30078:<pubkey>:stufftr:<id>"`) or a bare id, looked
  * up by the extending envelope's author first.
+ *
+ * `fallbackToD`: when the author has none, any author's manifest at that d tag. Default: only for
+ * a bare id; an address gives its author's manifest or none (the address rule, #783). Its bare
+ * parent ids fall back unless `fallbackToD` is false
  */
 export async function fetchManifestByATag(
   aTag: string,
   relays?: string[],
-  fallbackToD = true
+  fallbackToD?: boolean
 ): Promise<StoredManifest | undefined> {
   const key = toATag(aTag);
   const cached = manifestCache.get(key);
   if (cached) return cached;
+  const fallback = fallbackToD ?? !parseManifestATag(key)?.pubkey;
+  const parentsFallBack = fallbackToD ?? true;
   const from = withHints(aTag, relays);
-  // Asked with hints: not answered by a request without them, which may not find it
-  const asking = from === relays ? key : `${key}|${from?.join()}`;
+  // Asked with hints: not answered by a request without them, which may not find it; nor is a
+  // request without the fallback answered by one with it (another author's manifest)
+  const asking = [key, fallback, parentsFallBack, ...(from === relays ? [] : [from?.join()])].join(
+    '|'
+  );
   const existing = inflight.get(asking);
   if (existing) return existing;
-  const promise = doFetchManifest(key, from, fallbackToD);
+  const promise = doFetchManifest(key, from, fallback, parentsFallBack);
   inflight.set(asking, promise);
   try {
     return await promise;
@@ -357,7 +378,7 @@ export async function fetchManifestByATag(
 export async function fetchManifestsByATags(
   aTags: string[],
   relays?: string[],
-  fallbackToD = true
+  fallbackToD?: boolean
 ): Promise<Map<string, StoredManifest | undefined>> {
   const results = new Map<string, StoredManifest | undefined>();
   await Promise.all(

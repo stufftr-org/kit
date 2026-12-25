@@ -5,6 +5,10 @@ Built in:
 - **Lightning**: a Lightning address (`alice@getalby.com`), an LNURL or an npub, paid as a NIP-57 zap or a plain invoice, with the browser's WebLN wallet or a QR code.
 - **On-chain Bitcoin**: an address, as a QR code, with an amount when the payer sets one.
 
+```bash
+npm install @stufftr/plugin-payment
+```
+
 Apps add methods (`registerPaymentMethod`), e.g. Czech QR payments, SEPA EPC QR or Monero.
 Fields use it as a `StrPayment` element (`uiPlugin: 'payment'` in the post).
 It works without the app registering anything.
