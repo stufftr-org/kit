@@ -17,6 +17,11 @@
       "import": "./dist/stub.js"
     }
   },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*"
+  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
@@ -31,11 +36,23 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/plugin-identifier#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/plugin-identifier"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -23,6 +23,16 @@
       "import": "./dist/react.js"
     }
   },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*"
+  ],
+  "sideEffects": [
+    "./dist/react/*.js",
+    "./dist/web.js",
+    "./dist/web/**/*.js"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc --watch",
@@ -42,6 +52,15 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/chat#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/chat"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/local": "workspace:*",
@@ -69,5 +88,8 @@
     "@types/react": "^19.3.0",
     "react": "^19.3.1",
     "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

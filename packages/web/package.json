@@ -77,6 +77,36 @@
       "import": "./dist/render/manifestMessages.js"
     }
   },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/**/*.testHelpers.*"
+  ],
+  "sideEffects": [
+    "./dist/activityPanel.js",
+    "./dist/addressView.js",
+    "./dist/builtInFields.js",
+    "./dist/components.js",
+    "./dist/composerCompletion.js",
+    "./dist/composerConsent.js",
+    "./dist/composerFormatPicker.js",
+    "./dist/composerOutbox.js",
+    "./dist/dryRunPublish.js",
+    "./dist/feed.js",
+    "./dist/fieldActionPanel.js",
+    "./dist/fieldsElement.js",
+    "./dist/gallery.js",
+    "./dist/index.js",
+    "./dist/listFilters.js",
+    "./dist/listScopeBar.js",
+    "./dist/localMenuItem.js",
+    "./dist/noteText.js",
+    "./dist/postMenu.js",
+    "./dist/postMenuPanel.js",
+    "./dist/standardFields.js",
+    "./dist/viewEdit.js",
+    "./dist/render/*.js"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc --watch",
@@ -94,6 +124,15 @@
   ],
   "author": "",
   "license": "MIT",
+  "homepage": "https://github.com/stufftr-org/kit/tree/main/packages/web#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stufftr-org/kit.git",
+    "directory": "packages/web"
+  },
+  "bugs": {
+    "url": "https://github.com/stufftr-org/kit/issues"
+  },
   "dependencies": {
     "@stufftr/core": "workspace:*",
     "@stufftr/local": "workspace:*",
@@ -113,5 +152,8 @@
     "@stufftr/list": "workspace:*",
     "@stufftr/test-fixtures": "workspace:*",
     "typescript": "^7.0.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
