@@ -111,7 +111,7 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   What is ours (posts, `/host`, publishing, relays) comes in through its options, from `render` and `web`'s `renderDrawing.ts`; its element is `<json-render>`, without our prefix.
 - `@stufftr/render`: renders manifests and dashboards (the json-render spec of an envelope's body) with the registered components: the catalog built from their contracts, checking a spec, the runtime (state scopes, the read-only `/host`, actions), loading a manifest to draw.
   No UI framework; built on `core`, `manifest`, `plugins`, `posts` and `signer`.
-  Zod is its dependency only, json-render its and `json-render-lit`'s (ADR-0027, proposed).
+  Zod is its dependency only, json-render its and `json-render-lit`'s (ADR-0027).
   Its elements (`<str-render>`, `StrPost`'s `<str-post>`, the field frame, `<str-dashboard>`) are `web`'s (`@stufftr/web/render`), so the tiers run `core` → `manifest` → `render` → `web` → domains, `embed`, `cdn` (Q15 on #698).
   Publishing a post (`publishPost`) is `posts`'s: publishing needs neither json-render nor Zod.
 - `@stufftr/local`: events on the device beside the relays: the outbox, posts published later (drafts, timed posts, upload later), private spaces, and keeping values (the keepers and their consent).

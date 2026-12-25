@@ -1,6 +1,6 @@
 # ADR-0027: The generic json-render renderer is its own package
 
-- **Status:** Proposed
+- **Status:** Accepted (Jan, 2026-12-25)
 - **Date:** 2026-12-25
 - **Issues:** #732, #692
 - **Changes:** in [ADR-0023](0023-manifest-format-json-render.md), "json-render and Zod go into no other package" than `@stufftr/render`
@@ -24,4 +24,4 @@ Ours could be offered to them, but it was spread over `@stufftr/render` and `@st
 - Others can use the renderer without Nostr, whatever json-render answers.
 - If json-render takes it, the package moves there and we depend on theirs.
 - Its options are public API: one we need and nobody else does still has to be explained there.
-- Its name and its place in this repo are working choices (#732), easy to change until it is on npm.
+- Its name, `<json-render>` and its place in this repo are decided (#732); after the first npm release, renaming breaks apps.
