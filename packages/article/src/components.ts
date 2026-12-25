@@ -19,9 +19,16 @@ registerComponent({
     {
       address: { type: 'string', description: '30023:<pubkey>:<d-tag>' },
       thread: { type: 'boolean', description: 'With its comments' },
-      relays: { type: 'array', items: { type: 'string' } },
+      relays: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Relay URLs it reads the article from',
+      },
       manifestRelays,
     },
-    { required: ['address'] }
+    {
+      required: ['address'],
+      description: 'One long-form article (NIP-23) by its address, its newest version',
+    }
   ),
 });

@@ -33,7 +33,7 @@ import { registerField } from '@stufftr/plugins/fields';
 import { manifestJsonSchema } from '@stufftr/render/manifestSchema';
 import { registeredCatalog } from '@stufftr/render/registry';
 import { BUILT_IN_FIELDS } from '@stufftr/web/built-in-fields';
-import { WIKI_ARTICLE_FIELD } from '@stufftr/wiki';
+import { WIKI_ARTICLE_FIELD, wikiArticleInput } from '@stufftr/wiki';
 
 const FIELDS = [
   ...BUILT_IN_FIELDS,
@@ -54,7 +54,7 @@ const FIELDS = [
   starsPlugin,
   venuePlugin,
   wikiEntityPickerPlugin,
-  { ...markdownPlugin, ...WIKI_ARTICLE_FIELD },
+  { ...markdownPlugin, ...WIKI_ARTICLE_FIELD, input: wikiArticleInput(markdownPlugin.input) },
 ];
 
 /** The schema, with the types it holds */

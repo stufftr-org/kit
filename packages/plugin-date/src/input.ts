@@ -5,6 +5,7 @@ import type { JsonSchema } from '@stufftr/plugins/types';
 /** A date or a time with its time zone */
 export const dateInput: JsonSchema = {
   type: 'object',
+  description: 'A date, or a time with its time zone, with an optional end',
   additionalProperties: false,
   properties: {
     value: {
@@ -22,9 +23,12 @@ export const dateInput: JsonSchema = {
       },
     },
     precision: {
+      description: '`day` (default): a calendar date; `time`: a time with its time zone',
       enum: ['day', 'time'],
     },
     defaultNow: {
+      description:
+        'true: left empty, the value is the time of publishing (an edit keeps the value it opened with)',
       type: 'boolean',
     },
   },
