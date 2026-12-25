@@ -6,7 +6,7 @@
 import type { MenuEntry, MenuSource } from '@stufftr/plugins/menu';
 import { fetchProfiles, onKnownPublicKeyChange } from '@stufftr/signer';
 import type { Chat } from '../chat';
-import { QUICK_ACTIONS, type QuickAction, quickChange } from '../chatDetails';
+import { isQuickAction, quickChange } from '../chatDetails';
 import { chatEntries, chatEntryTarget } from '../chatEntries';
 import { type ChatMessages, DEFAULT_CHAT_MESSAGES } from '../chatMessages';
 import { communityKey } from '../communities';
@@ -43,9 +43,6 @@ async function load(chat: Chat): Promise<Loaded> {
   );
   return { summaries, communities: new Map(kept) };
 }
-
-const isQuick = (action: string): action is QuickAction =>
-  (QUICK_ACTIONS as readonly string[]).includes(action);
 
 const holds = (entries: readonly MenuEntry[], id: string): boolean =>
   entries.some((entry) => entry.id === id || holds(entry.children ?? [], id));
@@ -150,12 +147,12 @@ export function chatMenuSource(): MenuSource {
     act: (id, action) => {
       const of = chat;
       const { conversation, thread } = chatEntryTarget(id);
-      if (!of || action === 'details') return false;
+      if (!of || action === 'details' || action === 'search') return false;
       void of.settings(conversation).then((settings) => {
         if (thread) {
           const change = threadChange(action, settings.threads?.[thread] ?? {}, now());
           if (change) void of.configure(conversation, { threads: { [thread]: change } });
-        } else if (isQuick(action)) void of.configure(id, quickChange(action, settings));
+        } else if (isQuickAction(action)) void of.configure(id, quickChange(action, settings));
       });
       return true;
     },

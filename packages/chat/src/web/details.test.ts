@@ -85,7 +85,7 @@ describe('details', () => {
       [...(element.shadowRoot?.querySelectorAll('.header .str-menu-item') ?? [])].map((e) =>
         e.textContent?.trim()
       )
-    ).toEqual(['Search messages', 'Mark as unread', 'Details']);
+    ).toEqual(['Pin', 'Mute', 'Mark as unread', 'Archive', 'Search messages', 'Details']);
     const details = await ofChat();
     expect(details.heading()).toBe('Channel');
     expect(details.root.textContent).toContain('Encrypted');
@@ -266,8 +266,17 @@ describe('the list', () => {
       'Unmute',
       'Mark as unread',
       'Archive',
+      'Search messages',
       'Details',
     ]);
+    expect(panel.conversation).toBe(channels.general.id);
+  });
+
+  it('opens the search of a chat from its menu', async () => {
+    const { act, channels, fromList, panel } = await open();
+    const details = await detailsOf(fromList, () => act(channels.music.id, 'search'));
+    await expect.poll(details.heading).toBe('Search messages');
+    expect(details.root.querySelector('str-chat-search')).toBeTruthy();
     expect(panel.conversation).toBe(channels.general.id);
   });
 

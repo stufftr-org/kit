@@ -1,6 +1,7 @@
 /** The conversation's header, and the choices about its security */
 
 import { avatar } from '@stufftr/ui/web';
+import { chatActions } from '../chatEntries';
 import { transportName } from '../security';
 import '@stufftr/ui/web/copy';
 import '@stufftr/ui/web/menu-button';
@@ -26,21 +27,11 @@ export interface HeaderContext {
   heading: string;
   messages: ChatMessages;
   on: {
-    search: () => void;
-    markUnread: () => void;
     details: () => void;
+    /** An item of its menu (`chatActions`) */
+    act: (action: string) => void;
   };
 }
-
-const menuItem = (label: string, run: () => void) =>
-  html`<button
-    type="button"
-    class="str-menu-item"
-    role="menuitem"
-    @click=${run}
-  >
-    ${label}
-  </button>`;
 
 const headerAbout = (
   conversation: Conversation,
@@ -96,8 +87,12 @@ export const chatHeader = (context: HeaderContext) => {
       ></span
     >
     <str-menu-button label=${m.chatMenu}>
-      ${menuItem(m.searchChat, on.search)} ${menuItem(m.markUnread, on.markUnread)}
-      ${menuItem(m.showDetails, on.details)}
+      ${chatActions(settings, m).map(
+        ({ id, label }) =>
+          html`<button type="button" class="str-menu-item" role="menuitem" @click=${() => on.act(id)}>
+            ${label}
+          </button>`
+      )}
     </str-menu-button>
   </div>`;
 };

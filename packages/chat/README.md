@@ -249,7 +249,7 @@ Without sync they stay on the device, for the next sign-in.
 - `<str-chat-list>`: the list: an app's menu (`<str-app-nav>` of `@stufftr/web`) in its flat form, with the chats as its only page.
   Pinned chats are on top; a pinned channel is there too, and stays in its community.
   Fires `chat-select`, then `chat-thread` (the id of the thread's first message) when it was a thread, or `chat-message` (its id) for a message found in "Details"; `chat-left` when the user left one there.
-  Each chat, channel and community has a "⋯" menu that acts on it without opening it: pin, mute, mark as unread, archive and Details.
+  Each entry has a "⋯" menu that acts on it without opening it. A chat's or channel's is the same as in its open chat (`chatActions`): pin, mute, mark as unread, archive, search and Details.
   A community is a tree of its channels, each with the threads the user is in and what is unread; folding is kept with the user's settings.
   Its New chat picks people with `<str-people-search>` (`@stufftr/plugin-profile`): the people of the user's chats first, then those they follow, then found by name; a pasted `npub` or hex key works too.
   "Note to self" starts a chat only the user reads.

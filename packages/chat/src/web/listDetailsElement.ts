@@ -28,10 +28,10 @@ export class StrChatListDetails extends ChatElement {
 
   override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    if (changed.has('action') && this.action) void this._show(this.action.id);
+    if (changed.has('action') && this.action) void this._show(this.action);
   }
 
-  async _show(id: string): Promise<void> {
+  async _show({ id, action }: { id: string; action: string }): Promise<void> {
     if (!this._chat) await this._connect();
     const chat = this._chat;
     if (!chat) return;
@@ -45,7 +45,8 @@ export class StrChatListDetails extends ChatElement {
       return;
     }
     if (chat.conversation(id)) {
-      showDetails(this, { panel: 'chat:conversation', conversation: id });
+      const item = action === 'details' ? {} : { item: action };
+      showDetails(this, { panel: 'chat:conversation', conversation: id, ...item });
       return;
     }
     const channels = (await chat.list())

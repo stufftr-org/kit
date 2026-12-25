@@ -46,7 +46,7 @@ const muteAction = (settings: ChatSettings, m: ChatMessages): MenuEntryAction =>
   label: isMuted(settings) ? m.unmute : m.mute,
 });
 
-/** What a chat's or channel's "⋯" menu offers */
+/** What a chat's or channel's "⋯" menu offers, in the list and in the open chat alike */
 export function chatActions(settings: ChatSettings, m: ChatMessages): MenuEntryAction[] {
   const labels: Record<Exclude<QuickAction, 'mute'>, string> = {
     pin: settings.pinned ? m.unpin : m.pin,
@@ -57,6 +57,7 @@ export function chatActions(settings: ChatSettings, m: ChatMessages): MenuEntryA
     ...QUICK_ACTIONS.map((id) =>
       id === 'mute' ? muteAction(settings, m) : { id, label: labels[id] }
     ),
+    { id: 'search', label: m.searchChat },
     { id: 'details', label: m.showDetails },
   ];
 }
