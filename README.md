@@ -638,7 +638,9 @@ pnpm format
 
 ## 🤝 Contributing
 
-We follow strict coding standards:
+Contributions are welcome. Please comment on the issue before you start, as several people work at the same time: see [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+Our coding standards:
 
 1. **Max 500 lines per file** - Refactor if exceeded
 2. **No barrel files** - Use explicit subpath exports in package.json
