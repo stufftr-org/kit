@@ -4,6 +4,23 @@ Guidance for AI coding agents (and humans) working in this repo.
 Claude Code reads it through CLAUDE.md.
 Nested AGENTS.md files (e.g. tools/manifest-creator/AGENTS.md, written by `next dev`) add rules for their directory.
 
+## Before you write code: the kit and a manifest first
+
+The kit is there so that a short manifest gives a running app, a page on nsite or an embedded component, which others and their AI can copy.
+Code written beside it can't be copied like that, and isn't safe to copy.
+These two rules hold for apps, sites, examples and tools, in every repo built on the kit.
+
+1. **Warn the user before you write code for something the kit or a manifest does, or is planned to do.**
+   Look first: the components (`docs/components/examples`, MANIFEST.md), the packages, the open issues.
+   Then say what you would write, what exists or is planned for it, and how to do it with that, also when that way is more work.
+   Start only after the user has chosen.
+   Some things do need code (e.g. a poster creator); that is for the user to decide, not for you to assume.
+2. **A component works in a manifest.**
+   An element that people use by itself is registered with `registerComponent`, in the PR that adds it; then it also works on a page made for nsite.
+   `packages/cdn/src/everyElement.test.ts` fails for one that isn't; its list of elements still missing (#885) only gets shorter.
+
+Code by design: the PWA (service worker, install, offline, notifications) and the signer.
+
 ## Technical Standards
 
 From DEVELOPMENT_GUIDE.md ("Technical Standards (CRITICAL)" and "Key Design Decisions").
