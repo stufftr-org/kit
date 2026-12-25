@@ -6,9 +6,9 @@
       "props": {
         "label": "Beers",
         "dTagSuffix": "-beer",
-        "links": {
-          "$state": "/host/event/links"
-        }
+        "links": [
+          "30818:13b3ae033cc78d35015cd2d1ad6ae4644dd535afb908bd84815782dadec9e6af:old-hall-venue"
+        ]
       },
       "children": []
     }

@@ -1,6 +1,6 @@
 /**
  * Sample events for the live examples of components that read events by address (#872): a
- * calendar event, an article, a wiki page, a list, a page and a post type with its posts. They're
+ * calendar event, an article, wiki pages, a list, a page and a post type with its posts. They're
  * signed here, when the site is built, with keys made for the docs (nobody publishes with them),
  * and the examples read them through a read source (`addReadSource`) instead of relays: nothing
  * is sent, nothing goes into test mode's log, and they can't disappear from relays.
@@ -119,6 +119,31 @@ function build() {
     'Payments on top of [[Bitcoin]].',
     T + DAY
   );
+  // A venue's page and two beer pages linking it, for the list of a page's entities (StrEntities)
+  const venue = sign(
+    AUTHOR,
+    30818,
+    [
+      ['d', 'old-hall-venue'],
+      ['title', 'The Old Hall (Venue)'],
+    ],
+    'A music hall with a bar.'
+  );
+  const beers = [
+    ['house-pilsner-beer', 'House Pilsner (Beer)'],
+    ['dark-stout-beer', 'Dark Stout (Beer)'],
+  ].map(([d, title]) =>
+    sign(
+      AUTHOR,
+      30818,
+      [
+        ['d', d],
+        ['title', title],
+        ['a', address(venue)],
+      ],
+      'On tap at The Old Hall.'
+    )
+  );
   const list = sign(
     AUTHOR,
     30003,
@@ -175,6 +200,8 @@ function build() {
     wiki,
     wikiEdit,
     linking,
+    venue,
+    ...beers,
     list,
     page,
     reviewType,
