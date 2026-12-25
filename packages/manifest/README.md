@@ -34,8 +34,8 @@ Every module is its own subpath (there is no root entry):
 | Module | What |
 |---|---|
 | `types` | `NostrPostManifest`, `PostField`, `FieldInput`, `NostrTarget`, `EventBundle`, … (and the view types of `viewTypes`: `ManifestView`, `Aggregation`) |
-| `manifest` | `validateManifest`, parsing, field labels |
-| `manifestMappings` | Which fields go to which kinds and targets |
+| `manifest` | `validateManifest`, parsing, field labels (`fieldLabel`, `fieldDescription`); a post's fields: `getRequiredFields(post)`, `findFieldById(post, id)`, `getFieldsByKind(post, kind)` (those mapped to that kind), `getUsedKinds(post)` |
+| `manifestMappings` | Which fields go to which kinds and targets: `getFieldsByKind(post, kind, activeKinds?)` (each field once per target of that kind, as the coordinator writes them) |
 | `coordinator` | `coordinateEvents`: a manifest and form data → unsigned events |
 | `enrichment` | `prepareFormData`: the field plugins' enrichments before coordinating |
 | `envelope` | A manifest as published since #691: `Envelope` (`$schema`, `id`, `version`, `metadata`, `extends`, `fields`, `rules`, `persist`, `components`: the contract version each component type was written for, absent `"0.1"`, ADR-0024; `body`), `COMPONENT_TYPE_PATTERN`, `ComponentVersion`, `FIRST_COMPONENT_VERSION`, `COMPONENT_VERSION_PATTERN`, `isComponentVersion`, `compareComponentVersions` (numbers, so `0.10` is after `0.9`), `BodyEntry` (`{ format, spec }`), `ENVELOPE_JSON_SCHEMA`, `PARTIAL_ENVELOPE_JSON_SCHEMA` (a child's), `isEnvelope`; `pickBody(body, formats)` (the app's most preferred format, its renderer's preferred version first), `bodyFormat`; the limits `MAX_SPEC_TEXT`, `MAX_SPEC_ELEMENTS`, `MAX_SPEC_DEPTH`, `MAX_JSON_NESTING` |

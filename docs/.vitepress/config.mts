@@ -4,6 +4,7 @@ import { defineConfig } from 'vitepress';
 import { GROUPS } from './componentGroups.mjs';
 import { SECTIONS } from './docPages.mjs';
 import { llmsFull, llmsIndex } from './llms.mjs';
+import { manifestExcerptsPlugin } from './manifestExcerpts.mjs';
 
 // The site's path: '/kit/docs/' on GitHub Pages (PAGES_BASE_PATH '/kit'), '/docs/' in PR previews.
 // As a site of its own (the `docs` nsite) DOCS_BASE is '/', and DOCS_BUNDLE_URL says where the
@@ -55,6 +56,8 @@ export default defineConfig({
     // Inline code is shown as written: Vue doesn't read `{{ … }}` in it (the guides quote Lit and
     // JSX code like `${{ lockFilters: true }}`); code blocks already are
     config(md) {
+      // `<!--@manifest: file#elements-->`: parts of the example manifests, from their JSON
+      md.use(manifestExcerptsPlugin);
       const codeInline = md.renderer.rules.code_inline;
       md.renderer.rules.code_inline = (tokens, idx, options, env, self) => {
         tokens[idx]?.attrSet('v-pre', '');

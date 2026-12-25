@@ -643,7 +643,7 @@ Triggers, each with its own context (typed variants in `@stufftr/plugins/actions
   `tagName` is its summary next to the publish button (`.field`, `.value`, `.input`, `.enabled` in; `str-value-changed`, `str-action-choice` out).
   `@stufftr/plugins/publish` runs them: `publishSteps`, `runBeforePublish`, `runAfterPublish`, `publishSummaries`, `contractPublish`.
   `publishPost` of `@stufftr/posts` (what `StrPost` publishes with) runs them; an app that publishes itself (`StrPost`'s `publisher`) calls `runBeforePublish` and `runAfterPublish`.
-- `resolve` (`ResolveAction`): `run({ value, field })` turns a value read from JSON into the field's value, with `suggestions` (see [form data as JSON](#a-posts-form-data-as-json)).
+- `resolve` (`ResolveAction`): `run({ value, field })` turns a value read from JSON into the field's value, with `suggestions` (see [form data as JSON](#a-post-s-form-data-as-json)).
 - `completion` (`CompletionAction`): completions after `prefix` (e.g. `@` mentions) in the text the field is attached to: `run({ query, field })` gives `{ label, detail?, image?, insert, showAs? }`.
 - `paste`, `drop` (`TextEventAction`): on the text the field is attached to, e.g. a pasted photo's upload.
 

@@ -135,6 +135,17 @@ A post type with more than one format to pick (`publishFormats` not marked `user
 Name formats by what they do ("Public post", "Only the review", "Both") and put the kinds in their descriptions.
 The reply context (`replyTo`) shows above the post type whenever it is set: the `reply` part, which `hideParts` can leave out (a feed's reply box does, as the thread shows the context); `replyTo.editable: true` lets the author edit it while composing or editing (in view mode it isn't drawn) (`PostReplyTo`, dropped before publishing; `messages.replyTarget`, `ReplyTargetMessages`).
 
+```js
+// A reply to a note; `buildReplyTarget(event)` of `@stufftr/posts` makes this from the event
+document.querySelector('str-post[mode=compose]').replyTo = {
+  replyToEventId: '<parent id>',
+  replyToPubkey: '<parent pubkey>',
+  rootEventId: '<root id>',
+  rootPubkey: '<root pubkey>',
+  editable: true, // the author may change the context shown above the post
+};
+```
+
 `@stufftr/web/post` defines `<str-post>` alone, for pages that only show or compose posts: the renderer (json-render and Zod) loads when the first post draws.
 `@stufftr/web/posts-around`: `postsAround(element)`, the `StrPost`s an element is drawn in across shadow roots, innermost first, for a part that reads their settings (`hideFields`, `readonlyFields`, …); `drawingRender(element)`, the `<str-render>` drawing it (`DrawingRender`: its `post`, `host` and `runtime`), and `postValuesOf(render)`, the post's values in it as published; it defines no element.
 

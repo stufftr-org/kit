@@ -19,6 +19,7 @@ import { data as examples } from './examples.data.mjs';
 </table>
 
 The [manifest creator](https://stufftr.org/kit/manifest-creator/) writes post types and pages without code.
+Its examples are post types too; two sets of them that link each other are explained step by step: [places and venue pages](/guide/example-venues.md) and [beers and breweries](/guide/example-beers.md).
 
 ## Running them
 

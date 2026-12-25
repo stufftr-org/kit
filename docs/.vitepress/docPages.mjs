@@ -25,6 +25,24 @@ export const SECTIONS = [
           'your own kinds of post and pages of components, as manifests: writing, registering, publishing, checking',
       },
       {
+        title: 'Fields',
+        path: 'guide/fields',
+        about:
+          'the field plugins in a post type (rating, map, place, media, Markdown, hashtags): an element each and what it publishes',
+      },
+      {
+        title: 'Example: places and venue pages',
+        path: 'guide/example-venues',
+        about:
+          "the creator's venue post types together: reviews, photos and events linking venue wiki pages filled from OpenStreetMap",
+      },
+      {
+        title: 'Example: beers and breweries',
+        path: 'guide/example-beers',
+        about:
+          'wiki pages that link each other in roles: beers, breweries, taprooms, and reviews naming where a beer was had',
+      },
+      {
         title: 'Sign-in',
         path: 'guide/sign-in',
         about: 'any signer (extension, bunker, sign-in widget), several accounts, test mode',

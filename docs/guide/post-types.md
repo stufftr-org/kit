@@ -60,6 +60,7 @@ const review: Envelope = {
 ```
 
 - A field's element type is its component (`StrStars` for the `stars` field); its options are props ([Components](/components/)).
+- What each field plugin publishes: [Fields](/guide/fields.md). Post types that link each other's pages: [places and venue pages](/guide/example-venues.md), [beers and breweries](/guide/example-beers.md).
 - A default value is the `default` of the field's value schema.
 - `visible` shows and hides a field ([Showing and hiding](/reference/manifest.md#showing-and-hiding)); it doesn't make a value private: published values are public.
 

@@ -184,6 +184,7 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
   Each text has one source, as in the signer's docs: what a package README already says (an example, an API table, an element's reference) is marked there as a region (`<!-- #region name -->` … `<!-- #endregion name -->`) and the page includes it (`<!--@include: ../../packages/x/README.md#name-->`); llms-full.txt expands the same includes.
   Never copy README text into a page; API text a page needs that no README has yet goes into the README, as a region.
   Links inside a region are full URLs (they work on GitHub, npm and the site); the docs build fails on a relative one (dead link).
+  A page showing an example manifest takes its parts from the JSON (`<!--@manifest: file#elements-->`, docs/README.md), never a copy.
   The repo root keeps README.md, CONTRIBUTING.md, DEVELOPMENT_GUIDE.md (working on the repo), AGENTS.md, CLAUDE.md and ROADMAP.md (until #251); a new guide is a page of the site, not a Markdown file at the root.
   Package READMEs stay in their packages (npm shows them) and link the docs' pages by full URL (`https://stufftr.org/kit/docs/…`).
 - When a change alters behaviour a doc describes, fix that doc.

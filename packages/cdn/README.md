@@ -221,7 +221,7 @@ The bundle registers every built-in field as a stub: a field's input and view lo
 - `registerComponent`, `getComponent`, `loadComponent`: components by registry id
 - `registerAll(plugins)`, `addSort(sort, register)`: plugins as data (`{ sort, id, … }`)
 
-**Form data as JSON** (e.g. an AI's structured output; see [Plugins](https://stufftr.org/kit/docs/guide/plugins#a-posts-form-data-as-json))
+**Form data as JSON** (e.g. an AI's structured output; see [Plugins](https://stufftr.org/kit/docs/guide/plugins#a-post-s-form-data-as-json))
 
 - `formJsonSchema(manifest)`: the JSON Schema of a manifest's form data, with the registered plugins' schemas
 - `parseFormJson(manifest, input)`: a `Result` with `{ formatId?, formData, suggestions }` from JSON in that shape, as text (also wrapped in prose or code fences, as AIs answer) or parsed (e.g. performer names turned into their wiki pages)

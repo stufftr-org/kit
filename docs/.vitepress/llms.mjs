@@ -10,6 +10,7 @@ import { examples } from '../guide/examples.data.mjs';
 import { CDN, componentGroups, contractOf, loadSchema } from './componentData.mjs';
 import { componentPage } from './componentPage.mjs';
 import { SECTIONS } from './docPages.mjs';
+import { expandManifestExcerpts } from './manifestExcerpts.mjs';
 import { packagesMarkdown } from './packages.mjs';
 
 /** Where the published docs are; the files link pages there */
@@ -83,10 +84,13 @@ const region = (path, name) => {
 
 /** A page's `<!--@include: path#region-->` lines with the text they include; `dir` is the page's folder in the repo */
 const withIncludes = (markdown, dir) =>
-  markdown.replace(/^<!--@include: (\S+?)(?:#(\S+))?-->$/gm, (_, path, name) => {
-    const file = new URL(path, new URL(`${dir}/`, ROOT)).pathname.slice(ROOT.pathname.length);
-    return name ? region(file, name) : read(file).trim();
-  });
+  expandManifestExcerpts(markdown).replace(
+    /^<!--@include: (\S+?)(?:#(\S+))?-->$/gm,
+    (_, path, name) => {
+      const file = new URL(path, new URL(`${dir}/`, ROOT)).pathname.slice(ROOT.pathname.length);
+      return name ? region(file, name) : read(file).trim();
+    }
+  );
 
 /** A page's Markdown as plain Markdown: includes inlined, the site's own tags left out */
 const plain = (markdown) =>

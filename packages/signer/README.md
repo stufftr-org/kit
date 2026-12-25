@@ -57,6 +57,7 @@ Events from relays are checked: one with a wrong id or signature is left out.
 | Export | Does |
 | --- | --- |
 | `signAndPublish(event, relays?)` | Signs and sends; without `relays`, to the user's own write relays and the defaults |
+| `publishEvent(event, relays?)` | The same, returning the signed event; rejects when no relay took it |
 | `publishToRelays(event, relays?)` | Sends a signed event. Resolves when the first relay took it; `all` has every relay's answer |
 | `getPublishRelays(pubkey, relays?)` | Where a user publishes |
 | `setDryRun(true)`, `getDryRunEntries()` | Test mode: events are kept on the device instead of sent |
@@ -65,7 +66,7 @@ Events from relays are checked: one with a wrong id or signature is left out.
 
 | Export | Does |
 | --- | --- |
-| `fetchEvents(filter, relays?, options?)` | Events from several relays, each once. `onUpdate` gets them as they arrive, `waitForAll` waits for every relay |
+| `fetchEvents(filter, relays?, options?)` | Events from several relays, each once. `onUpdate(events)` gets them, each once, as they arrive, so a page shows them at once; `waitForAll` waits for every relay; `relayTimeoutMs` (default 10 000) gives up on a slow relay. Events whose id or signature is wrong are dropped |
 | `subscribeToRelay(…)` | A relay's events as they come |
 | `fetchProfile(pubkey)`, `fetchProfiles(pubkeys)` | Profiles (kind 0), cached |
 | `fetchUserRelays(pubkeys, relays?)` | People's relays (NIP-65), from the newest list the relays have; looked up once per session |
