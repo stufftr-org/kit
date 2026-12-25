@@ -33,11 +33,11 @@ Small points stay in their issues.
 | [0017](0017-element-prefix-str.md) | `str-` prefix for elements, classes and tokens | Accepted |
 | [0018](0018-v2-manifests-under-new-namespace.md) | v2 manifests published under `stufftr:<id>`; v1 events stay as they are | Accepted |
 | [0019](0019-manifest-format-2-keys.md) | The keys of manifest format 2: `format`, `input`, `view`, rules, aggregations, parts | Accepted |
-| [0020](0020-declared-actions.md) | Declared actions and field actions: the `actions` key, short forms, consent, `@stufftr/ai` | Proposed |
+| [0020](0020-declared-actions.md) | Declared actions and field actions: the `actions` key, short forms, consent, `@stufftr/ai` | Accepted |
 | [0021](0021-ignite-ui-wrapped.md) | Ignite UI for layout and controls, wrapped; our tokens share its palette | Accepted |
 | [0022](0022-dashboard-syntax.md) | The syntax of dashboards: `root`, `state`, `$bind`, `output`, `visible`; no values per screen size | Accepted |
 | [0023](0023-manifest-format-json-render.md) | Manifests as an envelope around json-render bodies: `StrPost`, field elements, `/host`, the catalog from our contracts, `@stufftr/render`; supersedes 0022's syntax and parts of 0019 | Accepted |
 | [0024](0024-component-changes.md) | Changing components that published manifests use: compatible changes free, breaking ones raise the version (`"0.1"`, `"0.2"`; migrated, or optionally until 1.0), the envelope's `components` recording the versions written for, tolerant drawing, checking where written (an editor warns about components changed since and offers their migration before republishing stamps the current versions), compatibility tests | Accepted |
 | [0025](0025-keeping-values.md) | What a page remembers for you, and where: three places (`device`, `private`, `community`) named in the manifest's `persist`, the app may change them, the reader has the final say, asked once per page; `community` falls back; "Use for all apps" (evolustr's shared settings) only from a component's own button | Accepted |
-| [0026](0026-map-package.md) | One map: `@stufftr/map` on Leaflet, vector tiles by MapLibre, clusters by supercluster; no keys by default, the user's servers over the page's, Google by key only | Proposed |
+| [0026](0026-map-package.md) | One map: `@stufftr/map` on Leaflet, vector tiles by MapLibre, clusters by supercluster; no keys by default, the user's servers over the page's, Google by key only | Accepted |
 | [0027](0027-json-render-lit.md) | The generic json-render renderer is its own package, `@stufftr/json-render-lit`; changes which packages of 0023 may depend on json-render | Accepted |
