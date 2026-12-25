@@ -38,6 +38,11 @@ run('pnpm', ['build']);
 console.log('Building CDN bundle...');
 run('pnpm', ['--filter', '@stufftr/cdn', 'build']);
 
+// The docs (VitePress) read the bundle's manifest JSON Schema, so they come after it; their base
+// is `${PAGES_BASE_PATH}/docs/`, and their live examples load the bundle from the folder above
+console.log('Building the docs...');
+run('pnpm', ['--filter', '@stufftr/docs', 'build']);
+
 console.log('Building example apps for static hosting...');
 run('pnpm', ['--filter', '@stufftr/example', 'build']);
 run('pnpm', ['--filter', 'react-demo', 'build']);
@@ -97,6 +102,7 @@ cpSync(join(root, 'examples/dashboard-demo'), join(deployDir, 'examples/dashboar
 cpSync(join(root, 'examples/support'), join(deployDir, 'examples/support'), { recursive: true });
 copyDir(join(root, 'examples/gigs/dist'), join(deployDir, 'examples/gigs'));
 copyDir(join(root, 'tools/manifest-creator/out'), join(deployDir, 'manifest-creator'));
+copyDir(join(root, 'docs/.vitepress/dist'), join(deployDir, 'docs'));
 
 console.log('Done. Local artifact at .pages-local');
 console.log('Preview with: npx serve .pages-local');

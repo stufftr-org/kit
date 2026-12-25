@@ -14,6 +14,8 @@ export default defineConfig({
   description: 'Nostr components for any page: posts, feeds, wikis, calendars, maps and chats',
   base: `${pagesBase}/docs/`,
   cleanUrls: true,
+  // The package's README is for contributors, not a page of the site
+  srcExclude: ['README.md'],
   lastUpdated: true,
   head: [['link', { rel: 'icon', href: `${pagesBase}/docs/favicon.svg` }]],
   vue: {
