@@ -8,6 +8,7 @@
  * several entries, or a list of lists, are the union. Only the lists' public items are read.
  */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { isHex, isPubkey } from '@stufftr/core/helpers/hex';
 import { formatAddress, parseAddress } from '@stufftr/core/nostr/address';
 import { decodeProfile } from '@stufftr/core/nostr/nip19';
@@ -78,11 +79,9 @@ async function readList(
   const theirs = relays ? [] : publicRelayUrls(await fetchUserRelays(pubkey).catch(() => []));
   const from = relays ?? (theirs.length > 0 ? theirs : DEFAULT_RELAYS);
   const keep = (events: readonly SignedEvent[]): boolean => {
-    const newest = events.reduce<SignedEvent | undefined>(
-      (best, event) => (!best || event.created_at > best.created_at ? event : best),
-      versions.get(address)
-    );
-    if (!newest || newest === versions.get(address)) return false;
+    const known = versions.get(address);
+    const newest = newestOf(known ? [known, ...events] : events);
+    if (!newest || newest === known) return false;
     versions.set(address, newest);
     return true;
   };

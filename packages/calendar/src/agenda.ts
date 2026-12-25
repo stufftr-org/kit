@@ -6,6 +6,7 @@
  * agenda list and a month grid share it. No DOM dependencies.
  */
 
+import { newestBy } from '@stufftr/core/helpers/compare';
 import { formatAddress, isAddressableKind } from '@stufftr/core/nostr/address';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import {
@@ -45,6 +46,7 @@ export interface AgendaWindow {
 
 /** The parts of an event the agenda reads (a signed Nostr event fits) */
 export interface CalendarEventLike {
+  id?: string;
   kind: number;
   pubkey: string;
   created_at: number;
@@ -174,18 +176,11 @@ export const eventDates = (timing: EventTiming, tzid = defaultTimeZone()): strin
 };
 
 /** Newest version of each addressable event (`kind:pubkey:d`); others pass as they are */
-export const latestByAddress = <T extends CalendarEventLike>(events: T[]): T[] => {
-  const latest = new Map<string, T>();
-  const order: string[] = [];
-  events.forEach((event, index) => {
+export const latestByAddress = <T extends CalendarEventLike>(events: T[]): T[] =>
+  newestBy(events, (event) => {
     const dTag = isAddressableKind(event.kind) ? tagValue(event.tags, 'd')?.trim() : undefined;
-    const key = dTag === undefined ? `#${index}` : formatAddress({ ...event, d: dTag });
-    const existing = latest.get(key);
-    if (!existing) order.push(key);
-    if (!existing || event.created_at > existing.created_at) latest.set(key, event);
+    return dTag === undefined ? undefined : formatAddress({ ...event, d: dTag });
   });
-  return order.flatMap((key) => latest.get(key) ?? []);
-};
 
 /**
  * The window's days that have events, each with its events: all-day ones first, then by start.

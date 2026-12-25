@@ -9,6 +9,7 @@
  *     from the candidate pool (they explicitly yield to another version).
  *   - If all events defer, fall back to the full set (newest wins).
  */
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 
 export interface WikiEvent {
@@ -42,10 +43,7 @@ export const defaultResolver: WikiResolverFunction = (events: WikiEvent[]): Wiki
   const candidates = events.filter((e) => !deferredIds.has(e.id));
   const pool = candidates.length > 0 ? candidates : events;
 
-  return pool.reduce<WikiEvent | null>(
-    (newest, event) => (newest === null || event.created_at > newest.created_at ? event : newest),
-    null
-  );
+  return newestOf(pool) ?? null;
 };
 
 /**
@@ -95,13 +93,9 @@ export function selectNewestEntity(
   events: WikiEvent[],
   resolver: WikiResolverFunction = defaultResolver
 ): string | undefined {
-  let best: { dTag: string; createdAt: number } | undefined;
-  for (const [dTag, group] of groupByDTag(events)) {
-    if (!dTag) continue;
-    const winner = resolver(group);
-    if (winner && (!best || winner.created_at > best.createdAt)) {
-      best = { dTag, createdAt: winner.created_at };
-    }
-  }
-  return best?.dTag;
+  const winners = [...groupByDTag(events)].flatMap(([dTag, group]) =>
+    dTag ? (resolver(group) ?? []) : []
+  );
+  const newest = newestOf(winners);
+  return newest && dTagOf(newest);
 }

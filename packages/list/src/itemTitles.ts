@@ -5,6 +5,7 @@
  * Wiki entities are looked up by d-tag (every author's version), like the list compares them.
  */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { parseAddress } from '@stufftr/core/nostr/address';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import { DEFAULT_RELAYS, type FetchFilter, fetchEvents } from '@stufftr/signer';
@@ -41,17 +42,14 @@ export function itemFilters(items: ListItem[]): FetchFilter[] {
 /** The newest of `events` that `item` refers to */
 export function eventForItem(item: ListItem, events: ListEvent[]): ListEvent | undefined {
   const address = item.tag === 'a' ? parseAddress(item.value) : undefined;
-  const matches = events.filter((event) => {
+  const isItem = (event: ListEvent): boolean => {
     if (item.tag === 'e') return event.id === item.value;
     if (!address || event.kind !== address.kind || tagValue(event.tags, 'd') !== address.d) {
       return false;
     }
     return address.kind === WIKI_KIND || event.pubkey === address.pubkey;
-  });
-  return matches.reduce<ListEvent | undefined>(
-    (newest, e) => (!newest || e.created_at > newest.created_at ? e : newest),
-    undefined
-  );
+  };
+  return newestOf(events.filter(isItem));
 }
 
 /** Titles of `items`, by item value; items whose event wasn't found are left out */

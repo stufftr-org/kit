@@ -6,7 +6,7 @@
  * browser and no UI; `/browser` registers them with the page's signer and stores.
  */
 
-import { newestFirst } from '@stufftr/core/helpers/compare';
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import type { AccountSigner, FetchFilter, SignedEvent } from '@stufftr/signer';
@@ -80,17 +80,14 @@ export function newestSettingsEvent(
   events: readonly SignedEvent[],
   pubkey: string
 ): SignedEvent | undefined {
-  return events
-    .filter(
+  return newestOf(
+    events.filter(
       (event) =>
         event.kind === APP_DATA_KIND &&
         event.pubkey === pubkey &&
         event.tags.some((tag) => tag[0] === 'd' && tag[1] === SETTINGS_D_TAG)
     )
-    .reduce<SignedEvent | undefined>(
-      (newest, event) => (!newest || newestFirst(event, newest) < 0 ? event : newest),
-      undefined
-    );
+  );
 }
 
 /** The unsigned settings event: the document encrypted to the user (`content`) */

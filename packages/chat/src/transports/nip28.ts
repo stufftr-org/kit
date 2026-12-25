@@ -1,5 +1,6 @@
 /** NIP-28: public channels anyone can read and write. `target` is the channel's kind 40 event. */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { isEventId } from '@stufftr/core/helpers/hex';
 import { fail, ok } from '@stufftr/core/helpers/result';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
@@ -41,9 +42,9 @@ export function nip28Transport(options: Nip28Options = {}): ChatTransport {
         const created = events.find((e) => e.id === target && e.kind === CREATE);
         if (!created) return fail('Channel not found');
         // Only its creator changes a channel's details
-        const newest = events
-          .filter((e) => e.kind === METADATA && e.pubkey === created.pubkey)
-          .sort((a, b) => b.created_at - a.created_at)[0];
+        const newest = newestOf(
+          events.filter((e) => e.kind === METADATA && e.pubkey === created.pubkey)
+        );
         return ok(
           conversation(target, {
             ...readMetadata((newest ?? created).content),

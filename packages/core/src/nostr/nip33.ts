@@ -5,7 +5,8 @@
  * The `d` tag differentiates events of the same kind from the same author.
  * Clients SHOULD show only the latest version per kind:pubkey:d-tag address.
  */
-import { addressOfEvent, isAddressableKind } from './address';
+import { newestPerAddress } from '../helpers/compare';
+import { isAddressableKind } from './address';
 
 /**
  * From a list of addressable items (anything with pubkey, dTag, createdAt),
@@ -37,21 +38,8 @@ export function selectLatestByAddress<
  * current version of an addressable event.
  */
 export function filterLatestAddressableEvents<
-  T extends { kind: number; pubkey: string; created_at: number; tags: string[][] },
+  T extends { id?: string; kind: number; pubkey: string; created_at: number; tags: string[][] },
 >(events: T[]): T[] {
-  const latestByAddress = new Map<string, T>();
-
-  for (const event of events) {
-    if (!isAddressableKind(event.kind)) continue;
-    const key = addressOfEvent(event) ?? '';
-    const existing = latestByAddress.get(key);
-    if (!existing || event.created_at > existing.created_at) {
-      latestByAddress.set(key, event);
-    }
-  }
-
-  return events.filter((event) => {
-    if (!isAddressableKind(event.kind)) return true;
-    return latestByAddress.get(addressOfEvent(event) ?? '') === event;
-  });
+  const latest = new Set(newestPerAddress(events.filter((event) => isAddressableKind(event.kind))));
+  return events.filter((event) => !isAddressableKind(event.kind) || latest.has(event));
 }

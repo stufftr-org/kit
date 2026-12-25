@@ -5,7 +5,9 @@
  * `d` tag is the event's address, so a new answer replaces the old one. No DOM dependencies.
  */
 
+import { newestBy } from '@stufftr/core/helpers/compare';
 import { addressParts } from '@stufftr/core/nostr/address';
+import { tagValue } from '@stufftr/core/nostr/tags';
 import { ALL_DAY_EVENT_KIND, TIMED_EVENT_KIND } from '@stufftr/plugin-date';
 
 export const RSVP_KIND = 31925;
@@ -25,6 +27,7 @@ export interface UnsignedRsvp {
 
 /** The parts of an RSVP event that are read (a signed Nostr event fits) */
 export interface RsvpLike {
+  id?: string;
   pubkey: string;
   created_at: number;
   tags: string[][];
@@ -84,41 +87,43 @@ export const rsvpsByFilter = (pubkey: string): { kinds: number[]; authors: strin
   authors: [pubkey],
 });
 
+const statusOf = (event: RsvpLike): RsvpStatus | undefined => {
+  const status = tagValue(event.tags, 'status');
+  return isStatus(status) ? status : undefined;
+};
+
+/** The calendar event an RSVP answers */
+const answeredAddress = (event: RsvpLike): string | undefined =>
+  event.tags.find((tag) => tag[0] === 'a' && tag[1])?.[1];
+
 /**
  * One person's answers by event address, from their RSVPs: the newest answer to each event
  * (`a` tag), e.g. to list what they're going to (`accepted`) or might (`tentative`)
  */
 export const answersByAddress = (events: RsvpLike[]): Map<string, RsvpStatus> => {
-  const newest = new Map<string, { status: RsvpStatus; createdAt: number }>();
-  for (const event of events) {
-    const address = event.tags.find((tag) => tag[0] === 'a' && tag[1])?.[1];
-    const status = event.tags.find((tag) => tag[0] === 'status')?.[1];
-    if (!address || !isCalendarEventAddress(address) || !isStatus(status)) continue;
-    const existing = newest.get(address);
-    if (!existing || event.created_at > existing.createdAt) {
-      newest.set(address, { status, createdAt: event.created_at });
-    }
-  }
-  return new Map([...newest].map(([address, { status }]) => [address, status]));
+  const answers = events.filter((e) => statusOf(e) && answeredAddress(e));
+  return new Map(
+    newestBy(answers, answeredAddress).flatMap((event) => {
+      const [address, status] = [answeredAddress(event), statusOf(event)];
+      return address && status && isCalendarEventAddress(address)
+        ? [[address, status] as const]
+        : [];
+    })
+  );
 };
 
 /** Counts of the RSVPs to `address`, each person's newest answer only */
 export const summarizeRsvps = (events: RsvpLike[], address: string): RsvpSummary => {
-  const newest = new Map<string, { status: RsvpStatus; createdAt: number }>();
-  for (const event of events) {
-    if (!event.tags.some((tag) => tag[0] === 'a' && tag[1] === address)) continue;
-    const status = event.tags.find((tag) => tag[0] === 'status')?.[1];
-    if (!isStatus(status)) continue;
-    const existing = newest.get(event.pubkey);
-    if (!existing || event.created_at > existing.createdAt) {
-      newest.set(event.pubkey, { status, createdAt: event.created_at });
-    }
-  }
+  const answers = events.filter(
+    (e) => statusOf(e) && e.tags.some((tag) => tag[0] === 'a' && tag[1] === address)
+  );
   const counts: Record<RsvpStatus, number> = { accepted: 0, tentative: 0, declined: 0 };
   const byPubkey = new Map<string, RsvpStatus>();
-  for (const [pubkey, { status }] of newest) {
+  for (const event of newestBy(answers, (e) => e.pubkey)) {
+    const status = statusOf(event);
+    if (!status) continue;
     counts[status] += 1;
-    byPubkey.set(pubkey, status);
+    byPubkey.set(event.pubkey, status);
   }
   return { counts, byPubkey };
 };

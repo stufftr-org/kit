@@ -22,6 +22,7 @@ import {
   sendTo,
   type TransportContext,
 } from '@stufftr/chat';
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { fail, ok } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
@@ -214,10 +215,10 @@ export function deviceLinks({ context, storage, client }: DeviceLinksOptions) {
       const c = client();
       if (!c) return fail(OTHER_TAB);
       const packages = await c.keyPackages.list();
-      const keyPackage = packages
+      const published = packages
         .filter((p) => !p.used && !p.nonCurrent && p.identifier === c.keyPackages.clientId)
-        .flatMap((p) => p.published ?? [])
-        .sort((a, b) => b.created_at - a.created_at)[0] as SignedEvent | undefined;
+        .flatMap((p) => p.published ?? []);
+      const keyPackage = newestOf(published) as SignedEvent | undefined;
       if (!keyPackage) return fail('Your signer has to allow Marmot chats on this device first');
       const code = deviceCode(keyPackage.id);
       const groups = c.groups.loaded.map((g) => g.idStr);

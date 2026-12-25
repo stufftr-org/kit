@@ -5,6 +5,7 @@
  * (`signAndPublish`), so test mode (dry run) and the user's relays apply.
  */
 
+import { newestOf } from '@stufftr/core/helpers/compare';
 import { fail, type Result } from '@stufftr/core/helpers/result';
 import type { NostrTag } from '@stufftr/core/nostr/event';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
@@ -77,10 +78,7 @@ async function latestEvent(list: BookmarkList, options: ListRelayOptions): Promi
     waitForAll: true,
     complete: true,
   });
-  return events.reduce<ListEvent>(
-    (newest, e) => (e.created_at > newest.created_at ? e : newest),
-    list.event
-  );
+  return newestOf<ListEvent>([list.event, ...events]) ?? list.event;
 }
 
 /** Sign and publish to the user's relays; fails when no relay accepted it */

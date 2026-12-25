@@ -4,6 +4,7 @@
  * interface, so this works without Evolu too.
  */
 
+import { newestPerAddress } from '@stufftr/core/helpers/compare';
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
 import { withoutDeleted } from '../deletions';
@@ -56,16 +57,9 @@ interface Opened {
   rows: GroupRows;
 }
 
-/** The newest version of each event */
-export function newestVersions(events: readonly SignedEvent[]): Map<string, SignedEvent> {
-  const newest = new Map<string, SignedEvent>();
-  for (const event of events) {
-    const key = versionKey(event);
-    const current = newest.get(key);
-    if (!current || isNewerVersion(event, current)) newest.set(key, event);
-  }
-  return newest;
-}
+/** The newest version of each event, by its version key */
+const newestVersions = (events: readonly SignedEvent[]): Map<string, SignedEvent> =>
+  new Map(newestPerAddress(events).map((event) => [versionKey(event), event]));
 
 export function groupStore(options: GroupStoreOptions): GroupStore {
   const { name, keys: provider } = options;

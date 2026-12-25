@@ -1,5 +1,6 @@
 /** Key packages (kind 30443): how people say they can be added to Marmot chats, one per device */
 
+import { newestFirst } from '@stufftr/core/helpers/compare';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { fetchEvents, fetchUserRelays, type SignedEvent } from '@stufftr/signer';
 
@@ -12,7 +13,7 @@ const MAX_DEVICES = 5;
 export function devicePackages(events: readonly SignedEvent[]): Map<string, SignedEvent[]> {
   const people = new Map<string, SignedEvent[]>();
   const seen = new Set<string>();
-  for (const event of [...events].sort((a, b) => b.created_at - a.created_at)) {
+  for (const event of [...events].sort(newestFirst)) {
     const slot = `${event.pubkey}:${dTagOf(event) ?? ''}`;
     const devices = people.get(event.pubkey) ?? [];
     if (seen.has(slot) || devices.length >= MAX_DEVICES) continue;

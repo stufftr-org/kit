@@ -1,3 +1,4 @@
+import { newestFirst } from '@stufftr/core/helpers/compare';
 import { isReplaceableKind } from '@stufftr/core/nostr/address';
 import { dryRunEventsForReads } from './dryRun';
 import { cachedEvents, cacheEvent } from './eventCache';
@@ -170,7 +171,7 @@ export const fetchEvents = (
     if (seenIds.has(ev.id)) return false;
     seenIds.add(ev.id);
     allEvents.push(ev);
-    allEvents.sort((a, b) => b.created_at - a.created_at);
+    allEvents.sort(newestFirst);
     return true;
   };
 
