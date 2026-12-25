@@ -5,6 +5,7 @@
  */
 
 import { fail, type Result } from '@stufftr/core/helpers/result';
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { buildWebManifest } from '@stufftr/pwa';
 import { embedComponent } from './components';
 
@@ -65,7 +66,7 @@ const quoted = (value: string): string =>
 /** Text as a JavaScript string that can't end the script it's in */
 const js = (text: string): string => JSON.stringify(text).replace(/</g, '\\u003c');
 
-const isWebUrl = (url: string): boolean => /^https?:\/\/[^\s]+$/i.test(url);
+const isAddress = (url: string): boolean => isWebUrl(url) && !/\s/.test(url);
 
 /** An attribute's name; event handlers (`onclick`) would run code, so they aren't ones */
 const isAttribute = (name: string): boolean =>
@@ -115,7 +116,7 @@ export function buildEmbed(options: EmbedOptions): Result<string> {
   if (!component) return fail(`Unknown component: ${options.component}`);
   const cdn = options.cdn ?? DEFAULT_CDN;
   // Written into script src and an import: a web address only, as `buildPage` checks its URLs
-  if (!isWebUrl(cdn)) return fail(`Not a web address: ${cdn}`);
+  if (!isAddress(cdn)) return fail(`Not a web address: ${cdn}`);
   const entries = Object.entries(options.attributes).sort(([a], [b]) => (a < b ? -1 : 1));
   const wrong = entries.find(([name]) => !isAttribute(name));
   if (wrong) return fail(`Not an attribute: ${wrong[0]}`);
@@ -188,7 +189,7 @@ export function buildPage(options: EmbedOptions, page: PageOptions): Result<Page
   const embed = buildEmbed(options);
   if (!embed.success) return embed;
   const urls = [page.image, page.source?.url, page.openIn].filter((url) => url !== undefined);
-  const wrong = urls.find((url) => !isWebUrl(url));
+  const wrong = urls.find((url) => !isAddress(url));
   if (wrong !== undefined) return fail(`Not a web address: ${wrong}`);
   const { source, openIn, installable } = page;
   const html = `<!doctype html>

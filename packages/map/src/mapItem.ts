@@ -6,6 +6,7 @@
  */
 
 import { encodeGeohash, type GeoCoordinates } from '@stufftr/core/helpers/geohash';
+import { webUrl } from '@stufftr/core/helpers/url';
 import type { SignedEvent } from '@stufftr/signer';
 
 export interface MapItem extends GeoCoordinates {
@@ -111,7 +112,7 @@ export const googleLink = (item: MapItem): string => {
 export const webLink = (value: string | undefined): string | undefined => {
   if (!value) return undefined;
   const text = /^[\w-]+(\.[\w-]+)+([/?#]|$)/.test(value) ? `https://${value}` : value;
-  return /^https?:\/\//i.test(text) && URL.canParse(text) ? text : undefined;
+  return webUrl(text);
 };
 
 /** Two items of one place: `first`'s data, completed from `second`; both one's ids and events */

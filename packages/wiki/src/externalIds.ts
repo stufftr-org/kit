@@ -1,3 +1,5 @@
+import { siteOf, webUrl } from '@stufftr/core/helpers/url';
+
 /** A link for an external ID on an entity's `i` tag: NIP-73 URLs or our namespaces (NOSTR_CONVENTIONS.md) */
 export interface ExternalIdLink {
   url: string;
@@ -20,8 +22,8 @@ export function externalIdLink(id: string): ExternalIdLink | undefined {
       provider: 'Google Maps',
     };
   }
-  const host = id.match(/^https?:\/\/([^/?#\s]+)/)?.[1];
-  return host ? { url: id, provider: host } : undefined;
+  const url = webUrl(id);
+  return url ? { url, provider: siteOf(url) } : undefined;
 }
 
 /**

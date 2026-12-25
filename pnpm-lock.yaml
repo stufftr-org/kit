@@ -1315,6 +1315,9 @@ importers:
 
   packages/pwa:
     dependencies:
+      '@stufftr/core':
+        specifier: workspace:*
+        version: link:../core
       '@stufftr/local':
         specifier: workspace:*
         version: link:../local

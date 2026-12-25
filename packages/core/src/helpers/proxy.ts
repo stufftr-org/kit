@@ -10,6 +10,9 @@
 
 import type { NostrTag } from '../nostr/event';
 import { decodeUriPart } from './textNormalize';
+import { isWebUrl } from './url';
+
+export { siteOf } from './url';
 
 /** NIP-48's protocols */
 export const PROXY_PROTOCOLS = ['activitypub', 'atproto', 'rss', 'web'] as const;
@@ -34,8 +37,6 @@ export const proxyOf = (tags: readonly (readonly string[])[]): ProxySource | und
   return tag?.[1] ? { id: tag[1], protocol: tag[2] ?? 'web' } : undefined;
 };
 
-const isWebUrl = (value: string): boolean => /^https?:\/\//i.test(value);
-
 /** `at://did/app.bsky.feed.post/rkey` → the post on bsky.app */
 const atprotoUrl = (uri: string): string | undefined => {
   const match = /^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/([^/?#]+)/.exec(uri);
@@ -58,7 +59,3 @@ export const sourceUrl = (source: ProxySource): string | undefined => {
   if (source.protocol === 'rss') return rssUrl(source.id);
   return isWebUrl(source.id) ? source.id : undefined;
 };
-
-/** The site of a link, as people name it: `https://www.facebook.com/…` → `facebook.com` */
-export const siteOf = (url: string): string =>
-  /^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#@]*@)?([^/?#:]+)/i.exec(url)?.[1]?.replace(/^www\./i, '') ?? url;

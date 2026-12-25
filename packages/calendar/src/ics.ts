@@ -7,6 +7,7 @@
  * No DOM dependencies.
  */
 
+import { isWebUrl } from '@stufftr/core/helpers/url';
 import { formatAddress } from '@stufftr/core/nostr/address';
 import { tagValue } from '@stufftr/core/nostr/tags';
 import {
@@ -107,7 +108,7 @@ const veventLines = (event: IcsEventSource, refs: ReadonlyMap<string, IcsRef>): 
   const locations = event.tags.filter((t) => t[0] === 'location' && t[1]).map((t) => t[1] ?? '');
   if (locations.length > 0) lines.push(`LOCATION:${escapeText(locations.join(', '))}`);
   const link = tagValue(event.tags, 'r');
-  if (link && /^https?:\/\//.test(link)) lines.push(`URL:${link}`);
+  if (isWebUrl(link)) lines.push(`URL:${link}`);
   lines.push('END:VEVENT');
   return lines;
 };
@@ -220,7 +221,7 @@ const textFields = (get: (name: string) => IcsProperty | undefined): Record<stri
   add('place', 'LOCATION');
   const url = get('URL')?.value.trim();
   // The entry's page: its link, and where it comes from (NIP-48 `proxy`)
-  if (url && /^https?:\/\//.test(url)) Object.assign(fields, { link: url, source: url });
+  if (isWebUrl(url)) Object.assign(fields, { link: url, source: url });
   return fields;
 };
 

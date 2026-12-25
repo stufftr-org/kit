@@ -3,6 +3,7 @@
  * references in place, the way other Nostr clients show a kind 1 note.
  */
 
+import { shortUrl } from '@stufftr/core/helpers/url';
 import { blossomFallbacks, blossomHash } from '@stufftr/core/nostr/blossom';
 import { kindOfAddress } from '@stufftr/core/nostr/comments';
 import { decodeNaddr } from '@stufftr/core/nostr/nip19';
@@ -34,10 +35,6 @@ const formatMarkdown = (escaped: string): string =>
     .replace(/^## (.*?)$/gm, '<h3 class="note-heading">$1</h3>')
     .replace(/^# (.*?)$/gm, '<h2 class="note-heading">$1</h2>')
     .replace(/\n/g, '<br>');
-
-/** `https://www.example.com/a/` → `example.com/a` */
-const linkLabel = (url: string): string =>
-  url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
 
 /** `npub1abcdef…` → `npub1abc…wxyz` */
 const shortNostrId = (id: string): string =>
@@ -129,7 +126,7 @@ const renderLink = (url: string): TemplateResult => {
     return staticHtml`<${tag} class="note-embed" .url=${url}></${tag}>`;
   }
   return html`<a class="note-link" href=${url} target="_blank" rel="noopener noreferrer"
-    >${linkLabel(url)}</a
+    >${shortUrl(url)}</a
   >`;
 };
 

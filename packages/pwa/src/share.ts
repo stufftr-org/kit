@@ -4,6 +4,7 @@
  * page itself (paste). Pure functions; `/web` hands shares to the page.
  */
 
+import { urlsInText } from '@stufftr/core/helpers/url';
 import { SHARE_FIELDS } from './manifest';
 
 export interface SharedFile {
@@ -43,14 +44,9 @@ export function parseSharedForm(form: FormData): SharedPayload {
   };
 }
 
-const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
-
 /** The links in a share: its `url`, then those in its text (apps often put the link there) */
 export function sharedLinks(payload: SharedPayload): string[] {
-  const found = [payload.url, ...(payload.text?.match(URL_PATTERN) ?? [])].filter(
-    (link): link is string => Boolean(link)
-  );
-  return [...new Set(found.map((link) => link.replace(/[).,;:!?]+$/, '')))];
+  return [...new Set([payload.url, payload.text].flatMap((text) => urlsInText(text ?? '')))];
 }
 
 /**

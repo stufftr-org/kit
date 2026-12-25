@@ -5,6 +5,7 @@
  */
 
 import { compareText } from '@stufftr/core/helpers/compare';
+import { webUrl } from '@stufftr/core/helpers/url';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { EDIT_KIND, HIDE_KIND, isShownMessage, MUTE_KIND, REACTION_KIND } from './messages';
 import { repliesByThread, threadOf } from './threadTags';
@@ -68,7 +69,7 @@ const countReactions = (
   for (const reaction of reactions) {
     if (gone(reaction)) continue;
     const emoji = reaction.content === '+' || !reaction.content ? '❤️' : reaction.content;
-    const image = reaction.tags.find((t) => t[0] === 'emoji')?.[2];
+    const image = webUrl(reaction.tags.find((t) => t[0] === 'emoji')?.[2]);
     const count = counts.get(emoji) ?? { ...(image ? { image } : {}), pubkeys: new Set<string>() };
     count.pubkeys.add(reaction.pubkey);
     counts.set(emoji, count);

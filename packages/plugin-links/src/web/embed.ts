@@ -8,6 +8,7 @@
  * hides it; default: `showsUrl`, the app's setting).
  */
 
+import { webUrl } from '@stufftr/core/helpers/url';
 import { StrElement, strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -46,11 +47,10 @@ export class StrEmbed extends StrElement {
   override render() {
     const embed = viewLink(this.url, this.rules ?? linkRules());
     if (embed.format !== 'embed') {
-      return this.url
-        ? html`<a class="link" href=${this.url} target="_blank" rel="noopener noreferrer"
-            >${this.url}</a
-          >`
-        : nothing;
+      const href = webUrl(this.url);
+      return href
+        ? html`<a class="link" href=${href} target="_blank" rel="noopener noreferrer">${href}</a>`
+        : this.url || nothing;
     }
     return html`${this._player(embed)}${
       showsUrl(undefined, this.showUrl)

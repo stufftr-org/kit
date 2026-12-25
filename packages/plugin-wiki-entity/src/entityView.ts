@@ -7,6 +7,7 @@
  * shows on its own (`setEntityPageHref`) is linked there too ("Open page").
  */
 
+import { shortUrl, webUrl } from '@stufftr/core/helpers/url';
 import { fieldLabel } from '@stufftr/manifest/manifest';
 import { drawnAs, getManifest } from '@stufftr/manifest/registered';
 import type { PostField } from '@stufftr/plugins/types';
@@ -20,14 +21,12 @@ import { entityPageHref } from './entityPageHref';
 import { entityPages, entityRows, titlesOf } from './pageTitles';
 import { DEFAULT_WIKI_ENTITY_VIEW_MESSAGES, type WikiEntityViewMessages } from './pickerMessages';
 
-/** A link's host and path, shorter than its URL */
-const linkText = (url: string): string =>
-  url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-
 const linkList = (links: string[]) =>
-  links.map(
-    (url) => html`<a href=${url} target="_blank" rel="noopener noreferrer">${linkText(url)}</a>`
-  );
+  links
+    .flatMap((link) => webUrl(link) ?? [])
+    .map(
+      (url) => html`<a href=${url} target="_blank" rel="noopener noreferrer">${shortUrl(url)}</a>`
+    );
 
 @customElement('str-wiki-entity-view')
 export class StrWikiEntityView extends StrElement {

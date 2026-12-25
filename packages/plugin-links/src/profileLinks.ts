@@ -8,6 +8,8 @@
  * everything that links the same profile (`#i`). No DOM dependencies.
  */
 
+import { webUrl } from '@stufftr/core/helpers/url';
+
 /** A profile link's platform */
 export type ProfilePlatform =
   'bandcamp' | 'spotify' | 'soundcloud' | 'instagram' | 'facebook' | 'youtube';
@@ -22,12 +24,8 @@ export interface ProfileLink {
 }
 
 const parse = (value: string): URL | undefined => {
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url : undefined;
-  } catch {
-    return undefined;
-  }
+  const url = webUrl(value);
+  return url ? new URL(url) : undefined;
 };
 
 const HANDLE = /^[\w.-]+$/;

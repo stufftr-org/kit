@@ -8,6 +8,7 @@
  */
 
 import { decodeUriPart } from '@stufftr/core/helpers/textNormalize';
+import { isWebUrl } from '@stufftr/core/helpers/url';
 
 export interface GoogleMapsLink {
   /** The name in the link's path, e.g. "U Fleků"; the query of a search link */
@@ -51,7 +52,7 @@ const shareLines = (text: string, link: string): { name?: string; address?: stri
   const [name, address] = text
     .split(/\r?\n/)
     .map((line) => line.replace(link, '').trim())
-    .filter((line) => line && !/^https?:\/\//i.test(line));
+    .filter((line) => line && !isWebUrl(line));
   return { ...(name ? { name } : {}), ...(address ? { address } : {}) };
 };
 
@@ -60,6 +61,7 @@ const shareLines = (text: string, link: string): { name?: string; address?: stri
  * phone apps share a place); undefined if the text has no Google Maps link
  */
 export function parseGoogleMapsUrl(text: string): GoogleMapsLink | undefined {
+  // Not `urlsInText`: a place's name in the link may hold a quote (`Joe's+Bar`)
   const link = text.match(/https?:\/\/\S+/)?.[0] ?? text.trim();
   let url: URL;
   try {

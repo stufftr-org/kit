@@ -4,6 +4,7 @@
  * The Blossom upload itself is `@stufftr/signer`'s, shared with other packages.
  */
 
+import { isWebUrl, siteOf } from '@stufftr/core/helpers/url';
 import { type EventTemplate, normalizeServer } from '@stufftr/core/nostr/blossom';
 import type { MediaFileInfo } from '@stufftr/core/nostr/imeta';
 import {
@@ -44,7 +45,7 @@ export const uploadTargets = (
     ...new Set(
       [...(config.userServers === false ? [] : userServers), ...(config.blossomServers ?? [])]
         .map(normalizeServer)
-        .filter((server) => /^https?:\/\//.test(server))
+        .filter((server) => isWebUrl(server))
     ),
   ];
   return [
@@ -54,10 +55,8 @@ export const uploadTargets = (
 };
 
 /** The host a target uploads to, e.g. to tell the user where their files go */
-export const targetHost = (target: UploadTarget): string => {
-  const url = target.type === 'blossom' ? target.server : target.url;
-  return /^https?:\/\/([^/?#]+)/i.exec(url)?.[1] ?? url;
-};
+export const targetHost = (target: UploadTarget): string =>
+  siteOf(target.type === 'blossom' ? target.server : target.url);
 
 /** A NIP-98 authorization of one request (kind 27235), for a signer to sign */
 export const nip98AuthEvent = (

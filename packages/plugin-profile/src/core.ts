@@ -6,6 +6,7 @@
  * mention). No DOM dependencies — safe for SSR/Node.
  */
 
+import { pictureUrl } from '@stufftr/core/helpers/url';
 import { isPubkey } from '@stufftr/core/helpers/hex';
 import { checked } from '@stufftr/plugins/checks';
 import { schemaNumber } from '@stufftr/manifest/valueSchema';
@@ -119,7 +120,7 @@ export const mentionCompletion = (
     insert: `nostr:${npub}`,
     showAs: `@${label}`,
     detail: personDetail(pubkey, profile),
-    ...(profile.picture ? { image: profile.picture } : {}),
+    ...(pictureUrl(profile.picture) ? { image: pictureUrl(profile.picture) } : {}),
   };
 };
 
