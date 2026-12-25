@@ -11,6 +11,8 @@ This document provides comprehensive examples for using stufftr across different
 
 ---
 
+<!-- #region components -->
+
 ## Core Package Examples
 
 The `@stufftr/manifest` package provides headless logic for manifest-driven event coordination.
@@ -590,6 +592,8 @@ function StyledComposer({ pubkey }: { pubkey: string }) {
 }
 ```
 
+<!-- #endregion components -->
+
 ### Example 4: Using Hooks Directly
 
 ```tsx
@@ -657,6 +661,8 @@ function CustomPostForm() {
 ```
 
 ---
+
+<!-- #region apps -->
 
 ## Complete Application Examples
 
@@ -1083,6 +1089,8 @@ console.log(
 // Output: ['venueName', 'venueAddress', 'location', 'cuisine']
 ```
 
+<!-- #endregion apps -->
+
 ### Helper: Working with NIP-78 Paths
 
 ```typescript
@@ -1102,6 +1110,8 @@ console.log(venueName); // "Mario's Pizzeria"
 ```
 
 ---
+
+<!-- #region repo -->
 
 ## Working Examples in the Repository
 
@@ -1166,6 +1176,8 @@ pnpm dev
 
 ## Advanced Patterns
 
+<!-- #endregion repo -->
+
 ### Pattern 1: Multi-Step Form
 
 ```tsx
@@ -1207,6 +1219,8 @@ function MultiStepForm({ pubkey }: { pubkey: string }) {
   );
 }
 ```
+
+<!-- #region patterns -->
 
 ### Pattern 2: Draft Saving
 
@@ -1270,3 +1284,5 @@ async function publishWithValidation(manifest, formData, pubkey) {
 - 🐛 [Report bugs](https://github.com/stufftr-org/kit/issues)
 - 💬 [Discussions](https://github.com/stufftr-org/kit/discussions)
 - 📚 [Full documentation](./README.md)
+
+<!-- #endregion patterns -->
