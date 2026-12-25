@@ -205,9 +205,9 @@
     "lit": "^3.3.3"
   },
   "devDependencies": {
-    "@material-symbols/svg-400": "0.50.0",
+    "@material-symbols/svg-400": "0.51.0",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "publishConfig": {
     "access": "public"

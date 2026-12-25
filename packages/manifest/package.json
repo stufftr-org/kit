@@ -24,13 +24,13 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@cfworker/json-schema": "4.1.8",
+    "@cfworker/json-schema": "4.1.9",
     "@stufftr/core": "workspace:*",
     "@stufftr/signer": "workspace:*"
   },
   "devDependencies": {
     "@stufftr/test-fixtures": "workspace:*",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "keywords": [
     "nostr",

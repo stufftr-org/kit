@@ -58,8 +58,8 @@
     "@stufftr/signer": "workspace:*"
   },
   "devDependencies": {
-    "nostr-tools": "^2.26.0",
-    "typescript": "^7.0.2"
+    "nostr-tools": "^2.26.1",
+    "typescript": "^7.1.2"
   },
   "publishConfig": {
     "access": "public"

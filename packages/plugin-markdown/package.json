@@ -70,11 +70,11 @@
     "@stufftr/plugins": "workspace:*",
     "@stufftr/ui": "workspace:*",
     "lit": "^3.3.3",
-    "markdown-it": "^15.0.3"
+    "markdown-it": "^15.2.0"
   },
   "devDependencies": {
     "@types/markdown-it": "^14.1.2",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "publishConfig": {
     "access": "public"
