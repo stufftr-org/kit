@@ -1,6 +1,6 @@
+import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { describe, expect, it } from 'vitest';
 import { exifOrientation, stripJpegMetadata } from './exif';
-import { sha256Hex } from './hash';
 
 const ascii = (text: string) => [...text].map((c) => c.charCodeAt(0));
 const segment = (marker: number, payload: number[]) => {

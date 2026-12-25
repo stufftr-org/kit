@@ -13,6 +13,7 @@
  * without a copy; `stripBmffMetadata` applies them to a copy of the bytes.
  */
 
+import { bytesToHex } from '@stufftr/core/helpers/hex';
 import type { Stripped } from './fileMetadata';
 
 /** Bytes to write at an offset of the file */
@@ -202,10 +203,7 @@ function heifEdits(bytes: Uint8Array, shift: number, fileSize: number): ByteEdit
 }
 
 const isXmpUuid = (bytes: Uint8Array, box: Box): boolean =>
-  box.type === 'uuid' &&
-  [...bytes.subarray(box.body, box.body + 16)]
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('') === XMP_UUID;
+  box.type === 'uuid' && bytesToHex(bytes.subarray(box.body, box.body + 16)) === XMP_UUID;
 
 /** A box made a `free` one, its content zeroed: players skip it, and nothing of it is left */
 const freeBox = (box: Box): ByteEdit[] => [

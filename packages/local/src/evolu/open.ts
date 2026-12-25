@@ -9,9 +9,10 @@ import {
   type SyncState,
 } from '@evolu/common';
 import { createEvoluDeps, createRun } from '@evolu/web';
+import { bytesToHex, hexToBytes } from '@stufftr/core/helpers/hex';
 import { moveLegacyKeys } from '@stufftr/signer';
 import type { GroupRows } from '../private/groupStore';
-import { type GenerationKeys, toHex } from '../private/keys';
+import type { GenerationKeys } from '../private/keys';
 import { evoluRows, type SpaceEvolu } from './rows';
 import { spaceSchema } from './schema';
 
@@ -21,9 +22,11 @@ const KEY = 'stufftr:spaces-owner';
 const deviceSecret = (): Uint8Array => {
   moveLegacyKeys();
   const kept = localStorage.getItem(KEY);
-  if (kept) return Uint8Array.from(kept.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
+  const secret = kept ? hexToBytes(kept) : undefined;
+  if (secret) return secret;
+  if (kept) throw new Error(`The key of the private spaces' database (${KEY}) is damaged`);
   const made = crypto.getRandomValues(new Uint8Array(32));
-  localStorage.setItem(KEY, toHex(made));
+  localStorage.setItem(KEY, bytesToHex(made));
   return made;
 };
 

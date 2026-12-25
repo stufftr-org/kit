@@ -23,6 +23,7 @@ import type {
   TransportContext,
   TransportSession,
 } from '@stufftr/chat';
+import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
 import { DEFAULT_RELAYS, type SignedEvent } from '@stufftr/signer';
 import { deviceLinks, isAdmin, leaveGroup } from './deviceLinks';
@@ -76,9 +77,6 @@ type Client = MarmotClient;
 
 const unique = (values: readonly string[]): string[] => [...new Set(values)];
 
-const toHex = (bytes: Uint8Array): string =>
-  [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-
 const conversationOf = (group: Group): Conversation => {
   const { members, groupData } = group.snapshot;
   return {
@@ -98,7 +96,7 @@ const conversationOf = (group: Group): Conversation => {
 /** The slot this device's key packages replace each other in */
 async function deviceSlot(store: KeyValueStore<string>): Promise<string> {
   const kept = await store.getItem('slot');
-  return kept ?? store.setItem('slot', toHex(crypto.getRandomValues(new Uint8Array(32))));
+  return kept ?? store.setItem('slot', bytesToHex(crypto.getRandomValues(new Uint8Array(32))));
 }
 
 async function createClient(

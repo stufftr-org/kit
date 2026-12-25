@@ -8,6 +8,7 @@
  * several entries, or a list of lists, are the union. Only the lists' public items are read.
  */
 
+import { isHex, isPubkey } from '@stufftr/core/helpers/hex';
 import { decodeNaddr, decodeProfile } from '@stufftr/core/nostr/nip19';
 import { publicRelayUrls } from '@stufftr/core/nostr/relays';
 import { DEFAULT_RELAYS, fetchEvents } from './fetch';
@@ -23,7 +24,6 @@ const MAX_LISTS = 50;
 /** Relays refuse filters with many more authors */
 export const MAX_PEOPLE = 1000;
 
-const HEX = /^[0-9a-f]{64}$/;
 /** Kinds whose `p` tags are people: follows, follow sets and other people sets, starter packs */
 const LIST_ADDRESS = /^(3|30000|39089|39092):([0-9a-f]{64}):(.*)$/;
 
@@ -34,7 +34,7 @@ const entriesOf = (source: PeopleSource | undefined): string[] =>
 
 /** Whether a source names lists (or npubs), so it must be resolved; plain pubkeys needn't be */
 export const needsResolving = (source: PeopleSource | undefined): boolean =>
-  typeof source === 'string' || entriesOf(source).some((entry) => !HEX.test(entry));
+  typeof source === 'string' || entriesOf(source).some((entry) => !isPubkey(entry));
 
 /**
  * A person's hex pubkey from a hex key (any case), an `npub` or `nprofile`, also as a `nostr:`
@@ -42,7 +42,7 @@ export const needsResolving = (source: PeopleSource | undefined): boolean =>
  */
 export const toPubkey = (person: string): string | undefined => {
   const value = person.trim().replace(/^(nostr:|@)/, '');
-  if (/^[0-9a-f]{64}$/i.test(value)) return value.toLowerCase();
+  if (isHex(value, 32)) return value.toLowerCase();
   return /^(npub|nprofile)1/.test(value) ? decodeProfile(value)?.pubkey : undefined;
 };
 
@@ -119,7 +119,7 @@ async function collect(
     lists.map(async (address) => {
       const list = await read(address);
       if (!list) return [];
-      const items = [...tagValues(list, 'p').filter((p) => HEX.test(p)), ...tagValues(list, 'a')];
+      const items = [...tagValues(list, 'p').filter((p) => isPubkey(p)), ...tagValues(list, 'a')];
       return collect(items, read, seen, depth - 1);
     })
   );

@@ -13,6 +13,7 @@
  * Relays may not filter by every tag: `matchesList` checks an event on the client too.
  */
 
+import { isEventId } from '@stufftr/core/helpers/hex';
 import { tagFiltersOf } from '@stufftr/core/nostr/tags';
 import { eventUsesManifest, parseManifestATag, parseManifestDTag } from './nip78';
 
@@ -58,11 +59,10 @@ export function listTagFilters(source: ListSource): Record<`#${string}`, string[
 }
 
 const ADDRESS = /^\d+:[0-9a-f]{64}:/;
-const EVENT_ID = /^[0-9a-f]{64}$/;
 
 /** The tag a link is written with: `a` (an address), `e` (an event id), else `i` (NIP-73) */
 export const linkTag = (link: string): 'a' | 'e' | 'i' =>
-  ADDRESS.test(link) ? 'a' : EVENT_ID.test(link) ? 'e' : 'i';
+  ADDRESS.test(link) ? 'a' : isEventId(link) ? 'e' : 'i';
 
 /** Values in one relay filter at most */
 const LINK_BATCH = 50;

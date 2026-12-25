@@ -7,7 +7,7 @@ vi.mock('nostr-tools/nip46', () => ({
   parseBunkerInput: async () => null,
   BunkerSigner: {
     fromBunker: (client: Uint8Array, _pointer: unknown, options: { onauth?: unknown }) => {
-      const entry = { client: [...client].join(','), closed: false, onauth: options.onauth };
+      const entry = { client: String(client[0]), closed: false, onauth: options.onauth };
       opened.push(entry);
       return {
         signEvent: async (event: object) => ({ ...event, id: 'id', sig: entry.client }),
@@ -24,8 +24,14 @@ vi.mock('nostr-tools/nip46', () => ({
 const { createAccounts } = await import('./accounts');
 const { bunkerBackend, isApprovalUrl } = await import('./bunker');
 
-const connection = (client: string) =>
-  JSON.stringify({ client, pubkey: 'bunker', relays: ['wss://r.example'], secret: null });
+/** A connection whose client key is 32 times `byte` (hex) */
+const connection = (byte: string) =>
+  JSON.stringify({
+    client: byte.repeat(32),
+    pubkey: 'bunker',
+    relays: ['wss://r.example'],
+    secret: null,
+  });
 const event = { kind: 1, created_at: 1, tags: [], content: '' };
 
 describe('bunker accounts (#777)', () => {
@@ -44,6 +50,12 @@ describe('bunker accounts (#777)', () => {
     accounts.remove('me');
     expect(opened[1]?.closed).toBe(true);
     await expect(current?.signEvent(event)).rejects.toThrow('removed');
+  });
+
+  it('says that a damaged client key needs a new connection, instead of using zero bytes', async () => {
+    const accounts = createAccounts({ backends: [bunkerBackend()] });
+    accounts.add({ pubkey: 'me', via: 'bunker', connection: connection('zz') });
+    await expect(accounts.signer('me')?.signEvent(event)).rejects.toThrow('connect it again');
   });
 
   it('passes only https approval pages on', () => {

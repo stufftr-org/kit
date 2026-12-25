@@ -7,6 +7,7 @@
  * chat". No DOM dependencies.
  */
 
+import { isPubkey } from '@stufftr/core/helpers/hex';
 import {
   fetchEvents,
   fetchProfiles,
@@ -48,7 +49,7 @@ const within = <T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
 /** The pubkeys a follow list (kind 3) names, in its order, without repeats */
 export function followsOf(list: { tags: readonly (readonly string[])[] } | undefined): string[] {
   const pubkeys = (list?.tags ?? []).flatMap(([name, value]) =>
-    name === 'p' && typeof value === 'string' && /^[0-9a-f]{64}$/.test(value) ? [value] : []
+    name === 'p' && isPubkey(value) ? [value] : []
   );
   return [...new Set(pubkeys)];
 }

@@ -1,5 +1,6 @@
+import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sha256Hex, uploadBlobs } from './blossomUpload';
+import { uploadBlobs } from './blossomUpload';
 
 const file = { data: new TextEncoder().encode('<h1>Hi</h1>'), type: 'text/html' };
 const sign = vi.fn(

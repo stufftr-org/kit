@@ -5,13 +5,13 @@
  * is known about it is remembered for its `imeta` tag (`rememberMediaFile`).
  */
 
+import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { blossomUploadAuth } from '@stufftr/core/nostr/blossom';
 import { dimOf, type MediaFileInfo } from '@stufftr/core/nostr/imeta';
 import { fetchBlossomServers } from '@stufftr/signer';
 import { type ByteEdit, isBmff, METADATA_TOP_BOXES, topBox, topBoxEdits } from '../bmffMetadata';
 import type { MediaPluginConfig } from '../core';
 import { stripFileMetadata } from '../fileMetadata';
-import { sha256Hex } from '../hash';
 import { rememberMediaFile } from '../mediaFiles';
 import {
   targetHost,

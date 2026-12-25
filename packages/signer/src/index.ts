@@ -340,10 +340,10 @@ export {
   type BlobFile,
   type SignTemplate,
   serverHasBlob,
-  sha256Hex,
   type UploadedBlob,
   uploadBlobs,
 } from './blossomUpload';
+export { sha256Hex } from '@stufftr/core/helpers/hex';
 export {
   blossomResult,
   blossomUploadUrl,

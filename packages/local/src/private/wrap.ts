@@ -6,12 +6,13 @@
  * Content: `{"v":1,"g":<generation>,"c":<NIP-44 payload of the inner event's JSON>}`.
  */
 
+import { bytesToHex } from '@stufftr/core/helpers/hex';
 import { fail, ok, type Result } from '@stufftr/core/helpers/result';
 import type { SignedEvent } from '@stufftr/signer';
 import { v2 as nip44 } from 'nostr-tools/nip44';
 import { finalizeEvent, verifyEvent } from 'nostr-tools/pure';
 import { versionKey } from '../memoryStore';
-import { type GenerationKeys, toHex } from './keys';
+import type { GenerationKeys } from './keys';
 import { isProtected } from './protected';
 
 export const WRAPPER_KIND = 30078;
@@ -27,7 +28,7 @@ async function wrapperId(inner: SignedEvent, keys: GenerationKeys): Promise<stri
   const key = await crypto.subtle.importKey('raw', keys.contentKey, algorithm, false, ['sign']);
   const data = new TextEncoder().encode(versionKey(inner));
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, data));
-  return D_PREFIX + toHex(mac.slice(0, 16));
+  return D_PREFIX + bytesToHex(mac.slice(0, 16));
 }
 
 export interface WrapOptions {

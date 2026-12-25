@@ -3,6 +3,7 @@
  * connection of its own, so it signs and reads messages also while another account is active
  */
 
+import { bytesToHex, hexToBytes, isHex } from '@stufftr/core/helpers/hex';
 import { BunkerSigner, parseBunkerInput } from 'nostr-tools/nip46';
 import { generateSecretKey } from 'nostr-tools/pure';
 import type { Account, AccountBackend, AccountSigner } from './accounts';
@@ -16,11 +17,6 @@ interface Connection {
   secret: string | null;
 }
 
-const toHex = (bytes: Uint8Array): string =>
-  [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-const fromHex = (hex: string): Uint8Array =>
-  Uint8Array.from(hex.match(/../g) ?? [], (byte) => Number.parseInt(byte, 16));
-
 /** Whether the bunker's approval page may be opened: `https:` only, never `javascript:` (#777) */
 export const isApprovalUrl = (url: string): boolean => {
   try {
@@ -33,7 +29,9 @@ export const isApprovalUrl = (url: string): boolean => {
 const bunkerOf = (connection: Connection, onAuth?: (url: string) => void): BunkerSigner => {
   const { client, ...pointer } = connection;
   const onauth = onAuth && ((url: string) => (isApprovalUrl(url) ? onAuth(url) : undefined));
-  return BunkerSigner.fromBunker(fromHex(client), pointer, onauth ? { onauth } : {});
+  const key = isHex(client, 32) ? hexToBytes(client) : undefined;
+  if (!key) throw new Error('The connection to the bunker is damaged: connect it again');
+  return BunkerSigner.fromBunker(key, pointer, onauth ? { onauth } : {});
 };
 
 /** Connects a bunker (`bunker://…` or its NIP-05 name); the account to add (`Accounts.add`) */
@@ -43,7 +41,7 @@ export async function connectBunker(
 ): Promise<Account> {
   const pointer = await parseBunkerInput(input.trim());
   if (!pointer) throw new Error('This is not a bunker address');
-  const connection: Connection = { ...pointer, client: toHex(generateSecretKey()) };
+  const connection: Connection = { ...pointer, client: bytesToHex(generateSecretKey()) };
   const bunker = bunkerOf(connection, onAuth);
   try {
     await bunker.connect();

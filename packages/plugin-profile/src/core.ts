@@ -6,6 +6,7 @@
  * mention). No DOM dependencies — safe for SSR/Node.
  */
 
+import { isPubkey } from '@stufftr/core/helpers/hex';
 import { checked } from '@stufftr/plugins/checks';
 import { schemaNumber } from '@stufftr/manifest/valueSchema';
 import type { CompletionAction, ExtractAction, ResolveAction } from '@stufftr/plugins/actions';
@@ -34,13 +35,11 @@ export interface Person {
   relay?: string;
 }
 
-const HEX_PUBKEY = /^[0-9a-f]{64}$/;
-
 const isPerson = (value: unknown): value is Person =>
   typeof value === 'object' &&
   value !== null &&
   typeof Reflect.get(value, 'pubkey') === 'string' &&
-  HEX_PUBKEY.test(Reflect.get(value, 'pubkey'));
+  isPubkey(Reflect.get(value, 'pubkey'));
 
 /** The people in a field's value (a person or a list); anything else is left out */
 export const peopleOf = (value: unknown): Person[] =>
@@ -75,7 +74,7 @@ export const peopleFromTags = (tags: string[][], tagName = 'p'): Person[] => {
   const seen = new Set<string>();
   const people: Person[] = [];
   for (const [name, pubkey, relay, role] of tags) {
-    if (name !== tagName || !pubkey || !HEX_PUBKEY.test(pubkey) || seen.has(pubkey)) continue;
+    if (name !== tagName || !isPubkey(pubkey) || seen.has(pubkey)) continue;
     seen.add(pubkey);
     people.push({ pubkey, ...(relay ? { relay } : {}), ...(role ? { role } : {}) });
   }

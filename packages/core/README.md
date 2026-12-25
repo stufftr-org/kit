@@ -35,6 +35,7 @@ Every module is its own subpath (there is no root entry):
 | Module | What |
 |---|---|
 | `compare` | `compareText` (a tie-break, 0 only for equal text) and `newestFirst` (events newest first, then the lower id, NIP-01), for `sort` |
+| `hex` | `bytesToHex`; `hexToBytes`, undefined for what isn't hex (not zero bytes); `isHex(value, bytes?)`, `isPubkey`, `isEventId` (64 characters, lower case); `sha256Hex` of bytes or a `Blob` (#764) |
 | `result` | `Result<T, E>`, for expected failures without throwing; `ok(data)`, `fail(error)` (an `Error`, a message or anything thrown); `asError`, what was thrown as an `Error` |
 | `textNormalize` | Slugs, NIP-54 d-tags, comparable words; `decodeUriPart` (percent-decoding that takes invalid input as written) |
 | `textCompletion` | Completions while typing (`@name` mentions) |

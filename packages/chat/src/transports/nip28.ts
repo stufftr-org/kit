@@ -1,5 +1,6 @@
 /** NIP-28: public channels anyone can read and write. `target` is the channel's kind 40 event. */
 
+import { isEventId } from '@stufftr/core/helpers/hex';
 import { fail, ok } from '@stufftr/core/helpers/result';
 import { DELETION_KIND } from '@stufftr/core/nostr/event';
 import { DEFAULT_RELAYS, fetchEvents } from '@stufftr/signer';
@@ -12,8 +13,6 @@ import { readMetadata, signAndSend, watchMessages } from './publicEvents';
 export const NIP28_TEXT_KIND = 42;
 const CREATE = 40;
 const METADATA = 41;
-
-const ID = /^[0-9a-f]{64}$/;
 
 export interface Nip28Options {
   relays?: readonly string[];
@@ -33,7 +32,7 @@ export function nip28Transport(options: Nip28Options = {}): ChatTransport {
     return {
       open: async (target, own) => {
         const at = own?.length ? own : relays;
-        if (!ID.test(target)) return fail('Not a channel id');
+        if (!isEventId(target)) return fail('Not a channel id');
         const events = await fetchEvents(
           [{ ids: [target] }, { kinds: [METADATA], '#e': [target] }],
           [...at],

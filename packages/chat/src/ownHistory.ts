@@ -4,7 +4,8 @@
  * the user signs out, the browser's chat keys wait there too, for one browser to take back.
  */
 
-import type { Result } from '@stufftr/core/helpers/result';
+import { bytesToHex, hexToBytes } from '@stufftr/core/helpers/hex';
+import { fail, type Result } from '@stufftr/core/helpers/result';
 import type { SettingsStore, SyncPart } from '@stufftr/local';
 import {
   currentSecret,
@@ -17,7 +18,7 @@ import {
 import type { Chat } from './chat';
 import { isExpired } from './disappearing';
 import { type HistoryLog, historyLog, type OpenRows } from './historyLog';
-import { bytes, inParts } from './historyParts';
+import { inParts } from './historyParts';
 import type { ChatMessage } from './types';
 
 const PREFIX = 'chat-history:';
@@ -30,9 +31,8 @@ export const chatHistoryPart = (
   label = 'Private chats: messages, and this browser\u2019s keys when you sign out'
 ): SyncPart => ({ label, settings: (name) => name.startsWith(PREFIX) });
 
-const toHex = (data: Uint8Array): string =>
-  [...data].map((b) => b.toString(16).padStart(2, '0')).join('');
-const random = (length: number): string => toHex(crypto.getRandomValues(new Uint8Array(length)));
+const random = (length: number): string =>
+  bytesToHex(crypto.getRandomValues(new Uint8Array(length)));
 
 /** A device's keys waiting to be taken: its parts are entries of their own */
 interface Waiting {
@@ -111,7 +111,9 @@ export async function ownHistory(chat: Chat, options: OwnHistoryOptions): Promis
     const secret = currentSecret(keys.ring());
     if (!secret.success) return secret;
     // Every device signs with the same key, so they write the same rows
-    return log.put(name, value, await deriveKey(bytes(secret.data.secret), 'history'));
+    const bytes = hexToBytes(secret.data.secret);
+    if (!bytes) return fail('The key of your history is damaged');
+    return log.put(name, value, await deriveKey(bytes, 'history'));
   };
   const messageEntries = async () =>
     (await log.entries()).flatMap(({ name, value }) =>
