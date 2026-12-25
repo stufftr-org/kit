@@ -1319,7 +1319,7 @@ photos: {
 - URL paste support
 - Upload to the user's Blossom servers (kind 10063), then nostr.build (NIP-98)
 - `imeta` tags (NIP-92) with `imeta: true`, or mapped to the `imeta` tag (NIP-68 pictures)
-- Location and other metadata removed from JPEG photos (`keepMetadata: true` keeps them)
+- Location and other metadata removed from photos and videos (JPEG, PNG, WebP, HEIC, AVIF, MP4, MOV; `keepMetadata: true` keeps them)
 - "Upload later, on wifi" (only in a composer with `upload-later`; a field's `uploadLater: false` refuses it): photos wait in the outbox (`@stufftr/local`) with the post, and upload on wifi or when the user asks; the post is published after.
   With a Blossom server the post is signed now; otherwise it's signed when the photos upload (the signer is asked then)
 - Image gallery with lightbox
