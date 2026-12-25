@@ -65,9 +65,15 @@ importers:
       '@stufftr/cdn':
         specifier: workspace:*
         version: link:../packages/cdn
+      '@stufftr/manifest':
+        specifier: workspace:*
+        version: link:../packages/manifest
       '@stufftr/ui':
         specifier: workspace:*
         version: link:../packages/ui
+      nostr-tools:
+        specifier: 2.26.1
+        version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.1.2)
       vitepress:
         specifier: 1.6.4
         version: 1.6.4(@algolia/client-search@5.68.0)(@types/node@26.6.12)(lightningcss@1.33.0)(postcss@8.5.35)(search-insights@2.17.3)(typescript@7.1.2)
@@ -6430,7 +6436,7 @@ snapshots:
 
   applesauce-common@7.1.2(nostr-wasm@0.1.0)(typescript@7.1.2):
     dependencies:
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.1
       '@scure/base': 2.4.0
       applesauce-core: 7.2.0(nostr-wasm@0.1.0)(typescript@7.1.2)
       hash-sum: 2.0.0

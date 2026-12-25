@@ -11,6 +11,8 @@ import {
   groupOf,
   isPostType,
 } from './componentData.mjs';
+import { READS_SAMPLES } from './componentGroups.mjs';
+import { sampleEvents } from './sampleEvents.mjs';
 
 /** Text for Markdown and Vue: `<`, `>`, `{{` and `|` escaped outside code spans */
 export const escapeText = (text) =>
@@ -114,9 +116,15 @@ export function componentPage(schema, type) {
   ];
   if (live) {
     lines.push(
-      '<LiveExample :type="$params.type" :manifest="$params.manifest" :post-type="$params.postType" />',
+      '<LiveExample :type="$params.type" :manifest="$params.manifest" :post-type="$params.postType" :samples="$params.samples" />',
       ''
     );
+    if (READS_SAMPLES.has(type)) {
+      lines.push(
+        'The example reads sample events made for these docs (their author is a key of the docs), not relays.',
+        ''
+      );
+    }
     lines.push(
       '::: tip Test mode',
       'Test mode is on when the page loads: what an example would publish is signed and shown, never sent to relays.',
@@ -168,5 +176,9 @@ export function componentPage(schema, type) {
     ''
   );
   lines.push(...stylingSection(type, live));
-  return { params: { type, manifest: manifest ?? null, postType }, content: lines.join('\n') };
+  const samples = live && READS_SAMPLES.has(type) ? sampleEvents() : null;
+  return {
+    params: { type, manifest: manifest ?? null, postType, samples },
+    content: lines.join('\n'),
+  };
 }

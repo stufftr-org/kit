@@ -6,6 +6,8 @@ declare const __STUFFTR_DEV_CDN__: string;
 declare const __STUFFTR_BUNDLE_URL__: string;
 
 export type Theme = Record<string, unknown>;
+export type SampleEvent = { id: string; kind: number; pubkey: string; tags: string[][] };
+type Filter = Record<string, unknown>;
 export type Base = {
   setDryRun: (on: boolean) => void;
   isDryRun: () => boolean;
@@ -13,6 +15,11 @@ export type Base = {
   applyTheme: (theme: Theme, target: HTMLElement) => () => void;
   themeCss: (theme: Theme, selector?: string) => string;
   registerStyles: (tag: string, css: string) => () => void;
+  addReadSource: (source: {
+    name: string;
+    query: (filters: Filter[]) => Promise<SampleEvent[]>;
+  }) => () => void;
+  matchesFilter: (event: SampleEvent, filter: Filter) => boolean;
 };
 
 /**
@@ -37,4 +44,21 @@ export const loadBundle = (): Promise<Base> => {
     return base;
   })();
   return loading;
+};
+
+let sampled = false;
+
+/**
+ * The docs' sample events as a read source of the page (once): every read asks it beside the
+ * relays, so examples find the events their addresses name. Not test mode's log: nothing is
+ * kept or published
+ */
+export const addSamples = (base: Base, samples: SampleEvent[]): void => {
+  if (sampled) return;
+  sampled = true;
+  base.addReadSource({
+    name: 'docs samples',
+    query: async (filters) =>
+      samples.filter((event) => filters.some((filter) => base.matchesFilter(event, filter))),
+  });
 };
