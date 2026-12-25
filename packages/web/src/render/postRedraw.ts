@@ -8,7 +8,7 @@ import type { StrRender } from './renderElement';
 type Drawn = Element & { requestUpdate(): void };
 
 /** Settings the posts drawn inside read */
-const READ_INSIDE = ['publishNote', 'schedule', 'drafts', 'uploadLater', 'standards'];
+const READ_INSIDE = ['format', 'publishNote', 'schedule', 'drafts', 'uploadLater', 'standards'];
 
 /** The `<str-render>` in the post, or in its card, once drawn */
 const renderIn = (post: Element): StrRender | null | undefined =>
@@ -27,7 +27,8 @@ export const framesIn = (post: Element): Drawn[] => [
 /** Draws again what reads the post's changed settings */
 export function redrawInside(post: Element, changed: ReadonlyMap<string, unknown>): void {
   const was = (name: string) => changed.has(name) && changed.get(name) !== undefined;
-  if (was('hideEmpty') || was('hideFields')) {
+  // The first pick too: the format was unset before (#744)
+  if (was('hideEmpty') || was('hideFields') || changed.has('format')) {
     for (const frame of framesIn(post)) frame.requestUpdate();
   }
   const render = renderIn(post);
