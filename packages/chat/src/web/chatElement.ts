@@ -362,6 +362,19 @@ export class NostrChat extends ChatElement {
     this._panel = { label, view };
   }
 
+  /** Goes to a message of `conversation`, once that is open; into its thread, or out of one */
+  showMessage(id: string): void {
+    const { conversation } = this;
+    if (this._open?.id === conversation) {
+      void jumpTo(this, id);
+      return;
+    }
+    const opened = (e: Event) => {
+      if ((e as CustomEvent<Conversation>).detail.id === conversation) void jumpTo(this, id);
+    };
+    this.addEventListener('chat-open', opened, { once: true });
+  }
+
   async _showItem(item: Action, chat: Chat, open: Conversation): Promise<void> {
     this._showPanel(item.label ?? item.id, await menuItemView(item, chat, open, this._m));
   }

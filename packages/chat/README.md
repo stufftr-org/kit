@@ -256,6 +256,8 @@ Without sync they stay on the device, for the next sign-in.
 - `<str-chat>`: one chat.
   Fires `chat-open`, `chat-left` and `chat-thread` (the id of the thread's first message, or empty for the channel).
   Public ones can be read without signing in.
+  `showMessage(id)` goes to a message of its `conversation`, also while that is still opening: what an app with its own menu does on `chat-message`.
+  In test mode (`setDryRun`) messages aren't sent: they show "Not sent, test mode is on" with "Try again".
 - `<str-community-preview>`: what an invite link leads to: `.community` (`{ title, picture?, about? }`), `pending`, `error`.
   Fires `str-join` and `str-cancel`.
   `<str-chat target="<link>">` and New chat's "Open an invite link" show it; only its Join joins.
