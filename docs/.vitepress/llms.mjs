@@ -86,7 +86,7 @@ const included = (markdown) =>
 /** A page's Markdown as plain Markdown: includes inlined, the site's own tags left out */
 const plain = (markdown) =>
   included(markdown)
-    .replace(/^<!-- The files' text as it is.*-->\n<div v-pre>\n\n|^\n?<\/div>\n?$/gm, '')
+    .replace(/^<div v-pre>\n\n|^\n?<\/div>\n?$/gm, '')
     .replace(/^<<< @\/\.\.\/(\S+)$/gm, (_, path) => {
       const lang = path.split('.').pop();
       return `\`\`\`${lang}\n${read(path).trimEnd()}\n\`\`\``;
