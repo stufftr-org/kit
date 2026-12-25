@@ -296,7 +296,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 
 **Imported events (NIP-48)**
 
-- `proxyTag(id, protocol?)`: `["proxy", <id>, "web" | "activitypub" | "rss" | "atproto"]`, marking an event as coming from elsewhere; `proxyOf(tags)`: its `{ id, protocol }`; `sourceUrl(source)`: a link a browser opens; `siteOf(url)`: `facebook.com`.
+- `proxyTag(id, protocol?)`: `["proxy", <id>, "web" | "activitypub" | "rss" | "atproto"]` (`PROXY_PROTOCOLS`), marking an event as coming from elsewhere; `proxyOf(tags)`: its `{ id, protocol }`; `sourceUrl(source)`: a link a browser opens; `siteOf(url)`: `facebook.com`.
   A post's card shows "Imported from <site>" (`messages.importedFrom`)
 
 **Signing & Relays**
@@ -364,11 +364,21 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
   The choice is one setting with the post's ▾ "On Wi-Fi only"; the text's "Add media" shows it in its panel, and paste and drop follow it too (`prefersUploadLater`, `rememberUploadLater` of `@stufftr/local/browser`).
   `prepareUploadLater(file, config)` and `uploadPrepared(upload, file)` (the outbox's upload job, registered by the media plugin) do it from your own code
 
+**Drafts and posts published later** (the outbox; [@stufftr/local](../local/README.md#the-outbox))
+
+- In composers: `setComposerDefaults({ drafts?, schedule?, uploadLater? })` turns "Save draft", "Publish at" and "Upload later, on wifi" on for every composer the page creates (all off by default; a composer's own attributes still decide), `composerDefaults()` reads them.
+  `publishOrQueue(composer, formData, pubkey, publish, { sendAt? })` publishes, or queues the post in the browser outbox (files that upload later, a later time; not in a private space), `saveDraft(options)` saves the form as a draft, `openDraft(item)` gives what a composer needs to edit one, `removeDraft(id)` removes it once published.
+- Without the components ([@stufftr/posts](../posts/README.md)): `queuePost(outbox, formData, pubkey, publish, { sendAt?, signLater? })`, `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, space?, draftId? })`, `draftForComposer(outbox, item)`, `draftTitle(formData)` (the form's first text), `signQueuedPost(item)` (the outbox's `sign` job for a post signed after its files are up).
+- The outbox itself: `createOutbox(storage, jobs?)`, items `signedItem(…)` and `draftItem(…)`, `captureEvents(publish)` (collects what a publish would send instead of sending it), `nextStep(item)`, `itemActions(item)`, `withState(item, state)`, `isLate(item)`, `waitingFor(item)`, `pendingBytes(item)`, `isInterrupted(item)` (no progress for `INTERRUPTED_AFTER_SECONDS`), `CANCELLED` (a cancelled item's error); storage `memoryStorage()`, `combineStorage(items, files)`.
+- In the browser: `browserOutbox()` (the page's one outbox, in IndexedDB), `indexedDbStorage(name?)`, `setBrowserOutboxItems(store)`, `registerOutboxJobs(jobs)`, `startOutboxRunner(outbox?, options?)`, `ensureOutboxRunner()` (call it at app start so timed posts go out), `connectionConditions()` (`{ wifi }`), `requestPersistentStorage()`; `<str-post-outbox>`'s texts `DEFAULT_OUTBOX_MESSAGES`.
+- Event stores beside the relays: `relayStore({ relays?, publishRelays? })`, `memoryStore(name?)`, `publishTo(store)` (the outbox's `publish` job sending to a store)
+
 **Shared into a composer**
 
 - `addFilesToComposer(composer, files)`: files into the composer's media field, as if dropped (e.g. shared from another app); false when its manifest has none
 - `post.restart(values?)` (`<str-post>`): starts the form again from `values` (another preset, a new share); a plain `prefill` change keeps what the user typed
 - Post presets ([@stufftr/posts](../posts/README.md#post-presets)): a post type and `StrPost`'s properties under a name.
+  `presetOptions`: the `StrPost` properties a preset may set.
   `newPreset`, `duplicatePreset`, `validatePreset`, `presetHiddenRequired(postType, preset.composer)` (the labels of required fields it hides with no value, which can't be published), `presetFromForm`, `sharedFormData`, `presetFormData`, `settingsPresetStore(settings)` (on `localStorageSettings()` for this device, or a sync's `settings`), `presetSyncPart(label?)` (with `split/sync.js`)
 - `applyPreset(post, preset?, shared?)` (async): sets a `<str-post>` up as a preset says (none: back as it was, a kind 1 note): its post type, its properties, and a new start with the preset's values and what was shared (not into fixed fields)
 - `postOptionsManifest(postType?)`: `StrPost`'s properties as a manifest, read from the element itself (a property added later shows up by itself) as a contract (`postOptionsSchema`) made a form by `propsForm` (`postOptionsForm`): a checkbox per yes/no one, a text input per text one, a list one per line, "Hide" choosing parts of `PRESET_PARTS` (`hideParts`), and with a post type "Fixed" and "Hidden" choosing its fields (`readonlyFields`, `hideFields`); per-post ones stay out (`NOT_PRESET_OPTIONS`).
@@ -380,7 +390,8 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 **Installable app** (`split/pwa.js`; [@stufftr/pwa](../pwa/README.md))
 
 - `registerServiceWorker(url?)`, `pwaUpdates()`, `onShare(listener)`, `takeSharedPayload()`, `shareIntoPage(payload)`, `SHARE_EVENT`, `sharedText`, `sharedLinks`, `isEmptyShare`, `installState()`, `promptInstall()`, `isStandalone()`, `buildWebManifest`, `shareTargetEntry`, `themeColorMeta`, `DEFAULT_INSTALL_MESSAGES`, `DEFAULT_UPDATE_MESSAGES`, `DEFAULT_OFFLINE_MESSAGES`
-- `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`: `importScripts('https://stufftr-org.github.io/kit/pwa-sw.js')`, then `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see `examples/pwa-share`)
+- `pwa-sw.js`: the service worker's parts as a classic script, for an app's own `sw.js`: `importScripts('https://stufftr-org.github.io/kit/pwa-sw.js')`, then `StufftrPwa.startServiceWorker({ plan: StufftrPwa.precachePlan([...], 'v1') })` (see `examples/pwa-share`).
+  For a worker of your own make, its parts: `appShellHandler(plan, sites?)`, `shareTargetHandler({ action?, page? })`, `handleFetch(event, handlers)`, `precache(plan)`, `deleteOldCaches(plan, app?)`, `onUpdateMessage(event)`, `putShare(payload)`, `builtPrecachePlan()` (see [@stufftr/pwa](../pwa/README.md))
 
 **Post text**
 
@@ -435,7 +446,7 @@ The one-file bundles load the vector tiles from `map/vectorTiles.js` beside them
 - `loadPageNames(links)`: pages' names from their titles (the pages "Add" offers, `composeLinked`); `newestItems(events)`: the newest version of each post
 - `selectedFormatFor(manifest, formData)`: the publish format the files picked choose (a format's `select`, the plugins' `describeMedia`); the composer switches to it until the author picks one
 - `MEDIA_POST_ENVELOPE`: the photos and videos post type (`media-post-v1`; a NIP-68 picture or a NIP-71 video, its kind chosen by the files picked), for post types of photos of something to `extends`
-- `eventMedia(event)`, `mediaOfEvents(events)`: the photos and videos of posts, wherever their kind keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the posts referencing addresses or event ids (comments included); `<str-media-gallery>` shows their media (`StrGallery`); a photo opens in `<str-lightbox>` (see the design system)
+- `eventMedia(event)`, `mediaOfEvents(events)`: the photos and videos of posts, wherever their kind keeps them (`imeta`, `image`, `r`, links, JSON), each file once; `fetchReferences(targets)`: the posts referencing addresses or event ids (comments included), `referenceFilters(targets, { kinds?, limit? })` its relay filters; `<str-media-gallery>` shows their media (`StrGallery`, texts `DEFAULT_MEDIA_GALLERY_MESSAGES`); the kinds `PICTURE_KIND` (20, NIP-68), `VIDEO_KIND` (21) and `SHORT_VIDEO_KIND` (22, NIP-71); a photo opens in `<str-lightbox>` (see the design system)
 - `entityCreatorFor(manifest)`: a plugin's own "+ Create" form in the entity picker for the types it can fill, an action at `entity-create` (the venue plugin creates venue pages from OSM)
 - Pages of components (`dashboard`, #696): `<str-dashboard>`, `<str-render>`; `envelopeToEvent`, `eventToEnvelope`, `isPostType`, `loadForRender` (to draw), `loadManifestAt`, `loadEventPostType`, `fetchManifestAt`, `registerManifestAt`, `keepState`, `mergePersist`, `persistKey` (keeping a page's state, `persist`), and the components they place: `registerComponent`, `getComponent`, `loadComponent`, `listComponents` (see [PLUGINS.md](../../PLUGINS.md#components)); texts `DEFAULT_DASHBOARD_MESSAGES`
 - Writing them (`dashboard-editor`, #697, Q40.2 on #560): `editManifest(post, manifest?, { relays, labels })` (a `<str-post>` becomes the editor of a manifest; one in edit mode given a manifest's own event does it by itself), `manifestOfEvent`, `manifestForm`, `manifestFormEnvelope`, `manifestFormJson`, `manifestOf`, `manifestPublisher`, `<str-spec-editor>`; `checkManifest` (checked too, before publishing), `outdatedComponents`, `unchangedOutdated`, `canMigrateComponent`, `migrateComponent` (components changed since a page was written, ADR-0024); texts `DEFAULT_MANIFEST_MESSAGES`, `DEFAULT_SPEC_EDITOR_MESSAGES`
