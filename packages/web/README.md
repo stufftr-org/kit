@@ -163,7 +163,7 @@ Sections (#696, Q35): the page's `StrSection`s, with the navigation the manifest
 - Anchors, on unless `anchors="false"` (e.g. several dashboards on one URL): `#<id>` opens that section (every navigation it is in chooses it, as if picked, so a bound `selected` follows) and scrolls to it, also when the hash changes; once the reader scrolls or picks, the URL follows the section in view (`history.replaceState`, #654), only while the dashboard covers the reading line (a third down the viewport) and the hash is empty or one of its sections, so the page's other anchors and an app's hash routes stay (`anchorFollows`).
 - `pageSections(root)`, `revealSection(root, id)`, `showOnlySections(root, ids)`, `sectionInView(root)` and `watchSections(root, watch)` (`@stufftr/web/render`'s `dashboardSections`) are that part, for an app's own renderer.
 
-Properties: `src`, `manifest`, `relays` (other relays load the page again), `host`, `persist`, `section`, `anchors`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
+Properties: `src`, `manifest`, `relays` (other relays load the page again), `host`, `persist`, `keepAs` (`keep-as`: the name the values are kept under instead of the address or id, for a manifest the user saved, whose id another may have too), `section`, `anchors`, `messages` (`DEFAULT_DASHBOARD_MESSAGES`).
 `.state` is the page's state now; `str-state-change` comes from it when it changed.
 Parts: `container`, `message`, `error`.
 
