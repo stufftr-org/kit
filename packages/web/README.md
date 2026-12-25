@@ -30,7 +30,7 @@ The main entry has all elements of posts. For less, import only what a page show
 
 ## Rendering a spec: `@stufftr/web/render`
 
-`<str-render>` draws a json-render spec (`@stufftr/render`'s runtime, catalog and checks) with the registered components; `@stufftr/web/components` registers `StrPost`, `StrDashboard` and `StrAggregate` with their elements, and `@stufftr/ui`'s layout and controls (`StrSplit`, `StrTabs`, `StrMenu`, `StrSection`, `StrGrid`, `StrDrawer`, `StrButton`, `StrCombo`, `StrDatePicker`) and theme editor (`StrThemeEditor`), each loaded where a spec places one.
+`<str-render>` draws a json-render spec (`@stufftr/render`'s runtime, catalog and checks) with the registered components, on [`@stufftr/json-render-lit`](../json-render-lit/README.md)'s drawing; `@stufftr/web/components` registers `StrPost`, `StrDashboard` and `StrAggregate` with their elements, and `@stufftr/ui`'s layout and controls (`StrSplit`, `StrTabs`, `StrMenu`, `StrSection`, `StrGrid`, `StrDrawer`, `StrButton`, `StrCombo`, `StrDatePicker`) and theme editor (`StrThemeEditor`), each loaded where a spec places one.
 
 ### `<str-render>`
 
@@ -92,7 +92,7 @@ document.body.append(el);
 
 Properties: `spec`, `host`, `state` (merged over the spec's at the start; later changes are written to state), `components` (default: `registryLookup`, the registered components), `handlers`, `functions`, `checks`, `messages` (`DEFAULT_RENDER_MESSAGES`), `post` and `output` (from `loadForRender`), `publishing` (`PublishSettings`: `PublishRequest` without the post, its values and `output`), `publisher` (default `publishPost`), `persist`, `keepPage`.
 `runtime` is the root scope's `createRuntime` result; `scopeRuntime(key)` is a post's or dashboard's.
-A prop an element was given and isn't any more (a field's `error` once fixed) gets the element's own value back: its class's default, as a new element has it, or no attribute (`setGivenProperties` and `elementDefault` of `@stufftr/web/element-props`; `@stufftr/react`'s wrappers use the same rule).
+A prop an element was given and isn't any more (a field's `error` once fixed) gets the element's own value back: its class's default, as a new element has it, or no attribute (`setGivenProperties` and `elementDefault` of `@stufftr/json-render-lit/web/element-props`; `@stufftr/react`'s wrappers use the same rule).
 Event: `str-state-change` with `{ changes, state, scope }` after a scope's state changed (`scope`: the tree key of a post or dashboard, `''` for the root).
 Parts: `container`, `error`, `warning`, `button`, `primary`.
 

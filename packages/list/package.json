@@ -29,6 +29,7 @@
   "sideEffects": [
     "./dist/index.js",
     "./dist/listPart.js",
+    "./dist/registerList.js",
     "./dist/components.js",
     "./dist/stub.js",
     "./dist/web.js",

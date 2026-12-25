@@ -1,9 +1,8 @@
 /**
- * @stufftr/web/element-props - Properties given to an element from outside (`<str-render>` from a
- * spec, `@stufftr/react`'s wrappers from props), with one rule for a property given before and
- * left out now (#705): it gets the element's own value back, its class's default as a new
- * element has it (an attribute is removed), not `undefined` and not a value read before the
- * element was defined.
+ * @stufftr/json-render-lit/web/element-props - Properties given to an element from outside (from a
+ * spec, or by a framework's wrapper from its props), with one rule for a property given before and
+ * left out now: it gets the element's own value back, its class's default as a new element has it
+ * (an attribute is removed), not `undefined` and not a value read before the element was defined.
  */
 
 /** A new element of each defined tag, to read its class's defaults from */
@@ -11,7 +10,7 @@ const fresh = new Map<string, Element>();
 
 /**
  * An element's own value of a property: what a new element of its defined class has. An object
- * or list comes from an element of its own, so no two elements share one (review 6471350205)
+ * or list comes from an element of its own, so no two elements share one
  */
 export function elementDefault(element: Element, name: string): unknown {
   const tag = element.localName;

@@ -7,6 +7,7 @@
 
 import { DEVICE_KEEPER, LOCAL_KEEP_PREFIX, readKept } from '@stufftr/local';
 import { type ColorScheme, parseColorScheme, type StrTheme } from '@stufftr/ui';
+import { loadKit } from '../lib/loadKit';
 import { useDefined } from '../lib/useDefined';
 
 /** The key the creator's theme is kept under */
@@ -40,10 +41,6 @@ export async function keptColorScheme(): Promise<ColorScheme> {
   return parseColorScheme(scheme ?? DEFAULT_THEME.scheme);
 }
 
-// The editor, and the keeping that makes its `keep` save (the theme kept in this browser)
-const loadThemeEditor = () =>
-  Promise.all([import('@stufftr/ui/web/theme-editor'), import('@stufftr/local/web/keep')]);
-
 export function ThemeSwitch({
   theme,
   onChange,
@@ -51,7 +48,7 @@ export function ThemeSwitch({
   theme: StrTheme;
   onChange: (theme: StrTheme) => void;
 }) {
-  const defined = useDefined(loadThemeEditor);
+  const defined = useDefined(loadKit);
   if (!defined) return null;
   return (
     <str-theme-editor

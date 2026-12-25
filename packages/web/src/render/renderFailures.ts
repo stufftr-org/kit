@@ -1,12 +1,4 @@
-/**
- * The actions of a drawn page that failed, one message each: an action run again starts without
- * its last failure (#705). A failure its own post already says (`toldByPost`) isn't said twice.
- */
-
-import type { RenderMessages } from './renderMessages';
-
-/** The latest failure of each action (by the element that ran it) */
-export type Failures = ReadonlyMap<string, string>;
+/** A failed action its own post already shows (#705): the page doesn't say it a second time */
 
 const told = new WeakSet<object>();
 
@@ -16,23 +8,5 @@ export function toldByPost(error: unknown): unknown {
   return error;
 }
 
-export const withoutFailure = (failures: Failures, key: string): Failures =>
-  failures.has(key) ? new Map([...failures].filter(([other]) => other !== key)) : failures;
-
-/** With the failure of `key`, unless its post showed it */
-export const withFailure = (
-  failures: Failures,
-  key: string,
-  error: unknown,
-  action: string,
-  messages: Pick<RenderMessages, 'actionFailed'>
-): Failures =>
-  typeof error === 'object' && error !== null && told.has(error)
-    ? failures
-    : new Map([
-        ...withoutFailure(failures, key),
-        [
-          key,
-          messages.actionFailed(action, error instanceof Error ? error.message : String(error)),
-        ],
-      ]);
+export const isToldByPost = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && told.has(error);

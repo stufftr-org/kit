@@ -36,7 +36,6 @@ export function ManifestList({
   const [problem, setProblem] = useState<string | undefined>();
 
   useEffect(() => {
-    void import('@stufftr/ui/web/tabs');
     const stop = registerManifestListing();
     // Who is signed in, as far as known: opening the list asks no signer (review 6471350205);
     // any signer's sign-ins, outs and switches change it

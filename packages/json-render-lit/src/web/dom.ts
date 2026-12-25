@@ -1,4 +1,4 @@
-/** @stufftr/web/render - DOM helpers of <str-render>: setting values, placing drawn elements */
+/** @stufftr/json-render-lit/web - DOM helpers of the drawing: setting values, placing elements */
 
 /** Sets an attribute from a value: none for `undefined`, `null` and `false`, empty for `true` */
 export function setAttribute(element: Element, name: string, value: unknown): void {

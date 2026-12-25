@@ -125,6 +125,7 @@
   },
   "dependencies": {
     "@stufftr/core": "workspace:*",
+    "@stufftr/json-render-lit": "workspace:*",
     "@stufftr/local": "workspace:*",
     "@stufftr/manifest": "workspace:*",
     "@stufftr/plugin-spec": "workspace:*",

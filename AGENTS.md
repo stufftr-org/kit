@@ -106,9 +106,12 @@ Apply them to new and changed code; existing exceptions are listed so you don't 
   `posts` is the UI-free logic of posts (kind 1 and manifest-made events, NIP-78 included): publishing, replies, threads, reactions, feeds, update comments; `web` (Lit) and `react` build their components on it and keep only components, templates and styles.
   `web` knows posts, the outbox (a post whose files upload later is queued there) and the registries; it never depends on a domain package.
   A field's `/web` entry loads by its `uiPlugin` id from the stub its package registers (`/stub`, `registerField` with `load`; #650), also from a domain package that provides the field (`list`), so `web` never imports a domain's code.
+- `@stufftr/json-render-lit`: draws json-render specs with custom elements: state and actions (main entry, no UI framework), the drawing and `<json-render>` (`/web`).
+  Not tied to Nostr, to be offered to json-render: it depends on `lit` and `@json-render/core` only, never on a `@stufftr/*` package.
+  What is ours (posts, `/host`, publishing, relays) comes in through its options, from `render` and `web`'s `renderDrawing.ts`; its element is `<json-render>`, without our prefix.
 - `@stufftr/render`: renders manifests and dashboards (the json-render spec of an envelope's body) with the registered components: the catalog built from their contracts, checking a spec, the runtime (state scopes, the read-only `/host`, actions), loading a manifest to draw.
   No UI framework; built on `core`, `manifest`, `plugins`, `posts` and `signer`.
-  json-render and Zod are its dependencies only.
+  Zod is its dependency only, json-render its and `json-render-lit`'s (ADR-0027).
   Its elements (`<str-render>`, `StrPost`'s `<str-post>`, the field frame, `<str-dashboard>`) are `web`'s (`@stufftr/web/render`), so the tiers run `core` → `manifest` → `render` → `web` → domains, `embed`, `cdn` (Q15 on #698).
   Publishing a post (`publishPost`) is `posts`'s: publishing needs neither json-render nor Zod.
 - `@stufftr/local`: events on the device beside the relays: the outbox, posts published later (drafts, timed posts, upload later), private spaces, and keeping values (the keepers and their consent).

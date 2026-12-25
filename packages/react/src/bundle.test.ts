@@ -35,7 +35,7 @@ async function loadedAtStart(contents: string): Promise<string[]> {
 /** The elements' code: Lit, `/web` folders and what `@stufftr/web` has besides plain helpers */
 const elementCode = (files: string[]) =>
   files.filter((file) =>
-    /\/lit(-element|-html)?\/|\/dist\/web\/|\/web\/dist\/(?!elementProps|composerDefaults)/.test(
+    /\/lit(-element|-html)?\/|\/dist\/web\/(?!elementProps)|\/web\/dist\/(?!composerDefaults)/.test(
       file
     )
   );

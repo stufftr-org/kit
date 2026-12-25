@@ -2,13 +2,13 @@
 
 Renders stufftr's manifests and dashboards with stufftr's components.
 A manifest's body is a [json-render](https://github.com/vercel-labs/json-render) spec (#691): a flat map of elements by id, each with a component `type`, `props`, `children`, named `slots`, `visible`, `repeat` and `on`, plus the spec's `state`.
-State, prop expressions, visibility, repeat, actions and validation are json-render's own (`@json-render/core`, pinned to 0.24.0); this package adds what json-render doesn't have: the catalog from registered contracts, stufftr's state scopes and `/host`, loading and checking a manifest, publishing a post.
+State, prop expressions, visibility, repeat, actions and validation are json-render's own (`@json-render/core`, pinned to 0.24.0), run by [`@stufftr/json-render-lit`](../json-render-lit/README.md), the renderer without anything of stufftr's (#732); this package adds what json-render doesn't have: the catalog from registered contracts, stufftr's state scopes and `/host`, loading and checking a manifest, publishing a post.
 
 ```bash
 npm install @stufftr/render
 ```
 
-json-render and Zod are dependencies of this package only: `core`, `manifest`, plugins and domains don't get them.
+json-render is a dependency of this package and `json-render-lit` only, Zod of this one: `core`, `manifest`, plugins and domains don't get them.
 
 ## State
 
@@ -49,7 +49,7 @@ No UI framework; usable by any renderer.
   A spec that writes `"children": []` everywhere still validates.
 - `RENDER_FORMAT` (`json-render`) and `RENDER_VERSIONS` (`['0.24']`): the body format and the versions this renderer reads, most preferred first. json-render changes things in minor versions, so a body is read only in a listed version.
 - `BUILT_IN_ACTIONS`: `setState`, `pushState`, `removeState`, `validateForm`, which every spec may use without a catalog entry.
-- `createRuntime(spec, { state, host, handlers, functions, checks, confirm, guard, now })`: the renderer's state and actions, for one scope.
+- `createRuntime(spec, { state, host, handlers, functions, checks, confirm, guard, now })`: the renderer's state and actions, for one scope: json-render-lit's, with `/host` read-only, the app's actions only from `GESTURES`, and a spec's regular expressions checked first (`safePattern`).
   - `state` is merged over the spec's own `state`.
   - `host` is the host's context, at `/host` (`HostState`, `HOST_PATH`).
   - `handlers` are the catalog's actions by name (`publish` and registered actions).
@@ -59,7 +59,7 @@ No UI framework; usable by any renderer.
   - `guard(action, own)` is asked before a handler's action runs, after the spec's `confirm`: `own` is true when the app's own control started it (`execute`'s `own`, true for a call without `trigger`), so the app can ask the user itself when a control the spec drew did. It resolves to whether the action runs (review on #705).
   - `now` is the clock for the loop guard.
 
-  It returns `{ store, state(), set(path, value), setHost(host), context(scope?), execute(binding, scope?, trigger?, own?), registerField(path, config), validate(path), validateAll(), results(), subscribe(listener) }`.
+  It returns `{ store, state(), set(path, value), isReadOnly(path), setHost(host), context(scope?), execute(binding, scope?, trigger?, own?), registerField(path, config), validate(path), validateAll(), results(), subscribe(listener) }`.
   - `set` is how the spec and components write.
     It returns `false` when it refuses a write: a path under `/host` (`isHostPath`, with or without the leading slash, as json-render reads paths), or the change after more than `MAX_PROPAGATION` (100) changes in a row without a 50 ms pause.
     That breaks loops of components answering each other's values, as #684's dashboards did.
