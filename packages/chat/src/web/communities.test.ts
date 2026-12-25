@@ -26,12 +26,13 @@ const inside = <T extends HTMLElement>(element: HTMLElement, selector: string): 
   if (!found) throw new Error(`No ${selector}`);
   return found;
 };
-const rowsOf = (list: HTMLElement) => inside<StrChatRows>(list, 'str-chat-rows');
+/** The list is an `<str-app-nav>`: its parts are in there */
+const partOf = <T extends HTMLElement>(list: HTMLElement, selector: string) =>
+  list.shadowRoot?.querySelector('str-app-nav')?.shadowRoot?.querySelector<T>(selector);
+const rowsOf = (list: HTMLElement) => partOf<StrChatRows>(list, 'str-chat-rows') as StrChatRows;
 const treeOf = async (list: HTMLElement): Promise<StrTree> => {
   await expect
-    .poll(() =>
-      list.shadowRoot?.querySelector('str-chat-rows')?.shadowRoot?.querySelector('str-tree')
-    )
+    .poll(() => partOf(list, 'str-chat-rows')?.shadowRoot?.querySelector('str-tree'))
     .toBeTruthy();
   return inside<StrTree>(rowsOf(list), 'str-tree');
 };
@@ -60,6 +61,20 @@ describe('communities in <str-chat-list>', () => {
     ]);
     // Channels are not rows of their own
     expect(rowsOf(list).shadowRoot?.querySelectorAll('.chat')).toHaveLength(0);
+  });
+
+  it('show a pinned channel on top, and leave it and its community in place', async () => {
+    const t = await town();
+    await t.chat.configure(t.channels.music.id, { pinned: true });
+    const list = show<NostrChatList>('str-chat-list', t);
+    const tree = await treeOf(list);
+    const rows = () => [...(rowsOf(list).shadowRoot?.querySelectorAll('.chat') ?? [])];
+    await expect.poll(() => rows().length).toBe(1);
+    expect(rows()[0]?.textContent).toMatch(/music[\s\S]*Town/);
+    expect(tree.items[0]?.children).toHaveLength(2);
+    const only = show<StrChatRows>('str-chat-rows', t, { pins: 'only' });
+    await expect.poll(() => only.shadowRoot?.querySelectorAll('.chat').length).toBe(1);
+    expect(only.shadowRoot?.querySelector('str-tree')).toBeNull();
   });
 
   it('tell how many messages are unread, without muted communities', async () => {
@@ -209,7 +224,7 @@ describe('an invite link', () => {
     const t = await town();
     const list = show<NostrChatList>('str-chat-list', t);
     await treeOf(list);
-    const starts = inside<StrChatNew>(list, 'str-chat-new');
+    const starts = partOf(list, 'str-chat-new') as StrChatNew;
     await starts._openTarget(t.chat, LINK);
     await expect.poll(() => preview(starts)?.community?.title).toBe('Village');
     expect(t.joined).toEqual([]);
@@ -231,8 +246,8 @@ describe('an invite link', () => {
       await panel.updateComplete;
       const list = inside<NostrChatList>(panel, 'str-chat-list');
       const open = vi.spyOn(t.chat, 'open');
-      await expect.poll(() => list.shadowRoot?.querySelector('str-chat-new')).toBeTruthy();
-      const starts = inside<StrChatNew>(list, 'str-chat-new');
+      await expect.poll(() => partOf(list, 'str-chat-new')).toBeTruthy();
+      const starts = partOf(list, 'str-chat-new') as StrChatNew;
       await starts._openTarget(t.chat, target);
       expect(starts._error).toContain('not secure enough');
       expect(preview(starts)).toBeNull();

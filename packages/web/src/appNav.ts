@@ -11,18 +11,16 @@
  * `message`.
  */
 
-import { fetchManifestAt } from '@stufftr/manifest/lookup';
 import {
   getMenuEntries,
   listMenuEntries,
   listMenuSearches,
   loadMenuEntries,
   type MenuEntries,
-  type MenuResult,
   type MenuSearch,
   onMenuChange,
 } from '@stufftr/plugins/menu';
-import { type PageMenu, type PageMenuSection, pageMenu } from '@stufftr/render/pageMenu';
+import type { PageMenu, PageMenuSection } from '@stufftr/render/pageMenu';
 import { strExportParts } from '@stufftr/ui';
 import { iconOrText, StrElement, strStyles } from '@stufftr/ui/web';
 import '@stufftr/ui/web/menu-button';
@@ -48,24 +46,28 @@ import {
   withOpenSections,
 } from './appNavItems';
 import { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './appNavMessages';
+import { type Found, searchBox, searchesPart } from './appNavSearch';
 import { appNavStyles } from './appNavStyles';
 
 export { type NavPage, type NavTarget, navKey } from './appNavItems';
 export { type AppNavMessages, DEFAULT_APP_NAV_MESSAGES } from './appNavMessages';
 
-const NO_MENU: PageMenu = { entries: [], sections: [] };
+/** A page without a manifest, or while it is read */
+const plainMenu = ({ entries = [] }: NavPage): PageMenu => ({ entries, sections: [] });
 
 /** Fewer characters than this search nothing beyond the menu */
 const MIN_QUERY = 2;
-
-type Found =
-  { status: 'searching' | 'failed' } | { status: 'done'; results: readonly MenuResult[] };
 
 @customElement('str-app-nav')
 export class StrAppNav extends StrElement {
   static override styles = [...strStyles, appNavStyles];
 
   @property({ attribute: false }) pages: readonly NavPage[] = [];
+  /**
+   * One page as a plain list: its name, its entries' header and the slots in one line, the search
+   * below it, nothing to fold or pin (`<str-chat-list>` is one)
+   */
+  @property({ type: Boolean }) flat = false;
   /** What is open */
   @property({ attribute: false }) selected?: NavTarget;
   /** Pinned entries (`navKey(page, section?)`), in their order */
@@ -85,6 +87,8 @@ export class StrAppNav extends StrElement {
   @state() _found: ReadonlyMap<string, Found> = new Map();
   /** What components' own entries count, by their place (`navKey`) */
   @state() _counts: ReadonlyMap<string, number> = new Map();
+  /** How many entries components have pinned, by their place */
+  @state() _pins: ReadonlyMap<string, number> = new Map();
   /** Components' elements, by where they are: kept, so they don't load again with each drawing */
   _elements = new Map<string, HTMLElement>();
   /** What each page's menu was read from */
@@ -120,16 +124,13 @@ export class StrAppNav extends StrElement {
       const key = `${withEntries} ${this.relays}`;
       return !!last && last.manifest === manifest && last.src === src && last.key === key;
     };
-    const resolve = (ref: string) => fetchManifestAt(ref, this.relays);
-    const read = async ({ manifest, src }: NavPage): Promise<PageMenu | undefined> => {
-      const found = manifest ?? (src ? await resolve(src) : undefined);
-      return found ? pageMenu(found, { withEntries, resolve }) : undefined;
-    };
     await Promise.all(
       this.pages.map(async (page) => {
-        if (isKnown(page)) return;
+        if (isKnown(page) || (page.manifest === undefined && !page.src)) return;
         // A page that can't be read keeps its line, with the name the app gave it
-        const menu = await read(page).catch(() => undefined);
+        const menu = await import('./appNavPages')
+          .then(({ readPage }) => readPage(page, { withEntries, relays: this.relays }))
+          .catch(() => undefined);
         // Each shows as soon as it is read: one from relays holds up no other
         if (load !== this._loads || !menu) return;
         this._menus = new Map(this._menus).set(page.id, menu);
@@ -181,7 +182,7 @@ export class StrAppNav extends StrElement {
   _entries(): NavEntry[] {
     return this.pages.map((page) => ({
       page,
-      menu: flattened(withOpenSections(this._menus.get(page.id) ?? NO_MENU, page.sections)),
+      menu: flattened(withOpenSections(this._menus.get(page.id) ?? plainMenu(page), page.sections)),
     }));
   }
 
@@ -220,9 +221,10 @@ export class StrAppNav extends StrElement {
     { page, section }: NavTarget,
     own: MenuEntries,
     tagName: string,
-    set: Record<string, unknown> = {}
+    set: Record<string, unknown> = {},
+    variant = ''
   ): HTMLElement {
-    const place = `${navKey(page, section)} ${own.id} ${tagName}`;
+    const place = `${navKey(page, section)} ${own.id} ${tagName}${variant}`;
     const known = this._elements.get(place);
     const element = known ?? document.createElement(tagName);
     if (!known) {
@@ -232,15 +234,22 @@ export class StrAppNav extends StrElement {
         const item = getMenuEntries(own.id)?.picked((e as CustomEvent).detail);
         if (item) this._open({ page, ...(section ? { section } : {}), item });
       });
-      const { count } = own;
-      if (count && tagName === own.tagName) {
-        element.addEventListener(count.event, (e) => {
-          const counted = count.read((e as CustomEvent).detail);
-          this._counts = new Map(this._counts).set(place, counted);
-        });
-      }
+      if (tagName === own.tagName && !variant) this._listen(element, place, own);
     }
     return Object.assign(element, this.entryProps[own.id], set);
+  }
+
+  /** Keeps what the entries in their place count, and how many of them are pinned */
+  _listen(element: HTMLElement, place: string, { count, pins }: MenuEntries): void {
+    const on = (event: string | undefined, take: (detail: unknown) => void) => {
+      if (event) element.addEventListener(event, (e) => take((e as CustomEvent).detail));
+    };
+    on(count?.event, (detail) => {
+      this._counts = new Map(this._counts).set(place, count?.read(detail) ?? 0);
+    });
+    on(pins?.event, (detail) => {
+      this._pins = new Map(this._pins).set(place, pins?.read(detail) ?? 0);
+    });
   }
 
   /** What is counted in a folded line: a page's own entries and those of its sections */
@@ -254,11 +263,38 @@ export class StrAppNav extends StrElement {
     }, 0);
   }
 
-  _rows(at: NavTarget, own: MenuEntries): TemplateResult {
-    const { selected } = this;
-    const item = selected?.page === at.page ? (selected.item ?? '') : '';
-    return html`${own.above ? this._element(at, own, own.above) : nothing}
-    ${this._element(at, own, own.tagName, { query: this._query, selected: item })}`;
+  _selectedIn(page: string): string {
+    return this.selected?.page === page ? (this.selected.item ?? '') : '';
+  }
+
+  _above(at: NavTarget, own: MenuEntries) {
+    return own.above ? this._element(at, own, own.above) : nothing;
+  }
+
+  _rows(at: NavTarget, own: MenuEntries): HTMLElement {
+    // Pinned ones have a place of their own at the menu's top, but not in a flat one
+    const pins = this.flat ? {} : own.pins?.rest;
+    const set = { query: this._query, selected: this._selectedIn(at.page), ...pins };
+    return this._element(at, own, own.tagName, set);
+  }
+
+  /** The components' pinned entries of a page and its sections, for the menu's top */
+  _pinnedOwn(
+    page: string,
+    at: Pick<PageMenu, 'entries' | 'sections'>,
+    section?: string
+  ): HTMLElement[] {
+    const target: NavTarget = { page, ...(section ? { section } : {}) };
+    const own = at.entries.flatMap((id) => {
+      const entries = getMenuEntries(id);
+      if (!entries?.pins) return [];
+      const set = { selected: this._selectedIn(page), ...entries.pins.only };
+      return [this._element(target, entries, entries.tagName, set, ' pinned')];
+    });
+    const inside = at.sections.flatMap((s) =>
+      this._pinnedOwn(page, { entries: s.entries, sections: s.children }, s.id)
+    );
+    return [...own, ...inside];
   }
 
   /** A page or a section with components' own entries: a line of its own, and what is in it */
@@ -315,7 +351,7 @@ export class StrAppNav extends StrElement {
       </div>
       <!-- Folded, its elements stay: they go on counting -->
       <div ?hidden=${folded}>
-        ${owns.map((own) => this._rows(target, own))}
+        ${owns.map((own) => html`${this._above(target, own)}${this._rows(target, own)}`)}
         ${this._tree(
           at.children.filter(isPlain).map((s) => sectionItem(page.id, s, this._context)),
           at.label
@@ -373,72 +409,64 @@ export class StrAppNav extends StrElement {
     }
   }
 
-  _results({ id, label }: MenuSearch): TemplateResult | typeof nothing {
-    const m = this._m;
-    const found = this._found.get(id);
-    if (!found) return nothing;
-    if (found.status !== 'done') {
-      const text = found.status === 'searching' ? m.searching : m.searchFailed(label);
-      return html`<p class="str-hint line" part="message" role="status">${text}</p>`;
-    }
-    if (found.results.length === 0) {
-      return html`<p class="str-hint line" part="message" role="status">${m.nothingFound(label)}</p>`;
-    }
-    return html`<h3>${label}</h3>
-      ${found.results.map(
-        (result) => html`<button
-          type="button"
-          class="str-list-item"
-          part="item"
-          @click=${() => this._tell('str-menu-found', { search: id, result })}
-        >
-          <span class="found">
-            <span>${result.label}</span>
-            ${result.note ? html`<span class="str-hint">${result.note}</span>` : nothing}
-          </span>
-        </button>`
-      )}`;
-  }
-
   /** The searches beyond the menu: each runs when pressed, as what is typed then leaves the device */
   _searches(): TemplateResult | typeof nothing {
     const searches = listMenuSearches();
     if (this._query.trim().length < MIN_QUERY || searches.length === 0) return nothing;
-    return html`<div class="searches">
-        ${searches.map(
-          (search) => html`<button
-            type="button"
-            class="str-button str-tonal str-small"
-            part="button"
-            @click=${() => void this._search(search)}
-          >
-            ${this._m.searchIn(search.label)}
-          </button>`
-        )}
+    return searchesPart({
+      searches,
+      found: this._found,
+      messages: this._m,
+      run: (search) => void this._search(search),
+      pick: (search, result) => this._tell('str-menu-found', { search, result }),
+    });
+  }
+
+  /** What is pinned: pages and sections, then the components' own; found in its place on a search */
+  _pinned(entries: readonly NavEntry[]): TemplateResult {
+    const items = pinnedItems(this.pinned, entries, this._context);
+    const own = entries.flatMap(({ page, menu }) => this._pinnedOwn(page.id, menu));
+    const ownCount = [...this._pins.values()].reduce((all, n) => all + n, 0);
+    const isShown = !this._query.trim() && items.length + ownCount > 0;
+    return html`<div ?hidden=${!isShown}>
+      <h3>${this._m.pinned}</h3>
+      ${isShown ? this._tree(items, this._m.pinned) : nothing} ${own}
+    </div>`;
+  }
+
+  _searchBox(): TemplateResult {
+    return searchBox(this._m.search, this._query, (query) => this._type(query));
+  }
+
+  /** `flat`: the first page's entries as a plain list */
+  _flat({ page, menu }: NavEntry): TemplateResult {
+    const owns = menu.entries.flatMap((id) => getMenuEntries(id) ?? []);
+    for (const own of owns) void loadMenuEntries(own.id).catch(() => undefined);
+    const at = { page: page.id };
+    return html`<div class="top" part="header">
+        <slot name="start"></slot>
+        <h2>${pageLabel({ page, menu })}</h2>
+        ${owns.map((own) => (own.header ? this._element(at, own, own.header) : nothing))}
+        <slot name="end"></slot>
       </div>
-      ${searches.map((search) => this._results(search))}`;
+      <div class="search">${this._searchBox()}</div>
+      ${owns.map((own) => this._above(at, own))}
+      <div class="content" part="content">
+        ${owns.map((own) => this._rows(at, own))} ${this._searches()}
+      </div>`;
   }
 
   override render() {
-    const m = this._m;
     const entries = this._entries();
-    const pins = this._tree(pinnedItems(this.pinned, entries, this._context), m.pinned);
+    const [first] = entries;
+    if (this.flat) return first ? this._flat(first) : nothing;
     return html`<div class="top" part="header">
         <slot name="start"></slot>
-        <input
-          class="str-input grow"
-          part="input"
-          type="search"
-          aria-label=${m.search}
-          placeholder=${m.search}
-          .value=${this._query}
-          @input=${(e: Event) => this._type((e.target as HTMLInputElement).value)}
-        />
+        ${this._searchBox()}
         <slot name="end"></slot>
       </div>
-      <nav class="content" part="content" aria-label=${m.label}>
-        ${pins === nothing ? nothing : html`<h3>${m.pinned}</h3>${pins}`} ${this._pages(entries)}
-        ${this._searches()}
+      <nav class="content" part="content" aria-label=${this._m.label}>
+        ${this._pinned(entries)} ${this._pages(entries)} ${this._searches()}
       </nav>`;
   }
 }

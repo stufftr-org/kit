@@ -26,6 +26,17 @@ export interface MenuEntries {
    * event the element fires when it changes, and the number in its `detail`
    */
   count?: { event: string; read: (detail: unknown) => number };
+  /**
+   * Entries the user pinned (the component keeps which): the menu also shows them at its top, in
+   * a second `tagName` element with the properties `only`, and the one in its place gets `rest`.
+   * `event` is what the first fires when they change, with how many there are in its `detail`
+   */
+  pins?: {
+    only: Readonly<Record<string, unknown>>;
+    rest: Readonly<Record<string, unknown>>;
+    event: string;
+    read: (detail: unknown) => number;
+  };
   /** An element in the section's own line, e.g. a button that starts a new one */
   header?: string;
   /** An element above the entries, e.g. for notices */

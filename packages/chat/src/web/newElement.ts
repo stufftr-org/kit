@@ -71,7 +71,9 @@ export class StrChatNew extends ChatElement {
 
   _setStarting(starting: boolean): void {
     this._starting = starting;
-    this.dispatchEvent(new CustomEvent('chat-starting', { detail: starting }));
+    this.dispatchEvent(
+      new CustomEvent('chat-starting', { detail: starting, bubbles: true, composed: true })
+    );
   }
 
   /** The user closed the dialog, or it's hidden while a chat starts */

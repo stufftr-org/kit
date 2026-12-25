@@ -40,8 +40,9 @@ async function open() {
   const list = inside<NostrChatList>('str-chat-list');
   const chat = inside<NostrChat>('str-chat');
   await expect.poll(() => chat._open?.id).toBe(t.channels.general.id);
-  await expect.poll(() => list.shadowRoot?.querySelector('str-chat-rows')).toBeTruthy();
-  const rows = list.shadowRoot?.querySelector('str-chat-rows') as StrChatRows;
+  const menuRoot = () => list.shadowRoot?.querySelector('str-app-nav')?.shadowRoot;
+  await expect.poll(() => menuRoot()?.querySelector('str-chat-rows')).toBeTruthy();
+  const rows = menuRoot()?.querySelector('str-chat-rows') as StrChatRows;
   await expect.poll(() => rows.shadowRoot?.querySelector('str-tree')).toBeTruthy();
   const tree = rows.shadowRoot?.querySelector('str-tree') as StrTree;
   const act = (id: string, action: string) =>
@@ -261,7 +262,9 @@ describe('the list', () => {
 
   it('New chat founds a community where a transport can', async () => {
     const { list, founded, panel, village } = await open();
-    const starts = list.shadowRoot?.querySelector('str-chat-new') as StrChatNew;
+    const starts = list.shadowRoot
+      ?.querySelector('str-app-nav')
+      ?.shadowRoot?.querySelector('str-chat-new') as StrChatNew;
     starts.show();
     await starts.updateComplete;
     const form = [...(starts.shadowRoot?.querySelectorAll('form') ?? [])].find((f) =>

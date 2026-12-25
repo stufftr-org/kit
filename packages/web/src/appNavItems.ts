@@ -11,6 +11,11 @@ export interface NavPage {
   /** Its manifest (parsed JSON), or `src`: a published one's address */
   manifest?: unknown;
   src?: string;
+  /**
+   * Without a manifest: registry ids of the components whose own entries it shows, e.g.
+   * `['str-chat-list']`; `label` is its name
+   */
+  entries?: readonly string[];
   /** Instead of the manifest's name */
   label?: string;
   icon?: string;

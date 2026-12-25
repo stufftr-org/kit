@@ -38,6 +38,16 @@ A chat that is picked is `item` in `str-menu-open`: its id, for `<str-chat conve
 
 The parts are elements of their own, for a list you put together yourself: `<str-chat-rows>` (the entries), `<str-chat-new>` and `<str-chat-notices>`; see the [chat's README](https://github.com/stufftr-org/kit/blob/main/packages/chat/README.md).
 
+## Only chats
+
+`<str-chat-list>`, and so `<str-chat-panel>`, is this menu in its flat form, with the chats as its only page.
+It needs no manifest, and the code that reads them isn't loaded:
+
+```js
+nav.flat = true;
+nav.pages = [{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }];
+```
+
 ## Entries of your own components
 
 A component can show its own entries where a section places it:

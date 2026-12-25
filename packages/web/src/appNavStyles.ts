@@ -18,6 +18,15 @@ export const appNavStyles = css`
     gap: var(--str-space-2);
     padding: var(--str-space-2) var(--str-space-3);
   }
+  h2 {
+    flex: 1;
+    margin: 0;
+    font-size: var(--str-text-xl);
+  }
+  .search {
+    display: flex;
+    padding: 0 var(--str-space-3) var(--str-space-2);
+  }
   .grow {
     flex: 1;
     min-width: 0;

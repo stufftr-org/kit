@@ -6,6 +6,8 @@
 
 import { registerMenuEntries } from '@stufftr/plugins/menu';
 
+const asNumber = (detail: unknown): number => (typeof detail === 'number' ? detail : 0);
+
 registerMenuEntries({
   id: 'str-chat-list',
   tagName: 'str-chat-rows',
@@ -13,6 +15,12 @@ registerMenuEntries({
   above: 'str-chat-notices',
   event: 'chat-select',
   picked: (detail) => (detail as { id?: string } | undefined)?.id,
-  count: { event: 'chat-unread', read: (detail) => (typeof detail === 'number' ? detail : 0) },
+  count: { event: 'chat-unread', read: asNumber },
+  pins: {
+    only: { pins: 'only' },
+    rest: { pins: 'none' },
+    event: 'chat-pinned',
+    read: asNumber,
+  },
   load: () => import('./web'),
 });

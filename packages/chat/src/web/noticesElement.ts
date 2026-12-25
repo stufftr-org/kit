@@ -6,7 +6,7 @@
 
 import { strStyles } from '@stufftr/ui/web';
 import { html, nothing } from 'lit';
-import { customElement, state } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import type { ChatListener } from '../chat';
 import type { DeviceState, Result } from '../types';
 import { ChatElement } from './chatBase';
@@ -18,6 +18,9 @@ import './syncNotice';
 @customElement('str-chat-notices')
 export class StrChatNotices extends ChatElement {
   static override styles = [...strStyles, noticesStyles];
+
+  /** A chat is being started (`chat-starting` of `<str-chat-new>`): the signer may ask */
+  @property({ type: Boolean }) starting = false;
 
   @state() _hasChats = false;
   @state() _devices?: DeviceState;
@@ -77,6 +80,11 @@ export class StrChatNotices extends ChatElement {
         .hasChats=${this._hasChats}
         .messages=${m}
       ></str-chat-offers>
+      ${
+        this.starting
+          ? html`<div class="str-message str-info" role="status">${m.starting}</div>`
+          : nothing
+      }
       ${
         chat.devices && this._devices
           ? deviceNotices({

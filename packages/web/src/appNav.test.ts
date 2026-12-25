@@ -113,6 +113,46 @@ describe('<str-app-nav>', () => {
     expect(own).toMatchObject({ query: 'm2' });
   });
 
+  it('shows what a component has pinned at the top too, and one page as a flat list', async () => {
+    stops.push(
+      registerMenuEntries({
+        id: 'str-machines',
+        tagName: 'test-machines',
+        event: 'machine-pick',
+        picked: (detail) => (detail as { id: string }).id,
+        pins: {
+          only: { pins: 'only' },
+          rest: { pins: 'none' },
+          event: 'machine-pins',
+          read: (detail) => detail as number,
+        },
+      })
+    );
+    // Without a manifest: the components' entries are named
+    const page = { id: 'mine', label: 'Machines', entries: ['str-machines'] };
+    const nav = Object.assign(document.createElement('str-app-nav') as StrAppNav, {
+      pages: [page],
+    });
+    document.body.append(nav);
+    await nav.updateComplete;
+    const own = () => [...(nav.shadowRoot?.querySelectorAll<HTMLElement>('test-machines') ?? [])];
+    expect(own()).toMatchObject([{ pins: 'only' }, { pins: 'none' }]);
+    expect(own()[0]?.closest('[hidden]')).toBeTruthy();
+    own()[1]?.dispatchEvent(new CustomEvent('machine-pins', { detail: 1 }));
+    await nav.updateComplete;
+    expect(own()[0]?.closest('[hidden]')).toBeNull();
+
+    const flat = Object.assign(document.createElement('str-app-nav') as StrAppNav, {
+      flat: true,
+      pages: [page],
+    });
+    document.body.append(flat);
+    await flat.updateComplete;
+    expect(flat.shadowRoot?.querySelectorAll('test-machines')).toHaveLength(1);
+    expect(flat.shadowRoot?.querySelector('h2')?.textContent).toBe('Machines');
+    expect(flat.shadowRoot?.querySelector('str-menu-button')).toBeNull();
+  });
+
   it('pins, folds and filters', async () => {
     const { nav, trees, heard } = await show({ pages: [gigs, wiki] });
     const pinned = heard('str-menu-pin');

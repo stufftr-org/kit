@@ -3,7 +3,7 @@
  * `<str-chat-list>`, also in an app's own menu (`<str-app-nav>`). `query` shows those that match.
  * Each has a "⋯" menu and its details. Fires `chat-select`, `chat-thread`, `chat-message` and
  * `chat-left`, as the list does, and `chat-unread` (detail: how many messages are unread in all of
- * them, muted chats aside) when the chats were read again. See the README.
+ * them, muted chats aside) and `chat-pinned` (how many are pinned) when the chats were read again. See the README.
  */
 
 import { fetchProfiles } from '@stufftr/signer';
@@ -14,7 +14,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { ChatListener } from '../chat';
 import { quickChange } from '../chatDetails';
 import type { ChatMessages } from '../chatMessages';
-import { chatListEntries, communityKey } from '../communities';
+import { communityKey, type PinnedChats, pinnedListEntries } from '../communities';
 import {
   type ChatFilter,
   matchesFilter,
@@ -63,6 +63,9 @@ export class StrChatRows extends ChatElement {
   @property({ attribute: 'allow-downgrade', converter: (value) => value !== 'false' })
   allowDowngrade = true;
 
+  /** Pinned chats: `first` on top of the others, `only` them, or `none` apart (`PinnedChats`) */
+  @property() pins: PinnedChats = 'first';
+
   @state() _list: readonly ConversationSummary[] = [];
   /** Communities, and channels with their threads, that are folded (`folded` in their settings) */
   @state() _folded: ReadonlySet<string> = new Set();
@@ -103,15 +106,21 @@ export class StrChatRows extends ChatElement {
     this._muted = new Set(kept.filter((k) => isMuted(k.settings)).map((k) => k.id));
     this._list = summaries;
     this.dispatchEvent(new CustomEvent('chat-unread', { detail: this._unread(summaries) }));
+    const pinned = this._filtered(summaries).filter((s) => s.settings.pinned).length;
+    this.dispatchEvent(new CustomEvent('chat-pinned', { detail: pinned }));
     const people = summaries.flatMap((s) => s.conversation.members.slice(0, 8));
     if ((await fetchProfiles(people)).size > 0) this.requestUpdate();
   }
 
+  _filtered(summaries: readonly ConversationSummary[]): ConversationSummary[] {
+    const filter = typeof this.filter === 'string' ? parseChatFilter(this.filter) : this.filter;
+    return summaries.filter((s) => matchesFilter(s, filter));
+  }
+
   /** Of the chats the filter shows; those muted, or in a muted community, don't call for attention */
   _unread(summaries: readonly ConversationSummary[]): number {
-    const filter = typeof this.filter === 'string' ? parseChatFilter(this.filter) : this.filter;
-    return summaries
-      .filter((s) => matchesFilter(s, filter) && !isMuted(s.settings))
+    return this._filtered(summaries)
+      .filter((s) => !isMuted(s.settings))
       .filter((s) => !this._muted.has(communityKey(s.conversation) ?? ''))
       .reduce((all, s) => all + s.unread + s.threads.reduce((sum, t) => sum + t.unread, 0), 0);
   }
@@ -134,7 +143,7 @@ export class StrChatRows extends ChatElement {
     return last?.pubkey === this._chat?.pubkey && text ? `${this._m.you}: ${text}` : text;
   }
 
-  _row(summary: ConversationSummary) {
+  _row(summary: ConversationSummary, community?: string) {
     const { conversation, last, unread, settings, level } = summary;
     const m = this._m;
     const self = this._chat?.pubkey ?? '';
@@ -164,6 +173,7 @@ export class StrChatRows extends ChatElement {
         </div>
       </div>
       <div class="side">
+        ${community ? html`<span>${community}</span>` : nothing}
         ${this._named.has(conversation.id) ? html`<span>${m.transports[conversation.transport] ?? conversation.transport}</span>` : nothing}
         <span title=${`${transportName(conversation.transport, m)} · ${m.levels[level]}`}
           >${settings.pinned ? '📌 ' : ''}${isMuted(settings) ? '🔕 ' : ''}${time}</span
@@ -175,18 +185,18 @@ export class StrChatRows extends ChatElement {
 
   override render() {
     const { _chat: chat, _m: m } = this;
-    if (!chat) return this._signIn();
-    const filter = typeof this.filter === 'string' ? parseChatFilter(this.filter) : this.filter;
-    const shown = this._list
-      .filter((s) => matchesFilter(s, filter))
-      .filter((s) => matchesSearch(s, this.query, chat.pubkey, chat.nicknames()));
+    const isOnlyPinned = this.pins === 'only';
+    if (!chat) return isOnlyPinned ? nothing : this._signIn();
+    const shown = this._filtered(this._list).filter((s) =>
+      matchesSearch(s, this.query, chat.pubkey, chat.nicknames())
+    );
     this._named = withSamePeople(shown);
     return html`${repeat(
-      chatListEntries(shown),
+      pinnedListEntries(shown, this.pins),
       (entry) => entry.id,
       (entry) =>
         entry.type === 'chat'
-          ? this._row(entry.summary)
+          ? this._row(entry.summary, entry.community)
           : menuTree(entry, {
               messages: m,
               self: chat.pubkey,
@@ -203,7 +213,7 @@ export class StrChatRows extends ChatElement {
             })
     )}
         ${
-          shown.length === 0
+          shown.length === 0 && !isOnlyPinned
             ? html`<div class="str-empty">
                 ${m.noChats}${this.create === 'none' ? nothing : html`<br />${m.noChatsHint}`}
               </div>`

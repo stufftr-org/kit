@@ -4,31 +4,11 @@ import { css } from 'lit';
 
 export const listStyles = css`
   :host {
-    display: flex;
-    flex-direction: column;
+    display: block;
     height: 100%;
     background: var(--str-color-surface);
     color: var(--str-color-on-surface);
     overflow: hidden;
-  }
-  .top {
-    display: flex;
-    align-items: center;
-    gap: var(--str-space-2);
-    padding: var(--str-space-2) var(--str-space-3);
-  }
-  .top h2 {
-    flex: 1;
-    margin: 0;
-    font-size: var(--str-text-xl);
-  }
-  .search {
-    padding: 0 var(--str-space-3) var(--str-space-2);
-  }
-  .rows {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
   }
 `;
 

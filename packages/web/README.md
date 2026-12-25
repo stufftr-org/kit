@@ -190,7 +190,11 @@ nav.addEventListener('str-menu-open', (e) => {
 - A section that places a component registered with `registerMenuEntries` (`@stufftr/plugins/menu`) shows that component's own entries, drawn by its package, and what they count (unread messages) while it is folded; `entryProps` are their properties, by component id.
 - The search box filters pages, sections and components' entries. Searches registered with `registerMenuSearch` (`peopleMenuSearch` of `@stufftr/plugin-profile`, `manifestMenuSearch` of `@stufftr/render/manifestSearch`, an app's own) are buttons below: each runs only when pressed, as what is typed then goes to relays.
 
-Properties: `pages`, `selected`, `pinned` (keys, `navKey(page, section?)`), `folded` (by key), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
+- A page can do without a manifest: `{ id: 'chats', label: 'Chats', entries: ['str-chat-list'] }` names the components whose entries it shows. The code that reads manifests loads only when a page has one.
+- `flat` shows one page as a plain list: its name, the header and the slots in one line, nothing to fold or pin. `<str-chat-list>` is this menu, flat, with the chats.
+- Pins: pages and sections are pinned in the menu (`pinned`). What a component's own entries have pinned (a chat, a channel) it keeps itself; the menu shows both at the top, and each stays in its place too.
+
+Properties: `pages`, `flat`, `selected`, `pinned` (keys, `navKey(page, section?)`), `folded` (by key), `entryProps`, `relays` (for `src`), `messages` (`DEFAULT_APP_NAV_MESSAGES`).
 Events: `str-menu-open`, `str-menu-found` (`{ search, result }`), `str-menu-pin` (`{ pinned }`), `str-menu-fold` (`{ folded }`), `str-menu-action` (`{ page, action }`). The menu keeps nothing: the app keeps pins and folds with its settings.
 Slots: `start`, `end`, beside the search box.
 Parts: `header`, `input`, `content`, `button`, `item`, `badge`, `message`.
