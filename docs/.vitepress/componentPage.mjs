@@ -11,7 +11,7 @@ import {
   groupOf,
   isPostType,
 } from './componentData.mjs';
-import { READS_SAMPLES } from './componentGroups.mjs';
+import { READS_SAMPLES, SAMPLE_NOTES } from './componentGroups.mjs';
 import { sampleEvents } from './sampleEvents.mjs';
 
 /** Text for Markdown and Vue: `<`, `>`, `{{` and `|` escaped outside code spans */
@@ -124,6 +124,7 @@ export function componentPage(schema, type) {
         'The example reads sample events made for these docs (their author is a key of the docs), not relays.',
         ''
       );
+      if (SAMPLE_NOTES.has(type)) lines.push(SAMPLE_NOTES.get(type), '');
     }
     lines.push(
       '::: tip Test mode',
