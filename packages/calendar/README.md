@@ -3,6 +3,10 @@
 NIP-52 calendars for stufftr: calendar events (all-day 31922, timed 31923) with their manifest, agenda and month views, RSVPs (31925), calendars (31924), duplicate checks and iCalendar import and export.
 A domain package next to `@stufftr/wiki`: the date field itself is [`@stufftr/plugin-date`](../plugin-date/README.md), calendars are lists of [`@stufftr/list`](../list/README.md) (`CALENDAR_LISTS`).
 
+```bash
+npm install @stufftr/calendar
+```
+
 | Entry                         | What                                                                |
 | ----------------------------- | ------------------------------------------------------------------- |
 | `@stufftr/calendar`        | Logic without UI: manifest, agenda/month windows, RSVP, calendars, duplicates |

@@ -4,6 +4,10 @@ The `spec` field (#560): a field whose value is a manifest's body, the list of i
 It is how the manifest that describes manifests writes a body, and it works in any post.
 What a body holds: [MANIFEST.md](../../MANIFEST.md).
 
+```bash
+npm install @stufftr/plugin-spec
+```
+
 ## Without a UI
 
 ```typescript

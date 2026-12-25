@@ -3,6 +3,10 @@
 Private chats, groups and public channels on Nostr, for any app.
 The main entry has no UI and no browser code; `/web` has the elements, `/react` their components.
 
+```bash
+npm install @stufftr/chat
+```
+
 | Transport | Protocol | Protection |
 | --- | --- | --- |
 | `marmot` | Marmot (MLS groups), **experimental**; from [`@stufftr/chat-marmot`](../chat-marmot/README.md) | High: end-to-end encrypted, and old messages stay safe if a key leaks |

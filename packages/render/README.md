@@ -4,6 +4,10 @@ Renders stufftr's manifests and dashboards with stufftr's components.
 A manifest's body is a [json-render](https://github.com/vercel-labs/json-render) spec (#691): a flat map of elements by id, each with a component `type`, `props`, `children`, named `slots`, `visible`, `repeat` and `on`, plus the spec's `state`.
 State, prop expressions, visibility, repeat, actions and validation are json-render's own (`@json-render/core`, pinned to 0.24.0); this package adds what json-render doesn't have: the catalog from registered contracts, stufftr's state scopes and `/host`, loading and checking a manifest, publishing a post.
 
+```bash
+npm install @stufftr/render
+```
+
 json-render and Zod are dependencies of this package only: `core`, `manifest`, plugins and domains don't get them.
 
 ## State
