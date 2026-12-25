@@ -71,6 +71,7 @@ export const READS_SAMPLES = new Set([
   'StrEvent',
   'StrListView',
   'StrArticle',
+  'StrWikiSlug',
 ]);
 
 /**
@@ -82,7 +83,6 @@ const MADE_UP = "Its example points at an event of a made-up author, which relay
 const NEEDS_HOST = 'It shows the post it sits in, so it needs a published post around it';
 export const CODE_ONLY = new Map([
   ['StrChat', MADE_UP],
-  ['StrWikiSlug', NEEDS_HOST],
   ['StrEntities', NEEDS_HOST],
 ]);
 
