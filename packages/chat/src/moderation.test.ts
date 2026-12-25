@@ -107,12 +107,13 @@ describe('a message its author deleted', () => {
     says(ben, 'Thanks');
     // Only its author can
     arrives(ben, deletion(root));
-    expect(JSON.stringify(await store.messages())).toContain('1234');
+    // Whole sentences: digits alone can turn up in the data's hex ids by chance (#819)
+    expect(JSON.stringify(await store.messages())).toContain('The door code is 1234');
     arrives(ann, deletion(root));
     tell().onMessage({ ...root, conversation });
     const kept = JSON.stringify([await store.messages(), chat.messages(conversation)]);
-    expect(kept).not.toContain('1234');
-    expect(kept).not.toContain('5678');
+    expect(kept).not.toContain('The door code is 1234');
+    expect(kept).not.toContain('The door code is 5678');
     expect(timeline(chat.messages(conversation), me)).toMatchObject([
       { deleted: true, text: '' },
       { deleted: false, text: 'Thanks' },
