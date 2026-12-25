@@ -8,10 +8,11 @@ pnpm docs:dev                       # http://localhost:5173/docs/
 pnpm docs:build                     # .vitepress/dist; `pnpm build:pages` puts it at /docs/ of the Pages site
 ```
 
-Where it's published: at `/docs/` of the GitHub Pages site (`build:pages`), and as a site of its own, the `docs` nsite (`.github/workflows/nsite.yml`), built with `DOCS_BASE=/` and `DOCS_BUNDLE_URL` (the `kit` nsite, where its live examples load the CDN bundle from).
+Where it's published: at `/docs/` of the GitHub Pages site (`build:pages`), and as a site of its own, the `docs` nsite (`.github/workflows/nsite.yml`), built with `DOCS_BASE=/`, `DOCS_BUNDLE_URL` (the `kit` nsite, where its live examples load the CDN bundle from) and `DOCS_CLEAN_URLS=0` (links with `.html`, as nsite gateways don't add it).
 
 - `components/examples/<Type>.json`: each component's example, a spec (`root`, `elements`, `state`), written by hand. The page draws it live (in test mode, with a switch to turn it off) and shows it as HTML and as a manifest. Components whose example can't be live (it points at an event of a made-up author, or needs a published post around it) are listed with the reason in `.vitepress/componentGroups.mjs` (`CODE_ONLY`) and show code only. A test of `@stufftr/cdn` (`componentExamples.test.ts`) fails when a component has none or one isn't a valid manifest.
 - Descriptions of components and props belong in their contracts (`strictInput`, the plugins' `input.ts`), not here: the pages, the manifest JSON Schema, editors and AI agents all read them.
 - `.vitepress/componentGroups.mjs`: the groups of the overview and the sidebar.
 - `.vitepress/guidePages.mjs`: the guide's pages, in order; a new page goes there, and the sidebar and `llms.txt` list it.
 - `llms.txt` and `llms-full.txt` ([llmstxt.org](https://llmstxt.org), #228) are written at the end of the build (`.vitepress/llms.mjs`) from the guide, the component pages and the reference docs it names (the CDN README, MANIFEST.md, PLUGINS.md), so they're never edited by hand; they're served at `/docs/llms.txt`.
+- Each page's **Styling** section lists the component's element and parts as its live example draws them (`.vitepress/theme/exampleStyling.ts`, following `exportparts` as CSS does), so the list needs no upkeep; the example's Theme menu tries it in a few themes (`THEMES`). Pages whose example is code only show the shared part names.

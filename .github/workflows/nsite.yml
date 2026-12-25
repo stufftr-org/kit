@@ -106,11 +106,14 @@ jobs:
           path: examples/gigs/dist
           if-no-files-found: error
           retention-days: 1
-      # The docs on their own, at their site's root, their examples using kit's bundle
+      # The docs on their own, at their site's root, their examples using kit's bundle, with
+      # `.html` in their links
       - run: pnpm docs:build
         env:
           DOCS_BASE: /
           DOCS_BUNDLE_URL: ${{ steps.urls.outputs.kit }}
+          # Gateways serve `a.html` and `a/index.html`, not `a` for `a.html`
+          DOCS_CLEAN_URLS: '0'
       - uses: actions/upload-artifact@v7
         with:
           name: docs

@@ -78,4 +78,27 @@
   .app-menu-example {
     grid-template-columns: 1fr;
   }
+
+/* The example's theme menu, at the end of its bar */
+.live-example-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--str-space-2);
+  margin-inline-start: auto;
+  font-size: var(--str-text-sm);
+}
+
+.live-example-theme select {
+  padding: var(--str-space-1) var(--str-space-2);
+  border: 1px solid var(--str-color-outline);
+  border-radius: var(--str-radius-sm);
+  background: var(--str-color-surface);
+  color: var(--str-color-on-surface);
+}
+
+/* The parts the example drew, in the Styling section */
+.example-styling-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--str-space-2);
 }

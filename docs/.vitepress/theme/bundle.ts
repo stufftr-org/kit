@@ -5,7 +5,15 @@ import { withBase } from 'vitepress';
 declare const __STUFFTR_DEV_CDN__: string;
 declare const __STUFFTR_BUNDLE_URL__: string;
 
-export type Base = { setDryRun: (on: boolean) => void; isDryRun: () => boolean };
+export type Theme = Record<string, unknown>;
+export type Base = {
+  setDryRun: (on: boolean) => void;
+  isDryRun: () => boolean;
+  getComponent: (id: string) => { tagName?: string } | undefined;
+  applyTheme: (theme: Theme, target: HTMLElement) => () => void;
+  themeCss: (theme: Theme, selector?: string) => string;
+  registerStyles: (tag: string, css: string) => () => void;
+};
 
 /**
  * The CDN bundle's folder: the package's dist in dev; where the build says (the docs as a site of
