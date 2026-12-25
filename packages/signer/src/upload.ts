@@ -17,12 +17,7 @@ import {
  * user stopped it (`cancelled`); `sign-in`: the server wants auth and no one is signed in
  */
 export type UploadFailureKind =
-  | 'network'
-  | 'stalled'
-  | 'server'
-  | 'rejected'
-  | 'sign-in'
-  | 'cancelled';
+  'network' | 'stalled' | 'server' | 'rejected' | 'sign-in' | 'cancelled';
 
 /** An upload aborts when no progress arrives for this long (ms); once sent, twice as long */
 export const UPLOAD_STALL_MS = 30_000;

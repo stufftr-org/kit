@@ -131,9 +131,7 @@ export const manifestExtension = (manifest: Envelope, author: string): Partial<E
 
 /** What Publish of a manifest does for a user: a new one, a replacement, or it can't tell */
 export type PublishTarget =
-  | { status: 'new' }
-  | { status: 'replaces'; event: SignedEvent }
-  | { status: 'unknown' };
+  { status: 'new' } | { status: 'replaces'; event: SignedEvent } | { status: 'unknown' };
 
 /**
  * What Publish of a manifest with this id does for `pubkey` (Q40.6 on #560), by the kit's quorum

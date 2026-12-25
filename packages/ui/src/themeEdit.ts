@@ -11,14 +11,7 @@ import { typeTokens } from './tokens';
 
 /** The theme's values a control sets: one at a time */
 export type ThemeValueKey =
-  | 'design'
-  | 'scheme'
-  | 'font'
-  | 'fontSize'
-  | 'roundness'
-  | 'elevation'
-  | 'size'
-  | 'spacing';
+  'design' | 'scheme' | 'font' | 'fontSize' | 'roundness' | 'elevation' | 'size' | 'spacing';
 
 /** What a theme editor's controls show: the theme's values, the defaults where it has none */
 export interface ThemeControls {

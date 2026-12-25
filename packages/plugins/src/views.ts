@@ -14,9 +14,7 @@
 import { createRegistry } from '@stufftr/core/helpers/registry';
 
 export type ViewTarget =
-  | { kinds: readonly number[] }
-  | { link: (url: string) => boolean }
-  | { message: string };
+  { kinds: readonly number[] } | { link: (url: string) => boolean } | { message: string };
 
 export interface View {
   id: string;
