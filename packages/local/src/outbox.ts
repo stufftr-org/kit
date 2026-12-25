@@ -39,6 +39,23 @@ export interface OutboxJobs {
   publish?: (entries: SignedEntry[]) => Promise<SignedPublishResult[]>;
 }
 
+/**
+ * Runs `run` while holding the item's lock, shared by every outbox over the same storage (the
+ * tabs of a browser: `webLock` of `/browser`); resolves without running it when another holds
+ * the lock. `takeOver` (the item is interrupted) takes the lock from its holder, which hears it
+ * through its `onLost` and stops its run
+ */
+export type OutboxLock = (
+  id: string,
+  options: { takeOver: boolean; onLost: () => void },
+  run: () => Promise<void>
+) => Promise<void>;
+
+export interface OutboxOptions {
+  /** Keeps two outboxes over one storage (tabs) from running the same item at once */
+  lock?: OutboxLock;
+}
+
 /** What changed: an item added, updated (its state) or removed (published or by the user) */
 export interface OutboxChange {
   type: 'added' | 'updated' | 'removed';
@@ -52,7 +69,7 @@ export interface Outbox {
   add(item: OutboxItem, files?: Record<string, Blob>): Promise<OutboxItem>;
   /** Replaces an item, e.g. an edited draft */
   update(item: OutboxItem): Promise<OutboxItem>;
-  /** Removes an item and its files */
+  /** Removes an item and its files; a run of it stops (`cancel`) */
   remove(id: string): Promise<void>;
   /** An item's file, e.g. for a thumbnail */
   file(key: string): Promise<Blob | undefined>;
@@ -81,7 +98,8 @@ const message = (error: unknown): string =>
  */
 export function createOutbox(
   storage: OutboxStorage,
-  jobsOrGetter: OutboxJobs | (() => OutboxJobs) = {}
+  jobsOrGetter: OutboxJobs | (() => OutboxJobs) = {},
+  { lock }: OutboxOptions = {}
 ): Outbox {
   const jobsNow = (): OutboxJobs =>
     typeof jobsOrGetter === 'function' ? jobsOrGetter() : jobsOrGetter;
@@ -113,6 +131,13 @@ export function createOutbox(
   const checkOwner = (id: string, token: object) => {
     if (running.get(id) !== token) throw abandoned;
   };
+  // Stops the item's run (`token`'s only, when given): its upload aborts, `checkOwner` stops it
+  const abandon = (id: string, token?: object) => {
+    if (token && running.get(id) !== token) return;
+    running.delete(id);
+    aborts.get(id)?.abort();
+    aborts.delete(id);
+  };
 
   const upload = async (item: OutboxItem, token: object): Promise<OutboxItem> => {
     let current = await save(withState(item, 'uploading'));
@@ -123,8 +148,10 @@ export function createOutbox(
       if (!blob) throw new Error(`The file of ${file.name ?? file.url} is gone`);
       const url = await jobs.upload(file, blob, { signal: aborts.get(item.id)?.signal });
       checkOwner(item.id, token);
+      // Progress: an upload going on isn't interrupted (`isInterrupted`)
       current = await save({
         ...current,
+        updatedAt: nowSeconds(),
         uploads: current.uploads.map((u) =>
           u === file ? { ...u, uploaded: true, ...(url ? { uploadedUrl: url } : {}) } : u
         ),
@@ -147,6 +174,7 @@ export function createOutbox(
     const signed = item.events.length === 0 && item.signLater ? await sign(item, token) : item;
     const current = await save(withState(signed, 'publishing'));
     const results = await (jobsNow().publish ?? ((e) => publishSignedEvents(e)))(current.events);
+    checkOwner(item.id, token);
     const failed = results.filter((r) => !r.ok);
     if (failed.length === 0) {
       const published = withState(current, 'published');
@@ -175,17 +203,24 @@ export function createOutbox(
     } catch (error) {
       // Taken over or cancelled: the item's state is the new run's, or the cancel's
       if (error === abandoned || running.get(item.id) !== token) return find(item.id);
-      const latest = (await find(item.id)) ?? current;
-      return save(withState(latest, 'failed', { error: message(error) }));
+      // Removed meanwhile (by another outbox over the storage): it stays removed
+      const latest = await find(item.id);
+      return latest && save(withState(latest, 'failed', { error: message(error) }));
     }
   };
 
-  const run = async (id: string, conditions: RunConditions = {}) => {
-    const item = await find(id);
-    if (!item || (running.has(id) && !isInterrupted(item, conditions.now))) return item;
+  const runnable = (item: OutboxItem | undefined, conditions: RunConditions) => {
+    if (!item || (running.has(item.id) && !isInterrupted(item, conditions.now))) return undefined;
     const step = nextStep(item, conditions);
-    if (step !== 'upload' && step !== 'publish') return item;
-    const token = {};
+    return step === 'upload' || step === 'publish' ? step : undefined;
+  };
+
+  const start = async (id: string, conditions: RunConditions, token: object) => {
+    const item = await find(id);
+    const step = runnable(item, conditions);
+    if (!item || !step) return item;
+    // Taking over an interrupted run: its upload stops too
+    abandon(id);
     running.set(id, token);
     aborts.set(id, new AbortController());
     try {
@@ -198,11 +233,26 @@ export function createOutbox(
     }
   };
 
+  const run = async (id: string, conditions: RunConditions = {}) => {
+    const item = await find(id);
+    if (!item || !runnable(item, conditions)) return item;
+    const token = {};
+    if (!lock) return start(id, conditions, token);
+    let result: OutboxItem | undefined;
+    await lock(
+      id,
+      { takeOver: isInterrupted(item, conditions.now), onLost: () => abandon(id, token) },
+      async () => {
+        result = await start(id, conditions, token);
+      }
+    );
+    // Not run (another holds the lock) or lost to a takeover: the item as it is now
+    return result ?? find(id);
+  };
+
   // The run (here, or one lost with an earlier page) is abandoned: `checkOwner` stops it
   const cancel = async (id: string) => {
-    running.delete(id);
-    aborts.get(id)?.abort();
-    aborts.delete(id);
+    abandon(id);
     const item = await find(id);
     if (!item || (item.state !== 'uploading' && item.state !== 'publishing')) return item;
     return save(withState(item, 'failed', { error: CANCELLED }));
@@ -218,7 +268,8 @@ export function createOutbox(
     },
     update: (item) => save({ ...item, updatedAt: nowSeconds() }),
     remove: async (id) => {
-      const item = (await storage.items()).find((i) => i.id === id);
+      abandon(id);
+      const item = await find(id);
       if (item) await removeWithFiles(item);
     },
     file: (key) => storage.file(key),

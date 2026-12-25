@@ -20,7 +20,13 @@ vi.mock('@stufftr/posts', async (original) => ({
 }));
 
 const queuedWith: { sendAt?: number; space?: string }[] = [];
-const drafts: { formData: unknown; draftId?: string; autoPublish?: boolean; dTag?: string }[] = [];
+const drafts: {
+  formData: unknown;
+  draftId?: string;
+  autoPublish?: boolean;
+  dTag?: string;
+  space?: string;
+}[] = [];
 vi.mock('../composerOutbox', async (original) => ({
   ...(await original<typeof import('../composerOutbox')>()),
   publishOrQueue: async (
@@ -41,6 +47,7 @@ vi.mock('../composerOutbox', async (original) => ({
     draftId?: string;
     autoPublish?: boolean;
     dTag?: string;
+    space?: string;
   }) => {
     drafts.push(draft);
     return { id: 'draft-2' };
@@ -282,6 +289,35 @@ describe('StrPost composing and editing (#698, Q14)', () => {
     // Who is signed in is asked of the signer, as publishing does (#691: always "Sign in")
     expect(drafts[0]?.autoPublish).toBe(true);
     expect(el.draftId).toBe('draft-2');
+    expect(drafts[0]?.space).toBeUndefined();
+    el.remove();
+    unregister();
+  });
+
+  it('saves a draft with where it goes, and reopens it there (#785)', async () => {
+    const unregister = registerManifestAt('venue-review-page', reviewManifest);
+    drafts.length = 0;
+    const { el, inner } = await drawn({
+      mode: 'compose',
+      postType: 'venue-review-page',
+      drafts: true,
+      space: 'punks',
+      values: { rating: 2 },
+    });
+    for (let i = 0; i < 5; i++) await settle();
+    await inner?.updateComplete;
+    const button = (label: string) =>
+      [...(inner?.shadowRoot?.querySelectorAll('button') ?? [])].find(
+        (b) => b.textContent?.trim() === label
+      );
+    button('Save draft')?.click();
+    for (let i = 0; i < 5; i++) await settle();
+    expect(drafts[0]?.space).toBe('punks');
+    const menu = inner?.shadowRoot?.querySelector('str-post-menu') as
+      | (HTMLElement & { composer?: { space?: string } })
+      | null;
+    if (menu?.composer) menu.composer.space = 'other';
+    expect(inner?.space).toBe('other');
     el.remove();
     unregister();
   });

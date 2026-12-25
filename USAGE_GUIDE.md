@@ -845,20 +845,16 @@ function App() {
 
 #### `useNostrPublish()`
 
-Publish events with automatic relay coordination.
+Publish a post of a manifest the way `<str-post>` does (`publishPost` of `@stufftr/posts`): the values checked, mapped into events under the post's d tag (an edit's `dTag`, else its template's), with the plugins' tags, within the post's `output` and the kind publishers' checks, the manifest's actions, then the signer.
 
-**Parameters:**
+**Parameters:** `publishPost`'s request without `post` and `values` (`dTag`, `format`, `manifestRef`, `extraTags`, `replyTo`, `output`, `confirmUnchecked`, …), and:
 
 ```typescript
 {
-  manifest?: NostrPostManifest;      // Manifest for multi-event coordination
-  relays?: string[];                 // Relay URLs
-  manifestRef?: {                    // Store manifest via NIP-78
-    kind: number;
-    dTag: string;
-  };
-  onSuccess?: () => void;            // Success callback
-  onError?: (error: string) => void; // Error callback
+  manifest?: NostrPostManifest;          // Default STANDARD_KIND1_POST_MANIFEST
+  relays?: string[];                     // Relay URLs
+  onSuccess?: (events: SignedEvent[]) => void;
+  onError?: (error: Error) => void;
 }
 ```
 
@@ -866,11 +862,16 @@ Publish events with automatic relay coordination.
 
 ```typescript
 {
-  publish: (formData: Record<string, unknown>) => Promise<NostrEvent[]>;
-  publishContent: (content: string) => Promise<NostrEvent[]>; // Simple Kind 1
+  // `more` overrides the options for this post (e.g. `dTag` of the post being edited)
+  publish: (formData: Record<string, unknown>, more?: NostrPublishRequest) => Promise<SignedEvent[]>;
+  publishContent: (content: string) => Promise<SignedEvent>; // Simple Kind 1
   isPublishing: boolean;
+  error: string | null;
+  refusal: PublishRefusal | null; // Field errors by id, and one for the post
 }
 ```
+
+A refused post throws an `Error` whose `refusal` holds the refusal (`refusalMessage(refusal)` is its message).
 
 **Example:**
 
@@ -881,7 +882,7 @@ function CustomPublisher() {
   const { publish, isPublishing } = useNostrPublish({
     relays: ["wss://relay.damus.io", "wss://relay.primal.net"],
     onSuccess: () => alert("Published!"),
-    onError: (err) => alert(`Error: ${err}`),
+    onError: (err) => alert(`Error: ${err.message}`),
   });
 
   const handleSubmit = async (formData) => {

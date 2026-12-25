@@ -79,4 +79,19 @@ describe('StrAggregate’s numbers (#696)', () => {
     }));
     expect(aggregateRows([...review(5, 'two'), ...other], { postType }, post)).toHaveLength(1);
   });
+
+  it('counts only values the field accepts: a rating out of range doesn’t move the mean (#791)', () => {
+    const outOfRange = review(4, 'four').map((event) => ({
+      ...event,
+      content: event.content.replace('"rating":4', '"rating":1000000'),
+      tags: event.tags.map((t) => (t[1] === '4' ? [t[0] ?? '', '1000000', ...t.slice(2)] : t)),
+    })) as SignedEvent[];
+    const events = [...review(4, 'one'), ...review(4, 'two'), ...review(4, 'three'), ...outOfRange];
+    const rows = aggregateRows(events, { postType }, post);
+    expect(rows.map((row) => row.values.rating)).toContain(undefined);
+    expect(aggregateOutcome(aggregations, rows, post, false).result).toEqual({
+      reviews: 4,
+      rating: 4,
+    });
+  });
 });

@@ -76,26 +76,32 @@ const decrypt = (payload: string, key: Uint8Array): string | undefined => {
   }
 };
 
-/** The event in a wrapper, if one of the keys opens it and its author signed it */
-export function unwrapEvent(
-  wrapper: Pick<SignedEvent, 'kind' | 'content'>,
+/**
+ * The event in a wrapper, if one of the keys opens it, its author signed it, and the wrapper's
+ * `d` is the event's own (`wrapperId`): a member who holds the keys can't put one event in
+ * another's row (#778)
+ */
+export async function unwrapEvent(
+  wrapper: Pick<SignedEvent, 'kind' | 'content'> & { tags?: SignedEvent['tags'] },
   keys: readonly GenerationKeys[]
-): Result<SignedEvent> {
+): Promise<Result<SignedEvent>> {
   const content = parse(wrapper.content) as { v?: unknown; g?: unknown; c?: unknown } | undefined;
   if (wrapper.kind !== WRAPPER_KIND || typeof content?.c !== 'string') {
     return fail('Not a private event');
   }
   if (content.v !== VERSION) return fail('Made by a newer version of this app');
   const payload = content.c;
-  const json = keys
+  const opened = keys
     .filter((k) => k.generation === content.g)
-    .map((k) => decrypt(payload, k.contentKey))
-    .find((text) => text !== undefined);
-  if (json === undefined) return fail('You have no key for this event');
-  const inner = parse(json) as SignedEvent | undefined;
+    .map((k) => ({ key: k, json: decrypt(payload, k.contentKey) }))
+    .find((found) => found.json !== undefined);
+  if (opened?.json === undefined) return fail('You have no key for this event');
+  const inner = parse(opened.json) as SignedEvent | undefined;
   if (!inner || !Array.isArray(inner.tags) || !isProtected(inner) || !verifyEvent(inner)) {
     return fail('The event in it is not valid');
   }
+  const d = wrapper.tags?.find((tag) => tag[0] === 'd')?.[1];
+  if (d !== (await wrapperId(inner, opened.key))) return fail("The event isn't this row's");
   // Without nostr-tools' mark that it was verified
   const { id, pubkey, created_at, kind, tags, content: text, sig } = inner;
   return ok({ id, pubkey, created_at, kind, tags, content: text, sig });

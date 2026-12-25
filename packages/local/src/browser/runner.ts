@@ -9,9 +9,10 @@
 
 import { createRegistry } from '@stufftr/core/helpers/registry';
 import { getPublicKey } from '@stufftr/signer';
-import { createOutbox, type Outbox, type OutboxJobs } from '../outbox';
+import { createOutbox, type Outbox, type OutboxJobs, type OutboxLock } from '../outbox';
 import { combineStorage, type OutboxItemStore } from '../storage';
 import { connectionConditions, networkInformation } from './connection';
+import { deviceId } from './device';
 import { indexedDbStorage, requestPersistentStorage } from './indexedDb';
 
 // Module state: the jobs packages registered, by name
@@ -31,6 +32,33 @@ export function registerOutboxJobs(more: OutboxJobs): () => void {
 const registeredJobs = (): OutboxJobs =>
   Object.fromEntries(jobs.list().map(({ id, job }) => [id, job])) as OutboxJobs;
 
+/**
+ * The outbox lock of the browser's tabs (Web Locks, one per item); undefined where the browser
+ * has none (the outbox then runs without one, as before)
+ */
+export function webLock(): OutboxLock | undefined {
+  const locks = globalThis.navigator?.locks;
+  if (!locks) return undefined;
+  return async (id, { takeOver, onLost }, run) => {
+    let done = false;
+    const options: LockOptions = takeOver ? { steal: true } : { ifAvailable: true };
+    try {
+      await locks.request(`stufftr-outbox:${id}`, options, async (held) => {
+        if (!held) return;
+        try {
+          await run();
+        } finally {
+          done = true;
+        }
+      });
+    } catch (error) {
+      // Another tab took it over (`steal`): this run stops
+      if (done) throw error;
+      onLost();
+    }
+  };
+}
+
 let outbox: Outbox | undefined;
 
 let itemStore: OutboxItemStore | undefined;
@@ -48,7 +76,9 @@ export function setBrowserOutboxItems(store: OutboxItemStore): void {
 export function browserOutbox(): Outbox {
   if (!outbox) {
     const local = indexedDbStorage();
-    outbox = createOutbox(itemStore ? combineStorage(itemStore, local) : local, registeredJobs);
+    outbox = createOutbox(itemStore ? combineStorage(itemStore, local) : local, registeredJobs, {
+      lock: webLock(),
+    });
     void requestPersistentStorage();
   }
   return outbox;
@@ -75,7 +105,7 @@ export function startOutboxRunner(
     running = true;
     try {
       const owner = pubkey ?? (await getPublicKey().catch(() => undefined));
-      if (owner) await box.runAll(owner, connectionConditions());
+      if (owner) await box.runAll(owner, { ...connectionConditions(), device: deviceId() });
     } finally {
       running = false;
     }

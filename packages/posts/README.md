@@ -103,8 +103,8 @@ With `@stufftr/local`; the outbox is passed in (in a browser `browserOutbox()` o
 | --- | --- |
 | `queuePost(outbox, formData, pubkey, publish, { sendAt?, signLater? })` | Publishes, or queues the post: when the form uses files that upload later (`deferredUploadsIn`) or `sendAt` is later. Files with a final URL (Blossom): the publish is captured, hooks included, and queued signed. Files without one: the form is queued unsigned with `signLater` (`{ manifest, options, output?, relays }`). Returns `{ published, queued? }`; the caller runs the item |
 | `signQueuedPost(item, { ensurePlugins?, messages? })` | The outbox's `sign` job: builds a sign-later post with its uploaded URLs as `publishPost` would (`buildPostEvents`, `checkPostEvents`: its templates and its `output` included), publish hooks included, and signs it; throws when a check refuses it (the signer must be the item's author) |
-| `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, draftId? })` | Saves a form as a draft, unsigned, with its photos to upload later |
-| `draftForComposer(outbox, item)` | A draft's `manifest` or `manifestRef`, `prefill`, `dTag` and `draftId` for a composer; its photos deferred again. `missingFiles`: photos that are on another device (a draft synced from there); they're noted (`missingUploadsIn`), so the composer refuses to publish while the form still uses them |
+| `saveDraftItem(outbox, { pubkey, manifest, formData, dTag?, space?, draftId? })` | Saves a form as a draft, unsigned, with its photos to upload later, and where it goes (`space`: a private space's id, `''` for everyone) |
+| `draftForComposer(outbox, item)` | A draft's `manifest` or `manifestRef`, `prefill`, `dTag`, `space` (when saved with one) and `draftId` for a composer; its photos deferred again. `missingFiles`: photos that are on another device (a draft synced from there); they're noted (`missingUploadsIn`), so the composer refuses to publish while the form still uses them |
 | `draftTitle(formData)` | A draft's name: the form's first text |
 
 ## Advanced mode (`/browser`)

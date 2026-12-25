@@ -139,7 +139,7 @@ It uses layered architecture where different packages handle specific concerns.
 **Hooks:**
 
 - `useNostrAuth()` - Login/logout with NIP-07
-- `useNostrPublish()` - Sign and publish with manifest coordination
+- `useNostrPublish()` - Publish a post of a manifest as `<str-post>` does (`publishPost`)
 - `useNostrEvents()` - Fetch events with filtering
 
 **Components:**

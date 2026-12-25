@@ -10,10 +10,13 @@
 
 // Hooks
 export {
+  publishRequestOf,
+  refusalMessage,
   useNostrAuth,
   useNostrEvents,
   useNostrPublish,
   type NostrAuthState,
+  type NostrPublishRequest,
   type UseNostrAuthReturn,
   type UseNostrEventsOptions,
   type UseNostrEventsReturn,

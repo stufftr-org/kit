@@ -16,6 +16,7 @@ import { connectionConditions } from '../browser/connection';
 import { deviceId, OUTBOX_CHANGED_EVENT } from '../browser/device';
 import { browserOutbox, ensureOutboxRunner } from '../browser/runner';
 import {
+  filesElsewhere,
   isInterrupted,
   isLate,
   itemActions,
@@ -27,7 +28,7 @@ import {
   waitingFor,
 } from '../item';
 import type { Outbox } from '../outbox';
-import { changedElsewhere, filesElsewhere } from '../sync';
+import { changedElsewhere } from '../sync';
 import { DEFAULT_OUTBOX_MESSAGES, type OutboxMessages } from './outboxMessages';
 import { outboxStyles } from './outboxStyles';
 
@@ -121,11 +122,17 @@ export class NostrPostOutbox extends StrElement {
       this.dispatchEvent(
         new CustomEvent('outbox-edit', { detail: item, bubbles: true, composed: true })
       );
-    } else void this._box.run(item.id, { ...connectionConditions(), force: true });
+    } else
+      void this._box.run(item.id, { ...connectionConditions(), device: deviceId(), force: true });
   }
 
   _sendAll(): void {
-    if (this._owner) void this._box.runAll(this._owner, { ...connectionConditions(), force: true });
+    if (this._owner)
+      void this._box.runAll(this._owner, {
+        ...connectionConditions(),
+        device: deviceId(),
+        force: true,
+      });
   }
 
   _meta(item: OutboxItem, now: number) {

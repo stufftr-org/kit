@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { markMissingUpload, missingUploadsIn } from './deferred';
-import { draftItem, type OutboxItem, signedItem } from './item';
+import { draftItem, filesElsewhere, type OutboxItem, signedItem } from './item';
 import { isSafeSetting, looksSecret, memorySettings, splitSettings } from './settings';
 import { memoryStorage, type OutboxItemStore } from './storage';
-import { changedElsewhere, filesElsewhere, mergeItems, splitItemStore } from './sync';
+import { changedElsewhere, mergeItems, splitItemStore } from './sync';
 import { partList, secretLabel, syncRules } from './syncParts';
 
 const draft = (id: string, updatedAt = 1): OutboxItem => ({

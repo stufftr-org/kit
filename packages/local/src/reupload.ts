@@ -5,6 +5,7 @@
  */
 
 import type { FetchFilter, SignedEvent } from '@stufftr/signer';
+import { deletionFilters, withoutDeleted } from './deletions';
 import type { HealthReport } from './relayHealth';
 import { publishSpaced, type SpacedOptions, type SpacedResult } from './relays/publishSpaced';
 import { queryRelays } from './relays/quorum';
@@ -27,7 +28,8 @@ export interface ReuploadPlan {
  * What to send again: the events relays dropped, to `relays` (the user's choice, e.g. another
  * relay) or else back to the relays that dropped them. Every relay is read first (republish
  * rule): anything with a newer version anywhere is left out, and profiles, follow lists and
- * relay lists are not ticked unless the user ticks them.
+ * relay lists are not ticked unless the user ticks them. So is what the user asked to delete
+ * (their deletion request on any of the relays, NIP-09): a relay honouring it dropped it.
  */
 export async function planReupload(
   report: HealthReport,
@@ -45,15 +47,22 @@ export async function planReupload(
       droppedBy.set(e.id, [...(droppedBy.get(e.id) ?? []), r.relay]);
     }
   }
-  const items = republishItems([...events.values()], options.relays ?? []).map((item) =>
-    options.relays ? item : { ...item, relays: droppedBy.get(item.event.id) ?? [] }
-  );
   // Read every relay the report checked too: a newer version anywhere means don't send
   const everywhere = report.relays.map((r) => r.relay);
   const query =
     options.query ??
     ((filter, relays) =>
       queryRelays([filter], [...new Set([...relays, ...everywhere])], { all: true }));
+  const dropped = [...events.values()];
+  const asked = [...new Set([...everywhere, ...(options.relays ?? [])])];
+  const deletions = await Promise.all(deletionFilters(dropped).map((f) => query(f, asked)));
+  const kept = withoutDeleted(
+    dropped,
+    deletions.flatMap((found) => found ?? [])
+  );
+  const items = republishItems(kept, options.relays ?? []).map((item) =>
+    options.relays ? item : { ...item, relays: droppedBy.get(item.event.id) ?? [] }
+  );
   const states = await checkItems(items, query);
   return {
     items,
