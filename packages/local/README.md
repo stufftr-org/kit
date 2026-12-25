@@ -253,8 +253,8 @@ They load only when the user turns sync on.
   `unlock` and `resolveVaultChange` show `connecting` (with its steps, and `slow`) while the signer or passkey answers, and `error` when they fail or throw.
   `items` is the outbox's item store (set as the browser outbox's, unless `outbox: false`); `settings` the app's settings, synced and local.
   `settings` is also the `private` [keeper](#keepers) (registered when sync starts, unless `keepSettings: false`), so components keep values there.
-  What was kept here while sync was off moves over when it's ready; turning it off keeps the synced items on the device, local only.
-- `evoluItemStore(evolu)`, `evoluSettingsStore(evolu)`: the stores over any Evolu database whose schema includes `localSyncSchema`.
+  What was kept here while sync was off moves over when it's ready: the signed-in account's items only (the database is that account's; another account's on a shared device stay here), and the synced settings that waited here, which then leave the device, so the next account to sign in doesn't get them too; turning it off keeps the synced items on the device, local only.
+- `evoluItemStore(evolu, owner?)`, `evoluSettingsStore(evolu)`: the stores over any Evolu database whose schema includes `localSyncSchema`; with `owner` (the database's account) the item store refuses another account's items.
   Settings follow the shard signer's model: a row per setting, its name and JSON value.
 
 ### `/build`: SQLite's wasm with a fallback
