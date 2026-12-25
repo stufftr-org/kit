@@ -5,7 +5,9 @@
 
 import { nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { chatEntryTarget } from '../chatEntries';
 import { communityKey } from '../communities';
+import { timeline } from '../timeline';
 import type { SecurityLevel } from '../types';
 import { ChatElement } from './chatBase';
 import { type DetailsTarget, detailsView, showDetails } from './details';
@@ -33,6 +35,15 @@ export class StrChatListDetails extends ChatElement {
     if (!this._chat) await this._connect();
     const chat = this._chat;
     if (!chat) return;
+    const { conversation, thread } = chatEntryTarget(id);
+    if (thread) {
+      // A thread's details are those of its first message
+      const entry = timeline(chat.messages(conversation), chat.pubkey).find(
+        (e) => e.message.id === thread
+      );
+      if (entry) showDetails(this, { panel: 'chat:message', conversation, entry });
+      return;
+    }
     if (chat.conversation(id)) {
       showDetails(this, { panel: 'chat:conversation', conversation: id });
       return;

@@ -14,6 +14,7 @@ import { type ChatFilter, matchesFilter, parseChatFilter } from '../listFilter';
 import { now } from '../rumor';
 import type { ChatSettings } from '../settings';
 import type { ConversationSummary } from '../summary';
+import { threadChange } from '../threadActions';
 import { signedInChat } from './signedInChat';
 
 /** What an app sets for the chats in its menu */
@@ -149,15 +150,13 @@ export function chatMenuSource(): MenuSource {
     act: (id, action) => {
       const of = chat;
       const { conversation, thread } = chatEntryTarget(id);
-      if (!of) return false;
-      if (thread) {
-        if (action !== 'leave') return false;
-        const threads = { [thread]: { joined: false, at: now() } };
-        void of.configure(conversation, { threads });
-        return true;
-      }
-      if (!isQuick(action)) return false;
-      void of.settings(id).then((settings) => of.configure(id, quickChange(action, settings)));
+      if (!of || action === 'details') return false;
+      void of.settings(conversation).then((settings) => {
+        if (thread) {
+          const change = threadChange(action, settings.threads?.[thread] ?? {}, now());
+          if (change) void of.configure(conversation, { threads: { [thread]: change } });
+        } else if (isQuick(action)) void of.configure(id, quickChange(action, settings));
+      });
       return true;
     },
     fold: (id, folded) => void chat?.configure(id, { folded }),

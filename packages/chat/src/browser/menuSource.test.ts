@@ -50,16 +50,21 @@ describe('the chats as entries of a menu', () => {
     expect(source.act?.(channels.music.id, 'details')).toBe(false);
   });
 
-  it('leave a thread, as the open one does', async () => {
+  it('mute and leave a thread, as its own menu does', async () => {
     const { source, chat, says, replies, channels } = await open();
     const root = says(me, 'Lunch?');
     replies(ann, root, 'Yes');
     const threads = () => source.entries()[0]?.children?.[0]?.children ?? [];
     await expect.poll(() => threads().length).toBe(1);
-    expect(source.act?.(threads()[0]?.id ?? '', 'leave')).toBe(true);
+    const id = threads()[0]?.id ?? '';
+    source.act?.(id, 'mute');
+    await expect.poll(() => threads()[0]).toMatchObject({ quiet: true, badges: [{ text: '🔕' }] });
+    expect(threads()[0]?.actions?.[0]?.label).toBe('Unmute');
+    source.act?.(id, 'leave');
     await expect.poll(threads).toEqual([]);
     const kept = (await chat.settings(channels.general.id)).threads?.[root.id];
-    expect(kept?.joined).toBe(false);
+    expect(kept).toMatchObject({ joined: false, muted: false });
+    expect(source.act?.(id, 'details')).toBe(false);
   });
 
   it('go at once, also when an older load of the list ends last', async () => {

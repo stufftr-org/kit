@@ -96,8 +96,8 @@ A plain "Reply" quotes, as in every chat; "Reply in thread" opens the thread in 
 The user is in the threads they started, wrote in, or joined with the thread's menu (`joinedThreads`, and `threads` of `chat.list()`).
 Each keeps its own read marker and draft, and only these notify.
 After leaving one, only writing in it again joins again.
-It can also be left from its "⋯" menu in the list.
-Joining and leaving is kept with the chat's settings and tells nobody.
+Its "⋯" menu, the same in the open thread and in the list (`threadActions`), mutes it (its replies don't notify, the user stays in it), leaves or joins it, and shows the details of its first message.
+This is kept with the chat's settings and tells nobody.
 
 ## Typed messages, actions and views
 

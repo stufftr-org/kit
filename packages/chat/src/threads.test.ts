@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ann, ben, me, town } from './fixtures/town';
 import { deletion, reaction, textMessage } from './messages';
-import { notifyMessages } from './notifications';
+import { notifyMessages, notifyMessages } from './notifications';
 import { now } from './rumor';
 import { inThread, joinedThreads } from './threads';
 import { timeline } from './timeline';
@@ -153,6 +153,23 @@ describe('notifications', () => {
     says(ann, 'Loud', channels.music);
     await expect.poll(() => notify.mock.calls.length).toBeGreaterThan(0);
     expect(notify.mock.calls.map(([n]) => n.message.content)).toEqual(['Loud']);
+    stop();
+  });
+});
+
+describe('notifications of threads', () => {
+  it('come from those the user is in, not from muted ones', async () => {
+    const t = await town();
+    const root = t.says(me, 'Lunch?');
+    t.replies(ann, root, 'Yes');
+    const told: string[] = [];
+    const stop = notifyMessages([t.chat], ({ message }) => told.push(message.content));
+    t.replies(ann, root, 'At noon');
+    await expect.poll(() => told).toEqual(['At noon']);
+    await t.chat.configure(t.channels.general.id, { threads: { [root.id]: { muted: true } } });
+    t.replies(ann, root, 'Or later');
+    t.says(ann, 'In the channel');
+    await expect.poll(() => told).toEqual(['At noon', 'In the channel']);
     stop();
   });
 });

@@ -84,7 +84,7 @@ describe('communities in <str-chat-list>', () => {
     expect(labels(community)).toEqual(['Mute', 'Details']);
     expect(labels(community?.children?.[0])).toContain('Archive');
     const thread = community?.children?.[0]?.children?.[0];
-    expect(labels(thread)).toEqual(['Leave thread']);
+    expect(labels(thread)).toEqual(['Mute', 'Leave thread', 'Details']);
     tree.dispatchEvent(
       new CustomEvent('str-tree-action', { detail: { id: community?.id, action: 'mute' } })
     );
