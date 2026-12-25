@@ -202,3 +202,4 @@ export {
   DEFAULT_ADVANCED_MODE_MESSAGES,
 } from './advancedModeMessages';
 export { filterSpam, registerSpamFilter } from './spamFilter';
+export { unencryptedFilesIn, withoutFile } from './unencryptedFiles';

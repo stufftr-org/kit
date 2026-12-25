@@ -8,9 +8,12 @@ import {
   addReadSource,
   getPublicKey,
   isDryRun,
+  type SignedEntry,
   type SignedEvent,
+  type SignedPublishResult,
   signAndPublish,
   sourcesFoundIn,
+  uploadDryRunFilesOf,
 } from '@stufftr/signer';
 import { captureEvents } from '../capture';
 import type { EventStore } from '../store';
@@ -79,21 +82,30 @@ export const spaceOf = (eventId: string | undefined): Space | undefined => {
   );
 };
 
+async function keepInSpace(space: Space, event: SignedEvent): Promise<void> {
+  // A photo added while test mode was on isn't on its server yet
+  await uploadDryRunFilesOf(event);
+  const kept = await space.store.publish(event);
+  if (!kept.success) throw kept.error;
+  written.set(event.id, space.id);
+}
+
 /**
  * Runs a publish, but everything it signs gets the `-` tag and goes to the space, also what
  * plugins publish along with it. Nothing reaches a relay.
  */
 export async function publishToSpace<T>(space: Space, publish: () => Promise<T>): Promise<T> {
-  if (isDryRun()) throw new Error("Test mode can't publish to a private space");
+  if (isDryRun()) throw new Error(NOT_IN_TEST_MODE);
   const { result, events } = await captureEvents(publish, { tags: [['-']] });
-  for (const { event } of [...events].reverse()) {
-    const kept = await space.store.publish(event);
-    if (!kept.success) throw kept.error;
-    written.set(event.id, space.id);
-  }
+  for (const { event } of [...events].reverse()) await keepInSpace(space, event);
   return result;
 }
 
+/** The spaces a post can be sent to now, by id: open here and writable; none in test mode */
+export const openSpaceIds = (): string[] =>
+  isDryRun() ? [] : current.filter((space) => !space.readonly).map((space) => space.id);
+
+const NOT_IN_TEST_MODE = "Test mode can't publish to a private space";
 const NOT_OPEN = "This post's private space isn't open here";
 
 /** The space with this id; throws when it isn't open, so nothing meant for it goes public */
@@ -101,6 +113,32 @@ export function spaceById(id: string): Space {
   const space = current.find((s) => s.id === id);
   if (!space) throw new Error(NOT_OPEN);
   return space;
+}
+
+/**
+ * The outbox's `space` job (#790): what sends signed events to this space, the pages a post links
+ * before the post. Throws when the space isn't open, and in test mode; an event without the `-` tag
+ * is refused
+ */
+export function spaceSender(
+  id: string
+): (entries: SignedEntry[]) => Promise<SignedPublishResult[]> {
+  const space = spaceById(id);
+  if (isDryRun()) throw new Error(NOT_IN_TEST_MODE);
+  return async (entries) => {
+    const results: SignedPublishResult[] = [];
+    for (const { event } of [...entries].reverse()) {
+      try {
+        if (!isProtected(event)) throw new Error("The event isn't marked as private");
+        await keepInSpace(space, event);
+        results.push({ id: event.id, ok: true });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        results.push({ id: event.id, ok: false, error: reason });
+      }
+    }
+    return results;
+  };
 }
 
 /**

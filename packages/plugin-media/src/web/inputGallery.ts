@@ -5,6 +5,7 @@ import { previewUrl } from '../browser/uploadLater';
 import { isImageUrl, isVideoUrl } from '../core';
 import { mediaFileOf } from '../mediaFiles';
 import type { MediaMessages } from '../mediaMessages';
+import { shownSrc } from './shownSrc';
 
 export interface InputGallery {
   urls: readonly string[];
@@ -23,9 +24,10 @@ const nameOf = (url: string): string => {
 };
 
 const preview = (url: string, index: number) => {
-  if (isImageUrl(url)) return html`<img src=${previewUrl(url)} alt="Media ${index + 1}" />`;
+  if (isImageUrl(url))
+    return html`<img src=${shownSrc(previewUrl(url))} alt="Media ${index + 1}" />`;
   if (isVideoUrl(url)) {
-    return html`<video src=${url} muted></video>
+    return html`<video src=${shownSrc(previewUrl(url))} muted></video>
       <span class="badge">▶</span>`;
   }
   return html`<div class="placeholder">${nameOf(url)}</div>`;

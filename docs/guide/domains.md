@@ -13,7 +13,7 @@ The CDN bundle has them all; the [split build](https://github.com/stufftr-org/ki
 | [`@stufftr/map`](https://github.com/stufftr-org/kit/blob/main/packages/map/README.md) | Places from Nostr, OpenStreetMap and lists on one map; search, details, the user's own map servers | `<str-map>`, `<str-map-search>`, `<str-map-place>` |
 
 ```html
-<script type="module" src="https://stufftr-org.github.io/kit/stufftr.js"></script>
+<script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
 
 <!-- The next 7 days of calendar events -->
 <str-calendar-agenda days="7"></str-calendar-agenda>

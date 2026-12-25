@@ -288,6 +288,13 @@ Posts only a group can read, beside the public ones ([#460](https://github.com/s
 - `publishToSpace(space, publish)` runs any publish.
   Everything it signs, plugins' events included, gets the `-` tag (NIP-70) and goes to the space, nothing to relays.
   Not in test mode.
+- A space keeps events, not files: a photo goes to the user's file server, which anyone with its address can ask for it ([#790](https://github.com/stufftr-org/kit/issues/790)).
+  With "Encrypt, for a private space" on (`prefersEncryptedFiles()`, `rememberEncryptedFiles(on)` of `@stufftr/local/browser`), files wait until the post is published and are uploaded encrypted (`uploadWaitingNow(files, { encrypt: true })`); the key is in the post only.
+  A private post whose files wait for Wi-Fi waits in the outbox: unsigned, until its space is open here (and test mode off), then its files upload encrypted and it goes to the space.
+  `openSpaceIds()`: the spaces a post can be sent to now; `spaceSender(id)`: what sends signed events there (the outbox's `space` job, there by default in the browser's).
+  A post for a private space can't be published at a set time yet.
+  `<str-post>` warns when a private post links files that aren't encrypted.
+  Whoever has the post has the key, also after leaving the group, and removing the post doesn't remove the file from its server.
 - `publishBeside(event, publish)` publishes a reaction or comment where the event is.
   If that space isn't open, it refuses.
 - `makePublic(event, relays?)`: the author signs it again without the `-` tag and publishes it.
@@ -338,7 +345,7 @@ An item still `uploading` or `publishing` after `INTERRUPTED_AFTER_SECONDS` (10 
 Also in the same page: a run hanging that long is taken over by the next one (its upload aborts), and stops without saving or sending if it ever goes on.
 
 - `signedItem({ pubkey, events, uploads?, title?, sendAt?, wifiOnly? })`, `draftItem({ pubkey, draft, title? })`
-- `nextStep(item, { now?, wifi?, force?, device? })`: `'upload'`, `'publish'`, `'wait'` (a timed post's time hasn't come, or its files wait for wifi) or `'none'` (a draft, running, failed, or its files on another device than `device`: `filesElsewhere(item, device)`).
+- `nextStep(item, { now?, wifi?, force?, device?, spaces? })`: `'upload'`, `'publish'`, `'wait'` (a timed post's time hasn't come, its files wait for wifi, or its private space isn't among the open ones, `spaces`) or `'none'` (a draft, running, failed, or its files on another device than `device`: `filesElsewhere(item, device)`).
   `force` is the user asking: upload now, retry, send now.
 - `withState(item, state, { error? })`, `isLate(item)` (a timed post past its time), `waitingFor(item)` (seconds), `titleOf(event)`
 
@@ -365,6 +372,7 @@ await outbox.runAll(pubkey);
 
 - `list(pubkey?)`, `add(item, files?)` (files by `fileKey`), `update(item)`, `remove(id)` (with its files; a run of it stops, as `cancel`)
 - `run(id, conditions?)`: uploads the item's files (`jobs.upload(upload, file, { signal })`, with the authorization signed at capture), then sends its events (`jobs.publish`, default the signer's `publishSignedEvents`; in test mode only logged).
+  An item for a private space (`draft.space`; `itemSpace(item)`, `isSpaceOpen(item, spaces)`) goes there instead, through `jobs.space(id)` (`spaceSender`), its files uploaded with `encrypt`; never to relays.
   A published item is removed.
   A failed one keeps the reason and only the events not sent yet, for a retry (`force: true`).
 - `cancel(id)`: stops an item uploading or publishing (a hanging upload or signer): the upload's `signal` aborts, and the item fails with `CANCELLED` as its error, to retry (files uploaded so far stay) or remove
@@ -398,7 +406,8 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 - `browserOutbox()`: the page's one outbox, in IndexedDB, with the jobs packages register (`registerOutboxJobs({ upload })`, e.g. plugin-media's upload; a later job of the same name wins, and it returns the function that removes them).
   `setBrowserOutboxItems(store)`, before it's first used, keeps its items in another store (e.g. synced); files stay in IndexedDB.
   Its tabs run an item one at a time (`webLock()`: a Web Lock per item, undefined where the browser has none).
-- `startOutboxRunner(outbox?, { pubkey?, intervalMs? })`: runs due items now (not uploading those whose files are on another device), every 30 s (timed posts), when the browser comes online and when the connection changes; returns `stop()`.
+- `startOutboxRunner(outbox?, { pubkey?, intervalMs? })`: runs due items now (not uploading those whose files are on another device), every 30 s (timed posts), when the browser comes online, when the connection changes and when a private space opens; returns `stop()`.
+  `outboxConditions()`: the conditions it runs items with (the connection, this device, the private spaces open here), for running one yourself.
   `ensureOutboxRunner()` starts it once for the browser outbox: the queue element and the composer call it; call it at app start so timed posts and waiting uploads go before either is shown.
 - `mayDownload()`: whether work that costs a download may run now (not on mobile data or with data saving on; yes where the browser can't tell).
   `connectionConditions()`: `{ wifi }` from the Network Information API: true on wifi or ethernet, false on mobile data or with data saving on, unknown elsewhere (Safari, Firefox, desktop Chrome).
@@ -426,6 +435,7 @@ The outbox and the device in the browser, without UI (no Lit), for React or an a
 - `<str-post-outbox>`: the queue.
   Each item with its thumbnail, title, state, size to upload, how long it has waited, a timed post's time (and "late" when the app was closed then), the reason it failed, and its actions; "Send all now".
   Edit fires `outbox-edit` with the item.
+  A post for a private space says which, or that it waits until it is open here; until then it has no "Upload now".
   Synced items say "photos on another device" and "changed on another device".
   It reloads on `OUTBOX_CHANGED_EVENT` (sync starting, another device's change).
   Properties: `outbox` (default `browserOutbox()`), `pubkey` (default the signer's), `messages` (`DEFAULT_OUTBOX_MESSAGES`).

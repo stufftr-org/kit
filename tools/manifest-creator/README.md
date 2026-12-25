@@ -2,7 +2,7 @@
 
 A visual tool for creating and testing stufftr manifests.
 
-**🌐 Live Demo:** https://stufftr-org.github.io/kit/manifest-creator/
+**🌐 Live Demo:** https://stufftr.org/kit/manifest-creator/
 
 ## Features
 
@@ -26,7 +26,7 @@ A visual tool for creating and testing stufftr manifests.
 
 ### Online
 
-Visit the live demo at https://stufftr-org.github.io/kit/manifest-creator/
+Visit the live demo at https://stufftr.org/kit/manifest-creator/
 
 ### Local Development
 
@@ -125,7 +125,7 @@ Compose a post with your manifest in `StrPost` (`<str-post>` of `@stufftr/web`),
 ```html
 <str-post post-type="your-manifest-id"></str-post>
 <script type="module">
-  import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
+  import { registerManifestAt } from "https://stufftr.org/kit/stufftr.js";
   registerManifestAt(yourManifestJson.id, yourManifestJson);
 </script>
 ```

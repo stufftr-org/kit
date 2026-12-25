@@ -4,12 +4,18 @@
  * and the outbox's `sign` job for posts signed later.
  */
 
-import { deferredUploadsIn, type OutboxItem } from '@stufftr/local';
+import {
+  deferredUploadsIn,
+  forgetDeferredUploads,
+  type OutboxItem,
+  withUploadedUrls,
+} from '@stufftr/local';
 import {
   browserOutbox,
-  connectionConditions,
   ensureOutboxRunner,
+  outboxConditions,
   registerOutboxJobs,
+  uploadWaitingNow,
 } from '@stufftr/local/browser';
 import { publishToSpace, spaceById } from '@stufftr/local/private';
 import {
@@ -31,8 +37,9 @@ import { DEFAULT_POST_MESSAGES } from './render/postMessages';
 type QueueArgs = Parameters<typeof queuePost> extends [unknown, ...infer Rest] ? Rest : never;
 
 /**
- * Publishes to the private space of the composer, if any; else publishes, or queues the post in
- * the browser outbox and runs it (on wifi: at once)
+ * Publishes to the private space of the composer, if any, else to the relays; or queues the post in
+ * the browser outbox and runs it (on wifi: at once). A post for a private space can wait for its
+ * files (#790), not for a time
  */
 export async function publishOrQueue(
   composer: SpaceComposer,
@@ -41,18 +48,41 @@ export async function publishOrQueue(
   const space = composerSpace(composer);
   if (space) {
     const [formData, , publish, { sendAt } = {}] = args;
-    if (sendAt !== undefined || deferredUploadsIn(formData).length > 0) {
-      throw new Error(DEFAULT_POST_MESSAGES.notLaterInSpace);
+    if (sendAt !== undefined) throw new Error(DEFAULT_POST_MESSAGES.notLaterInSpace);
+    const open = spaceById(space);
+    if (deferredUploadsIn(formData).length === 0) {
+      return { published: await publishToSpace(open, publish) };
     }
-    return { published: await publishToSpace(spaceById(space), publish) };
   }
   const box = browserOutbox();
-  const result = await queuePost(box, ...args);
+  const [formData, pubkey, publish, options] = args;
+  const result = await queuePost(box, formData, pubkey, publish, {
+    ...options,
+    ...(space ? { space } : {}),
+  });
   if (result.queued) {
-    void box.run(result.queued.id, connectionConditions());
+    void box.run(result.queued.id, outboxConditions());
     ensureOutboxRunner();
   }
   return result;
+}
+
+/**
+ * Uploads the files that only waited for their post to be published (`atPublish`), or with `all`
+ * those waiting for Wi-Fi too; encrypted for a private space (`encrypt`). The values with their URLs,
+ * and what forgets the files once the post is out
+ */
+export async function uploadWaiting(
+  values: Record<string, unknown>,
+  { encrypt, all = false }: { encrypt: boolean; all?: boolean }
+): Promise<{ values: Record<string, unknown>; published: () => void }> {
+  const waiting = deferredUploadsIn(values).filter((d) => all || d.upload.atPublish);
+  if (waiting.length === 0) return { values, published: () => {} };
+  const uploads = await uploadWaitingNow(waiting, { encrypt });
+  return {
+    values: withUploadedUrls(values, uploads),
+    published: () => forgetDeferredUploads(uploads.map((upload) => upload.url)),
+  };
 }
 
 /** Saves the form as a draft in the browser outbox */

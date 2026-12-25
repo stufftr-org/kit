@@ -20,6 +20,7 @@ import {
   deferredUploadsIn,
   draftItem,
   forgetDeferredUploads,
+  itemSpace,
   type Outbox,
   type OutboxItem,
   signedItem,
@@ -69,7 +70,7 @@ const signLaterItem = (
   pubkey: string,
   deferred: DeferredUpload[],
   context: SignLaterContext,
-  sendAt: number | undefined
+  { sendAt, space }: { sendAt?: number; space?: string }
 ): OutboxItem => ({
   ...draftItem({
     pubkey,
@@ -78,6 +79,7 @@ const signLaterItem = (
       formData: { ...formData },
       publish: { ...context.options, ...(context.output ? { output: context.output } : {}) },
       ...(context.relays ? { relays: context.relays } : {}),
+      ...(space ? { space } : {}),
     },
     title: draftTitle(formData),
   }),
@@ -91,24 +93,33 @@ const signLaterItem = (
 /**
  * Publishes, or queues the post in `outbox`: when `formData` uses files that upload later
  * (`deferredUploadsIn`), or `sendAt` (unix seconds) is later than now. Files without a final
- * URL queue it unsigned (`signLater` needed). The caller runs the item (`outbox.run`)
+ * URL queue it unsigned (`signLater` needed), and so does `space`, a private space's id: the item
+ * goes there, its files encrypted, which gives them other URLs (#790). The caller runs the item
+ * (`outbox.run`)
  */
 export async function queuePost(
   outbox: Outbox,
   formData: Record<string, unknown>,
   pubkey: string,
   publish: () => Promise<PublishWithHooksResult>,
-  { sendAt, signLater }: { sendAt?: number; signLater?: SignLaterContext } = {}
+  {
+    sendAt,
+    signLater,
+    space,
+  }: { sendAt?: number; signLater?: SignLaterContext; space?: string } = {}
 ): Promise<QueuePostResult> {
   const deferred = deferredUploadsIn(formData);
   const timed = sendAt !== undefined && sendAt > Date.now() / 1000 + NOW_SECONDS;
   if (deferred.length === 0 && !timed) return { published: await publish() };
-  const unsigned = deferred.some((d) => !d.upload.auth);
+  const unsigned = !!space || deferred.some((d) => !d.upload.auth);
   if (unsigned && !signLater) throw new Error('A file uploads later, but nothing can sign later');
   let published = NOTHING_PUBLISHED;
   let item: OutboxItem;
   if (unsigned && signLater) {
-    item = signLaterItem(formData, pubkey, deferred, signLater, timed ? sendAt : undefined);
+    item = signLaterItem(formData, pubkey, deferred, signLater, {
+      space,
+      ...(timed ? { sendAt } : {}),
+    });
   } else {
     const captured = await captureEvents(publish);
     published = captured.result;
@@ -162,17 +173,20 @@ export async function signQueuedPost(
     pubkey
   );
   if ('refused' in checked) throw new Error(checked.refused.message ?? 'Refused');
-  const { events } = await captureEvents(() =>
-    publishWithHooks({
-      manifest,
-      formData,
-      pubkey,
-      relays: draft.relays,
-      coordinate: (values) => buildPostEvents(manifest, values as never, options),
-      messages,
-      onStep: () => {},
-      isSigning: () => false,
-    })
+  const { events } = await captureEvents(
+    () =>
+      publishWithHooks({
+        manifest,
+        formData,
+        pubkey,
+        relays: draft.relays,
+        coordinate: (values) => buildPostEvents(manifest, values as never, options),
+        messages,
+        onStep: () => {},
+        isSigning: () => false,
+      }),
+    // For a private space: marked as in `publishToSpace`
+    itemSpace(item) ? { tags: [['-']] } : {}
   );
   return events;
 }

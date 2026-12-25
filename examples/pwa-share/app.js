@@ -1,5 +1,5 @@
 // Share into a post: the app (plain JavaScript, stufftr's split modules from this site's root:
-// GitHub Pages, PR previews; elsewhere https://stufftr-org.github.io/kit/split/…).
+// GitHub Pages, PR previews; elsewhere https://stufftr.org/kit/split/…).
 // - Post presets (@stufftr/posts, /web): a composer's setup under a name: its post type, the
 //   values filled in first and StrPost's options (fixed fields, relays, "Upload later", parts
 //   left out…), picked here and when something is shared into the app; synced between the

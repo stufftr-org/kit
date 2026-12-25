@@ -263,3 +263,51 @@ describe('cancelling a run', () => {
     expect((await createOutbox(storage).cancel(item.id))?.state).toBe('failed');
   });
 });
+
+describe('an item for a private space (#790)', () => {
+  const item = (id: string) => ({
+    ...draftItem({ pubkey: 'pk', id, draft: { manifest: {}, formData: {}, space: 'g1' } }),
+    state: 'waiting' as const,
+    signLater: true,
+    uploads: [photo],
+  });
+  const files = { f1: new Blob(['x']) };
+  const upload = vi.fn(async () => 'https://blossom.example/enc#aes-gcm.k.n.jpg');
+  const publish = vi.fn(async () => []);
+  const sign = async () => [entry('post')];
+
+  it('waits until its space is open, then goes there only, its files encrypted once', async () => {
+    const send = vi.fn(async (entries: SignedEntry[]) =>
+      entries.map((e) => ({ id: e.event.id, ok: true }))
+    );
+    send.mockRejectedValueOnce(new Error('Space is full'));
+    const space = vi.fn(() => send);
+    const outbox = createOutbox(memoryStorage(), { upload, publish, sign, space });
+    await outbox.add(item('a'), files);
+    for (const spaces of [undefined, [], ['other']]) {
+      expect((await outbox.run('a', { force: true, spaces }))?.state).toBe('waiting');
+    }
+    expect(upload).not.toHaveBeenCalled();
+    const failed = await outbox.run('a', { force: true, spaces: ['g1'] });
+    expect([failed?.state, failed?.error]).toEqual(['failed', 'Space is full']);
+    expect((await outbox.run('a', { force: true, spaces: ['g1'] }))?.state).toBe('published');
+    expect(space).toHaveBeenCalledWith('g1');
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(upload.mock.calls[0]).toEqual([
+      photo,
+      expect.any(Blob),
+      expect.objectContaining({ encrypt: true }),
+    ]);
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('fails without a way to spaces, before uploading: never sent to relays', async () => {
+    upload.mockClear();
+    const outbox = createOutbox(memoryStorage(), { upload, publish, sign });
+    await outbox.add(item('b'), files);
+    const failed = await outbox.run('b', { force: true, spaces: ['g1'] });
+    expect(failed?.error).toBe('No private spaces here');
+    expect(upload).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+  });
+});

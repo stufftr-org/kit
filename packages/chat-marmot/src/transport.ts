@@ -30,7 +30,7 @@ import { deviceLinks, isAdmin, leaveGroup } from './deviceLinks';
 import { allowSeveralDevices } from './devices';
 import { groupFiles } from './files';
 import { fetchKeyPackages } from './keyPackages';
-import { marmotNetwork } from './network';
+import { isUnreachable, marmotNetwork } from './network';
 import { packStores, unpackStores } from './pack';
 import { type KeyValueStore, type MarmotStorage, memoryStorage } from './storage';
 
@@ -39,6 +39,10 @@ const WELCOME_KIND = 444;
 
 /** Where encrypted files are looked for when a message's own link fails */
 const DEFAULT_MEDIA_SERVERS = ['https://blossom.primal.net'];
+
+/** Why a group's messages can't be sent or read (#780) */
+const NO_PUBLIC_RELAY =
+  "This chat can't connect: its relays are on a private network or aren't secure (wss://)";
 
 /** How often invitations another tab received are looked for (ms) */
 const PENDING_CHECK_MS = 30_000;
@@ -59,7 +63,10 @@ const STORES = [...GROUP_STORES, 'device-requests', 'device-link'];
 export interface MarmotOptions {
   /** Where groups and keys are kept (`indexedDbMarmotStorage`; default: in memory, for tests) */
   storage?: (pubkey: string) => MarmotStorage;
-  /** Relays of new groups and of the user's key packages */
+  /**
+   * Relays of new groups and of the user's key packages. A group's other relays are only used
+   * when they are public `wss://` ones; these always are, also `ws://` or on a private network
+   */
   relays?: readonly string[];
   /**
    * Runs `run` while no other tab does (`oneTab`): two tabs changing the same group break it.
@@ -282,6 +289,8 @@ export function marmotTransport(options: MarmotOptions = {}): ChatTransport {
         ),
       send: (conversation, rumor) =>
         withClient(async (c) => {
+          const group = await groupOf(c, conversation);
+          if (isUnreachable(group.relays, relays)) return fail(NO_PUBLIC_RELAY);
           type Message = Parameters<typeof createApplicationMessageIntent>[0];
           const expectedParent = files.parentOf(rumor);
           const intent = createApplicationMessageIntent(

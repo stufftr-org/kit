@@ -65,6 +65,11 @@ export interface MediaMessages {
   uploadLaterSignLater: string;
   /** "Add media" with "On Wi-Fi only" on: the file waits, its link is in the text already */
   waitsForWifi: (name: string) => string;
+  /** Encrypt files of a post for a private space: the choice, and what it does */
+  encryptFiles: string;
+  encryptFilesHint: string;
+  /** "Add media" with that choice on: the file waits, its link is in the text already */
+  waitsForPublish: (name: string) => string;
   /** A photo's description (`alt: true`): its label and placeholder */
   altLabel: string;
   altPlaceholder: string;
@@ -115,6 +120,10 @@ export const DEFAULT_MEDIA_MESSAGES: MediaMessages = {
   uploadLaterSignLater:
     'Your signer will be asked when the photos upload: the post is signed with their links then',
   waitsForWifi: (name) => `${name} will upload on Wi-Fi; its link is in the text`,
+  encryptFiles: 'Encrypt, for a private space',
+  encryptFilesHint:
+    'New photos stay on this device until you publish. In a private space they upload encrypted, so only its members can open them; in a post for everyone they upload as usual.',
+  waitsForPublish: (name) => `${name} will upload when you publish; its link is in the text`,
   fileCount: (count, max) => `${count}/${max} files`,
   altLabel: 'Description of the photo',
   altPlaceholder: 'Describe the photo',

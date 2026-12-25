@@ -91,7 +91,7 @@ A published manifest names the others by their `30078:` address, which any app f
 The [gigs example](https://github.com/stufftr-org/kit/tree/main/examples/gigs) uses the published venue page manifest this way.
 
 ```html
-<script type="module" src="https://stufftr-org.github.io/kit/stufftr.js"></script>
+<script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
 
 <!-- The review form -->
 <str-post mode="compose" post-type="30078:<pubkey>:stufftr:venue-review-v1"></str-post>

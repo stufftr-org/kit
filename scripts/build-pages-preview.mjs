@@ -7,7 +7,7 @@ import { escapeNulls } from './escapeNulls.mjs';
 const root = process.cwd();
 const deployDir = join(root, '.pages-local');
 // The site's path on its host: '' for a site at the root (PR previews, `pnpm preview:pages`),
-// '/kit' for GitHub Pages (stufftr-org.github.io/kit/). Only the Next.js apps need it;
+// '/kit' for GitHub Pages (stufftr.org/kit/). Only the Next.js apps need it;
 // the other apps and pages use relative paths.
 const basePath = (process.env.PAGES_BASE_PATH ?? '').replace(/\/$/, '');
 // Where the docs are when they're a site of their own (the `docs` nsite, nsite.yml): then they

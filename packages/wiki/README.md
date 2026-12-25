@@ -45,12 +45,12 @@ A review or rating then cites the entity via `["a", "30818:<pubkey>:<dTag>"]` ta
 <!-- 1. Load the bundle (registers all custom elements) -->
 <script
   type="module"
-  src="https://stufftr-org.github.io/kit/stufftr.js"
+  src="https://stufftr.org/kit/stufftr.js"
 ></script>
 
 <!-- 2. Define your post type -->
 <script type="module">
-  import { registerManifestAt } from "https://stufftr-org.github.io/kit/stufftr.js";
+  import { registerManifestAt } from "https://stufftr.org/kit/stufftr.js";
 
   const field = (type, props) => ({ type, props, children: [] });
   const BEER_ENVELOPE = {

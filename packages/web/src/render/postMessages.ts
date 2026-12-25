@@ -6,6 +6,10 @@
 import type { EventStandardsIssue } from '@stufftr/manifest/standardsCheck';
 import { DEFAULT_REPLY_TARGET_MESSAGES, type ReplyTargetMessages } from '../replyTargetMessages';
 import { DEFAULT_LINK_RELAYS_MESSAGES, type LinkRelaysMessages } from './linkRelaysMessages';
+import {
+  DEFAULT_UNENCRYPTED_FILES_MESSAGES,
+  type UnencryptedFilesMessages,
+} from './unencryptedFilesMessages';
 
 export interface PostMessages extends LinkRelaysMessages {
   publish: string;
@@ -59,8 +63,12 @@ export interface PostMessages extends LinkRelaysMessages {
   signInToSave: string;
   /** The publish format picker's label */
   publishAs: string;
-  /** A post in a private space with a time or files to upload later: it publishes now instead */
+  /** A post in a private space with a time: the outbox only sends to relays */
   notLaterInSpace: string;
+  /** While the files that waited for publishing upload */
+  uploading: string;
+  /** The warning about a private post's files anyone can open, and asking to delete one (#790) */
+  unencryptedFiles: UnencryptedFilesMessages;
   /** The reply context (the `reply` part) */
   replyTarget: ReplyTargetMessages;
 }
@@ -110,6 +118,9 @@ export const DEFAULT_POST_MESSAGES: PostMessages = {
   draftSaved: 'Draft saved in the outbox',
   signInToSave: 'Sign in to publish: posts are signed with your Nostr key.',
   publishAs: 'Publish as',
-  notLaterInSpace: 'Posts in a private space are published now, with their files uploaded first.',
+  notLaterInSpace:
+    "Posts in a private space can't be published at a set time yet. Remove the time to publish now.",
+  uploading: 'Uploading files…',
   replyTarget: DEFAULT_REPLY_TARGET_MESSAGES,
+  unencryptedFiles: DEFAULT_UNENCRYPTED_FILES_MESSAGES,
 };

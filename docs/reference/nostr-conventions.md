@@ -170,6 +170,10 @@ Version 1:
   So a kept value nobody has moved to the current generation yet can still be forged, by someone removed who keeps the old secret, until a member's app moves it.
   Someone removed still has the old secret, so what they write with it later is ignored, while an offline member's write from before the change is kept.
 
+- **An encrypted photo or file** of a private post (#790) is linked as `https://<server>/<sha256 of the encrypted bytes>#aes-gcm.<key>.<nonce>.<extension>`, wherever the post has its URL (a tag, the text, the JSON): AES-GCM with a 32-byte key and a 12-byte nonce of its own, both in hex, the extension of the file inside.
+  A browser doesn't send what follows the `#`, so the server gets neither the key nor what kind of file it is.
+  Chats carry the same in tags instead (NIP-17 kind 15).
+
 ## Chat messages
 
 - **Typed messages** carry `["stufftr-type", <type>]` and `["stufftr-data", <JSON>]`; `content` is the text for other clients.

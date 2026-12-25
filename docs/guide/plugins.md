@@ -649,7 +649,7 @@ Triggers, each with its own context (typed variants in `@stufftr/plugins/actions
 
 Places:
 
-- `field-toolbar` (`ToolbarAction`): `buttons(field)` in the toolbar of the text the field is attached to. Their context (and paste and drop's) says whether the post offers "On Wi-Fi only" (`uploadLater`).
+- `field-toolbar` (`ToolbarAction`): `buttons(field)` in the toolbar of the text the field is attached to. Their context (and paste and drop's) says whether the post offers "On Wi-Fi only" (`uploadLater`) and whether it can go to a private space, so its files may wait to be encrypted (`encryptFiles`, #790).
   FieldAction: `{ id, icon, label, onClick(ctx), setting?, runLabel?, onDropFiles?, dropLabel? }`; with a `setting` the button opens `<str-field-action-panel>` (a drop zone and a choice, e.g. the media plugin's photo quality).
 - `event-header`: a control shown with events made with the manifests `matches` accepts, a custom element with `target` (the event's address, e.g. `30818:<pubkey>:<d-tag>`, or its id) and `manifest` properties.
   `StrPost`'s card (in its header), the wiki page's `StrWikiHeader` (next to the title) and the venue view show them (`actionsFor('event-header', manifest)`); the list plugin's Save button, for manifests with `lists`, is one.

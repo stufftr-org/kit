@@ -31,6 +31,7 @@ export {
 export {
   blossomResult,
   blossomUploadUrl,
+  ANY_FILE_SERVERS,
   NOSTR_BUILD_UPLOAD,
   nip96Result,
   nip98AuthEvent,
@@ -58,7 +59,7 @@ export {
   type FileSecret,
   fileSecretOf,
   fileSecretTags,
-} from './encryptedFile';
+} from '@stufftr/core/nostr/encryptedFile';
 export { sha256Hex } from '@stufftr/core/helpers/hex';
 export {
   applyEdits,

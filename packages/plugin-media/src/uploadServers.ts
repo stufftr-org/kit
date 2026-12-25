@@ -29,6 +29,16 @@ export {
 /** nostr.build's NIP-98 upload: free Nostr media hosting, the URL chosen by the server */
 export const NOSTR_BUILD_UPLOAD = 'https://nostr.build/api/v2/upload/files';
 
+/**
+ * Servers that take any file, also encrypted ones (many take only photos and videos): for users
+ * without media servers of their own (kind 10063), and when theirs refuse the file
+ */
+export const ANY_FILE_SERVERS: readonly string[] = [
+  'https://blossom.primal.net',
+  'https://blossom.ditto.pub',
+  'https://nostr.download',
+];
+
 /** A Blossom server (`PUT /upload`, the file's URL is its hash) or a NIP-96 / nostr.build endpoint */
 export type UploadTarget = { type: 'blossom'; server: string } | { type: 'nip96'; url: string };
 

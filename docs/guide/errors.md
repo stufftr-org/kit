@@ -32,7 +32,7 @@ for (const i of issues) console.warn(`${i.severity} ${i.code} at ${i.path}`);
 ```
 
 The usual ones: a missing `$schema`, `id`, `version` or `body`; a field without `mapTo`; an element type no component is registered for (its stub isn't imported); a list type (`string[]`) on a component that takes one value.
-The [JSON Schema](https://stufftr-org.github.io/kit/manifest.schema.json) checks a manifest in any editor.
+The [JSON Schema](https://stufftr.org/kit/manifest.schema.json) checks a manifest in any editor.
 
 ## Posts don't show in the feed
 

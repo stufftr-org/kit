@@ -10,6 +10,7 @@
 import { publishSignedEvents, type SignedEntry, type SignedPublishResult } from '@stufftr/signer';
 import {
   isInterrupted,
+  itemSpace,
   nextStep,
   nowSeconds,
   type OutboxItem,
@@ -23,12 +24,13 @@ export interface OutboxJobs {
   /**
    * Uploads a file (with its authorization signed at capture, or signing now); resolves with its
    * URL once the server has it (with the same hash), throws with the reason otherwise. `signal`
-   * aborts when the user cancels the run
+   * aborts when the user cancels the run; with `encrypt` the server gets the file encrypted, and the
+   * URL carries its key (a private space's post)
    */
   upload?: (
     upload: OutboxUpload,
     file: Blob,
-    options?: { signal?: AbortSignal }
+    options?: { signal?: AbortSignal; encrypt?: boolean }
   ) => Promise<string | undefined>;
   /**
    * Builds and signs a sign-later item's events from its form (`draft`, with the uploaded URLs
@@ -37,6 +39,11 @@ export interface OutboxJobs {
   sign?: (item: OutboxItem) => Promise<SignedEntry[]>;
   /** Sends signed events; default `publishSignedEvents` (in test mode only logged) */
   publish?: (entries: SignedEntry[]) => Promise<SignedPublishResult[]>;
+  /**
+   * What sends signed events to a private space, by its id, in place of `publish`; throws when the
+   * space isn't open here (`spaceSender` of `/private`). Without it such items fail: never to relays
+   */
+  space?: (id: string) => (entries: SignedEntry[]) => Promise<SignedPublishResult[]>;
 }
 
 /**
@@ -146,7 +153,10 @@ export function createOutbox(
       if (!jobs.upload) throw new Error('No upload job');
       const blob = await storage.file(file.fileKey);
       if (!blob) throw new Error(`The file of ${file.name ?? file.url} is gone`);
-      const url = await jobs.upload(file, blob, { signal: aborts.get(item.id)?.signal });
+      const url = await jobs.upload(file, blob, {
+        signal: aborts.get(item.id)?.signal,
+        ...(itemSpace(item) ? { encrypt: true } : {}),
+      });
       checkOwner(item.id, token);
       // Progress: an upload going on isn't interrupted (`isInterrupted`)
       current = await save({
@@ -170,10 +180,20 @@ export function createOutbox(
     return save({ ...item, events, signLater: false });
   };
 
+  /** What sends the item: to its private space, else to the relays */
+  const senderOf = (item: OutboxItem): NonNullable<OutboxJobs['publish']> => {
+    const { space: toSpace, publish: toRelays } = jobsNow();
+    const space = itemSpace(item);
+    if (space === undefined) return toRelays ?? ((entries) => publishSignedEvents(entries));
+    if (!toSpace) throw new Error('No private spaces here');
+    return toSpace(space);
+  };
+
   const publish = async (item: OutboxItem, token: object): Promise<OutboxItem> => {
+    const send = senderOf(item);
     const signed = item.events.length === 0 && item.signLater ? await sign(item, token) : item;
     const current = await save(withState(signed, 'publishing'));
-    const results = await (jobsNow().publish ?? ((e) => publishSignedEvents(e)))(current.events);
+    const results = await send(current.events);
     checkOwner(item.id, token);
     const failed = results.filter((r) => !r.ok);
     if (failed.length === 0) {
@@ -198,6 +218,8 @@ export function createOutbox(
   const runSteps = async (item: OutboxItem, step: 'upload' | 'publish', token: object) => {
     let current = item;
     try {
+      // Its space isn't open: refused before anything is uploaded
+      senderOf(item);
       if (step === 'upload') current = await upload(current, token);
       return await publish(current, token);
     } catch (error) {

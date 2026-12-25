@@ -67,12 +67,12 @@ handler that answers), `precache(plan)`, `deleteOldCaches(plan, app?)`, `onUpdat
 
 ```js
 // sw.js of a plain-HTML app: the parts from the CDN
-importScripts('https://stufftr-org.github.io/kit/pwa-sw.js');
+importScripts('https://stufftr.org/kit/pwa-sw.js');
 StufftrPwa.startServiceWorker({
   app: 'my-app',
   // The files the app starts with; change 'v1' for a new version
   plan: StufftrPwa.precachePlan(['index.html', 'icon-192.png'], 'v1', 'my-app'),
-  sites: ['https://stufftr-org.github.io/kit/'],
+  sites: ['https://stufftr.org/kit/'],
 });
 ```
 

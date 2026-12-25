@@ -2,7 +2,7 @@
 
 A **manifest** is JSON that describes a post type (the fields of a form, and the events they become) or a page of components.
 Components draw it, so a new kind of post or page needs no code.
-This page shows how to make and use one; every key is in the [Manifest reference](/reference/manifest.md), and the whole format is one [JSON Schema](https://stufftr-org.github.io/kit/manifest.schema.json).
+This page shows how to make and use one; every key is in the [Manifest reference](/reference/manifest.md), and the whole format is one [JSON Schema](https://stufftr.org/kit/manifest.schema.json).
 
 Without code, make one in the [manifest creator](https://stufftr.org/kit/manifest-creator/).
 

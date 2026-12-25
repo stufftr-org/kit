@@ -3,7 +3,6 @@
  * and the upload settings shared with <str-media-input>. The request itself: uploadRequest.ts.
  */
 
-import { prefersUploadLater } from '@stufftr/local/browser';
 import { dismissActivity, startActivity } from '@stufftr/plugins/activity';
 import { requestSignIn } from '@stufftr/plugins/signIn';
 import type { PostField } from '@stufftr/plugins/types';
@@ -13,6 +12,7 @@ import { compressImage, preferredQuality } from './compress';
 import { prepareUploadLater } from './uploadLater';
 import { uploadMedia } from './uploadMedia';
 import { uploadFailureKind } from './uploadRequest';
+import { waitsFor } from './waitsFor';
 
 /** Largest file uploaded, after shrinking (MediaPluginConfig.maxSize) */
 export const DEFAULT_MAX_SIZE = 10 * 1024 * 1024;
@@ -27,6 +27,8 @@ export interface ContentUploadContext {
   attachedField?: PostField;
   /** The post offers "On Wi-Fi only": with the user's choice on, files wait (#721) */
   uploadLater?: boolean;
+  /** The post can go to a private space: with the user's choice on, files wait for that (#790) */
+  encryptFiles?: boolean;
 }
 
 /**
@@ -70,10 +72,13 @@ async function uploadOneIntoContent(
       progress: 0,
     });
     // "On Wi-Fi only" (the post's ▾ menu, #721): prepared now, uploaded later from the outbox
-    if (ctx.uploadLater && config.uploadLater !== false && prefersUploadLater()) {
-      const { url } = await prepareUploadLater(upload, config);
+    // or, for a private space, when the post is published (#790)
+    const wait = waitsFor(ctx, config);
+    if (wait) {
+      const atPublish = wait === 'publish';
+      const { url } = await prepareUploadLater(upload, config, { atPublish });
       injectMediaUrlIntoContent(ctx, targetField.id, url);
-      activity.done(m.waitsForWifi(file.name));
+      activity.done(atPublish ? m.waitsForPublish(file.name) : m.waitsForWifi(file.name));
       return;
     }
     const { url } = await uploadMedia(upload, {

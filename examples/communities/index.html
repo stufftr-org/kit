@@ -88,6 +88,10 @@
         show(undefined);
       });
     }
+    // A message found in a chat's details, opened from the menu
+    nav.addEventListener('chat-message', ({ detail: id }) => {
+      open.updateComplete.then(() => open.showMessage(id));
+    });
     for (const back of document.querySelectorAll('.back')) back.onclick = () => show(undefined);
     const dialog = document.getElementById('invited');
     const invited = dialog.querySelector('str-chat');

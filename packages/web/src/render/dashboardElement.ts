@@ -73,6 +73,11 @@ export class StrDashboard extends StrElement {
    * (any registered target), `null` keeps a pointer in the page only
    */
   @property({ attribute: false }) persist?: Readonly<Record<string, string | null>>;
+  /**
+   * The name a manifest's values are kept under, instead of its address or id: for one the user
+   * saved, whose id another may have too. Unique in the app, and the same on the user's devices
+   */
+  @property({ attribute: 'keep-as' }) keepAs = '';
   /** Adds to or replaces the host's context the page gets */
   @property({ attribute: false }) host?: HostState;
   @property({ attribute: false }) messages?: Partial<DashboardMessages>;
@@ -130,7 +135,7 @@ export class StrDashboard extends StrElement {
       changed.has('relays') &&
       JSON.stringify(this.relays) !== JSON.stringify(changed.get('relays'));
     if (changed.has('manifest') || changed.has('src') || relaysChanged) void this._load();
-    if (changed.has('_loaded') || changed.has('persist')) this._keeping();
+    if (changed.has('_loaded') || changed.has('persist') || changed.has('keepAs')) this._keeping();
   }
 
   override updated(changed: PropertyValues): void {
@@ -181,7 +186,7 @@ export class StrDashboard extends StrElement {
   /** What is kept, and for which page (`keptPageKey`) */
   _keeping(): void {
     const loaded = this._loaded;
-    const key = keptPageKey(this.src, loaded?.merged?.id);
+    const key = this.keepAs || keptPageKey(this.src, loaded?.merged?.id);
     const name = loaded?.merged?.metadata?.name;
     this._keepPage = key ? { key, ...(name ? { name } : {}) } : undefined;
     this._persist = mergePersist(loaded?.persist, this.persist);

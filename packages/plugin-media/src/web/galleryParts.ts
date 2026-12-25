@@ -6,6 +6,7 @@ import type { LightboxSlide } from '@stufftr/ui/web/lightbox';
 import { html, type TemplateResult } from 'lit';
 import type { MediaItem } from '../eventMedia';
 import type { MediaGalleryMessages } from './galleryMessages';
+import { shownSrc, slideUrl } from './shownSrc';
 
 /** Where an item's post opens (a NIP-19 link: naddr for addressable posts, else nevent) */
 export const postLink = (item: MediaItem, base = 'https://njump.me/'): string => {
@@ -26,13 +27,14 @@ export const authorName = (pubkey: string, names: ReadonlyMap<string, string>): 
 const date = (item: MediaItem) => new Date(item.event.created_at * 1000).toLocaleDateString();
 
 const tile = (item: MediaItem, alt: string, m: MediaGalleryMessages) => {
+  const src = shownSrc(item.url, item.event.pubkey);
   if (item.media === 'image') {
-    return html`<img part="media" src=${item.url} alt=${alt} loading="lazy" referrerpolicy="no-referrer" />`;
+    return html`<img part="media" src=${src} alt=${alt} loading="lazy" referrerpolicy="no-referrer" />`;
   }
   // A video: its thumbnail if the post has one, else its first frame
   const preview = item.image
-    ? html`<img part="media" src=${item.image} alt=${alt} loading="lazy" referrerpolicy="no-referrer" />`
-    : html`<video part="media" src=${item.url} preload="metadata" muted></video>`;
+    ? html`<img part="media" src=${shownSrc(item.image, item.event.pubkey)} alt=${alt} loading="lazy" referrerpolicy="no-referrer" />`
+    : html`<video part="media" src=${src} preload="metadata" muted></video>`;
   return html`${preview}<span class="badge" aria-label=${m.video}>▶</span>`;
 };
 
@@ -58,7 +60,7 @@ export const lightboxSlide = (
 ): LightboxSlide => {
   const author = authorName(item.event.pubkey, names);
   return {
-    url: item.url,
+    url: slideUrl(item.url, item.event.pubkey),
     media: item.media,
     alt: item.alt ?? (item.media === 'image' ? m.photoAlt(author) : undefined),
     poster: item.image,

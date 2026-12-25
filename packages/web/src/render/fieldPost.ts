@@ -7,6 +7,7 @@
  * rendering, so every post draws its fields one way. No elements: importing it loads none.
  */
 
+import { spaces } from '@stufftr/local/private';
 import { fieldsAttachedTo } from '@stufftr/manifest/manifestActions';
 import { getActiveKinds } from '@stufftr/manifest/manifestMappings';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
@@ -51,7 +52,13 @@ export interface FieldPost {
   pubkey?: string;
   /** A post around offers "On Wi-Fi only" (`uploadLater`, #721) */
   uploadLater: boolean;
+  /** The post can go to a private space open here: its files may wait to be encrypted (#790) */
+  encryptFiles: boolean;
 }
+
+/** Whether an element's post can go to a private space: in a `StrPost`, which uploads what waits */
+export const canEncryptFiles = (element: Element): boolean =>
+  spaces().some((space) => !space.readonly) && postsAround(element).length > 0;
 
 /** The field frames drawn in `post` (its own, not those of a post or a group's row inside it) */
 export function framesOf(post: Element): FrameOfPost[] {
@@ -82,6 +89,7 @@ export function fieldPostOf(frame: Element): FieldPost | undefined {
     activeKinds: getActiveKinds(post, format ? { selectedFormatId: format } : {}),
     ...(host.pubkey ? { pubkey: host.pubkey } : {}),
     uploadLater: postsAround<PostHost>(frame, FIELD_HOSTS).some((p) => p.uploadLater),
+    encryptFiles: canEncryptFiles(frame),
   };
 }
 
@@ -104,6 +112,8 @@ export interface BoundFieldAction {
   dropFiles?: (files: File[]) => void | Promise<void>;
   /** The "On Wi-Fi only" switch: only where the post offers it */
   uploadLater?: { label: string; hint?: string };
+  /** The "Encrypt, for a private space" switch: only where the post can go to one */
+  encryptFiles?: { label: string; hint?: string };
 }
 
 /** The toolbar buttons of an attached field (its plugin's `field-toolbar` actions) */
@@ -126,6 +136,7 @@ export function toolbarActions(at: FieldPost, field: PostField): BoundFieldActio
         getFormData: at.values,
         onUpdateField: at.set,
         uploadLater: at.uploadLater,
+        encryptFiles: at.encryptFiles,
       });
       const { onDropFiles } = action;
       return {
@@ -136,6 +147,7 @@ export function toolbarActions(at: FieldPost, field: PostField): BoundFieldActio
         runLabel: action.runLabel,
         dropLabel: action.dropLabel,
         uploadLater: at.uploadLater ? action.uploadLater : undefined,
+        encryptFiles: at.encryptFiles ? action.encryptFiles : undefined,
         dropFiles: onDropFiles ? (files: File[]) => onDropFiles(files, context()) : undefined,
         run: () => action.onClick(context()),
       };
@@ -176,6 +188,7 @@ export function textEventHandler(
         onUpdateField: at.set,
         attachedField: attached,
         uploadLater: at.uploadLater,
+        encryptFiles: at.encryptFiles,
       });
     }
   };

@@ -1,5 +1,5 @@
 // The app's service worker: stufftr's parts (@stufftr/pwa), from this site's root (GitHub
-// Pages, PR previews; elsewhere https://stufftr-org.github.io/kit/pwa-sw.js). It keeps the app
+// Pages, PR previews; elsewhere https://stufftr.org/kit/pwa-sw.js). It keeps the app
 // for offline and receives shares from other apps. A new version of the page: change 'v5'.
 importScripts('../../pwa-sw.js');
 

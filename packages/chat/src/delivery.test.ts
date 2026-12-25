@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { setDryRun } from '@stufftr/signer';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createChat } from './chat';
 import { edit, reaction, textMessage } from './messages';
 import { makeRumor } from './rumor';
@@ -116,5 +117,25 @@ describe('a transport that changes the message', () => {
     await take();
     await again;
     expect(shown().map((e) => [e.message.id, e.message.state])).toEqual([[sent[0]?.id, 'sent']]);
+  });
+});
+
+describe('test mode', () => {
+  afterEach(() => setDryRun(false));
+
+  it('shows the message as not sent, and sends it when tried again after', async () => {
+    const { chat, waiting, sent, take, shown } = await open();
+    setDryRun(true);
+    const result = await chat.send(channel.id, textMessage('Hello'));
+    expect(result.success).toBe(false);
+    expect(waiting).toHaveLength(0);
+    const message = shown()[0]?.message;
+    expect(message?.state).toBe('failed');
+    setDryRun(false);
+    if (!message) return;
+    const sending = chat.retry(channel.id, message);
+    await take();
+    expect((await sending).success).toBe(true);
+    expect(sent).toHaveLength(1);
   });
 });

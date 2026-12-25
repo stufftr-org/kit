@@ -28,6 +28,8 @@ export interface ChatMessages extends DetailsMessages {
   sending: string;
   sent: string;
   notSent: string;
+  /** Instead of `notSent` while test mode is on */
+  notSentTesting: string;
   retry: string;
   you: string;
   today: string;
@@ -264,6 +266,7 @@ export const DEFAULT_CHAT_MESSAGES: ChatMessages = {
   sending: 'Sending',
   sent: 'Sent',
   notSent: 'Not sent',
+  notSentTesting: 'Not sent, test mode is on',
   retry: 'Try again',
   you: 'You',
   today: 'Today',

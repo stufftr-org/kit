@@ -6,7 +6,7 @@ This page shows how they are used; [`<str-post>` in full](#str-post-in-full) has
 In React they are `StrPost` and `NostrPostFeed` ([React and Next.js](/guide/react.md)); without our UI, the same logic is `@stufftr/posts` ([Your own UI](/guide/headless.md)).
 
 ```html
-<script type="module" src="https://stufftr-org.github.io/kit/stufftr.js"></script>
+<script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
 
 <!-- A form for a note (no post type: kind 1) -->
 <str-post mode="compose"></str-post>
@@ -132,7 +132,7 @@ viewer.interactionEvents = updateCommentReplies;
 <str-post id="viewer" mode="view" editable show-tags></str-post>
 
 <script type="module">
-  import "https://stufftr-org.github.io/kit/stufftr.js";
+  import "https://stufftr.org/kit/stufftr.js";
 
   const viewer = document.getElementById("viewer");
 

@@ -7,7 +7,7 @@
 Load the chat's part of the CDN bundle, then place its elements:
 
 ```html
-<script type="module" src="https://stufftr-org.github.io/kit/split/chat.js"></script>
+<script type="module" src="https://stufftr.org/kit/split/chat.js"></script>
 ```
 
 <!--@include: ../../packages/chat/README.md#elements-->

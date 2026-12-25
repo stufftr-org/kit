@@ -114,7 +114,7 @@ An app about beer shows venue pages with it; another app shows the same pages wi
 Inside the examples, manifests name each other by id, which works where the app registers them, as the creator does; a published manifest names them by `30078:` address ([referencing entity manifests](/reference/manifest.md#referencing-entity-manifests)).
 
 ```html
-<script type="module" src="https://stufftr-org.github.io/kit/stufftr.js"></script>
+<script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
 
 <!-- A beer's page: infobox, article, reviews with their numbers, "Add", photos -->
 <str-wiki-page entity-id="pilsner-urquell-beer" post-type="30078:<pubkey>:stufftr:beer-entity-v1"></str-wiki-page>

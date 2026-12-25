@@ -15,7 +15,7 @@ The example imports `@stufftr/web` from the repository.
 On any page, load the CDN bundle instead, with every component and field of the kit:
 
 ```html
-<script type="module" src="https://stufftr-org.github.io/kit/stufftr.js"></script>
+<script type="module" src="https://stufftr.org/kit/stufftr.js"></script>
 ```
 
 Or the [split build](https://github.com/stufftr-org/kit/blob/main/packages/cdn/README.md#split-build-smaller-pages-esm) for smaller pages, as the [component pages](/components/) do.

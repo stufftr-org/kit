@@ -16,6 +16,6 @@ A plain-HTML installable app (no build) around `<str-chat-panel>` from the CDN's
   copy.
 
 It loads stufftr from its site's root (`../../`), as GitHub Pages and the PR previews serve it. A
-copy on another site uses `https://stufftr-org.github.io/kit/`.
+copy on another site uses `https://stufftr.org/kit/`.
 
 To run it here: `pnpm preview:pages`, then open `/examples/chat-pwa/`.

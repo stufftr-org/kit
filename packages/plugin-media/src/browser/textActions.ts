@@ -49,17 +49,24 @@ function uploadButton(field: PostField): FieldAction {
     // With the quality choice the button opens a panel: choose or drop files, pick quality
     runLabel: chooseLabel(config.accept, m),
     dropLabel: m.dropMedia,
-    onDropFiles: (files, { targetField, formData, getFormData, onUpdateField, uploadLater }) =>
+    onDropFiles: (
+      files,
+      { targetField, formData, getFormData, onUpdateField, uploadLater, encryptFiles }
+    ) =>
       uploadIntoContent(files.filter(isMediaFile), targetField, {
         formData,
         getFormData,
         onUpdateField,
         attachedField: field,
         uploadLater,
+        encryptFiles,
       }),
     setting: qualitySetting(config),
     uploadLater: { label: m.uploadLater, hint: m.uploadLaterHint },
-    onClick: ({ targetField, formData, getFormData, onUpdateField, uploadLater }) => {
+    ...(config.uploadLater === false
+      ? {}
+      : { encryptFiles: { label: m.encryptFiles, hint: m.encryptFilesHint } }),
+    onClick: ({ targetField, formData, getFormData, onUpdateField, uploadLater, encryptFiles }) => {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = config.accept?.join(',') ?? 'image/*,video/*';
@@ -73,6 +80,7 @@ function uploadButton(field: PostField): FieldAction {
           onUpdateField,
           attachedField: field,
           uploadLater,
+          encryptFiles,
         });
       };
       input.click();

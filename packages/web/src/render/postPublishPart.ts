@@ -44,6 +44,7 @@ export function renderPublishPart(
       ${renderFormatPicker(post, post._m)}
       ${consent?.renderPostConsent(post) ?? nothing}
       ${parts?.sendAt ?? nothing}
+      ${parts?.warning ?? nothing}
       <div class="str-toolbar" part="actions">
         ${
           parts?.button ??
