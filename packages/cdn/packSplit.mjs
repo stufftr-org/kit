@@ -6,7 +6,7 @@ import { rolldown } from 'rolldown';
 const LOADED_BY_URL = /\.worker\.js$|\.wasm$/;
 
 /**
- * Packs the finished split build into fewer, larger files, for PR previews (#845): relays refuse a
+ * Packs the finished split build into fewer, larger files, for nsites (#845): relays refuse a
  * site that lists too many. Its parts keep their names, exports and shared code, and each module
  * still runs only when a page loads it (`strictExecutionOrder`).
  */
