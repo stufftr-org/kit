@@ -8,6 +8,16 @@
 import { encodeGeohash, type GeoCoordinates } from '@stufftr/core/helpers/geohash';
 import { webUrl } from '@stufftr/core/helpers/url';
 import type { SignedEvent } from '@stufftr/signer';
+import {
+  googleMapsCidUrl,
+  googleMapsPlaceUrl,
+  googleMapsUrl,
+  normalizePlaceId,
+  type OsmType,
+  osmElementOf,
+  osmPointUrl,
+  osmUrl,
+} from './placeLinks';
 
 export interface MapItem extends GeoCoordinates {
   /** Unique among a source's items; `osm:<type>:<id>` for an OpenStreetMap place */
@@ -43,18 +53,10 @@ export interface MapItem extends GeoCoordinates {
   data?: unknown;
 }
 
-const OSM_ID = /^osm:(node|way|relation):(\d+)$/;
-
-export type OsmType = 'node' | 'way' | 'relation';
-
-/** An `i` value as we write it: `osm:123` from before types were added is a node */
-export const normalizePlaceId = (id: string): string =>
-  /^osm:\d+$/.test(id) ? id.replace(':', ':node:') : id;
-
 /** Every id of a place, its own included when it names an OpenStreetMap element */
 export const placeIds = (item: MapItem): string[] => [
   ...new Set([
-    ...(OSM_ID.test(item.id) ? [item.id] : []),
+    ...(osmElementOf(item.id) ? [normalizePlaceId(item.id)] : []),
     ...(item.ids ?? []).map(normalizePlaceId),
   ]),
 ];
@@ -74,12 +76,8 @@ const idWith = (item: MapItem, prefix: string): string | undefined =>
     .find((id) => id.startsWith(prefix))
     ?.slice(prefix.length);
 
-export const osmOf = (item: MapItem): { type: OsmType; id: string } | undefined => {
-  const match = placeIds(item)
-    .map((id) => OSM_ID.exec(id))
-    .find(Boolean);
-  return match?.[1] && match[2] ? { type: match[1] as OsmType, id: match[2] } : undefined;
-};
+export const osmOf = (item: MapItem): { type: OsmType; id: string } | undefined =>
+  placeIds(item).map(osmElementOf).find(Boolean);
 
 export const googlePlaceIdOf = (item: MapItem): string | undefined => idWith(item, 'gplace:');
 export const googleCidOf = (item: MapItem): string | undefined => idWith(item, 'gcid:');
@@ -91,21 +89,15 @@ export const wikiPageOf = (item: MapItem): string | undefined =>
 /** The place on openstreetmap.org: its element, else its point */
 export const osmLink = (item: MapItem): string => {
   const osm = osmOf(item);
-  return osm
-    ? `https://www.openstreetmap.org/${osm.type}/${osm.id}`
-    : `https://www.openstreetmap.org/?mlat=${item.lat}&mlon=${item.lon}#map=17/${item.lat}/${item.lon}`;
+  return osm ? osmUrl(osm.type, osm.id) : osmPointUrl(item.lat, item.lon);
 };
 
-/** The place on Google Maps: by its place id, its CID, else its name at its point */
+/** The place on Google Maps: by its place id, its CID, else its point */
 export const googleLink = (item: MapItem): string => {
   const placeId = googlePlaceIdOf(item);
+  if (placeId) return googleMapsPlaceUrl(placeId, item.name);
   const cid = googleCidOf(item);
-  if (!placeId && cid) return `https://maps.google.com/?cid=${encodeURIComponent(cid)}`;
-  const url = new URL('https://www.google.com/maps/search/');
-  url.searchParams.set('api', '1');
-  url.searchParams.set('query', placeId ? item.name : `${item.lat},${item.lon}`);
-  if (placeId) url.searchParams.set('query_place_id', placeId);
-  return url.toString();
+  return cid ? googleMapsCidUrl(cid) : googleMapsUrl(item.lat, item.lon);
 };
 
 /** A link safe to put in `href` or `src`: only http(s), others come from strangers' data */

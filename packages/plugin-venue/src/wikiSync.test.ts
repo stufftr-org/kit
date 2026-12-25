@@ -2,7 +2,10 @@ import type { Mock } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureVenuePlugin } from './googleEmbed';
 
-vi.mock('./osm', () => ({ fetchOsmElement: vi.fn() }));
+vi.mock('@stufftr/map', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@stufftr/map')>()),
+  fetchOsmElement: vi.fn(),
+}));
 vi.mock('@stufftr/signer', () => ({
   fetchEvents: vi.fn(),
   signEvent: vi.fn(async (event: object) => ({ ...event, id: 'new', pubkey: 'me', sig: 'sig' })),
@@ -16,10 +19,10 @@ vi.mock('@stufftr/wiki', async (importOriginal) => ({
 }));
 
 import { registerManifest } from '@stufftr/manifest/registered';
+import { fetchOsmElement } from '@stufftr/map';
 import { fetchEvents, signEvent } from '@stufftr/signer';
 import { checkEntityDTag, fetchEntityVersions } from '@stufftr/wiki';
 import { osm, venue, venueManifest } from './fixtures.testHelpers';
-import { fetchOsmElement } from './osm';
 import { syncsVenuePage } from './wikiEntity';
 import { syncVenueEntity } from './wikiSync';
 

@@ -11,11 +11,6 @@ export {
   venueFromTags,
   searchNominatim,
   nominatimToVenue,
-  osmIdentifier,
-  googlePlaceIdentifier,
-  osmUrl,
-  googleMapsPlaceUrl,
-  googleMapsUrl,
   type VenueData,
   type VenueAddress,
   type VenuePluginConfig,
@@ -37,12 +32,18 @@ export {
 } from './googlePlaces';
 // The map's, kept here for apps that imported them from this package
 export {
+  fetchOsmElement,
   type GooglePlace,
+  googleMapsPlaceUrl,
+  googleMapsUrl,
+  googlePlaceIdentifier,
   googlePlacesKey,
   nearestGooglePlace,
+  type OsmElement,
+  osmIdentifier,
+  osmUrl,
   searchGooglePlaces,
 } from '@stufftr/map';
-export { fetchOsmElement, type OsmElement } from './osm';
 export {
   CREATE_VENUE_PAGE,
   createVenuePageAction,

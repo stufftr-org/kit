@@ -7,6 +7,7 @@ import { withExternalIdKinds } from '@stufftr/core/nostr/nip73';
 import { dTagOf } from '@stufftr/core/nostr/tags';
 import { type ManifestReference, resolveManifestRef } from '@stufftr/manifest/registered';
 import type { NostrPostManifest, PostField } from '@stufftr/manifest/types';
+import { fetchOsmElement, type OsmElement } from '@stufftr/map';
 import type { PublishEvent } from '@stufftr/plugins/actions';
 import { fetchEvents } from '@stufftr/signer';
 import {
@@ -24,7 +25,6 @@ import {
   wikiEventToManifestData,
 } from '@stufftr/wiki';
 import type { VenueData } from './core';
-import { fetchOsmElement, type OsmElement } from './osm';
 import {
   canHaveVenuePage,
   type EntitySyncAction,

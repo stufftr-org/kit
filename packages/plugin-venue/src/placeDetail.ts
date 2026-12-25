@@ -8,11 +8,16 @@
 
 import { NOBODY_PUBKEY } from '@stufftr/core/nostr/event';
 import type { NostrPostManifest } from '@stufftr/manifest/types';
-import { nominatimLookup, nominatimReverse } from '@stufftr/map';
+import {
+  fetchOsmElement,
+  nominatimLookup,
+  nominatimReverse,
+  type OsmElement,
+  osmElementOf,
+} from '@stufftr/map';
 import type { SignedEvent } from '@stufftr/signer';
 import { buildWikiATag, entityTitleFor, manifestToWikiEvent, type WikiEvent } from '@stufftr/wiki';
 import { nominatimToVenue, type VenueData } from './core';
-import { fetchOsmElement, type OsmElement } from './osm';
 import { osmSourceKey, venueDTag, venueEntityTags, venueToEntityData } from './wikiEntity';
 import { findVenuePage } from './wikiSync';
 
@@ -31,8 +36,6 @@ export type PlacePage =
   /** No page yet: a draft of one, with the venue to create it from */
   | { kind: 'draft'; event: SignedEvent; venue: VenueData };
 
-const OSM_ID = /^osm:(node|way|relation):(\d+)$/;
-
 const osmVenue = async (type: OsmElement['type'], id: string): Promise<VenueData | undefined> => {
   const found = await nominatimLookup(type, id).catch(() => null);
   return found ? nominatimToVenue(found) : undefined;
@@ -40,8 +43,8 @@ const osmVenue = async (type: OsmElement['type'], id: string): Promise<VenueData
 
 /** The venue with these ids (`osm:node:1`, `gplace:…`, `gcid:…`); undefined when none tells where it is */
 export async function venueFromIds(ids: readonly string[]): Promise<VenueData | undefined> {
-  const osm = ids.map((id) => OSM_ID.exec(id)).find(Boolean);
-  const venue = osm?.[2] ? await osmVenue(osm[1] as OsmElement['type'], osm[2]) : undefined;
+  const osm = ids.map(osmElementOf).find(Boolean);
+  const venue = osm && (await osmVenue(osm.type, osm.id));
   const idOf = (prefix: string) =>
     ids.find((id) => id.startsWith(prefix))?.slice(prefix.length) || undefined;
   return venue && { ...venue, googlePlaceId: idOf('gplace:'), googleCid: idOf('gcid:') };

@@ -15,6 +15,13 @@ import {
   type ManifestReference,
   resolveManifestRef,
 } from '@stufftr/manifest/registered';
+import {
+  googleMapsCidUrl,
+  googleMapsPlaceUrl,
+  googleMapsUrl,
+  osmPointUrl,
+  osmUrl,
+} from '@stufftr/map';
 import { fitGoogleCard } from '@stufftr/map/browser';
 import { decodeGeohash } from '@stufftr/plugin-geo';
 import type { PostField } from '@stufftr/plugins/types';
@@ -23,9 +30,8 @@ import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { ref } from 'lit/directives/ref.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
-import { googleMapsPlaceUrl, osmUrl, pageAddress, type VenueData } from '../core';
+import { pageAddress, type VenueData } from '../core';
 import { googleEmbedUrl } from '../googleEmbed';
-import { googleMapsCidUrl } from '../googleLink';
 import { loadVenueFromPage, needsPage } from '../venuePage';
 import { canHaveVenuePage } from '../wikiEntity';
 import { findVenuePage } from '../wikiSync';
@@ -263,15 +269,15 @@ export class StrVenueView extends StrElement {
       v.osmType && v.osmId
         ? osmUrl(v.osmType, v.osmId)
         : coords
-          ? `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lon}#map=15/${coords.lat}/${coords.lon}`
+          ? osmPointUrl(coords.lat, coords.lon, 15)
           : undefined;
     // A Places ID, else the CID of a pasted Google Maps link, else decoded coordinates
     const googleUrl = v.googlePlaceId
-      ? googleMapsPlaceUrl(v.googlePlaceId)
+      ? googleMapsPlaceUrl(v.googlePlaceId, v.name)
       : v.googleCid
         ? googleMapsCidUrl(v.googleCid)
         : coords
-          ? `https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lon}`
+          ? googleMapsUrl(coords.lat, coords.lon)
           : undefined;
     if (!osmHref && !googleUrl) return nothing;
 

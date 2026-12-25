@@ -40,7 +40,7 @@ Every module is its own subpath (there is no root entry):
 | `textNormalize` | Slugs, NIP-54 d-tags, comparable words; `decodeUriPart` (percent-decoding that takes invalid input as written) |
 | `textCompletion` | Completions while typing (`@name` mentions) |
 | `proxy` | Where an event comes from (NIP-48 `proxy` tags) |
-| `geohash` | Geohash values and prefix tags |
+| `geohash` | Geohash values and prefix tags; `geohashOfTags(tags)`, where an event is (the longest valid `g`); `metresBetween`, the distance of two points (#766) |
 | `registry` | `createRegistry<T>()`: items by id, later registration wins (a stub registered after the full item stays below it), `register` returns its unregister, lazy items with `load`, `onChange`; the base of `@stufftr/plugins` and packages' own sorts |
 | `url` | Web addresses in content, which is anyone's: `isWebUrl` (`http(s)://` only, not `javascript:`), `webUrl(value)` for an `href` or `src` from relay data (undefined for anything else), `pictureUrl` (also `data:image/`); `urlKey` (as compared), `shortUrl` (as shown), `siteOf` (the site's name), `urlsInText` (#765) |
 | `jsonSchema` | `JsonSchema`, the type of contracts |

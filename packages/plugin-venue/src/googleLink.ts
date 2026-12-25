@@ -84,9 +84,3 @@ export function parseGoogleMapsUrl(text: string): GoogleMapsLink | undefined {
     cid: cid && /^\d+$/.test(cid) ? cid : undefined,
   };
 }
-
-/** The `i` tag value of a Google place */
-export const googleCidIdentifier = (cid: string): string => `gcid:${cid}`;
-
-/** The Google Maps link of a place, from its CID */
-export const googleMapsCidUrl = (cid: string): string => `https://maps.google.com/?cid=${cid}`;

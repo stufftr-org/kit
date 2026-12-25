@@ -10,6 +10,7 @@
  * own document the same way (`registerSchemaDocument`).
  */
 
+import { GEOHASH_PATTERN } from '@stufftr/core/helpers/geohash';
 import { registerSchemaDocument } from './schemaValidation';
 
 /** The `$id` of the format's shared definitions */
@@ -22,7 +23,7 @@ export const formatDef = (name: string): { $ref: string } => ({
 
 const nonBlank = { type: 'string', pattern: '\\S' };
 const hexKey = { type: 'string', pattern: '^[0-9a-f]{64}$' };
-const geohash = { type: 'string', pattern: '^[0-9b-hjkmnp-z]+$' };
+const geohash = { type: 'string', pattern: GEOHASH_PATTERN };
 const page = {
   type: 'object',
   required: ['pubkey', 'dTag'],

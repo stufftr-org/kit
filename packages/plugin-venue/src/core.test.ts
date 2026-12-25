@@ -160,6 +160,13 @@ describe("a gig's venue page", () => {
     expect(venue.wikiEntity).toBeUndefined();
   });
 
+  it('is where its geohash says, not where text in a `g` tag would decode to (#766)', () => {
+    const read = (...tags: string[][]) =>
+      venueFromTags(tags, field as never) as { geohash?: string; lat?: number } | null;
+    expect(read(['g', 'Prague, Czechia'])).toBeNull();
+    expect(read(['g', 'Prague, Czechia'], ['g', 'u2fkb'])?.geohash).toBe('u2fkb');
+  });
+
   it('is the page of the venue type among the linked pages', () => {
     const venue = venueFromTags(
       [

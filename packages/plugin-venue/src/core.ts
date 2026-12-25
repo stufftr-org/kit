@@ -13,14 +13,21 @@
  * No DOM dependencies — safe for SSR/Node.
  */
 
-import { type NominatimResult, nominatimLookup, nominatimSearch } from '@stufftr/map';
+import { geohashOfTags, isValidGeohash } from '@stufftr/core/helpers/geohash';
+import {
+  googleCidIdentifier,
+  googlePlaceIdentifier,
+  type NominatimResult,
+  nominatimLookup,
+  nominatimSearch,
+  osmIdentifier,
+} from '@stufftr/map';
 import { checked, checkNow } from '@stufftr/plugins/checks';
 import { venueInput } from './input';
 import { decodeGeohash, encodeGeohash } from '@stufftr/plugin-geo';
 import { isListField, listValue } from '@stufftr/manifest/valueSchema';
 import { entityFromAddress } from '@stufftr/manifest/refValues';
 import type { FieldPlugin, PostField, Result, ValidationError } from '@stufftr/plugins/types';
-import { googleCidIdentifier } from './googleLink';
 import { venueJsonSchema } from './venueJson';
 import { venuePageOf } from './wikiEntity';
 import {
@@ -107,25 +114,6 @@ export interface VenueAddress {
 
 // ── Helpers ─────────────────────────────────────────────────────────
 
-/** Build the `i` tag value for an OSM entity (our `osm:` namespace, see NOSTR_CONVENTIONS.md). */
-export const osmIdentifier = (osmType: string, osmId: string | number): string =>
-  `osm:${osmType}:${osmId}`;
-
-/** Build the `i` tag value for a Google Place (our `gplace:` namespace, see NOSTR_CONVENTIONS.md). */
-export const googlePlaceIdentifier = (placeId: string): string => `gplace:${placeId}`;
-
-/** Build an OSM URL from type + id. */
-export const osmUrl = (osmType: string, osmId: string | number): string =>
-  `https://www.openstreetmap.org/${osmType}/${osmId}`;
-
-/** Build a Google Maps URL from a place ID. */
-export const googleMapsPlaceUrl = (placeId: string): string =>
-  `https://www.google.com/maps/place/?q=place_id:${placeId}`;
-
-/** Build a Google Maps URL from coordinates. */
-export const googleMapsUrl = (lat: number, lon: number): string =>
-  `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
-
 /**
  * Search OSM Nominatim for venues matching a query string.
  * Free API, no key required. Rate-limit: max 1 request/second.
@@ -200,18 +188,6 @@ export const nominatimAddress = (a: Record<string, string>): VenueAddress => ({
   postcode: a.postcode,
   country: a.country,
 });
-
-/** BASE32 alphabet for geohash validation (same as plugin-geo). */
-const GEOHASH_BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz';
-
-/** Validate that a string is a valid geohash. */
-const isValidGeohash = (value: unknown): value is string => {
-  if (typeof value !== 'string' || value.length === 0) return false;
-  for (const ch of value) {
-    if (!GEOHASH_BASE32.includes(ch)) return false;
-  }
-  return true;
-};
 
 /**
  * The level of a venue read from tags: no area is a country; a geohash coarser
@@ -381,13 +357,7 @@ export function venueAt(geohash: string): VenueData {
 /** One venue from all event tags: "g", "i" (osm/gplace) and "location"; null for none */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: parser handles multiple interoperable tag formats
 export function venueFromTags(tags: string[][], field: PostField): VenueData | null {
-  // Find the most precise geohash (longest "g" tag value)
-  let geohash = '';
-  for (const tag of tags) {
-    if (tag[0] === 'g' && tag[1] && tag[1].length > geohash.length) {
-      geohash = tag[1];
-    }
-  }
+  const geohash = geohashOfTags(tags) ?? '';
 
   // A country has no `g` tag: its identity is the iso3166/osm `i` tags
   const hasIds = tags.some((t) => t[0] === 'i' && /^(osm|iso3166):/.test(t[1] ?? ''));
