@@ -117,7 +117,7 @@ npm install @stufftr/wiki
 
 | Import                   | Contents                                                     |
 | ------------------------ | ------------------------------------------------------------ |
-| `@stufftr/wiki`       | Coordinator functions, `publishWikiPage` (with plugins' publish steps), types |
+| `@stufftr/wiki`       | Coordinator functions, `publishWikiPage` (with plugins' publish steps), `WIKI_ARTICLE_FIELD` (the field of a page's text), types |
 | `@stufftr/wiki/web`   | `<str-wiki-page>` and the page's parts (Lit elements); registers `<str-wiki-page>` as the kind view of 30818, so posts linking a page (`nostr:naddr…`) show it |
 | `@stufftr/wiki/components` | Registers the page's parts as components, `str-wiki-page`, the kind reader and the kind publisher of 30818 |
 
