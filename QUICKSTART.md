@@ -30,7 +30,7 @@ npm install @stufftr/plugin-geo @stufftr/plugin-media @stufftr/plugin-markdown
 
 ### Important: Import Plugins
 
-Plugins register when imported.
+Plugins register when their `/register` entry is imported (the main entry does not register them).
 Add them at the top of your script:
 
 ```html
@@ -41,11 +41,11 @@ Add them at the top of your script:
     <title>Nostr Post Example</title>
     <script type="module">
       // Import plugins FIRST
-      import "@stufftr/plugin-geo";
-      import "@stufftr/plugin-media";
-      import "@stufftr/plugin-markdown";
-      import "@stufftr/plugin-hashtag";
-      import "@stufftr/plugin-stars";
+      import "@stufftr/plugin-geo/register";
+      import "@stufftr/plugin-media/register";
+      import "@stufftr/plugin-markdown/register";
+      import "@stufftr/plugin-hashtag/register";
+      import "@stufftr/plugin-stars/register";
 
       // Then import components
       import "@stufftr/web";
