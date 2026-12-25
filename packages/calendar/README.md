@@ -144,11 +144,11 @@ Defines the elements and registers them: actions at `event-header` on events mad
 | `calendar`           | One calendar (`31924:…`): its events by address, so also all-day events of clients that write no `D` tags; its maintainer's update comments apply |
 | `addresses`          | Given events by address (`31922:…`, `31923:…`), e.g. the ones the user is going to (`answersByAddress`); like `calendar`, also other clients' all-day events |
 | `kinds`, `tagFilters` | Narrow the events, e.g. `{ '#g': ['u09t'], '#t': ['punk'] }` |
-| `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](https://stufftr.org/kit/docs/guide/usage#authors-from-lists) |
+| `authors`            | Whose events: pubkeys, or addresses of lists of people (`30000:…`), e.g. a scene's trusted venues: [authors from lists](https://stufftr.org/kit/docs/guide/posts#authors-from-lists) |
 | `relays`, `manifest` (default `CALENDAR_EVENT_MANIFEST`), `editable`, `comments-enabled`, `reactions-enabled`, `.manifestRelays` | Passed to the feed |
 | `eventHref`          | `(address) => string`: rows link to the app's page of an event (e.g. `#/event/<naddr>`); without it a row's title opens the event under it |
 | `messages`           | `Partial<AgendaMessages>` (`DEFAULT_AGENDA_MESSAGES`) |
-| `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](https://stufftr.org/kit/docs/guide/usage#removable-filters) (#700): the reader removes or changes `authors`, the area (`#g`), the topic (`#t`) or `calendar` (a calendar removed: events by day again), and resets them |
+| `filter-bar`, `lockFilters`, `hostLockFilters`, `filterMessages` | [Removable filters](https://stufftr.org/kit/docs/guide/posts#removable-filters) (#700): the reader removes or changes `authors`, the area (`#g`), the topic (`#t`) or `calendar` (a calendar removed: events by day again), and resets them |
 
 Previous / Today / Next move the window (by months in month view) and fire `str-calendar-agenda-change` (`{ from, days, view }`).
 It is a `<str-post-feed>` with the agenda as its layout (`<str-calendar-days>`).

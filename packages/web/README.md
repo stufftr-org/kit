@@ -1,7 +1,7 @@
 # @stufftr/web
 
 The Lit components of stufftr: posts (composed, edited and shown by `StrPost`), feeds, threads, the field frames, and the elements that draw a manifest's json-render spec.
-Their logic is in the framework-free packages below it (`@stufftr/posts`, `@stufftr/manifest`, `@stufftr/render`); see [Usage guide](https://stufftr.org/kit/docs/guide/usage) and [Plugins](https://stufftr.org/kit/docs/guide/plugins).
+Their logic is in the framework-free packages below it (`@stufftr/posts`, `@stufftr/manifest`, `@stufftr/render`); see [Posts and feeds](https://stufftr.org/kit/docs/guide/posts) and [Plugins](https://stufftr.org/kit/docs/guide/plugins).
 
 ```bash
 npm install @stufftr/web

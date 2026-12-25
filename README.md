@@ -343,7 +343,7 @@ export default function App() {
 }
 ```
 
-Detailed setup: [Quick start](https://stufftr.org/kit/docs/guide/quick-start)
+Detailed setup: [Getting started](https://stufftr.org/kit/docs/guide/getting-started), and [React and Next.js](https://stufftr.org/kit/docs/guide/react)
 
 ```typescript
 import { coordinateEvents } from "@stufftr/manifest/coordinator";
@@ -591,18 +591,14 @@ kit/
 The docs site, https://stufftr.org/kit/docs/, has the guides, the references and a page with a live example for every component.
 For AI agents: [llms.txt](https://stufftr.org/kit/docs/llms.txt) and [llms-full.txt](https://stufftr.org/kit/docs/llms-full.txt).
 
-| Guide                                              | Purpose                                                              |
-| -------------------------------------------------- | -------------------------------------------------------------------- |
-| **[Quick start](https://stufftr.org/kit/docs/guide/quick-start)**               | Setup for Web Components, React, Next.js                             |
-| **[Usage guide](https://stufftr.org/kit/docs/guide/usage)**             | Complete API reference for all packages                              |
-| **[Manifest reference](https://stufftr.org/kit/docs/reference/manifest)**                   | Manifest reference: the envelope, fields, component props, wiki entity manifests |
-| **[Architecture](https://stufftr.org/kit/docs/reference/architecture)**           | Design decisions, NIP support, patterns                              |
-| **[Development guide](https://stufftr.org/kit/docs/contributing/development)** | Contributing, technical standards                                    |
-| **[Examples](https://stufftr.org/kit/docs/guide/examples)**                   | Real-world code examples                                             |
-| **[Plugins](https://stufftr.org/kit/docs/guide/plugins)**                     | Creating custom UI plugins                                           |
-| **[Integration guide](https://stufftr.org/kit/docs/guide/integration)**             | Using in other projects, Vercel deployment, venue review app example |
-| **[Nostr conventions](https://stufftr.org/kit/docs/reference/nostr-conventions)** | Our tags and formats beyond the NIPs, and what other clients see     |
+| Section | Has |
+| --- | --- |
+| **[Guide](https://stufftr.org/kit/docs/guide/getting-started)** | Getting started, posts and feeds, post types and pages, sign-in, React, styling, offline, chat, plugins, putting it online, errors |
+| **[For users](https://stufftr.org/kit/docs/users/what-is-it)** | What an app made with stufftr is, where people's data goes |
+| **[Reference](https://stufftr.org/kit/docs/reference/manifest)** | The manifest format, Nostr conventions, how it works, the packages, the decisions |
 | **[Components](https://stufftr.org/kit/docs/components/)** | Every component: a live example, its code, props, events and styling |
+| **[Examples](https://stufftr.org/kit/docs/guide/examples)** | Apps built on the kit, running online |
+| **[Development guide](./DEVELOPMENT_GUIDE.md)** | Working on this repository: technical standards, testing, releasing |
 
 ## 🤝 Contributing
 
@@ -616,7 +612,7 @@ Our coding standards:
 4. **TypeScript strict mode** - Full type safety
 5. **Biome for linting** - Unified formatting and linting
 
-See [Development guide](https://stufftr.org/kit/docs/contributing/development) for complete standards.
+See [Development guide](./DEVELOPMENT_GUIDE.md) for complete standards.
 
 ## 📄 License
 

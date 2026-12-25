@@ -75,7 +75,7 @@ curl -fsSL https://stufftr-org.github.io/kit/ui/0.2.0/SHA256SUMS | sha256sum -c
 
 Releases: 0.2.0 and later use the `str-` classes, `--str-*` tokens and the `str` cascade layer (ADR-0017); 0.1.0 is the last with the old `np-` names.
 The releases are committed in `packages/ui/releases/<version>/`.
-To release changed styles, run `pnpm ui:release` once the release has its version ([Releasing to npm](https://stufftr.org/kit/docs/contributing/development#5-releasing-to-npm)) (it refuses to change a released version); `pnpm test` checks every release against its sums.
+To release changed styles, run `pnpm ui:release` once the release has its version ([Releasing to npm](../../DEVELOPMENT_GUIDE.md#5-releasing-to-npm)) (it refuses to change a released version); `pnpm test` checks every release against its sums.
 
 ## Tokens
 

@@ -30,10 +30,12 @@ npm install @stufftr/web
 import '@stufftr/web';
 ```
 
-React and Next.js: [`@stufftr/react`](https://github.com/stufftr-org/kit/blob/main/packages/react/README.md) and the [React](https://github.com/stufftr-org/kit/tree/main/examples/react-demo) and [Next.js](https://github.com/stufftr-org/kit/tree/main/examples/nextjs-demo) examples.
+In React and Next.js: [React and Next.js](/guide/react.md).
 
 ## Next
 
-- [Components](/components/): every component a manifest can place, with a live example and its props
-- Post types and pages as data: [Manifest reference](https://stufftr.org/kit/docs/reference/manifest), and the [whole format as one JSON Schema](https://stufftr-org.github.io/kit/manifest.schema.json)
-- Plugins of your own: [Plugins](https://stufftr.org/kit/docs/guide/plugins)
+- [Posts and feeds](/guide/posts.md): what the form and the feed can do
+- [Post types and pages](/guide/post-types.md): your own kinds of post, and pages of components, as data
+- [Sign-in](/guide/sign-in.md): any signer, and what to do when nobody is signed in
+- [Components](/components/): every component, with a live example
+- [Examples](/guide/examples.md): apps built on the kit

@@ -6,7 +6,7 @@ Nested AGENTS.md files (e.g. tools/manifest-creator/AGENTS.md, written by `next 
 
 ## Technical Standards
 
-From the development guide (`docs/contributing/development.md`, "Technical Standards (CRITICAL)" and "Key Design Decisions").
+From the development guide (`DEVELOPMENT_GUIDE.md`, "Technical Standards (CRITICAL)" and "Key Design Decisions").
 Apply them to new and changed code; existing exceptions are listed so you don't copy them.
 
 ### Files
@@ -177,11 +177,12 @@ Layout and controls beyond the primitives (drawer, splitter, tabs, date picker, 
   Give the component and every prop a `description` (`strictInput`, the plugins guide's "Components"), one line for someone writing a page; a test of `@stufftr/cdn` fails without one.
   A new component also gets an example, `docs/components/examples/<Type>.json` (a spec whose root is the component, or a `StrPost` around a field); its page on the docs site shows it live, and a test fails for a component without one.
 - `llms.txt` and `llms-full.txt` (for AI agents) are made by the docs build from the guide, the components' contracts and the docs `docs/.vitepress/llms.mjs` names: don't write them by hand.
-  A new page of the guide, reference or contributing goes into `docs/.vitepress/docPages.mjs` (the sidebar and both files list it); another doc agents should read (a package README) goes into `REFERENCE` in `llms.mjs`.
+  A new page goes into `docs/.vitepress/docPages.mjs` (the nav, the sidebar and both files list it); another doc agents should read (a package README) goes into `REFERENCE` in `llms.mjs`.
 - Manifest keys (manifest, field, plugin `input`, `wikiConfig`) are documented in the manifest reference (`docs/reference/manifest.md`).
   What a specific manifest's fields mean belongs in the manifest itself: `metadata.description` of the manifest and of each field, not in a README.
-- Guides and references are pages of the docs site: `docs/guide/` (building with the kit), `docs/reference/` (formats, conventions, design), `docs/contributing/` (working on the repo), listed in `docs/.vitepress/docPages.mjs` (sidebar, `llms.txt`).
-  The repo root keeps README.md, CONTRIBUTING.md, AGENTS.md and CLAUDE.md; a new guide is a page there, not a Markdown file at the root.
+- The docs site is laid out like nostr-shard-signer's: `docs/guide/` (building with the kit: one short page per task), `docs/users/` (for people using the apps: what it is, their data, devices), `docs/reference/` (the manifest format, Nostr conventions, how it works; the packages and the decisions are made from `packages/*/package.json` and `adr/`), listed in `docs/.vitepress/docPages.mjs`.
+  A guide page shows how to do a task and links the package README for the full API; it doesn't copy the README's tables.
+  The repo root keeps README.md, CONTRIBUTING.md, DEVELOPMENT_GUIDE.md (working on the repo), AGENTS.md, CLAUDE.md and ROADMAP.md (until #251); a new guide is a page of the site, not a Markdown file at the root.
   Package READMEs stay in their packages (npm shows them) and link the docs' pages by full URL (`https://stufftr.org/kit/docs/…`).
 - When a change alters behaviour a doc describes, fix that doc.
   Don't add new docs for it; extend the existing one.

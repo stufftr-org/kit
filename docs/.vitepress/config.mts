@@ -31,6 +31,15 @@ const docsSidebar = [
   },
 ];
 
+/** "Edit this page": a decision's page is its file in `adr/` (`params.adr`, its route's) */
+const editUrl = ({ filePath, params }: { filePath: string; params?: Record<string, string> }) => {
+  const decision = filePath.startsWith('reference/decisions/') ? params?.adr : undefined;
+  const file = decision
+    ? `adr/${decision === 'index' ? 'README' : decision}.md`
+    : `docs/${filePath}`;
+  return `https://github.com/stufftr-org/kit/edit/main/${file}`;
+};
+
 export default defineConfig({
   title: 'stufftr',
   description: 'Nostr components for any page: posts, feeds, wikis, calendars, maps and chats',
@@ -72,17 +81,17 @@ export default defineConfig({
   },
   themeConfig: {
     nav: [
-      ...SECTIONS.filter((section) => section.dir !== 'contributing').map((section) => ({
+      ...SECTIONS.map((section) => ({
         text: section.title,
         link: `/${section.pages[0]?.path}`,
         activeMatch: `^/${section.dir}/`,
       })),
       { text: 'Components', link: '/components/' },
+      { text: 'Examples', link: '/guide/examples', activeMatch: '^/guide/examples' },
       { text: 'Manifest creator', link: `${siteRoot}manifest-creator/`, target: '_self' },
-      { text: 'Examples', link: `${siteRoot}examples/`, target: '_self' },
     ],
     sidebar: {
-      // The same sidebar on every page of the guide, the reference and contributing
+      // The same sidebar on every page of the guide, for users and the reference
       ...Object.fromEntries(SECTIONS.map((section) => [`/${section.dir}/`, docsSidebar])),
       '/components/': [
         { text: 'Components', link: '/components/' },
@@ -97,7 +106,7 @@ export default defineConfig({
     },
     socialLinks: [{ icon: 'github', link: 'https://github.com/stufftr-org/kit' }],
     editLink: {
-      pattern: 'https://github.com/stufftr-org/kit/edit/main/docs/:path',
+      pattern: editUrl,
       text: 'Edit this page on GitHub',
     },
     search: { provider: 'local' },

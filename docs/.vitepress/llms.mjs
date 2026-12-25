@@ -9,6 +9,7 @@ import { strPart } from '@stufftr/ui';
 import { CDN, componentGroups, contractOf, loadSchema } from './componentData.mjs';
 import { componentPage } from './componentPage.mjs';
 import { SECTIONS } from './docPages.mjs';
+import { packagesMarkdown } from './packages.mjs';
 
 /** Where the published docs are; the files link pages there */
 export const DOCS_URL = `${CDN}/docs/`;
@@ -90,6 +91,8 @@ const plain = (markdown) =>
     .replace(/^```html \[HTML\]\n[\s\S]*?\n```\n\n/gm, '')
     .replace(/^```json \[Manifest\]$/gm, '```json')
     .replace(/^<p class="component-group">(.*)<\/p>$/gm, 'Group: $1')
+    // Links to pages: absolute, without the `.md` the build checks
+    .replace(/\]\(\/(?!\/)([^)#]*?)\.md(?=[)#])/g, '](/$1')
     .replace(/\]\(\/(?!\/)/g, `](${DOCS_URL}`)
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -114,19 +117,32 @@ const nested = (markdown) => {
     .join('\n');
 };
 
-/** llms-full.txt: the guide, every component's page and the reference docs as one text */
+/** The text of a page the build makes (`generated` in docPages.mjs), as Markdown */
+const generatedPage = (page) => {
+  if (page.path === 'reference/packages') {
+    const intro = read('docs/reference/packages.md').split('<script setup>')[0].trim();
+    return `${intro}\n\n${packagesMarkdown()}`;
+  }
+  // The decisions: their index, linking each one's page
+  return read('adr/README.md')
+    .replace(/^# Architecture decision records/, '# Decisions')
+    .replace(/\]\((\d{4}-[^)]+)\.md\)/g, `](${DOCS_URL}reference/decisions/$1)`);
+};
+
+const pageText = (page) =>
+  nested(plain(page.generated ? generatedPage(page) : read(`docs/${page.path}.md`)));
+
+/** llms-full.txt: every page of the guide, for users and the reference, every component's page, and the CDN's README */
 export function llmsFull(schema = loadSchema()) {
   const parts = [intro.join('\n')];
   const pages = (dirs) =>
     SECTIONS.filter((section) => dirs.includes(section.dir)).flatMap((section) => section.pages);
-  for (const page of pages(['guide'])) parts.push(nested(plain(read(`docs/${page.path}.md`))));
+  for (const page of pages(['guide', 'users'])) parts.push(pageText(page));
   parts.push('# Components');
   for (const [, types] of componentGroups(schema)) {
     for (const type of types) parts.push(nested(plain(componentPage(schema, type).content)));
   }
-  for (const page of pages(['reference', 'contributing'])) {
-    parts.push(nested(plain(read(`docs/${page.path}.md`))));
-  }
+  for (const page of pages(['reference'])) parts.push(pageText(page));
   for (const doc of REFERENCE) {
     parts.push(`# ${doc.title} (${GITHUB}${doc.path})\n\n${nested(read(doc.path))}`);
   }

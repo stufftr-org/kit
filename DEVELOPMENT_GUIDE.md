@@ -409,7 +409,7 @@ PRs bring their changesets (AGENTS.md, "Versions"). A release:
 
 ## Manifest Examples
 
-Manifests are envelopes around a json-render spec ([Manifest reference](/reference/manifest.md#the-envelope)); these show the spec's elements, with `field` a helper for a field element:
+Manifests are envelopes around a json-render spec ([Manifest reference](https://stufftr.org/kit/docs/reference/manifest#the-envelope)); these show the spec's elements, with `field` a helper for a field element:
 
 ```typescript
 const field = (type: string, props: Record<string, unknown>) => ({ type, props, children: [] });
@@ -576,7 +576,7 @@ Open work is tracked in [GitHub Issues](https://github.com/stufftr-org/kit/issue
 
 ## Key Design Decisions
 
-Each decision, with its reason, is an ADR in [`adr/`](https://github.com/stufftr-org/kit/blob/main/adr/README.md) (ADR-0001 to ADR-0006 below; later ones there).
+Each decision, with its reason, is an ADR in [`adr/`](adr/README.md) (ADR-0001 to ADR-0006 below; later ones there).
 
 1. **No Barrel Files:** Use explicit subpath exports for better tree-shaking
 2. **Functional Core:** All logic is pure functions, no classes

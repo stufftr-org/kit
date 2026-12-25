@@ -1,7 +1,7 @@
 name: Publish to npm (switched off)
 
 # Prepared for #47 and #770, and switched off: the job has `if: false`, so running it by hand does
-# nothing. How to release, and what to do before switching it on: docs/contributing/development.md, "Releasing
+# nothing. How to release, and what to do before switching it on: DEVELOPMENT_GUIDE.md, "Releasing
 # to npm". It uses npm trusted publishing (OIDC): no npm token is stored.
 
 on:

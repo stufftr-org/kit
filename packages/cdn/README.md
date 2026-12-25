@@ -656,7 +656,7 @@ The library behind the layout and controls isn't in it: `ignite/` loads when one
 
 ### Supported Filters
 
-- `authors`: pubkeys, or addresses of lists of people (`30000:…`, NIP-51): [authors from lists](https://stufftr.org/kit/docs/guide/usage#authors-from-lists)
+- `authors`: pubkeys, or addresses of lists of people (`30000:…`, NIP-51): [authors from lists](https://stufftr.org/kit/docs/guide/posts#authors-from-lists)
 - `kinds: number[]`
 - `ids: string[]`
 - `since: number` (unix timestamp)

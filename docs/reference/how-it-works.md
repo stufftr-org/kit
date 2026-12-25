@@ -1,4 +1,4 @@
-# Architecture & Design Decisions
+# How it works
 
 ## Why These Choices?
 
