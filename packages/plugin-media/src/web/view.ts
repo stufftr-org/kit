@@ -19,6 +19,7 @@ import { mediaFileOf } from '../mediaFiles';
 import '@stufftr/ui/web/lightbox';
 import type { LightboxSlide, StrLightbox } from '@stufftr/ui/web/lightbox';
 import { otherServersOf } from '../browser/otherServers';
+import { shownSrc, slideUrl } from './shownSrc';
 import { viewStyles } from './viewStyles';
 
 @customElement('str-media-view')
@@ -45,9 +46,15 @@ export class StrMediaView extends StrElement {
   get _slides(): LightboxSlide[] {
     return toArray(this.value).flatMap((url): LightboxSlide[] => {
       const shownAs = mediaShownAs(url);
-      if (shownAs === 'video') return [{ url, media: 'video' }];
+      if (shownAs === 'video') return [{ url: slideUrl(url, this.author), media: 'video' }];
       if (shownAs !== 'image') return [];
-      return [{ url: this._shown.get(url) ?? url, media: 'image', alt: mediaFileOf(url).alt }];
+      return [
+        {
+          url: this._shown.get(url) ?? slideUrl(url, this.author),
+          media: 'image',
+          alt: mediaFileOf(url).alt,
+        },
+      ];
     });
   }
 
@@ -86,7 +93,7 @@ export class StrMediaView extends StrElement {
     if (shownAs === 'video') {
       return html`
         <div class="media-view">
-          <video part="media" src=${url} controls preload="metadata"></video>
+          <video part="media" src=${shownSrc(url, this.author)} controls preload="metadata"></video>
         </div>
       `;
     }
@@ -97,7 +104,7 @@ export class StrMediaView extends StrElement {
           <button type="button" class="open" part="button" @click=${() => this._openSlide(url)}>
             <img
               part="media"
-              src=${this._shown.get(url) ?? url}
+              src=${this._shown.get(url) ?? shownSrc(url, this.author)}
               alt=${mediaFileOf(url).alt ?? 'Media'}
               @error=${() => void this._tryElsewhere(url)}
             />

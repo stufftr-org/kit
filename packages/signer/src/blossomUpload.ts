@@ -8,6 +8,7 @@ import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { asError, type Result } from '@stufftr/core/helpers/result';
 import { blossomUploadAuth, normalizeServer } from '@stufftr/core/nostr/blossom';
 import type { NostrTag, UnsignedNostrEvent } from '@stufftr/core/nostr/event';
+import { isDryRun } from './dryRun';
 import type { SignedEvent } from './index';
 import { uploadBlossom, withRetries } from './upload';
 
@@ -38,6 +39,9 @@ export const serverHasBlob = (server: string, sha256: string): Promise<boolean> 
     () => false
   );
 
+const blobOf = ({ data, type }: BlobFile): Blob =>
+  new Blob([data as Uint8Array<ArrayBuffer>], { type });
+
 /** Uploads a file to one server; whether it has it now */
 const put = (
   file: BlobFile,
@@ -46,8 +50,7 @@ const put = (
   auth: SignedEvent,
   retry: boolean
 ): Promise<boolean> => {
-  const blob = new Blob([file.data as Uint8Array<ArrayBuffer>], { type: file.type });
-  const once = () => uploadBlossom(blob, server, sha256, auth);
+  const once = () => uploadBlossom(blobOf(file), server, sha256, auth);
   return (retry ? withRetries(once) : once()).then(
     () => true,
     () => false
@@ -92,10 +95,25 @@ const spread = async (
   return servers.filter((_, i) => on[i]);
 };
 
+/** Test mode: every file kept on the device, for the first server (`uploadBlossom` keeps it) */
+const keep = async (
+  files: readonly BlobFile[],
+  hashes: readonly string[],
+  servers: readonly string[],
+  fallback: readonly string[]
+): Promise<UploadedBlob[]> => {
+  const server = servers[0] ?? fallback[0] ?? '';
+  await Promise.all(
+    files.map((file, i) => uploadBlossom(blobOf(file), server, hashes[i] ?? '', undefined))
+  );
+  return hashes.map((sha256) => ({ sha256, servers: [server] }));
+};
+
 /**
  * Puts the files on the servers. Asks for a signature only when a server misses a file; fails
  * when a file is on no server in the end. The result is in the files' order. `fallback`: servers
- * for a file none of `servers` takes (many take only photos and videos), tried one by one.
+ * for a file none of `servers` takes (many take only photos and videos), tried one by one. In dry-run
+ * (test) mode no server is asked: the files are kept on the device, for the first server.
  */
 export async function uploadBlobs(
   files: readonly BlobFile[],
@@ -104,6 +122,7 @@ export async function uploadBlobs(
   fallback: readonly string[] = []
 ): Promise<Result<UploadedBlob[]>> {
   const hashes = await Promise.all(files.map((file) => sha256Hex(file.data)));
+  if (isDryRun()) return { success: true, data: await keep(files, hashes, servers, fallback) };
   const has = await Promise.all(
     hashes.map((sha256) => Promise.all(servers.map((server) => serverHasBlob(server, sha256))))
   );

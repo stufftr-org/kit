@@ -31,6 +31,7 @@ export {
 export {
   blossomResult,
   blossomUploadUrl,
+  ANY_FILE_SERVERS,
   NOSTR_BUILD_UPLOAD,
   nip96Result,
   nip98AuthEvent,

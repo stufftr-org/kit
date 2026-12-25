@@ -6,6 +6,8 @@
 
 import type { UnsignedNostrEvent } from '@stufftr/core/nostr/event';
 import { isDryRun, logDryRunEvent } from './dryRun';
+import { uploadDryRunFilesOf } from './dryRunUpload';
+import { dryRunFilesIn } from './dryRunFiles';
 import { captured, type PublishOptions, publishToRelay } from './publishRelay';
 import { withCaptureTags } from './publishSigned';
 import { DEFAULT_RELAYS } from './fetch';
@@ -211,7 +213,8 @@ export function getRelaysPending(): RelaysPendingDetail {
  * Publish a signed event to multiple relays. Resolves as soon as one relay accepted it
  * (or all failed), with the answers so far; `all` resolves with every relay's answer.
  * Meanwhile `window` gets RELAYS_PENDING_EVENT, so UIs can show the sends still running.
- * In dry-run mode the event is only logged, and every relay reports success.
+ * In dry-run mode the event is only logged, and every relay reports success. Files kept in dry-run
+ * mode that the event links are uploaded before it; rejects when one couldn't be.
  */
 export async function publishToRelays(
   event: SignedEvent,
@@ -229,6 +232,7 @@ export async function publishToRelays(
     };
     return { ...results, all: Promise.resolve(results) };
   }
+  if (dryRunFilesIn(event).length > 0) await uploadDryRunFilesOf(event);
   const answered: PublishResults['results'] = [];
   const summary = (): PublishResults => ({
     success: answered.filter((r) => r.ok).length,
@@ -402,6 +406,9 @@ export {
   removeDryRunEntries,
   setDryRun,
 } from './dryRun';
+export { type DryRunFile, dryRunFile, dryRunFilesIn, isDryRunFile } from './dryRunFiles';
+export { uploadDryRunFilesOf } from './dryRunUpload';
+export { fetchBlob } from './fetchBlob';
 export {
   addressOf,
   type DryRunPublishResult,

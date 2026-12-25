@@ -51,6 +51,8 @@ picker?.addEventListener('change', async () => {
 `uploadMedia(file, options?)` uploads to the user's Blossom servers, then to nostr.build, signed with the page's signer.
 Shrinking (`compressImage`), pasting and dropping into a text box (`handleMediaPaste`, `handleMediaDrop`) and uploading later (`prepareUploadLater`) are here too.
 
+In test mode (`setDryRun` of `@stufftr/signer`) nothing is uploaded or signed: the file stays on the device under the URL it will have on the user's first Blossom server (without one, the first of `ANY_FILE_SERVERS`), shows there, and is uploaded when the test post is published for real.
+
 ## `/web`
 
 ```ts

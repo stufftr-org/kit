@@ -8,12 +8,13 @@
 import { sha256Hex } from '@stufftr/core/helpers/hex';
 import { blossomUploadAuth } from '@stufftr/core/nostr/blossom';
 import { dimOf, type MediaFileInfo } from '@stufftr/core/nostr/imeta';
-import { fetchBlossomServers } from '@stufftr/signer';
+import { fetchBlossomServers, isDryRun } from '@stufftr/signer';
 import { type ByteEdit, isBmff, METADATA_TOP_BOXES, topBox, topBoxEdits } from '../bmffMetadata';
 import type { MediaPluginConfig } from '../core';
 import { stripFileMetadata } from '../fileMetadata';
 import { rememberMediaFile } from '../mediaFiles';
 import {
+  ANY_FILE_SERVERS,
   targetHost,
   tryNextServer,
   type UploadTarget,
@@ -141,9 +142,19 @@ export interface UploadMediaOptions extends RetryOptions {
 }
 
 /**
+ * In test mode: the first Blossom server, whose URL of the file is known before the upload.
+ * nostr.build chooses the URL itself, which a signed test post couldn't link
+ */
+const testTargets = (config: MediaPluginConfig, servers: readonly string[]): UploadTarget[] => {
+  const blossom = uploadTargets(config, servers).filter((target) => target.type === 'blossom');
+  return [...blossom, { type: 'blossom' as const, server: ANY_FILE_SERVERS[0] ?? '' }].slice(0, 1);
+};
+
+/**
  * Upload one file, trying each server in turn (`uploadTargets`) with retries, until one
  * stores it. Returns what is known about the uploaded file; throws the last server's
- * UploadFailure (`sign-in` when no one is signed in), or `cancelled`.
+ * UploadFailure (`sign-in` when no one is signed in), or `cancelled`. In test mode the file is kept
+ * on the device (`uploadBlossom`), nothing is signed or sent.
  */
 export async function uploadMedia(
   file: File,
@@ -156,7 +167,7 @@ export async function uploadMedia(
     mediaDim(prepared),
     userServers(config),
   ]);
-  const targets = uploadTargets(config, servers);
+  const targets = isDryRun() ? testTargets(config, servers) : uploadTargets(config, servers);
   // One signature for every Blossom server and retry: it names the file's hash
   let auth: Promise<unknown | undefined> | undefined;
   const blossomAuth = () => {
@@ -173,7 +184,7 @@ export async function uploadMedia(
       const stored = await uploadNip96(prepared, { ...options, uploadUrl: target.url });
       return { ...(dim ? { dim } : {}), size: prepared.size, ...stored };
     }
-    const signed = await blossomAuth();
+    const signed = isDryRun() ? {} : await blossomAuth();
     if (options.signal?.aborted) throw uploadFailure('cancelled', 'Upload cancelled');
     if (!signed) throw uploadFailure('sign-in', 'Sign in to upload');
     const stored = await uploadBlossom(prepared, target.server, sha256, signed, options);

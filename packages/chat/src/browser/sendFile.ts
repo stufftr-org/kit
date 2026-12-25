@@ -1,24 +1,15 @@
 /** Sending and reading files: encrypted before they leave the device in private chats */
 
 import { asError, fail, ok, type Result } from '@stufftr/core/helpers/result';
-import { blobUrl, blossomFallbacks } from '@stufftr/core/nostr/blossom';
+import { blobUrl } from '@stufftr/core/nostr/blossom';
+import { ANY_FILE_SERVERS } from '@stufftr/plugin-media';
 import { mediaDim, withoutMetadata } from '@stufftr/plugin-media/browser';
-import { fetchBlossomServers, uploadBlobs } from '@stufftr/signer';
+import { fetchBlob, fetchBlossomServers, uploadBlobs } from '@stufftr/signer';
 import type { Chat } from '../chat';
 import { withFiles } from '../fileDrafts';
 import type { Attachment, ChatMessage, MessageDraft } from '../types';
 
-/**
- * Servers that take any file, also encrypted ones (many take only photos and videos): for users
- * without media servers of their own (kind 10063), and when theirs refuse the file
- */
-const ANY_FILE_SERVERS = [
-  'https://blossom.primal.net',
-  'https://blossom.ditto.pub',
-  'https://nostr.download',
-];
-
-const serversOf = async (pubkey: string): Promise<string[]> => {
+const serversOf = async (pubkey: string): Promise<readonly string[]> => {
   const own = await fetchBlossomServers(pubkey).catch(() => []);
   return own.length > 0 ? own : ANY_FILE_SERVERS;
 };
@@ -92,22 +83,6 @@ export async function sendWithFiles(
   return ok(undefined);
 }
 
-/** Downloads without telling the server which page asks */
-const download = async (url: string): Promise<Uint8Array | undefined> => {
-  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(
-    () => undefined
-  );
-  return response?.ok ? new Uint8Array(await response.arrayBuffer()) : undefined;
-};
-
-const firstOf = async (urls: readonly string[]): Promise<Uint8Array | undefined> => {
-  for (const url of urls) {
-    const data = await download(url);
-    if (data) return data;
-  }
-  return undefined;
-};
-
 /** Files loaded on this page, newest last: a photo shown again (re-rendered) isn't downloaded again */
 const loaded = new Map<string, Promise<Result<Blob>>>();
 /** Their object URLs, made once: revoked when the file leaves `loaded` */
@@ -174,11 +149,9 @@ async function fetchFile(
   attachment: Attachment
 ): Promise<Result<Blob>> {
   const { url, type } = attachment;
-  const data =
-    (await download(url)) ??
-    (await firstOf(blossomFallbacks(url, await serversOf(message.pubkey))));
-  if (!data) return fail('The file is not on its server anymore');
-  const opened = await chat.openFile(message, data);
+  const file = await fetchBlob(url, () => serversOf(message.pubkey));
+  if (!file) return fail('The file is not on its server anymore');
+  const opened = await chat.openFile(message, new Uint8Array(await file.arrayBuffer()));
   return opened.success
     ? { success: true, data: new Blob([opened.data as Uint8Array<ArrayBuffer>], { type }) }
     : opened;

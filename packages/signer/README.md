@@ -56,7 +56,9 @@ Events from relays are checked: one with a wrong id or signature is left out.
 | `signAndPublish(event, relays?)` | Signs and sends; without `relays`, to the user's own write relays and the defaults |
 | `publishToRelays(event, relays?)` | Sends a signed event. Resolves when the first relay took it; `all` has every relay's answer |
 | `getPublishRelays(pubkey, relays?)` | Where a user publishes |
-| `setDryRun(true)`, `getDryRunEntries()` | Test mode: events are kept on the device instead of sent |
+| `setDryRun(true)`, `getDryRunEntries()` | Test mode: events and files are kept on the device instead of sent |
+| `dryRunFile(url)`, `isDryRunFile(url)`, `dryRunFilesIn(event)` | The files kept in test mode, by the URL they will have on their server. `publishDryRunEntries` uploads a post's files before it; removing it from the log or clearing the log removes them |
+| `fetchBlob(url, others?)` | A file's bytes: kept in test mode, else from its server, else from other servers by its hash |
 
 **Reading**
 

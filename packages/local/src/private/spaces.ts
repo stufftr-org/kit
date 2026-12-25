@@ -11,6 +11,7 @@ import {
   type SignedEvent,
   signAndPublish,
   sourcesFoundIn,
+  uploadDryRunFilesOf,
 } from '@stufftr/signer';
 import { captureEvents } from '../capture';
 import type { EventStore } from '../store';
@@ -87,6 +88,8 @@ export async function publishToSpace<T>(space: Space, publish: () => Promise<T>)
   if (isDryRun()) throw new Error("Test mode can't publish to a private space");
   const { result, events } = await captureEvents(publish, { tags: [['-']] });
   for (const { event } of [...events].reverse()) {
+    // A photo added while test mode was on isn't on its server yet
+    await uploadDryRunFilesOf(event);
     const kept = await space.store.publish(event);
     if (!kept.success) throw kept.error;
     written.set(event.id, space.id);

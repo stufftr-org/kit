@@ -358,6 +358,7 @@ import type { LightboxSlide, StrLightbox } from '@stufftr/ui/web/lightbox';
 
 const slides: LightboxSlide[] = [{ url, media: 'image', alt }, { url: video, media: 'video', poster }];
 html`<str-lightbox .slides=${slides}></str-lightbox>`;
+// `url` may be a function that loads the address once its slide is shown: () => Promise<string>
 lightbox.open(1);
 ```
 

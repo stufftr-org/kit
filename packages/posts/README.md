@@ -130,6 +130,8 @@ Without `localStorage` it is off.
 A switch for it warns before turning it on: a manifest could then replace the profile, follow or relay list, or delete posts.
 `DEFAULT_ADVANCED_MODE_MESSAGES` (main entry, `AdvancedModeMessages`) has the switch's label, that warning, its buttons and the line shown while it is on.
 
+`shownUrl(url)`, also in `/browser`, gives the address to draw a photo or video from: its own, or undefined for a file that has to be loaded first (kept on the device in test mode), which `loadShownUrl(url, author?)` does.
+
 `openDraft(item)`, also in `/browser`, gives what a composer needs to edit a draft of the browser's outbox.
 
 ## Post presets
