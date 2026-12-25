@@ -198,8 +198,8 @@ async function queuePublish(
 }
 
 /**
- * The publisher for a `StrPost`: in its private space, if any, its waiting files uploaded encrypted
- * before (#790); else queued in the outbox when it is timed or its files upload later; else the app's
+ * The publisher for a `StrPost`: queued in the outbox when it is timed or its files upload later;
+ * else in its private space, if any, its files uploaded encrypted before (#790); else the app's
  */
 export function postPublisher(post: PostPublishing | undefined, fallback: Publisher): Publisher {
   const publisher = post?.publisher ?? fallback;
@@ -213,14 +213,20 @@ export function postPublisher(post: PostPublishing | undefined, fallback: Publis
     const open = space ? spaceById(space) : undefined;
     if (open && isDryRun()) return publishToSpace(open, () => publisher(asked));
     if (open && sendAt !== undefined) throw new Error(DEFAULT_POST_MESSAGES.notLaterInSpace);
-    if (deferredUploadsIn(asked.values).length > 0) asked.onStep?.(DEFAULT_POST_MESSAGES.uploading);
-    const uploaded = await uploadWaiting(asked.values, { encrypt: !!open });
+    if (deferredUploadsIn(asked.values).some((d) => d.upload.atPublish))
+      asked.onStep?.(DEFAULT_POST_MESSAGES.uploading);
+    // A post signed later isn't built by `post.publisher` (an edit published as a comment): in a
+    // private space its files don't wait for Wi-Fi
+    const uploaded = await uploadWaiting(asked.values, {
+      encrypt: !!open,
+      all: !!open && !!post?.publisher,
+    });
     const request = { ...asked, values: uploaded.values };
     const publish = () => {
-      if (open) return publishToSpace(open, () => publisher(request));
-      return sendAt !== undefined || deferredUploadsIn(request.values).length > 0
-        ? queuePublish(request, publisher, { space, sendAt })
-        : publisher(request);
+      if (sendAt !== undefined || deferredUploadsIn(request.values).length > 0) {
+        return queuePublish(request, publisher, { space, sendAt });
+      }
+      return open ? publishToSpace(open, () => publisher(request)) : publisher(request);
     };
     const outcome = await publish();
     if (!('refused' in outcome)) uploaded.published();

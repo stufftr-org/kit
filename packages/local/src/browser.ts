@@ -43,6 +43,7 @@ export {
   browserOutbox,
   ensureOutboxRunner,
   type OutboxRunnerOptions,
+  outboxConditions,
   registerOutboxJobs,
   setBrowserOutboxItems,
   startOutboxRunner,

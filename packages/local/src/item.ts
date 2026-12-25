@@ -60,7 +60,8 @@ export interface OutboxDraft {
   dTag?: string;
   /**
    * The private space it goes to, by id ('' for everyone, chosen on a page whose group it would
-   * otherwise go to); none: where the composer it's opened in sends it
+   * otherwise go to); none: where the composer it's opened in sends it. A sign-later item with one
+   * is sent there and never to relays (`itemSpace`), its files encrypted (#790)
    */
   space?: string;
   /** How to publish it (a sign-later item): the composer's options, e.g. format and reply target */
@@ -217,7 +218,18 @@ export interface RunConditions {
    * uploaded here (`filesElsewhere`)
    */
   device?: string;
+  /** The private spaces open here, by id: an item for another one waits, also with `force` */
+  spaces?: readonly string[];
 }
+
+/** The private space an item is sent to, by id; undefined: the relays */
+export const itemSpace = (item: OutboxItem): string | undefined => item.draft?.space || undefined;
+
+/** Whether an item can be sent as far as its private space goes: it has none, or it is open here */
+export const isSpaceOpen = (item: OutboxItem, spaces: readonly string[] = []): boolean => {
+  const space = itemSpace(item);
+  return space === undefined || spaces.includes(space);
+};
 
 /** Its files are on another device: this one lists it but can't upload them */
 export const filesElsewhere = (item: OutboxItem, device: string): boolean =>
@@ -238,12 +250,16 @@ export const isInterrupted = (item: OutboxItem, now = nowSeconds()): boolean =>
   (item.state === 'uploading' || item.state === 'publishing') &&
   now - item.updatedAt > INTERRUPTED_AFTER_SECONDS;
 
+/** Its private space isn't open here, or its time hasn't come (unless the user asked) */
+const isHeld = (item: OutboxItem, now: number, { force, spaces }: RunConditions): boolean =>
+  !isSpaceOpen(item, spaces) || (!force && item.sendAt !== undefined && item.sendAt > now);
+
 export const nextStep = (item: OutboxItem, conditions: RunConditions = {}): OutboxStep => {
   const { now = nowSeconds(), wifi, force = false, device } = conditions;
   const ready = item.state === 'waiting' || isInterrupted(item, now);
   if (item.state === 'failed' ? !force : !ready) return 'none';
   if (item.events.length === 0 && !item.signLater) return 'none';
-  if (item.sendAt !== undefined && item.sendAt > now && !force) return 'wait';
+  if (isHeld(item, now, conditions)) return 'wait';
   if (item.uploads.some((u) => !u.uploaded)) {
     if (device !== undefined && filesElsewhere(item, device)) return 'none';
     return item.wifiOnly && wifi !== true && !force ? 'wait' : 'upload';
