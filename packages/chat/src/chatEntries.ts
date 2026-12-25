@@ -13,7 +13,6 @@ import { conversationName, conversationPicture, previewText } from './people';
 import { transportName } from './security';
 import { type ChatSettings, isMuted } from './settings';
 import type { ConversationSummary } from './summary';
-import { threadActions } from './threadActions';
 
 export interface ChatEntriesContext {
   messages: ChatMessages;
@@ -108,20 +107,14 @@ const channelEntry = (summary: ConversationSummary, context: ChatEntriesContext)
   return {
     ...chatEntry(summary, context),
     folded: !!settings.folded,
-    children: threads.map((t) => {
-      const { id: thread } = t.root.message;
-      const choice = settings.threads?.[thread] ?? {};
-      return {
-        id: chatEntryId({ conversation: conversation.id, thread }),
-        label: previewText(t.root.text) || m.thread,
-        note: '💬',
-        count: t.unread,
-        quiet: !!choice.muted,
-        badges: choice.muted ? [{ text: '🔕' }] : [],
-        // The list has only threads the user is in
-        actions: threadActions(choice, true, m),
-      };
-    }),
+    children: threads.map((t) => ({
+      id: chatEntryId({ conversation: conversation.id, thread: t.root.message.id }),
+      label: previewText(t.root.text) || m.thread,
+      note: '💬',
+      count: t.unread,
+      // The list has only threads the user is in: joining is in the open thread's menu
+      actions: [{ id: 'leave', label: m.leaveThread }],
+    })),
   };
 };
 

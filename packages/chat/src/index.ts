@@ -35,7 +35,6 @@ export {
   chatEntryId,
   chatEntryTarget,
 } from './chatEntries';
-export { type ThreadAction, threadActions, threadChange } from './threadActions';
 export { withFiles } from './fileDrafts';
 export {
   FIELD_MESSAGE,
